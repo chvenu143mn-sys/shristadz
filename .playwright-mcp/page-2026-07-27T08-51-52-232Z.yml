@@ -1,0 +1,203 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e45]:
+    - main [ref=e530]:
+      - generic [ref=e532]:
+        - generic [ref=e533]:
+          - button "Following" [ref=e534]
+          - button "For You" [ref=e535]
+        - navigation "Feed categories" [ref=e537]:
+          - button "For You" [ref=e538]
+          - button "Tech" [ref=e539]
+          - button "Home" [ref=e540]
+          - button "Fashion" [ref=e541]
+          - button "Beauty" [ref=e542]
+          - button "Fitness" [ref=e543]
+          - button "Food" [ref=e544]
+          - button "Travel" [ref=e545]
+      - generic "Video feed" [ref=e546]:
+        - region "Video 1 of 5" [ref=e547]:
+          - article [ref=e548]:
+            - button "More options" [ref=e553]
+            - generic [ref=e558]:
+              - generic [ref=e559]:
+                - generic [ref=e560]:
+                  - link "Maya Chen Maya Chen Verified @c1 · 248K followers" [ref=e561] [cursor=pointer]:
+                    - /url: /creator/c1
+                    - img "Maya Chen" [ref=e563]
+                    - generic [ref=e564]:
+                      - generic [ref=e565]:
+                        - generic [ref=e566]: Maya Chen
+                        - img "Verified" [ref=e567]
+                      - generic [ref=e570]: "@c1 · 248K followers"
+                  - button [ref=e571]
+                - paragraph [ref=e576]: ANC this good at $229 shouldn't be legal. 3 weeks in, here's what holds up.
+                - 'button "View product: Pixel Buds Pro 2, ₹229" [ref=e577] [cursor=pointer]':
+                  - generic [ref=e579]:
+                    - generic [ref=e580]: Pixel Buds Pro 2
+                    - generic [ref=e581]: ₹229
+                - generic [ref=e585]: Original audio - mayabuilds
+              - generic [ref=e590]:
+                - 'button "Like: 18K" [ref=e591]':
+                  - generic [ref=e595]: 18K
+                - 'button "Comments: 312" [ref=e596]':
+                  - generic [ref=e600]: "312"
+                - 'button "Save: 2.9K" [ref=e601]':
+                  - generic [ref=e605]: 2.9K
+                - 'button "Share: 1.2K" [ref=e606]':
+                  - generic [ref=e614]: 1.2K
+                - button "Report video" [ref=e615]
+            - generic:
+              - button "Previous video" [ref=e618]
+              - button "Next video" [ref=e621]
+        - region "Video 2 of 5" [ref=e624]:
+          - article [ref=e625]:
+            - button "More options" [ref=e630]
+            - generic [ref=e635]:
+              - generic [ref=e636]:
+                - generic [ref=e637]:
+                  - link "Leo Tanaka Leo Tanaka Verified @c2 · 1.2M followers" [ref=e638] [cursor=pointer]:
+                    - /url: /creator/c2
+                    - img "Leo Tanaka" [ref=e640]
+                    - generic [ref=e641]:
+                      - generic [ref=e642]:
+                        - generic [ref=e643]: Leo Tanaka
+                        - img "Verified" [ref=e644]
+                      - generic [ref=e647]: "@c2 · 1.2M followers"
+                  - button [ref=e648]
+                - paragraph [ref=e653]: The only keychain light worth recommending in 2026. 600 lumens, $39.
+                - 'button "View product: OClip Light, ₹39" [ref=e654] [cursor=pointer]':
+                  - generic [ref=e656]:
+                    - generic [ref=e657]: OClip Light
+                    - generic [ref=e658]: ₹39
+                - generic [ref=e662]: Leo's desk ambient
+              - generic [ref=e667]:
+                - 'button "Like: 92K" [ref=e668]':
+                  - generic [ref=e672]: 92K
+                - 'button "Comments: 1.8K" [ref=e673]':
+                  - generic [ref=e677]: 1.8K
+                - 'button "Save: 8.2K" [ref=e678]':
+                  - generic [ref=e682]: 8.2K
+                - 'button "Share: 4.1K" [ref=e683]':
+                  - generic [ref=e691]: 4.1K
+                - button "Report video" [ref=e692]
+            - generic:
+              - button "Previous video" [ref=e695]
+              - button "Next video" [ref=e698]
+        - region "Video 3 of 5" [ref=e701]:
+          - article [ref=e702]:
+            - button "More options" [ref=e707]
+            - generic [ref=e712]:
+              - generic [ref=e713]:
+                - generic [ref=e714]:
+                  - link "Priya Rao Priya Rao @c3 · 86K followers" [ref=e715] [cursor=pointer]:
+                    - /url: /creator/c3
+                    - img "Priya Rao" [ref=e717]
+                    - generic [ref=e718]:
+                      - generic [ref=e719]: Priya Rao
+                      - generic [ref=e721]: "@c3 · 86K followers"
+                  - button [ref=e722]
+                - paragraph [ref=e727]: I've used 40+ chef knives. This $74 one outperforms my $300 Shun. Really.
+                - 'button "View product: Mighty Mac Knife 8\", ₹74" [ref=e728] [cursor=pointer]':
+                  - generic [ref=e730]:
+                    - generic [ref=e731]: Mighty Mac Knife 8"
+                    - generic [ref=e732]: ₹74
+                - generic [ref=e736]: Kitchen sounds - pri.kitchen
+              - generic [ref=e741]:
+                - 'button "Like: 24K" [ref=e742]':
+                  - generic [ref=e746]: 24K
+                - 'button "Comments: 980" [ref=e747]':
+                  - generic [ref=e751]: "980"
+                - 'button "Save: 5.4K" [ref=e752]':
+                  - generic [ref=e756]: 5.4K
+                - 'button "Share: 2.2K" [ref=e757]':
+                  - generic [ref=e765]: 2.2K
+                - button "Report video" [ref=e766]
+            - generic:
+              - button "Previous video" [ref=e769]
+              - button "Next video" [ref=e772]
+        - region "Video 4 of 5" [ref=e775]:
+          - article [ref=e776]:
+            - button "More options" [ref=e781]
+            - generic [ref=e786]:
+              - generic [ref=e787]:
+                - generic [ref=e788]:
+                  - link "Jules Martin Jules Martin Verified @c4 · 412K followers" [ref=e789] [cursor=pointer]:
+                    - /url: /creator/c4
+                    - img "Jules Martin" [ref=e791]
+                    - generic [ref=e792]:
+                      - generic [ref=e793]:
+                        - generic [ref=e794]: Jules Martin
+                        - img "Verified" [ref=e795]
+                      - generic [ref=e798]: "@c4 · 412K followers"
+                  - button [ref=e799]
+                - paragraph [ref=e804]: "Wore this 100 times. Here's how the linen actually ages. Spoiler: better."
+                - 'button "View product: Heavyweight Linen Tee, ₹55" [ref=e805] [cursor=pointer]':
+                  - generic [ref=e807]:
+                    - generic [ref=e808]: Heavyweight Linen Tee
+                    - generic [ref=e809]: ₹55
+                - generic [ref=e813]: Field recording - Berlin
+              - generic [ref=e818]:
+                - 'button "Like: 31K" [ref=e819]':
+                  - generic [ref=e823]: 31K
+                - 'button "Comments: 410" [ref=e824]':
+                  - generic [ref=e828]: "410"
+                - 'button "Save: 6.1K" [ref=e829]':
+                  - generic [ref=e833]: 6.1K
+                - 'button "Share: 1.8K" [ref=e834]':
+                  - generic [ref=e842]: 1.8K
+                - button "Report video" [ref=e843]
+            - generic:
+              - button "Previous video" [ref=e846]
+              - button "Next video" [ref=e849]
+        - region "Video 5 of 5" [ref=e852]:
+          - article [ref=e853]:
+            - button "More options" [ref=e858]
+            - generic [ref=e863]:
+              - generic [ref=e864]:
+                - generic [ref=e865]:
+                  - link "Maya Chen Maya Chen Verified @c1 · 248K followers" [ref=e866] [cursor=pointer]:
+                    - /url: /creator/c1
+                    - img "Maya Chen" [ref=e868]
+                    - generic [ref=e869]:
+                      - generic [ref=e870]:
+                        - generic [ref=e871]: Maya Chen
+                        - img "Verified" [ref=e872]
+                      - generic [ref=e875]: "@c1 · 248K followers"
+                  - button [ref=e876]
+                - paragraph [ref=e881]: Aluminum, one piece, zero wobble. The desk upgrade you don't know you need.
+                - 'button "View product: One-Piece Laptop Stand, ₹48" [ref=e882] [cursor=pointer]':
+                  - generic [ref=e884]:
+                    - generic [ref=e885]: One-Piece Laptop Stand
+                    - generic [ref=e886]: ₹48
+                - generic [ref=e890]: Original audio - mayabuilds
+              - generic [ref=e895]:
+                - 'button "Like: 15K" [ref=e896]':
+                  - generic [ref=e900]: 15K
+                - 'button "Comments: 224" [ref=e901]':
+                  - generic [ref=e905]: "224"
+                - 'button "Save: 3.1K" [ref=e906]':
+                  - generic [ref=e910]: 3.1K
+                - 'button "Share: 980" [ref=e911]':
+                  - generic [ref=e919]: "980"
+                - button "Report video" [ref=e920]
+            - generic:
+              - button "Previous video" [ref=e923]
+              - button "Next video" [ref=e926]
+    - navigation "Primary" [ref=e445]:
+      - list [ref=e446]:
+        - listitem [ref=e447]:
+          - link "Home" [ref=e448] [cursor=pointer]:
+            - /url: /feed
+        - listitem [ref=e453]:
+          - link "Discover" [ref=e454] [cursor=pointer]:
+            - /url: /discover
+        - listitem [ref=e459]:
+          - link "Create" [ref=e460] [cursor=pointer]:
+            - /url: /upload
+        - listitem [ref=e462]:
+          - link "Activity" [ref=e463] [cursor=pointer]:
+            - /url: /activity
+        - listitem [ref=e468]:
+          - link "Profile" [ref=e469] [cursor=pointer]:
+            - /url: /profile
+  - alert [ref=e44]

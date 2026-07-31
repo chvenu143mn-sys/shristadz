@@ -1,0 +1,79 @@
+- generic:
+  - generic:
+    - main:
+      - generic:
+        - generic: "@chvenu143mn"
+        - button
+      - generic:
+        - generic:
+          - generic: V
+          - generic:
+            - generic:
+              - heading [level=1]: Venu gopal swamy
+            - paragraph: chvenu143mn@gmail.com
+            - generic: Admin
+        - generic:
+          - generic:
+            - generic: "0"
+            - generic: Posts
+          - generic:
+            - generic: "0"
+            - generic: Followers
+          - generic:
+            - generic: "0"
+            - generic: Likes
+        - generic:
+          - button: Edit profile
+          - button
+        - button: Open admin panel
+      - navigation:
+        - button: Posts
+        - button: Saved
+        - button: Liked
+      - generic:
+        - paragraph: Nothing here yet
+        - paragraph: Videos you post will show up here.
+    - navigation:
+      - list:
+        - listitem:
+          - link:
+            - /url: /feed
+            - generic: Home
+        - listitem:
+          - link:
+            - /url: /discover
+            - generic: Discover
+        - listitem:
+          - link:
+            - /url: /upload
+        - listitem:
+          - link:
+            - /url: /activity
+            - generic: Activity
+        - listitem:
+          - link:
+            - /url: /profile
+            - generic: Profile
+  - button "Open Next.js Dev Tools" [ref=f4e93] [cursor=pointer]
+  - alert
+  - generic:
+    - generic:
+      - generic: Reticle
+      - button [ref=f4e113] [cursor=pointer]: ⌄
+      - button [ref=f4e114] [cursor=pointer]: Pause
+      - button [ref=f4e115] [cursor=pointer]: End
+    - generic: idle
+    - generic:
+      - generic:
+        - textbox [ref=f4e116]:
+          - /placeholder: Tell the agent something…
+        - button [ref=f4e117] [cursor=pointer]
+  - button:
+    - generic: Flag a bug
+  - dialog [ref=f4e119]:
+    - generic [ref=f4e122]:
+      - heading "Settings" [level=2] [ref=f4e123]
+      - generic [ref=f4e124]:
+        - button "Account settings" [active] [ref=f4e125]
+        - button "Admin panel" [ref=f4e128]
+        - button "Sign out" [ref=f4e133]

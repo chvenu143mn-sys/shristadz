@@ -1,0 +1,19 @@
+- generic [ref=f1e2]:
+  - main [ref=f1e3]
+  - navigation "Primary" [ref=f1e28]:
+    - list [ref=f1e29]:
+      - listitem [ref=f1e30]:
+        - link "Home" [ref=f1e31] [cursor=pointer]:
+          - /url: /feed
+      - listitem [ref=f1e36]:
+        - link "Discover" [ref=f1e37] [cursor=pointer]:
+          - /url: /discover
+      - listitem [ref=f1e42]:
+        - link "Create" [ref=f1e43] [cursor=pointer]:
+          - /url: /upload
+      - listitem [ref=f1e45]:
+        - link "Activity" [ref=f1e46] [cursor=pointer]:
+          - /url: /activity
+      - listitem [ref=f1e51]:
+        - link "Profile" [ref=f1e52] [cursor=pointer]:
+          - /url: /profile

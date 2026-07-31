@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+
+function usernameFromEmail(email: string) {
+  const base = email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "");
+  return base || `user${Math.floor(Math.random() * 100000)}`;
+}
+
+export async function GET(request: Request) {
+  const { searchParams, origin } = new URL(request.url);
+  const code = searchParams.get("code");
+  const next = searchParams.get("next") ?? "/feed";
+
+  if (code) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user?.email) {
+        const existing = await prisma.user.findUnique({ where: { id: user.id } });
+        if (!existing) {
+          let username = usernameFromEmail(user.email);
+          let attempt = 0;
+          while (await prisma.user.findUnique({ where: { username } })) {
+            attempt += 1;
+            username = `${usernameFromEmail(user.email)}${attempt}`;
+          }
+          await prisma.user.create({
+            data: {
+              id: user.id,
+              email: user.email,
+              username,
+              name: user.user_metadata?.name ?? user.user_metadata?.full_name ?? username,
+              image: user.user_metadata?.avatar_url ?? null,
+              role: "USER",
+            },
+          });
+        }
+      }
+      return NextResponse.redirect(`${origin}${next}`);
+    }
+  }
+
+  return NextResponse.redirect(`${origin}/login?error=oauth`);
+}

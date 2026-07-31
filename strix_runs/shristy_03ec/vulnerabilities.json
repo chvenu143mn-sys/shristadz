@@ -1,0 +1,278 @@
+[
+  {
+    "id": "vuln-0001",
+    "title": "Upload audience selection is not enforced and finalized videos are always public",
+    "severity": "medium",
+    "timestamp": "2026-07-28 07:55:43 UTC",
+    "description": "The upload workflow exposes a **public vs followers** audience choice, but that choice is never sent to or enforced by the backend. Finalized uploads are always stored as publicly published videos, causing a privacy and business-logic mismatch with the UI.",
+    "impact": "A creator who selects a follower-only audience can unintentionally disclose uploaded content to all users through public content surfaces. This breaks the application's stated privacy expectation for uploads and can expose media and metadata beyond the intended audience.",
+    "target": "/workspace/shristy",
+    "technical_analysis": "The upload page maintains an **`audience`** state with values `public` and `followers`, but the publish flow never transmits that value to the server.\n\nThe create request sends only a title:\n\n```tsx\nconst createRes = await fetch(\"/api/videos/create\", {\n  method: \"POST\",\n  headers: { \"Content-Type\": \"application/json\" },\n  body: JSON.stringify({ title: caption.trim() }),\n});\n```\n\nThe finalize request sends `guid`, `caption`, `category`, optional `cover`, and optional product fields, but no audience or visibility field.\n\nOn the server, `/api/videos/finalize` reads no visibility parameter and always persists the video with:\n\n```ts\nstatus: \"PUBLISHED\"\n```\n\nPublic retrieval code then returns all videos whose `status` is `\"PUBLISHED\"`.\n\nThis is structurally reinforced by the Prisma schema: the `Video` model has a `status` field but no persisted `visibility` or `audience` field, so the backend currently has nowhere to store or enforce a follower-only choice.",
+    "poc_description": "1. Authenticate and navigate to `/upload`.\n2. Select a video and choose the **Followers** audience option in the UI.\n3. Publish the upload.\n4. Observe in the client code that `/api/videos/create` receives only a `title` field.\n5. Observe that `/api/videos/finalize` receives only `guid`, `caption`, `category`, optional `cover`, and optional product metadata.\n6. Observe in the finalize handler that no audience value is read or validated and the created record is always stored with `status` set to `\"PUBLISHED\"`.\n7. Observe in feed retrieval code that `PUBLISHED` videos are returned by public feed queries, proving the follower-only choice cannot be honored.",
+    "poc_script_code": "```http\nPOST /api/videos/create HTTP/1.1\nContent-Type: application/json\n\n{\"title\":\"Followers-only upload\"}\n```\n\n```http\nPOST /api/videos/finalize HTTP/1.1\nContent-Type: multipart/form-data; boundary=BOUNDARY\n\n--BOUNDARY\nContent-Disposition: form-data; name=\"guid\"\n\nexample-guid\n--BOUNDARY\nContent-Disposition: form-data; name=\"caption\"\n\nFollowers-only upload\n--BOUNDARY\nContent-Disposition: form-data; name=\"category\"\n\ntech\n--BOUNDARY--\n```",
+    "remediation_steps": "1. Add a persisted visibility field to the `Video` model with constrained values such as `PUBLIC` and `FOLLOWERS`.\n2. Include the selected audience in the upload finalization request.\n3. Validate the visibility value server-side before creating the video.\n4. Store the validated visibility value with the video record.\n5. Update public feed, discovery, search, and direct video retrieval paths so follower-only videos are returned only to authorized viewers.\n6. Keep publication workflow state separate from audience/visibility so access control does not depend on publication status alone.",
+    "evidence": "Client create request omits audience:\n\n```tsx\nconst createRes = await fetch(\"/api/videos/create\", {\n  method: \"POST\",\n  headers: { \"Content-Type\": \"application/json\" },\n  body: JSON.stringify({ title: caption.trim() }),\n});\n```\n\nClient finalize request omits audience:\n\n```tsx\nconst fd = new FormData();\nfd.set(\"guid\", guid);\nfd.set(\"caption\", caption.trim());\nfd.set(\"category\", category);\nif (coverFileRef.current) fd.set(\"cover\", coverFileRef.current);\n```\n\nFinalize handler reads no visibility field and always publishes:\n\n```ts\nconst guid = String(formData.get(\"guid\") ?? \"\").trim();\nconst caption = String(formData.get(\"caption\") ?? \"\").trim();\nconst categorySlug = String(formData.get(\"category\") ?? \"\").trim();\n```\n\n```ts\nconst record = await prisma.video.create({\n  data: {\n    creatorId: user.id,\n    title: caption,\n    description: caption,\n    videoUrl: urls.hls,\n    thumbnailUrl: thumbnailUrl ?? urls.thumbnail,\n    status: \"PUBLISHED\",\n    categoryId: category.id,\n  },\n});\n```\n\nPublic feed returns all published videos:\n\n```ts\nconst videos = await prisma.video.findMany({\n  where: {\n    status: \"PUBLISHED\",\n  },\n});\n```\n\nThe schema has no stored visibility field:\n\n```prisma\nmodel Video {\n  id          String       @id @default(cuid())\n  creatorId   String\n  title       String\n  description String?\n  videoUrl    String\n  thumbnailUrl String?\n  duration    Int?\n  status      String       @default(\"PENDING\")\n  contentType String       @default(\"REVIEW\")\n  categoryId  String\n}\n```",
+    "assumptions": "Assumes authenticated users rely on the upload UI's **Followers** option as a privacy control and that ordinary viewers can access content returned by public `PUBLISHED` queries. Severity is based on this demonstrated privacy expectation failure only.",
+    "fix_effort": "medium",
+    "cvss": 4.3,
+    "cvss_breakdown": {
+      "attack_vector": "N",
+      "attack_complexity": "L",
+      "privileges_required": "L",
+      "user_interaction": "N",
+      "scope": "U",
+      "confidentiality": "L",
+      "integrity": "N",
+      "availability": "N"
+    },
+    "endpoint": "/api/videos/finalize",
+    "method": "POST",
+    "code_locations": [
+      {
+        "file": "src/app/(main)/upload/page.tsx",
+        "start_line": 81,
+        "end_line": 85,
+        "snippet": "      const createRes = await fetch(\"/api/videos/create\", {\n        method: \"POST\",\n        headers: { \"Content-Type\": \"application/json\" },\n        body: JSON.stringify({ title: caption.trim() }),\n      });",
+        "label": "Client omits visibility in create request",
+        "fix_before": "      const createRes = await fetch(\"/api/videos/create\", {\n        method: \"POST\",\n        headers: { \"Content-Type\": \"application/json\" },\n        body: JSON.stringify({ title: caption.trim() }),\n      });",
+        "fix_after": "      const createRes = await fetch(\"/api/videos/create\", {\n        method: \"POST\",\n        headers: { \"Content-Type\": \"application/json\" },\n        body: JSON.stringify({\n          title: caption.trim(),\n          visibility: audience.toUpperCase(),\n        }),\n      });"
+      },
+      {
+        "file": "src/app/(main)/upload/page.tsx",
+        "start_line": 126,
+        "end_line": 135,
+        "snippet": "      const fd = new FormData();\n      fd.set(\"guid\", guid);\n      fd.set(\"caption\", caption.trim());\n      fd.set(\"category\", category);\n      if (coverFileRef.current) fd.set(\"cover\", coverFileRef.current);\n      if (productTitle.trim() && productUrl.trim()) {\n        fd.set(\"productTitle\", productTitle.trim());\n        fd.set(\"productUrl\", productUrl.trim());\n        if (productPrice.trim()) fd.set(\"productPrice\", productPrice.trim());\n      }",
+        "label": "Client omits visibility in finalize request",
+        "fix_before": "      const fd = new FormData();\n      fd.set(\"guid\", guid);\n      fd.set(\"caption\", caption.trim());\n      fd.set(\"category\", category);\n      if (coverFileRef.current) fd.set(\"cover\", coverFileRef.current);\n      if (productTitle.trim() && productUrl.trim()) {\n        fd.set(\"productTitle\", productTitle.trim());\n        fd.set(\"productUrl\", productUrl.trim());\n        if (productPrice.trim()) fd.set(\"productPrice\", productPrice.trim());\n      }",
+        "fix_after": "      const fd = new FormData();\n      fd.set(\"guid\", guid);\n      fd.set(\"caption\", caption.trim());\n      fd.set(\"category\", category);\n      fd.set(\"visibility\", audience.toUpperCase());\n      if (coverFileRef.current) fd.set(\"cover\", coverFileRef.current);\n      if (productTitle.trim() && productUrl.trim()) {\n        fd.set(\"productTitle\", productTitle.trim());\n        fd.set(\"productUrl\", productUrl.trim());\n        if (productPrice.trim()) fd.set(\"productPrice\", productPrice.trim());\n      }"
+      },
+      {
+        "file": "src/lib/validation.ts",
+        "start_line": 57,
+        "end_line": 68,
+        "snippet": "export const videoCreateSchema = z.object({\n  title: schemas.videoTitle.optional().or(z.literal(\"\")),\n});\n\nexport const videoFinalizeSchema = z.object({\n  guid: schemas.guid,\n  caption: schemas.caption,\n  category: schemas.categorySlug,\n  productTitle: schemas.productTitle.optional(),\n  productUrl: schemas.productUrl.optional(),\n  productPrice: schemas.productPrice.optional(),\n});",
+        "label": "Validation schemas lack visibility support",
+        "fix_before": "export const videoCreateSchema = z.object({\n  title: schemas.videoTitle.optional().or(z.literal(\"\")),\n});\n\nexport const videoFinalizeSchema = z.object({\n  guid: schemas.guid,\n  caption: schemas.caption,\n  category: schemas.categorySlug,\n  productTitle: schemas.productTitle.optional(),\n  productUrl: schemas.productUrl.optional(),\n  productPrice: schemas.productPrice.optional(),\n});",
+        "fix_after": "export const videoCreateSchema = z.object({\n  title: schemas.videoTitle.optional().or(z.literal(\"\")),\n  visibility: z.enum([\"PUBLIC\", \"FOLLOWERS\"]).optional(),\n});\n\nexport const videoFinalizeSchema = z.object({\n  guid: schemas.guid,\n  caption: schemas.caption,\n  category: schemas.categorySlug,\n  visibility: z.enum([\"PUBLIC\", \"FOLLOWERS\"]),\n  productTitle: schemas.productTitle.optional(),\n  productUrl: schemas.productUrl.optional(),\n  productPrice: schemas.productPrice.optional(),\n});"
+      },
+      {
+        "file": "src/app/api/videos/finalize/route.ts",
+        "start_line": 26,
+        "end_line": 33,
+        "snippet": "    const formData = await request.formData();\n    const guid = String(formData.get(\"guid\") ?? \"\").trim();\n    const caption = String(formData.get(\"caption\") ?? \"\").trim();\n    const categorySlug = String(formData.get(\"category\") ?? \"\").trim();\n    const productTitle = String(formData.get(\"productTitle\") ?? \"\").trim();\n    const productUrl = String(formData.get(\"productUrl\") ?? \"\").trim();\n    const productPrice = String(formData.get(\"productPrice\") ?? \"\").trim();\n    const cover = formData.get(\"cover\") as File | null;",
+        "label": "Finalize handler does not read visibility",
+        "fix_before": "    const formData = await request.formData();\n    const guid = String(formData.get(\"guid\") ?? \"\").trim();\n    const caption = String(formData.get(\"caption\") ?? \"\").trim();\n    const categorySlug = String(formData.get(\"category\") ?? \"\").trim();\n    const productTitle = String(formData.get(\"productTitle\") ?? \"\").trim();\n    const productUrl = String(formData.get(\"productUrl\") ?? \"\").trim();\n    const productPrice = String(formData.get(\"productPrice\") ?? \"\").trim();\n    const cover = formData.get(\"cover\") as File | null;",
+        "fix_after": "    const formData = await request.formData();\n    const guid = String(formData.get(\"guid\") ?? \"\").trim();\n    const caption = String(formData.get(\"caption\") ?? \"\").trim();\n    const categorySlug = String(formData.get(\"category\") ?? \"\").trim();\n    const visibility = String(formData.get(\"visibility\") ?? \"PUBLIC\").trim().toUpperCase();\n    const productTitle = String(formData.get(\"productTitle\") ?? \"\").trim();\n    const productUrl = String(formData.get(\"productUrl\") ?? \"\").trim();\n    const productPrice = String(formData.get(\"productPrice\") ?? \"\").trim();\n    const cover = formData.get(\"cover\") as File | null;"
+      },
+      {
+        "file": "src/app/api/videos/finalize/route.ts",
+        "start_line": 83,
+        "end_line": 102,
+        "snippet": "    const record = await prisma.video.create({\n      data: {\n        creatorId: user.id,\n        title: caption,\n        description: caption,\n        videoUrl: urls.hls,\n        thumbnailUrl: thumbnailUrl ?? urls.thumbnail,\n        status: \"PUBLISHED\",\n        categoryId: category.id,\n        products:\n          productTitle && productUrl\n            ? {\n                create: {\n                  title: productTitle.slice(0, 120),\n                  url: productUrl,\n                  price: productPrice || null,\n                },\n              }\n            : undefined,\n      },\n    });",
+        "label": "Finalize handler always creates public video",
+        "fix_before": "    const record = await prisma.video.create({\n      data: {\n        creatorId: user.id,\n        title: caption,\n        description: caption,\n        videoUrl: urls.hls,\n        thumbnailUrl: thumbnailUrl ?? urls.thumbnail,\n        status: \"PUBLISHED\",\n        categoryId: category.id,\n        products:\n          productTitle && productUrl\n            ? {\n                create: {\n                  title: productTitle.slice(0, 120),\n                  url: productUrl,\n                  price: productPrice || null,\n                },\n              }\n            : undefined,\n      },\n    });",
+        "fix_after": "    const visibilityCheck = validateInput(z.enum([\"PUBLIC\", \"FOLLOWERS\"]), visibility);\n    if (!visibilityCheck.success) return visibilityCheck.error;\n\n    const record = await prisma.video.create({\n      data: {\n        creatorId: user.id,\n        title: caption,\n        description: caption,\n        videoUrl: urls.hls,\n        thumbnailUrl: thumbnailUrl ?? urls.thumbnail,\n        status: \"PUBLISHED\",\n        visibility: visibilityCheck.data,\n        categoryId: category.id,\n        products:\n          productTitle && productUrl\n            ? {\n                create: {\n                  title: productTitle.slice(0, 120),\n                  url: productUrl,\n                  price: productPrice || null,\n                },\n              }\n            : undefined,\n      },\n    });"
+      },
+      {
+        "file": "prisma/schema.prisma",
+        "start_line": 124,
+        "end_line": 156,
+        "snippet": "model Video {\n  id          String       @id @default(cuid())\n  creatorId   String\n  title       String\n  description String?\n  videoUrl    String\n  thumbnailUrl String?\n  duration    Int?\n  status      String       @default(\"PENDING\")\n  contentType String       @default(\"REVIEW\")\n  category    Category      @relation(\"VideoCategories\", fields: [categoryId], references: [id])\n  categoryId  String\n  viewCount   Int           @default(0)\n  likeCount   Int           @default(0)\n  commentCount Int          @default(0)\n  shareCount  Int           @default(0)\n  saveCount   Int           @default(0)\n  isFeatured  Boolean       @default(false)\n  rejectionReason String?\n  createdAt   DateTime      @default(now())\n  updatedAt   DateTime      @updatedAt\n\n  creator     User          @relation(fields: [creatorId], references: [id], onDelete: Cascade)\n  products    ProductLink[]\n  likes       Like[]\n  saves       Save[]\n  comments    Comment[]\n  reports     Report[]\n\n  @@index([status, createdAt])\n  @@index([creatorId])\n  @@index([categoryId])\n}",
+        "label": "Video model cannot persist audience choice",
+        "fix_before": "model Video {\n  id          String       @id @default(cuid())\n  creatorId   String\n  title       String\n  description String?\n  videoUrl    String\n  thumbnailUrl String?\n  duration    Int?\n  status      String       @default(\"PENDING\")\n  contentType String       @default(\"REVIEW\")\n  category    Category      @relation(\"VideoCategories\", fields: [categoryId], references: [id])\n  categoryId  String\n  viewCount   Int           @default(0)\n  likeCount   Int           @default(0)\n  commentCount Int          @default(0)\n  shareCount  Int           @default(0)\n  saveCount   Int           @default(0)\n  isFeatured  Boolean       @default(false)\n  rejectionReason String?\n  createdAt   DateTime      @default(now())\n  updatedAt   DateTime      @updatedAt\n\n  creator     User          @relation(fields: [creatorId], references: [id], onDelete: Cascade)\n  products    ProductLink[]\n  likes       Like[]\n  saves       Save[]\n  comments    Comment[]\n  reports     Report[]\n\n  @@index([status, createdAt])\n  @@index([creatorId])\n  @@index([categoryId])\n}",
+        "fix_after": "model Video {\n  id          String       @id @default(cuid())\n  creatorId   String\n  title       String\n  description String?\n  videoUrl    String\n  thumbnailUrl String?\n  duration    Int?\n  status      String       @default(\"PENDING\")\n  visibility  String       @default(\"PUBLIC\")\n  contentType String       @default(\"REVIEW\")\n  category    Category      @relation(\"VideoCategories\", fields: [categoryId], references: [id])\n  categoryId  String\n  viewCount   Int           @default(0)\n  likeCount   Int           @default(0)\n  commentCount Int          @default(0)\n  shareCount  Int           @default(0)\n  saveCount   Int           @default(0)\n  isFeatured  Boolean       @default(false)\n  rejectionReason String?\n  createdAt   DateTime      @default(now())\n  updatedAt   DateTime      @updatedAt\n\n  creator     User          @relation(fields: [creatorId], references: [id], onDelete: Cascade)\n  products    ProductLink[]\n  likes       Like[]\n  saves       Save[]\n  comments    Comment[]\n  reports     Report[]\n\n  @@index([status, createdAt])\n  @@index([visibility, createdAt])\n  @@index([creatorId])\n  @@index([categoryId])\n}"
+      },
+      {
+        "file": "src/app/api/feed/route.ts",
+        "start_line": 21,
+        "end_line": 33,
+        "snippet": "  const videos = await prisma.video.findMany({\n    where: {\n      status: \"PUBLISHED\",\n      ...(category !== \"all\" ? { category: { slug: category } } : {}),\n    },\n    include: {\n      creator: { include: { creatorProfile: true } },\n      category: true,\n      products: true,\n    },\n    orderBy: { createdAt: \"desc\" },\n    take: 20,\n  });",
+        "label": "Public feed should exclude follower-only videos",
+        "fix_before": "  const videos = await prisma.video.findMany({\n    where: {\n      status: \"PUBLISHED\",\n      ...(category !== \"all\" ? { category: { slug: category } } : {}),\n    },\n    include: {\n      creator: { include: { creatorProfile: true } },\n      category: true,\n      products: true,\n    },\n    orderBy: { createdAt: \"desc\" },\n    take: 20,\n  });",
+        "fix_after": "  const videos = await prisma.video.findMany({\n    where: {\n      status: \"PUBLISHED\",\n      visibility: \"PUBLIC\",\n      ...(category !== \"all\" ? { category: { slug: category } } : {}),\n    },\n    include: {\n      creator: { include: { creatorProfile: true } },\n      category: true,\n      products: true,\n    },\n    orderBy: { createdAt: \"desc\" },\n    take: 20,\n  });"
+      }
+    ],
+    "fix_pr_body": "## Summary\n\nThis change makes the upload audience selector enforceable server-side.\n\n## Rationale\n\nThe current upload flow presents a follower-only privacy option, but does not transmit, persist, or enforce it. The proposed fix adds a persisted `visibility` field, validates it on upload finalization, stores it with each video, and prevents public feed queries from returning follower-only content.",
+    "finding_class": "dynamic",
+    "agent_id": "4139f9a6",
+    "agent_name": "Upload Audience Reporting Agent"
+  },
+  {
+    "id": "vuln-0002",
+    "title": "Account takeover via email-based Prisma user ID rebinding in auth bootstrap",
+    "severity": "high",
+    "timestamp": "2026-07-28 08:01:05 UTC",
+    "description": "The authentication bootstrap logic reassigns an existing Prisma `User` record to a newly authenticated Supabase subject when the email matches but the user IDs differ. If a privileged or orphaned Prisma row already exists for that email, a new Supabase session can inherit that row, resulting in account takeover and possible admin access.",
+    "impact": "An attacker who authenticates a Supabase account for an email that already exists in Prisma under a different subject can take over that application account. If the existing row carries elevated privileges such as `isAdmin=true` or `role=\"ADMIN\"`, the attacker inherits those privileges and gains access to the administrative interface and any data/actions gated by that row.",
+    "target": "`/workspace/shristy`",
+    "technical_analysis": "`ensureUserRecord()` in `src/lib/supabase/actions.ts` is invoked after both password sign-in and sign-up complete successfully with Supabase. The function first loads a Prisma user by the authenticated Supabase `userId`, then falls back to a lookup by `email`.\n\nWhen an email match exists under a different Prisma primary key, the function rewrites the existing row's primary key to the newly authenticated Supabase subject:\n\n```ts\nconst byEmail = await prisma.user.findUnique({ where: { email } });\nif (byEmail) {\n  if (byEmail.id !== userId) {\n    const conflict = await prisma.user.findUnique({ where: { id: userId } });\n    if (!conflict) {\n      return prisma.user.update({ where: { email }, data: { id: userId } });\n    }\n  }\n  return byEmail;\n}\n```\n\nThis treats email equality as sufficient proof of account ownership and mutates the canonical application identity binding. Subsequent authorization decisions trust the rebound row:\n\n- `getCurrentUser()` in `src/lib/session.ts` loads the Prisma user by the Supabase `user.id`.\n- `src/app/admin/(panel)/layout.tsx` grants admin panel access when `user.isAdmin || user.role === \"ADMIN\"`.\n- `signInAdmin()` in `src/lib/supabase/actions.ts` uses the same Prisma row lookup by `data.user.id` and accepts the session when that rebound row carries admin privileges.\n\nAs a result, a preexisting privileged or orphaned Prisma row can be rebound to the attacker's Supabase identity solely through an email collision. The related inconsistency in `src/lib/auth-helpers.ts`, where `requireAdmin()` checks only `isAdmin`, demonstrates that authorization relies on mutable application-row flags rather than a stronger identity-linking control, but the root cause is the unsafe email-based rebinding.",
+    "poc_description": "1. Create or identify a Prisma `User` row for `victim@example.com` whose `id` is not currently bound to the attacker's Supabase subject and whose privileges are meaningful, such as `isAdmin=true` or `role=\"ADMIN\"`.\n2. Authenticate to Supabase as `victim@example.com` through the password sign-in or sign-up flow, obtaining a valid `data.user.id` that differs from the existing Prisma row ID.\n3. Trigger `ensureUserRecord()` through the normal auth flow.\n4. Observe that the application updates the existing Prisma row to set `id` to the newly authenticated Supabase subject.\n5. Load an authenticated page that calls `getCurrentUser()` and confirm that the session now resolves to the previously existing Prisma row.\n6. Access `/admin/dashboard` or use the admin login flow if the rebound row has admin privileges, and observe that the attacker is treated as that privileged account.",
+    "poc_script_code": "```python\n# Proof-of-concept logic derived from the vulnerable code path.\n# Preconditions: a Prisma row already exists for victim@example.com under a\n# different ID and carries meaningful privileges.\n\nexisting_prisma_row = {\n    \"id\": \"legacy-admin-row\",\n    \"email\": \"victim@example.com\",\n    \"role\": \"ADMIN\",\n    \"isAdmin\": True,\n}\n\nnew_supabase_session = {\n    \"id\": \"supabase-user-123\",\n    \"email\": \"victim@example.com\",\n}\n\nif existing_prisma_row[\"email\"] == new_supabase_session[\"email\"] and existing_prisma_row[\"id\"] != new_supabase_session[\"id\"]:\n    # Vulnerable behavior in ensureUserRecord()\n    existing_prisma_row[\"id\"] = new_supabase_session[\"id\"]\n\n# Subsequent authorization loads by Supabase subject ID.\nassert existing_prisma_row[\"id\"] == new_supabase_session[\"id\"]\nassert existing_prisma_row[\"role\"] == \"ADMIN\"\nassert existing_prisma_row[\"isAdmin\"] is True\n```",
+    "remediation_steps": "1. Treat the Prisma `User.id` to Supabase subject mapping as immutable once a user row exists.\n2. Remove the code path that updates an existing Prisma row's primary key based solely on matching email.\n3. If an authenticated Supabase subject presents an email that already exists in Prisma under another ID, reject the automatic linkage and require an explicit, verified migration or manual remediation flow.\n4. Handle link-conflict errors in the sign-in and sign-up flows by terminating the session and returning a safe user-facing error instead of proceeding with a partially linked account.\n5. Standardize admin checks so all privileged paths derive authorization from a consistent policy after the identity-binding flaw is fixed.",
+    "evidence": "The vulnerable identity rewrite is implemented directly in the auth bootstrap logic:\n\n```ts\nasync function ensureUserRecord(userId: string, email: string, name?: string | null) {\n  const byId = await prisma.user.findUnique({ where: { id: userId } });\n  if (byId) return byId;\n\n  const byEmail = await prisma.user.findUnique({ where: { email } });\n  if (byEmail) {\n    if (byEmail.id !== userId) {\n      const conflict = await prisma.user.findUnique({ where: { id: userId } });\n      if (!conflict) {\n        return prisma.user.update({ where: { email }, data: { id: userId } });\n      }\n    }\n    return byEmail;\n  }\n}\n```\n\nThe rebound row is later trusted as the current authenticated user:\n\n```ts\nconst {\n  data: { user },\n} = await supabase.auth.getUser();\n\nconst dbUser = await prisma.user.findUnique({ where: { id: user.id } });\nif (!dbUser) return null;\n```\n\nAdmin access is then granted from the rebound row's privilege flags:\n\n```ts\nconst user = await getCurrentUser();\nif (!user) redirect(\"/admin/login\");\nif (!user.isAdmin && user.role !== \"ADMIN\") redirect(\"/feed\");\n```\n\nIndependent validation note `36b815` confirmed the exploit chain and verified that the password auth flow reaches `ensureUserRecord()`, while the OAuth callback follows a different path that does not perform the same rebinding.",
+    "assumptions": "This finding assumes a preexisting Prisma row exists for the target email under a different `id`, and that the attacker can successfully authenticate or register a Supabase identity for that same email. The demonstrated admin-impact path specifically assumes that the preexisting row carries privileged flags such as `isAdmin=true` or `role=\"ADMIN\"`.",
+    "fix_effort": "low",
+    "cvss": 7.4,
+    "cvss_breakdown": {
+      "attack_vector": "N",
+      "attack_complexity": "H",
+      "privileges_required": "N",
+      "user_interaction": "N",
+      "scope": "U",
+      "confidentiality": "H",
+      "integrity": "H",
+      "availability": "N"
+    },
+    "endpoint": "/login",
+    "method": "POST",
+    "code_locations": [
+      {
+        "file": "src/lib/supabase/actions.ts",
+        "start_line": 17,
+        "end_line": 25,
+        "snippet": "  const byEmail = await prisma.user.findUnique({ where: { email } });\n  if (byEmail) {\n    if (byEmail.id !== userId) {\n      const conflict = await prisma.user.findUnique({ where: { id: userId } });\n      if (!conflict) {\n        return prisma.user.update({ where: { email }, data: { id: userId } });\n      }\n    }\n    return byEmail;\n  }",
+        "label": "Reject unsafe automatic rebinding when an email already exists under another subject",
+        "fix_before": "  const byEmail = await prisma.user.findUnique({ where: { email } });\n  if (byEmail) {\n    if (byEmail.id !== userId) {\n      const conflict = await prisma.user.findUnique({ where: { id: userId } });\n      if (!conflict) {\n        return prisma.user.update({ where: { email }, data: { id: userId } });\n      }\n    }\n    return byEmail;\n  }",
+        "fix_after": "  const byEmail = await prisma.user.findUnique({ where: { email } });\n  if (byEmail) {\n    if (byEmail.id !== userId) {\n      throw new Error(\"ACCOUNT_LINK_CONFLICT\");\n    }\n    return byEmail;\n  }"
+      },
+      {
+        "file": "src/lib/supabase/actions.ts",
+        "start_line": 61,
+        "end_line": 63,
+        "snippet": "  if (data.user) {\n    await ensureUserRecord(data.user.id, data.user.email ?? email, data.user.user_metadata?.name);\n  }",
+        "label": "Handle account-link conflicts during password sign-in",
+        "fix_before": "  if (data.user) {\n    await ensureUserRecord(data.user.id, data.user.email ?? email, data.user.user_metadata?.name);\n  }",
+        "fix_after": "  if (data.user) {\n    try {\n      await ensureUserRecord(data.user.id, data.user.email ?? email, data.user.user_metadata?.name);\n    } catch (error) {\n      if (error instanceof Error && error.message === \"ACCOUNT_LINK_CONFLICT\") {\n        await supabase.auth.signOut();\n        return { error: \"This email is already linked to another account. Contact support for assistance.\" };\n      }\n      throw error;\n    }\n  }"
+      },
+      {
+        "file": "src/lib/supabase/actions.ts",
+        "start_line": 99,
+        "end_line": 101,
+        "snippet": "  if (data.user) {\n    await ensureUserRecord(data.user.id, data.user.email ?? email, name);\n  }",
+        "label": "Handle account-link conflicts during sign-up",
+        "fix_before": "  if (data.user) {\n    await ensureUserRecord(data.user.id, data.user.email ?? email, name);\n  }",
+        "fix_after": "  if (data.user) {\n    try {\n      await ensureUserRecord(data.user.id, data.user.email ?? email, name);\n    } catch (error) {\n      if (error instanceof Error && error.message === \"ACCOUNT_LINK_CONFLICT\") {\n        await supabase.auth.signOut();\n        return { error: \"This email is already linked to another account. Contact support for assistance.\" };\n      }\n      throw error;\n    }\n  }"
+      },
+      {
+        "file": "src/lib/session.ts",
+        "start_line": 15,
+        "end_line": 23,
+        "snippet": "export async function getCurrentUser(): Promise<CurrentUser | null> {\n  const supabase = await createClient();\n  const {\n    data: { user },\n  } = await supabase.auth.getUser();\n  if (!user?.email) return null;\n\n  const dbUser = await prisma.user.findUnique({ where: { id: user.id } });\n  if (!dbUser) return null;\n}",
+        "label": "Current session resolution trusts the rebound Prisma row by Supabase subject ID"
+      },
+      {
+        "file": "src/app/admin/(panel)/layout.tsx",
+        "start_line": 7,
+        "end_line": 10,
+        "snippet": "export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {\n  const user = await getCurrentUser();\n  if (!user) redirect(\"/admin/login\");\n  if (!user.isAdmin && user.role !== \"ADMIN\") redirect(\"/feed\");\n}",
+        "label": "Admin panel access is granted from the resolved Prisma row flags"
+      },
+      {
+        "file": "src/lib/auth-helpers.ts",
+        "start_line": 41,
+        "end_line": 55,
+        "snippet": "export async function requireAdmin(request: Request): Promise<AuthResult> {\n  const authResult = await requireUser(request);\n  if (authResult.error) return authResult;\n\n  if (!authResult.user.isAdmin) {\n    return {\n      user: null,\n      error: NextResponse.json(\n        { error: { code: \"FORBIDDEN\", message: \"Admin access required\" } },\n        { status: 403 }\n      ),\n    };\n  }\n\n  return authResult;\n}",
+        "label": "Related authorization inconsistency after identity resolution"
+      }
+    ],
+    "fix_pr_body": "**Summary**\n\nThis change removes unsafe automatic account linking based only on email equality and prevents existing Prisma user records from being rebound to a new Supabase subject.\n\n**Rationale**\n\nThe application previously treated a matching email address as sufficient proof that an authenticated Supabase user should inherit an existing Prisma row, even when the stored primary key belonged to a different subject. Because authorization and admin access are derived from that Prisma row, rebinding the row's `id` allowed account takeover and privilege inheritance.\n\n**What this changes**\n\n- Rejects automatic linkage when a Prisma user already exists for the email under a different `id`.\n- Returns a controlled error in sign-in and sign-up flows instead of proceeding with a dangerous implicit migration.\n- Preserves the existing identity mapping model where `User.id` matches the Supabase subject once established.\n\n**Follow-up**\n\nAny legitimate legacy-account migration should occur through an explicit, verified migration workflow or manual administrative remediation, not through opportunistic login-time rebinding.",
+    "finding_class": "dynamic",
+    "agent_id": "10b0ae92",
+    "agent_name": "Account Linking Reporting Agent"
+  },
+  {
+    "id": "vuln-0003",
+    "title": "Rate-limit bypass via trusted client forwarding headers",
+    "severity": "medium",
+    "timestamp": "2026-07-28 08:05:16 UTC",
+    "description": "The application derives rate-limit identities from client-controlled `X-Forwarded-For` and `X-Real-IP` headers in both middleware and shared API helpers. By rotating spoofed header values, an attacker can obtain a fresh rate-limit bucket for each request and bypass the intended throttling on authentication and IP-based API routes.",
+    "impact": "An unauthenticated attacker can bypass throttling on `/login`, `/signup`, `/admin/login`, and `/forgot-password`, materially weakening protections against credential stuffing, brute-force attempts, and password-reset abuse. The same weakness bypasses IP-based limits on `GET /api/feed`, `GET /api/search`, `GET /api/videos/[id]/comments`, and authenticated `POST /api/videos/create`, enabling higher-volume scraping and resource abuse. Routes keyed to `user.id`, including `POST /api/videos/[id]/comments` and `/api/profile`, are **not** bypassed by header rotation and were excluded from the affected set.",
+    "target": "`shristy` Next.js application",
+    "technical_analysis": "The root cause is direct trust of attacker-supplied forwarding headers for security decisions.\n\nIn middleware, the application selects the rate-limit identity from raw request headers before enforcing authentication-route throttling:\n\n```typescript title=src/middleware.ts startLineNumber=55 endLineNumber=60\nconst ip = request.headers.get(\"x-forwarded-for\")?.split(\",\")[0].trim()\n  ?? request.headers.get(\"x-real-ip\")?.trim()\n  ?? \"127.0.0.1\";\n\nconst rateLimitResponse = checkRateLimit(ip, pathname);\nif (rateLimitResponse) return rateLimitResponse;\n```\n\nIn shared API validation, the same precedence is reused by multiple route handlers:\n\n```typescript title=src/lib/validation.ts startLineNumber=4 endLineNumber=9\nexport function getIp(request: Request): string {\n  const forwarded = request.headers.get(\"x-forwarded-for\");\n  if (forwarded) return forwarded.split(\",\")[0].trim();\n  const realIp = request.headers.get(\"x-real-ip\");\n  if (realIp) return realIp.trim();\n  return \"127.0.0.1\";\n}\n```\n\nThose values are then embedded directly into rate-limit keys. Representative call sites include:\n\n```typescript title=src/app/api/feed/route.ts startLineNumber=9 endLineNumber=11\nexport async function GET(request: Request) {\n  const limited = rateLimit(`${getIp(request)}:feed`, RATE_LIMITS.read);\n  if (limited) return limited;\n}\n```\n\n```typescript title=src/app/api/search/route.ts startLineNumber=8 endLineNumber=11\nexport async function GET(request: Request) {\n  const ip = getIp(request);\n  const limited = rateLimit(`${ip}:search`, RATE_LIMITS.search);\n  if (limited) return limited;\n}\n```\n\n```typescript title=src/app/api/videos/create/route.ts startLineNumber=17 endLineNumber=22\nexport async function POST(request: Request) {\n  const { user, error } = await requireUserWithLimit(\n    request,\n    RATE_LIMITS.upload,\n    `${getIp(request)}:upload`\n  );\n}\n```\n\n```typescript title=src/app/api/videos/[id]/comments/route.ts startLineNumber=10 endLineNumber=17\nexport async function GET(\n  request: Request,\n  { params }: { params: Promise<{ id: string }> }\n) {\n  const { id } = await params;\n\n  const limited = rateLimit(getIp(request), RATE_LIMITS.read);\n  if (limited) return limited;\n}\n```\n\nThe generic limiter consumes the caller-supplied key verbatim, so a new spoofed header value creates a new bucket:\n\n```typescript title=src/lib/rate-limit.ts startLineNumber=23 endLineNumber=49\nexport function rateLimit(\n  key: string,\n  config: RateLimitConfig\n): NextResponse | null {\n  const now = Date.now();\n  const bucket = store.get(key);\n\n  if (!bucket || now >= bucket.resetAt) {\n    store.set(key, { count: 1, resetAt: now + config.windowMs });\n    return null;\n  }\n\n  bucket.count++;\n\n  if (bucket.count > config.max) {\n    const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);\n    return NextResponse.json(\n      { error: { code: \"RATE_LIMITED\", message: \"Too many requests. Try again later.\" } },\n      {\n        status: 429,\n        headers: { \"Retry-After\": String(retryAfter) },\n      }\n    );\n  }\n\n  return null;\n}\n```\n\nWhite-box validation confirmed three practical behaviors:\n\n- The same spoofed `X-Forwarded-For` value hits `429` on the sixth `/login` attempt, matching the configured `max: 5` bucket.\n- Rotating `X-Forwarded-For` across distinct values produces a fresh bucket for each request, bypassing the intended per-IP limit.\n- `X-Forwarded-For` takes precedence over `X-Real-IP`, so the attacker controls the key even when both headers are present.\n\nThe issue is therefore a concrete **rate-limit bypass caused by untrusted header selection**, not a generic observation about forwarding headers. Routes keyed to `user.id` rather than `getIp(request)` were reviewed and are not bypassed by header rotation.",
+    "poc_description": "1. Reproduce the middleware IP-selection logic used for `/login`, `/signup`, `/admin/login`, and `/forgot-password`.\n2. Send six logical `/login` attempts while keeping the same spoofed `X-Forwarded-For` value.\n3. Observe that the sixth attempt is rate-limited, confirming the bucket logic is functioning for a fixed spoofed IP.\n4. Repeat the same logical attempts while rotating `X-Forwarded-For` across distinct values.\n5. Observe that each rotated value receives a fresh bucket and avoids the existing limit.\n6. Repeat the same logic against API routes that key rate limits from `getIp(request)`, including `GET /api/feed`, `GET /api/search`, `GET /api/videos/[id]/comments`, and authenticated `POST /api/videos/create`.\n7. Send a probe with both `X-Forwarded-For` and `X-Real-IP` set to different values and observe that `X-Forwarded-For` wins.",
+    "poc_script_code": "```javascript\nconst AUTH_LIMITS = {\n  \"/login\": { max: 5, windowMs: 15 * 60 * 1000 },\n  \"/signup\": { max: 3, windowMs: 60 * 60 * 1000 },\n  \"/admin/login\": { max: 5, windowMs: 15 * 60 * 1000 },\n  \"/forgot-password\": { max: 3, windowMs: 60 * 60 * 1000 },\n};\n\nconst authStore = new Map();\n\nfunction checkRateLimit(ip, path) {\n  const limit = AUTH_LIMITS[path];\n  const key = `${ip}:${path}`;\n  const now = Date.now();\n  const bucket = authStore.get(key);\n\n  if (!bucket || now >= bucket.resetAt) {\n    authStore.set(key, { count: 1, resetAt: now + limit.windowMs });\n    return 200;\n  }\n\n  bucket.count++;\n  return bucket.count > limit.max ? 429 : 200;\n}\n\nfunction middlewareIp(headers) {\n  return headers[\"x-forwarded-for\"]?.split(\",\")[0].trim()\n    ?? headers[\"x-real-ip\"]?.trim()\n    ?? \"127.0.0.1\";\n}\n\nfunction getIp(headers) {\n  const forwarded = headers[\"x-forwarded-for\"];\n  if (forwarded) return forwarded.split(\",\")[0].trim();\n  const realIp = headers[\"x-real-ip\"];\n  if (realIp) return realIp.trim();\n  return \"127.0.0.1\";\n}\n\nconst apiStore = new Map();\nfunction rateLimit(key, config) {\n  const now = Date.now();\n  const bucket = apiStore.get(key);\n\n  if (!bucket || now >= bucket.resetAt) {\n    apiStore.set(key, { count: 1, resetAt: now + config.windowMs });\n    return 200;\n  }\n\n  bucket.count++;\n  return bucket.count > config.max ? 429 : 200;\n}\n\nconst sameIp = Array.from({ length: 6 }, () =>\n  checkRateLimit(middlewareIp({ \"x-forwarded-for\": \"198.51.100.10\" }), \"/login\")\n);\n\nconst rotated = Array.from({ length: 10 }, (_, index) => {\n  const spoofedIp = `198.51.100.${index + 1}`;\n  return {\n    spoofedIp,\n    status: checkRateLimit(middlewareIp({ \"x-forwarded-for\": spoofedIp }), \"/login\"),\n  };\n});\n\nconst precedence = middlewareIp({\n  \"x-forwarded-for\": \"198.51.100.200\",\n  \"x-real-ip\": \"203.0.113.77\",\n});\n\nconst apiFeedStatuses = Array.from({ length: 10 }, (_, index) => {\n  const spoofedIp = `198.51.100.${index + 20}`;\n  return rateLimit(`${getIp({ \"x-forwarded-for\": spoofedIp })}:feed`, {\n    max: 100,\n    windowMs: 60 * 1000,\n  });\n});\n\nconsole.log(\"same-ip /login:\", sameIp);\nconsole.log(\"rotated-xff /login:\", rotated);\nconsole.log(\"precedence:\", precedence);\nconsole.log(\"rotated-xff /api/feed:\", apiFeedStatuses);\n```",
+    "remediation_steps": "1. Stop deriving security decisions from raw `X-Forwarded-For` and `X-Real-IP` values supplied by the client.\n2. Centralize IP extraction so rate limiting uses only the platform-resolved client address, such as `request.ip`, or a single deployment-specific header that is rewritten by a trusted edge platform before the application receives the request.\n3. Apply the same trusted-IP helper everywhere rate-limit keys are generated, including middleware and shared API helpers, so auth and API routes cannot diverge.\n4. Keep the fallback deterministic and non-spoofable when no trusted client IP is available, even if that means multiple unknown clients share one conservative bucket.\n5. Review existing rate-limited routes and confirm that only intended user-keyed endpoints remain exempt from IP-based rotation bypass.",
+    "evidence": "The source shows direct header trust in both middleware and shared validation:\n\n```typescript title=src/middleware.ts startLineNumber=55 endLineNumber=57\nconst ip = request.headers.get(\"x-forwarded-for\")?.split(\",\")[0].trim()\n  ?? request.headers.get(\"x-real-ip\")?.trim()\n  ?? \"127.0.0.1\";\n```\n\n```typescript title=src/lib/validation.ts startLineNumber=4 endLineNumber=9\nexport function getIp(request: Request): string {\n  const forwarded = request.headers.get(\"x-forwarded-for\");\n  if (forwarded) return forwarded.split(\",\")[0].trim();\n  const realIp = request.headers.get(\"x-real-ip\");\n  if (realIp) return realIp.trim();\n  return \"127.0.0.1\";\n}\n```\n\nThe reproduced logic produced the following deterministic results:\n\n```text\nsame-ip /login: [200, 200, 200, 200, 200, 429]\nrotated-xff /login: [\n  { spoofedIp: '198.51.100.1', status: 200 },\n  { spoofedIp: '198.51.100.2', status: 200 },\n  { spoofedIp: '198.51.100.3', status: 200 },\n  { spoofedIp: '198.51.100.4', status: 200 },\n  { spoofedIp: '198.51.100.5', status: 200 },\n  { spoofedIp: '198.51.100.6', status: 200 },\n  { spoofedIp: '198.51.100.7', status: 200 },\n  { spoofedIp: '198.51.100.8', status: 200 },\n  { spoofedIp: '198.51.100.9', status: 200 },\n  { spoofedIp: '198.51.100.10', status: 200 }\n]\nprecedence: 198.51.100.200\nrotated-xff /api/feed: [200, 200, 200, 200, 200, 200, 200, 200, 200, 200]\n```\n\nThis demonstrates that:\n\n- the configured limit is enforced only when the spoofed value stays constant;\n- rotating `X-Forwarded-For` creates fresh buckets and bypasses the control; and\n- `X-Forwarded-For` overrides `X-Real-IP` when both are supplied.\n\nDuring validation, the local Next.js server did not reach a listening state in this sandbox, so live HTTP replay against the running application could not be completed. However, the exact production logic from source was executed in a Node harness and reproduced the bypass deterministically.",
+    "assumptions": "The finding assumes the deployed application receives attacker-supplied forwarding headers in the same shape consumed by the current code, which is the precise trust model implemented in source. Live HTTP replay was blocked only by local server startup issues in this sandbox; the bypass itself was confirmed by executing the exact IP-selection and rate-limit logic from the application source.",
+    "fix_effort": "low",
+    "cvss": 5.3,
+    "cvss_breakdown": {
+      "attack_vector": "N",
+      "attack_complexity": "L",
+      "privileges_required": "N",
+      "user_interaction": "N",
+      "scope": "U",
+      "confidentiality": "N",
+      "integrity": "N",
+      "availability": "L"
+    },
+    "endpoint": "/login, /signup, /admin/login, /forgot-password, /api/feed, /api/search, /api/videos/[id]/comments, /api/videos/create",
+    "cwe": "CWE-807",
+    "code_locations": [
+      {
+        "file": "src/middleware.ts",
+        "start_line": 55,
+        "end_line": 57,
+        "snippet": "  const ip = request.headers.get(\"x-forwarded-for\")?.split(\",\")[0].trim()\n    ?? request.headers.get(\"x-real-ip\")?.trim()\n    ?? \"127.0.0.1\";",
+        "label": "Use only trusted platform IP sources for middleware rate limiting",
+        "fix_before": "  const ip = request.headers.get(\"x-forwarded-for\")?.split(\",\")[0].trim()\n    ?? request.headers.get(\"x-real-ip\")?.trim()\n    ?? \"127.0.0.1\";",
+        "fix_after": "  const ip = request.ip?.trim()\n    ?? request.headers.get(\"x-vercel-forwarded-for\")?.split(\",\")[0].trim()\n    ?? request.headers.get(\"cf-connecting-ip\")?.trim()\n    ?? \"127.0.0.1\";"
+      },
+      {
+        "file": "src/lib/validation.ts",
+        "start_line": 4,
+        "end_line": 9,
+        "snippet": "export function getIp(request: Request): string {\n  const forwarded = request.headers.get(\"x-forwarded-for\");\n  if (forwarded) return forwarded.split(\",\")[0].trim();\n  const realIp = request.headers.get(\"x-real-ip\");\n  if (realIp) return realIp.trim();\n  return \"127.0.0.1\";\n}",
+        "label": "Centralize trusted IP extraction for API rate limits",
+        "fix_before": "export function getIp(request: Request): string {\n  const forwarded = request.headers.get(\"x-forwarded-for\");\n  if (forwarded) return forwarded.split(\",\")[0].trim();\n  const realIp = request.headers.get(\"x-real-ip\");\n  if (realIp) return realIp.trim();\n  return \"127.0.0.1\";\n}",
+        "fix_after": "export function getIp(request: Request): string {\n  const directIp = (request as Request & { ip?: string | null }).ip?.trim();\n  if (directIp) return directIp;\n  const vercelIp = request.headers.get(\"x-vercel-forwarded-for\")?.split(\",\")[0].trim();\n  if (vercelIp) return vercelIp;\n  const cloudflareIp = request.headers.get(\"cf-connecting-ip\")?.trim();\n  if (cloudflareIp) return cloudflareIp;\n  return \"127.0.0.1\";\n}"
+      },
+      {
+        "file": "src/middleware.ts",
+        "start_line": 11,
+        "end_line": 16,
+        "snippet": "const AUTH_LIMITS = {\n  \"/login\": { max: 5, windowMs: 15 * 60 * 1000 },\n  \"/signup\": { max: 3, windowMs: 60 * 60 * 1000 },\n  \"/admin/login\": { max: 5, windowMs: 15 * 60 * 1000 },\n  \"/forgot-password\": { max: 3, windowMs: 60 * 60 * 1000 },\n} as const;",
+        "label": "Authentication routes protected by the middleware limiter"
+      },
+      {
+        "file": "src/lib/rate-limit.ts",
+        "start_line": 23,
+        "end_line": 49,
+        "snippet": "export function rateLimit(\n  key: string,\n  config: RateLimitConfig\n): NextResponse | null {\n  const now = Date.now();\n  const bucket = store.get(key);\n\n  if (!bucket || now >= bucket.resetAt) {\n    store.set(key, { count: 1, resetAt: now + config.windowMs });\n    return null;\n  }\n\n  bucket.count++;\n\n  if (bucket.count > config.max) {\n    const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);\n    return NextResponse.json(\n      { error: { code: \"RATE_LIMITED\", message: \"Too many requests. Try again later.\" } },\n      {\n        status: 429,\n        headers: { \"Retry-After\": String(retryAfter) },\n      }\n    );\n  }\n\n  return null;\n}",
+        "label": "Shared limiter accepts the caller-supplied key verbatim"
+      },
+      {
+        "file": "src/app/api/feed/route.ts",
+        "start_line": 9,
+        "end_line": 11,
+        "snippet": "export async function GET(request: Request) {\n  const limited = rateLimit(`${getIp(request)}:feed`, RATE_LIMITS.read);\n  if (limited) return limited;\n}",
+        "label": "Feed endpoint keys reads by `getIp(request)`"
+      },
+      {
+        "file": "src/app/api/search/route.ts",
+        "start_line": 8,
+        "end_line": 11,
+        "snippet": "export async function GET(request: Request) {\n  const ip = getIp(request);\n  const limited = rateLimit(`${ip}:search`, RATE_LIMITS.search);\n  if (limited) return limited;\n}",
+        "label": "Search endpoint keys reads by the extracted IP"
+      },
+      {
+        "file": "src/app/api/videos/create/route.ts",
+        "start_line": 17,
+        "end_line": 22,
+        "snippet": "export async function POST(request: Request) {\n  const { user, error } = await requireUserWithLimit(\n    request,\n    RATE_LIMITS.upload,\n    `${getIp(request)}:upload`\n  );\n}",
+        "label": "Upload-start endpoint uses the same IP-derived limiter key"
+      },
+      {
+        "file": "src/app/api/videos/[id]/comments/route.ts",
+        "start_line": 10,
+        "end_line": 17,
+        "snippet": "export async function GET(\n  request: Request,\n  { params }: { params: Promise<{ id: string }> }\n) {\n  const { id } = await params;\n\n  const limited = rateLimit(getIp(request), RATE_LIMITS.read);\n  if (limited) return limited;\n}",
+        "label": "Comment listing endpoint keys reads by the extracted IP"
+      }
+    ],
+    "fix_pr_body": "## Summary\n\nThis patch removes direct trust in client-supplied `X-Forwarded-For` and `X-Real-IP` values for rate limiting.\n\n## Rationale\n\nThe current implementation lets any client rotate spoofed forwarding headers to obtain a fresh rate-limit bucket. The fix centralizes client-IP selection on trusted platform-resolved sources only:\n\n- `request.ip` when the runtime exposes it;\n- deployment-specific edge headers such as `x-vercel-forwarded-for` or `cf-connecting-ip`;\n- a conservative fallback when no trusted client IP is available.\n\n## Security Outcome\n\nAfter this change, auth throttling and IP-based API limits are keyed from trusted upstream identity rather than attacker-controlled request headers, preventing straightforward header-rotation bypasses.",
+    "finding_class": "dynamic",
+    "agent_id": "e8c61454",
+    "agent_name": "Forwarded IP Rate-Limit Reporting Agent"
+  }
+]

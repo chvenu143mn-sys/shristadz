@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Getnayi — 03 Editorial Serifs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0E0C0A;
+    --surface: #181410;
+    --surface-2: #221C16;
+    --line: rgba(255,255,255,0.07);
+    --line-strong: rgba(255,255,255,0.13);
+    --text: #F5EFE6;
+    --text-2: #A89B8C;
+    --text-3: #6B5F52;
+    --accent: #E8A33D;
+    --accent-soft: rgba(232,163,61,0.14);
+    --ease: cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Instrument Sans", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 0 100px;
+  }
+  .back { position:fixed; top:20px; left:20px; z-index:100; padding:8px 16px; border-radius:999px; background:rgba(14,12,10,0.8); border:1px solid var(--line); color:var(--text-2); font-size:13px; text-decoration:none; backdrop-filter:blur(12px); transition:color 140ms var(--ease); }
+  .back:hover { color:var(--text); }
+  .label { position:fixed; top:20px; right:20px; z-index:100; padding:6px 14px; border-radius:999px; background:var(--accent-soft); border:1px solid rgba(232,163,61,0.3); color:var(--accent); font-family:"Geist",monospace; font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; backdrop-filter:blur(12px); }
+
+  .wrap { max-width:780px; width:100%; padding:0 24px; }
+  h1 { font-family:"Fraunces",serif; font-size:36px; font-weight:600; letter-spacing:-0.03em; text-align:center; margin-bottom:10px; }
+  .subtitle { font-size:15px; color:var(--text-2); text-align:center; max-width:520px; margin:0 auto 48px; line-height:1.6; }
+
+  .specimen { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:40px 36px; margin-bottom:24px; }
+  .spec-label { font-family:"Geist",monospace; font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--accent); margin-bottom:8px; }
+  .spec-name { font-family:"Geist",monospace; font-size:13px; color:var(--text-2); margin-bottom:24px; }
+
+  .scale { display:flex; flex-direction:column; gap:20px; }
+  .scale-row { display:flex; align-items:baseline; gap:20px; border-bottom:1px solid var(--line); padding-bottom:16px; }
+  .scale-row:last-child { border-bottom:none; padding-bottom:0; }
+  .scale-meta { width:120px; flex-shrink:0; }
+  .scale-token { font-family:"Geist",monospace; font-size:11px; font-weight:600; color:var(--text-3); letter-spacing:0.04em; }
+  .scale-spec { font-family:"Geist",monospace; font-size:10px; color:var(--text-3); margin-top:2px; }
+  .scale-sample { flex:1; }
+
+  .d-display { font-family:"Fraunces",serif; font-size:30px; font-weight:600; letter-spacing:-0.03em; }
+  .d-title { font-family:"Fraunces",serif; font-size:22px; font-weight:600; letter-spacing:-0.02em; }
+  .d-headline { font-family:"Fraunces",serif; font-size:17px; font-weight:500; letter-spacing:-0.015em; }
+  .d-body { font-family:"Instrument Sans",sans-serif; font-size:14px; font-weight:400; letter-spacing:-0.005em; line-height:1.55; color:var(--text-2); }
+  .d-label { font-family:"Instrument Sans",sans-serif; font-size:13px; font-weight:600; }
+  .d-caption { font-family:"Instrument Sans",sans-serif; font-size:12px; font-weight:400; color:var(--text-2); }
+  .d-micro { font-family:"Geist",monospace; font-size:11px; font-weight:600; letter-spacing:0.01em; color:var(--accent); }
+
+  .comparison { display:grid; grid-template-columns:1fr 1fr; gap:0; border-radius:12px; overflow:hidden; border:1px solid var(--line-strong); margin:32px 0; }
+  .comp-side { padding:32px 28px; }
+  .comp-side.getnayi { background:var(--surface); }
+  .comp-side.competitor { background:#141416; }
+  .comp-side h3 { font-family:"Geist",monospace; font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:16px; }
+  .getnayi h3 { color:var(--accent); }
+  .competitor h3 { color:#A3A8B0; }
+  .comp-creator { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .comp-avatar { width:36px; height:36px; border-radius:50%; }
+  .comp-name-serif { font-family:"Fraunces",serif; font-size:16px; font-weight:600; letter-spacing:-0.02em; }
+  .comp-name-sans { font-family:"Instrument Sans",sans-serif; font-size:16px; font-weight:600; color:#F4F5F7; }
+  .comp-meta { font-size:12px; color:var(--text-2); margin-top:2px; }
+  .competitor .comp-meta { color:#A3A8B0; }
+  .comp-caption-serif { font-family:"Fraunces",serif; font-size:14px; font-weight:400; line-height:1.5; color:var(--text); }
+  .comp-caption-sans { font-family:"Instrument Sans",sans-serif; font-size:14px; line-height:1.5; color:#F4F5F7; }
+  .comp-product { margin-top:10px; font-size:13px; color:var(--accent); text-decoration:underline; text-decoration-color:rgba(232,163,61,0.4); text-underline-offset:3px; }
+  .competitor .comp-product { color:#6366f1; text-decoration-color:rgba(99,102,241,0.4); }
+
+  .why { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:32px 36px; margin-bottom:24px; }
+  .why h3 { font-family:"Fraunces",serif; font-size:20px; font-weight:600; letter-spacing:-0.02em; margin-bottom:16px; }
+  .why-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .why-item h4 { font-family:"Geist",monospace; font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--accent); margin-bottom:8px; }
+  .why-item p { font-size:13px; line-height:1.6; color:var(--text-2); }
+
+  .info-panel { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:200; max-width:380px; width:calc(100% - 48px); background:var(--surface); border:1px solid var(--line-strong); border-radius:12px; padding:16px 20px; }
+  .info-panel h3 { font-family:"Fraunces",serif; font-size:15px; font-weight:600; margin-bottom:6px; }
+  .info-panel p { font-size:13px; color:var(--text-2); line-height:1.5; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← All previews</a>
+<span class="label">03 · Editorial Serifs</span>
+
+<div class="wrap">
+  <h1>Fraunces &amp; Instrument Sans</h1>
+  <p class="subtitle">No video app uses serifs. Magazines do. Wirecutter does. The serif display is the single most powerful "this is different" signal — editorial authority made visible in the type itself.</p>
+
+  <div class="specimen">
+    <div class="spec-label">Display · Fraunces</div>
+    <div class="spec-name">Variable serif · optical sizing · old-style warmth</div>
+    <div class="scale">
+      <div class="scale-row">
+        <div class="scale-meta"><div class="scale-token">display</div><div class="scale-spec">30px / 600 / −0.03em</div></div>
+        <div class="scale-sample d-display">Discover products worth your money</div>
+      </div>
+      <div class="scale-row">
+        <div class="scale-meta"><div class="scale-token">title</div><div class="scale-spec">22px / 600 / −0.02em</div></div>
+        <div class="scale-sample d-title">Maya Chen reviewed Pixel Buds Pro 2</div>
+      </div>
+      <div class="scale-row">
+        <div class="scale-meta"><div class="scale-token">headline</div><div class="scale-spec">17px / 500 / −0.015em</div></div>
+        <div class="scale-sample d-headline">ANC this good at ₹18,990 shouldn't be legal</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="specimen">
+    <div class="spec-label">Body · Instrument Sans</div>
+    <div class="spec-name">Clean modern sans · pairs with Fraunces · excellent at 12-14px</div>
+    <div class="scale">
+      <div class="scale-row">
+        <div class="scale-meta"><div class="scale-token">body</div><div class="scale-spec">14px / 400 / −0.005em</div></div>
+        <div class="scale-sample d-body">3 weeks in, here's what actually holds up. The ANC is class-leading, transparency mode is warmer than AirPods Pro 2, and the battery genuinely lasts 8 hours with ANC on.</div>
+      </div>
+      <div class="scale-row">
+        <div class="scale-meta"><div class="scale-token">label</div><div class="scale-spec">13px / 600 / 0</div></div>
+        <div class="scale-sample d-label">Follow · Save · Share</div>
+      </div>
+      <div class="scale-row">
+        <div class="scale-meta"><div class="scale-token">caption</div><div class="scale-spec">12px / 400 / 0</div></div>
+        <div class="scale-sample d-caption">Posted 2 hours ago · 248K followers</div>
+      </div>
+      <div class="scale-row">
+        <div class="scale-meta"><div class="scale-token">micro</div><div class="scale-spec">11px / 600 / +0.01em</div></div>
+        <div class="scale-sample d-micro">18.4K LIKES · ₹18,990 · 4.6★</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="comparison">
+    <div class="comp-side getnayi">
+      <h3>Getnayi · Serif</h3>
+      <div class="comp-creator">
+        <img class="comp-avatar" src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=80&h=80&q=80" alt="" />
+        <div>
+          <div class="comp-name-serif">Maya Chen</div>
+          <div class="comp-meta">248K followers</div>
+        </div>
+      </div>
+      <p class="comp-caption-serif">ANC this good at ₹18,990 shouldn't be legal. 3 weeks in, here's what holds up.</p>
+      <div class="comp-product">Pixel Buds Pro 2 · ₹18,990</div>
+    </div>
+    <div class="comp-side competitor">
+      <h3>Competitor · Sans</h3>
+      <div class="comp-creator">
+        <img class="comp-avatar" src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=80&h=80&q=80" alt="" />
+        <div>
+          <div class="comp-name-sans">Maya Chen</div>
+          <div class="comp-meta">248K followers</div>
+        </div>
+      </div>
+      <p class="comp-caption-sans">ANC this good at ₹18,990 shouldn't be legal. 3 weeks in, here's what holds up.</p>
+      <div class="comp-product">Pixel Buds Pro 2 · ₹18,990</div>
+    </div>
+  </div>
+
+  <div class="why">
+    <h3>Why this works for Getnayi</h3>
+    <div class="why-grid">
+      <div class="why-item">
+        <h4>Editorial Authority</h4>
+        <p>Serifs signal magazines, books, Wirecutter — considered sources users trust. Sans-serif signals social media feeds.</p>
+      </div>
+      <div class="why-item">
+        <h4>Human Warmth</h4>
+        <p>Fraunces has old-style warmth from its variable optical sizing. It feels crafted, not generated. The memorable thing made visible.</p>
+      </div>
+      <div class="why-item">
+        <h4>Instant Differentiation</h4>
+        <p>Zero video apps use serifs. First impression: "this is different." No explanation needed — the type does the talking.</p>
+      </div>
+      <div class="why-item">
+        <h4>Legibility Tradeoff</h4>
+        <p>Serifs at 12px over video are harder than sans. Mitigated by using Instrument Sans for body text, Fraunces only at 17px+.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="info-panel">
+  <h3>Risk 2 — Serif display typography</h3>
+  <p>Fraunces for headings (17px+), Instrument Sans for body, Geist for numbers. The serif/sans contrast IS the visual identity — editorial calm in a video format.</p>
+</div>
+
+</body>
+</html>

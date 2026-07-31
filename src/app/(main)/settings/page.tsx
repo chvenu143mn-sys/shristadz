@@ -1,0 +1,205 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Shield, Flag, Bell, Globe, Lock, LogOut, CreditCard } from "lucide-react";
+import { cn } from "@/utils/cn";
+
+interface SettingItem {
+  id: string;
+  icon: React.ReactNode;
+  label: string;
+  value?: string;
+  type?: "button" | "toggle" | "link";
+  onToggle?: (enabled: boolean) => void;
+  href?: string;
+}
+
+const SETTINGS: SettingItem[] = [
+  {
+    id: "notifications",
+    icon: <Bell size={20} />,
+    label: "Notifications",
+    value: "Enabled",
+    type: "link",
+    href: "/settings/notifications",
+  },
+  {
+    id: "privacy",
+    icon: <Globe size={20} />,
+    label: "Privacy",
+    value: "Private Account",
+    type: "link",
+    href: "/settings/privacy",
+  },
+  {
+    id: "security",
+    icon: <Shield size={20} />,
+    label: "Security & Login",
+    type: "link",
+    href: "/settings/security",
+  },
+  {
+    id: "blocked",
+    icon: <Flag size={20} />,
+    label: "Blocked Accounts",
+    value: "12 blocked",
+    type: "link",
+    href: "/settings/blocked",
+  },
+  {
+    id: "media",
+    icon: <CreditCard size={20} />,
+    label: "Media Storage",
+    value: "Keep uploaded videos",
+    type: "link",
+    href: "/settings/media",
+  },
+];
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const [isDarkMode, setIsDarkMode] = useState(true);
+
+  return (
+    <main className="min-h-[100dvh] bg-bg">
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-line/10 bg-bg/85 backdrop-blur-xl">
+        <div className="flex items-center gap-2 px-4 py-2.5">
+          <button
+            onClick={() => router.back()}
+            aria-label="Back"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-white/8 hover:text-ink active:scale-95"
+          >
+            <ArrowLeft size={22} strokeWidth={1.75} />
+          </button>
+          <h1 className="text-body font-semibold text-ink">Settings</h1>
+        </div>
+      </header>
+
+      {/* Content */}
+      <div className="p-4 pb-24 pt-3">
+        {/* Profile Section */}
+        <section className="mb-6">
+          <div className="flex items-center gap-3 rounded-rmd bg-surface-2 p-3">
+            {/* Avatar placeholder */}
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-accent to-orange-400 text-lg font-bold text-white">
+              U
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-body font-semibold text-ink">Username</p>
+              <p className="text-caption text-ink-3">@username • Personal</p>
+            </div>
+            <button
+              onClick={() => router.push("/profile/edit")}
+              className="text-caption font-medium text-accent hover:underline"
+            >
+              Edit profile
+            </button>
+          </div>
+        </section>
+
+        {/* Settings List */}
+        <section className="rounded-xl bg-surface-2">
+          {SETTINGS.map((setting, index) => (
+            <div key={setting.id}>
+              {setting.type === "toggle" ? (
+                <div 
+                  className={cn(
+                    "flex items-center justify-between p-4",
+                    index !== SETTINGS.length - 1 && "border-b border-line/10"
+                  )}
+                  onClick={() => setting.onToggle?.(!setting.value)}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="text-ink-3">{setting.icon}</div>
+                    <span className="text-body text-ink">{setting.label}</span>
+                  </div>
+                  <button
+                    onClick={(e) => e.stopPropagation()}
+                    className={cn(
+                      "relative h-6 w-11 rounded-full transition-colors duration-state ease-calm",
+                      setting.value === "Enabled" || setting.value === "On"
+                        ? "bg-accent"
+                        : "bg-surface-3"
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-state ease-calm",
+                        setting.value === "Enabled" || setting.value === "On"
+                          ? "translate-x-5"
+                          : "translate-x-0.5"
+                      )}
+                    />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setting.href && router.push(setting.href)}
+                  className={cn(
+                    "flex w-full items-center justify-between p-4 text-left",
+                    index !== SETTINGS.length - 1 && "border-b border-line/10"
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="shrink-0 text-ink-3">{setting.icon}</div>
+                    <span className="text-body text-ink">{setting.label}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {setting.value && (
+                      <span className="text-caption text-ink-3">{setting.value}</span>
+                    )}
+                    <ArrowLeft
+                      size={16}
+                      className="-rotate-90 text-ink-3"
+                      style={{ transform: "rotate(90deg)" }}
+                    />
+                  </div>
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+
+        {/* Danger Zone */}
+        <section className="mt-6 rounded-xl bg-surface-2">
+          <div className="px-4 py-3">
+            <h3 className="text-caption font-semibold text-ink">App Settings</h3>
+          </div>
+          
+          {/* Dark Mode Toggle */}
+          <div className="flex items-center justify-between px-4 py-4">
+            <div className="flex items-center gap-3">
+              <Lock size={20} className="text-ink-3" />
+              <div>
+                <p className="text-body text-ink">Dark mode</p>
+                <p className="text-caption text-ink-3">Appearance preference</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsDarkMode(!isDarkMode)}
+              className={cn(
+                "relative h-6 w-11 rounded-full transition-colors duration-state ease-calm",
+                isDarkMode ? "bg-accent" : "bg-surface-3"
+              )}
+            >
+              <div
+                className={cn(
+                  "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-state ease-calm",
+                  isDarkMode ? "translate-x-5" : "translate-x-0.5"
+                )}
+              />
+            </button>
+          </div>
+
+          {/* Sign Out */}
+          <button className="flex w-full items-center gap-3 px-4 py-4 text-left">
+            <LogOut size={20} className="text-red-500" />
+            <span className="text-body text-red-500">Sign Out</span>
+          </button>
+        </section>
+      </div>
+    </main>
+  );
+}

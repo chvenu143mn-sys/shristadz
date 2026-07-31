@@ -1,0 +1,70 @@
+export type ID = string;
+
+export type Creator = {
+  id: ID;
+  username: string;
+  displayName: string;
+  avatarUrl: string;
+  verified: boolean;
+  followers: string;
+  following: string;
+  bio: string;
+  socialLinks: { label: string; url: string }[];
+};
+
+export type Brand = {
+  id: ID;
+  name: string;
+  logoUrl: string;
+  bannerUrl: string;
+  description: string;
+  website: string;
+  categories: string[];
+  followers: string;
+  verified: boolean;
+};
+
+export type Product = {
+  id: ID;
+  title: string;
+  brand: string;
+  brandId: ID;
+  price: number;
+  compareAtPrice?: number;
+  currency: string;
+  rating: number;
+  reviewCount: number;
+  imageUrl: string;
+  sourceUrl: string;
+  tags: string[];
+};
+
+export type VideoPost = {
+  id: ID;
+  creator: Creator;
+  product: Product;
+  caption: string;
+  videoUrl: string;
+  posterUrl: string;
+  likes: number;
+  comments: number;
+  shares: number;
+  saves: number;
+  music: string;
+  category: string;
+  createdAt: string;
+};
+
+export type Comment = {
+  id: ID;
+  author: { name: string; handle: string; avatarUrl: string };
+  body: string;
+  likes: number;
+  createdAt: string;
+  isCreator?: boolean;
+};
+
+export type Category = {
+  id: string;
+  label: string;
+};

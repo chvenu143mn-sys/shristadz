@@ -1,0 +1,49 @@
+"use client";
+
+import { use, useState } from "react";
+import { useRouter } from "next/navigation";
+import { SearchX } from "lucide-react";
+import { feed } from "@/features/feed";
+import { ProductSheet } from "@/features/feed/components/ProductSheet";
+import { ReportSheet } from "@/features/feed/components/ReportSheet";
+import { VideoPlayerClient } from "./VideoPlayerClient";
+
+export default function VideoPlayerPage(props: { params: Promise<{ id: string }> }) {
+  const params = use(props.params);
+  const { id } = params;
+  const router = useRouter();
+
+  const [productFor, setProductFor] = useState<string | null>(null);
+  const [reportFor, setReportFor] = useState<string | null>(null);
+
+  const video = feed.find((v) => v.id === id);
+
+  if (!video) {
+    return (
+      <main className="relative flex min-h-[100dvh] flex-col bg-bg">
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+          <SearchX size={40} strokeWidth={1.5} className="mb-4 text-ink-3" aria-hidden />
+          <p className="text-headline text-ink">Video not found</p>
+          <p className="mt-1.5 text-body text-ink-3">It may have been removed or the link is broken.</p>
+          <button
+            type="button"
+            onClick={() => router.push("/feed")}
+            className="mt-6 rounded-full bg-white px-5 py-2.5 text-label font-semibold text-black transition-colors duration-state ease-calm hover:bg-white/90 active:scale-[0.98]"
+          >
+            Back to feed
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const activeProduct = feed.find((v) => v.id === productFor)?.product ?? null;
+
+  return (
+    <>
+      <VideoPlayerClient post={video} />
+      <ProductSheet product={activeProduct} onOpenChange={() => setProductFor(null)} />
+      <ReportSheet videoId={reportFor} onOpenChange={() => setReportFor(null)} />
+    </>
+  );
+}

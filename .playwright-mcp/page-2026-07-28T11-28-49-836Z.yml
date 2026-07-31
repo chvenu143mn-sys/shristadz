@@ -1,0 +1,66 @@
+- generic [ref=f3e2]:
+  - main [ref=f3e3]:
+    - generic [ref=f3e4]:
+      - button "Back" [ref=f3e5]
+      - heading "New post" [level=1] [ref=f3e8]
+      - button "Discard" [ref=f3e9]
+    - generic [ref=f3e10]:
+      - button "Choose video MP4 or MOV, up to a few minutes" [ref=f3e12] [cursor=pointer]:
+        - generic [ref=f3e17]:
+          - generic [ref=f3e18]: Choose video
+          - generic [ref=f3e19]: MP4 or MOV, up to a few minutes
+      - generic [ref=f3e20]:
+        - button "Select video cover" [ref=f3e21]:
+          - generic [ref=f3e22]: Cover
+        - generic [ref=f3e27]:
+          - textbox "Caption" [ref=f3e28]:
+            - /placeholder: Write a caption... describe what you're reviewing and why it matters.
+          - generic [ref=f3e29]: 0/280
+      - generic [ref=f3e30]:
+        - heading "Product link (optional)" [level=2] [ref=f3e31]
+        - generic [ref=f3e32]:
+          - textbox "Product name" [ref=f3e33]
+          - generic [ref=f3e34]:
+            - textbox "Product URL" [ref=f3e35]:
+              - /placeholder: https://store-link
+            - textbox "Product price" [ref=f3e36]:
+              - /placeholder: ₹ Price
+        - generic [ref=f3e37]: Link to any brand. Getnayi handles no checkout.
+      - generic [ref=f3e41]:
+        - heading "Category" [level=2] [ref=f3e42]
+        - generic [ref=f3e43]:
+          - button "Tech" [pressed] [ref=f3e44]
+          - button "Home" [ref=f3e45]
+          - button "Fashion" [ref=f3e46]
+          - button "Beauty" [ref=f3e47]
+          - button "Fitness" [ref=f3e48]
+          - button "Food" [ref=f3e49]
+          - button "Travel" [ref=f3e50]
+      - generic [ref=f3e51]:
+        - heading "Audience" [level=2] [ref=f3e52]
+        - generic [ref=f3e53]:
+          - button "Public Anyone on Getnayi" [pressed] [ref=f3e54]:
+            - generic [ref=f3e55]: Public
+            - generic [ref=f3e60]: Anyone on Getnayi
+          - button "Followers Only your followers" [ref=f3e61]:
+            - generic [ref=f3e62]: Followers
+            - generic [ref=f3e69]: Only your followers
+    - generic [ref=f3e71]:
+      - button "Publish" [disabled]
+  - navigation "Primary" [ref=f3e72]:
+    - list [ref=f3e73]:
+      - listitem [ref=f3e74]:
+        - link "Home" [ref=f3e75] [cursor=pointer]:
+          - /url: /feed
+      - listitem [ref=f3e80]:
+        - link "Discover" [ref=f3e81] [cursor=pointer]:
+          - /url: /discover
+      - listitem [ref=f3e86]:
+        - link "Create" [ref=f3e87] [cursor=pointer]:
+          - /url: /upload
+      - listitem [ref=f3e89]:
+        - link "Activity" [ref=f3e90] [cursor=pointer]:
+          - /url: /activity
+      - listitem [ref=f3e95]:
+        - link "Profile" [ref=f3e96] [cursor=pointer]:
+          - /url: /profile

@@ -1,0 +1,52 @@
+- generic [ref=e1]:
+  - generic [ref=e45]:
+    - main [ref=e474]:
+      - generic [ref=e475]:
+        - generic [ref=e476]: "@chvenu143mn"
+        - button "Settings" [ref=e477]
+      - generic [ref=e481]:
+        - generic [ref=e482]:
+          - generic [ref=e483]: V
+          - generic [ref=e485]:
+            - heading "Venu gopal swamy" [level=1] [ref=e487]
+            - paragraph [ref=e488]: chvenu143mn@gmail.com
+            - generic [ref=e489]: Admin
+        - generic [ref=e493]:
+          - generic [ref=e494]:
+            - generic [ref=e495]: "0"
+            - generic [ref=e496]: Posts
+          - generic [ref=e497]:
+            - generic [ref=e498]: "0"
+            - generic [ref=e499]: Followers
+          - generic [ref=e500]:
+            - generic [ref=e501]: "0"
+            - generic [ref=e502]: Likes
+        - generic [ref=e503]:
+          - button "Edit profile" [ref=e504]
+          - button "Share profile" [ref=e505]
+        - button "Open admin panel" [ref=e512]
+      - navigation "Profile tabs" [ref=e516]:
+        - button "Posts" [ref=e517]
+        - button "Saved" [ref=e521]
+        - button "Liked" [ref=e524]
+      - generic [ref=e527]:
+        - paragraph [ref=e528]: Nothing here yet
+        - paragraph [ref=e529]: Videos you post will show up here.
+    - navigation "Primary" [ref=e445]:
+      - list [ref=e446]:
+        - listitem [ref=e447]:
+          - link "Home" [ref=e448] [cursor=pointer]:
+            - /url: /feed
+        - listitem [ref=e453]:
+          - link "Discover" [ref=e454] [cursor=pointer]:
+            - /url: /discover
+        - listitem [ref=e459]:
+          - link "Create" [ref=e460] [cursor=pointer]:
+            - /url: /upload
+        - listitem [ref=e462]:
+          - link "Activity" [ref=e463] [cursor=pointer]:
+            - /url: /activity
+        - listitem [ref=e468]:
+          - link "Profile" [active] [ref=e469] [cursor=pointer]:
+            - /url: /profile
+  - alert [ref=e44]

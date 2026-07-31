@@ -1,0 +1,89 @@
+﻿{
+    "$schema":  "https://opencode.ai/config.json",
+    "mcp":  {
+                "playwright":  {
+                                   "type":  "local",
+                                   "command":  [
+                                                   "npx",
+                                                   "-y",
+                                                   "@playwright/mcp@latest"
+                                               ],
+                                   "enabled":  true,
+                                   "timeout":  30000
+                               },
+                "context7":  {
+                                 "type":  "local",
+                                 "command":  [
+                                                 "npx",
+                                                 "-y",
+                                                 "@upstash/context7-mcp@latest"
+                                             ],
+                                 "enabled":  true,
+                                 "timeout":  30000
+                             },
+                "sequential-thinking":  {
+                                            "type":  "local",
+                                            "command":  [
+                                                            "npx",
+                                                            "-y",
+                                                            "@modelcontextprotocol/server-sequential-thinking@latest"
+                                                        ],
+                                            "enabled":  true,
+                                            "timeout":  30000
+                                        },
+                "memory":  {
+                               "type":  "local",
+                               "command":  [
+                                               "npx",
+                                               "-y",
+                                               "@modelcontextprotocol/server-memory@latest"
+                                           ],
+                               "enabled":  true,
+                               "timeout":  30000
+                           },
+                "filesystem":  {
+                                   "type":  "local",
+                                   "command":  [
+                                                   "npx",
+                                                   "-y",
+                                                   "@modelcontextprotocol/server-filesystem@latest",
+                                                   "C:\\Users\\venug\\OneDrive\\Desktop\\SHRISTY"
+                                               ],
+                                   "enabled":  true,
+                                   "timeout":  30000
+                               },
+                "reticle":  {
+                                "type":  "local",
+                                "command":  [
+                                                "npx",
+                                                "-y",
+                                                "@reticlehq/server",
+                                                "mcp"
+                                            ],
+                                "enabled":  true,
+                                "timeout":  60000
+                            },
+                "stitch":  {
+                               "type":  "remote",
+                               "url":  "https://stitch.googleapis.com/mcp",
+                               "enabled":  true,
+                               "headers":  {
+                                               "X-Goog-Api-Key":  "AQ.Ab8RN6KRiOEggpgQ2jdq95iCAadpbHQxbIV_hnvY4oEQ1UJ1bg"
+                                           }
+                           }
+            },
+    "permission":  {
+                       "bash":  {
+                                    "*":  "ask"
+                                },
+                       "webfetch":  "allow",
+                       "websearch":  "allow"
+                   },
+    "plugin":  [
+                   "superpowers@git+https://github.com/obra/superpowers.git",
+                   "@dietrichgebert/ponytail"
+               ],
+    "instructions":  [
+                         "AGENTS.md"
+                     ]
+}

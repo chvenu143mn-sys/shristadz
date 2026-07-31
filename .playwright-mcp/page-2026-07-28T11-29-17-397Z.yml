@@ -1,0 +1,99 @@
+- generic:
+  - generic:
+    - main:
+      - generic:
+        - button
+        - heading [level=1]: New post
+        - button: Discard
+      - generic:
+        - generic:
+          - button:
+            - generic:
+              - generic: Choose video
+              - generic: MP4 or MOV, up to a few minutes
+        - generic:
+          - button:
+            - generic: Cover
+          - generic:
+            - textbox:
+              - /placeholder: Write a caption... describe what you're reviewing and why it matters.
+              - text: Test caption
+            - generic: 12/280
+        - generic:
+          - heading [level=2]: Product link (optional)
+          - generic:
+            - textbox:
+              - /placeholder: Product name
+            - generic:
+              - textbox:
+                - /placeholder: https://store-link
+              - textbox:
+                - /placeholder: ₹ Price
+          - generic: Link to any brand. Getnayi handles no checkout.
+        - generic:
+          - heading [level=2]: Category
+          - generic:
+            - button [pressed]: Tech
+            - button: Home
+            - button: Fashion
+            - button: Beauty
+            - button: Fitness
+            - button: Food
+            - button: Travel
+        - generic:
+          - heading [level=2]: Audience
+          - generic:
+            - button [pressed]:
+              - generic: Public
+              - generic: Anyone on Getnayi
+            - button:
+              - generic: Followers
+              - generic: Only your followers
+      - generic:
+        - generic:
+          - button [disabled]: Publish
+    - navigation:
+      - list:
+        - listitem:
+          - link:
+            - /url: /feed
+            - generic: Home
+        - listitem:
+          - link:
+            - /url: /discover
+            - generic: Discover
+        - listitem:
+          - link:
+            - /url: /upload
+        - listitem:
+          - link:
+            - /url: /activity
+            - generic: Activity
+        - listitem:
+          - link:
+            - /url: /profile
+            - generic: Profile
+  - button "Open Next.js Dev Tools" [ref=f3e106] [cursor=pointer]
+  - alert
+  - generic:
+    - generic:
+      - generic: Reticle
+      - button [ref=f3e122] [cursor=pointer]: ⌄
+      - button [ref=f3e123] [cursor=pointer]: Pause
+      - button [ref=f3e124] [cursor=pointer]: End
+    - generic: idle
+    - generic:
+      - generic:
+        - textbox [ref=f3e125]:
+          - /placeholder: Tell the agent something…
+        - button [ref=f3e126] [cursor=pointer]
+  - button:
+    - generic: Flag a bug
+  - dialog [ref=f3e128]:
+    - generic [ref=f3e129]:
+      - heading "Discard this post?" [level=2] [ref=f3e130]
+      - paragraph [ref=f3e131]: Your video and caption will be lost.
+    - generic [ref=f3e132]:
+      - button "Keep editing" [active] [ref=f3e133]
+      - button "Discard" [ref=f3e134]
+    - button "Close" [ref=f3e135]

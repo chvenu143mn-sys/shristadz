@@ -1,0 +1,95 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import type { VideoPost } from "@/types";
+
+function transformApiVideo(apiVideo: any): VideoPost {
+  const creator = apiVideo.creator;
+  const creatorProfile = creator.creatorProfile;
+  const product = apiVideo.products?.[0];
+  const category = apiVideo.category;
+
+  return {
+    id: apiVideo.id,
+    creator: {
+      id: creator.id,
+      username: creator.username,
+      displayName: creatorProfile?.displayName || creator.name || creator.username,
+      avatarUrl: creator.image || `https://api.dicebear.com/7.x/avataaars/svg?seed=${creator.username}`,
+      verified: creator.isVerified || false,
+      followers: creator.creatorProfile ? "1.2k" : "0",
+      following: "0",
+      bio: creatorProfile?.tagline || "",
+      socialLinks: creatorProfile?.socialLinks ? JSON.parse(creatorProfile.socialLinks) : [],
+    },
+    product: product
+      ? {
+          id: product.id,
+          title: product.title,
+          brand: creatorProfile?.displayName || creator.name || creator.username,
+          brandId: creator.id,
+          price: product.price ? parseFloat(product.price.replace(/[^0-9.]/g, "")) : 0,
+          compareAtPrice: undefined,
+          currency: "USD",
+          rating: 4.5,
+          reviewCount: 0,
+          imageUrl: product.imageUrl || "",
+          sourceUrl: product.url,
+          tags: [],
+        }
+      : {
+          id: "",
+          title: "",
+          brand: "",
+          brandId: "",
+          price: 0,
+          currency: "USD",
+          rating: 0,
+          reviewCount: 0,
+          imageUrl: "",
+          sourceUrl: "",
+          tags: [],
+        },
+    caption: apiVideo.description || apiVideo.title,
+    videoUrl: apiVideo.videoUrl,
+    posterUrl: apiVideo.thumbnailUrl || apiVideo.videoUrl,
+    likes: apiVideo.likeCount || 0,
+    comments: apiVideo.commentCount || 0,
+    shares: apiVideo.shareCount || 0,
+    saves: apiVideo.saveCount || 0,
+    music: "Original audio",
+    category: category?.name || apiVideo.contentType || "General",
+    createdAt: apiVideo.createdAt,
+  };
+}
+
+export function useFeed(category: string) {
+  const [items, setItems] = useState<VideoPost[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchFeed = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ category });
+      const res = await fetch(`/api/feed?${params}`);
+      const json = await res.json();
+      if (json.videos) {
+        setItems(json.videos.map(transformApiVideo));
+      } else {
+        setItems([]);
+      }
+      setError(null);
+    } catch {
+      setError("Failed to load feed");
+    } finally {
+      setLoading(false);
+    }
+  }, [category]);
+
+  useEffect(() => {
+    fetchFeed();
+  }, [fetchFeed]);
+
+  return { items, loading, error, refetch: fetchFeed };
+}

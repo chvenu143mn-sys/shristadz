@@ -1,0 +1,4 @@
+id,title,severity,timestamp,file
+vuln-0002,Account takeover via email-based Prisma user ID rebinding in auth bootstrap,HIGH,2026-07-28 08:01:05 UTC,vulnerabilities/vuln-0002.md
+vuln-0001,Upload audience selection is not enforced and finalized videos are always public,MEDIUM,2026-07-28 07:55:43 UTC,vulnerabilities/vuln-0001.md
+vuln-0003,Rate-limit bypass via trusted client forwarding headers,MEDIUM,2026-07-28 08:05:16 UTC,vulnerabilities/vuln-0003.md

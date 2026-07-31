@@ -1,0 +1,54 @@
+{
+  "run_id": "shristy_dd05",
+  "run_name": "shristy_dd05",
+  "start_time": "2026-07-28T06:30:55.532325+00:00",
+  "end_time": null,
+  "status": "running",
+  "auth_mode": "api_key",
+  "targets_info": [
+    {
+      "type": "local_code",
+      "details": {
+        "target_path": "C:\\dev\\shristy",
+        "mount": true,
+        "workspace_subdir": "shristy"
+      },
+      "original": "C:\\dev\\shristy"
+    }
+  ],
+  "llm_usage": {
+    "requests": 0,
+    "input_tokens": 0,
+    "input_tokens_details": [
+      {
+        "cached_tokens": 0
+      }
+    ],
+    "output_tokens": 0,
+    "output_tokens_details": [
+      {
+        "reasoning_tokens": 0
+      }
+    ],
+    "total_tokens": 0,
+    "request_usage_entries": [],
+    "cost": 0.0,
+    "agents": []
+  },
+  "scan_mode": "quick",
+  "instruction": "",
+  "non_interactive": true,
+  "local_sources": [
+    {
+      "source_path": "C:\\dev\\shristy",
+      "workspace_subdir": "shristy",
+      "mount": true
+    }
+  ],
+  "diff_scope": {
+    "active": false,
+    "mode": "auto"
+  },
+  "scope_mode": "auto",
+  "diff_base": null
+}

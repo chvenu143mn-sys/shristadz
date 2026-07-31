@@ -1,0 +1,23 @@
+- generic [active] [ref=f1e1]:
+  - main [ref=f1e2]:
+    - button "Back" [ref=f1e4]
+    - generic [ref=f1e7]:
+      - generic [ref=f1e8]:
+        - heading "Welcome back" [level=1] [ref=f1e9]
+        - paragraph [ref=f1e10]: Sign in to save videos, follow creators, and shop.
+      - generic [ref=f1e11]:
+        - textbox "Email" [ref=f1e17]
+        - generic [ref=f1e19]:
+          - textbox "Password" [ref=f1e23]
+          - button "Show password" [ref=f1e24]
+        - link "Forgot password?" [ref=f1e29] [cursor=pointer]:
+          - /url: /signup?mode=forgot
+        - button "Sign in" [ref=f1e30]
+      - generic [ref=f1e31]: OR
+      - button "Continue with Google" [ref=f1e35]
+      - button "Continue as guest" [ref=f1e41]
+      - paragraph [ref=f1e42]:
+        - text: New to Getnayi?
+        - link "Create an account" [ref=f1e43] [cursor=pointer]:
+          - /url: /signup
+  - alert [ref=f1e44]

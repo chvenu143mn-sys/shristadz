@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Getnayi — 02 Marigold & Midnight</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0E0C0A;
+    --surface: #181410;
+    --surface-2: #221C16;
+    --line: rgba(255,255,255,0.07);
+    --line-strong: rgba(255,255,255,0.13);
+    --text: #F5EFE6;
+    --text-2: #A89B8C;
+    --text-3: #6B5F52;
+    --accent: #E8A33D;
+    --accent-ink: #0E0C0A;
+    --accent-soft: rgba(232,163,61,0.14);
+    --ease: cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Instrument Sans", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 0;
+  }
+  .back { position:fixed; top:20px; left:20px; z-index:100; padding:8px 16px; border-radius:999px; background:rgba(14,12,10,0.8); border:1px solid var(--line); color:var(--text-2); font-size:13px; text-decoration:none; backdrop-filter:blur(12px); transition:color 140ms var(--ease); }
+  .back:hover { color:var(--text); }
+  .label { position:fixed; top:20px; right:20px; z-index:100; padding:6px 14px; border-radius:999px; background:var(--accent-soft); border:1px solid rgba(232,163,61,0.3); color:var(--accent); font-family:"Geist",monospace; font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; backdrop-filter:blur(12px); }
+
+  h1.title { font-family:"Fraunces",serif; font-size:32px; font-weight:600; letter-spacing:-0.03em; margin-bottom:8px; text-align:center; }
+  .subtitle { font-size:14px; color:var(--text-2); text-align:center; max-width:460px; padding:0 24px; line-height:1.6; margin-bottom:40px; }
+
+  .split { display:flex; gap:0; max-width:1100px; width:100%; border-radius:16px; overflow:hidden; border:1px solid var(--line-strong); }
+  .side { flex:1; padding:32px; position:relative; }
+  .side.warm { background: var(--bg); }
+  .side.cold { background: #0B0C0E; }
+
+  .side-label { font-family:"Geist",monospace; font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:16px; }
+  .warm .side-label { color: var(--accent); }
+  .cold .side-label { color: #6366f1; }
+
+  .side h2 { font-family:"Fraunces",serif; font-size:24px; font-weight:600; letter-spacing:-0.02em; margin-bottom:12px; }
+  .side p { font-size:14px; line-height:1.6; margin-bottom:20px; }
+
+  .palette { display:grid; grid-template-columns: repeat(auto-fill, minmax(80px,1fr)); gap:10px; }
+  .swatch-card { border-radius:8px; overflow:hidden; border:1px solid var(--line); }
+  .swatch-card .fill { height:60px; }
+  .swatch-card .info { padding:8px 10px; background:var(--surface); }
+  .swatch-card .name { font-size:11px; font-weight:600; color:var(--text); }
+  .swatch-card .hex { font-family:"Geist",monospace; font-size:10px; color:var(--text-3); margin-top:2px; }
+  .cold .swatch-card .info { background:#141416; }
+
+  .demo-row { display:flex; align-items:center; gap:12px; margin-top:24px; padding:12px 16px; border-radius:10px; border:1px solid var(--line); }
+  .warm .demo-row { background: var(--surface); }
+  .cold .demo-row { background:#141416; border-color: rgba(255,255,255,0.08); }
+  .demo-avatar { width:40px; height:40px; border-radius:50%; object-fit:cover; }
+  .demo-text { flex:1; }
+  .demo-name { font-family:"Fraunces",serif; font-size:15px; font-weight:600; }
+  .demo-meta { font-size:12px; color:var(--text-2); margin-top:2px; }
+  .cold .demo-meta { color:#A3A8B0; }
+  .demo-btn { padding:8px 16px; border-radius:999px; font-size:13px; font-weight:600; border:none; cursor:pointer; }
+  .warm .demo-btn { background:var(--accent); color:var(--accent-ink); }
+  .cold .demo-btn { background:#6366f1; color:white; }
+
+  .feeling { margin-top:24px; padding:16px; border-radius:10px; border:1px solid var(--line); }
+  .warm .feeling { background:var(--surface); }
+  .cold .feeling { background:#141416; border-color:rgba(255,255,255,0.08); }
+  .feeling h3 { font-family:"Fraunces",serif; font-size:14px; font-weight:600; margin-bottom:6px; }
+  .feeling p { font-size:12px; color:var(--text-2); line-height:1.5; margin:0; }
+  .cold .feeling p { color:#A3A8B0; }
+
+  .compare-bar { margin-top:40px; max-width:1100px; width:100%; padding:0 24px; }
+  .compare-bar h3 { font-family:"Fraunces",serif; font-size:18px; font-weight:600; margin-bottom:14px; }
+  .competitors { display:flex; gap:12px; flex-wrap:wrap; }
+  .comp { display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:10px; border:1px solid var(--line); }
+  .comp .dot { width:14px; height:14px; border-radius:50%; }
+  .comp .name { font-size:13px; color:var(--text-2); }
+  .comp .palette { display:flex; gap:3px; margin-left:4px; }
+  .comp .palette span { width:10px; height:10px; border-radius:3px; }
+
+  .info-panel { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:200; max-width:380px; width:calc(100% - 48px); background:var(--surface); border:1px solid var(--line-strong); border-radius:12px; padding:16px 20px; }
+  .info-panel h3 { font-family:"Fraunces",serif; font-size:15px; font-weight:600; margin-bottom:6px; }
+  .info-panel p { font-size:13px; color:var(--text-2); line-height:1.5; }
+</style>
+</head>
+<body>
+<a class="back" href="index.html">← All previews</a>
+<span class="label">02 · Marigold & Midnight</span>
+
+<h1 class="title">Warm vs. Cold</h1>
+<p class="subtitle">Every video-commerce competitor uses cold blacks and blues. Getnayi is lamplight on dark wood — warm charcoal with marigold amber. The calmest choice, and the most ownable.</p>
+
+<div class="split">
+  <div class="side warm">
+    <div class="side-label">Getnayi · Warm</div>
+    <h2>Midnight &amp; Marigold</h2>
+    <p>Background is #0E0C0A — a charcoal with amber undertones, like candlelight on dark wood. Accent is marigold #E8A33D — culturally Indian, psychologically warm, no competitor uses it.</p>
+
+    <div class="palette">
+      <div class="swatch-card"><div class="fill" style="background:#0E0C0A"></div><div class="info"><div class="name">bg</div><div class="hex">#0E0C0A</div></div></div>
+      <div class="swatch-card"><div class="fill" style="background:#181410"></div><div class="info"><div class="name">surface</div><div class="hex">#181410</div></div></div>
+      <div class="swatch-card"><div class="fill" style="background:#221C16"></div><div class="info"><div class="name">surface-2</div><div class="hex">#221C16</div></div></div>
+      <div class="swatch-card"><div class="fill" style="background:#F5EFE6"></div><div class="info"><div class="name">text</div><div class="hex">#F5EFE6</div></div></div>
+      <div class="swatch-card"><div class="fill" style="background:#E8A33D"></div><div class="info"><div class="name">accent</div><div class="hex">#E8A33D</div></div></div>
+    </div>
+
+    <div class="demo-row">
+      <img class="demo-avatar" src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=80&h=80&q=80" alt="" />
+      <div class="demo-text">
+        <div class="demo-name">Maya Chen</div>
+        <div class="demo-meta">248K followers</div>
+      </div>
+      <button class="demo-btn">Follow</button>
+    </div>
+
+    <div class="feeling">
+      <h3>How it feels</h3>
+      <p>Like browsing a product magazine by lamplight. Warm, considered, human. The amber undertone in the background subtly calms — cold blues keep you alert and scrolling, warm tones invite pause.</p>
+    </div>
+  </div>
+
+  <div class="side cold">
+    <div class="side-label">Competitors · Cold</div>
+    <h2>Slate &amp; Indigo</h2>
+    <p>The default. Cold black backgrounds, blue-grey surfaces, indigo or cyan accents. Reads as "tech tool" — efficient, clinical, interchangeable. Every video app looks like this.</p>
+
+    <div class="palette">
+      <div class="swatch-card"><div class="fill" style="background:#0B0C0E"></div><div class="info"><div class="name">bg</div><div class="hex">#0B0C0E</div></div></div>
+      <div class="swatch-card"><div class="fill" style="background:#141416"></div><div class="info"><div class="name">surface</div><div class="hex">#141416</div></div></div>
+      <div class="swatch-card"><div class="fill" style="background:#1C1E22"></div><div class="info"><div class="name">surface-2</div><div class="hex">#1C1E22</div></div></div>
+      <div class="swatch-card"><div class="fill" style="background:#F4F5F7"></div><div class="info"><div class="name">text</div><div class="hex">#F4F5F7</div></div></div>
+      <div class="swatch-card"><div class="fill" style="background:#6366f1"></div><div class="info"><div class="name">accent</div><div class="hex">#6366f1</div></div></div>
+    </div>
+
+    <div class="demo-row">
+      <img class="demo-avatar" src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=80&h=80&q=80" alt="" />
+      <div class="demo-text">
+        <div class="demo-name">Maya Chen</div>
+        <div class="demo-meta" style="color:#A3A8B0">248K followers</div>
+      </div>
+      <button class="demo-btn">Follow</button>
+    </div>
+
+    <div class="feeling">
+      <h3>How it feels</h3>
+      <p>Like scrolling under fluorescent lights. Alert, efficient, interchangeable. Every app from here to TikTok Shop looks the same. Getnayi's users research before buying — they don't need to be kept alert.</p>
+    </div>
+  </div>
+</div>
+
+<div class="compare-bar">
+  <h3>The competitor palette landscape</h3>
+  <div class="competitors">
+    <div class="comp"><span class="dot" style="background:#25F4EE"></span><span class="name">TikTok</span><div class="palette"><span style="background:#25F4EE"></span><span style="background:#FE2C55"></span></div></div>
+    <div class="comp"><span class="dot" style="background:#E4002B"></span><span class="name">Moj</span><div class="palette"><span style="background:#E4002B"></span><span style="background:#0D0D0D"></span></div></div>
+    <div class="comp"><span class="dot" style="background:#FF2D55"></span><span class="name">Roposo</span><div class="palette"><span style="background:#FF2D55"></span><span style="background:#0D0D0D"></span></div></div>
+    <div class="comp"><span class="dot" style="background:#2874F0"></span><span class="name">Flipkart</span><div class="palette"><span style="background:#2874F0"></span><span style="background:#FFC200"></span></div></div>
+    <div class="comp" style="border-color:var(--accent); background:var(--accent-soft);"><span class="dot" style="background:#E8A33D"></span><span class="name" style="color:var(--accent); font-weight:600;">Getnayi</span><div class="palette"><span style="background:#E8A33D"></span><span style="background:#0E0C0A"></span></div></div>
+  </div>
+</div>
+
+<div class="info-panel">
+  <h3>Risk 1 — Warm dark mode</h3>
+  <p>Warmth = human, Indian, premium. Marigold is culturally resonant (turmeric, temple, auspicious). No competitor uses it. The calmest feeling comes from warm tones — cold neon keeps you scrolling, warm amber invites pause.</p>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,144 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, Search, X } from "lucide-react";
+import { creators } from "@/features/feed";
+import type { Creator } from "@/types";
+import { Avatar } from "@/components/ui/Avatar";
+import { VerifiedBadge } from "@/components/ui/Badge";
+import { cn } from "@/utils/cn";
+
+const me = creators.maya;
+
+const followingList: Creator[] = Object.values(creators).filter((c) => c.id !== me.id);
+
+function FollowingRow({ creator }: { creator: Creator }) {
+  const router = useRouter();
+  const [following, setFollowing] = useState(true);
+
+  return (
+    <li className="flex items-center gap-3 px-4 py-2.5">
+      <button
+        type="button"
+        onClick={() => router.push(`/creator/${creator.id}`)}
+        aria-label={`View ${creator.displayName}'s profile`}
+        className="shrink-0 rounded-full transition-transform duration-state ease-calm active:scale-95"
+      >
+        <Avatar src={creator.avatarUrl} alt={creator.displayName} size={44} />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => router.push(`/creator/${creator.id}`)}
+        className="min-w-0 flex-1 text-left"
+      >
+        <span className="flex items-center gap-1">
+          <span className="truncate text-label font-semibold text-ink">
+            {creator.displayName}
+          </span>
+          {creator.verified && <VerifiedBadge size={13} />}
+        </span>
+        <span className="mt-0.5 block truncate text-caption text-ink-3">
+          @{creator.username} · {creator.followers} followers
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setFollowing((f) => !f)}
+        aria-pressed={following}
+        className={cn(
+          "h-9 shrink-0 rounded-full px-4 text-label font-semibold transition-all duration-state ease-calm active:scale-[0.97]",
+          following
+            ? "border border-line text-ink hover:bg-white/8"
+            : "bg-accent text-white hover:brightness-110 active:brightness-95"
+        )}
+      >
+        {following ? "Following" : "Follow"}
+      </button>
+    </li>
+  );
+}
+
+export default function FollowingPage() {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return followingList;
+    return followingList.filter(
+      (c) =>
+        c.displayName.toLowerCase().includes(q) ||
+        c.username.toLowerCase().includes(q)
+    );
+  }, [query]);
+
+  return (
+    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
+      <header
+        className="sticky top-0 z-30 flex items-center gap-1 bg-bg/85 px-2 py-2.5 backdrop-blur-xl"
+        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
+      >
+        <button
+          type="button"
+          onClick={() => router.back()}
+          aria-label="Back"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:scale-95"
+        >
+          <ChevronLeft size={22} strokeWidth={1.75} />
+        </button>
+        <h1 className="ml-1 text-headline">Following</h1>
+        <span className="ml-2 text-caption text-ink-3 tabular-nums">{me.following}</span>
+      </header>
+
+      <div className="px-4 pt-2">
+        <div className="relative">
+          <Search
+            size={16}
+            strokeWidth={1.75}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search following"
+            aria-label="Search following"
+            className="w-full rounded-full border border-line bg-surface py-2.5 pl-9 pr-9 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none transition-colors duration-state ease-calm [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
+            >
+              <X size={15} strokeWidth={2} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {results.length > 0 ? (
+        <ul className="mt-2 divide-y divide-line/50">
+          {results.map((c) => (
+            <FollowingRow key={c.id} creator={c} />
+          ))}
+        </ul>
+      ) : (
+        <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+          <p className="text-headline">
+            {query ? "No results" : "Not following anyone yet"}
+          </p>
+          <p className="mt-1 text-body text-ink-3">
+            {query
+              ? `Nobody matching “${query}” in your following list.`
+              : "When you follow creators, they'll show up here."}
+          </p>
+        </div>
+      )}
+    </main>
+  );
+}

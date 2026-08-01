@@ -11,17 +11,23 @@ function usernameFromEmail(email: string) {
 }
 
 async function ensureUserRecord(userId: string, email: string, name?: string | null) {
-  const existing = await prisma.user.findUnique({ where: { id: userId } });
-  if (existing) return existing;
-  let username = usernameFromEmail(email);
-  let attempt = 0;
-  while (await prisma.user.findUnique({ where: { username } })) {
-    attempt += 1;
-    username = `${usernameFromEmail(email)}${attempt}`;
+  try {
+    const existing = await prisma.user.findUnique({ where: { id: userId } });
+    if (existing) return existing;
+    let username = usernameFromEmail(email);
+    let attempt = 0;
+    while (await prisma.user.findUnique({ where: { username } })) {
+      attempt += 1;
+      username = `${usernameFromEmail(email)}${attempt}`;
+    }
+    return await prisma.user.create({
+      data: { id: userId, email, username, name: name ?? username, role: "USER" },
+    });
+  } catch (err) {
+    // Don't block signup if the mirror write fails — auth is in Supabase, this is bookkeeping
+    console.error("[ensureUserRecord] failed:", err);
+    return null;
   }
-  return prisma.user.create({
-    data: { id: userId, email, username, name: name ?? username, role: "USER" },
-  });
 }
 
 export type AuthResult = { error?: string; success?: boolean; requiresEmailConfirmation?: boolean };

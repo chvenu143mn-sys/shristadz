@@ -10,8 +10,11 @@ function usernameFromEmail(email: string) {
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const type = searchParams.get("type"); // "recovery" | "signup" | "email_change" | null
+  const type = searchParams.get("type");
   let next = searchParams.get("next") ?? "/feed";
+
+  // Debug: log what Supabase actually sends
+  console.log("[auth-callback]", { type, next, hasCode: !!code, url: request.url });
 
   if (code) {
     const supabase = await createClient();
@@ -20,6 +23,7 @@ export async function GET(request: Request) {
       // Recovery flow: always land on password reset page, never the feed
       if (type === "recovery" || next.startsWith("/reset-password")) {
         next = "/reset-password";
+        console.log("[auth-callback] recovery detected, redirecting to /reset-password");
       }
       const {
         data: { user },

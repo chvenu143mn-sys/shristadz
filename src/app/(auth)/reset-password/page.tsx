@@ -6,6 +6,28 @@ import { Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { updatePassword } from "@/lib/supabase/actions";
 
+const COMMON = new Set([
+  "password", "password123", "12345678", "123456789", "12345678910", "qwerty123",
+  "letmein2024", "iloveyou1", "admin12345", "welcome123",
+]);
+
+type Strength = { score: 0 | 1 | 2 | 3 | 4; label: string; color: string };
+
+function assess(pw: string): Strength {
+  if (!pw) return { score: 0, label: "", color: "bg-white/10" };
+  if (COMMON.has(pw.toLowerCase())) return { score: 1, label: "Too common", color: "bg-like" };
+  let pts = 0;
+  if (pw.length >= 12) pts++;
+  if (pw.length >= 16) pts++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) pts++;
+  if (/\d/.test(pw)) pts++;
+  if (/[^A-Za-z0-9]/.test(pw)) pts++;
+  if (pts <= 1) return { score: 1, label: "Weak", color: "bg-like" };
+  if (pts === 2) return { score: 2, label: "Fair", color: "bg-yellow-500" };
+  if (pts === 3 || pts === 4) return { score: 3, label: "Good", color: "bg-accent" };
+  return { score: 4, label: "Strong", color: "bg-accent" };
+}
+
 function ResetPasswordForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -15,10 +37,16 @@ function ResetPasswordForm() {
   const [done, setDone] = useState(false);
   const router = useRouter();
 
+  const strength = assess(password);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 12) {
       setError("Password must be at least 12 characters.");
+      return;
+    }
+    if (strength.score < 2) {
+      setError("Choose a stronger password.");
       return;
     }
     if (password !== confirm) {
@@ -97,6 +125,28 @@ function ResetPasswordForm() {
               {showPw ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
             </button>
           </div>
+          {password && (
+            <div className="px-1">
+              <div className="flex gap-1">
+                {[0, 1, 2, 3].map((i) => (
+                  <span
+                    key={i}
+                    className={`h-1 flex-1 rounded-full transition-colors duration-state ease-calm ${
+                      strength.score > i ? strength.color : "bg-white/10"
+                    }`}
+                  />
+                ))}
+              </div>
+              <p className="mt-1.5 text-micro text-ink-3">
+                {strength.label && (
+                  <>
+                    <span className="text-ink-2">{strength.label}</span>
+                    {strength.score < 4 && " — use upper, lower, numbers and symbols."}
+                  </>
+                )}
+              </p>
+            </div>
+          )}
           <div className="flex items-center gap-2.5 rounded-rmd border border-line bg-surface px-3.5 focus-within:border-line-strong">
             <Lock size={18} strokeWidth={1.75} className="text-ink-3" />
             <input

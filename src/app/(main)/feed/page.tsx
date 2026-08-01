@@ -22,7 +22,22 @@ function FeedContent() {
   const openComments = useCallback((id: string) => setCommentsFor(id), []);
   const openReport = useCallback((id: string) => setReportFor(id), []);
 
-  if (loading && apiItems.length === 0) return null;
+  if (loading && apiItems.length === 0) {
+    return (
+      <main className="flex h-[100dvh] items-center justify-center bg-[#0B0C0E] text-white">
+        <p>Loading feed...</p>
+      </main>
+    );
+  }
+
+  if (!loading && apiItems.length === 0) {
+    return (
+      <main className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-[#0B0C0E] px-6 text-center text-white">
+        <p className="text-lg font-semibold">No videos yet</p>
+        <p className="text-sm text-white/50">Be the first to upload a video to the feed.</p>
+      </main>
+    );
+  }
 
   return (
     <main className="relative h-[100dvh] overflow-hidden">

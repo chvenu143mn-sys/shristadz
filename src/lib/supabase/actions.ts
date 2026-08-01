@@ -90,9 +90,19 @@ export async function resetPassword(_prev: AuthResult, formData: FormData): Prom
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/settings`,
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/reset-password`,
   });
 
+  if (error) return { error: error.message };
+  return {};
+}
+
+export async function updatePassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: error.message };
   return {};
 }

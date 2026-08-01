@@ -1,13 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
-import {
-  createStreamVideo,
-  uploadStreamVideo,
-  uploadStorageFile,
-  streamUrls,
-  isStreamConfigured,
-} from "@/lib/bunny";
+import { uploadStorageFile, streamUrls } from "@/lib/bunny";
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -18,16 +12,9 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!isStreamConfigured()) {
-    return NextResponse.json(
-      { error: { code: "NOT_CONFIGURED", message: "Video service is not configured" } },
-      { status: 503 }
-    );
-  }
-
   try {
     const formData = await request.formData();
-    const video = formData.get("video") as File | null;
+    const guid = String(formData.get("guid") ?? "").trim();
     const caption = String(formData.get("caption") ?? "").trim();
     const categorySlug = String(formData.get("category") ?? "").trim();
     const productTitle = String(formData.get("productTitle") ?? "").trim();
@@ -35,9 +22,9 @@ export async function POST(request: Request) {
     const productPrice = String(formData.get("productPrice") ?? "").trim();
     const cover = formData.get("cover") as File | null;
 
-    if (!video || !caption || !categorySlug) {
+    if (!guid || !caption || !categorySlug) {
       return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "Video, caption and category are required" } },
+        { error: { code: "VALIDATION_ERROR", message: "Upload id, caption and category are required" } },
         { status: 400 }
       );
     }
@@ -50,12 +37,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const guid = await createStreamVideo(caption.slice(0, 80));
-    await uploadStreamVideo(guid, video);
     const urls = streamUrls(guid);
 
     let thumbnailUrl: string | null = null;
-    if (cover) {
+    if (cover && cover.size > 0) {
       try {
         const ext = cover.name.split(".").pop() ?? "jpg";
         thumbnailUrl = await uploadStorageFile(`covers/${guid}.${ext}`, cover);
@@ -96,7 +81,7 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (err) {
-    console.error("[upload] error", err);
+    console.error("[publish] error", err);
     return NextResponse.json(
       { error: { code: "INTERNAL", message: "Upload failed. Try again." } },
       { status: 500 }

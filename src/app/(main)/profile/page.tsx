@@ -1,20 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Settings, Grid3x3, Bookmark, Heart, Share2, ChevronLeft } from "lucide-react";
-import { feed, creators } from "@/features/feed";
+import { feed } from "@/features/feed";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks";
 import { useToast } from "@/components/ui/Toast";
-import { useApp } from "@/store";
 import { Avatar } from "@/components/ui/Avatar";
-import { VerifiedBadge } from "@/components/ui/Badge";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/utils/cn";
 
-const me = creators.maya;
-const myVideos = feed.filter((v) => v.creator.id === me.id);
+type Me = { id: string; username: string; name: string | null; image: string | null; bio: string | null; isAdmin: boolean; email: string; followerCount: number } | null;
 
 const tabs = [
   { id: "posts", label: "Posts", icon: Grid3x3 },
@@ -33,12 +30,26 @@ const emptyHints: Record<TabId, string> = {
 export default function ProfilePage() {
   const [tab, setTab] = useState<TabId>("posts");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [me, setMe] = useState<Me>(undefined as unknown as Me);
   const router = useRouter();
   const share = useShare();
   const { toast } = useToast();
-  const { signOut } = useApp();
 
+  useEffect(() => {
+    fetch("/api/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u) => setMe(u ?? null))
+      .catch(() => setMe(null));
+  }, []);
+
+  const myVideos = me ? feed.filter((v) => v.creator.username === me.username) : [];
   const videos = tab === "posts" ? myVideos : feed;
+
+  if (me === undefined) return <main className="min-h-[100dvh] bg-bg" />;
+  if (me === null) {
+    if (typeof window !== "undefined") router.replace("/login");
+    return null;
+  }
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
@@ -59,20 +70,19 @@ export default function ProfilePage() {
 
       <div className="px-4 pt-2">
         <div className="flex items-start gap-4">
-          <Avatar src={me.avatarUrl} alt={me.displayName} size={80} />
+          <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={80} />
           <div className="min-w-0 flex-1 pt-1">
             <div className="flex items-center gap-1.5">
-              <h1 className="truncate text-title font-bold tracking-tight">{me.displayName}</h1>
-              {me.verified && <VerifiedBadge size={15} />}
+              <h1 className="truncate text-title font-bold tracking-tight">{me.name ?? me.username}</h1>
             </div>
-            <p className="mt-0.5 text-body text-ink-2">{me.bio}</p>
+            <p className="mt-0.5 text-body text-ink-2">{me.bio ?? ""}</p>
           </div>
         </div>
 
         <div className="mt-4 flex gap-6">
           {[
             { label: "Posts", value: myVideos.length, href: null },
-            { label: "Followers", value: me.followers, href: "/profile/followers" },
+            { label: "Followers", value: me.followerCount, href: "/profile/followers" },
             { label: "Likes", value: formatCount(myVideos.reduce((s, v) => s + v.likes, 0)), href: null },
           ].map((s) =>
             s.href ? (
@@ -107,7 +117,7 @@ export default function ProfilePage() {
             aria-label="Share profile"
             onClick={() =>
               share({
-                title: `${me.displayName} on Getnayi`,
+                title: `${me.name ?? me.username} on Getnayi`,
                 url: `${typeof window !== "undefined" ? window.location.origin : ""}/profile`,
               })
             }
@@ -200,11 +210,9 @@ export default function ProfilePage() {
             <div className="my-2 h-px bg-line" />
             <button
               type="button"
-              onClick={() => {
-                signOut();
-                toast("Signed out");
-                setSettingsOpen(false);
-                router.replace("/login");
+              onClick={async () => {
+                const { signOut } = await import("@/lib/supabase/actions");
+                await signOut();
               }}
               className="flex w-full items-center rounded-rmd py-3 text-left text-body text-ink hover:bg-white/5"
             >

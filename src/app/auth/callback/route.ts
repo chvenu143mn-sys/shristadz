@@ -10,12 +10,17 @@ function usernameFromEmail(email: string) {
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/feed";
+  const type = searchParams.get("type"); // "recovery" | "signup" | "email_change" | null
+  let next = searchParams.get("next") ?? "/feed";
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      // Recovery flow: always land on password reset page, never the feed
+      if (type === "recovery" || next.startsWith("/reset-password")) {
+        next = "/reset-password";
+      }
       const {
         data: { user },
       } = await supabase.auth.getUser();

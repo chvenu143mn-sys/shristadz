@@ -18,8 +18,13 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
+    // Recovery/link flows arrive with session already set by Supabase verify.
+    // OAuth flows need explicit code exchange.
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    const { error: exchangeErr } = session ? { error: null } : await supabase.auth.exchangeCodeForSession(code);
+    if (!exchangeErr) {
       // Recovery flow: always land on password reset page, never the feed
       if (type === "recovery" || next.startsWith("/reset-password")) {
         next = "/reset-password";

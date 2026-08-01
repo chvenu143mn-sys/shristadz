@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
       <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-bg px-6 text-center">
         <h1 className="text-display text-ink">Check your email</h1>
         <p className="text-body text-ink-2">
-          We sent a reset link to <span className="text-ink">{email}</span>.
+          If an account exists for <span className="text-ink">{email}</span>, we've sent password reset instructions. Please check your inbox.
         </p>
         <p className="text-caption text-ink-3">The link expires in 1 hour.</p>
         <Link href="/login" className="mt-4 text-caption font-semibold text-accent">

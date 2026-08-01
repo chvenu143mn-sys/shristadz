@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rateLimit";
 
 function usernameFromEmail(email: string) {
   const base = email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "");
@@ -85,21 +87,28 @@ export async function signUpWithPassword(
 }
 
 export async function resetPassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
-  const email = String(formData.get("email") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email) return { error: "Enter your email address." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/reset-password`,
-  });
+  const hdrs = await headers();
+  const ip = hdrs.get("x-forwarded-for")?.split(",")[0].trim() ?? hdrs.get("x-real-ip") ?? "unknown";
+  const rateIp = rateLimit(`reset:ip:${ip}`);
+  if (!rateIp.ok) return { error: `Too many requests. Try again in ${Math.ceil(rateIp.retryAfterSec / 60)}m.` };
+  const rateEmail = rateLimit(`reset:email:${email}`);
+  if (!rateEmail.ok) return {};
 
-  if (error) return { error: error.message };
+  const supabase = await createClient();
+  // Always return success: never reveal whether the email exists (enumeration)
+  await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/reset-password`,
+  }).catch(() => null);
+
   return {};
 }
 
 export async function updatePassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
   const password = String(formData.get("password") ?? "");
-  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+  if (password.length < 12) return { error: "Password must be at least 12 characters." };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });

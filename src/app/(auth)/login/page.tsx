@@ -125,7 +125,7 @@ export default function LoginPage() {
 
           <div className="flex justify-end">
             <Link
-              href="/signup?mode=forgot"
+              href="/forgot-password"
               className="rounded-rsm px-1 py-0.5 text-caption font-semibold text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
             >
               Forgot password?

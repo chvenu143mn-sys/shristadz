@@ -77,9 +77,10 @@ export default function UploadPage() {
         if (productPrice.trim()) fd.set("productPrice", productPrice.trim());
       }
       const res = await fetch("/api/videos", { method: "POST", body: fd });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(json?.error?.message ?? "Upload failed. Try again.");
+        const msg = json?.error?.message || `Server error ${res.status}`;
+        setError(msg);
         setPublishing(false);
         return;
       }

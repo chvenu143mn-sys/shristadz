@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Upload as TusUpload } from "tus-js-client";
 import { ChevronLeft, Camera, X, Tag, Globe, Users, ImagePlus, Video as VideoIcon } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -28,6 +29,7 @@ export default function UploadPage() {
   const [productUrl, setProductUrl] = useState("");
   const [productPrice, setProductPrice] = useState("");
   const [publishing, setPublishing] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -65,9 +67,39 @@ export default function UploadPage() {
     if (!canPublish || !videoFile) return;
     setPublishing(true);
     setError(null);
+    setProgress(0);
     try {
+      const prepRes = await fetch("/api/videos/create-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: caption.trim().slice(0, 80) }),
+      });
+      const prepJson = await prepRes.json().catch(() => ({}));
+      if (!prepRes.ok) {
+        setError(prepJson?.error?.message || `Server error ${prepRes.status}`);
+        setPublishing(false);
+        return;
+      }
+      const { guid, uploadEndpoint, uploadHeaders, uploadMetadata } = prepJson.data;
+
+      await new Promise<void>((resolve, reject) => {
+        const upload = new TusUpload(videoFile, {
+          endpoint: uploadEndpoint,
+          retryDelays: [0, 1000, 3000, 5000],
+          headers: uploadHeaders,
+          metadata: { ...uploadMetadata, filetype: videoFile.type },
+          onProgress: (bytesUploaded, bytesTotal) => {
+            setProgress(Math.round((bytesUploaded / bytesTotal) * 100));
+          },
+          onSuccess: () => resolve(),
+          onError: (err) => reject(err),
+        });
+        upload.start();
+      });
+
+      setProgress(null);
       const fd = new FormData();
-      fd.set("video", videoFile);
+      fd.set("guid", guid);
       fd.set("caption", caption.trim());
       fd.set("category", category);
       if (coverFile) fd.set("cover", coverFile);
@@ -79,16 +111,16 @@ export default function UploadPage() {
       const res = await fetch("/api/videos", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const msg = json?.error?.message || `Server error ${res.status}`;
-        setError(msg);
+        setError(json?.error?.message || `Server error ${res.status}`);
         setPublishing(false);
         return;
       }
       toast("Post published");
       router.push("/feed");
-    } catch {
-      setError("Upload failed. Check your connection and try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed. Try again.");
       setPublishing(false);
+      setProgress(null);
     }
   };
 
@@ -300,7 +332,11 @@ export default function UploadPage() {
         <div className="mx-auto max-w-[480px]">
           {error && <p className="pb-2 text-center text-caption text-like">{error}</p>}
           <Button fullWidth size="lg" disabled={!canPublish} onClick={publish}>
-            {publishing ? "Publishing..." : "Publish"}
+            {publishing
+              ? progress != null
+                ? `Uploading ${progress}%`
+                : "Publishing..."
+              : "Publish"}
           </Button>
         </div>
       </div>

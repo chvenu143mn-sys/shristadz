@@ -24,7 +24,7 @@ async function ensureUserRecord(userId: string, email: string, name?: string | n
   });
 }
 
-export type AuthResult = { error?: string };
+export type AuthResult = { error?: string; success?: boolean; requiresEmailConfirmation?: boolean };
 
 export async function signInWithPassword(
   _prev: AuthResult,
@@ -44,7 +44,7 @@ export async function signInWithPassword(
   }
 
   revalidatePath("/", "layout");
-  redirect("/feed");
+  return { success: true };
 }
 
 export async function signUpWithPassword(
@@ -78,10 +78,11 @@ export async function signUpWithPassword(
 
   if (data.session) {
     revalidatePath("/", "layout");
-    redirect("/feed");
+    return { success: true }; // client will redirect to /feed
   }
 
-  return { error: "Check your email to confirm your account, then sign in." };
+  // Supabase requires email confirmation — tell the client
+  return { requiresEmailConfirmation: true, error: "Check your email to confirm your account, then sign in." };
 }
 
 export async function resetPassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {

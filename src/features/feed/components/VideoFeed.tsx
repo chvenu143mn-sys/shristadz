@@ -35,15 +35,16 @@ export function VideoFeed({ items, focusId, onProductTap, onCommentsTap, onRepor
   }, [focusId, items]);
 
   return (
-    <div
-      ref={containerRef}
-      className="snap-container no-scrollbar h-[100dvh] overscroll-contain"
-      aria-label="Video feed"
-    >
+    <div className="flex h-[100dvh] justify-center md:items-center md:bg-black">
+      <div
+        ref={containerRef}
+        className="snap-container no-scrollbar h-[100dvh] overscroll-contain md:h-[92vh] md:w-[calc(92vh*9/16)] md:max-w-full md:rounded-2xl md:overflow-hidden"
+        aria-label="Video feed"
+      >
       {items.map((post, i) => (
         <section
           key={post.id}
-          className="snap-item relative h-[100dvh] w-full"
+          className="snap-item relative h-[100dvh] w-full md:h-[92vh]"
           aria-label={`Video ${i + 1} of ${items.length}`}
         >
           <VideoCard
@@ -55,6 +56,7 @@ export function VideoFeed({ items, focusId, onProductTap, onCommentsTap, onRepor
           />
         </section>
       ))}
+      </div>
     </div>
   );
 }

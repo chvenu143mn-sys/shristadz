@@ -18,11 +18,11 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg"
+      className="fixed inset-x-0 bottom-0 z-40 flex justify-center border-t border-line bg-bg md:border-t-0 md:bg-transparent"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       aria-label="Primary"
     >
-      <ul className="mx-auto flex max-w-[480px] items-stretch justify-between px-2">
+      <ul className="flex w-full max-w-[480px] items-stretch justify-between px-2 md:h-14 md:items-center md:rounded-full md:border md:border-line md:bg-bg md:mb-3 md:px-4">
         {items.map(({ href, label, icon: Icon, primary }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
           if (primary) {

@@ -35,13 +35,16 @@ export default function LoginPage() {
     fd.set("email", email.trim());
     fd.set("password", password);
     const result = await signInWithPassword({}, fd);
+    setLoading(false);
     if (result?.error) {
-      setLoading(false);
       setErrors({ form: result.error });
       return;
     }
-    signIn(email.split("@")[0]);
-    toast("Welcome back");
+    if (result?.success) {
+      signIn(email.split("@")[0]);
+      toast("Welcome back");
+      router.replace("/feed");
+    }
   };
 
   const google = async () => {

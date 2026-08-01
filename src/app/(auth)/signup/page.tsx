@@ -75,17 +75,20 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
     fd.set("password", password);
     const result = await signUpWithPassword({}, fd);
     setLoading(false);
-    if (result?.error) {
-      if (result.error.startsWith("Check your email")) {
-        toast(result.error);
-        router.replace("/login");
-      } else {
-        setErrors({ form: result.error });
-      }
+    if (result?.requiresEmailConfirmation) {
+      toast("Check your email to confirm your account, then sign in.");
+      router.replace("/login");
       return;
     }
-    signIn(name.trim());
-    toast("Welcome to Getnayi");
+    if (result?.error) {
+      setErrors({ form: result.error });
+      return;
+    }
+    if (result?.success) {
+      signIn(name.trim());
+      toast("Welcome to Getnayi");
+      router.replace("/feed");
+    }
   };
 
   const google = async () => {

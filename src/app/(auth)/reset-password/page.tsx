@@ -17,8 +17,8 @@ function ResetPasswordForm() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    if (password.length < 12) {
+      setError("Password must be at least 12 characters.");
       return;
     }
     if (password !== confirm) {
@@ -70,7 +70,7 @@ function ResetPasswordForm() {
         <div className="mb-6">
           <h1 className="text-display tracking-tight text-ink">New password</h1>
           <p className="mt-2 text-body text-ink-2">
-            At least 8 characters.
+            At least 12 characters. Longer is stronger.
           </p>
         </div>
 

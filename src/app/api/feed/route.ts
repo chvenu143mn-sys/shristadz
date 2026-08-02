@@ -1,112 +1,98 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
   try {
+    const supabase = await createClient();
     const user = await getCurrentUser();
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
-    const limit = parseInt(searchParams.get("limit") || "10");
+    const limit = Math.min(parseInt(searchParams.get("limit") || "10"), 50);
     const tab = searchParams.get("tab") || "for-you";
 
-    const where: Record<string, unknown> = {
-      status: "PUBLISHED",
-    };
-
+    let creatorIds: string[] | null = null;
     if (tab === "following" && user) {
-      const follows = await prisma.follow.findMany({
-        where: { followerId: user.id },
-        select: { followingId: true },
-      });
-      where.creatorId = { in: follows.map((f) => f.followingId) };
+      const { data: follows } = await supabase
+        .from("Follow")
+        .select("followingId")
+        .eq("followerId", user.id);
+      creatorIds = follows?.map((f) => f.followingId) ?? [];
+      if (creatorIds.length === 0) return NextResponse.json({ videos: [], nextCursor: undefined });
     }
 
-    const videos = await prisma.video.findMany({
-      where,
-      take: limit + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      orderBy: { createdAt: "desc" },
-      include: {
-        creator: {
-          select: {
-            id: true,
-            username: true,
-            name: true,
-            image: true,
-            isVerified: true,
-            creatorProfile: {
-              select: { displayName: true, tagline: true },
-            },
-          },
-        },
-        products: true,
-        category: { select: { id: true, name: true, slug: true } },
-        _count: { select: { likes: true, comments: true, saves: true } },
-      },
-    });
+    let query = supabase
+      .from("Video")
+      .select(`
+        id, title, description, videoUrl, thumbnailUrl, duration, contentType, viewCount,
+        createdAt,
+        creator:User!Video_creatorId_fkey(id, username, name, image, isVerified, creatorProfile:CreatorProfile(displayName, tagline)),
+        products:ProductLink(id, title, url, price, imageUrl, isAffiliate),
+        category:Category(id, name, slug),
+        likes:Like(count), comments:Comment(count), saves:Save(count)
+      `)
+      .eq("status", "PUBLISHED")
+      .order("createdAt", { ascending: false })
+      .limit(limit + 1);
+
+    if (cursor) query = query.lt("createdAt", cursor);
+    if (creatorIds) query = query.in("creatorId", creatorIds);
+
+    const { data: videos, error } = await query;
+    if (error) throw error;
 
     let nextCursor: string | undefined;
     if (videos.length > limit) {
-      const nextVideo = videos.pop();
-      nextCursor = nextVideo!.id;
+      const next = videos.pop();
+      nextCursor = next!.id;
     }
 
     const videoIds = videos.map((v) => v.id);
-    let userLikes: Set<string> = new Set();
-    let userSaves: Set<string> = new Set();
-
+    let userLikes: string[] = [], userSaves: string[] = [];
     if (user && videoIds.length > 0) {
-      const [likes, saves] = await Promise.all([
-        prisma.like.findMany({
-          where: { userId: user.id, videoId: { in: videoIds } },
-          select: { videoId: true },
-        }),
-        prisma.save.findMany({
-          where: { userId: user.id, videoId: { in: videoIds } },
-          select: { videoId: true },
-        }),
+      const [{ data: likes }, { data: saves }] = await Promise.all([
+        supabase.from("Like").select("videoId").eq("userId", user.id).in("videoId", videoIds),
+        supabase.from("Save").select("videoId").eq("userId", user.id).in("videoId", videoIds),
       ]);
-      userLikes = new Set(likes.map((l) => l.videoId));
-      userSaves = new Set(saves.map((s) => s.videoId));
+      userLikes = likes?.map((l) => l.videoId) ?? [];
+      userSaves = saves?.map((s) => s.videoId) ?? [];
     }
 
-    const formattedVideos = videos.map((video) => ({
-      id: video.id,
-      title: video.title,
-      description: video.description,
-      videoUrl: video.videoUrl,
-      thumbnailUrl: video.thumbnailUrl,
-      duration: video.duration,
-      contentType: video.contentType,
-      viewCount: video.viewCount,
-      likeCount: video._count.likes,
-      commentCount: video._count.comments,
-      saveCount: video._count.saves,
-      isLiked: userLikes.has(video.id),
-      isSaved: userSaves.has(video.id),
-      createdAt: video.createdAt.toISOString(),
-      creator: {
-        id: video.creator.id,
-        username: video.creator.username,
-        name: video.creator.name,
-        image: video.creator.image,
-        isVerified: video.creator.isVerified,
-        displayName: video.creator.creatorProfile?.displayName,
-        tagline: video.creator.creatorProfile?.tagline,
-      },
-      products: video.products.map((p) => ({
-        id: p.id,
-        title: p.title,
-        url: p.url,
-        price: p.price,
-        imageUrl: p.imageUrl,
-        isAffiliate: p.isAffiliate,
-      })),
-      category: video.category,
-    }));
+    const formatted = videos.map((v) => {
+      const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
+      const creatorProfile = Array.isArray(creator?.creatorProfile) ? creator?.creatorProfile[0] : creator?.creatorProfile;
+      return {
+        id: v.id,
+        title: v.title,
+        description: v.description,
+        videoUrl: v.videoUrl,
+        thumbnailUrl: v.thumbnailUrl,
+        duration: v.duration,
+        contentType: v.contentType,
+        viewCount: v.viewCount,
+        likeCount: v.likes?.[0]?.count ?? 0,
+        commentCount: v.comments?.[0]?.count ?? 0,
+        saveCount: v.saves?.[0]?.count ?? 0,
+        isLiked: userLikes.includes(v.id),
+        isSaved: userSaves.includes(v.id),
+        createdAt: v.createdAt,
+        creator: creator ? {
+          id: creator.id,
+          username: creator.username,
+          name: creator.name,
+          image: creator.image,
+          isVerified: creator.isVerified,
+          displayName: creatorProfile?.displayName,
+          tagline: creatorProfile?.tagline,
+        } : null,
+        products: (v.products ?? []).map((p: any) => ({
+          id: p.id, title: p.title, url: p.url, price: p.price, imageUrl: p.imageUrl, isAffiliate: p.isAffiliate,
+        })),
+        category: Array.isArray(v.category) ? v.category[0] : v.category,
+      };
+    });
 
-    return NextResponse.json({ videos: formattedVideos, nextCursor });
+    return NextResponse.json({ videos: formatted, nextCursor });
   } catch (error) {
     console.error("Feed API error:", error);
     return NextResponse.json({ error: "Failed to fetch feed" }, { status: 500 });

@@ -1,5 +1,4 @@
 import { createClient } from "@/lib/supabase/server";
-import { prisma } from "@/lib/prisma";
 
 export type CurrentUser = {
   id: string;
@@ -16,23 +15,44 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   try {
     const supabase = await createClient();
     const {
-      data: { user },
+      data: { user: authUser },
     } = await supabase.auth.getUser();
-    if (!user?.email) return null;
+    if (!authUser?.email) return null;
 
-    const dbUser = await prisma.user.findUnique({ where: { id: user.id } });
-    if (!dbUser) return null;
+    const { data, error } = await supabase
+      .from("User")
+      .select("id, email, username, name, image, role, isAdmin, isVerified")
+      .eq("id", authUser.id)
+      .maybeSingle();
 
-    return {
-      id: dbUser.id,
-      email: dbUser.email,
-      name: dbUser.name,
-      username: dbUser.username,
-      image: dbUser.image,
-      role: dbUser.role,
-      isAdmin: dbUser.isAdmin,
-      isVerified: dbUser.isVerified,
-    };
+    if (error) throw error;
+    if (data) return data as CurrentUser;
+
+    // ponytail: db trigger on_signup creates profiles; this branch only fires
+    // for accounts that predate the trigger (or exotic replicas). Backfill
+    // once, then future requests hit the normal read path.
+    const base = authUser.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "") || "user";
+    for (let i = 0; i < 5; i++) {
+      const username = i === 0 ? base : `${base}${i}`;
+      const { error: insErr } = await supabase.from("User").insert({
+        id: authUser.id,
+        email: authUser.email,
+        username,
+        name: authUser.user_metadata?.name ?? authUser.user_metadata?.full_name ?? username,
+        image: authUser.user_metadata?.avatar_url ?? null,
+        role: "USER",
+      });
+      if (!insErr) break;
+      if (!insErr.message.includes("username")) throw insErr;
+    }
+
+    const { data: created } = await supabase
+      .from("User")
+      .select("id, email, username, name, image, role, isAdmin, isVerified")
+      .eq("id", authUser.id)
+      .maybeSingle();
+
+    return (created as CurrentUser) ?? null;
   } catch (err) {
     console.error("[getCurrentUser]", err);
     return null;

@@ -3,32 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { prisma } from "@/lib/prisma";
-
-function usernameFromEmail(email: string) {
-  const base = email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "");
-  return base || `user${Math.floor(Math.random() * 100000)}`;
-}
-
-async function ensureUserRecord(userId: string, email: string, name?: string | null) {
-  try {
-    const existing = await prisma.user.findUnique({ where: { id: userId } });
-    if (existing) return existing;
-    let username = usernameFromEmail(email);
-    let attempt = 0;
-    while (await prisma.user.findUnique({ where: { username } })) {
-      attempt += 1;
-      username = `${usernameFromEmail(email)}${attempt}`;
-    }
-    return await prisma.user.create({
-      data: { id: userId, email, username, name: name ?? username, role: "USER" },
-    });
-  } catch (err) {
-    // Don't block signup if the mirror write fails — auth is in Supabase, this is bookkeeping
-    console.error("[ensureUserRecord] failed:", err);
-    return null;
-  }
-}
 
 export type AuthResult = { error?: string; success?: boolean; requiresEmailConfirmation?: boolean };
 
@@ -45,9 +19,6 @@ export async function signInWithPassword(
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) return { error: "Invalid email or password." };
-  if (data.user) {
-    await ensureUserRecord(data.user.id, data.user.email ?? email, data.user.user_metadata?.name);
-  }
 
   revalidatePath("/", "layout");
   return { success: true };
@@ -76,10 +47,6 @@ export async function signUpWithPassword(
       return { error: "That email is already registered. Try signing in." };
     }
     return { error: error.message };
-  }
-
-  if (data.user) {
-    await ensureUserRecord(data.user.id, data.user.email ?? email, name);
   }
 
   if (data.session) {

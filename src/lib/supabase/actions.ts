@@ -44,7 +44,10 @@ export async function signUpWithPassword(
 
   if (error) {
     if (error.message.toLowerCase().includes("already")) {
-      return { error: "That email is already registered. Try signing in." };
+      return {
+        requiresEmailConfirmation: true,
+        error: "If an account exists for this email, check your inbox.",
+      };
     }
     return { error: error.message };
   }

@@ -35,6 +35,7 @@ function transformApiVideo(apiVideo: any): VideoPost {
           reviewCount: 0,
           imageUrl: product.imageUrl || "",
           sourceUrl: product.url,
+          description: apiVideo.description || undefined,
           tags: [],
         }
       : {
@@ -71,7 +72,12 @@ export function useFeed(category: string) {
   const fetchFeed = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ category });
+      const params = new URLSearchParams();
+      if (category === "following") {
+        params.set("tab", "following");
+      } else if (category && category !== "all") {
+        params.set("category", category);
+      }
       const res = await fetch(`/api/feed?${params}`);
       const json = await res.json();
       if (json.videos) {

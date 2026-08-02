@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, TrendingUp, X, Check, Flame } from "lucide-react";
+import { Search, TrendingUp, X, Check, Flame, SlidersHorizontal } from "lucide-react";
 import { feed, trendingCreators, trendingBrands, trendingSearches, categories, products } from "@/features/feed";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
@@ -72,10 +72,18 @@ export default function DiscoverPage() {
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
-              placeholder="Search products, creators, brands"
+              placeholder="Search videos, creators, brands"
               className="flex-1 bg-transparent py-2.5 text-body placeholder:text-ink-3 focus:outline-none"
               aria-label="Search"
             />
+            <button
+              type="button"
+              onClick={() => toast("Filters coming soon")}
+              aria-label="Filters"
+              className="shrink-0 rounded-lg p-1 text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
+            >
+              <SlidersHorizontal size={17} strokeWidth={1.75} />
+            </button>
             {query && (
               <button
                 type="button"
@@ -162,23 +170,40 @@ export default function DiscoverPage() {
           )}
 
           <section>
-            <h2 className="mb-3 text-headline">Browse categories</h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-headline">Trending Categories</h2>
+              <button
+                type="button"
+                onClick={() => toast("All categories")}
+                className="text-caption font-semibold text-accent"
+              >
+                See all
+              </button>
+            </div>
+            <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
               {categories.filter((c) => c.id !== "all").map((c) => {
-                const isActive = activeCategory === c.id;
+                const catVideo = feed.find((v) => v.category === c.id);
                 return (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => handleCategory(c.id, c.label)}
-                    className={cn(
-                      "rounded-full px-4 py-2 text-caption font-medium transition-colors duration-state ease-calm",
-                      isActive
-                        ? "bg-white text-black"
-                        : "bg-surface-2 text-ink-2 hover:bg-white/12 hover:text-ink"
-                    )}
+                    className="group relative h-24 w-40 shrink-0 overflow-hidden rounded-rmd border border-line bg-surface-2 text-left transition-transform duration-state ease-calm active:scale-95"
                   >
-                    {c.label}
+                    {catVideo && (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={catVideo.posterUrl}
+                          alt=""
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                      </>
+                    )}
+                    <span className="absolute bottom-2 left-3 text-label font-semibold text-white">
+                      {c.label}
+                    </span>
                   </button>
                 );
               })}
@@ -226,22 +251,29 @@ export default function DiscoverPage() {
             </div>
           </section>
 
-          <section>
-            <h2 className="mb-3 text-headline">Brands</h2>
+          <section className="rounded-rmd border border-line bg-surface p-4">
+            <div className="mb-4 flex items-start justify-between">
+              <div>
+                <h2 className="text-headline">Visit Official Brands</h2>
+                <p className="text-caption text-ink-3">Shop directly from verified flagships</p>
+              </div>
+              <VerifiedBadge size={16} />
+            </div>
             <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4">
               {trendingBrands.map((b) => (
                 <button
                   key={b.id}
                   type="button"
                   onClick={() => router.push(`/brand/${b.id}`)}
-                  className="flex w-[136px] shrink-0 flex-col items-center rounded-rmd border border-line bg-surface p-3 text-center transition-colors duration-state ease-calm hover:border-line-strong"
+                  className="flex w-[120px] shrink-0 flex-col items-center gap-3 text-center transition-transform duration-state ease-calm hover:scale-[0.98] active:scale-95"
                 >
-                  <Avatar src={b.logoUrl} alt={b.name} size={56} className="mx-auto" />
-                  <div className="mt-2 flex items-center justify-center gap-1">
+                  <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-line bg-surface-2 p-4 shadow-float">
+                    <Avatar src={b.logoUrl} alt={b.name} size={48} />
+                  </span>
+                  <span className="flex items-center gap-1">
                     <span className="truncate text-caption font-semibold">{b.name}</span>
-                    {b.verified && <VerifiedBadge size={12} />}
-                  </div>
-                  <span className="text-micro text-ink-3">{b.followers} followers</span>
+                    {b.verified && <VerifiedBadge size={11} />}
+                  </span>
                 </button>
               ))}
             </div>

@@ -2,9 +2,7 @@
 const nextConfig = {
   outputFileTracingRoot: __dirname,
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "**" },
-    ],
+    unoptimized: true,
   },
 };
 

@@ -80,8 +80,7 @@
                        "websearch":  "allow"
                    },
     "plugin":  [
-                   "superpowers@git+https://github.com/obra/superpowers.git",
-                   "@dietrichgebert/ponytail"
+                   "superpowers@git+https://github.com/obra/superpowers.git"
                ],
     "instructions":  [
                          "AGENTS.md"

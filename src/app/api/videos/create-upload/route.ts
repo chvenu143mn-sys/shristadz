@@ -45,7 +45,7 @@ export async function POST(request: Request) {
       apiKey: process.env.BUNNY_STREAM_API_KEY!,
     };
     const creds = tusCredentials(libraryId, apiKey, guid);
-    const sha = createHash("sha1").update(guid).digest("hex").slice(0, 8);
+    const sha = createHash("sha256").update(guid).digest("hex").slice(0, 8);
     return NextResponse.json({
       data: {
         guid,

@@ -37,6 +37,7 @@ export type Product = {
   imageUrl: string;
   sourceUrl: string;
   tags: string[];
+  description?: string;
 };
 
 export type VideoPost = {
@@ -62,6 +63,8 @@ export type Comment = {
   likes: number;
   createdAt: string;
   isCreator?: boolean;
+  verified?: boolean;
+  replies?: Comment[];
 };
 
 export type Category = {

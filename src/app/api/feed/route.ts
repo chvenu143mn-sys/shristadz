@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
     const cursor = searchParams.get("cursor");
     const limit = Math.min(parseInt(searchParams.get("limit") || "10"), 50);
     const tab = searchParams.get("tab") || "for-you";
+    const categorySlug = searchParams.get("category");
 
     let creatorIds: string[] | null = null;
     if (tab === "following" && user) {
@@ -37,6 +38,15 @@ export async function GET(request: NextRequest) {
 
     if (cursor) query = query.lt("createdAt", cursor);
     if (creatorIds) query = query.in("creatorId", creatorIds);
+    if (categorySlug) {
+      const { data: category } = await supabase
+        .from("Category")
+        .select("id")
+        .eq("slug", categorySlug)
+        .maybeSingle();
+      if (!category) return NextResponse.json({ videos: [], nextCursor: undefined });
+      query = query.eq("categoryId", category.id);
+    }
 
     const { data: videos, error } = await query;
     if (error) throw error;

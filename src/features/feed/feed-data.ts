@@ -129,6 +129,7 @@ export const products: Record<string, Product> = {
     imageUrl: u("photo-1606220588913-b3aacb4d2f46", 600, 600),
     sourceUrl: "https://store.google.com",
     tags: ["audio", "anc", "wireless"],
+    description: "Flagship wireless earbuds with Gemini AI, seamless ANC, and crystal-clear call quality. The gold standard for hands-free listening.",
   },
   oclight: {
     id: "p2",
@@ -271,6 +272,7 @@ export const comments: Record<string, Comment[]> = {
       body: "Transparency mode vs AirPods Pro 2?",
       likes: 142,
       createdAt: "1h",
+      verified: true,
     },
     {
       id: "cm2",
@@ -286,6 +288,16 @@ export const comments: Record<string, Comment[]> = {
       body: "Ordered. The fit with the small tips is night and day.",
       likes: 41,
       createdAt: "30m",
+      replies: [
+        {
+          id: "cm3r1",
+          author: { name: "Maya Chen", handle: "mayabuilds", avatarUrl: u("photo-1531123897727-8f129e1688ce", 100, 100) },
+          body: "Let me know how they fit once you try!",
+          likes: 12,
+          createdAt: "22m",
+          isCreator: true,
+        },
+      ],
     },
   ],
   v2: [
@@ -351,7 +363,7 @@ export const trendingSearches: string[] = [
 export const reportReasons: { id: string; label: string; desc: string }[] = [
   { id: "spam", label: "Spam", desc: "Repeated or irrelevant content" },
   { id: "misleading", label: "Misleading content", desc: "False claims about a product" },
-  { id: "copyright", label: "Copyright", desc: "Uses content you own" },
+  { id: "copyright", label: "Copyright Infringement", desc: "Uses content you own or represent" },
   { id: "counterfeit", label: "Counterfeit product", desc: "Promotes a fake product" },
   { id: "adult", label: "Adult content", desc: "Sexually explicit material" },
   { id: "violence", label: "Violence", desc: "Harmful or dangerous acts" },

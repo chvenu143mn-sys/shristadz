@@ -1,26 +1,36 @@
 ﻿"use client";
 
-import { useCallback, useState, Suspense } from "react";
+import { useCallback, useState, Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useFeed } from "@/hooks";
 import { VideoFeed } from "@/features/feed/components/VideoFeed";
+import { FeedTabs } from "@/features/feed/components/FeedTabs";
 import { ProductSheet } from "@/features/feed/components/ProductSheet";
 import { CommentsSheet } from "@/features/feed/components/CommentsSheet";
 import { ReportSheet } from "@/features/feed/components/ReportSheet";
+import { ShareSheet } from "@/components/ShareSheet";
 
 function FeedContent() {
   const params = useSearchParams();
   const focusId = params.get("v") ?? undefined;
+  const [mode, setMode] = useState<"following" | "foryou">("foryou");
+  const [category, setCategory] = useState("all");
+  const [shareFor, setShareFor] = useState<{ title: string; url: string } | null>(null);
   const [productFor, setProductFor] = useState<string | null>(null);
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
   const [reportFor, setReportFor] = useState<string | null>(null);
-  const { items: apiItems, loading } = useFeed("all");
-  const items = apiItems.length > 0 ? apiItems : [];
+  const { items: apiItems, loading } = useFeed(mode === "following" ? "following" : category);
+  const items = useMemo(() => (apiItems.length > 0 ? apiItems : []), [apiItems]);
   const activeProduct = items.find((v: any) => v.id === productFor)?.product ?? null;
   const activeCreatorName = items.find((v: any) => v.id === commentsFor)?.creator?.displayName ?? "";
   const openProduct = useCallback((id: string) => setProductFor(id), []);
   const openComments = useCallback((id: string) => setCommentsFor(id), []);
   const openReport = useCallback((id: string) => setReportFor(id), []);
+  const openShare = useCallback(() => {
+    const first = items[0];
+    if (!first) return;
+    setShareFor({ title: first.caption || "Getnayi video", url: window.location.href });
+  }, [items]);
 
   if (loading && apiItems.length === 0) {
     return (
@@ -33,18 +43,49 @@ function FeedContent() {
   if (!loading && apiItems.length === 0) {
     return (
       <main className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-[#0B0C0E] px-6 text-center text-white">
-        <p className="text-lg font-semibold">No videos yet</p>
-        <p className="text-sm text-white/50">Be the first to upload a video to the feed.</p>
+        {mode === "following" ? (
+          <>
+            <p className="text-lg font-semibold">Nothing from creators you follow yet</p>
+            <p className="text-sm text-white/50">
+              Follow creators you like and their videos will show up here.
+            </p>
+            <button
+              type="button"
+              onClick={() => setMode("foryou")}
+              className="mt-2 rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-colors duration-state ease-calm hover:bg-white/20"
+            >
+              Explore videos
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="text-lg font-semibold">No videos yet</p>
+            <p className="text-sm text-white/50">Be the first to upload a video to the feed.</p>
+          </>
+        )}
       </main>
     );
   }
 
   return (
     <main className="relative h-[100dvh] overflow-hidden">
+      <FeedTabs
+        mode={mode}
+        onModeChange={setMode}
+        active={category}
+        onChange={setCategory}
+        onMore={openShare}
+      />
       <VideoFeed items={items} focusId={focusId} onProductTap={openProduct} onCommentsTap={openComments} onReport={openReport} />
       <ProductSheet product={activeProduct} onOpenChange={() => setProductFor(null)} />
       <CommentsSheet videoId={commentsFor} creatorName={activeCreatorName} onOpenChange={() => setCommentsFor(null)} />
       <ReportSheet videoId={reportFor} onOpenChange={() => setReportFor(null)} />
+      <ShareSheet
+        open={!!shareFor}
+        onOpenChange={(o) => !o && setShareFor(null)}
+        title={shareFor?.title ?? ""}
+        url={shareFor?.url ?? ""}
+      />
     </main>
   );
 }

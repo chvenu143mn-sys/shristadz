@@ -1,10 +1,11 @@
 "use client";
 
-import { Heart, MessageCircle, UserPlus, AtSign } from "lucide-react";
+import { Heart, MessageCircle, UserPlus, AtSign, Bell, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { feed } from "@/features/feed";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
+import { cn } from "@/utils/cn";
 
 type Event = {
   id: string;
@@ -84,6 +85,9 @@ const iconFor = {
   mention: { Icon: AtSign, className: "text-ink" },
 } as const;
 
+const newEvents = events.slice(0, 3);
+const earlierEvents = events.slice(3);
+
 export default function ActivityPage() {
   const router = useRouter();
 
@@ -98,20 +102,81 @@ export default function ActivityPage() {
         </div>
       </header>
 
-      <ul className="divide-y divide-line">
-        {events.map((e) => {
+      <div className="px-4 pt-4">
+        <button
+          type="button"
+          onClick={() => router.push("/settings")}
+          className="group flex w-full items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 transition-colors duration-state ease-calm hover:bg-white/5"
+        >
+          <div className="flex items-center gap-4">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/15 text-accent">
+              <Bell size={20} strokeWidth={1.75} fill="currentColor" />
+            </span>
+            <span className="text-left">
+              <span className="block text-body font-semibold">Customize Alerts</span>
+              <span className="block text-caption text-ink-3">
+                Manage your notification preferences
+              </span>
+            </span>
+          </div>
+          <ChevronRight size={18} strokeWidth={1.75} className="text-ink-3 transition-transform duration-state ease-calm group-hover:translate-x-0.5" />
+        </button>
+      </div>
+
+      <NotificationSection title="New for You" accent events={newEvents} />
+      <NotificationSection title="Earlier" events={earlierEvents} />
+
+      <div className="px-4 py-8 text-center">
+        <p className="text-micro text-ink-3">That&rsquo;s everything from the last 7 days</p>
+      </div>
+    </main>
+  );
+}
+
+function NotificationSection({
+  title,
+  events: items,
+  accent = false,
+}: {
+  title: string;
+  events: Event[];
+  accent?: boolean;
+}) {
+  const router = useRouter();
+
+  if (items.length === 0) return null;
+
+  return (
+    <section className="mt-5">
+      <h2
+        className={cn(
+          "px-4 text-body font-bold",
+          accent ? "text-accent" : "text-ink-3"
+        )}
+      >
+        {title}
+      </h2>
+      <ul className="mt-1 divide-y divide-line">
+        {items.map((e) => {
           const { Icon, className } = iconFor[e.kind];
+          const unread = accent;
           return (
             <li key={e.id}>
               <button
                 type="button"
                 onClick={() => router.push(`/feed?v=${e.videoId}`)}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-white/5 active:bg-white/8"
+                className={cn(
+                  "flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-white/5 active:bg-white/8",
+                  !unread && "opacity-60 grayscale-[0.3]"
+                )}
               >
                 <div className="relative shrink-0">
                   <Avatar src={e.actor.avatarUrl} alt={e.actor.name} size={44} />
                   <span
-                    className={`absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-bg ${className}`}
+                    className={cn(
+                      "absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-bg",
+                      className
+                    )}
                   >
                     <Icon
                       size={12}
@@ -119,6 +184,9 @@ export default function ActivityPage() {
                       fill={e.kind === "like" ? "currentColor" : "none"}
                     />
                   </span>
+                  {unread && (
+                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent" />
+                  )}
                 </div>
 
                 <div className="min-w-0 flex-1">
@@ -139,19 +207,21 @@ export default function ActivityPage() {
                   <span className="text-micro text-ink-3">{e.time}</span>
                 </div>
 
-                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={e.thumb} alt="" className="h-full w-full object-cover" />
-                </div>
+                {e.kind === "follow" && unread ? (
+                  <span className="shrink-0 rounded-full bg-accent px-4 py-1.5 text-label font-medium text-white transition-transform duration-state ease-calm active:scale-95">
+                    Follow Back
+                  </span>
+                ) : (
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={e.thumb} alt="" className="h-full w-full object-cover" />
+                  </div>
+                )}
               </button>
             </li>
           );
         })}
       </ul>
-
-      <div className="px-4 py-8 text-center">
-        <p className="text-micro text-ink-3">That&rsquo;s everything from the last 7 days</p>
-      </div>
-    </main>
+    </section>
   );
 }

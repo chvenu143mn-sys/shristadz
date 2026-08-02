@@ -2,7 +2,7 @@
 
 import { useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Share2, Heart, ExternalLink, Globe } from "lucide-react";
+import { ChevronLeft, Share2, ExternalLink, Heart } from "lucide-react";
 import { brandById, videosByBrand } from "@/features/feed";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";
@@ -59,34 +59,23 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
         </button>
       </header>
 
-      <div className="relative h-36 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={brand.bannerUrl} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bg to-transparent" />
-        <div className="absolute -bottom-8 left-4">
-          <Avatar src={brand.logoUrl} alt={brand.name} size={64} className="border-2 border-bg" />
+      <div className="flex flex-col items-center px-4 pb-2">
+        <div className="relative">
+          <Avatar src={brand.logoUrl} alt={brand.name} size={84} className="border-2 border-bg shadow-float" />
+          {brand.verified && (
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-bg bg-accent text-white">
+              <VerifiedBadge size={14} />
+            </span>
+          )}
         </div>
-      </div>
-
-      <div className="px-4 pt-10">
-        <div className="flex items-center gap-1.5">
-          <h1 className="text-title font-bold tracking-tight">{brand.name}</h1>
+        <h1 className="mt-3 flex items-center gap-2 text-title font-bold tracking-tight">
+          {brand.name}
           {brand.verified && <VerifiedBadge size={15} />}
-        </div>
-        <p className="mt-2 text-body text-ink-2">{brand.description}</p>
+        </h1>
+        <p className="mt-1 text-caption font-semibold text-accent">Verified Official Partner</p>
+        <p className="mt-2 max-w-md text-center text-body leading-snug text-ink-2">{brand.description}</p>
 
-        <div className="mt-4 flex gap-6">
-          <div>
-            <div className="text-headline font-bold tabular-nums">{brand.followers}</div>
-            <div className="text-caption text-ink-3">Followers</div>
-          </div>
-          <div>
-            <div className="text-headline font-bold tabular-nums">{videos.length}</div>
-            <div className="text-caption text-ink-3">Videos</div>
-          </div>
-        </div>
-
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex w-full max-w-sm gap-2">
           <button
             type="button"
             onClick={() => {
@@ -104,22 +93,27 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
           <button
             type="button"
             onClick={() => {
-              window.open(brand.website, "_blank", "noopener,noreferrer");
-              toast(`Opening ${brand.name}`);
+              toast("Messaging coming soon");
             }}
-            aria-label={`Visit ${brand.name} website`}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink-2 hover:bg-white/8 hover:text-ink"
+            className="flex-1 rounded-full border border-line py-2.5 text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-white/5 active:scale-[0.98]"
           >
-            <Globe size={18} strokeWidth={1.75} />
+            Message
           </button>
         </div>
+      </div>
 
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {brand.categories.map((c) => (
-            <span key={c} className="rounded-rsm border border-line bg-surface px-2.5 py-1 text-micro capitalize text-ink-2">
-              {c}
-            </span>
-          ))}
+      <div className="mx-4 mt-4 grid grid-cols-3 gap-2">
+        <div className="rounded-rmd border border-line bg-surface p-3 text-center">
+          <div className="text-headline font-bold tabular-nums text-ink">{brand.followers}</div>
+          <div className="text-caption text-ink-3">Followers</div>
+        </div>
+        <div className="rounded-rmd border border-line bg-surface p-3 text-center">
+          <div className="text-headline font-bold tabular-nums text-ink">{videos.length}+</div>
+          <div className="text-caption text-ink-3">Videos</div>
+        </div>
+        <div className="rounded-rmd border border-line bg-surface p-3 text-center">
+          <div className="text-headline font-bold tabular-nums text-ink">4.9</div>
+          <div className="text-caption text-ink-3">Rating</div>
         </div>
       </div>
 

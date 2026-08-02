@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload as TusUpload } from "tus-js-client";
-import { ChevronLeft, Camera, X, Tag, Globe, Users, ImagePlus, Video as VideoIcon } from "lucide-react";
+import { ChevronLeft, Camera, X, Tag, Globe, Users, ImagePlus, Video as VideoIcon, Play, Handshake } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
@@ -23,11 +23,14 @@ export default function UploadPage() {
   const [category, setCategory] = useState("tech");
   const [audience, setAudience] = useState<"public" | "followers">("public");
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoPreview, setVideoPreview] = useState<string | null>(null);
+  const [videoDuration, setVideoDuration] = useState<string>("");
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [productTitle, setProductTitle] = useState("");
   const [productUrl, setProductUrl] = useState("");
   const [productPrice, setProductPrice] = useState("");
+  const [paidPartnership, setPaidPartnership] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +57,16 @@ export default function UploadPage() {
     }
     setError(null);
     setVideoFile(file);
+    setVideoPreview(URL.createObjectURL(file));
+    const el = document.createElement("video");
+    el.preload = "metadata";
+    el.src = URL.createObjectURL(file);
+    el.onloadedmetadata = () => {
+      const m = Math.floor(el.duration / 60);
+      const s = Math.floor(el.duration % 60);
+      setVideoDuration(`${m}:${s.toString().padStart(2, "0")}`);
+      URL.revokeObjectURL(el.src);
+    };
   };
 
   const pickCover = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -200,6 +213,24 @@ export default function UploadPage() {
           )}
         </button>
 
+        {videoFile && videoPreview && (
+          <div className="relative mx-auto mt-4 aspect-[9/16] w-full max-w-[220px] overflow-hidden rounded-rmd border border-line bg-surface-2 shadow-float">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={coverPreview ?? videoPreview} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-black/10" />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="glass flex h-14 w-14 items-center justify-center rounded-full text-white">
+                <Play size={26} strokeWidth={1.75} fill="currentColor" />
+              </span>
+            </div>
+            {videoDuration && (
+              <span className="absolute bottom-3 right-3 rounded-full border border-white/20 bg-black/40 px-2.5 py-1 text-micro font-medium text-white backdrop-blur-md">
+                {videoDuration}
+              </span>
+            )}
+          </div>
+        )}
+
         <div className="mt-4 flex gap-3">
           <button
             type="button"
@@ -288,6 +319,36 @@ export default function UploadPage() {
               </button>
             ))}
           </div>
+        </Section>
+
+        <Section title="Paid partnership">
+          <button
+            type="button"
+            onClick={() => setPaidPartnership((v) => !v)}
+            aria-pressed={paidPartnership}
+            className="flex w-full items-center justify-between gap-3 rounded-rmd border border-line bg-surface p-4 text-left transition-colors duration-state ease-calm hover:border-line-strong"
+          >
+            <span className="flex items-center gap-3">
+              <Handshake size={20} strokeWidth={1.75} className="text-accent" />
+              <span className="flex flex-col">
+                <span className="text-body font-semibold text-ink">Paid Partnership</span>
+                <span className="text-caption text-ink-3">Include brand disclosure</span>
+              </span>
+            </span>
+            <span
+              className={cn(
+                "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-state ease-calm",
+                paidPartnership ? "bg-accent" : "bg-white/12"
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-state ease-calm",
+                  paidPartnership ? "translate-x-[22px]" : "translate-x-0.5"
+                )}
+              />
+            </span>
+          </button>
         </Section>
 
         <Section title="Audience">

@@ -9,10 +9,23 @@ import {
   Mail,
   MoreHorizontal,
   X,
+  Bookmark,
+  EyeOff,
+  Flag,
+  Search,
 } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
+import { Avatar } from "@/components/ui/Avatar";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
+
+const recentContacts = [
+  { name: "Priya", avatarUrl: "" },
+  { name: "Aarav", avatarUrl: "" },
+  { name: "Meera", avatarUrl: "" },
+  { name: "Kabir", avatarUrl: "" },
+  { name: "Ananya", avatarUrl: "" },
+];
 
 type ShareSheetProps = {
   open: boolean;
@@ -148,6 +161,33 @@ export function ShareSheet({ open, onOpenChange, title, url }: ShareSheetProps) 
           </button>
         </div>
 
+        <div className="mb-4">
+          <p className="mb-2.5 text-caption font-medium tracking-wide text-ink-3">Send to</p>
+          <div className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto px-5">
+            {recentContacts.map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                onClick={() => copyLink()}
+                className="flex flex-shrink-0 flex-col items-center gap-1.5 transition-transform duration-state ease-calm active:scale-90"
+              >
+                <Avatar src={c.avatarUrl || undefined} alt={c.name} size={52} />
+                <span className="text-micro text-ink-2">{c.name}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => void nativeShare()}
+              className="flex flex-shrink-0 flex-col items-center gap-1.5 transition-transform duration-state ease-calm active:scale-90"
+            >
+              <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full border-2 border-line text-ink-2">
+                <Search size={20} strokeWidth={1.75} />
+              </span>
+              <span className="text-micro text-ink-2">More</span>
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-4 gap-x-2 gap-y-5">
           {shareTargets.map((t) => (
             <button
@@ -171,10 +211,46 @@ export function ShareSheet({ open, onOpenChange, title, url }: ShareSheetProps) 
           ))}
         </div>
 
+        <div className="mt-5 border-t border-line pt-2">
+          <button
+            type="button"
+            onClick={() => {
+              toast("Video saved");
+              onOpenChange(false);
+            }}
+            className="flex w-full items-center gap-3 rounded-rmd px-2 py-3 text-left text-body text-ink transition-colors duration-state ease-calm hover:bg-white/5"
+          >
+            <Bookmark size={18} strokeWidth={1.75} className="text-ink-2" />
+            Save Video
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              toast("We'll show fewer videos like this");
+              onOpenChange(false);
+            }}
+            className="flex w-full items-center gap-3 rounded-rmd px-2 py-3 text-left text-body text-ink transition-colors duration-state ease-calm hover:bg-white/5"
+          >
+            <EyeOff size={18} strokeWidth={1.75} className="text-ink-2" />
+            Not Interested
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              toast("Report coming soon");
+              onOpenChange(false);
+            }}
+            className="flex w-full items-center gap-3 rounded-rmd px-2 py-3 text-left text-body transition-colors duration-state ease-calm hover:bg-white/5"
+          >
+            <Flag size={18} strokeWidth={1.75} className="text-like" />
+            <span className="text-like">Report</span>
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={() => onOpenChange(false)}
-          className="mt-6 w-full rounded-full bg-surface-2 py-3 text-label text-ink transition-colors duration-state ease-calm hover:bg-white/12 active:scale-[0.98]"
+          className="mt-4 w-full rounded-full bg-surface-2 py-3 text-label text-ink transition-colors duration-state ease-calm hover:bg-white/12 active:scale-[0.98]"
         >
           Cancel
         </button>

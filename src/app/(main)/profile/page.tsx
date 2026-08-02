@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Settings, Grid3x3, Bookmark, Heart, Share2, ChevronLeft } from "lucide-react";
+import { Settings, Grid3x3, Bookmark, Heart, Share2, ChevronLeft, Camera, Wand2, Mail, Shield, SlidersHorizontal, Languages, EyeOff, UserMinus, HelpCircle, FileText, Info, Trash2, LogOut } from "lucide-react";
 import { feed } from "@/features/feed";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks";
@@ -68,49 +68,62 @@ export default function ProfilePage() {
         </button>
       </header>
 
-      <div className="px-4 pt-2">
-        <div className="flex items-start gap-4">
-          <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={80} />
-          <div className="min-w-0 flex-1 pt-1">
-            <div className="flex items-center gap-1.5">
-              <h1 className="truncate text-title font-bold tracking-tight">{me.name ?? me.username}</h1>
-            </div>
-            <p className="mt-0.5 text-body text-ink-2">{me.bio ?? ""}</p>
+      <div className="px-4 pt-4">
+        <div className="flex flex-col items-center text-center">
+          <div className="relative">
+            <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={84} />
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-bg bg-accent text-white">
+              <Camera size={12} strokeWidth={2.2} />
+            </span>
           </div>
+          <h1 className="mt-3 text-title font-bold tracking-tight">{me.name ?? me.username}</h1>
+          <p className="mt-0.5 text-body text-ink-2">@{me.username}</p>
+          {me.bio && <p className="mt-1.5 max-w-md text-body leading-snug text-ink-2">{me.bio}</p>}
         </div>
 
-        <div className="mt-4 flex gap-6">
-          {[
-            { label: "Posts", value: myVideos.length, href: null },
-            { label: "Followers", value: me.followerCount, href: "/profile/followers" },
-            { label: "Likes", value: formatCount(myVideos.reduce((s, v) => s + v.likes, 0)), href: null },
-          ].map((s) =>
-            s.href ? (
-              <button
-                key={s.label}
-                type="button"
-                onClick={() => router.push(s.href as string)}
-                className="rounded-rsm text-left transition-opacity duration-state ease-calm hover:opacity-80 active:opacity-60"
-              >
-                <div className="text-headline font-bold tabular-nums">{s.value}</div>
-                <div className="text-caption text-ink-3">{s.label}</div>
-              </button>
-            ) : (
-              <div key={s.label}>
-                <div className="text-headline font-bold tabular-nums">{s.value}</div>
-                <div className="text-caption text-ink-3">{s.label}</div>
-              </div>
-            )
-          )}
+        <div className="mt-4 flex items-center justify-center gap-6">
+          <button
+            type="button"
+            onClick={() => setTab("posts")}
+            className="flex flex-col items-center gap-0.5"
+          >
+            <span className="text-headline font-bold tabular-nums">{myVideos.length}</span>
+            <span className="text-caption text-ink-3">Posts</span>
+          </button>
+          <div className="h-8 w-px bg-line" />
+          <button
+            type="button"
+            onClick={() => router.push("/profile/followers")}
+            className="flex flex-col items-center gap-0.5"
+          >
+            <span className="text-headline font-bold tabular-nums">{me.followerCount}</span>
+            <span className="text-caption text-ink-3">Followers</span>
+          </button>
+          <div className="h-8 w-px bg-line" />
+          <button
+            type="button"
+            onClick={() => setTab("liked")}
+            className="flex flex-col items-center gap-0.5"
+          >
+            <span className="text-headline font-bold tabular-nums">{formatCount(myVideos.reduce((s, v) => s + v.likes, 0))}</span>
+            <span className="text-caption text-ink-3">Likes</span>
+          </button>
         </div>
 
         <div className="mt-4 flex gap-2">
           <button
             type="button"
-            onClick={() => router.push("/profile/edit")}
-            className="flex-1 rounded-full bg-surface-2 py-2.5 text-label text-ink transition-colors duration-state ease-calm hover:bg-white/12 active:scale-[0.98]"
+            onClick={() => router.push("/upload")}
+            className="flex-1 rounded-xl bg-accent py-3 text-label font-semibold text-accent-ink transition-colors duration-state ease-calm hover:opacity-90 active:scale-[0.98]"
           >
-            Edit profile
+            Creator Tools
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push("/profile/edit")}
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-line text-ink-2 hover:bg-white/8 hover:text-ink"
+          >
+            <Wand2 size={18} strokeWidth={1.75} />
           </button>
           <button
             type="button"
@@ -121,9 +134,40 @@ export default function ProfilePage() {
                 url: `${typeof window !== "undefined" ? window.location.origin : ""}/profile`,
               })
             }
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink-2 hover:bg-white/8 hover:text-ink"
+            className="flex h-12 w-12 items-center justify-center rounded-xl border border-line text-ink-2 hover:bg-white/8 hover:text-ink"
           >
             <Share2 size={18} strokeWidth={1.75} />
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => setTab("liked")}
+            className="rounded-rmd border border-line bg-surface p-4 text-left transition-transform duration-state ease-calm active:scale-[0.98]"
+          >
+            <div className="mb-3 flex items-start justify-between">
+              <Heart size={18} strokeWidth={1.75} className="text-like" fill="currentColor" />
+              <span className="rounded-full bg-like/15 px-2 py-0.5 text-micro font-semibold text-like">
+                240 New
+              </span>
+            </div>
+            <p className="text-body font-bold">Liked Videos</p>
+            <p className="text-caption text-ink-3">Your recent activity</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("saved")}
+            className="rounded-rmd border border-line bg-surface p-4 text-left transition-transform duration-state ease-calm active:scale-[0.98]"
+          >
+            <div className="mb-3 flex items-start justify-between">
+              <Bookmark size={18} strokeWidth={1.75} className="text-accent" />
+              <span className="rounded-full bg-accent/15 px-2 py-0.5 text-micro font-semibold text-accent">
+                12 Lists
+              </span>
+            </div>
+            <p className="text-body font-bold">Saved Items</p>
+            <p className="text-caption text-ink-3">Curated collections</p>
           </button>
         </div>
       </div>
@@ -150,7 +194,22 @@ export default function ProfilePage() {
         })}
       </nav>
 
-      <div className="grid grid-cols-3 gap-0.5 pt-0.5">
+      <div className="mt-4 px-4">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-body font-bold">{tab === "posts" ? "Recent Uploads" : tab === "saved" ? "Saved Videos" : "Liked Videos"}</h2>
+          {videos.length > 6 && (
+            <button
+              type="button"
+              onClick={() => router.push(`/profile?tab=${tab}`)}
+              className="text-caption font-semibold text-accent"
+            >
+              View All
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-0.5 px-0.5 pt-0.5">
         {videos.map((v) => (
           <button
             key={v.id}
@@ -184,44 +243,125 @@ export default function ProfilePage() {
       <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
         <div className="px-5 pb-6 pt-1">
           <h2 className="mb-4 text-headline">Settings</h2>
-          <div className="space-y-1">
-            {[
-              { label: "Account", action: () => toast("Account settings") },
-              { label: "Privacy", action: () => toast("Privacy settings") },
-              { label: "Notifications", action: () => toast("Notification settings") },
-              { label: "Security", action: () => toast("Security settings") },
-              { label: "Blocked users", action: () => toast("No blocked users") },
-              { label: "Report history", action: () => toast("No reports yet") },
-              { label: "Help & support", action: () => toast("Support") },
-              { label: "Terms", action: () => toast("Terms of service") },
-              { label: "Privacy policy", action: () => toast("Privacy policy") },
-              { label: "About Getnayi", action: () => toast("Getnayi v1.0") },
-            ].map((row) => (
-              <button
-                key={row.label}
-                type="button"
-                onClick={row.action}
-                className="flex w-full items-center justify-between rounded-rmd py-3 text-left text-body text-ink hover:bg-white/5"
-              >
-                {row.label}
-                <ChevronLeft size={18} strokeWidth={1.75} className="rotate-180 text-ink-3" />
-              </button>
-            ))}
-            <div className="my-2 h-px bg-line" />
+
+          <div className="mb-5 flex items-center gap-3">
+            <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={48} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-body font-semibold">{me.name ?? me.username}</p>
+              <p className="truncate text-caption text-ink-3">@{me.username}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSettingsOpen(false);
+                router.push("/profile/edit");
+              }}
+              className="rounded-full bg-surface-2 px-4 py-2 text-label text-ink transition-colors duration-state ease-calm hover:bg-white/12"
+            >
+              Edit Profile
+            </button>
+          </div>
+
+          <SettingsGroup
+            title="Account"
+            rows={[
+              { icon: <Mail size={18} strokeWidth={1.75} />, label: "Email", value: me.email, onClick: () => toast("Email settings") },
+              { icon: <Shield size={18} strokeWidth={1.75} />, label: "Security", onClick: () => toast("Security settings") },
+            ]}
+          />
+          <SettingsGroup
+            title="Content Preferences"
+            rows={[
+              { icon: <SlidersHorizontal size={18} strokeWidth={1.75} />, label: "Interested Categories", onClick: () => toast("Category preferences") },
+              { icon: <Languages size={18} strokeWidth={1.75} />, label: "Language", value: "English (India)", onClick: () => toast("Language settings") },
+            ]}
+          />
+          <SettingsGroup
+            title="Privacy & Safety"
+            rows={[
+              { icon: <EyeOff size={18} strokeWidth={1.75} />, label: "Muted Profiles", onClick: () => toast("No muted profiles") },
+              { icon: <UserMinus size={18} strokeWidth={1.75} />, label: "Blocked users", onClick: () => toast("No blocked users") },
+            ]}
+          />
+          <SettingsGroup
+            title="Help & Support"
+            rows={[
+              { icon: <HelpCircle size={18} strokeWidth={1.75} />, label: "Help Center", onClick: () => toast("Help center coming soon") },
+              { icon: <FileText size={18} strokeWidth={1.75} />, label: "Terms of Service", onClick: () => toast("Terms of service") },
+              { icon: <FileText size={18} strokeWidth={1.75} />, label: "Privacy Policy", onClick: () => toast("Privacy policy") },
+              { icon: <Info size={18} strokeWidth={1.75} />, label: "About Getnayi", onClick: () => toast("Getnayi v1.0") },
+            ]}
+          />
+
+          <div className="mt-5 overflow-hidden rounded-rmd border border-line">
+            <button
+              type="button"
+              onClick={() => toast("Account deletion is not available yet")}
+              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-body font-semibold text-like transition-colors duration-state ease-calm hover:bg-white/5"
+            >
+              <Trash2 size={18} strokeWidth={1.75} />
+              Delete Account
+            </button>
             <button
               type="button"
               onClick={async () => {
                 const { signOut } = await import("@/lib/supabase/actions");
                 await signOut();
               }}
-              className="flex w-full items-center rounded-rmd py-3 text-left text-body text-ink hover:bg-white/5"
+              className="flex w-full items-center gap-3 border-t border-line px-4 py-3.5 text-left text-body text-ink transition-colors duration-state ease-calm hover:bg-white/5"
             >
+              <LogOut size={18} strokeWidth={1.75} />
               Sign out
             </button>
           </div>
+
+          <p className="mt-5 text-center text-micro text-ink-3">Getnayi v1.0</p>
         </div>
       </Sheet>
 
     </main>
+  );
+}
+
+function SettingsGroup({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: {
+    icon: React.ReactNode;
+    label: string;
+    value?: string;
+    onClick: () => void;
+  }[];
+}) {
+  return (
+    <div className="mb-5">
+      <h3 className="mb-2 px-1 text-micro font-semibold uppercase tracking-wider text-ink-3">
+        {title}
+      </h3>
+      <div className="overflow-hidden rounded-rmd border border-line">
+        {rows.map((row, i) => (
+          <button
+            key={row.label}
+            type="button"
+            onClick={row.onClick}
+            className={cn(
+              "flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-white/5",
+              i < rows.length - 1 && "border-b border-line"
+            )}
+          >
+            <span className="flex items-center gap-3 text-body text-ink">
+              <span className="text-ink-3">{row.icon}</span>
+              {row.label}
+            </span>
+            <span className="flex items-center gap-1.5">
+              {row.value && <span className="max-w-[160px] truncate text-caption text-ink-3">{row.value}</span>}
+              <ChevronLeft size={18} strokeWidth={1.75} className="rotate-180 text-ink-3" />
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

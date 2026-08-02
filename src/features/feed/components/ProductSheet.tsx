@@ -54,15 +54,24 @@ function Content({ product, onOpenChange }: { product: Product; onOpenChange: (o
       </header>
 
       <div className="px-5 pb-3">
-        <div className="flex items-end gap-2">
-          <span className="text-title font-bold tracking-tight text-ink">₹{product.price.toLocaleString("en-IN")}</span>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="flex flex-col">
+            <span className="text-micro font-medium uppercase tracking-wide text-ink-3">
+              Price
+            </span>
+            <span className="mt-0.5 text-title font-bold tracking-tight text-ink">₹{product.price.toLocaleString("en-IN")}</span>
+          </div>
           {product.compareAtPrice && (
             <>
-              <span className="text-body text-ink-3 line-through">₹{product.compareAtPrice.toLocaleString("en-IN")}</span>
+              <span className="pb-0.5 text-body text-ink-3 line-through">₹{product.compareAtPrice.toLocaleString("en-IN")}</span>
               <Badge variant="accent">-{discount}%</Badge>
             </>
           )}
         </div>
+        <p className="mt-2 text-body leading-snug text-ink-2">
+          {product.description ||
+            `The ${product.title} from ${product.brand}. Tap to visit the brand and check current pricing, availability, and details.`}
+        </p>
       </div>
 
       <div className="flex flex-wrap gap-1.5 px-5 pb-4">

@@ -16,8 +16,9 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     const supabase = await createClient();
     const {
       data: { user: authUser },
+      error: authErr,
     } = await supabase.auth.getUser();
-    if (!authUser?.email) return null;
+    if (authErr || !authUser?.email) return null;
 
     const { data, error } = await supabase
       .from("User")
@@ -25,6 +26,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       .eq("id", authUser.id)
       .maybeSingle();
 
+    // ponytail: RLS/permission errors must NOT look like logout — propagate.
     if (error) throw error;
     if (data) return data as CurrentUser;
 
@@ -55,7 +57,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     return (created as CurrentUser) ?? null;
   } catch (err) {
     console.error("[getCurrentUser]", err);
-    return null;
+    throw err;
   }
 }
 

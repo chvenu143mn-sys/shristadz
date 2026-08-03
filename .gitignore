@@ -8,3 +8,4 @@ node_modules
 .playwright-mcp/
 SECURITY-SCAN-REPORT.md
 tsconfig.tsbuildinfo
+strix_runs/

@@ -21,7 +21,7 @@ export async function GET() {
     if (!data) {
       return NextResponse.json(user);
     }
-    const { Follow: followCounts, ...rest } = data as any;
+    const { Follow: followCounts, role: _role, isAdmin: _isAdmin, ...rest } = data as any;
     return NextResponse.json({
       ...rest,
       followerCount: followCounts?.[0]?.count ?? 0,
@@ -56,7 +56,7 @@ export async function PATCH(request: Request) {
       .from("User")
       .update(patch)
       .eq("id", user.id)
-      .select("id, email, username, name, image, role, isAdmin, isVerified")
+      .select("id, email, username, name, image, isVerified")
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 

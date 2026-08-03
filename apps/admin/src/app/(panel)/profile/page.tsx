@@ -12,8 +12,8 @@ type Me = {
   email: string;
   name: string | null;
   username: string;
-  role: string;
-  isAdmin: boolean;
+  image: string | null;
+  isVerified: boolean;
 };
 
 export default function AdminProfilePage() {

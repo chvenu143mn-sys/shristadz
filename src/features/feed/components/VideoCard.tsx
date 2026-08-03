@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useImperativeHandle, forwardRef, useEffect } from "react";
+import { useState, useImperativeHandle, forwardRef, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -31,6 +31,13 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
     const [shareOpen, setShareOpen] = useState(false);
     const { toast } = useToast();
     const router = useRouter();
+
+    // SSR-safe window origin
+    const windowOrigin = useSyncExternalStore(
+      (cb) => { window.addEventListener("load", cb); return () => window.removeEventListener("load", cb); },
+      () => typeof window !== "undefined" ? window.location.origin : "",
+      () => ""
+    );
 
     useImperativeHandle(ref, () => ({ play: () => {}, pause: () => {} }));
     useEffect(() => () => {}, []);
@@ -122,7 +129,7 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
           open={shareOpen}
           onOpenChange={() => setShareOpen(false)}
           title={`${post.product.title} via Getnayi`}
-          url={`${typeof window !== "undefined" ? window.location.origin : ""}/feed?v=${post.id}`}
+          url={`${windowOrigin}/feed?v=${post.id}`}
         />
 
         <FeedHints onPrev={() => onNavigate(-1)} onNext={() => onNavigate(1)} />

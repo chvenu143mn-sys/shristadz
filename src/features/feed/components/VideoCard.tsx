@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useImperativeHandle, forwardRef, useEffect, useSyncExternalStore } from "react";
+import { useState, useImperativeHandle, forwardRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -32,12 +32,12 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
     const { toast } = useToast();
     const router = useRouter();
 
-    // SSR-safe window origin
-    const windowOrigin = useSyncExternalStore(
-      (cb) => { window.addEventListener("load", cb); return () => window.removeEventListener("load", cb); },
-      () => typeof window !== "undefined" ? window.location.origin : "",
-      () => ""
-    );
+    const [windowOrigin, setWindowOrigin] = useState("");
+    useEffect(() => {
+      if (typeof window !== "undefined") {
+        setWindowOrigin(window.location.origin);
+      }
+    }, []);
 
     useImperativeHandle(ref, () => ({ play: () => {}, pause: () => {} }));
     useEffect(() => () => {}, []);

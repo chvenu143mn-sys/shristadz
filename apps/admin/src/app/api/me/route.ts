@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, type CurrentUser } from "@/lib/session";
 
 export async function GET() {
   try {
     const user = await getCurrentUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    return NextResponse.json({ user });
+    const safeUser: CurrentUser = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      username: user.username,
+      image: user.image,
+      isVerified: user.isVerified,
+    };
+    return NextResponse.json({ user: safeUser });
   } catch (error) {
     console.error("Admin me API error:", error);
     return NextResponse.json({ error: "Failed to fetch profile" }, { status: 500 });

@@ -4,6 +4,6 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  // deploy-trigger: bunny-debug-%s\n};
+};
 
 module.exports = nextConfig;

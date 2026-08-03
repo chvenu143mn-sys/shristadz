@@ -129,7 +129,7 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
           open={shareOpen}
           onOpenChange={() => setShareOpen(false)}
           title={`${post.product.title} via Getnayi`}
-          url={`${windowOrigin}/feed?v=${post.id}`}
+          url={`${windowOrigin || process.env.NEXT_PUBLIC_SITE_URL || ""}/feed?v=${post.id}`}
         />
 
         <FeedHints onPrev={() => onNavigate(-1)} onNext={() => onNavigate(1)} />

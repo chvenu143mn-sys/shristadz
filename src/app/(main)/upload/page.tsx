@@ -99,13 +99,21 @@ export default function UploadPage() {
         const upload = new TusUpload(videoFile, {
           endpoint: uploadEndpoint,
           retryDelays: [0, 1000, 3000, 5000],
-          headers: uploadHeaders,
           metadata: { ...uploadMetadata, filetype: videoFile.type },
+          // Pass custom headers via beforeUploadStart hook for explicit control
+          beforeUploadStart: (upload) => {
+            Object.keys(uploadHeaders).forEach((key) => {
+              upload.xhr.setRequestHeader(key, String(uploadHeaders[key]));
+            });
+          },
           onProgress: (bytesUploaded, bytesTotal) => {
             setProgress(Math.round((bytesUploaded / bytesTotal) * 100));
           },
           onSuccess: () => resolve(),
-          onError: (err) => reject(err),
+          onError: (err) => {
+            console.error("TUS upload error:", err);
+            reject(err instanceof Error ? err : new Error(String(err)));
+          },
         });
         upload.start();
       });

@@ -13,12 +13,12 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-sm rounded-rlg border border-line bg-surface p-8">
         <div className="flex flex-col items-center pb-6">
           <span className="flex h-11 w-11 items-center justify-center rounded-rmd bg-accent text-xl font-bold text-accent-ink">G</span>
-          <h1 className="pt-4 text-title font-bold text-ink">Admin sign in</h1>
-          <p className="pt-1 text-label text-ink-2">Admin access only</p>
+          <h1 className="pt-4 text-title font-bold text-ink">Sign in</h1>
+          <p className="pt-1 text-label text-ink-2">Restricted area</p>
         </div>
         <form action={formAction} className="flex flex-col gap-4" noValidate>
           <Field label="Email">
-            <input type="email" name="email" placeholder="admin@getnayi.com" className={inputClass} autoComplete="email" required />
+            <input type="email" name="email" placeholder="you@company.com" className={inputClass} autoComplete="email" required />
           </Field>
           <Field label="Password">
             <input type="password" name="password" className={inputClass} autoComplete="current-password" required />

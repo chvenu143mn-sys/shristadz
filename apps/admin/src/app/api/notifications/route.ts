@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export async function GET() {
+  try {
+    const admin = createAdminClient();
+    const { data: notifications, error } = await admin
+      .from("Notification")
+      .select("id, type, title, body, isRead, createdAt")
+      .order("createdAt", { ascending: false })
+      .limit(20);
+    if (error) throw error;
+
+    const rows = (notifications ?? []).map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body ?? "",
+      segment: n.type === "broadcast" ? "All users" : n.type,
+      sent: n.createdAt ? new Date(n.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "",
+      opens: 0,
+    }));
+
+    return NextResponse.json({ notifications: rows });
+  } catch (error) {
+    console.error("Admin notifications API error:", error);
+    return NextResponse.json({ error: "Failed to fetch notifications" }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const admin = createAdminClient();
+    const { title, body } = await request.json();
+    if (!title) return NextResponse.json({ error: "title is required" }, { status: 400 });
+
+    const { data: userIds, error: userErr } = await admin.from("User").select("id");
+    if (userErr) throw userErr;
+    const ids = userIds?.map((u) => u.id) ?? [];
+    if (ids.length === 0) return NextResponse.json({ ok: true, sent: 0 });
+
+    const chunkSize = 500;
+    for (let i = 0; i < ids.length; i += chunkSize) {
+      const chunk = ids.slice(i, i + chunkSize);
+      const { error } = await admin.from("Notification").insert(
+        chunk.map((userId) => ({
+          id: crypto.randomUUID(),
+          userId,
+          type: "broadcast",
+          title,
+          body: body ?? "",
+          isRead: false,
+        }))
+      );
+      if (error) throw error;
+    }
+
+    return NextResponse.json({ ok: true, sent: ids.length });
+  } catch (error) {
+    console.error("Admin notification send error:", error);
+    return NextResponse.json({ error: "Failed to send notification" }, { status: 500 });
+  }
+}

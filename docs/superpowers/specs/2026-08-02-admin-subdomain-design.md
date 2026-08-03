@@ -152,3 +152,25 @@ Search the moved tree for any remaining `"/admin` string literals and strip the 
 - SSO / MFA for the admin app.
 - New DB tables for Phase-1-absent features (api keys, feature flags, tickets, backups) — those admin sections show a Phase 1 empty state instead.
 - Changing the main app's public routes or design.
+
+---
+
+## Implementation status (2026-08-03)
+
+**Phase 0 — Preflight: DONE** (env verified, seed data present, ports 3000/3001)
+**Phase 1 — Scaffold `apps/admin`: DONE** (standalone buildable app skeleton)
+**Phase 2 — Move admin code: DONE** (`git mv` of all 24 pages + admin components into `apps/admin`; `/admin` prefix stripped from all hrefs/paths; no `/admin` literals remain in `apps/admin`)
+**Phase 3 — Admin auth: DONE** (real `/login` + Google, middleware gate with service-role fallback, `/auth/callback`, signOut)
+**Phase 4 — Main-app middleware: DONE** (307 redirect `/admin*` → `NEXT_PUBLIC_ADMIN_URL` with query preserved; admin removed from PROTECTED_PATHS)
+**Phase 5 — Main-app real-data wiring: DONE** (all consumers off mocks — feed, discover, trending, search, category/brand/creator pages, profile tabs, saved, video detail + comments, activity, upload)
+**Phase 6 — Admin-app real-data wiring: DONE** (11 service-role API routes: counts, analytics, videos, categories, moderation, reports, users, creators, brands, notifications, me; 15 pages rewired; static shells for Phase-1-absent surfaces — api-keys, audit-logs, feature-flags, security, support)
+**Phase 7 — Delete mock data: DONE** (`feed-data.ts`, `lib/mock/admin.ts` in both apps, stale re-exports pruned; `src/features/feed/index.ts` now exports components only)
+**Phase 8 — Verification: DONE** (zero-mock greps both apps; typecheck + lint green both apps; builds pass in temp `buildcheck` copy; middleware redirects verified live on :3001; `supabase get_advisors` — no new advisories; `service_role` granted CRUD on all 15 tables via migration `grant_service_role_admin_tables`)
+**Phase 8.5 — Authenticated smoke test (:3001, real admin session): DONE** (login → dashboard counts real; videos filters/search; users; reports/moderation empty states; categories counts; analytics; creators/brands; notifications send; profile; unauth guard → `/login`). **Bug found + fixed:** `Notification.id` (and `Report.id`) have no DB default → POST inserts 500'd; added `crypto.randomUUID()` in `apps/admin/src/app/api/notifications/route.ts` and `src/app/api/reports/route.ts`. Test broadcast cleaned up. Minor gaps noted: no sign-out control in admin UI (`signOutAdmin` action unwired); non-admin bounce not browser-tested (no non-admin credentials); favicon 404 (cosmetic).
+**Phase 9 — Docs + deploy handoff: DONE for docs** (AGENTS.md updated; this status section added)
+
+### Deploy handoff (user)
+1. Vercel project #2 `getnayi-admin`: Root Directory `apps/admin`, framework Next.js.
+2. Env vars both projects: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`; admin also `NEXT_PUBLIC_SITE_URL=https://admin.getnayi.com`, `NEXT_PUBLIC_MAIN_SITE_URL=https://getnayi.com`; main also `NEXT_PUBLIC_ADMIN_URL=https://admin.getnayi.com`.
+3. Domain `admin.getnayi.com` → project #2.
+4. Deploy both; verify `https://getnayi.com/admin/dashboard` → `https://admin.getnayi.com/dashboard` serves the admin UI.

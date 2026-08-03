@@ -1,18 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Camera } from "lucide-react";
-import { creators } from "@/features/feed";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/utils/cn";
 
-const me = creators.maya;
 const BIO_MAX = 150;
 
-const initialWebsite = me.socialLinks.find((l) => l.label === "Website")?.url ?? "";
+type Me = {
+  id: string;
+  username: string;
+  name: string | null;
+  image: string | null;
+  bio: string | null;
+} | null;
 
 type Draft = {
   name: string;
@@ -21,26 +25,47 @@ type Draft = {
   website: string;
 };
 
-const initialDraft: Draft = {
-  name: me.displayName,
-  username: me.username,
-  bio: me.bio,
-  website: initialWebsite,
-};
+const emptyDraft: Draft = { name: "", username: "", bio: "", website: "" };
 
 export default function EditProfilePage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [draft, setDraft] = useState<Draft>(initialDraft);
+  const [me, setMe] = useState<Me>(undefined as unknown as Me);
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [initial, setInitial] = useState<Draft>(emptyDraft);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u) => {
+        if (cancelled) return;
+        setMe(u ?? null);
+        if (u) {
+          const d: Draft = {
+            name: u.name ?? u.username,
+            username: u.username,
+            bio: u.bio ?? "",
+            website: "",
+          };
+          setInitial(d);
+          setDraft(d);
+        }
+      })
+      .catch(() => setMe(null));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const dirty = useMemo(
     () =>
-      draft.name !== initialDraft.name ||
-      draft.username !== initialDraft.username ||
-      draft.bio !== initialDraft.bio ||
-      draft.website !== initialDraft.website,
-    [draft]
+      draft.name !== initial.name ||
+      draft.username !== initial.username ||
+      draft.bio !== initial.bio,
+    [draft, initial]
   );
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -54,15 +79,44 @@ export default function EditProfilePage() {
     }
   };
 
-  const save = () => {
-    toast("Profile updated");
-    router.back();
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const res = await fetch("/api/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: draft.name,
+          username: draft.username,
+          bio: draft.bio,
+        }),
+      });
+      if (res.ok) {
+        setInitial({ ...draft });
+        toast("Profile updated");
+        router.back();
+      } else {
+        const j = await res.json().catch(() => null);
+        toast(j?.error ?? "Could not update profile");
+      }
+    } catch {
+      toast("Could not update profile");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const fieldClass = cn(
     "mt-1.5 w-full rounded-rmd border border-line bg-surface px-3 py-2.5 text-body text-ink",
     "placeholder:text-ink-3 focus:border-line-strong focus:outline-none transition-colors duration-state ease-calm"
   );
+
+  if (me === undefined) return <main className="min-h-[100dvh] bg-bg" />;
+  if (me === null) {
+    if (typeof window !== "undefined") router.replace("/login");
+    return null;
+  }
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
@@ -80,7 +134,7 @@ export default function EditProfilePage() {
         </button>
         <h1 className="ml-1 text-headline">Edit profile</h1>
         <div className="ml-auto">
-          <Button size="sm" onClick={save} disabled={!dirty}>
+          <Button size="sm" onClick={save} disabled={!dirty || saving}>
             Save
           </Button>
         </div>
@@ -89,7 +143,7 @@ export default function EditProfilePage() {
       <div className="px-4 pt-4">
         <div className="flex items-center gap-4">
           <div className="relative">
-            <Avatar src={me.avatarUrl} alt={me.displayName} size={72} />
+            <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={72} />
             <button
               type="button"
               aria-label="Change photo"

@@ -1,0 +1,22 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { VIDEO_SELECT } from "@/lib/feed-select";
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const supabase = await createClient();
+  const { id } = await params;
+
+  const { data: video, error } = await supabase
+    .from("Video")
+    .select(VIDEO_SELECT)
+    .eq("id", id)
+    .eq("status", "PUBLISHED")
+    .maybeSingle();
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (!video) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  return NextResponse.json({ video });
+}

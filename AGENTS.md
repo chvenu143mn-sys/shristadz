@@ -7,22 +7,46 @@
 - Vercel (hosting)
 - Prisma (ORM — migrating to Supabase client)
 
+## Repo layout (two Vercel projects, one repo)
+- `/` — main app → getnayi.com (Vercel Root Directory = `/`)
+- `apps/admin/` — standalone admin app → admin.getnayi.com (Vercel Root Directory = `apps/admin`)
+  - Next.js 15, own package.json/env; Supabase service-role client for all admin reads/writes (Prisma-free)
+  - Runs on port 3001 locally (`npm run dev` in `apps/admin`); uses the same Supabase project + auth as the main app
+  - Session cookie is per-domain: admin app has its own `/login`; non-admins bounced to the main site
+
 ## Commands
-- `npm run dev` — start dev server
+- `npm run dev` — start dev server (main app, :3000)
 - `npm run build` — production build
 - `npm run typecheck` — type check
 - `npm run lint` — lint
 - `npm run db:push` — sync Prisma schema to DB (until Supabase migration)
 - `npm run db:seed` — seed demo data
 - `npm run db:studio` — Prisma Studio GUI
+- `cd apps/admin && npm run dev` — admin app dev server (:3001)
+- Admin typecheck/lint: `cd apps/admin && npm run typecheck` / `npm run lint`
 
 ## Architecture
 - `src/app/(main)/` — public app routes (feed, search, profile, upload)
 - `src/app/(auth)/` — auth routes (login, register, onboarding)
-- `src/app/admin/` — admin panel
-- `src/app/api/` — REST API routes
+- `src/app/api/` — REST API routes (main app, user-session Supabase client)
 - `src/components/` — shared React components
-- `src/lib/` — prisma, auth, session, api helpers
+- `src/features/feed/` — feed components + mappers (no mock data — all real API data)
+- `src/lib/` — supabase clients, session, constants, api helpers
+- `apps/admin/src/app/(panel)/` — admin pages (dashboard, videos, users, moderation, …)
+- `apps/admin/src/app/api/` — admin REST API routes (service-role Supabase client, server-only)
+- `apps/admin/src/lib/supabase/admin.ts` — `createAdminClient()` (service-role, `server-only` guard)
+- `apps/admin/src/lib/supabase/actions.ts` — signInAsAdmin / signOutAdmin server actions
+- `apps/admin/src/middleware.ts` — admin-gates every route; no session → `/login`, non-admin → main site
+
+## Env (admin app, apps/admin/.env.local)
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+- `NEXT_PUBLIC_SITE_URL=https://admin.getnayi.com`, `NEXT_PUBLIC_MAIN_SITE_URL=https://getnayi.com`
+- Main app: `NEXT_PUBLIC_ADMIN_URL=https://admin.getnayi.com` gates the `/admin*` → subdomain redirect (unset in dev/prod until admin is deployed)
+
+## Deploy notes
+- `service_role` was granted SELECT/INSERT/UPDATE/DELETE on all 15 public tables (migration `grant_service_role_admin_tables`) — required for admin API routes; keep service-role confined to server code in `apps/admin` only
+- Old `/admin*` routes removed from the main app; middleware 307-redirects them to `NEXT_PUBLIC_ADMIN_URL` (preserves query string, 307 non-cached so rollback is instant)
+- OneDrive `.next` EINVAL: build in a temp copy (`C:\Users\venug\AppData\Local\Temp\opencode\buildcheck`) — proven approach
 
 ## Design (locked — see DESIGN.md)
 - System fonts only: `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif`

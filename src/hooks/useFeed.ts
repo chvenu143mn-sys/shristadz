@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import type { VideoPost } from "@/types";
+import { formatFollowers } from "@/utils/format";
 
 function transformApiVideo(apiVideo: any): VideoPost {
   const creator = apiVideo.creator;
@@ -17,9 +18,9 @@ function transformApiVideo(apiVideo: any): VideoPost {
       displayName: creatorProfile?.displayName || creator.name || creator.username,
       avatarUrl: creator.image || `https://api.dicebear.com/7.x/avataaars/svg?seed=${creator.username}`,
       verified: creator.isVerified || false,
-      followers: creator.creatorProfile ? "1.2k" : "0",
-      following: "0",
-      bio: creatorProfile?.tagline || "",
+      followers: formatFollowers(creator.followerCount ?? 0),
+      following: formatFollowers(creator.followingCount ?? 0),
+      bio: creatorProfile?.tagline || creator.tagline || "",
       socialLinks: creatorProfile?.socialLinks ? JSON.parse(creatorProfile.socialLinks) : [],
     },
     product: product
@@ -31,7 +32,7 @@ function transformApiVideo(apiVideo: any): VideoPost {
           price: product.price ? parseFloat(product.price.replace(/[^0-9.]/g, "")) : 0,
           compareAtPrice: undefined,
           currency: "USD",
-          rating: 4.5,
+          rating: product.rating ?? 4.5,
           reviewCount: 0,
           imageUrl: product.imageUrl || "",
           sourceUrl: product.url,

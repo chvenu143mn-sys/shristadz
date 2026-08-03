@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, use } from "react";
+import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Share2, Heart, Grid3x3, ExternalLink, Settings } from "lucide-react";
-import { creatorById, videosByCreator } from "@/features/feed";
+import { ChevronLeft, Share2, Heart, Grid3x3, ExternalLink } from "lucide-react";
+import { apiCreator, apiVideo } from "@/features/feed/mappers";
+import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";
 import { useToast } from "@/components/ui/Toast";
@@ -14,11 +15,35 @@ import { cn } from "@/utils/cn";
 export default function CreatorProfilePage(props: { params: Promise<{ id: string }> }) {
   const params = use(props.params);
   const { id } = params;
-  const creator = creatorById(id);
   const router = useRouter();
   const share = useShare();
   const { toast } = useToast();
+  const [creator, setCreator] = useState<Creator | null | undefined>(undefined);
+  const [videos, setVideos] = useState<VideoPost[]>([]);
   const [following, setFollowing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/creators/${encodeURIComponent(id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.creator) return;
+        setCreator(apiCreator(json.creator));
+        setVideos((json.videos ?? []).map(apiVideo));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (creator === undefined) {
+    return (
+      <main className="flex min-h-[100dvh] items-center justify-center bg-bg">
+        <p className="text-caption text-ink-3">Loading…</p>
+      </main>
+    );
+  }
 
   if (!creator) {
     return (
@@ -30,8 +55,6 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
       </main>
     );
   }
-
-  const videos = videosByCreator(creator.id);
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">

@@ -1,0 +1,32 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { requireAuth } from "@/lib/session";
+
+export async function POST(request: NextRequest) {
+  try {
+    const user = await requireAuth();
+    const supabase = await createClient();
+    const body = await request.json().catch(() => null);
+    const { videoId, reason, description } = body ?? {};
+
+    if (!videoId || !reason) {
+      return NextResponse.json({ error: "videoId and reason are required" }, { status: 400 });
+    }
+
+    const { error } = await supabase.from("Report").insert({
+      id: crypto.randomUUID(),
+      videoId,
+      reporterId: user.id,
+      reason,
+      description: description ?? null,
+    });
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    if (err instanceof Error && err.message === "Unauthorized") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    console.error("Report API error:", err);
+    return NextResponse.json({ error: "Failed to submit report" }, { status: 500 });
+  }
+}

@@ -2,16 +2,26 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Settings, Grid3x3, Bookmark, Heart, Share2, ChevronLeft, Camera, Wand2, Mail, Shield, SlidersHorizontal, Languages, EyeOff, UserMinus, HelpCircle, FileText, Info, Trash2, LogOut } from "lucide-react";
-import { feed } from "@/features/feed";
+import { Settings, Grid3x3, Bookmark, Heart, Share2, Camera, Wand2, Mail, Shield, SlidersHorizontal, Languages, EyeOff, UserMinus, HelpCircle, FileText, Info, Trash2, LogOut, ChevronLeft } from "lucide-react";
+import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/utils/cn";
+import { apiVideo } from "@/features/feed/mappers";
 
-type Me = { id: string; username: string; name: string | null; image: string | null; bio: string | null; isAdmin: boolean; email: string; followerCount: number } | null;
+type Me = {
+  id: string;
+  username: string;
+  name: string | null;
+  image: string | null;
+  bio: string | null;
+  isAdmin: boolean;
+  email: string;
+  followerCount: number;
+} | null;
 
 const tabs = [
   { id: "posts", label: "Posts", icon: Grid3x3 },
@@ -31,19 +41,49 @@ export default function ProfilePage() {
   const [tab, setTab] = useState<TabId>("posts");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [me, setMe] = useState<Me>(undefined as unknown as Me);
+  const [postVideos, setPostVideos] = useState<VideoPost[]>([]);
+  const [savedVideos, setSavedVideos] = useState<VideoPost[]>([]);
+  const [likedVideos, setLikedVideos] = useState<VideoPost[]>([]);
   const router = useRouter();
   const share = useShare();
   const { toast } = useToast();
 
   useEffect(() => {
+    let cancelled = false;
     fetch("/api/me")
       .then((r) => (r.ok ? r.json() : null))
-      .then((u) => setMe(u ?? null))
+      .then((u) => {
+        if (cancelled) return;
+        setMe(u ?? null);
+        if (u?.id) {
+          fetch(`/api/feed?creatorId=${u.id}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((json) => {
+              if (!cancelled) setPostVideos((json?.videos ?? []).map(apiVideo));
+            })
+            .catch(() => {});
+          fetch(`/api/users/${u.id}/liked`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((json) => {
+              if (!cancelled) setLikedVideos((json?.videos ?? []).map(apiVideo));
+            })
+            .catch(() => {});
+        }
+      })
       .catch(() => setMe(null));
+    fetch("/api/saved")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!cancelled) setSavedVideos((json?.videos ?? []).map(apiVideo));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const myVideos = me ? feed.filter((v) => v.creator.username === me.username) : [];
-  const videos = tab === "posts" ? myVideos : feed;
+  const videos = tab === "posts" ? postVideos : tab === "saved" ? savedVideos : likedVideos;
+  const totalLikes = postVideos.reduce((s, v) => s + v.likes, 0);
 
   if (me === undefined) return <main className="min-h-[100dvh] bg-bg" />;
   if (me === null) {
@@ -87,7 +127,7 @@ export default function ProfilePage() {
             onClick={() => setTab("posts")}
             className="flex flex-col items-center gap-0.5"
           >
-            <span className="text-headline font-bold tabular-nums">{myVideos.length}</span>
+            <span className="text-headline font-bold tabular-nums">{postVideos.length}</span>
             <span className="text-caption text-ink-3">Posts</span>
           </button>
           <div className="h-8 w-px bg-line" />
@@ -105,7 +145,7 @@ export default function ProfilePage() {
             onClick={() => setTab("liked")}
             className="flex flex-col items-center gap-0.5"
           >
-            <span className="text-headline font-bold tabular-nums">{formatCount(myVideos.reduce((s, v) => s + v.likes, 0))}</span>
+            <span className="text-headline font-bold tabular-nums">{formatCount(totalLikes)}</span>
             <span className="text-caption text-ink-3">Likes</span>
           </button>
         </div>
@@ -149,7 +189,7 @@ export default function ProfilePage() {
             <div className="mb-3 flex items-start justify-between">
               <Heart size={18} strokeWidth={1.75} className="text-like" fill="currentColor" />
               <span className="rounded-full bg-like/15 px-2 py-0.5 text-micro font-semibold text-like">
-                240 New
+                {formatCount(totalLikes)}
               </span>
             </div>
             <p className="text-body font-bold">Liked Videos</p>
@@ -163,7 +203,7 @@ export default function ProfilePage() {
             <div className="mb-3 flex items-start justify-between">
               <Bookmark size={18} strokeWidth={1.75} className="text-accent" />
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-micro font-semibold text-accent">
-                12 Lists
+                {savedVideos.length}
               </span>
             </div>
             <p className="text-body font-bold">Saved Items</p>

@@ -1,95 +1,85 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Heart, MessageCircle, UserPlus, AtSign, Bell, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { feed } from "@/features/feed";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
 
-type Event = {
+type NotificationKind = "like" | "comment" | "follow" | "mention" | "system";
+
+type NotificationItem = {
   id: string;
-  kind: "like" | "comment" | "follow" | "mention";
-  actor: { name: string; handle: string; avatarUrl: string; verified?: boolean };
-  detail: string;
-  snippet?: string;
-  thumb: string;
+  kind: NotificationKind;
+  title: string;
+  body?: string;
   time: string;
-  videoId: string;
+  isRead: boolean;
 };
 
-const events: Event[] = [
-  {
-    id: "e1",
-    kind: "like",
-    actor: { name: "Devin", handle: "devink", avatarUrl: `https://images.unsplash.com/photo-1535713875002-d1a0e087f835?auto=format&fit=crop&w=100&h=100&q=80` },
-    detail: "liked your video on Pixel Buds Pro 2",
-    thumb: feed[0].posterUrl,
-    time: "12m",
-    videoId: feed[0].id,
-  },
-  {
-    id: "e2",
-    kind: "comment",
-    actor: { name: "Sam", handle: "sam.or", avatarUrl: `https://images.unsplash.com/photo-1607746882042-9446354fe90a?auto=format&fit=crop&w=100&h=100&q=80` },
-    detail: "commented on your video",
-    snippet: "Ordered. The fit with the small tips is night and day.",
-    thumb: feed[0].posterUrl,
-    time: "34m",
-    videoId: feed[0].id,
-  },
-  {
-    id: "e3",
-    kind: "follow",
-    actor: { name: "Leo Tanaka", handle: "leo.gear", avatarUrl: `https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&h=100&q=80`, verified: true },
-    detail: "started following you",
-    thumb: feed[1].posterUrl,
-    time: "1h",
-    videoId: feed[1].id,
-  },
-  {
-    id: "e4",
-    kind: "mention",
-    actor: { name: "Priya Rao", handle: "pri.kitchen", avatarUrl: `https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=100&h=100&q=80` },
-    detail: "mentioned you in a comment",
-    snippet: "@mayabuilds your knife test convinced me, ordering the Misen.",
-    thumb: feed[2].posterUrl,
-    time: "3h",
-    videoId: feed[2].id,
-  },
-  {
-    id: "e5",
-    kind: "like",
-    actor: { name: "Jules Martin", handle: "juleswears", avatarUrl: `https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=100&h=100&q=80`, verified: true },
-    detail: "liked your video on the One-Piece Laptop Stand",
-    thumb: feed[4].posterUrl,
-    time: "6h",
-    videoId: feed[4].id,
-  },
-  {
-    id: "e6",
-    kind: "comment",
-    actor: { name: "Noah", handle: "noahcooks", avatarUrl: `https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&h=100&q=80` },
-    detail: "commented on your video",
-    snippet: "Edge retention after a month?",
-    thumb: feed[2].posterUrl,
-    time: "1d",
-    videoId: feed[2].id,
-  },
-];
+const KIND_MAP: Record<string, NotificationKind> = {
+  LIKE: "like",
+  COMMENT: "comment",
+  FOLLOW: "follow",
+  MENTION: "mention",
+  SYSTEM: "system",
+};
+
+function timeAgo(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "";
+  const diff = Date.now() - then;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return `${days}d`;
+}
 
 const iconFor = {
   like: { Icon: Heart, className: "text-like" },
   comment: { Icon: MessageCircle, className: "text-ink" },
   follow: { Icon: UserPlus, className: "text-ink" },
   mention: { Icon: AtSign, className: "text-ink" },
+  system: { Icon: Bell, className: "text-ink" },
 } as const;
-
-const newEvents = events.slice(0, 3);
-const earlierEvents = events.slice(3);
 
 export default function ActivityPage() {
   const router = useRouter();
+  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/notifications")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled) return;
+        setItems(
+          (json?.notifications ?? []).map((n: any) => ({
+            id: n.id,
+            kind: KIND_MAP[n.type] ?? "system",
+            title: n.title,
+            body: n.body ?? "",
+            time: timeAgo(n.createdAt),
+            isRead: !!n.isRead,
+          }))
+        );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const newEvents = items.filter((n) => !n.isRead);
+  const earlierEvents = items.filter((n) => n.isRead);
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
@@ -123,12 +113,29 @@ export default function ActivityPage() {
         </button>
       </div>
 
-      <NotificationSection title="New for You" accent events={newEvents} />
-      <NotificationSection title="Earlier" events={earlierEvents} />
-
-      <div className="px-4 py-8 text-center">
-        <p className="text-micro text-ink-3">That&rsquo;s everything from the last 7 days</p>
-      </div>
+      {loading ? (
+        <div className="flex items-center justify-center py-24 text-caption text-ink-3">
+          Loading…
+        </div>
+      ) : items.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-24 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-ink-3">
+            <Bell size={24} strokeWidth={1.75} />
+          </div>
+          <p className="mt-4 text-headline">No activity yet</p>
+          <p className="mt-1 max-w-[240px] text-body text-ink-3">
+            Likes, comments, and follows will show up here.
+          </p>
+        </div>
+      ) : (
+        <>
+          <NotificationSection title="New for You" accent events={newEvents} />
+          <NotificationSection title="Earlier" events={earlierEvents} />
+          <div className="px-4 py-8 text-center">
+            <p className="text-micro text-ink-3">That&rsquo;s everything from the last 7 days</p>
+          </div>
+        </>
+      )}
     </main>
   );
 }
@@ -139,11 +146,9 @@ function NotificationSection({
   accent = false,
 }: {
   title: string;
-  events: Event[];
+  events: NotificationItem[];
   accent?: boolean;
 }) {
-  const router = useRouter();
-
   if (items.length === 0) return null;
 
   return (
@@ -162,16 +167,14 @@ function NotificationSection({
           const unread = accent;
           return (
             <li key={e.id}>
-              <button
-                type="button"
-                onClick={() => router.push(`/feed?v=${e.videoId}`)}
+              <div
                 className={cn(
-                  "flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-white/5 active:bg-white/8",
+                  "flex w-full items-center gap-3 px-4 py-3.5 text-left",
                   !unread && "opacity-60 grayscale-[0.3]"
                 )}
               >
                 <div className="relative shrink-0">
-                  <Avatar src={e.actor.avatarUrl} alt={e.actor.name} size={44} />
+                  <Avatar src="" alt="" size={44} />
                   <span
                     className={cn(
                       "absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-bg",
@@ -191,33 +194,24 @@ function NotificationSection({
 
                 <div className="min-w-0 flex-1">
                   <p className="text-body leading-snug">
-                    <span className="font-semibold text-ink">{e.actor.name}</span>
-                    {e.actor.verified && (
-                      <span className="ml-1 inline-flex translate-y-0.5">
-                        <VerifiedBadge size={12} />
-                      </span>
-                    )}{" "}
-                    <span className="text-ink-2">{e.detail}</span>
+                    <span className="font-semibold text-ink">{e.title}</span>
                   </p>
-                  {e.snippet && (
-                    <p className="mt-0.5 truncate text-caption text-ink-3">
-                      &ldquo;{e.snippet}&rdquo;
-                    </p>
+                  {e.body && (
+                    <p className="mt-0.5 line-clamp-2 text-caption text-ink-3">{e.body}</p>
                   )}
                   <span className="text-micro text-ink-3">{e.time}</span>
                 </div>
 
                 {e.kind === "follow" && unread ? (
-                  <span className="shrink-0 rounded-full bg-accent px-4 py-1.5 text-label font-medium text-white transition-transform duration-state ease-calm active:scale-95">
+                  <span className="shrink-0 rounded-full bg-accent px-4 py-1.5 text-label font-medium text-white">
                     Follow Back
                   </span>
                 ) : (
-                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={e.thumb} alt="" className="h-full w-full object-cover" />
-                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-3">
+                    <Icon size={16} strokeWidth={1.75} />
+                  </span>
                 )}
-              </button>
+              </div>
             </li>
           );
         })}

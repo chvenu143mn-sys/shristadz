@@ -1,24 +1,48 @@
 "use client";
 
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SearchX } from "lucide-react";
-import { feed } from "@/features/feed";
-import { ProductSheet } from "@/features/feed/components/ProductSheet";
+import type { VideoPost } from "@/types";
 import { ReportSheet } from "@/features/feed/components/ReportSheet";
 import { VideoPlayerClient } from "./VideoPlayerClient";
+import { apiVideo } from "@/features/feed/mappers";
 
 export default function VideoPlayerPage(props: { params: Promise<{ id: string }> }) {
   const params = use(props.params);
   const { id } = params;
   const router = useRouter();
 
-  const [productFor, setProductFor] = useState<string | null>(null);
+  const [video, setVideo] = useState<VideoPost | null | undefined>(undefined);
   const [reportFor, setReportFor] = useState<string | null>(null);
 
-  const video = feed.find((v) => v.id === id);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/videos/${id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled) return;
+        setVideo(json?.video ? apiVideo(json.video) : null);
+      })
+      .catch(() => {
+        if (!cancelled) setVideo(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
-  if (!video) {
+  if (video === undefined) {
+    return (
+      <main className="relative flex min-h-[100dvh] flex-col bg-bg">
+        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+          <p className="text-caption text-ink-3">Loading…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (video === null) {
     return (
       <main className="relative flex min-h-[100dvh] flex-col bg-bg">
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
@@ -37,12 +61,9 @@ export default function VideoPlayerPage(props: { params: Promise<{ id: string }>
     );
   }
 
-  const activeProduct = feed.find((v) => v.id === productFor)?.product ?? null;
-
   return (
     <>
       <VideoPlayerClient post={video} />
-      <ProductSheet product={activeProduct} onOpenChange={() => setProductFor(null)} />
       <ReportSheet videoId={reportFor} onOpenChange={() => setReportFor(null)} />
     </>
   );

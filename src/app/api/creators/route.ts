@@ -1,0 +1,21 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { USER_CREATOR_SELECT } from "@/lib/feed-select";
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+  const q = (searchParams.get("q") ?? "").trim();
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("User")
+    .select(USER_CREATOR_SELECT)
+    .eq("role", "CREATOR")
+    .order("followerCount", { ascending: false })
+    .limit(50);
+  if (q) query = query.or(`username.ilike.%${q}%,name.ilike.%${q}%,creatorProfile.displayName.ilike.%${q}%`);
+
+  const { data, error } = await query;
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ creators: data ?? [] });
+}

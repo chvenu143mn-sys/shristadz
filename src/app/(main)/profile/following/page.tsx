@@ -1,17 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Search, X } from "lucide-react";
-import { creators } from "@/features/feed";
 import type { Creator } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
-
-const me = creators.maya;
-
-const followingList: Creator[] = Object.values(creators).filter((c) => c.id !== me.id);
+import { apiCreatorCard } from "@/features/feed/mappers";
 
 function FollowingRow({ creator }: { creator: Creator }) {
   const router = useRouter();
@@ -64,16 +60,37 @@ function FollowingRow({ creator }: { creator: Creator }) {
 export default function FollowingPage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [list, setList] = useState<Creator[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u) => {
+        if (cancelled || !u?.id) return null;
+        return fetch(`/api/users/${u.id}/following`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((json) => setList((json?.users ?? []).map(apiCreatorCard)));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return followingList;
-    return followingList.filter(
+    if (!q) return list;
+    return list.filter(
       (c) =>
         c.displayName.toLowerCase().includes(q) ||
         c.username.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [query, list]);
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
@@ -90,7 +107,7 @@ export default function FollowingPage() {
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
         <h1 className="ml-1 text-headline">Following</h1>
-        <span className="ml-2 text-caption text-ink-3 tabular-nums">{me.following}</span>
+        <span className="ml-2 text-caption text-ink-3 tabular-nums">{list.length}</span>
       </header>
 
       <div className="px-4 pt-2">
@@ -121,7 +138,11 @@ export default function FollowingPage() {
         </div>
       </div>
 
-      {results.length > 0 ? (
+      {loading ? (
+        <div className="flex items-center justify-center py-24 text-caption text-ink-3">
+          Loading…
+        </div>
+      ) : results.length > 0 ? (
         <ul className="mt-2 divide-y divide-line/50">
           {results.map((c) => (
             <FollowingRow key={c.id} creator={c} />

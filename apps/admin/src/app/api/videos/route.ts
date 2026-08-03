@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export async function GET(request: NextRequest) {
+  try {
+    const admin = createAdminClient();
+    const { searchParams } = new URL(request.url);
+    const status = searchParams.get("status");
+    const q = searchParams.get("q")?.toLowerCase();
+
+    let query = admin
+      .from("Video")
+      .select(`
+        id, title, description, thumbnailUrl, status, viewCount, likeCount, commentCount, createdAt,
+        creator:User!Video_creatorId_fkey(id, name, username, image),
+        category:Category(name)
+      `)
+      .order("createdAt", { ascending: false })
+      .limit(100);
+    if (status && status !== "all") query = query.eq("status", status.toUpperCase());
+
+    const { data: videos, error } = await query;
+    if (error) throw error;
+
+    const rows = (videos ?? [])
+      .map((v: any) => {
+        const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
+        const category = Array.isArray(v.category) ? v.category?.[0] : v.category;
+        return {
+          id: v.id,
+          caption: v.title || v.description || "Untitled",
+          creator: creator?.name || creator?.username || "Unknown",
+          creatorId: creator?.id,
+          views: v.viewCount ?? 0,
+          likes: v.likeCount ?? 0,
+          status: v.status.toLowerCase(),
+          uploaded: v.createdAt ? new Date(v.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "",
+        };
+      })
+      .filter((v: any) => !q || v.caption.toLowerCase().includes(q) || v.creator.toLowerCase().includes(q));
+
+    return NextResponse.json({ videos: rows, total: rows.length });
+  } catch (error) {
+    console.error("Admin videos API error:", error);
+    return NextResponse.json({ error: "Failed to fetch videos" }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const admin = createAdminClient();
+    const { id, status } = await request.json();
+    if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+
+    const { error } = await admin.from("Video").update({ status }).eq("id", id);
+    if (error) throw error;
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("Admin video update error:", error);
+    return NextResponse.json({ error: "Failed to update video" }, { status: 500 });
+  }
+}

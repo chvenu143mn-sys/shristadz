@@ -5,3 +5,6 @@ node_modules
 *.log
 .DS_Store
 .gstack/
+.playwright-mcp/
+SECURITY-SCAN-REPORT.md
+tsconfig.tsbuildinfo

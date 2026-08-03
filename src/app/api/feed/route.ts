@@ -11,6 +11,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(parseInt(searchParams.get("limit") || "10"), 50);
     const tab = searchParams.get("tab") || "for-you";
     const categorySlug = searchParams.get("category");
+    const creatorId = searchParams.get("creatorId");
 
     let creatorIds: string[] | null = null;
     if (tab === "following" && user) {
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
       .select(`
         id, title, description, videoUrl, thumbnailUrl, duration, contentType, viewCount,
         createdAt,
-        creator:User!Video_creatorId_fkey(id, username, name, image, isVerified, creatorProfile:CreatorProfile(displayName, tagline)),
+        creator:User!Video_creatorId_fkey(id, username, name, image, isVerified, followerCount, followingCount, creatorProfile:CreatorProfile(displayName, tagline)),
         products:ProductLink(id, title, url, price, imageUrl, isAffiliate),
         category:Category(id, name, slug),
         likes:Like(count), comments:Comment(count), saves:Save(count)
@@ -38,6 +39,7 @@ export async function GET(request: NextRequest) {
 
     if (cursor) query = query.lt("createdAt", cursor);
     if (creatorIds) query = query.in("creatorId", creatorIds);
+    if (creatorId) query = query.eq("creatorId", creatorId);
     if (categorySlug) {
       const { data: category } = await supabase
         .from("Category")
@@ -92,6 +94,8 @@ export async function GET(request: NextRequest) {
           name: creator.name,
           image: creator.image,
           isVerified: creator.isVerified,
+          followerCount: creator.followerCount,
+          followingCount: creator.followingCount,
           displayName: creatorProfile?.displayName,
           tagline: creatorProfile?.tagline,
         } : null,

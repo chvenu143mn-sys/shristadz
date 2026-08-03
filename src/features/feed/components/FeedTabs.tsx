@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ArrowLeft, MoreHorizontal, Radio } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { categories } from "@/features/feed";
+import type { Category } from "@/types";
+import { apiCategory } from "@/features/feed/mappers";
 import { cn } from "@/utils/cn";
 
 type FeedMode = "following" | "foryou";
@@ -15,8 +17,25 @@ type FeedTabsProps = {
   onMore?: () => void;
 };
 
+const FOR_YOU: Category = { id: "all", label: "For You" };
+
 export function FeedTabs({ mode, onModeChange, active, onChange, onMore }: FeedTabsProps) {
   const router = useRouter();
+  const [categories, setCategories] = useState<Category[]>([FOR_YOU]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/categories")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.categories) return;
+        setCategories([FOR_YOU, ...json.categories.map(apiCategory)]);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div

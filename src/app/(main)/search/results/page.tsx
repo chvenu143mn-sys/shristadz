@@ -1,14 +1,15 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Search, Check, SearchX } from "lucide-react";
-import { feed, products, creators, brands } from "@/features/feed";
+import type { Brand, Creator, Product, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
+import { apiCreatorCard } from "@/features/feed/mappers";
 
 type Tab = "all" | "videos" | "creators" | "brands" | "products";
 
@@ -20,6 +21,76 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "products", label: "Products" },
 ];
 
+function mapSearchVideo(raw: any): VideoPost {
+  const creator = raw.creator ?? {};
+  return {
+    id: raw.id,
+    creator: apiCreatorCard({
+      id: creator.id,
+      username: creator.username,
+      name: creator.name,
+      image: creator.image,
+      isVerified: creator.isVerified,
+      followerCount: 0,
+      creatorProfile: creator.creatorProfile,
+    }),
+    product: {
+      id: raw.id,
+      title: raw.title,
+      brand: "",
+      brandId: creator.id || "",
+      price: 0,
+      currency: "USD",
+      rating: 4.5,
+      reviewCount: 0,
+      imageUrl: raw.thumbnailUrl || "",
+      sourceUrl: "",
+      tags: [],
+    },
+    caption: raw.title || raw.description || "",
+    videoUrl: raw.videoUrl || "",
+    posterUrl: raw.thumbnailUrl || "",
+    likes: raw._count?.likes ?? raw.likeCount ?? 0,
+    comments: raw._count?.comments ?? raw.commentCount ?? 0,
+    shares: raw.shareCount ?? 0,
+    saves: raw.saveCount ?? 0,
+    music: "Original audio",
+    category: raw.category?.slug || "General",
+    createdAt: raw.createdAt || "",
+  };
+}
+
+function mapSearchBrand(raw: any): Brand {
+  return {
+    id: raw.id,
+    name: raw.brandProfile?.brandName || raw.name || raw.username,
+    logoUrl: raw.brandProfile?.logo || raw.image || "",
+    bannerUrl: "",
+    description: raw.brandProfile?.description || "",
+    website: "",
+    categories: [],
+    followers: formatCount(raw._count?.followsReceived ?? 0),
+    verified: !!raw.isVerified,
+  };
+}
+
+function mapSearchProduct(raw: any): Product & { videoId: string } {
+  return {
+    id: raw.id,
+    title: raw.title,
+    brand: "",
+    brandId: raw.video?.creatorId || "",
+    price: parseFloat(String(raw.price ?? 0).replace(/[^0-9.]/g, "")) || 0,
+    currency: "USD",
+    rating: 4.5,
+    reviewCount: 0,
+    imageUrl: raw.imageUrl || raw.video?.thumbnailUrl || "",
+    sourceUrl: raw.url || "",
+    tags: [],
+    videoId: raw.video?.id || "",
+  };
+}
+
 function SearchResultsContent() {
   const params = useSearchParams();
   const q = (params.get("q") ?? "").trim();
@@ -27,60 +98,59 @@ function SearchResultsContent() {
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("all");
   const [following, setFollowing] = useState<Record<string, boolean>>({});
+  const [videos, setVideos] = useState<VideoPost[]>([]);
+  const [creators, setCreators] = useState<Creator[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [products, setProducts] = useState<ReturnType<typeof mapSearchProduct>[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!q) {
+      setVideos([]);
+      setCreators([]);
+      setBrands([]);
+      setProducts([]);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    fetch(`/api/search?q=${encodeURIComponent(q)}&type=all`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        setVideos((json.videos ?? []).map(mapSearchVideo));
+        setCreators((json.creators ?? []).map((c: any) =>
+          apiCreatorCard({ ...c, followerCount: c._count?.followsReceived ?? 0 })
+        ));
+        setBrands((json.brands ?? []).map(mapSearchBrand));
+        setProducts((json.products ?? []).map(mapSearchProduct));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [q]);
 
   const query = q.toLowerCase();
 
   const matchedVideos = useMemo(
-    () =>
-      query
-        ? feed.filter(
-            (v) =>
-              v.caption.toLowerCase().includes(query) ||
-              v.product.title.toLowerCase().includes(query) ||
-              v.creator.displayName.toLowerCase().includes(query) ||
-              v.creator.username.toLowerCase().includes(query) ||
-              v.product.brand.toLowerCase().includes(query)
-          )
-        : [],
-    [query]
+    () => (query ? videos.filter((v) => v.caption.toLowerCase().includes(query) || v.product.title.toLowerCase().includes(query) || v.creator.displayName.toLowerCase().includes(query) || v.creator.username.toLowerCase().includes(query)) : []),
+    [query, videos]
   );
-
   const matchedCreators = useMemo(
-    () =>
-      query
-        ? Object.values(creators).filter(
-            (c) =>
-              c.displayName.toLowerCase().includes(query) ||
-              c.username.toLowerCase().includes(query) ||
-              c.bio.toLowerCase().includes(query)
-          )
-        : [],
-    [query]
+    () => (query ? creators.filter((c) => c.displayName.toLowerCase().includes(query) || c.username.toLowerCase().includes(query) || c.bio.toLowerCase().includes(query)) : []),
+    [query, creators]
   );
-
   const matchedBrands = useMemo(
-    () =>
-      query
-        ? Object.values(brands).filter(
-            (b) =>
-              b.name.toLowerCase().includes(query) ||
-              b.description.toLowerCase().includes(query)
-          )
-        : [],
-    [query]
+    () => (query ? brands.filter((b) => b.name.toLowerCase().includes(query) || b.description.toLowerCase().includes(query)) : []),
+    [query, brands]
   );
-
   const matchedProducts = useMemo(
-    () =>
-      query
-        ? Object.values(products).filter(
-            (p) =>
-              p.title.toLowerCase().includes(query) ||
-              p.brand.toLowerCase().includes(query) ||
-              p.tags.some((t) => t.toLowerCase().includes(query))
-          )
-        : [],
-    [query]
+    () => (query ? products.filter((p) => p.title.toLowerCase().includes(query)) : []),
+    [query, products]
   );
 
   const totalCount =
@@ -97,6 +167,7 @@ function SearchResultsContent() {
   const openVideo = (id: string) => router.push(`/video/${id}`);
 
   const showEmpty =
+    !loading &&
     q.length > 0 &&
     ((tab === "all" && totalCount === 0) ||
       (tab === "videos" && matchedVideos.length === 0) ||
@@ -159,7 +230,11 @@ function SearchResultsContent() {
         </div>
       </header>
 
-      {showEmpty ? (
+      {loading && q ? (
+        <div className="flex items-center justify-center py-24 text-caption text-ink-3">
+          Searching…
+        </div>
+      ) : showEmpty ? (
         <EmptyState query={q} tab={tab} />
       ) : (
         <div className="space-y-8 pt-3">
@@ -265,33 +340,30 @@ function SearchResultsContent() {
             <section aria-label="Products">
               {tab === "all" && <SectionHeader label="Products" />}
               <ul className="space-y-1 px-4">
-                {matchedProducts.map((p) => {
-                  const video = feed.find((v) => v.product.id === p.id);
-                  return (
-                    <li key={p.id}>
-                      <button
-                        type="button"
-                        onClick={() => video && openVideo(video.id)}
-                        disabled={!video}
-                        className="flex w-full items-center gap-3 rounded-rmd px-1 py-2 text-left transition-colors duration-state ease-calm hover:bg-white/5 disabled:opacity-50"
-                      >
-                        <span className="h-12 w-12 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                {matchedProducts.map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      onClick={() => p.videoId && openVideo(p.videoId)}
+                      disabled={!p.videoId}
+                      className="flex w-full items-center gap-3 rounded-rmd px-1 py-2 text-left transition-colors duration-state ease-calm hover:bg-white/5 disabled:opacity-50"
+                    >
+                      <span className="h-12 w-12 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={p.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-body font-medium text-ink">
+                          {p.title}
                         </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-body font-medium text-ink">
-                            {p.title}
-                          </span>
-                          <span className="text-caption text-ink-3">{p.brand}</span>
-                        </span>
-                        <span className="shrink-0 text-body font-semibold tabular-nums text-ink">
-                          ₹{p.price}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
+                        <span className="text-caption text-ink-3">{p.brand}</span>
+                      </span>
+                      <span className="shrink-0 text-body font-semibold tabular-nums text-ink">
+                        ₹{p.price}
+                      </span>
+                    </button>
+                  </li>
+                ))}
               </ul>
             </section>
           )}
@@ -321,7 +393,7 @@ function SearchResultsContent() {
                         <span className="truncate text-micro text-ink-2">{v.creator.username}</span>
                       </div>
                       <p className="mt-1 line-clamp-1 text-micro text-ink">
-                        {v.product.title} · ₹{v.product.price}
+                        {v.product.title || v.caption}
                       </p>
                       <p className="mt-0.5 text-micro tabular-nums text-ink-3">
                         {formatCount(v.likes)} likes

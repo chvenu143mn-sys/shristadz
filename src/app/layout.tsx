@@ -26,6 +26,9 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  other: {
+    "strix-verification": "strix-verify-b00904f4fdce0920db437c827dc608be",
+  },
 };
 
 export const viewport: Viewport = {

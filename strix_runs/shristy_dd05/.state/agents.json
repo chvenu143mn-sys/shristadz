@@ -1,1 +1,0 @@
-{"statuses": {"d7f0fbdf": "running"}, "parent_of": {"d7f0fbdf": null}, "names": {"d7f0fbdf": "Strix"}, "metadata": {"d7f0fbdf": {"task": "\n\nLocal Codebases: - C:\\dev\\shristy (available at: /workspace/shristy, read-only mount)", "skills": []}}, "pending_counts": {"d7f0fbdf": 0}, "errors": {}, "budget_stopped": false, "reserve_stopped": false, "budget_paused": false}

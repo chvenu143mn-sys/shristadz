@@ -32,6 +32,13 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
     const { toast } = useToast();
     const router = useRouter();
 
+    const [windowOrigin, setWindowOrigin] = useState("");
+    useEffect(() => {
+      if (typeof window !== "undefined") {
+        setWindowOrigin(window.location.origin);
+      }
+    }, []);
+
     useImperativeHandle(ref, () => ({ play: () => {}, pause: () => {} }));
     useEffect(() => () => {}, []);
 
@@ -122,7 +129,7 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
           open={shareOpen}
           onOpenChange={() => setShareOpen(false)}
           title={`${post.product.title} via Getnayi`}
-          url={`${typeof window !== "undefined" ? window.location.origin : ""}/feed?v=${post.id}`}
+          url={`${windowOrigin || process.env.NEXT_PUBLIC_SITE_URL || ""}/feed?v=${post.id}`}
         />
 
         <FeedHints onPrev={() => onNavigate(-1)} onNext={() => onNavigate(1)} />

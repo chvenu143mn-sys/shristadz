@@ -1,3 +1,4 @@
+import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 export type CurrentUser = {
@@ -6,12 +7,17 @@ export type CurrentUser = {
   name: string | null;
   username: string;
   image: string | null;
-  role: string;
-  isAdmin: boolean;
   isVerified: boolean;
 };
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+export type CurrentUserWithAuth = CurrentUser & {
+  // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: role is read from DB
+  role: string;
+  // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: isAdmin is read from DB
+  isAdmin: boolean;
+};
+
+export async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
   try {
     const supabase = await createClient();
     const {
@@ -28,7 +34,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 
     // ponytail: RLS/permission errors must NOT look like logout — propagate.
     if (error) throw error;
-    if (data) return data as CurrentUser;
+    if (data) return data as CurrentUserWithAuth;
 
     // ponytail: db trigger on_signup creates profiles; this branch only fires
     // for accounts that predate the trigger (or exotic replicas). Backfill
@@ -54,26 +60,26 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       .eq("id", authUser.id)
       .maybeSingle();
 
-    return (created as CurrentUser) ?? null;
+    return (created as CurrentUserWithAuth) ?? null;
   } catch (err) {
     console.error("[getCurrentUser]", err);
     throw err;
   }
 }
 
-export async function requireAuth(): Promise<CurrentUser> {
+export async function requireAuth(): Promise<CurrentUserWithAuth> {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
   return user;
 }
 
-export async function requireAdmin(): Promise<CurrentUser> {
+export async function requireAdmin(): Promise<CurrentUserWithAuth> {
   const user = await requireAuth();
   if (!user.isAdmin && user.role !== "ADMIN") throw new Error("Forbidden");
   return user;
 }
 
-export async function requireRole(...roles: string[]): Promise<CurrentUser> {
+export async function requireRole(...roles: string[]): Promise<CurrentUserWithAuth> {
   const user = await requireAuth();
   if (!roles.includes(user.role)) throw new Error("Forbidden");
   return user;

@@ -13,13 +13,20 @@ export async function GET() {
     const { data, error } = await supabase
       .from("User")
       .select(
-        "id, email, username, name, image, role, isAdmin, isVerified, bio, Follow!Follow_followingId_fkey(count)"
+        "id, email, username, name, image, isVerified, bio, Follow!Follow_followingId_fkey(count)"
       )
       .eq("id", user.id)
       .maybeSingle();
     if (error) throw error;
     if (!data) {
-      return NextResponse.json(user);
+      return NextResponse.json({
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        name: user.name,
+        image: user.image,
+        isVerified: user.isVerified,
+      });
     }
     const { Follow: followCounts, ...rest } = data as any;
     return NextResponse.json({
@@ -56,9 +63,10 @@ export async function PATCH(request: Request) {
       .from("User")
       .update(patch)
       .eq("id", user.id)
-      .select("id, email, username, name, image, role, isAdmin, isVerified")
-      .single();
+      .select("id, email, username, name, image, isVerified")
+      .maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!data) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     return NextResponse.json({ user: data });
   } catch (err) {

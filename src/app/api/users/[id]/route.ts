@@ -45,7 +45,6 @@ export async function GET(
         bio: user.bio,
         image: user.image,
         isVerified: user.isVerified,
-        role: user.role,
         videoCount: user._count.videos,
         followerCount: user._count.followsReceived,
         followingCount: user._count.followsGiven,

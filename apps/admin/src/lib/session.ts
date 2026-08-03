@@ -1,3 +1,4 @@
+import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 export type CurrentUser = {
@@ -6,12 +7,17 @@ export type CurrentUser = {
   name: string | null;
   username: string;
   image: string | null;
-  role: string;
-  isAdmin: boolean;
   isVerified: boolean;
 };
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+export type CurrentUserWithAuth = CurrentUser & {
+  // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: role is read from DB
+  role: string;
+  // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: isAdmin is read from DB
+  isAdmin: boolean;
+};
+
+export async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
   try {
     const supabase = await createClient();
     const { data: { user: authUser }, error: authErr } = await supabase.auth.getUser();
@@ -22,20 +28,20 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
       .eq("id", authUser.id)
       .maybeSingle();
     if (error) throw error;
-    return (data as CurrentUser) ?? null;
+    return (data as CurrentUserWithAuth) ?? null;
   } catch (err) {
     console.error("[getCurrentUser]", err);
     throw err;
   }
 }
 
-export async function requireAuth(): Promise<CurrentUser> {
+export async function requireAuth(): Promise<CurrentUserWithAuth> {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
   return user;
 }
 
-export async function requireAdmin(): Promise<CurrentUser> {
+export async function requireAdmin(): Promise<CurrentUserWithAuth> {
   const user = await requireAuth();
   if (!user.isAdmin && user.role !== "ADMIN") throw new Error("Forbidden");
   return user;

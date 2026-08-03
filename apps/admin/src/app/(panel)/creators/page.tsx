@@ -1,0 +1,121 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { DataTable, type Column } from "@/components/admin/DataTable";
+import { StatusBadge } from "@/components/admin/StatusBadge";
+import { Avatar } from "@/components/ui/Avatar";
+import { VerifiedBadge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Search } from "lucide-react";
+
+type CreatorRow = {
+  id: string;
+  name: string;
+  handle: string;
+  followers: number;
+  videos: number;
+  status: string;
+  verified: boolean;
+  joined: string;
+};
+
+export default function CreatorsPage() {
+  const [rows, setRows] = useState<CreatorRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/creators${query ? `?q=${encodeURIComponent(query)}` : ""}`);
+      if (res.ok) {
+        const data = await res.json();
+        setRows(data.creators ?? []);
+        setTotal(data.total ?? 0);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [query]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const verify = useCallback(
+    async (id: string, isVerified: boolean) => {
+      try {
+        await fetch("/api/creators", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, isVerified }),
+        });
+        load();
+      } catch (err) {
+        console.error(err);
+      }
+    },
+    [load]
+  );
+
+  const columns: Column<CreatorRow>[] = [
+    {
+      key: "creator",
+      header: "Creator",
+      render: (c) => (
+        <div className="flex items-center gap-3">
+          <Avatar alt={c.name} size={32} />
+          <div>
+            <p className="flex items-center gap-1 font-medium text-ink">
+              {c.name}
+              {c.verified && <VerifiedBadge size={13} />}
+            </p>
+            <p className="text-micro text-ink-3">{c.handle}</p>
+          </div>
+        </div>
+      ),
+    },
+    { key: "followers", header: "Followers", render: (c) => <span className="font-medium">{c.followers.toLocaleString()}</span> },
+    { key: "videos", header: "Videos", render: (c) => <span className="text-ink-2">{c.videos}</span> },
+    { key: "status", header: "Status", render: (c) => <StatusBadge status={c.status} /> },
+    { key: "joined", header: "Joined", render: (c) => <span className="text-ink-3">{c.joined}</span> },
+    {
+      key: "verified",
+      header: "Verified",
+      render: (c) => (
+        <Button variant={c.verified ? "ghost" : "secondary"} size="sm" onClick={(e) => { e.stopPropagation(); verify(c.id, !c.verified); }}>
+          {c.verified ? "Unverify" : "Verify"}
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <>
+      <PageHeader title="Creators" description={`${total} creator accounts`} />
+      <div className="relative w-full max-w-xs pb-4">
+        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search creators"
+          className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+        />
+      </div>
+      {loading && rows.length === 0 ? (
+        <p className="py-12 text-center text-micro text-ink-3">Loading creators…</p>
+      ) : (
+        <>
+          <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} />
+          <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {total} creators</p>
+        </>
+      )}
+    </>
+  );
+}

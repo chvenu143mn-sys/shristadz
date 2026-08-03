@@ -1,9 +1,10 @@
 "use client";
 
-import { use, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, SearchX, ChevronDown } from "lucide-react";
-import { feed, categories } from "@/features/feed";
+import { apiCategory, apiVideo } from "@/features/feed/mappers";
+import type { Category, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/utils/cn";
@@ -22,15 +23,47 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
   const router = useRouter();
   const [sort, setSort] = useState<SortOption>("popular");
   const [sortOpen, setSortOpen] = useState(false);
+  const [category, setCategory] = useState<Category | null | undefined>(undefined);
+  const [videos, setVideos] = useState<VideoPost[]>([]);
 
-  const category = categories.find((c) => c.id === id);
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetch("/api/categories").then((r) => (r.ok ? r.json() : null)),
+      fetch(`/api/feed?category=${encodeURIComponent(id)}&limit=50`).then((r) =>
+        r.ok ? r.json() : null
+      ),
+    ])
+      .then(([catsJson, feedJson]) => {
+        if (cancelled) return;
+        const found = (catsJson?.categories ?? []).find(
+          (c: any) => c.slug === id || c.id === id
+        );
+        setCategory(found ? apiCategory(found) : null);
+        setVideos((feedJson?.videos ?? []).map(apiVideo));
+      })
+      .catch(() => {
+        if (!cancelled) setCategory(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   const sorted = useMemo(() => {
-    const filtered = feed.filter((v) => v.category === id);
-    if (sort === "popular") return [...filtered].sort((a, b) => b.likes - a.likes);
-    if (sort === "price-asc") return [...filtered].sort((a, b) => a.product.price - b.product.price);
-    return filtered;
-  }, [id, sort]);
+    const list = [...videos];
+    if (sort === "popular") return list.sort((a, b) => b.likes - a.likes);
+    if (sort === "price-asc") return list.sort((a, b) => a.product.price - b.product.price);
+    return list;
+  }, [videos, sort]);
+
+  if (category === undefined) {
+    return (
+      <main className="flex min-h-[100dvh] items-center justify-center bg-bg">
+        <p className="text-caption text-ink-3">Loading…</p>
+      </main>
+    );
+  }
 
   if (!category) {
     return (

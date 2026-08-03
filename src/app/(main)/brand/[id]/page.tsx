@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, use } from "react";
+import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Share2, ExternalLink, Heart } from "lucide-react";
-import { brandById, videosByBrand } from "@/features/feed";
-import { formatCount } from "@/utils/format";
+import { apiBrandCard, apiVideo } from "@/features/feed/mappers";
+import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
@@ -14,11 +14,35 @@ import { cn } from "@/utils/cn";
 export default function BrandProfilePage(props: { params: Promise<{ id: string }> }) {
   const params = use(props.params);
   const { id } = params;
-  const brand = brandById(id);
   const router = useRouter();
   const share = useShare();
   const { toast } = useToast();
+  const [brand, setBrand] = useState<Brand | null | undefined>(undefined);
+  const [videos, setVideos] = useState<VideoPost[]>([]);
   const [following, setFollowing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/brands/${encodeURIComponent(id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.brand) return;
+        setBrand(apiBrandCard(json.brand));
+        setVideos((json.videos ?? []).map(apiVideo));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (brand === undefined) {
+    return (
+      <main className="flex min-h-[100dvh] items-center justify-center bg-bg">
+        <p className="text-caption text-ink-3">Loading…</p>
+      </main>
+    );
+  }
 
   if (!brand) {
     return (
@@ -30,8 +54,6 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
       </main>
     );
   }
-
-  const videos = videosByBrand(brand.id);
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">

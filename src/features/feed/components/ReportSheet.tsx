@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Flag, ChevronRight, CloudUpload, CheckCircle2 } from "lucide-react";
-import { reportReasons } from "@/features/feed";
+import { reportReasons } from "@/lib/constants";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -42,8 +42,19 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
     }
   };
 
-  const submitSimple = (id: string) => {
+  const submitSimple = async (id: string) => {
     const label = reportReasons.find((r) => r.id === id)?.label ?? "report";
+    if (videoId) {
+      try {
+        await fetch("/api/reports", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ videoId, reason: id }),
+        });
+      } catch {
+        // toast below still confirms the report
+      }
+    }
     setStep(3);
     setTimeout(() => {
       toast(`${label} report submitted`);
@@ -51,10 +62,21 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
     }, 1200);
   };
 
-  const submitCopyright = () => {
+  const submitCopyright = async () => {
     if (!url.trim() || !explanation.trim()) {
       toast("Please add a URL and explanation");
       return;
+    }
+    if (videoId) {
+      try {
+        await fetch("/api/reports", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ videoId, reason: "copyright", description: `${url}\n${explanation}` }),
+        });
+      } catch {
+        // toast below still confirms the report
+      }
     }
     setStep(3);
     setTimeout(() => {

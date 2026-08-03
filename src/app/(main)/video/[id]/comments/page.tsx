@@ -1,14 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ChevronLeft, Heart, MessageCircle, Send, Pin } from "lucide-react";
-import type { Comment } from "@/types";
+import type { Comment, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
-import { comments as seedCommentsData, feed } from "@/features/feed";
+import { apiComment, apiVideo } from "@/features/feed/mappers";
 
 type Sort = "top" | "newest";
 
@@ -18,7 +18,37 @@ export default function CommentsPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const video = feed.find((v) => v.id === id);
+  const [video, setVideo] = useState<VideoPost | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    Promise.all([
+      fetch(`/api/videos/${id}`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`/api/videos/${id}/comments`).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([videoJson, commentsJson]) => {
+        if (cancelled) return;
+        const v = videoJson?.video ? apiVideo(videoJson.video) : null;
+        setVideo(v);
+        const creatorId = v?.creator.id ?? "";
+        setComments(
+          (commentsJson?.comments ?? []).map((c: any) =>
+            apiComment({ ...c, isCreator: !!creatorId && c.user?.id === creatorId })
+          )
+        );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
   const creatorName = video?.creator.displayName ?? "";
 
   const [posted, setPosted] = useState<Comment[]>([]);
@@ -27,8 +57,7 @@ export default function CommentsPage() {
   const [replyTo, setReplyTo] = useState<string | null>(null);
 
   const { pinned, rest } = useMemo(() => {
-    const seeded = id ? seedCommentsData[id] ?? [] : [];
-    const all = [...posted, ...seeded];
+    const all = [...posted, ...comments];
     const p = all.find((c) => c.isCreator);
     const remaining = all.filter((c) => c.id !== p?.id);
     if (sort === "top") {
@@ -37,11 +66,11 @@ export default function CommentsPage() {
       remaining.sort((a, b) => recencyScore(b.createdAt) - recencyScore(a.createdAt));
     }
     return { pinned: p, rest: remaining };
-  }, [posted, id, sort]);
+  }, [posted, comments, sort]);
 
   const total = rest.length + (pinned ? 1 : 0);
 
-  const submit = () => {
+  const submit = async () => {
     const body = draft.trim();
     if (!body) return;
     setPosted((prev) => [
@@ -56,6 +85,17 @@ export default function CommentsPage() {
     ]);
     setDraft("");
     setReplyTo(null);
+    if (id) {
+      try {
+        await fetch(`/api/videos/${id}/comments`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: body }),
+        });
+      } catch {
+        // optimistic entry already shown
+      }
+    }
     toast("Comment posted");
   };
 
@@ -108,7 +148,11 @@ export default function CommentsPage() {
       </header>
 
       <div className="flex-1 px-4 py-4">
-        {total === 0 ? (
+        {loading ? (
+          <div className="flex items-center justify-center py-24 text-caption text-ink-3">
+            Loading…
+          </div>
+        ) : total === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-ink-3">
               <MessageCircle size={24} strokeWidth={1.75} />

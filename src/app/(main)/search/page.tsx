@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X, Flame, ChevronRight, Clock } from "lucide-react";
-import { categories, trendingSearches } from "@/features/feed";
+import { trendingSearches } from "@/lib/constants";
+import type { Category } from "@/types";
+import { apiCategory } from "@/features/feed/mappers";
 import { cn } from "@/utils/cn";
 
 const recentSearches = ["linen tee", "anc earbuds", "misen knife", "edc light", "laptop stand"];
@@ -21,11 +23,26 @@ const categoryImages: Record<string, string> = {
 export default function SearchPage() {
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<string[]>(recentSearches);
+  const [cats, setCats] = useState<Category[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
   useEffect(() => {
     inputRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/categories")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.categories) return;
+        setCats(json.categories.map(apiCategory));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const submit = (q: string) => {
@@ -39,7 +56,7 @@ export default function SearchPage() {
     setRecent((prev) => prev.filter((r) => r !== term));
   };
 
-  const browseCategories = categories.filter((c) => c.id !== "all");
+  const browseCategories = cats;
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">

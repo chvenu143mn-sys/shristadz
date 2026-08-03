@@ -1,13 +1,33 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, Bookmark } from "lucide-react";
-import { feed } from "@/features/feed";
+import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
+import { apiVideo } from "@/features/feed/mappers";
 
 export default function SavedPage() {
   const router = useRouter();
-  const saved = feed;
+  const [saved, setSaved] = useState<VideoPost[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/saved")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled) return;
+        setSaved((json?.videos ?? []).map(apiVideo));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
@@ -19,7 +39,11 @@ export default function SavedPage() {
         <span className="text-caption text-ink-3 tabular-nums">{saved.length}</span>
       </header>
 
-      {saved.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center justify-center py-28 text-caption text-ink-3">
+          Loading…
+        </div>
+      ) : saved.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-28 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-ink-3">
             <Bookmark size={24} strokeWidth={1.75} />

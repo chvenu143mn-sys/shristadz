@@ -1,18 +1,5 @@
-export type { VideoPost } from "@/types";
-export {
-  feed,
-  comments,
-  categories,
-  creators,
-  brands,
-  products,
-  searchResults,
-  trendingCreators,
-  trendingBrands,
-  trendingSearches,
-  reportReasons,
-  creatorById,
-  brandById,
-  videosByCreator,
-  videosByBrand,
-} from "./feed-data";
+export { VideoFeed } from "./components/VideoFeed";
+export { FeedTabs } from "./components/FeedTabs";
+export { CommentsSheet } from "./components/CommentsSheet";
+export { ReportSheet } from "./components/ReportSheet";
+export { ProductSheet } from "./components/ProductSheet";

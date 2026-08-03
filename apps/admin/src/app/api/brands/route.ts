@@ -1,0 +1,57 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export async function GET(request: NextRequest) {
+  try {
+    const admin = createAdminClient();
+    const { searchParams } = new URL(request.url);
+    const q = searchParams.get("q")?.toLowerCase();
+
+    const { data: users, error } = await admin
+      .from("User")
+      .select(`
+        id, name, username, role, isVerified, followerCount, videoCount, createdAt,
+        brandProfile:BrandProfile(brandName, description, website, logo)
+      `)
+      .eq("role", "BRAND")
+      .order("followerCount", { ascending: false })
+      .limit(200);
+    if (error) throw error;
+
+    const rows = (users ?? [])
+      .map((u: any) => {
+        const profile = Array.isArray(u.brandProfile) ? u.brandProfile?.[0] : u.brandProfile;
+        const name = profile?.brandName || u.name || u.username;
+        return {
+          id: u.id,
+          name,
+          handle: `@${u.username}`,
+          website: profile?.website ?? "—",
+          products: u.videoCount ?? 0,
+          status: u.role === "SUSPENDED" ? "suspended" : "active",
+          joined: u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
+        };
+      })
+      .filter((b) => !q || b.name.toLowerCase().includes(q) || b.handle.toLowerCase().includes(q));
+
+    return NextResponse.json({ brands: rows, total: rows.length });
+  } catch (error) {
+    console.error("Admin brands API error:", error);
+    return NextResponse.json({ error: "Failed to fetch brands" }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const admin = createAdminClient();
+    const { id, status } = await request.json();
+    if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+    const role = status === "suspended" ? "SUSPENDED" : "BRAND";
+    const { error } = await admin.from("User").update({ role }).eq("id", id);
+    if (error) throw error;
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("Admin brand update error:", error);
+    return NextResponse.json({ error: "Failed to update brand" }, { status: 500 });
+  }
+}

@@ -1,11 +1,18 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED_PATHS = ["/upload", "/settings", "/saved", "/profile/edit", "/admin"];
-const ADMIN_PATH = "/admin";
-const ADMIN_PUBLIC = ["/admin/login"];
+const PROTECTED_PATHS = ["/upload", "/settings", "/saved", "/profile/edit"];
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL ?? "https://admin.getnayi.com";
+    const url = new URL(pathname, adminUrl);
+    url.search = request.nextUrl.search;
+    return NextResponse.redirect(url);
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -39,54 +46,14 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-  const isAdminArea = pathname.startsWith(ADMIN_PATH);
-  const isAdminPublic = ADMIN_PUBLIC.some((p) => pathname.startsWith(p));
-  const isProtected =
-    PROTECTED_PATHS.some((p) => pathname.startsWith(p)) && !(isAdminArea && isAdminPublic);
+  const { pathname: reqPath } = request.nextUrl;
+  const isProtected = PROTECTED_PATHS.some((p) => reqPath.startsWith(p));
 
   if (isProtected && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = isAdminArea ? "/admin/login" : "/login";
-    url.searchParams.set("next", pathname);
+    url.pathname = "/login";
+    url.searchParams.set("next", reqPath);
     return NextResponse.redirect(url);
-  }
-
-  if (isAdminArea && isAdminPublic && user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/admin/dashboard";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
-
-  if (isAdminArea && !isAdminPublic && user) {
-    const role = user.user_metadata?.role;
-    const isAdminClaim = user.app_metadata?.isAdmin === true || role === "ADMIN";
-    if (!isAdminClaim) {
-      const adminClient = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!,
-        {
-          cookies: {
-            getAll() {
-              return request.cookies.getAll();
-            },
-            setAll() {},
-          },
-        }
-      );
-      const { data: dbUser } = await adminClient
-        .from("User")
-        .select("isAdmin, role")
-        .eq("id", user.id)
-        .single();
-      if (!dbUser || (!dbUser.isAdmin && dbUser.role !== "ADMIN")) {
-        const url = request.nextUrl.clone();
-        url.pathname = "/feed";
-        url.search = "";
-        return NextResponse.redirect(url);
-      }
-    }
   }
 
   return response;

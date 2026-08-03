@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, TrendingUp, X, Check, Flame, SlidersHorizontal } from "lucide-react";
-import { feed, trendingCreators, trendingBrands, trendingSearches, categories, products } from "@/features/feed";
+import { trendingSearches } from "@/lib/constants";
+import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
+import { apiBrandCard, apiCategory, apiCreatorCard, apiProduct, apiVideo } from "@/features/feed/mappers";
 
 const recent = ["linen tee", "anc earbuds", "misen knife", "edc light"];
 
@@ -17,25 +19,74 @@ export default function DiscoverPage() {
   const [focused, setFocused] = useState(false);
   const [following, setFollowing] = useState<Record<string, boolean>>({});
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [videos, setVideos] = useState<VideoPost[]>([]);
+  const [creators, setCreators] = useState<Creator[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [cats, setCats] = useState<Category[]>([]);
+  const [productResults, setProductResults] = useState<Product[]>([]);
+  const [productVideos, setProductVideos] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
   const router = useRouter();
   const { toast } = useToast();
 
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetch("/api/trending").then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/categories").then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([trending, catsJson]) => {
+        if (cancelled) return;
+        setVideos((trending?.videos ?? []).map(apiVideo));
+        setCreators((trending?.topCreators ?? []).map(apiCreatorCard));
+        setBrands((trending?.topBrands ?? []).map(apiBrandCard));
+        setCats((catsJson?.categories ?? []).map(apiCategory));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!query) {
+      setProductResults([]);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/products?q=${encodeURIComponent(query)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled) return;
+        setProductResults((json?.products ?? []).map((p: any) => apiProduct(p, p.creator)));
+        setProductVideos(
+          Object.fromEntries(
+            (json?.products ?? [])
+              .filter((p: any) => p.video?.id)
+              .map((p: any) => [p.id, p.video.id])
+          )
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [query]);
+
   const results = query
-    ? feed.filter(
+    ? videos.filter(
         (v) =>
           v.caption.toLowerCase().includes(query.toLowerCase()) ||
           v.product.title.toLowerCase().includes(query.toLowerCase()) ||
           v.creator.displayName.toLowerCase().includes(query.toLowerCase()) ||
           v.product.brand.toLowerCase().includes(query.toLowerCase())
       )
-    : feed;
+    : videos;
 
-  const matchedBrands = query
-    ? Object.values(products).filter((p) =>
-        p.brand.toLowerCase().includes(query.toLowerCase()) ||
-        p.title.toLowerCase().includes(query.toLowerCase())
-      )
-    : [];
+  const matchedBrands = query ? productResults : [];
 
   const openVideo = (id: string) => router.push(`/feed?v=${id}`);
 
@@ -98,7 +149,11 @@ export default function DiscoverPage() {
         </div>
       </header>
 
-      {query ? (
+      {loading && !query ? (
+        <div className="flex items-center justify-center py-24 text-caption text-ink-3">
+          Loading…
+        </div>
+      ) : query ? (
         <div className="space-y-6 pt-2">
           {matchedBrands.length > 0 && (
             <section className="px-4">
@@ -108,7 +163,7 @@ export default function DiscoverPage() {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => openVideo(feed.find((v) => v.product.id === p.id)?.id ?? "")}
+                    onClick={() => openVideo(productVideos[p.id])}
                     className="flex w-full items-center gap-3 rounded-rmd px-1 py-2.5 text-left transition-colors duration-state ease-calm hover:bg-white/5"
                   >
                     <div className="h-11 w-11 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
@@ -181,8 +236,8 @@ export default function DiscoverPage() {
               </button>
             </div>
             <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
-              {categories.filter((c) => c.id !== "all").map((c) => {
-                const catVideo = feed.find((v) => v.category === c.id);
+              {cats.map((c) => {
+                const catVideo = videos.find((v) => v.category === c.id);
                 return (
                   <button
                     key={c.id}
@@ -216,7 +271,7 @@ export default function DiscoverPage() {
               <h2 className="text-headline">Creators to follow</h2>
             </div>
             <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4">
-              {trendingCreators.map((c) => {
+              {creators.map((c) => {
                 const isFollowing = !!following[c.id];
                 return (
                   <div
@@ -260,7 +315,7 @@ export default function DiscoverPage() {
               <VerifiedBadge size={16} />
             </div>
             <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4">
-              {trendingBrands.map((b) => (
+              {brands.map((b) => (
                 <button
                   key={b.id}
                   type="button"
@@ -281,7 +336,7 @@ export default function DiscoverPage() {
 
           <section>
             <h2 className="mb-3 text-headline">Trending now</h2>
-            <ResultsGrid items={feed} compact onOpen={openVideo} />
+            <ResultsGrid items={videos} compact onOpen={openVideo} />
           </section>
         </div>
       )}
@@ -294,7 +349,7 @@ function ResultsGrid({
   compact = false,
   onOpen,
 }: {
-  items: typeof feed;
+  items: VideoPost[];
   compact?: boolean;
   onOpen: (id: string) => void;
 }) {

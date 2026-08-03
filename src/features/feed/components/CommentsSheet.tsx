@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Heart, Send, X, ArrowUpDown } from "lucide-react";
-import type { Comment } from "@/types";
+import type { Comment, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Sheet } from "@/components/ui/Sheet";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
-import { comments as seedCommentsData, feed } from "@/features/feed";
+import { apiComment, apiVideo } from "@/features/feed/mappers";
 
 type CommentsSheetProps = {
   videoId: string | null;
@@ -19,22 +19,44 @@ type CommentsSheetProps = {
 
 export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSheetProps) {
   const [list, setList] = useState<Comment[]>([]);
+  const [video, setVideo] = useState<VideoPost | null>(null);
   const [draft, setDraft] = useState("");
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [sort, setSort] = useState<"top" | "new">("top");
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const seeded = videoId ? seedCommentsData[videoId] ?? [] : [];
-  const all = [...list, ...seeded];
-  const video = feed.find((v) => v.id === videoId);
+  const loadComments = useCallback(async (id: string) => {
+    try {
+      const res = await fetch(`/api/videos/${id}/comments`);
+      if (!res.ok) return;
+      const json = await res.json();
+      setList((json.comments ?? []).map(apiComment));
+    } catch {
+      // keep whatever is loaded
+    }
+  }, []);
 
   useEffect(() => {
     setList([]);
+    setVideo(null);
     setReplyingTo(null);
-  }, [videoId]);
+    if (!videoId) return;
+    let cancelled = false;
+    fetch(`/api/videos/${videoId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (cancelled || !json?.video) return;
+        setVideo(apiVideo(json.video));
+      })
+      .catch(() => {});
+    loadComments(videoId);
+    return () => {
+      cancelled = true;
+    };
+  }, [videoId, loadComments]);
 
-  const submit = () => {
+  const submit = async () => {
     const body = draft.trim();
     if (!body) return;
     if (replyingTo) {
@@ -72,6 +94,17 @@ export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSh
         },
         ...prev,
       ]);
+      if (videoId) {
+        try {
+          await fetch(`/api/videos/${videoId}/comments`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: body }),
+          });
+        } catch {
+          // optimistic entry already shown
+        }
+      }
       toast("Comment posted");
     }
     setDraft("");
@@ -83,7 +116,7 @@ export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSh
     inputRef.current?.focus();
   };
 
-  const sorted = [...all].sort((a, b) =>
+  const sorted = [...list].sort((a, b) =>
     sort === "top" ? b.likes - a.likes : 0
   );
 
@@ -94,7 +127,7 @@ export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSh
           <div className="flex items-center gap-3">
             <h2 className="text-headline text-ink">
               Comments{" "}
-              <span className="ml-1 text-ink-3 tabular-nums">{all.length}</span>
+              <span className="ml-1 text-ink-3 tabular-nums">{list.length}</span>
             </h2>
             <button
               type="button"

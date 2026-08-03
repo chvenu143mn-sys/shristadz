@@ -5,7 +5,13 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const type = searchParams.get("type");
-  let next = searchParams.get("next") ?? "/feed";
+  const rawNext = searchParams.get("next") ?? "/feed";
+  const isSafePath =
+    rawNext.startsWith("/") &&
+    !rawNext.startsWith("//") &&
+    !rawNext.includes("\\") &&
+    !rawNext.includes("@");
+  let next = isSafePath ? new URL(rawNext, origin).pathname : "/feed";
 
   // Debug: log what Supabase actually sends
   console.log("[auth-callback]", { type, next, hasCode: !!code, url: request.url });

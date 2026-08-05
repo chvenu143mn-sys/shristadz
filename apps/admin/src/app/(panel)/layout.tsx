@@ -2,8 +2,12 @@ import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { Avatar } from "@/components/ui/Avatar";
 import { LogOut, Search } from "lucide-react";
 import { signOutAdmin } from "@/lib/supabase/actions";
+import { requireAdmin } from "@/lib/routes";
 
-export default function AdminPanelLayout({ children }: { children: React.ReactNode }) {
+export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
+  // Route guard - verify admin access on every request
+  await requireAdmin();
+  
   return (
     <div className="min-h-screen bg-bg text-ink">
       <AdminSidebar />

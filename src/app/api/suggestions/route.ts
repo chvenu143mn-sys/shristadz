@@ -7,11 +7,11 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const user = await getCurrentUser();
 
-    let query = supabase
+    let suggestions = supabase
       .from("User")
       .select(`id, username, name, image, isVerified, followerCount, videoCount,
         creatorProfile:CreatorProfile(displayName, tagline, categoryId)`)
-      .eq("role", "CREATOR")
+      .neq("creatorProfile", null)
       .order("followerCount", { ascending: false })
       .limit(12);
 
@@ -21,10 +21,10 @@ export async function GET(request: NextRequest) {
         .select("followingId")
         .eq("followerId", user.id);
       const followedIds = follows?.map((f) => f.followingId) ?? [];
-      if (followedIds.length > 0) query = query.not("id", "in", followedIds);
+      if (followedIds.length > 0) suggestions = suggestions.not("id", "in", followedIds);
     }
 
-    const { data, error } = await query;
+    const { data, error } = await suggestions;
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ creators: data ?? [] });
   } catch (err) {

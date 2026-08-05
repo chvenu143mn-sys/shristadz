@@ -1,10 +1,32 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
 
+// Secret-link gate: the admin panel only renders for a browser that holds the
+// HttpOnly cookie issued by the unlock link (/gate?key=...). Anyone who
+// guesses the URL sees a 404. No cookie is set until ADMIN_ACCESS_KEY matches.
+const GATE_COOKIE = "gn_admin_gate";
+
 export async function middleware(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
+
+  // The unlock link itself must be reachable without the gate cookie.
+  if (pathname.startsWith("/gate")) {
+    return NextResponse.next();
+  }
+
+  const gateKey = process.env.ADMIN_ACCESS_KEY;
+  if (gateKey) {
+    const cookie = request.cookies.get(GATE_COOKIE)?.value;
+    if (cookie !== gateKey) {
+      // Hide the app entirely - it looks like the domain doesn't host it.
+      return new NextResponse("Not found", {
+        status: 404,
+        headers: { "X-Robots-Tag": "noindex, nofollow" },
+      });
+    }
+  }
 
   if (pathname === "/") {
     return NextResponse.redirect(new URL("/dashboard", origin));

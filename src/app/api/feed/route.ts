@@ -26,12 +26,11 @@ export async function GET(request: NextRequest) {
     let query = supabase
       .from("Video")
       .select(`
-        id, title, description, videoUrl, thumbnailUrl, duration, contentType, viewCount,
-        createdAt,
+        id, title, description, videoUrl, thumbnailUrl, duration, contentType,
+        viewCount, likeCount, commentCount, saveCount, createdAt,
         creator:User!Video_creatorId_fkey(id, username, name, image, isVerified, followerCount, followingCount, creatorProfile:CreatorProfile(displayName, tagline)),
         products:ProductLink(id, title, url, price, imageUrl, isAffiliate),
-        category:Category(id, name, slug),
-        likes:Like(count), comments:Comment(count), saves:Save(count)
+        category:Category(id, name, slug)
       `)
       .eq("status", "PUBLISHED")
       .order("createdAt", { ascending: false })
@@ -82,9 +81,9 @@ export async function GET(request: NextRequest) {
         duration: v.duration,
         contentType: v.contentType,
         viewCount: v.viewCount,
-        likeCount: v.likes?.[0]?.count ?? 0,
-        commentCount: v.comments?.[0]?.count ?? 0,
-        saveCount: v.saves?.[0]?.count ?? 0,
+        likeCount: v.likeCount ?? 0,
+        commentCount: v.commentCount ?? 0,
+        saveCount: v.saveCount ?? 0,
         isLiked: userLikes.includes(v.id),
         isSaved: userSaves.includes(v.id),
         createdAt: v.createdAt,

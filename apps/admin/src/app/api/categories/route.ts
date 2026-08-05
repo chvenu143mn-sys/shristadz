@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminOrResponse } from "@/lib/session";
 
 export async function GET() {
   try {
+    const auth = await requireAdminOrResponse();
+    if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { data: categories, error } = await admin.from("Category").select("id, name, slug").order("name", { ascending: true });
     if (error) throw error;

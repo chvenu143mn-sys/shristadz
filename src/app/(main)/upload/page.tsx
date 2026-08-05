@@ -95,17 +95,12 @@ export default function UploadPage() {
       }
       const { guid, uploadEndpoint, uploadHeaders, uploadMetadata } = prepJson.data;
 
-      await new Promise<void>((resolve, reject) => {
+      await new Promise<void>(async (resolve, reject) => {
         const upload = new TusUpload(videoFile, {
           endpoint: uploadEndpoint,
-          retryDelays: [0, 1000, 3000, 5000],
+          retryDelays: [0, 3000, 5000, 10000, 20000, 60000],
+          headers: uploadHeaders as Record<string, string>,
           metadata: { ...uploadMetadata, filetype: videoFile.type },
-          onBeforeRequest: (req) => {
-            const xhr = req.getUnderlyingObject();
-            Object.keys(uploadHeaders).forEach((key) => {
-              xhr.setRequestHeader(key, String(uploadHeaders[key]));
-            });
-          },
           onProgress: (bytesUploaded, bytesTotal) => {
             setProgress(Math.round((bytesUploaded / bytesTotal) * 100));
           },
@@ -125,6 +120,16 @@ export default function UploadPage() {
             reject(new Error(sanitizedError));
           },
         });
+
+        try {
+          const previousUploads = await upload.findPreviousUploads();
+          if (previousUploads.length) {
+            upload.resumeFromPreviousUpload(previousUploads[0]);
+          }
+        } catch {
+          // resume lookup failure should not block a fresh upload
+        }
+
         upload.start();
       });
 

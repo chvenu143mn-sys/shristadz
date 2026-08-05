@@ -96,13 +96,17 @@ export async function deleteStreamVideo(guid: string) {
   return true;
 }
 
-export async function uploadStorageFile(path: string, file: Blob | ArrayBuffer) {
+export async function uploadStorageFile(
+  path: string,
+  file: Blob | ArrayBuffer,
+  contentType = "application/octet-stream"
+) {
   const { zone, apiKey, cdnHost } = storageConfig();
   const body = file instanceof Blob ? Buffer.from(await file.arrayBuffer()) : Buffer.from(file);
   const cleanPath = path.replace(/^\/+/, "");
   const res = await fetch(`${STORAGE_BASE}/${zone}/${cleanPath}`, {
     method: "PUT",
-    headers: { AccessKey: apiKey, "Content-Type": "application/octet-stream" },
+    headers: { AccessKey: apiKey, "Content-Type": contentType },
     body,
   });
   if (!res.ok) throw new Error(`Bunny storage upload failed: ${res.status}`);

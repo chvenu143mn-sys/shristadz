@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "crypto";
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,11 +52,11 @@ export async function GET() {
       ? (() => {
           const guid = "test-guid-123";
           const expires = Math.floor(Date.now() / 1000) + 3600;
-          const sig = createHmac("sha256", apiKey)
-            .update(`${libraryId}${guid}${expires}`)
+          const sig = createHash("sha256")
+            .update(`${libraryId}${apiKey}${expires}${guid}`)
             .digest("hex");
-          const sigTrimmed = createHmac("sha256", apiKey.trim())
-            .update(`${libraryId}${guid}${expires}`)
+          const sigTrimmed = createHash("sha256")
+            .update(`${libraryId}${apiKey.trim()}${expires}${guid}`)
             .digest("hex");
           return sig === sigTrimmed ? "signatures match" : "signatures DIFFER (whitespace issue!)";
         })()

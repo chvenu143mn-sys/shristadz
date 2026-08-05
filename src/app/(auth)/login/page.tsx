@@ -214,6 +214,7 @@ function Field({
           autoComplete={autoComplete}
           value={value}
           aria-invalid={!!error}
+          spellCheck={false}
           onChange={(e) => onChange(e.target.value)}
           className="flex-1 bg-transparent py-3 text-body text-ink placeholder:text-ink-3 focus:outline-none"
         />

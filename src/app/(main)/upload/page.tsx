@@ -268,6 +268,7 @@ export default function UploadPage() {
               placeholder="Write a caption... describe what you're reviewing and why it matters."
               maxLength={280}
               rows={5}
+              aria-label="Video caption describing your product review"
               className="w-full resize-none rounded-rmd border border-line bg-surface p-3 text-body leading-snug placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
             />
             <div className="mt-1.5 text-right text-micro text-ink-3 tabular-nums">
@@ -283,6 +284,8 @@ export default function UploadPage() {
               value={productTitle}
               onChange={(e) => setProductTitle(e.target.value)}
               placeholder="Product name"
+              aria-label="Product name field"
+              autoComplete="off"
               className="h-11 w-full rounded-rmd border border-line bg-surface px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
             />
             <div className="flex gap-2">
@@ -291,6 +294,8 @@ export default function UploadPage() {
                 value={productUrl}
                 onChange={(e) => setProductUrl(e.target.value)}
                 placeholder="https://store-link"
+                aria-label="Product URL link"
+                autoComplete="url"
                 className="h-11 flex-1 rounded-rmd border border-line bg-surface px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
               />
               <input
@@ -298,6 +303,8 @@ export default function UploadPage() {
                 value={productPrice}
                 onChange={(e) => setProductPrice(e.target.value)}
                 placeholder="₹ Price"
+                aria-label="Product price in rupees"
+                autoComplete="off"
                 className="h-11 w-24 rounded-rmd border border-line bg-surface px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
               />
             </div>

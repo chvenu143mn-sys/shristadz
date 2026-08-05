@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getCurrentUser, type CurrentUser } from "@/lib/session";
+import { requireAdminOrResponse } from "@/lib/session";
 
 export async function GET() {
   try {
-    const user = await getCurrentUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAdminOrResponse();
+    if ("error" in auth) return auth.error;
+    const user = auth.user;
     const safeUser: CurrentUser = {
       id: user.id,
       email: user.email,
@@ -23,8 +24,9 @@ export async function GET() {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const user = await getCurrentUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAdminOrResponse();
+    if ("error" in auth) return auth.error;
+    const user = auth.user;
     const { name } = await request.json();
     if (!name) return NextResponse.json({ error: "name is required" }, { status: 400 });
 

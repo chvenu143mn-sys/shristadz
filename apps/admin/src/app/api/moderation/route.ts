@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminOrResponse } from "@/lib/session";
 
 export async function GET() {
   try {
+    const auth = await requireAdminOrResponse();
+    if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
     const [{ data: flaggedVideos }, { data: reports }] = await Promise.all([
@@ -63,6 +66,8 @@ export async function GET() {
 
 export async function PATCH(request: NextRequest) {
   try {
+    const auth = await requireAdminOrResponse();
+    if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status } = await request.json();
     if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });

@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminOrResponse } from "@/lib/session";
 
 export async function GET() {
   try {
+    const auth = await requireAdminOrResponse();
+    if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { data: notifications, error } = await admin
       .from("Notification")
@@ -29,6 +32,8 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await requireAdminOrResponse();
+    if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { title, body } = await request.json();
     if (!title) return NextResponse.json({ error: "title is required" }, { status: 400 });

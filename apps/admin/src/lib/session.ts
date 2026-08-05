@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
 
 export type CurrentUser = {
   id: string;
@@ -45,4 +46,19 @@ export async function requireAdmin(): Promise<CurrentUserWithAuth> {
   const user = await requireAuth();
   if (!user.isAdmin && user.role !== "ADMIN") throw new Error("Forbidden");
   return user;
+}
+
+export async function requireAdminOrResponse(): Promise<
+  { user: CurrentUserWithAuth } | { error: Response }
+> {
+  try {
+    const user = await requireAdmin();
+    return { user };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (msg === "Unauthorized") {
+      return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+    }
+    return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+  }
 }

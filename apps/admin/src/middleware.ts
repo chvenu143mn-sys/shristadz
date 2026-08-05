@@ -48,34 +48,32 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", origin));
   }
 
-  const role = user.user_metadata?.role;
-  const isAdminClaim = user.app_metadata?.isAdmin === true || role === "ADMIN";
-  if (!isAdminClaim) {
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!serviceRoleKey) {
-      return NextResponse.next({ request });
-    }
-    const adminClient = createServerClient(
-      supabaseUrl,
-      serviceRoleKey,
-      {
-        cookies: {
-          getAll() {
-            return request.cookies.getAll();
-          },
-          setAll() {},
+  // Security: never trust user-editable claims (user_metadata) for admin gating.
+  // The database is the single source of truth for isAdmin/role.
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceRoleKey) {
+    return NextResponse.next({ request });
+  }
+  const adminClient = createServerClient(
+    supabaseUrl,
+    serviceRoleKey,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
         },
-      }
-    );
-    const { data: dbUser } = await adminClient
-      .from("User")
-      .select("isAdmin, role")
-      .eq("id", user.id)
-      .single();
-    if (!dbUser || (!dbUser.isAdmin && dbUser.role !== "ADMIN")) {
-      const mainSite = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://getnayi.com";
-      return NextResponse.redirect(`${mainSite}?from=admin`);
+        setAll() {},
+      },
     }
+  );
+  const { data: dbUser } = await adminClient
+    .from("User")
+    .select("isAdmin, role")
+    .eq("id", user.id)
+    .single();
+  if (!dbUser || (!dbUser.isAdmin && dbUser.role !== "ADMIN")) {
+    const mainSite = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://getnayi.com";
+    return NextResponse.redirect(`${mainSite}?from=admin`);
   }
 
   return response;

@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     if (cover && cover.size > 0) {
       try {
         const ext = cover.name.split(".").pop() ?? "jpg";
-        thumbnailUrl = await uploadStorageFile(`covers/${guid}.${ext}`, cover);
+        thumbnailUrl = await uploadStorageFile(`covers/${guid}.${ext}`, cover, cover.type || "image/jpeg");
       } catch {
         thumbnailUrl = null;
       }

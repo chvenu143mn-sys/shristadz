@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "crypto";
+import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
@@ -6,12 +6,11 @@ import { createStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
 
 const TUS_VERSION = "1.0.0";
 
-// FIX: Compute signature without trimming the API key to match Vercel env var exactly
+// Bunny TUS spec: AuthorizationSignature = SHA256(libraryId + apiKey + expirationTime + videoId)
 function tusCredentials(libraryId: string, apiKey: string, guid: string) {
   const expires = Math.floor(Date.now() / 1000) + 3600;
-  // Use untrimmed API key (Vercel env vars may have trailing spaces)
-  const signature = createHmac("sha256", apiKey)
-    .update(`${libraryId}${guid}${expires}`)
+  const signature = createHash("sha256")
+    .update(`${libraryId}${apiKey}${expires}${guid}`)
     .digest("hex");
   return {
     endpoint: "https://video.bunnycdn.com/tusupload",

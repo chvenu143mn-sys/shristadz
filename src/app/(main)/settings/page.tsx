@@ -83,7 +83,7 @@ export default function SettingsPage() {
         <section className="mb-6">
           <div className="flex items-center gap-3 rounded-rmd bg-surface-2 p-3">
             {/* Avatar placeholder */}
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-accent to-orange-400 text-lg font-bold text-white">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-lg font-semibold text-white">
               U
             </div>
             <div className="flex-1 min-w-0">

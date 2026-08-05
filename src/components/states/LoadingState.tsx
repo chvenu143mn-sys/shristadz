@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { cn } from "@/utils/cn";
 import {
   Skeleton,
@@ -87,7 +86,7 @@ export function LoadingState({ variant = "default", className }: LoadingStatePro
         className
       )}
     >
-      <Loader2 size={32} className="animate-spin text-ink-3" aria-hidden="true" />
+      <div className="h-16 w-16 rounded-full bg-white/10 animate-pulse" />
     </div>
   );
 }

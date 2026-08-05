@@ -376,7 +376,7 @@ function SettingsGroup({
 }) {
   return (
     <div className="mb-5">
-      <h3 className="mb-2 px-1 text-micro font-semibold uppercase tracking-wider text-ink-3">
+      <h3 className="mb-2 px-1 text-micro font-semibold text-ink-2">
         {title}
       </h3>
       <div className="overflow-hidden rounded-rmd border border-line">

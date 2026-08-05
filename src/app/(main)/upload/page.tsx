@@ -100,10 +100,10 @@ export default function UploadPage() {
           endpoint: uploadEndpoint,
           retryDelays: [0, 1000, 3000, 5000],
           metadata: { ...uploadMetadata, filetype: videoFile.type },
-          // Pass custom headers via beforeUploadStart hook for explicit control
-          beforeUploadStart: (upload) => {
+          onBeforeRequest: (req) => {
+            const xhr = req.getUnderlyingObject();
             Object.keys(uploadHeaders).forEach((key) => {
-              upload.xhr.setRequestHeader(key, String(uploadHeaders[key]));
+              xhr.setRequestHeader(key, String(uploadHeaders[key]));
             });
           },
           onProgress: (bytesUploaded, bytesTotal) => {

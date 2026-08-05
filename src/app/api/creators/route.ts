@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   let query = supabase
     .from("User")
     .select(USER_CREATOR_SELECT)
-    .eq("role", "CREATOR")
+    .not("creatorProfile", "is", null)
     .order("followerCount", { ascending: false })
     .limit(50);
   if (q) query = query.or(`username.ilike.%${q}%,name.ilike.%${q}%,creatorProfile.displayName.ilike.%${q}%`);

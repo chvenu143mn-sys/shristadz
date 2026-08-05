@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { requireAdminOrResponse } from "@/lib/session";
 
 export async function GET() {
+  const auth = await requireAdminOrResponse();
+  if ("error" in auth) return auth.error;
   return NextResponse.json({
     stream: {
       libraryId: Boolean(process.env.BUNNY_STREAM_LIBRARY_ID),

@@ -23,7 +23,7 @@ export async function GET() {
       .from("User")
       .select(`id, username, name, image, isVerified, followerCount, videoCount,
         creatorProfile:CreatorProfile(displayName, tagline, categoryId)`)
-      .eq("role", "CREATOR")
+      .not("creatorProfile", "is", null)
       .order("followerCount", { ascending: false })
       .limit(8),
     supabase

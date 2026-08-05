@@ -23,13 +23,10 @@ export async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
     const supabase = await createClient();
     const { data: { user: authUser }, error: authErr } = await supabase.auth.getUser();
     if (authErr || !authUser?.email) return null;
-    const { data, error } = await supabase
-      .from("User")
-      .select("id, email, username, name, image, role, isAdmin, isVerified")
-      .eq("id", authUser.id)
-      .maybeSingle();
+    const { data, error } = await supabase.rpc("get_my_auth_profile");
     if (error) throw error;
-    return (data as CurrentUserWithAuth) ?? null;
+    if (data && data.length > 0) return data[0] as CurrentUserWithAuth;
+    return null;
   } catch (err) {
     console.error("[getCurrentUser]", err);
     throw err;

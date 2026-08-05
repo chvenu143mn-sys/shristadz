@@ -41,6 +41,7 @@
 ## Env (admin app, apps/admin/.env.local)
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 - `NEXT_PUBLIC_SITE_URL=https://admin.getnayi.com`, `NEXT_PUBLIC_MAIN_SITE_URL=https://getnayi.com`
+- `ADMIN_ACCESS_KEY` — SECRET gate key. The admin app returns 404 to anyone without the HttpOnly gate cookie. Unlock by visiting `/gate?key=<ADMIN_ACCESS_KEY>`; the browser then holds a 30-day cookie. Generate with `openssl rand -hex 32`. Also protects the panel from crawlers (the app is `noindex` + robots disallow already).
 - Main app: `NEXT_PUBLIC_ADMIN_URL=https://admin.getnayi.com` gates the `/admin*` → subdomain redirect (unset in dev/prod until admin is deployed)
 
 ## Deploy notes

@@ -26,19 +26,15 @@ export async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
     } = await supabase.auth.getUser();
     if (authErr || !authUser?.email) return null;
 
-    const { data, error } = await supabase
-      .from("User")
-      .select("id, email, username, name, image, role, isAdmin, isVerified")
-      .eq("id", authUser.id)
-      .maybeSingle();
+    const { data, error } = await supabase.rpc("get_my_auth_profile");
 
     // ponytail: RLS/permission errors must NOT look like logout — propagate.
     if (error) throw error;
-    if (data) return data as CurrentUserWithAuth;
+    if (data && data.length > 0) return data[0] as CurrentUserWithAuth;
 
-    // ponytail: db trigger on_signup creates profiles; this branch only fires
-    // for accounts that predate the trigger (or exotic replicas). Backfill
-    // once, then future requests hit the normal read path.
+    // ponytail: users are normally backfilled on first sign-in via the insert fallback below;
+    // there is no DB trigger that creates profiles. Backfill once, then future requests
+    // hit the normal read path (or the RLS policy/column grants reject the insert).
     const base = authUser.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "") || "user";
     for (let i = 0; i < 5; i++) {
       const username = i === 0 ? base : `${base}${i}`;
@@ -48,19 +44,13 @@ export async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
         username,
         name: authUser.user_metadata?.name ?? authUser.user_metadata?.full_name ?? username,
         image: authUser.user_metadata?.avatar_url ?? null,
-        role: "USER",
       });
       if (!insErr) break;
       if (!insErr.message.includes("username")) throw insErr;
     }
 
-    const { data: created } = await supabase
-      .from("User")
-      .select("id, email, username, name, image, role, isAdmin, isVerified")
-      .eq("id", authUser.id)
-      .maybeSingle();
-
-    return (created as CurrentUserWithAuth) ?? null;
+    const { data: created } = await supabase.rpc("get_my_auth_profile");
+    return (created && created.length > 0 ? created[0] : null) as CurrentUserWithAuth | null;
   } catch (err) {
     console.error("[getCurrentUser]", err);
     throw err;

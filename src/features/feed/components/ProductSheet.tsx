@@ -56,7 +56,7 @@ function Content({ product, onOpenChange }: { product: Product; onOpenChange: (o
       <div className="px-5 pb-3">
         <div className="flex flex-wrap items-end gap-2">
           <div className="flex flex-col">
-            <span className="text-micro font-medium uppercase tracking-wide text-ink-3">
+            <span className="text-micro font-semibold text-ink-3">
               Price
             </span>
             <span className="mt-0.5 text-title font-bold tracking-tight text-ink">₹{product.price.toLocaleString("en-IN")}</span>

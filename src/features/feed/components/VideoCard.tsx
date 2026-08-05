@@ -265,7 +265,7 @@ function FeedHints({ onPrev, onNext }: { onPrev: () => void; onNext: () => void 
         type="button"
         onClick={onPrev}
         aria-label="Previous video"
-        className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full glass text-ink-2 hover:text-ink"
+        className="pointer-events-auto flex h-[44px] w-[44px] items-center justify-center rounded-full glass text-ink-2 hover:text-ink"
       >
         <ChevronUp size={20} strokeWidth={1.75} />
       </button>
@@ -273,7 +273,7 @@ function FeedHints({ onPrev, onNext }: { onPrev: () => void; onNext: () => void 
         type="button"
         onClick={onNext}
         aria-label="Next video"
-        className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full glass text-ink-2 hover:text-ink"
+        className="pointer-events-auto flex h-[44px] w-[44px] items-center justify-center rounded-full glass text-ink-2 hover:text-ink"
       >
         <ChevronDown size={20} strokeWidth={1.75} />
       </button>

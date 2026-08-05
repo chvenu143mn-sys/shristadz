@@ -326,7 +326,6 @@ export default function ProfilePage() {
           <SettingsGroup
             title="Help & Support"
             rows={[
-              { icon: <HelpCircle size={18} strokeWidth={1.75} />, label: "Help Center", onClick: () => toast("Help center coming soon") },
               { icon: <FileText size={18} strokeWidth={1.75} />, label: "Terms of Service", onClick: () => toast("Terms of service") },
               { icon: <FileText size={18} strokeWidth={1.75} />, label: "Privacy Policy", onClick: () => toast("Privacy policy") },
               { icon: <Info size={18} strokeWidth={1.75} />, label: "About Getnayi", onClick: () => toast("Getnayi v1.0") },

@@ -194,22 +194,11 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
               variant="secondary"
               className="mt-6"
               onClick={() => {
-                toast("Report submitted");
                 close();
               }}
             >
-              Return to Video
+              Done
             </Button>
-            <button
-              type="button"
-              onClick={() => {
-                toast("Report status tracking coming soon");
-                close();
-              }}
-              className="mt-4 text-caption font-semibold tracking-wide text-accent"
-            >
-              VIEW REPORT STATUS
-            </button>
           </div>
         )}
       </div>

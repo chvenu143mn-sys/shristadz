@@ -1,37 +1,16 @@
 "use client";
 
-import {
-  Link2,
-  MessageCircle,
-  Send,
-  Twitter,
-  Instagram,
-  Mail,
-  MoreHorizontal,
-  X,
-  Bookmark,
-  EyeOff,
-  Flag,
-  Search,
-} from "lucide-react";
+import { Link2, MessageCircle, Send, Twitter, Mail, MoreHorizontal, X, Bookmark, EyeOff, Flag } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
-import { Avatar } from "@/components/ui/Avatar";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
-
-const recentContacts = [
-  { name: "Priya", avatarUrl: "" },
-  { name: "Aarav", avatarUrl: "" },
-  { name: "Meera", avatarUrl: "" },
-  { name: "Kabir", avatarUrl: "" },
-  { name: "Ananya", avatarUrl: "" },
-];
 
 type ShareSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   url: string;
+  onReport?: () => void;
 };
 
 type ShareTarget = {
@@ -69,12 +48,6 @@ const shareTargets: ShareTarget[] = [
       `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
   },
   {
-    id: "instagram",
-    label: "Instagram",
-    icon: <Instagram size={22} strokeWidth={1.75} />,
-    build: () => null,
-  },
-  {
     id: "messages",
     label: "Messages",
     icon: <MessageCircle size={22} strokeWidth={1.75} />,
@@ -95,7 +68,7 @@ const shareTargets: ShareTarget[] = [
   },
 ];
 
-export function ShareSheet({ open, onOpenChange, title, url }: ShareSheetProps) {
+export function ShareSheet({ open, onOpenChange, title, url, onReport }: ShareSheetProps) {
   const { toast } = useToast();
 
   const copyLink = async () => {
@@ -135,10 +108,6 @@ export function ShareSheet({ open, onOpenChange, title, url }: ShareSheetProps) 
       void nativeShare();
       return;
     }
-    if (target.id === "instagram") {
-      void copyLink();
-      return;
-    }
     const href = target.build(url, title);
     if (href) {
       window.open(href, "_blank", "noopener,noreferrer");
@@ -159,33 +128,6 @@ export function ShareSheet({ open, onOpenChange, title, url }: ShareSheetProps) 
           >
             <X size={17} strokeWidth={1.75} />
           </button>
-        </div>
-
-        <div className="mb-4">
-          <p className="mb-2.5 text-caption font-medium tracking-wide text-ink-3">Send to</p>
-          <div className="no-scrollbar -mx-5 flex gap-4 overflow-x-auto px-5">
-            {recentContacts.map((c) => (
-              <button
-                key={c.name}
-                type="button"
-                onClick={() => copyLink()}
-                className="flex flex-shrink-0 flex-col items-center gap-1.5 transition-transform duration-state ease-calm active:scale-90"
-              >
-                <Avatar src={c.avatarUrl || undefined} alt={c.name} size={52} />
-                <span className="text-micro text-ink-2">{c.name}</span>
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => void nativeShare()}
-              className="flex flex-shrink-0 flex-col items-center gap-1.5 transition-transform duration-state ease-calm active:scale-90"
-            >
-              <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full border-2 border-line text-ink-2">
-                <Search size={20} strokeWidth={1.75} />
-              </span>
-              <span className="text-micro text-ink-2">More</span>
-            </button>
-          </div>
         </div>
 
         <div className="grid grid-cols-4 gap-x-2 gap-y-5">
@@ -237,8 +179,8 @@ export function ShareSheet({ open, onOpenChange, title, url }: ShareSheetProps) 
           <button
             type="button"
             onClick={() => {
-              toast("Report coming soon");
               onOpenChange(false);
+              onReport?.();
             }}
             className="flex w-full items-center gap-3 rounded-rmd px-2 py-3 text-left text-body transition-colors duration-state ease-calm hover:bg-white/5"
           >

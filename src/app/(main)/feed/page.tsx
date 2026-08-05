@@ -34,7 +34,7 @@ function FeedContent() {
 
   if (loading && apiItems.length === 0) {
     return (
-      <main className="flex h-[100dvh] items-center justify-center bg-[#0B0C0E] text-white">
+      <main className="flex h-[100dvh] items-center justify-center bg-black text-white">
         <p>Loading feed...</p>
       </main>
     );
@@ -42,7 +42,7 @@ function FeedContent() {
 
   if (!loading && apiItems.length === 0) {
     return (
-      <main className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-[#0B0C0E] px-6 text-center text-white">
+      <main className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white">
         {mode === "following" ? (
           <>
             <p className="text-lg font-semibold">Nothing from creators you follow yet</p>
@@ -85,6 +85,7 @@ function FeedContent() {
         onOpenChange={(o) => !o && setShareFor(null)}
         title={shareFor?.title ?? ""}
         url={shareFor?.url ?? ""}
+        onReport={shareFor ? () => setReportFor(items[0]?.id ?? null) : undefined}
       />
     </main>
   );

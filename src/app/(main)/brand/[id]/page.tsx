@@ -112,19 +112,10 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
           >
             {following ? "Following" : "Follow"}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              toast("Messaging coming soon");
-            }}
-            className="flex-1 rounded-full border border-line py-2.5 text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-white/5 active:scale-[0.98]"
-          >
-            Message
-          </button>
         </div>
       </div>
 
-      <div className="mx-4 mt-4 grid grid-cols-3 gap-2">
+      <div className="mx-4 mt-4 grid grid-cols-2 gap-2">
         <div className="rounded-rmd border border-line bg-surface p-3 text-center">
           <div className="text-headline font-bold tabular-nums text-ink">{brand.followers}</div>
           <div className="text-caption text-ink-3">Followers</div>
@@ -132,10 +123,6 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
         <div className="rounded-rmd border border-line bg-surface p-3 text-center">
           <div className="text-headline font-bold tabular-nums text-ink">{videos.length}+</div>
           <div className="text-caption text-ink-3">Videos</div>
-        </div>
-        <div className="rounded-rmd border border-line bg-surface p-3 text-center">
-          <div className="text-headline font-bold tabular-nums text-ink">4.9</div>
-          <div className="text-caption text-ink-3">Rating</div>
         </div>
       </div>
 

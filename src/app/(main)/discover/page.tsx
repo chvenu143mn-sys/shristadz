@@ -127,14 +127,16 @@ export default function DiscoverPage() {
               className="flex-1 bg-transparent py-2.5 text-body placeholder:text-ink-3 focus:outline-none"
               aria-label="Search"
             />
-            <button
-              type="button"
-              onClick={() => toast("Filters coming soon")}
-              aria-label="Filters"
-              className="shrink-0 rounded-lg p-1 text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
-            >
-              <SlidersHorizontal size={17} strokeWidth={1.75} />
-            </button>
+            {false && (
+              <button
+                type="button"
+                onClick={() => toast("Filters")}
+                aria-label="Filters"
+                className="shrink-0 rounded-lg p-1 text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
+              >
+                <SlidersHorizontal size={17} strokeWidth={1.75} />
+              </button>
+            )}
             {query && (
               <button
                 type="button"

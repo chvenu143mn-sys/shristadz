@@ -227,11 +227,8 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
             </svg>
           )}
         </button>
-
-        {/* Duration Display - Placeholder for now */}
-        <div className="absolute right-4 top-16 text-micro font-medium text-white bg-black/40 px-2 py-1 rounded-full pointer-events-auto">
-          0:30
-        </div>
+        {/* Duration Display - add video.duration to VideoPost type later */}
+        
       </div>
     </div>
   );

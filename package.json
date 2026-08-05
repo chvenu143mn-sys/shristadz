@@ -23,6 +23,7 @@
     "bcryptjs": "^2.4.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "driver.js": "^1.8.0",
     "lucide-react": "^0.451.0",
     "motion": "^12.42.2",
     "next": "^15.5.22",

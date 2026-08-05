@@ -13,6 +13,7 @@ const config: Config = {
           DEFAULT: colors.accent,
           ink: colors.accentInk,
           soft: colors.accentSoft,
+          glow: colors.accentGlow,
         },
         ink: { DEFAULT: colors.ink, 2: colors.ink2, 3: colors.ink3 },
         like: colors.like,

@@ -209,7 +209,7 @@ export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSh
                   if (e.key === "Enter") submit();
                 }}
                 placeholder={
-                  replyingTo ? "Reply to comment..." : "Add a comment..."
+                  replyingTo ? "Reply to comment…" : "Add a comment…"
                 }
                 className="flex-1 bg-transparent py-2.5 text-body text-ink placeholder:text-ink-3 focus:outline-none"
                 aria-label="Comment input"

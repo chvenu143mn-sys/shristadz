@@ -111,8 +111,18 @@ export default function UploadPage() {
           },
           onSuccess: () => resolve(),
           onError: (err) => {
-            console.error("TUS upload error:", err);
-            reject(err instanceof Error ? err : new Error(String(err)));
+            // Sanitize technical errors for users - always log full details for debugging
+            const sanitizedError = "Upload failed - please try again later";
+            
+            // Log detailed error for developer debugging (server-side logs or console)
+            console.error("[TUS] Upload error:", {
+              message: err instanceof Error ? err.message : String(err),
+              type: typeof err,
+              guid,
+              timestamp: new Date().toISOString(),
+            });
+            
+            reject(new Error(sanitizedError));
           },
         });
         upload.start();
@@ -129,20 +139,27 @@ export default function UploadPage() {
         fd.set("productUrl", productUrl.trim());
         if (productPrice.trim()) fd.set("productPrice", productPrice.trim());
       }
-      const res = await fetch("/api/videos", { method: "POST", body: fd });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(json?.error?.message || `Server error ${res.status}`);
-        setPublishing(false);
-        return;
-      }
-      toast("Post published");
-      router.push("/feed");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed. Try again.");
-      setPublishing(false);
-      setProgress(null);
-    }
+       const res = await fetch("/api/videos", { method: "POST", body: fd });
+       const json = await res.json().catch(() => ({}));
+       if (!res.ok) {
+         setError(json?.error?.message || `Server error ${res.status}`);
+         setPublishing(false);
+         return;
+       }
+       toast("Post published");
+       router.push("/feed");
+     } catch (err) {
+       // Sanitize errors - never show technical details to users
+       const message = err instanceof Error && 
+                       !err.message.includes("tus") &&
+                       !err.message.includes("TUS")
+         ? err.message
+         : "Upload failed - please try again later";
+       
+       setError(message);
+       setPublishing(false);
+       setProgress(null);
+     }
   };
 
   return (

@@ -11,6 +11,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/utils/cn";
 import { apiVideo } from "@/features/feed/mappers";
+import { userShareUrl } from "@/lib/share";
 
 type Me = {
   id: string;
@@ -171,7 +172,7 @@ export default function ProfilePage() {
             onClick={() =>
               share({
                 title: `${me.name ?? me.username} on Getnayi`,
-                url: `${typeof window !== "undefined" ? window.location.origin : ""}/profile`,
+                url: userShareUrl(me.username),
               })
             }
             className="flex h-12 w-12 items-center justify-center rounded-xl border border-line text-ink-2 hover:bg-white/8 hover:text-ink"

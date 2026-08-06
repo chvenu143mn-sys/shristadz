@@ -7,6 +7,7 @@ import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";
+import { userShareUrl } from "@/lib/share";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
@@ -75,7 +76,7 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
             type="button"
             aria-label="Share"
             onClick={() =>
-              share({ title: `${creator.displayName} on Getnayi`, url: `${typeof window !== "undefined" ? window.location.href : ""}` })
+              share({ title: `${creator.displayName} on Getnayi`, url: userShareUrl(creator.username) })
             }
             className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
           >

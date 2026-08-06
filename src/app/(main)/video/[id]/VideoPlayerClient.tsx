@@ -8,6 +8,7 @@ import { VerifiedBadge } from "@/components/ui/Badge";
 import { formatCount } from "@/utils/format";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
+import { videoShareUrl } from "@/lib/share";
 
 interface VideoPlayerClientProps {
   post: import("@/types").VideoPost;
@@ -38,7 +39,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
 
   const handleShare = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(videoShareUrl(post.id));
       toast("Link copied to clipboard");
     } catch {
       toast("Failed to copy link");

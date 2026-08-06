@@ -6,6 +6,7 @@ import { ChevronLeft, Share2, ExternalLink, Heart } from "lucide-react";
 import { apiBrandCard, apiVideo } from "@/features/feed/mappers";
 import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
+import { brandShareUrl } from "@/lib/share";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
@@ -72,9 +73,9 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
         <button
           type="button"
           aria-label="Share"
-          onClick={() =>
-            share({ title: `${brand.name} on Getnayi`, url: `${typeof window !== "undefined" ? window.location.href : ""}` })
-          }
+onClick={() =>
+              share({ title: `${brand.name} on Getnayi`, url: brandShareUrl(brand.id) })
+            }
           className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
         >
           <Share2 size={18} strokeWidth={1.75} />

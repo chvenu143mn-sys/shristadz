@@ -1,28 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
   try {
     const user = await requireAuth();
+    const supabase = await createClient();
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
     const limit = parseInt(searchParams.get("limit") || "20");
 
-    const notifications = await prisma.notification.findMany({
-      where: { userId: user.id },
-      take: limit + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      orderBy: { createdAt: "desc" },
-    });
+    let query = supabase
+      .from("Notification")
+      .select("id, type, title, body, isRead, createdAt")
+      .eq("userId", user.id)
+      .order("createdAt", { ascending: false })
+      .limit(limit + 1);
+
+    if (cursor) query = query.lt("createdAt", cursor);
+
+    const { data: notifications, error } = await query;
+    if (error) throw error;
 
     let nextCursor: string | undefined;
-    if (notifications.length > limit) {
-      const next = notifications.pop();
+    if ((notifications?.length ?? 0) > limit) {
+      const next = notifications!.pop();
       nextCursor = next!.id;
     }
 
-    return NextResponse.json({ notifications, nextCursor });
+    return NextResponse.json({ notifications: notifications ?? [], nextCursor });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -35,16 +41,20 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const user = await requireAuth();
+    const supabase = await createClient();
     const { notificationIds } = await request.json();
 
     if (!notificationIds?.length) {
       return NextResponse.json({ error: "notificationIds required" }, { status: 400 });
     }
 
-    await prisma.notification.updateMany({
-      where: { id: { in: notificationIds }, userId: user.id },
-      data: { isRead: true },
-    });
+    const { error } = await supabase
+      .from("Notification")
+      .update({ isRead: true })
+      .eq("userId", user.id)
+      .in("id", notificationIds);
+
+    if (error) throw error;
 
     return NextResponse.json({ success: true });
   } catch (error) {

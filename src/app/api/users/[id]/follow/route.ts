@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 
 export async function POST(
@@ -8,55 +8,30 @@ export async function POST(
 ) {
   try {
     const user = await requireAuth();
+    const supabase = await createClient();
     const { id: targetUserId } = await params;
 
     if (user.id === targetUserId) {
       return NextResponse.json({ error: "Cannot follow yourself" }, { status: 400 });
     }
 
-    const existingFollow = await prisma.follow.findUnique({
-      where: { followerId_followingId: { followerId: user.id, followingId: targetUserId } },
+    const { data, error } = await supabase.rpc("toggle_follow", {
+      p_target_user_id: targetUserId,
     });
 
-    if (existingFollow) {
-      await prisma.follow.delete({ where: { id: existingFollow.id } });
-      await prisma.user.update({
-        where: { id: targetUserId },
-        data: { followerCount: { decrement: 1 } },
-      });
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { followingCount: { decrement: 1 } },
-      });
-      return NextResponse.json({ following: false });
+    if (error) {
+      const msg = error.message;
+      if (msg.toLowerCase().includes("unauthorized")) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      if (msg.toLowerCase().includes("cannot follow yourself")) {
+        return NextResponse.json({ error: "Cannot follow yourself" }, { status: 400 });
+      }
+      throw error;
     }
 
-    await prisma.follow.create({
-      data: { followerId: user.id, followingId: targetUserId },
-    });
-    await prisma.user.update({
-      where: { id: targetUserId },
-      data: { followerCount: { increment: 1 } },
-    });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { followingCount: { increment: 1 } },
-    });
-
-    await prisma.notification.create({
-      data: {
-        userId: targetUserId,
-        type: "FOLLOW",
-        title: `${user.name || user.username} started following you`,
-        body: user.name || user.username,
-      },
-    });
-
-    return NextResponse.json({ following: true });
+    return NextResponse.json({ following: data?.following ?? false });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
     console.error("Follow API error:", error);
     return NextResponse.json({ error: "Failed to toggle follow" }, { status: 500 });
   }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
@@ -55,8 +56,17 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
     const role = status === "suspended" ? "SUSPENDED" : "BRAND";
+    const { data: before } = await admin.from("User").select("role").eq("id", id).maybeSingle();
     const { error } = await admin.from("User").update({ role }).eq("id", id);
     if (error) throw error;
+    await logAdminAction({
+      action: "brand.status.update",
+      resourceType: "User",
+      resourceId: id,
+      before: { role: before?.role },
+      after: { role },
+      request,
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin brand update error:", error);

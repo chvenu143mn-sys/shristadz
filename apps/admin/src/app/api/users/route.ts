@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, USER_ROLES } from "@/lib/validate";
@@ -68,8 +69,17 @@ export async function PATCH(request: NextRequest) {
       }
       patch.isVerified = isVerified;
     }
+    const { data: before } = await admin.from("User").select("role, isVerified").eq("id", id).maybeSingle();
     const { error } = await admin.from("User").update(patch).eq("id", id);
     if (error) throw error;
+    await logAdminAction({
+      action: "user.update",
+      resourceType: "User",
+      resourceId: id,
+      before: { role: before?.role, isVerified: before?.isVerified },
+      after: { role: patch.role, isVerified: patch.isVerified },
+      request,
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin user update error:", error);

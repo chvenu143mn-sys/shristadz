@@ -1,6 +1,14 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+
+// Secret-link gate cookie (value is an HMAC ticket, never the raw key).
+export const GATE_COOKIE = "gn_admin_gate";
+
+export async function clearGateTicket(): Promise<void> {
+  (await cookies()).delete(GATE_COOKIE);
+}
 
 export type CurrentUser = {
   id: string;

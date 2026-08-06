@@ -124,6 +124,13 @@ export async function POST(request: Request) {
     const bunnyTitle = `[UPLOAD] ${title.slice(0, MAX_TITLE_LENGTH - 8)}`;
     const guid = await createStreamVideo(bunnyTitle.trim() || "[UPLOAD]");
 
+    const { data: bound, error: bindError } = await supabase.rpc("create_upload_session", {
+      p_guid: guid,
+    });
+    if (bindError || !bound) {
+      throw new Error("Failed to bind upload session");
+    }
+
     const creds = tusCredentials(libraryId, apiKey, guid);
     const sha = createHash("sha256").update(guid).digest("hex").slice(0, 8);
 

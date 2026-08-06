@@ -9,6 +9,8 @@ import {
   mimeForImageExt,
 } from "@/lib/validate";
 
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
+
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) {
@@ -58,6 +60,12 @@ export async function POST(request: Request) {
 
     let thumbnailUrl: string | null = null;
     if (cover && cover.size > 0) {
+      if (cover.size > MAX_COVER_BYTES) {
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Cover image must be smaller than 5 MB" } },
+          { status: 400 }
+        );
+      }
       try {
         const signatureExt = detectImageType(await cover.arrayBuffer());
         if (!signatureExt) {
@@ -92,6 +100,12 @@ export async function POST(request: Request) {
       if (msg.toLowerCase().includes("unknown category")) {
         return NextResponse.json(
           { error: { code: "VALIDATION_ERROR", message: "Unknown category" } },
+          { status: 400 }
+        );
+      }
+      if (msg.toLowerCase().includes("upload session not found")) {
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Upload session is not valid for this account" } },
           { status: 400 }
         );
       }

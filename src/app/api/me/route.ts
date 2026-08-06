@@ -3,6 +3,25 @@ import { getCurrentUser, requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isHttpUrl, isReservedUsername, normalizeText } from "@/lib/validate";
 
+const ALLOWED_AVATAR_HOSTS = new Set(
+  [
+    "googleusercontent.com",
+    process.env.BUNNY_STORAGE_CDN_HOSTNAME,
+    process.env.BUNNY_STREAM_CDN_HOSTNAME,
+  ].filter((h): h is string => Boolean(h))
+);
+
+function isAllowedAvatarUrl(value: string): boolean {
+  if (!isHttpUrl(value)) return false;
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    if (host === "googleusercontent.com" || host.endsWith(".googleusercontent.com")) return true;
+    return ALLOWED_AVATAR_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
 export async function GET() {
   try {
     const user = await getCurrentUser();
@@ -56,8 +75,11 @@ export async function PATCH(request: Request) {
     if (typeof bio === "string") patch.bio = normalizeText(bio).slice(0, 150);
     if (typeof image === "string" && image.trim()) {
       const img = normalizeText(image);
-      if (!isHttpUrl(img)) {
-        return NextResponse.json({ error: "Image must be a valid http(s) URL" }, { status: 400 });
+      if (!isAllowedAvatarUrl(img)) {
+        return NextResponse.json(
+          { error: "Image must be a hosted avatar URL (Google or the site CDN)" },
+          { status: 400 }
+        );
       }
       patch.image = img;
     }

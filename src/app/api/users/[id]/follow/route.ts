@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
+import { ipKey, rateLimit, rateLimitedResponse, FOLLOWS } from "@/lib/rate-limit";
 
 export async function POST(
   request: NextRequest,
@@ -8,6 +9,12 @@ export async function POST(
 ) {
   try {
     const user = await requireAuth();
+    const [userLimit, ipLimit] = await Promise.all([
+      rateLimit({ key: `follow:user:${user.id}`, ...FOLLOWS }),
+      rateLimit({ key: `follow:ip:${ipKey(request)}`, ...FOLLOWS }),
+    ]);
+    if (!userLimit.ok) return rateLimitedResponse(userLimit.retryAfterMs ?? FOLLOWS.windowMs);
+    if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? FOLLOWS.windowMs);
     const supabase = await createClient();
     const { id: targetUserId } = await params;
 

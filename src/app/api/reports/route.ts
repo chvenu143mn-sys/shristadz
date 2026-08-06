@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
+import { ipKey, rateLimit, rateLimitedResponse, REPORT } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   try {
     const user = await requireAuth();
+    const [userLimit, ipLimit] = await Promise.all([
+      rateLimit({ key: `report:user:${user.id}`, ...REPORT }),
+      rateLimit({ key: `report:ip:${ipKey(request)}`, ...REPORT }),
+    ]);
+    if (!userLimit.ok) return rateLimitedResponse(userLimit.retryAfterMs ?? REPORT.windowMs);
+    if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? REPORT.windowMs);
     const supabase = await createClient();
     const body = await request.json().catch(() => null);
     const { videoId, reason, description } = body ?? {};

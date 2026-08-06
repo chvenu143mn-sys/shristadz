@@ -1,3 +1,5 @@
+import { NextResponse } from "next/server";
+
 const buckets = new Map<string, number[]>();
 
 const MAX_BUCKETS = 10_000;
@@ -52,10 +54,23 @@ export async function rateLimit(opts: { key: string; limit: number; windowMs: nu
   return { ok: true };
 }
 
+/** Canonical 429 response with Retry-After, shared across all rate-limited routes. */
+export function rateLimitedResponse(
+  retryAfterMs: number,
+  message = "Too many requests, slow down"
+): NextResponse {
+  return NextResponse.json(
+    { error: { code: "RATE_LIMITED", message } },
+    { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+  );
+}
+
 export const LOGIN = { limit: 5, windowMs: 60_000 } as const;
 export const SIGNUP = { limit: 3, windowMs: 3600_000 } as const;
 export const COMMENTS = { limit: 20, windowMs: 60_000 } as const;
 export const LIKES = { limit: 60, windowMs: 60_000 } as const;
+export const FOLLOWS = { limit: 30, windowMs: 60_000 } as const;
+export const SAVES = { limit: 60, windowMs: 60_000 } as const;
 export const UPLOAD = { limit: 5, windowMs: 3600_000 } as const;
 export const REPORT = { limit: 10, windowMs: 3600_000 } as const;
 export const SEARCH = { limit: 120, windowMs: 60_000 } as const;

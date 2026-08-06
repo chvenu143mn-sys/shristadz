@@ -2,7 +2,7 @@ import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { createStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
-import { ipKey, rateLimit, UPLOAD } from "@/lib/rate-limit";
+import { ipKey, rateLimit, rateLimitedResponse, UPLOAD } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
 const TUS_VERSION = "1.0.0";
@@ -28,13 +28,6 @@ function isSupportedVideoInput(fileType: string): boolean {
 function startOfTodayUtc(): string {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
-}
-
-function rateLimitedResponse(retryAfterMs: number) {
-  return NextResponse.json(
-    { error: { code: "RATE_LIMITED", message: "Upload limit reached, try again later" } },
-    { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
-  );
 }
 
 // Bunny TUS spec: AuthorizationSignature = SHA256(libraryId + apiKey + expirationTime + videoId)
@@ -93,8 +86,8 @@ export async function POST(request: Request) {
     rateLimit({ key: `upload:user:${user.id}`, ...UPLOAD }),
     rateLimit({ key: `upload:ip:${ipKey(request)}`, ...UPLOAD }),
   ]);
-  if (!userLimit.ok) return rateLimitedResponse(userLimit.retryAfterMs ?? 3600_000);
-  if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? 3600_000);
+  if (!userLimit.ok) return rateLimitedResponse(userLimit.retryAfterMs ?? 3600_000, "Upload limit reached, try again later");
+  if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? 3600_000, "Upload limit reached, try again later");
 
   try {
     const supabase = await createClient();

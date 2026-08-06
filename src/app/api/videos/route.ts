@@ -73,6 +73,8 @@ export async function POST(request: Request) {
       }
     }
 
+    // Moderation contract: publish_video (security definer) inserts the row with
+    // status 'PENDING' / contentType 'REVIEW'. Only admin moderation promotes it to 'PUBLISHED'.
     const { data, error } = await supabase.rpc("publish_video", {
       p_guid: guid,
       p_title: caption,

@@ -14,6 +14,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { ShareSheet } from "@/components/ShareSheet";
 import { feedVideoShareUrl } from "@/lib/share";
+import { useFollow } from "@/hooks/useFollow";
 import { cn } from "@/utils/cn";
 
 type VideoCardProps = {
@@ -28,8 +29,8 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
   ({ post, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
     const [liked, setLiked] = useState(false);
     const [saved, setSaved] = useState(false);
-    const [following, setFollowing] = useState(false);
     const [shareOpen, setShareOpen] = useState(false);
+    const { following, toggle, isOwn, busy } = useFollow(post.creator.id);
     const { toast } = useToast();
     const router = useRouter();
 
@@ -77,24 +78,24 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
                   </span>
                 </div>
               </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setFollowing((v) => !v);
-                  toast(following ? `Unfollowed ${post.creator.displayName}` : `Following ${post.creator.displayName}`);
-                }}
-                aria-pressed={following}
-                className={cn(
-                  "shrink-0 rounded-full px-4 py-1.5 text-label font-semibold transition-colors duration-state ease-calm",
-                  following ? "border border-line text-ink-2" : "bg-white text-black"
-                )}
-              >
-                {following ? (
-                  <span className="flex items-center gap-1"><Check size={13} strokeWidth={2.4} />Following</span>
-                ) : (
-                  <span className="flex items-center gap-1"><UserPlus size={13} strokeWidth={2.4} />Follow</span>
-                )}
-              </button>
+              {!isOwn && (
+                <button
+                  type="button"
+                  onClick={() => toggle(post.creator.displayName)}
+                  aria-pressed={following}
+                  disabled={busy}
+                  className={cn(
+                    "shrink-0 rounded-full px-4 py-1.5 text-label font-semibold transition-colors duration-state ease-calm",
+                    following ? "border border-line text-ink-2" : "bg-white text-black"
+                  )}
+                >
+                  {following ? (
+                    <span className="flex items-center gap-1"><Check size={13} strokeWidth={2.4} />Following</span>
+                  ) : (
+                    <span className="flex items-center gap-1"><UserPlus size={13} strokeWidth={2.4} />Follow</span>
+                  )}
+                </button>
+              )}
             </div>
             <p className="text-body leading-snug text-ink line-clamp-2 max-w-[280px]">{post.caption}</p>
             <ProductTag post={post} onTap={() => onProductTap?.(post.id)} onBrandTap={() => router.push(`/brand/${post.product.brandId}`)} />

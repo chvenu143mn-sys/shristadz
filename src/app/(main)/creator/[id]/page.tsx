@@ -7,6 +7,7 @@ import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";
+import { useFollow } from "@/hooks/useFollow";
 import { userShareUrl } from "@/lib/share";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
@@ -21,7 +22,7 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
   const { toast } = useToast();
   const [creator, setCreator] = useState<Creator | null | undefined>(undefined);
   const [videos, setVideos] = useState<VideoPost[]>([]);
-  const [following, setFollowing] = useState(false);
+  const { following, toggle, isOwn, busy } = useFollow(creator?.id);
 
   useEffect(() => {
     let cancelled = false;
@@ -113,20 +114,20 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setFollowing((v) => !v);
-            toast(following ? `Unfollowed ${creator.displayName}` : `Following ${creator.displayName}`);
-          }}
-          aria-pressed={following}
-          className={cn(
-            "mt-4 w-full rounded-full py-2.5 text-label font-semibold transition-colors duration-state ease-calm active:scale-[0.98]",
-            following ? "border border-line text-ink" : "bg-accent text-accent-ink"
-          )}
-        >
-          {following ? "Following" : "Follow"}
-        </button>
+        {!isOwn && (
+          <button
+            type="button"
+            onClick={() => toggle(creator.displayName)}
+            aria-pressed={following}
+            disabled={busy}
+            className={cn(
+              "mt-4 w-full rounded-full py-2.5 text-label font-semibold transition-colors duration-state ease-calm active:scale-[0.98]",
+              following ? "border border-line text-ink" : "bg-accent text-accent-ink"
+            )}
+          >
+            {following ? "Following" : "Follow"}
+          </button>
+        )}
 
         {creator.socialLinks.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">

@@ -7,7 +7,7 @@ import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";
-import { useToast } from "@/components/ui/Toast";
+import { useFollow } from "@/hooks/useFollow";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
@@ -18,10 +18,9 @@ export default function PublicProfilePage(props: { params: Promise<{ username: s
   const { username } = params;
   const router = useRouter();
   const share = useShare();
-  const { toast } = useToast();
   const [user, setUser] = useState<Creator | null | undefined>(undefined);
   const [videos, setVideos] = useState<VideoPost[]>([]);
-  const [following, setFollowing] = useState(false);
+  const { following, setFollowing, toggle, isOwn, busy } = useFollow(user?.id);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,6 +30,7 @@ export default function PublicProfilePage(props: { params: Promise<{ username: s
         if (cancelled || !json?.user) return;
         const mapped = apiCreator(json.user);
         setUser(mapped);
+        setFollowing(!!json.user.isFollowing);
         return fetch(`/api/feed?creatorId=${mapped.id}`);
       })
       .then((r) => (r?.ok ? r.json() : null))
@@ -42,7 +42,7 @@ export default function PublicProfilePage(props: { params: Promise<{ username: s
     return () => {
       cancelled = true;
     };
-  }, [username]);
+  }, [username, setFollowing]);
 
   if (user === undefined) {
     return (
@@ -117,20 +117,20 @@ export default function PublicProfilePage(props: { params: Promise<{ username: s
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setFollowing((v) => !v);
-            toast(following ? `Unfollowed ${user.displayName}` : `Following ${user.displayName}`);
-          }}
-          aria-pressed={following}
-          className={cn(
-            "mt-4 w-full rounded-full py-2.5 text-label font-semibold transition-colors duration-state ease-calm active:scale-[0.98]",
-            following ? "border border-line text-ink" : "bg-accent text-accent-ink"
-          )}
-        >
-          {following ? "Following" : "Follow"}
-        </button>
+        {!isOwn && (
+          <button
+            type="button"
+            onClick={() => toggle(user.displayName)}
+            aria-pressed={following}
+            disabled={busy}
+            className={cn(
+              "mt-4 w-full rounded-full py-2.5 text-label font-semibold transition-colors duration-state ease-calm active:scale-[0.98]",
+              following ? "border border-line text-ink" : "bg-accent text-accent-ink"
+            )}
+          >
+            {following ? "Following" : "Follow"}
+          </button>
+        )}
       </div>
 
       <div className="mt-5 flex items-center gap-1.5 border-b border-line px-4 pb-2">

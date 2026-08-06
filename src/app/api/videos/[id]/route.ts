@@ -15,7 +15,10 @@ export async function GET(
     .eq("id", id)
     .eq("status", "PUBLISHED")
     .maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("Video detail error:", error);
+    return NextResponse.json({ error: "Failed to load video" }, { status: 500 });
+  }
   if (!video) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   return NextResponse.json({ video });

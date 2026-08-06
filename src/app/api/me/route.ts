@@ -66,7 +66,10 @@ export async function PATCH(request: Request) {
       .eq("id", user.id)
       .select("id, username, name, image, isVerified")
       .maybeSingle();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) {
+      console.error("Profile update error:", error);
+      return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
+    }
     if (!data) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
     return NextResponse.json({ user: { ...data, email: user.email } });

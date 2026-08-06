@@ -11,6 +11,9 @@ export async function GET(request: NextRequest) {
     .not("brandProfile", "is", null)
     .order("followerCount", { ascending: false })
     .limit(50);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("Brands error:", error);
+    return NextResponse.json({ error: "Failed to load brands" }, { status: 500 });
+  }
   return NextResponse.json({ brands: data ?? [] });
 }

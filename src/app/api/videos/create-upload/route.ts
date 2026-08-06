@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   }
   if (!isStreamConfigured()) {
     return NextResponse.json(
-      { error: { code: "NOT_CONFIGURED", message: "Video service is not configured" } },
+      { error: { code: "UNAVAILABLE", message: "Uploads are temporarily unavailable" } },
       { status: 503 }
     );
   }
@@ -69,16 +69,11 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("[create-upload] error", err);
     return NextResponse.json(
-      { 
-        error: { 
-          code: "INTERNAL", 
-          message: "Could not create upload - check server logs" 
+      {
+        error: {
+          code: "INTERNAL",
+          message: "Upload failed - please try again later",
         },
-        debug: {
-          streamConfigured: isStreamConfigured(),
-          libraryId: process.env.BUNNY_STREAM_LIBRARY_ID?.slice(0, 4) + "...",
-          cdnHost: process.env.BUNNY_STREAM_CDN_HOSTNAME,
-        }
       },
       { status: 500 }
     );

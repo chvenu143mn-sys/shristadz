@@ -15,7 +15,10 @@ export async function GET(
       brandProfile:BrandProfile(brandName, description, logo, website, categoryId)`)
     .eq("id", id)
     .maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("Brand detail error:", error);
+    return NextResponse.json({ error: "Failed to load brand" }, { status: 500 });
+  }
   if (!brand) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const { data: videos } = await supabase

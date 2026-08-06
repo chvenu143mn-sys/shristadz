@@ -154,14 +154,9 @@ export default function UploadPage() {
        toast("Post published");
        router.push("/feed");
      } catch (err) {
-       // Sanitize errors - never show technical details to users
-       const message = err instanceof Error && 
-                       !err.message.includes("tus") &&
-                       !err.message.includes("TUS")
-         ? err.message
-         : "Upload failed - please try again later";
-       
-       setError(message);
+       // Log technical details server/console-side; never show them to users
+       console.error("[publish] error", err);
+       setError("Upload failed - please try again later");
        setPublishing(false);
        setProgress(null);
      }

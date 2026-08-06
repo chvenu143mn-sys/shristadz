@@ -25,7 +25,10 @@ export async function GET(request: NextRequest) {
     }
 
     const { data, error } = await suggestions;
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) {
+      console.error("Suggestions error:", error);
+      return NextResponse.json({ error: "Failed to fetch suggestions" }, { status: 500 });
+    }
     return NextResponse.json({ creators: data ?? [] });
   } catch (err) {
     console.error("Suggestions API error:", err);

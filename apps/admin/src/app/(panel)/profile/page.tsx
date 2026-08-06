@@ -71,7 +71,8 @@ export default function AdminProfilePage() {
     const supabase = createClient();
     const { error } = await supabase.auth.updateUser({ password: next });
     if (error) {
-      setMessage({ text: error.message, ok: false });
+      console.error("[profile] update password error:", error);
+      setMessage({ text: "We couldn't update your password. Please try again.", ok: false });
       return;
     }
     setMessage({ text: "Password updated", ok: true });

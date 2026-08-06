@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
+import { clampLimit } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
     const user = await getCurrentUser();
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
-    const limit = Math.min(parseInt(searchParams.get("limit") || "10"), 50);
+    const limit = clampLimit(searchParams.get("limit"));
     const tab = searchParams.get("tab") || "for-you";
     const categorySlug = searchParams.get("category");
     const creatorId = searchParams.get("creatorId");

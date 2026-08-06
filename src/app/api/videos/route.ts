@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { uploadStorageFile, streamUrls } from "@/lib/bunny";
+import { isHttpUrl } from "@/lib/validate";
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -18,14 +19,32 @@ export async function POST(request: Request) {
     const guid = String(formData.get("guid") ?? "").trim();
     const caption = String(formData.get("caption") ?? "").trim();
     const categorySlug = String(formData.get("category") ?? "").trim();
-    const productTitle = String(formData.get("productTitle") ?? "").trim();
-    const productUrl = String(formData.get("productUrl") ?? "").trim();
-    const productPrice = String(formData.get("productPrice") ?? "").trim();
+    const productTitle = String(formData.get("productTitle") ?? "").trim().slice(0, 120);
+    const productUrl = String(formData.get("productUrl") ?? "").trim().slice(0, 2048);
+    const productPrice = String(formData.get("productPrice") ?? "").trim().slice(0, 40);
     const cover = formData.get("cover") as File | null;
 
     if (!guid || !caption || !categorySlug) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "Upload id, caption and category are required" } },
+        { status: 400 }
+      );
+    }
+    if (guid.length > 64 || caption.length > 200) {
+      return NextResponse.json(
+        { error: { code: "VALIDATION_ERROR", message: "Upload id or caption is too long" } },
+        { status: 400 }
+      );
+    }
+    if (productUrl && !isHttpUrl(productUrl)) {
+      return NextResponse.json(
+        { error: { code: "VALIDATION_ERROR", message: "Product link must be a valid http(s) URL" } },
+        { status: 400 }
+      );
+    }
+    if (productPrice && !/^[0-9]+(\.[0-9]{1,2})?$/.test(productPrice)) {
+      return NextResponse.json(
+        { error: { code: "VALIDATION_ERROR", message: "Product price is not valid" } },
         { status: 400 }
       );
     }

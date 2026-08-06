@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
+import { clampLimit } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
-    const limit = parseInt(searchParams.get("limit") || "20");
+    const limit = clampLimit(searchParams.get("limit"));
 
     let query = supabase
       .from("Notification")
@@ -42,9 +43,15 @@ export async function PATCH(request: NextRequest) {
   try {
     const user = await requireAuth();
     const supabase = await createClient();
-    const { notificationIds } = await request.json();
+    const body = await request.json().catch(() => null);
+    const rawIds = body?.notificationIds;
 
-    if (!notificationIds?.length) {
+    if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 50) {
+      return NextResponse.json({ error: "notificationIds required" }, { status: 400 });
+    }
+    const notificationIds = rawIds.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 64);
+
+    if (notificationIds.length === 0) {
       return NextResponse.json({ error: "notificationIds required" }, { status: 400 });
     }
 

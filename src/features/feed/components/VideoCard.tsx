@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { ShareSheet } from "@/components/ShareSheet";
+import { feedVideoShareUrl } from "@/lib/share";
 import { cn } from "@/utils/cn";
 
 type VideoCardProps = {
@@ -31,13 +32,6 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
     const [shareOpen, setShareOpen] = useState(false);
     const { toast } = useToast();
     const router = useRouter();
-
-    const [windowOrigin, setWindowOrigin] = useState("");
-    useEffect(() => {
-      if (typeof window !== "undefined") {
-        setWindowOrigin(window.location.origin);
-      }
-    }, []);
 
     useImperativeHandle(ref, () => ({ play: () => {}, pause: () => {} }));
     useEffect(() => () => {}, []);
@@ -129,7 +123,7 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
           open={shareOpen}
           onOpenChange={() => setShareOpen(false)}
           title={`${post.product.title} via Getnayi`}
-          url={`${windowOrigin || process.env.NEXT_PUBLIC_SITE_URL || ""}/feed?v=${post.id}`}
+          url={feedVideoShareUrl(post.id)}
           onReport={() => onReport?.(post.id)}
         />
 

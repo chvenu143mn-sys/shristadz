@@ -14,7 +14,10 @@ export async function GET(
     .eq("followingId", id)
     .order("createdAt", { ascending: false })
     .limit(50);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("Followers list error:", error);
+    return NextResponse.json({ error: "Failed to load followers" }, { status: 500 });
+  }
 
   return NextResponse.json({ users: (data ?? []).map((f: any) => f.follower) });
 }

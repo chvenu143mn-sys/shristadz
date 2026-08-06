@@ -15,7 +15,10 @@ export async function GET(
     .eq("userId", id)
     .order("createdAt", { ascending: false })
     .limit(50);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("Liked videos error:", error);
+    return NextResponse.json({ error: "Failed to load liked videos" }, { status: 500 });
+  }
 
   return NextResponse.json({ videos: (data ?? []).map((l: any) => l.video) });
 }

@@ -15,7 +15,10 @@ export async function GET(
       creatorProfile:CreatorProfile(displayName, tagline, categoryId, socialLinks)`)
     .eq("id", id)
     .maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("Creator detail error:", error);
+    return NextResponse.json({ error: "Failed to load creator" }, { status: 500 });
+  }
   if (!creator) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const { data: videos } = await supabase

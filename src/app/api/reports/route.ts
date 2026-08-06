@@ -20,7 +20,8 @@ export async function POST(request: NextRequest) {
       reason,
       description: description ?? null,
     });
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("Report insert error:", error);
+      return NextResponse.json({ error: "Failed to submit report" }, { status: 500 });
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {

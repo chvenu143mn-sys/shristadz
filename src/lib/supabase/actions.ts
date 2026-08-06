@@ -43,13 +43,14 @@ export async function signUpWithPassword(
   });
 
   if (error) {
+    console.error("[signUp] error:", error);
     if (error.message.toLowerCase().includes("already")) {
       return {
         requiresEmailConfirmation: true,
         error: "If an account exists for this email, check your inbox.",
       };
     }
-    return { error: error.message };
+    return { error: "We couldn't create your account. Please try again." };
   }
 
   if (data.session) {
@@ -80,7 +81,10 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: error.message };
+  if (error) {
+    console.error("[updatePassword] error:", error);
+    return { error: "We couldn't update your password. Please try again." };
+  }
   return {};
 }
 

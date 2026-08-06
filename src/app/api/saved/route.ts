@@ -14,7 +14,10 @@ export async function GET(request: NextRequest) {
       .eq("userId", user.id)
       .order("createdAt", { ascending: false })
       .limit(50);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) {
+      console.error("Saved videos error:", error);
+      return NextResponse.json({ error: "Failed to fetch saved videos" }, { status: 500 });
+    }
 
     return NextResponse.json({ videos: (data ?? []).map((s: any) => s.video) });
   } catch (err) {

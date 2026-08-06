@@ -11,7 +11,10 @@ export async function GET() {
     .eq("status", "PUBLISHED")
     .order("likeCount", { ascending: false })
     .limit(30);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("Trending videos error:", error);
+    return NextResponse.json({ error: "Failed to load trending" }, { status: 500 });
+  }
 
   const seen = new Set<string>();
   const products = (videos ?? [])
@@ -34,8 +37,14 @@ export async function GET() {
       .order("followerCount", { ascending: false })
       .limit(8),
   ]);
-  if (creatorsRes.error) return NextResponse.json({ error: creatorsRes.error.message }, { status: 500 });
-  if (brandsRes.error) return NextResponse.json({ error: brandsRes.error.message }, { status: 500 });
+  if (creatorsRes.error) {
+    console.error("Trending creators error:", creatorsRes.error);
+    return NextResponse.json({ error: "Failed to load trending" }, { status: 500 });
+  }
+  if (brandsRes.error) {
+    console.error("Trending brands error:", brandsRes.error);
+    return NextResponse.json({ error: "Failed to load trending" }, { status: 500 });
+  }
 
   return NextResponse.json({
     videos: videos ?? [],

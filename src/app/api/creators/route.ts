@@ -16,6 +16,9 @@ export async function GET(request: NextRequest) {
   if (q) query = query.or(`username.ilike.%${q}%,name.ilike.%${q}%,creatorProfile.displayName.ilike.%${q}%`);
 
   const { data, error } = await query;
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("Creators error:", error);
+    return NextResponse.json({ error: "Failed to load creators" }, { status: 500 });
+  }
   return NextResponse.json({ creators: data ?? [] });
 }

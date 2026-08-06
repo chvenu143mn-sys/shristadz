@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { clampLimit } from "@/lib/validate";
+import { ipKey, rateLimit, rateLimitedResponse, COMMENTS } from "@/lib/rate-limit";
 
 export async function GET(
   request: NextRequest,
@@ -51,7 +52,13 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAuth();
+    const user = await requireAuth();
+    const [userLimit, ipLimit] = await Promise.all([
+      rateLimit({ key: `comment:user:${user.id}`, ...COMMENTS }),
+      rateLimit({ key: `comment:ip:${ipKey(request)}`, ...COMMENTS }),
+    ]);
+    if (!userLimit.ok) return rateLimitedResponse(userLimit.retryAfterMs ?? COMMENTS.windowMs);
+    if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? COMMENTS.windowMs);
     const supabase = await createClient();
     const { id: videoId } = await params;
     const { text } = await request.json();

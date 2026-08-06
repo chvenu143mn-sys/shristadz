@@ -4,12 +4,8 @@ export function clampInt(value: string | null | undefined, fallback: number, min
   return Math.min(Math.max(n, min), max);
 }
 
-export function clampLimit(value: string | null | undefined, max = 50): number {
-  return clampInt(value, Math.min(20, max), 1, max);
-}
-
-export function escapeLike(value: string): string {
-  return value.replace(/%(?![0-9])|_/g, (c) => `\\${c}`).replace(/\\{2,}/g, "\\");
+export function clampLimit(value: string | null | undefined, max = 50, fallback = Math.min(20, max)): number {
+  return clampInt(value, fallback, 1, max);
 }
 
 /** Sanitize a free-text search `q` for safe interpolation into a PostgREST `.or()` filter string. */

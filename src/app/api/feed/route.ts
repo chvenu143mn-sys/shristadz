@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     const user = await getCurrentUser();
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
-    const limit = clampLimit(searchParams.get("limit"));
+    const limit = clampLimit(searchParams.get("limit"), 50, 10);
     const tab = searchParams.get("tab") || "for-you";
     const categorySlug = searchParams.get("category");
     const creatorId = searchParams.get("creatorId");

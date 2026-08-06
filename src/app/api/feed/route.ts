@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { clampLimit } from "@/lib/validate";
+import { signedStreamUrl } from "@/lib/bunny";
 
 export async function GET(request: NextRequest) {
   try {
@@ -77,8 +78,8 @@ export async function GET(request: NextRequest) {
         id: v.id,
         title: v.title,
         description: v.description,
-        videoUrl: v.videoUrl,
-        thumbnailUrl: v.thumbnailUrl,
+        videoUrl: signedStreamUrl(v.videoUrl, 10 * 60),
+        thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
         duration: v.duration,
         contentType: v.contentType,
         viewCount: v.viewCount,

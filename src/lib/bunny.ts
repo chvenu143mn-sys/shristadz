@@ -1,5 +1,10 @@
+import { createHash, createHmac } from "node:crypto";
+
 const STREAM_BASE = "https://video.bunnycdn.com/library";
 const STORAGE_BASE = "https://storage.bunnycdn.com";
+
+const PLAYBACK_TOKEN_TTL_SECONDS = 10 * 60;
+const IMAGE_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
 function streamConfig() {
   const libraryId = process.env.BUNNY_STREAM_LIBRARY_ID;
@@ -93,6 +98,76 @@ export function streamUrls(guid: string) {
     preview: `https://${cdnHost}/${guid}/preview.webp`,
     iframe: `https://iframe.mediadelivery.net/embed/${libraryId}/${guid}`,
   };
+}
+
+// Bunny CDN Advanced token auth (docs.bunny.net/cdn/security/token-authentication/advanced):
+// token = "HS256-" + Base64URL(HMAC-SHA256(security_key, signature_path + expires + signing_data))
+// HLS needs path-based (directory) tokens so .ts segment requests inherit auth.
+function base64UrlDigest(data: string, key: string): string {
+  return createHmac("sha256", key)
+    .update(data)
+    .digest("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function signedQueryUrl(path: string, ttlSeconds: number): string {
+  const { cdnHost, apiKey } = streamConfig();
+  const expires = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const token = `HS256-${base64UrlDigest(`${path}${expires}`, apiKey)}`;
+  return `https://${cdnHost}${path}?token=${token}&expires=${expires}`;
+}
+
+function signedDirectoryUrl(guid: string, ttlSeconds: number): string {
+  const { cdnHost, apiKey } = streamConfig();
+  const expires = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const tokenPath = `/${guid}/`;
+  const token = `HS256-${base64UrlDigest(`${tokenPath}${expires}token_path=${tokenPath}`, apiKey)}`;
+  return `https://${cdnHost}/bcdn_token=${token}&expires=${expires}&token_path=${encodeURIComponent(tokenPath)}${tokenPath}playlist.m3u8`;
+}
+
+export function signedPlaybackUrl(guid: string, opts?: { ttlSeconds?: number }): string {
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
+    throw new Error("Invalid video guid");
+  }
+  return signedDirectoryUrl(guid, opts?.ttlSeconds ?? PLAYBACK_TOKEN_TTL_SECONDS);
+}
+
+// Bunny Stream embed view token auth (bunny.net/docs/stream/token-authentication):
+// HEX SHA256(token_security_key + video_id + expiration). Optional — only needed
+// if "Embed View Token Authentication" is enabled on the stream library.
+export function signedEmbedUrl(guid: string, opts?: { ttlSeconds?: number }): string {
+  const { libraryId, apiKey } = streamConfig();
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
+    throw new Error("Invalid video guid");
+  }
+  const expires = Math.floor(Date.now() / 1000) + (opts?.ttlSeconds ?? PLAYBACK_TOKEN_TTL_SECONDS);
+  const token = createHash("sha256").update(`${apiKey}${guid}${expires}`).digest("hex");
+  return `https://iframe.mediadelivery.net/embed/${libraryId}/${guid}?token=${token}&expires=${expires}`;
+}
+
+export function signedThumbnailUrl(guid: string): string {
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
+    throw new Error("Invalid video guid");
+  }
+  return signedQueryUrl(`/${guid}/thumbnail.jpg`, IMAGE_TOKEN_TTL_SECONDS);
+}
+
+export function signedPreviewUrl(guid: string): string {
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
+    throw new Error("Invalid video guid");
+  }
+  return signedQueryUrl(`/${guid}/preview.webp`, IMAGE_TOKEN_TTL_SECONDS);
+}
+
+export function signedStreamUrl(url: string, ttlSeconds?: number): string {
+  if (!isStreamConfigured()) return url;
+  const { cdnHost } = streamConfig();
+  const base = `https://${cdnHost}`;
+  if (!url.startsWith(`${base}/`)) return url;
+  const path = url.slice(base.length).split("?")[0];
+  return signedQueryUrl(path, ttlSeconds ?? PLAYBACK_TOKEN_TTL_SECONDS);
 }
 
 export async function deleteStreamVideo(guid: string) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { VIDEO_SELECT } from "@/lib/feed-select";
+import { signedStreamUrl } from "@/lib/bunny";
 
 export async function GET(
   request: NextRequest,
@@ -21,5 +22,13 @@ export async function GET(
   }
   if (!video) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  return NextResponse.json({ video });
+  return NextResponse.json({
+    video: {
+      ...video,
+      videoUrl: video.videoUrl ? signedStreamUrl(video.videoUrl, 10 * 60) : video.videoUrl,
+      thumbnailUrl: video.thumbnailUrl
+        ? signedStreamUrl(video.thumbnailUrl, 24 * 60 * 60)
+        : video.thumbnailUrl,
+    },
+  });
 }

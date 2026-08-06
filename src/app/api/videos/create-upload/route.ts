@@ -2,8 +2,40 @@ import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { createStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
+import { ipKey, rateLimit, UPLOAD } from "@/lib/rate-limit";
+import { createClient } from "@/lib/supabase/server";
 
 const TUS_VERSION = "1.0.0";
+const MAX_TITLE_LENGTH = 80;
+const MAX_FILE_SIZE = 2 * 1024 * 1024 * 1024;
+const MAX_UPLOADS_PER_DAY = 20;
+
+const VIDEO_MIME_TYPES = new Set([
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+  "video/x-m4v",
+  "video/mp4v-es",
+]);
+const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".m4v"]);
+
+function isSupportedVideoInput(fileType: string): boolean {
+  const lower = fileType.trim().toLowerCase();
+  if (lower.startsWith("video/")) return VIDEO_MIME_TYPES.has(lower);
+  return VIDEO_EXTENSIONS.has(lower.startsWith(".") ? lower : `.${lower}`);
+}
+
+function startOfTodayUtc(): string {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+}
+
+function rateLimitedResponse(retryAfterMs: number) {
+  return NextResponse.json(
+    { error: { code: "RATE_LIMITED", message: "Upload limit reached, try again later" } },
+    { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+  );
+}
 
 // Bunny TUS spec: AuthorizationSignature = SHA256(libraryId + apiKey + expirationTime + videoId)
 function tusCredentials(libraryId: string, apiKey: string, guid: string) {
@@ -37,19 +69,64 @@ export async function POST(request: Request) {
     );
   }
 
+  const body = await request.json().catch(() => ({}));
+  const title = typeof body?.title === "string" ? body.title : "";
+  const fileType = body?.fileType;
+  const fileSize = body?.fileSize;
+
+  if (fileType !== undefined) {
+    if (typeof fileType !== "string" || !isSupportedVideoInput(fileType)) {
+      return NextResponse.json(
+        { error: { code: "INVALID_FILE_TYPE", message: "Only video files are allowed" } },
+        { status: 400 }
+      );
+    }
+  }
+  if (typeof fileSize === "number" && fileSize > MAX_FILE_SIZE) {
+    return NextResponse.json(
+      { error: { code: "FILE_TOO_LARGE", message: "Video must be smaller than 2 GB" } },
+      { status: 400 }
+    );
+  }
+
+  const [userLimit, ipLimit] = await Promise.all([
+    rateLimit({ key: `upload:user:${user.id}`, ...UPLOAD }),
+    rateLimit({ key: `upload:ip:${ipKey(request)}`, ...UPLOAD }),
+  ]);
+  if (!userLimit.ok) return rateLimitedResponse(userLimit.retryAfterMs ?? 3600_000);
+  if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? 3600_000);
+
   try {
-    const { title } = await request.json().catch(() => ({ title: "" }));
+    const supabase = await createClient();
+    const { count, error } = await supabase
+      .from("Video")
+      .select("id", { count: "exact", head: true })
+      .eq("creatorId", user.id)
+      .gte("createdAt", startOfTodayUtc());
+    if (error) throw error;
+    if ((count ?? 0) >= MAX_UPLOADS_PER_DAY) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "DAILY_UPLOAD_LIMIT",
+            message: `Daily limit of ${MAX_UPLOADS_PER_DAY} uploads reached, try again tomorrow`,
+          },
+        },
+        { status: 429 }
+      );
+    }
+
     const { libraryId, apiKey } = {
       libraryId: process.env.BUNNY_STREAM_LIBRARY_ID!,
       apiKey: process.env.BUNNY_STREAM_API_KEY!,
     };
-    
-    // Create video record server-side FIRST
-    const guid = await createStreamVideo(String(title ?? "Untitled").slice(0, 80) || "Untitled");
-    
+
+    const bunnyTitle = `[UPLOAD] ${title.slice(0, MAX_TITLE_LENGTH - 8)}`;
+    const guid = await createStreamVideo(bunnyTitle.trim() || "[UPLOAD]");
+
     const creds = tusCredentials(libraryId, apiKey, guid);
     const sha = createHash("sha256").update(guid).digest("hex").slice(0, 8);
-    
+
     return NextResponse.json({
       data: {
         guid,

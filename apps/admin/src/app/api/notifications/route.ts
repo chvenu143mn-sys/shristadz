@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { normalizeText } from "@/lib/validate";
@@ -66,6 +67,13 @@ export async function POST(request: NextRequest) {
       );
       if (error) throw error;
     }
+
+    await logAdminAction({
+      action: "notification.broadcast",
+      resourceType: "Notification",
+      after: { title: cleanTitle, body: cleanBody, sent: ids.length },
+      request,
+    });
 
     return NextResponse.json({ ok: true, sent: ids.length });
   } catch (error) {

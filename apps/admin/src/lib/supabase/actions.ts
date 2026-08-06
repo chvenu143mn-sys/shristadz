@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { clearGateTicket } from "@/lib/session";
 
 export type AdminAuthResult = { error?: string };
 
@@ -42,6 +43,10 @@ export async function signInAsAdmin(
 export async function signOutAdmin() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  // Revoke the secret-link door pass - a signed-out browser must re-unlock
+  // via /gate before it can reach /login again (middleware 404s without a
+  // valid ticket, so /login is not a valid sign-out landing page).
+  await clearGateTicket();
   revalidatePath("/", "layout");
-  redirect("/login");
+  redirect(process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "/login");
 }

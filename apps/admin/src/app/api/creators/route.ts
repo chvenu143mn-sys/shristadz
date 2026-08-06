@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
@@ -54,8 +55,17 @@ export async function PATCH(request: NextRequest) {
     if (typeof isVerified !== "boolean") {
       return NextResponse.json({ error: "isVerified must be a boolean" }, { status: 400 });
     }
+    const { data: before } = await admin.from("User").select("isVerified").eq("id", id).maybeSingle();
     const { error } = await admin.from("User").update({ isVerified }).eq("id", id);
     if (error) throw error;
+    await logAdminAction({
+      action: "user.verify.update",
+      resourceType: "User",
+      resourceId: id,
+      before: { isVerified: before?.isVerified },
+      after: { isVerified },
+      request,
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin creator update error:", error);

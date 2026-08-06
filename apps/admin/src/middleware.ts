@@ -3,10 +3,54 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
 
-// Secret-link gate: the admin panel only renders for a browser that holds the
-// HttpOnly cookie issued by the unlock link (/gate?key=...). Anyone who
-// guesses the URL sees a 404. No cookie is set until ADMIN_ACCESS_KEY matches.
+// Secret-link gate: the admin panel only renders for a browser holding a
+// short-lived, device-bound ticket issued by /gate?key=... . The ticket is
+// `exp.<uaHash>.<sig>` — HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`) — so
+// the raw key never leaves the server. Anyone without a valid ticket sees a
+// 404; nothing about the app leaks.
 const GATE_COOKIE = "gn_admin_gate";
+
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hmacHex(key: string, message: string): Promise<string> {
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(key),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(message));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// Ticket format: exp.<uaHash>.<sig> where sig = HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`).
+async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
+  const gateKey = process.env.ADMIN_ACCESS_KEY;
+  if (!gateKey) return false;
+
+  const parts = ticket.split(".");
+  if (parts.length !== 3) return false;
+  const [exp, uaHash, sig] = parts;
+  if (!/^\d+$/.test(exp)) return false;
+  if (Number(exp) <= Math.floor(Date.now() / 1000)) return false;
+
+  const expectedSig = await hmacHex(gateKey, `${exp}.${uaHash}`);
+  if (!constantTimeEqual(expectedSig, sig)) return false;
+
+  const currentUaHash = await sha256Hex(ua);
+  return constantTimeEqual(currentUaHash, uaHash);
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
@@ -16,10 +60,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const gateKey = process.env.ADMIN_ACCESS_KEY;
-  if (gateKey) {
-    const cookie = request.cookies.get(GATE_COOKIE)?.value;
-    if (cookie !== gateKey) {
+  if (process.env.ADMIN_ACCESS_KEY) {
+    const ticket = request.cookies.get(GATE_COOKIE)?.value;
+    const valid = ticket
+      ? await verifyGateTicket(ticket, request.headers.get("user-agent") ?? "")
+      : false;
+    if (!valid) {
       // Hide the app entirely - it looks like the domain doesn't host it.
       return new NextResponse("Not found", {
         status: 404,
@@ -70,34 +116,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", origin));
   }
 
-  // Security: never trust user-editable claims (user_metadata) for admin gating.
-  // The database is the single source of truth for isAdmin/role.
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!serviceRoleKey) {
-    return NextResponse.next({ request });
-  }
-  const adminClient = createServerClient(
-    supabaseUrl,
-    serviceRoleKey,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll() {},
-      },
-    }
-  );
-  const { data: dbUser } = await adminClient
-    .from("User")
-    .select("isAdmin, role")
-    .eq("id", user.id)
-    .single();
-  if (!dbUser || (!dbUser.isAdmin && dbUser.role !== "ADMIN")) {
-    const mainSite = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://getnayi.com";
-    return NextResponse.redirect(`${mainSite}?from=admin`);
-  }
-
+  // The DB isAdmin/role check runs in the panel layout (requireAdmin, Node
+  // runtime, service-role client) — never in the Edge middleware.
   return response;
 }
 

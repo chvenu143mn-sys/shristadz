@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
@@ -61,8 +62,18 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
 
-    const { error } = await admin.from("Video").update({ status: status.toUpperCase() }).eq("id", id);
+    const nextStatus = status.toUpperCase();
+    const { data: before } = await admin.from("Video").select("status").eq("id", id).maybeSingle();
+    const { error } = await admin.from("Video").update({ status: nextStatus }).eq("id", id);
     if (error) throw error;
+    await logAdminAction({
+      action: "video.status.update",
+      resourceType: "Video",
+      resourceId: id,
+      before: { status: before?.status },
+      after: { status: nextStatus },
+      request,
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin video update error:", error);

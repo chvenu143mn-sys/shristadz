@@ -25,3 +25,71 @@ export function isHttpUrl(value: string): boolean {
     return false;
   }
 }
+
+export const GUID_PATTERN = /^[a-zA-Z0-9-]{8,64}$/;
+
+export function isValidGuid(value: string): boolean {
+  return GUID_PATTERN.test(value);
+}
+
+export const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
+
+export function safeImageExt(filename: string): string | null {
+  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  return IMAGE_EXTENSIONS.has(ext) ? ext : null;
+}
+
+export function mimeForImageExt(ext: string): string | null {
+  switch (ext) {
+    case "jpg":
+    case "jpeg":
+      return "image/jpeg";
+    case "png":
+      return "image/png";
+    case "webp":
+      return "image/webp";
+    case "gif":
+      return "image/gif";
+    default:
+      return null;
+  }
+}
+
+const JPEG_SIG = [0xff, 0xd8, 0xff];
+const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const GIF_SIG = [0x47, 0x49, 0x46, 0x38];
+
+function hasSignature(bytes: Uint8Array, sig: number[]): boolean {
+  if (bytes.length < sig.length) return false;
+  return sig.every((b, i) => bytes[i] === b);
+}
+
+/** Validate image magic bytes; returns matching ext or null. */
+export function detectImageType(buffer: ArrayBuffer): string | null {
+  const bytes = new Uint8Array(buffer);
+  if (hasSignature(bytes, JPEG_SIG)) return "jpg";
+  if (hasSignature(bytes, PNG_SIG)) return "png";
+  if (hasSignature(bytes, GIF_SIG)) return "gif";
+  if (bytes.length >= 12 && hasSignature(bytes, [0x52, 0x49, 0x46, 0x46]) && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    return "webp";
+  }
+  return null;
+}
+
+const RESERVED_USERNAMES = new Set([
+  "admin", "administrator", "support", "help", "moderator", "mod",
+  "getnayi", "shristy", "official", "team", "staff", "system",
+  "root", "superuser", "api", "feed", "upload", "search", "settings",
+  "profile", "settings", "discover", "trending", "login", "register",
+  "signup", "signin", "logout", "about", "terms", "privacy", "contact",
+  "creator", "brand", "video", "videos", "user", "users", "report",
+  "notifications", "saved", "messages", "shop", "store", "cart",
+]);
+
+export function isReservedUsername(username: string): boolean {
+  return RESERVED_USERNAMES.has(username.toLowerCase());
+}
+
+export function normalizeText(value: string): string {
+  return value.normalize("NFC").replace(/\s+/g, " ").trim();
+}

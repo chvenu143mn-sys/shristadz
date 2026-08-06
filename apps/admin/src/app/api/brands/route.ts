@@ -51,6 +51,9 @@ export async function PATCH(request: NextRequest) {
     const admin = createAdminClient();
     const { id, status } = await request.json();
     if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+    if (status !== "suspended" && status !== "active") {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
     const role = status === "suspended" ? "SUSPENDED" : "BRAND";
     const { error } = await admin.from("User").update({ role }).eq("id", id);
     if (error) throw error;

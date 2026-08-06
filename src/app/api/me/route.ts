@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { isHttpUrl, isReservedUsername, normalizeText } from "@/lib/validate";
 
 export async function GET() {
   try {
@@ -51,10 +52,25 @@ export async function PATCH(request: Request) {
     const { name, bio, image, username } = body ?? {};
 
     const patch: Record<string, unknown> = {};
-    if (typeof name === "string" && name.trim()) patch.name = name.trim().slice(0, 60);
-    if (typeof bio === "string") patch.bio = bio.slice(0, 150);
-    if (typeof image === "string" && image.trim()) patch.image = image.trim();
-    if (typeof username === "string" && /^[a-z0-9_]{3,20}$/.test(username)) patch.username = username;
+    if (typeof name === "string" && name.trim()) patch.name = normalizeText(name).slice(0, 60);
+    if (typeof bio === "string") patch.bio = normalizeText(bio).slice(0, 150);
+    if (typeof image === "string" && image.trim()) {
+      const img = normalizeText(image);
+      if (!isHttpUrl(img)) {
+        return NextResponse.json({ error: "Image must be a valid http(s) URL" }, { status: 400 });
+      }
+      patch.image = img;
+    }
+    if (typeof username === "string" && username.trim()) {
+      const normalized = normalizeText(username).toLowerCase();
+      if (!/^[a-z0-9_]{3,20}$/.test(normalized)) {
+        return NextResponse.json({ error: "Username must be 3-20 chars (a-z, 0-9, _)" }, { status: 400 });
+      }
+      if (isReservedUsername(normalized)) {
+        return NextResponse.json({ error: "This username is reserved" }, { status: 400 });
+      }
+      patch.username = normalized;
+    }
 
     if (Object.keys(patch).length === 0) {
       return NextResponse.json({ error: "Nothing to update" }, { status: 400 });

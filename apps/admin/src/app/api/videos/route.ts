@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -56,8 +57,11 @@ export async function PATCH(request: NextRequest) {
     const admin = createAdminClient();
     const { id, status } = await request.json();
     if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+    if (!isInSet(status, VIDEO_STATUSES)) {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
 
-    const { error } = await admin.from("Video").update({ status }).eq("id", id);
+    const { error } = await admin.from("Video").update({ status: status.toUpperCase() }).eq("id", id);
     if (error) throw error;
     return NextResponse.json({ ok: true });
   } catch (error) {

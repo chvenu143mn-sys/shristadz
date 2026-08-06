@@ -51,6 +51,9 @@ export async function PATCH(request: NextRequest) {
     const admin = createAdminClient();
     const { id, isVerified } = await request.json();
     if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (typeof isVerified !== "boolean") {
+      return NextResponse.json({ error: "isVerified must be a boolean" }, { status: 400 });
+    }
     const { error } = await admin.from("User").update({ isVerified }).eq("id", id);
     if (error) throw error;
     return NextResponse.json({ ok: true });

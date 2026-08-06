@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import { normalizeText } from "@/lib/validate";
 
 export async function GET() {
   try {
@@ -36,7 +37,14 @@ export async function POST(request: NextRequest) {
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { title, body } = await request.json();
-    if (!title) return NextResponse.json({ error: "title is required" }, { status: 400 });
+    const cleanTitle = typeof title === "string" ? normalizeText(title) : "";
+    const cleanBody = typeof body === "string" ? normalizeText(body) : "";
+    if (!cleanTitle || cleanTitle.length > 120) {
+      return NextResponse.json({ error: "title is required (<=120 chars)" }, { status: 400 });
+    }
+    if (cleanBody.length > 500) {
+      return NextResponse.json({ error: "body must be <=500 chars" }, { status: 400 });
+    }
 
     const { data: userIds, error: userErr } = await admin.from("User").select("id");
     if (userErr) throw userErr;
@@ -51,8 +59,8 @@ export async function POST(request: NextRequest) {
           id: crypto.randomUUID(),
           userId,
           type: "broadcast",
-          title,
-          body: body ?? "",
+          title: cleanTitle,
+          body: cleanBody,
           isRead: false,
         }))
       );

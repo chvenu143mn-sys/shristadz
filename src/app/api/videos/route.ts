@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { uploadStorageFile, streamUrls } from "@/lib/bunny";
-import { isHttpUrl } from "@/lib/validate";
+import {
+  detectImageType,
+  isHttpUrl,
+  isValidGuid,
+  mimeForImageExt,
+} from "@/lib/validate";
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -30,7 +35,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (guid.length > 64 || caption.length > 200) {
+    if (!isValidGuid(guid) || caption.length > 200) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "Upload id or caption is too long" } },
         { status: 400 }
@@ -54,8 +59,15 @@ export async function POST(request: Request) {
     let thumbnailUrl: string | null = null;
     if (cover && cover.size > 0) {
       try {
-        const ext = cover.name.split(".").pop() ?? "jpg";
-        thumbnailUrl = await uploadStorageFile(`covers/${guid}.${ext}`, cover, cover.type || "image/jpeg");
+        const signatureExt = detectImageType(await cover.arrayBuffer());
+        if (!signatureExt) {
+          return NextResponse.json(
+            { error: { code: "VALIDATION_ERROR", message: "Cover image content is not a valid image" } },
+            { status: 400 }
+          );
+        }
+        const contentType = mimeForImageExt(signatureExt)!;
+        thumbnailUrl = await uploadStorageFile(`covers/${guid}.${signatureExt}`, cover, contentType);
       } catch {
         thumbnailUrl = null;
       }

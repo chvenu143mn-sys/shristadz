@@ -50,9 +50,6 @@ export async function POST(request: Request) {
     const creds = tusCredentials(libraryId, apiKey, guid);
     const sha = createHash("sha256").update(guid).digest("hex").slice(0, 8);
     
-    // Return credentials AND expose key length for debugging (strip last char for safety)
-    console.log("[create-upload] Bunny Stream config - libId:", libraryId.slice(-6), "apiKeyLen:", apiKey.length, "guid:", guid);
-    
     return NextResponse.json({
       data: {
         guid,

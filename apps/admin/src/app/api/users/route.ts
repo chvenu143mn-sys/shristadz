@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import { isInSet, USER_ROLES } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -55,8 +56,18 @@ export async function PATCH(request: NextRequest) {
     const { id, role, isVerified } = await request.json();
     if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
     const patch: Record<string, unknown> = {};
-    if (role !== undefined) patch.role = role;
-    if (isVerified !== undefined) patch.isVerified = isVerified;
+    if (role !== undefined) {
+      if (!isInSet(role, USER_ROLES)) {
+        return NextResponse.json({ error: "Invalid role" }, { status: 400 });
+      }
+      patch.role = role.toUpperCase();
+    }
+    if (isVerified !== undefined) {
+      if (typeof isVerified !== "boolean") {
+        return NextResponse.json({ error: "isVerified must be a boolean" }, { status: 400 });
+      }
+      patch.isVerified = isVerified;
+    }
     const { error } = await admin.from("User").update(patch).eq("id", id);
     if (error) throw error;
     return NextResponse.json({ ok: true });

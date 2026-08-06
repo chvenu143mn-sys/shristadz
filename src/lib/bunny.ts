@@ -51,6 +51,9 @@ export async function createStreamVideo(title: string) {
 
 export async function uploadStreamVideo(guid: string, file: Blob | ArrayBuffer) {
   const { libraryId, apiKey } = streamConfig();
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
+    throw new Error("Invalid video guid");
+  }
   const body = file instanceof Blob ? Buffer.from(await file.arrayBuffer()) : Buffer.from(file);
   const res = await fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
     method: "PUT",
@@ -63,6 +66,9 @@ export async function uploadStreamVideo(guid: string, file: Blob | ArrayBuffer) 
 
 export async function getStreamVideo(guid: string) {
   const { libraryId, apiKey } = streamConfig();
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
+    throw new Error("Invalid video guid");
+  }
   const res = await fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
     headers: { AccessKey: apiKey },
   });
@@ -78,6 +84,9 @@ export async function getStreamVideo(guid: string) {
 
 export function streamUrls(guid: string) {
   const { cdnHost, libraryId } = streamConfig();
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
+    throw new Error("Invalid video guid");
+  }
   return {
     hls: `https://${cdnHost}/${guid}/playlist.m3u8`,
     thumbnail: `https://${cdnHost}/${guid}/thumbnail.jpg`,
@@ -88,6 +97,9 @@ export function streamUrls(guid: string) {
 
 export async function deleteStreamVideo(guid: string) {
   const { libraryId, apiKey } = streamConfig();
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
+    throw new Error("Invalid video guid");
+  }
   const res = await fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
     method: "DELETE",
     headers: { AccessKey: apiKey },
@@ -104,6 +116,9 @@ export async function uploadStorageFile(
   const { zone, apiKey, cdnHost } = storageConfig();
   const body = file instanceof Blob ? Buffer.from(await file.arrayBuffer()) : Buffer.from(file);
   const cleanPath = path.replace(/^\/+/, "");
+  if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
+    throw new Error("Unsafe storage path");
+  }
   const res = await fetch(`${STORAGE_BASE}/${zone}/${cleanPath}`, {
     method: "PUT",
     headers: { AccessKey: apiKey, "Content-Type": contentType },
@@ -116,6 +131,9 @@ export async function uploadStorageFile(
 export async function deleteStorageFile(path: string) {
   const { zone, apiKey } = storageConfig();
   const cleanPath = path.replace(/^\/+/, "");
+  if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
+    throw new Error("Unsafe storage path");
+  }
   const res = await fetch(`${STORAGE_BASE}/${zone}/${cleanPath}`, {
     method: "DELETE",
     headers: { AccessKey: apiKey },

@@ -22,7 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .from("Video")
         .select("id, updatedAt")
         .eq("status", "PUBLISHED"),
-      supabase.from("User").select("id, updatedAt").eq("role", "CREATOR"),
+      supabase.from("User").select("id, username, updatedAt").eq("role", "CREATOR"),
       supabase.from("User").select("id, updatedAt").eq("role", "BRAND"),
       supabase.from("Category").select("id, updatedAt"),
     ]);
@@ -34,12 +34,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const creatorRoutes: MetadataRoute.Sitemap = (creators ?? []).map((c) => ({
-    url: `${SITE_URL}/creator/${c.id}`,
-    lastModified: c.updatedAt,
-    changeFrequency: "weekly",
-    priority: 0.6,
-  }));
+  const creatorRoutes: MetadataRoute.Sitemap = (creators ?? [])
+    .filter((c) => c.username)
+    .map((c) => ({
+      url: `${SITE_URL}/u/${c.username}`,
+      lastModified: c.updatedAt,
+      changeFrequency: "weekly",
+      priority: 0.6,
+    }));
 
   const brandRoutes: MetadataRoute.Sitemap = (brands ?? []).map((b) => ({
     url: `${SITE_URL}/brand/${b.id}`,

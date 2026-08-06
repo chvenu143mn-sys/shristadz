@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     .not("creatorProfile", "is", null)
     .order("followerCount", { ascending: false })
     .limit(limit);
-  if (q) query = query.or(`username.ilike.*${q}*,name.ilike.*${q}*,creatorProfile.displayName.ilike.*${q}*`);
+  if (q) query = query.or(`username.ilike.*${q}*,name.ilike.*${q}*`);
 
   const { data, error } = await query;
   if (error) {

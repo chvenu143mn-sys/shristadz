@@ -32,6 +32,9 @@ export async function POST(
 
     return NextResponse.json({ following: data?.following ?? false });
   } catch (error) {
+    if (error instanceof Error && error.message === "Unauthorized") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     console.error("Follow API error:", error);
     return NextResponse.json({ error: "Failed to toggle follow" }, { status: 500 });
   }

@@ -25,6 +25,9 @@ export async function POST(
 
     return NextResponse.json({ saved: data?.saved ?? false });
   } catch (error) {
+    if (error instanceof Error && error.message === "Unauthorized") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     console.error("Save API error:", error);
     return NextResponse.json({ error: "Failed to toggle save" }, { status: 500 });
   }

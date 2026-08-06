@@ -6,8 +6,8 @@ import { ChevronLeft, Share2, ExternalLink, Heart } from "lucide-react";
 import { apiBrandCard, apiVideo } from "@/features/feed/mappers";
 import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
+import { useFollow } from "@/hooks/useFollow";
 import { brandShareUrl } from "@/lib/share";
-import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
@@ -17,10 +17,9 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
   const { id } = params;
   const router = useRouter();
   const share = useShare();
-  const { toast } = useToast();
   const [brand, setBrand] = useState<Brand | null | undefined>(undefined);
   const [videos, setVideos] = useState<VideoPost[]>([]);
-  const [following, setFollowing] = useState(false);
+  const { following, toggle, isOwn, busy } = useFollow(brand?.id);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,13 +98,12 @@ onClick={() =>
         <p className="mt-2 max-w-md text-center text-body leading-snug text-ink-2">{brand.description}</p>
 
         <div className="mt-4 flex w-full max-w-sm gap-2">
+        {!isOwn && (
           <button
             type="button"
-            onClick={() => {
-              setFollowing((v) => !v);
-              toast(following ? `Unfollowed ${brand.name}` : `Following ${brand.name}`);
-            }}
+            onClick={() => toggle(brand.name)}
             aria-pressed={following}
+            disabled={busy}
             className={cn(
               "flex-1 rounded-full py-2.5 text-label font-semibold transition-colors duration-state ease-calm active:scale-[0.98]",
               following ? "border border-line text-ink" : "bg-accent text-accent-ink"
@@ -113,6 +111,7 @@ onClick={() =>
           >
             {following ? "Following" : "Follow"}
           </button>
+        )}
         </div>
       </div>
 

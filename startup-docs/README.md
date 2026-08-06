@@ -37,6 +37,7 @@ Every screen and interaction is evaluated against this bar.
 | [`Analytics/`](./Analytics) | Events, funnels, KPIs |
 | [`Testing/`](./Testing) | Strategy, test cases, coverage |
 | [`Roadmap/`](./Roadmap) | Phases, milestones, status |
+| [`Research/`](./Research) | Market sizing, competitor analysis, validation research |
 | [`Decisions/`](./Decisions) | Architecture Decision Records (ADRs) |
 
 ## How to use these docs

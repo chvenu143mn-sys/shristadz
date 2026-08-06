@@ -1,6 +1,5 @@
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { createStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 
 export async function POST(
@@ -7,33 +7,24 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await requireAuth();
+    await requireAuth();
+    const supabase = await createClient();
     const { id: videoId } = await params;
 
-    const existingSave = await prisma.save.findUnique({
-      where: { userId_videoId: { userId: user.id, videoId } },
+    const { data, error } = await supabase.rpc("toggle_save", {
+      p_video_id: videoId,
     });
 
-    if (existingSave) {
-      await prisma.save.delete({ where: { id: existingSave.id } });
-      await prisma.video.update({
-        where: { id: videoId },
-        data: { saveCount: { decrement: 1 } },
-      });
-      return NextResponse.json({ saved: false });
+    if (error) {
+      const msg = error.message;
+      if (msg.toLowerCase().includes("unauthorized")) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      throw error;
     }
 
-    await prisma.save.create({ data: { userId: user.id, videoId } });
-    await prisma.video.update({
-      where: { id: videoId },
-      data: { saveCount: { increment: 1 } },
-    });
-
-    return NextResponse.json({ saved: true });
+    return NextResponse.json({ saved: data?.saved ?? false });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
     console.error("Save API error:", error);
     return NextResponse.json({ error: "Failed to toggle save" }, { status: 500 });
   }

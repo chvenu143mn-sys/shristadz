@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 
 export async function GET(
@@ -7,40 +7,35 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const supabase = await createClient();
     const { id: videoId } = await params;
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
     const limit = parseInt(searchParams.get("limit") || "20");
 
-    const comments = await prisma.comment.findMany({
-      where: { videoId },
-      take: limit + 1,
-      cursor: cursor ? { id: cursor } : undefined,
-      orderBy: { createdAt: "desc" },
-      include: {
-        user: {
-          select: {
-            id: true,
-            username: true,
-            name: true,
-            image: true,
-            isVerified: true,
-          },
-        },
-      },
-    });
+    let query = supabase
+      .from("Comment")
+      .select("id, text, createdAt, user:User(id, username, name, image, isVerified)")
+      .eq("videoId", videoId)
+      .order("createdAt", { ascending: false })
+      .limit(limit + 1);
+
+    if (cursor) query = query.lt("createdAt", cursor);
+
+    const { data: comments, error } = await query;
+    if (error) throw error;
 
     let nextCursor: string | undefined;
-    if (comments.length > limit) {
-      const nextComment = comments.pop();
+    if ((comments?.length ?? 0) > limit) {
+      const nextComment = comments!.pop();
       nextCursor = nextComment!.id;
     }
 
-    const formattedComments = comments.map((comment) => ({
+    const formattedComments = (comments ?? []).map((comment) => ({
       id: comment.id,
       text: comment.text,
-      createdAt: comment.createdAt.toISOString(),
-      user: comment.user,
+      createdAt: comment.createdAt,
+      user: Array.isArray(comment.user) ? comment.user[0] : comment.user,
     }));
 
     return NextResponse.json({ comments: formattedComments, nextCursor });
@@ -55,7 +50,8 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await requireAuth();
+    await requireAuth();
+    const supabase = await createClient();
     const { id: videoId } = await params;
     const { text } = await request.json();
 
@@ -63,58 +59,25 @@ export async function POST(
       return NextResponse.json({ error: "Comment text required" }, { status: 400 });
     }
 
-    const comment = await prisma.comment.create({
-      data: {
-        userId: user.id,
-        videoId,
-        text: text.trim(),
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            username: true,
-            name: true,
-            image: true,
-            isVerified: true,
-          },
-        },
-      },
+    const { data, error } = await supabase.rpc("add_comment", {
+      p_video_id: videoId,
+      p_text: text,
     });
 
-    await prisma.video.update({
-      where: { id: videoId },
-      data: { commentCount: { increment: 1 } },
-    });
-
-    const video = await prisma.video.findUnique({
-      where: { id: videoId },
-      select: { creatorId: true },
-    });
-
-    if (video && video.creatorId !== user.id) {
-      await prisma.notification.create({
-        data: {
-          userId: video.creatorId,
-          type: "COMMENT",
-          title: `${user.name || user.username} commented on your video`,
-          body: text.trim(),
-        },
-      });
+    if (error) {
+      const msg = error.message;
+      if (msg.toLowerCase().includes("unauthorized")) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      if (msg.toLowerCase().includes("comment text required")) {
+        return NextResponse.json({ error: "Comment text required" }, { status: 400 });
+      }
+      throw error;
     }
 
-    return NextResponse.json({
-      comment: {
-        id: comment.id,
-        text: comment.text,
-        createdAt: comment.createdAt.toISOString(),
-        user: comment.user,
-      },
-    });
+    const comment = data?.comment;
+    return NextResponse.json({ comment });
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
     console.error("Comments POST error:", error);
     return NextResponse.json({ error: "Failed to create comment" }, { status: 500 });
   }

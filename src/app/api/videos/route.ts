@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { uploadStorageFile, streamUrls } from "@/lib/bunny";
 
@@ -13,6 +13,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    const supabase = await createClient();
     const formData = await request.formData();
     const guid = String(formData.get("guid") ?? "").trim();
     const caption = String(formData.get("caption") ?? "").trim();
@@ -29,14 +30,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const category = await prisma.category.findUnique({ where: { slug: categorySlug } });
-    if (!category) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "Unknown category" } },
-        { status: 400 }
-      );
-    }
-
     const urls = streamUrls(guid);
 
     let thumbnailUrl: string | null = null;
@@ -49,35 +42,38 @@ export async function POST(request: Request) {
       }
     }
 
-    const record = await prisma.video.create({
-      data: {
-        creatorId: user.id,
-        title: caption,
-        description: caption,
-        videoUrl: urls.hls,
-        thumbnailUrl: thumbnailUrl ?? urls.thumbnail,
-        status: "PENDING",
-        categoryId: category.id,
-        products:
-          productTitle && productUrl
-            ? {
-                create: {
-                  title: productTitle,
-                  url: productUrl,
-                  price: productPrice || null,
-                },
-              }
-            : undefined,
-      },
+    const { data, error } = await supabase.rpc("publish_video", {
+      p_guid: guid,
+      p_title: caption,
+      p_description: caption,
+      p_video_url: urls.hls,
+      p_thumbnail_url: thumbnailUrl ?? urls.thumbnail,
+      p_category_slug: categorySlug,
+      p_product_title: productTitle || null,
+      p_product_url: productUrl || null,
+      p_product_price: productPrice || null,
     });
 
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { videoCount: { increment: 1 } },
-    });
+    if (error) {
+      const msg = error.message;
+      if (msg.toLowerCase().includes("unknown category")) {
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Unknown category" } },
+          { status: 400 }
+        );
+      }
+      throw error;
+    }
 
     return NextResponse.json(
-      { data: { id: record.id, guid, videoUrl: urls.hls, thumbnailUrl: urls.thumbnail } },
+      {
+        data: {
+          id: data?.id,
+          guid,
+          videoUrl: urls.hls,
+          thumbnailUrl: urls.thumbnail,
+        },
+      },
       { status: 201 }
     );
   } catch (err) {

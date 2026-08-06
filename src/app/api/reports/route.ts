@@ -9,19 +9,26 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => null);
     const { videoId, reason, description } = body ?? {};
 
-    if (!videoId || !reason) {
+    if (!videoId || typeof videoId !== "string" || videoId.length > 64) {
       return NextResponse.json({ error: "videoId and reason are required" }, { status: 400 });
     }
+    if (!reason || typeof reason !== "string" || reason.length > 100) {
+      return NextResponse.json({ error: "videoId and reason are required" }, { status: 400 });
+    }
+    const cleanDescription =
+      typeof description === "string" ? description.trim().slice(0, 1000) || null : null;
 
     const { error } = await supabase.from("Report").insert({
       id: crypto.randomUUID(),
       videoId,
       reporterId: user.id,
       reason,
-      description: description ?? null,
+      description: cleanDescription,
     });
-    console.error("Report insert error:", error);
+    if (error) {
+      console.error("Report insert error:", error);
       return NextResponse.json({ error: "Failed to submit report" }, { status: 500 });
+    }
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {

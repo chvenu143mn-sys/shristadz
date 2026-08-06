@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
+import { clampLimit } from "@/lib/validate";
 
 export async function GET(
   request: NextRequest,
@@ -11,7 +12,7 @@ export async function GET(
     const { id: videoId } = await params;
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
-    const limit = parseInt(searchParams.get("limit") || "20");
+    const limit = clampLimit(searchParams.get("limit"));
 
     let query = supabase
       .from("Comment")
@@ -55,13 +56,17 @@ export async function POST(
     const { id: videoId } = await params;
     const { text } = await request.json();
 
-    if (!text || text.trim().length === 0) {
+    if (typeof text !== "string" || text.trim().length === 0) {
       return NextResponse.json({ error: "Comment text required" }, { status: 400 });
+    }
+    const trimmed = text.trim();
+    if (trimmed.length > 600) {
+      return NextResponse.json({ error: "Comment is too long" }, { status: 400 });
     }
 
     const { data, error } = await supabase.rpc("add_comment", {
       p_video_id: videoId,
-      p_text: text,
+      p_text: trimmed,
     });
 
     if (error) {

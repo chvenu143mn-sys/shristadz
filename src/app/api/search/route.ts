@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { clampLimit } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
     const { searchParams } = new URL(request.url);
-    const q = searchParams.get("q") || "";
+    const q = (searchParams.get("q") || "").slice(0, 100);
     const type = searchParams.get("type") || "all";
     const categoryId = searchParams.get("categoryId");
-    const limit = parseInt(searchParams.get("limit") || "20");
+    const limit = clampLimit(searchParams.get("limit"));
 
     const { data, error } = await supabase.rpc("search_all", {
       p_query: q,

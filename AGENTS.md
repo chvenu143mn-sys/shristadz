@@ -19,7 +19,7 @@
 - `npm run build` — production build
 - `npm run typecheck` — type check
 - `npm run lint` — lint
-- `npm run db:push` — sync Prisma schema to DB (until Supabase migration)
+- `npm run db:push` — sync Prisma schema to DB (until Supabase migration). WARNING: only safe for Prisma-modeled tables; it will propose DROPPING unmodeled tables created via supabase MCP (`AdminPromotionRequest`, `admin_audit_log`, `admin_elevation_token`, `VideoUpload`, `_rls_policy_backup`). Never accept the drop prompt for those.
 - `npm run db:seed` — seed demo data
 - `npm run db:studio` — Prisma Studio GUI
 - `cd apps/admin && npm run dev` — admin app dev server (:3001)

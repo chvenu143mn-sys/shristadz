@@ -117,24 +117,6 @@ export async function POST(request: Request) {
     const bunnyTitle = `[UPLOAD] ${title.slice(0, MAX_TITLE_LENGTH - 8)}`;
     const guid = await createStreamVideo(bunnyTitle.trim() || "[UPLOAD]");
 
-    const { data: bound, error: bindError } = await supabase.rpc("create_upload_session", {
-      p_guid: guid,
-    });
-    if (bindError) {
-      throw new Error("Failed to bind upload session");
-    }
-    if (!bound) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "DAILY_UPLOAD_LIMIT",
-            message: "Daily limit of uploads reached, try again tomorrow",
-          },
-        },
-        { status: 429 }
-      );
-    }
-
     const creds = tusCredentials(libraryId, apiKey, guid);
     const sha = createHash("sha256").update(guid).digest("hex").slice(0, 8);
 

@@ -7,6 +7,7 @@ import { trendingSearches } from "@/lib/constants";
 import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
+import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
@@ -152,8 +153,7 @@ export function DiscoverClient({
                     className="flex w-full items-center gap-3 rounded-rmd px-1 py-2.5 text-left transition-colors duration-state ease-calm hover:bg-white/5"
                   >
                     <div className="h-11 w-11 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.imageUrl} alt="" className="h-full w-full object-cover" />
+                      <OptimizedImage src={p.imageUrl} alt="" width={44} height={44} className="h-full w-full object-cover" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-body font-medium text-ink">{p.title}</div>
@@ -232,8 +232,7 @@ export function DiscoverClient({
                   >
                     {catVideo && (
                       <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <OptimizedImage
                           src={catVideo.posterUrl}
                           alt=""
                           className="absolute inset-0 h-full w-full object-cover"
@@ -359,10 +358,10 @@ function ResultsGrid({
             compact ? "aspect-[3/4]" : "aspect-[9/14]"
           )}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <OptimizedImage
             src={v.posterUrl}
             alt=""
+            aspectRatio={compact ? "3 / 4" : "9 / 14"}
             className="h-full w-full object-cover transition-transform duration-state ease-calm group-active:scale-[0.98]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />

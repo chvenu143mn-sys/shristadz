@@ -61,7 +61,14 @@ export async function PATCH(request: NextRequest) {
       if (!isInSet(role, USER_ROLES)) {
         return NextResponse.json({ error: "Invalid role" }, { status: 400 });
       }
-      patch.role = role.toUpperCase();
+      const normalized = role.toUpperCase();
+      if (normalized === "ADMIN") {
+        return NextResponse.json(
+          { error: "Promotions require two-admin approval — use the /promotions workflow" },
+          { status: 400 }
+        );
+      }
+      patch.role = normalized;
     }
     if (isVerified !== undefined) {
       if (typeof isVerified !== "boolean") {

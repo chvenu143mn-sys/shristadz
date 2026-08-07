@@ -1,9 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
+import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+
+const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300, varyCookie: true });
 
 export async function GET(request: NextRequest) {
   try {
+    const limit = await rateLimit({
+      key: `suggestions:ip:${ipKey(request)}`,
+      limit: 120,
+      windowMs: 60_000,
+    });
+    if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
+
     const supabase = await createClient();
     const user = await getCurrentUser();
 
@@ -22,7 +33,7 @@ export async function GET(request: NextRequest) {
     });
     if (error) throw error;
 
-    return NextResponse.json({ creators: data ?? [] });
+    return applyHeaders(NextResponse.json({ creators: data ?? [] }), CACHE);
   } catch (err) {
     console.error("Suggestions API error:", err);
     return NextResponse.json({ error: "Failed to fetch suggestions" }, { status: 500 });

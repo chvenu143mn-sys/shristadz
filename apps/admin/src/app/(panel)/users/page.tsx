@@ -38,6 +38,8 @@ export default function UsersPage() {
   const [reason, setReason] = useState("");
   const [promoteError, setPromoteError] = useState("");
   const [promoteBusy, setPromoteBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [actionBusyId, setActionBusyId] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -65,18 +67,29 @@ export default function UsersPage() {
 
   const update = useCallback(
     async (id: string, role: string) => {
+      if (actionBusyId) return;
+      setActionBusyId(id);
+      setActionError("");
       try {
-        await fetch("/api/users", {
+        const res = await fetch("/api/users", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id, role }),
         });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          setActionError(data?.error ?? "Request failed");
+          return;
+        }
         load();
       } catch (err) {
         console.error(err);
+        setActionError("Request failed — check your connection and try again");
+      } finally {
+        setActionBusyId("");
       }
     },
-    [load]
+    [actionBusyId, load]
   );
 
   const requestPromotion = useCallback(async () => {
@@ -197,6 +210,12 @@ export default function UsersPage() {
         </div>
       </div>
 
+      {actionError && (
+        <p role="alert" className="rounded-rsm border border-line bg-surface-2 px-3 py-2 text-micro text-like">
+          {actionError}
+        </p>
+      )}
+
       {loading && rows.length === 0 ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading users…</p>
       ) : (
@@ -231,6 +250,7 @@ export default function UsersPage() {
               <Button
                 variant="primary"
                 fullWidth
+                disabled={actionBusyId !== ""}
                 className={selected.status === "active" ? "bg-like hover:brightness-110" : ""}
                 onClick={() => {
                   update(selected.id, selected.status === "active" ? "SUSPENDED" : "USER");

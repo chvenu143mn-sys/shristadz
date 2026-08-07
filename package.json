@@ -56,5 +56,9 @@
   "overrides": {
     "sharp": ">=0.35.0",
     "postcss": "^8.5.18"
-  }
+  },
+  "browserslist": [
+    "defaults and fully supports es6-module",
+    "maintained node versions"
+  ]
 }

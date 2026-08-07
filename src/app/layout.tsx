@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "@/providers";
+import { VitalsReporter } from "@/components/VitalsReporter";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://getnayi.com"),
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className="dark">
       <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">
         <Providers>{children}</Providers>
+        <VitalsReporter />
       </body>
     </html>
   );

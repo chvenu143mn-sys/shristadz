@@ -86,7 +86,11 @@ user deletion.
 - **Immutable history:** requests are never deleted; status transitions only
   PENDING → APPROVED/REJECTED (conditional UPDATE enforces this)
 - **`decide_promotion_request` RPC** (SECURITY DEFINER, `SET search_path TO 'public'`,
-  GRANT EXECUTE to `authenticated`, `service_role`): single transaction:
+  GRANT EXECUTE to `service_role` **only** — corrected from `authenticated, service_role`
+  per implementation review: granting to `authenticated` would let any logged-in user
+  approve a pending request by passing a fabricated `p_decided_by`, bypassing
+  two-admin approval; the admin app calls the RPC exclusively with its service-role
+  client, so `authenticated` is unnecessary): single transaction:
   1. Conditional lock: `UPDATE AdminPromotionRequest SET status=..., decidedBy=...,
      decidedAt=now(), decisionNote=... WHERE id=p_request_id AND status='PENDING'
      RETURNING *` — 0 rows → `{ conflict: true }` (409)
@@ -94,6 +98,12 @@ user deletion.
   3. Verify target exists, not already ADMIN, not SUSPENDED (400/404/409)
   4. `UPDATE User SET role='ADMIN', isAdmin=true WHERE id=targetUserId`
   5. Return result; PL/pgSQL block is one transaction — no partial states
+
+  `p_decided_by` is kept as a parameter because service-role calls carry no JWT
+  identity (`auth.uid()` is null); the admin API passes the session-validated admin
+  ID (from `requireAdminOrResponse`) as an internal parameter. Safe because the
+  function is service_role-only. (If `authenticated` access is ever needed, the RPC
+  must derive the caller from the JWT instead and ignore any client-supplied ID.)
 
 ### Admin API routes (all behind `requireAdminOrResponse` + gate)
 - `GET /api/promotions?status=PENDING|ALL` — joined with User for target/requestor

@@ -52,15 +52,26 @@ export function formatFeedVideos(rows: unknown[]): any[] {
 }
 
 export async function loadFeed(
-  params: URLSearchParams = new URLSearchParams()
+  params: URLSearchParams = new URLSearchParams(),
+  skipAuth?: boolean
 ): Promise<FeedResult> {
   const supabase = await createClient();
-  const user = await getCurrentUser(supabase);
   const cursor = params.get("cursor");
   const limit = clampLimit(params.get("limit"), 50, 10);
   const tab = params.get("tab") || "for-you";
   const categorySlug = params.get("category");
   const creatorId = params.get("creatorId");
+
+  // Only fetch user auth for "following" tab or when viewer data is needed
+  let user = null;
+  if (!skipAuth && (tab === "following" || params.get("viewerRequired"))) {
+    try {
+      user = await getCurrentUser(supabase);
+    } catch (err) {
+      console.error("[loadFeed] getCurrentUser failed but continuing:", err);
+      user = null; // Public page fallback
+    }
+  }
 
   let creatorIds: string[] | null = null;
   if (tab === "following" && user) {

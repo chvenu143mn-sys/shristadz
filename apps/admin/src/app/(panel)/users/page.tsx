@@ -34,6 +34,10 @@ export default function UsersPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [selected, setSelected] = useState<UserRow | null>(null);
+  const [promoting, setPromoting] = useState<UserRow | null>(null);
+  const [reason, setReason] = useState("");
+  const [promoteError, setPromoteError] = useState("");
+  const [promoteBusy, setPromoteBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -75,6 +79,35 @@ export default function UsersPage() {
     [load]
   );
 
+  const requestPromotion = useCallback(async () => {
+    if (!promoting || reason.trim().length < 3) {
+      setPromoteError("Reason must be at least 3 characters");
+      return;
+    }
+    setPromoteBusy(true);
+    setPromoteError("");
+    try {
+      const res = await fetch("/api/promotions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetUserId: promoting.id, reason: reason.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPromoteError(data?.error ?? "Request failed");
+        return;
+      }
+      setPromoting(null);
+      setReason("");
+      load();
+    } catch (err) {
+      console.error(err);
+      setPromoteError("Request failed");
+    } finally {
+      setPromoteBusy(false);
+    }
+  }, [promoting, reason, load]);
+
   const columns: Column<UserRow>[] = [
     {
       key: "user",
@@ -101,16 +134,32 @@ export default function UsersPage() {
       key: "actions",
       header: "",
       render: (u) => (
-        <Button
-          variant={u.status === "active" ? "ghost" : "secondary"}
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            update(u.id, u.status === "active" ? "SUSPENDED" : "USER");
-          }}
-        >
-          {u.status === "active" ? "Suspend" : "Reinstate"}
-        </Button>
+        <div className="flex items-center justify-end gap-2">
+          {!u.isAdmin && u.status === "active" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setReason("");
+                setPromoteError("");
+                setPromoting(u);
+              }}
+            >
+              Promote
+            </Button>
+          )}
+          <Button
+            variant={u.status === "active" ? "ghost" : "secondary"}
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              update(u.id, u.status === "active" ? "SUSPENDED" : "USER");
+            }}
+          >
+            {u.status === "active" ? "Suspend" : "Reinstate"}
+          </Button>
+        </div>
       ),
     },
   ];
@@ -190,6 +239,39 @@ export default function UsersPage() {
                 {selected.status === "active" ? "Suspend user" : "Reinstate user"}
               </Button>
             </div>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={!!promoting} onOpenChange={() => { setPromoting(null); setReason(""); setPromoteError(""); }}>
+        {promoting && (
+          <div className="flex flex-col gap-4 px-5 pb-8">
+            <div className="flex items-center gap-3">
+              <Avatar alt={promoting.name} size={48} />
+              <div>
+                <p className="text-body font-semibold text-ink">{promoting.name}</p>
+                <p className="text-label text-ink-2">{promoting.handle}</p>
+              </div>
+            </div>
+            <p className="text-label text-ink-2">
+              Request admin promotion. A second admin must approve before the role changes.
+            </p>
+            <label className="flex flex-col gap-1.5 text-label">
+              <span className="text-micro text-ink-3">Reason for promotion</span>
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                rows={4}
+                maxLength={500}
+                placeholder="Why should this user be an admin?"
+                className="rounded-rsm border border-line bg-surface-2 p-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+              />
+              <span className="text-micro text-ink-3">{reason.trim().length}/500</span>
+            </label>
+            {promoteError && <p className="text-label text-like">{promoteError}</p>}
+            <Button variant="primary" fullWidth disabled={promoteBusy} onClick={requestPromotion}>
+              {promoteBusy ? "Sending…" : "Send promotion request"}
+            </Button>
           </div>
         )}
       </Sheet>

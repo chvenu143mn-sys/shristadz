@@ -1,7 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+
+const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
 
 export async function GET(request: NextRequest) {
+  const limit = await rateLimit({
+    key: `products:ip:${ipKey(request)}`,
+    limit: 120,
+    windowMs: 60_000,
+  });
+  if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
+
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get("q") ?? "").trim().slice(0, 100);
   const supabase = await createClient();
@@ -14,5 +25,5 @@ export async function GET(request: NextRequest) {
     console.error("Products error:", error);
     return NextResponse.json({ error: "Failed to load products" }, { status: 500 });
   }
-  return NextResponse.json({ products: data ?? [] });
+  return applyHeaders(NextResponse.json({ products: data ?? [] }), CACHE);
 }

@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
+import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+
+const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 600, varyCookie: true });
 
 export async function GET(request: NextRequest) {
   try {
@@ -28,7 +31,7 @@ export async function GET(request: NextRequest) {
 
     if (error) throw error;
 
-    return NextResponse.json(data ?? {});
+    return applyHeaders(NextResponse.json(data ?? {}), CACHE);
   } catch (error) {
     console.error("Search API error:", error);
     return NextResponse.json({ error: "Search failed" }, { status: 500 });

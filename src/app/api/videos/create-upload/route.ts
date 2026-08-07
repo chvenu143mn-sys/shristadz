@@ -1,7 +1,7 @@
 import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
-import { createStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
+import { createStreamVideo, deleteStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
 import { ipKey, rateLimit, rateLimitedResponse, UPLOAD } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -116,6 +116,20 @@ export async function POST(request: Request) {
 
     const bunnyTitle = `[UPLOAD] ${title.slice(0, MAX_TITLE_LENGTH - 8)}`;
     const guid = await createStreamVideo(bunnyTitle.trim() || "[UPLOAD]");
+
+    // Ownership binding: the server-minted guid must be recorded against this user
+    // before any TUS upload begins. publish_video rejects guids without a pending session.
+    const { data: bound, error: bindError } = await supabase.rpc("create_upload_session", {
+      p_guid: guid,
+    });
+    if (bindError || !bound) {
+      await deleteStreamVideo(guid).catch(() => {});
+      console.error(
+        "[create-upload] session bind failed",
+        bindError?.message ?? "session rejected"
+      );
+      return rateLimitedResponse(3600_000, "Upload limit reached, try again later");
+    }
 
     const creds = tusCredentials(libraryId, apiKey, guid);
     const sha = createHash("sha256").update(guid).digest("hex").slice(0, 8);

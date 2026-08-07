@@ -80,6 +80,7 @@ export default function UsersPage() {
   );
 
   const requestPromotion = useCallback(async () => {
+    if (promoteBusy) return;
     if (!promoting || reason.trim().length < 3) {
       setPromoteError("Reason must be at least 3 characters");
       return;
@@ -106,7 +107,7 @@ export default function UsersPage() {
     } finally {
       setPromoteBusy(false);
     }
-  }, [promoting, reason, load]);
+  }, [promoting, reason, promoteBusy, load]);
 
   const columns: Column<UserRow>[] = [
     {

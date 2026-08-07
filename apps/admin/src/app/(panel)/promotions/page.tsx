@@ -148,6 +148,7 @@ export default function PromotionsPage() {
           <button
             key={t}
             type="button"
+            aria-pressed={tab === t}
             onClick={() => setTab(t)}
             className={cn(
               "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",

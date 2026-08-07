@@ -7,12 +7,13 @@ import { VideoCard } from "./VideoCard";
 type VideoFeedProps = {
   items: VideoPost[];
   focusId?: string;
+  viewerId?: string | null;
   onProductTap?: (videoId: string) => void;
   onCommentsTap?: (videoId: string) => void;
   onReport?: (videoId: string) => void;
 };
 
-export function VideoFeed({ items, focusId, onProductTap, onCommentsTap, onReport }: VideoFeedProps) {
+export function VideoFeed({ items, focusId, viewerId, onProductTap, onCommentsTap, onReport }: VideoFeedProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const goToIndex = useCallback(
@@ -49,6 +50,7 @@ export function VideoFeed({ items, focusId, onProductTap, onCommentsTap, onRepor
         >
           <VideoCard
             post={post}
+            viewerId={viewerId}
             onNavigate={(dir) => goToIndex(i + dir)}
             onProductTap={onProductTap}
             onCommentsTap={onCommentsTap}

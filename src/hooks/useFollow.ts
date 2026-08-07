@@ -5,15 +5,22 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { analytics } from "@/services/analytics";
 
-export function useFollow(targetId?: string, initial = false) {
+type UseFollowOptions = { initial?: boolean; viewerId?: string | null };
+
+export function useFollow(targetId?: string, options: UseFollowOptions = {}) {
+  const { initial = false, viewerId } = options;
   const [following, setFollowing] = useState(initial);
-  const [isOwn, setIsOwn] = useState(false);
+  const [isOwn, setIsOwn] = useState(() => Boolean(viewerId && targetId && viewerId === targetId));
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
     if (!targetId) return;
+    if (viewerId !== undefined) {
+      setIsOwn(viewerId === targetId);
+      return;
+    }
     let cancelled = false;
     fetch("/api/me")
       .then((r) => (r.ok ? r.json() : null))
@@ -24,21 +31,20 @@ export function useFollow(targetId?: string, initial = false) {
     return () => {
       cancelled = true;
     };
-  }, [targetId]);
+  }, [targetId, viewerId]);
 
   const toggle = useCallback(
     async (name?: string) => {
       if (!targetId || busy) return;
       setBusy(true);
       try {
-        const auth = await fetch("/api/me");
-        if (!auth.ok) {
-          router.push("/login");
-          return;
-        }
         const res = await fetch(`/api/users/${encodeURIComponent(targetId)}/follow`, {
           method: "POST",
         });
+        if (res.status === 401) {
+          router.push("/login");
+          return;
+        }
         if (!res.ok) {
           const body = await res.json().catch(() => null);
           toast(body?.error ?? "Failed to update follow");

@@ -1,6 +1,8 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { isReservedUsername } from "@/lib/validate";
+import { cache } from "react";
 
 export type CurrentUser = {
   id: string;
@@ -18,50 +20,54 @@ export type CurrentUserWithAuth = CurrentUser & {
   isAdmin: boolean;
 };
 
-export async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user: authUser },
-      error: authErr,
-    } = await supabase.auth.getUser();
-    if (authErr || !authUser?.email) return null;
+export const getCurrentUser = cache(
+  async function getCurrentUser(
+    supabase?: SupabaseClient
+  ): Promise<CurrentUserWithAuth | null> {
+    try {
+      const sb = supabase ?? (await createClient());
+      const {
+        data: { user: authUser },
+        error: authErr,
+      } = await sb.auth.getUser();
+      if (authErr || !authUser?.email) return null;
 
-    const { data, error } = await supabase.rpc("get_my_auth_profile");
+      const { data, error } = await sb.rpc("get_my_auth_profile");
 
-    // ponytail: RLS/permission errors must NOT look like logout — propagate.
-    if (error) throw error;
-    if (data && data.length > 0) return data[0] as CurrentUserWithAuth;
+      // ponytail: RLS/permission errors must NOT look like logout — propagate.
+      if (error) throw error;
+      if (data && data.length > 0) return data[0] as CurrentUserWithAuth;
 
-    // ponytail: profiles are created by the on_auth_user_created trigger (handle_new_user).
-    // This insert fallback is best-effort only: client roles have no INSERT grant on User
-    // and the table requires NOT NULL columns we don't set, so permission/constraint errors
-    // are expected and must not surface as a 500.
-    const base = authUser.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "") || "user";
-    const start = isReservedUsername(base) ? 1 : 0;
-    for (let i = start; i < 5; i++) {
-      const username = i === 0 ? base : `${base}${i}`;
-      if (isReservedUsername(username)) continue;
-      const { error: insErr } = await supabase.from("User").insert({
-        id: authUser.id,
-        email: authUser.email,
-        username,
-        name: authUser.user_metadata?.name ?? authUser.user_metadata?.full_name ?? username,
-        image: authUser.user_metadata?.avatar_url ?? null,
-      });
-      if (!insErr) break;
-      const msg = insErr.message;
-      if (msg.includes("permission denied") || msg.includes("null value") || msg.includes("username")) continue;
-      throw insErr;
+      // ponytail: profiles are created by the on_auth_user_created trigger (handle_new_user).
+      // This insert fallback is best-effort only: client roles have no INSERT grant on User
+      // and the table requires NOT NULL columns we don't set, so permission/constraint errors
+      // are expected and must not surface as a 500.
+      const base = authUser.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "") || "user";
+      const start = isReservedUsername(base) ? 1 : 0;
+      for (let i = start; i < 5; i++) {
+        const username = i === 0 ? base : `${base}${i}`;
+        if (isReservedUsername(username)) continue;
+        const { error: insErr } = await sb.from("User").insert({
+          id: authUser.id,
+          email: authUser.email,
+          username,
+          name: authUser.user_metadata?.name ?? authUser.user_metadata?.full_name ?? username,
+          image: authUser.user_metadata?.avatar_url ?? null,
+        });
+        if (!insErr) break;
+        const msg = insErr.message;
+        if (msg.includes("permission denied") || msg.includes("null value") || msg.includes("username")) continue;
+        throw insErr;
+      }
+
+      const { data: created } = await sb.rpc("get_my_auth_profile");
+      return (created && created.length > 0 ? created[0] : null) as CurrentUserWithAuth | null;
+    } catch (err) {
+      console.error("[getCurrentUser]", err);
+      throw err;
     }
-
-    const { data: created } = await supabase.rpc("get_my_auth_profile");
-    return (created && created.length > 0 ? created[0] : null) as CurrentUserWithAuth | null;
-  } catch (err) {
-    console.error("[getCurrentUser]", err);
-    throw err;
   }
-}
+);
 
 export async function requireAuth(): Promise<CurrentUserWithAuth> {
   const user = await getCurrentUser();

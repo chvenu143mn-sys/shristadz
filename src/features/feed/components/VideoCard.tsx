@@ -19,6 +19,7 @@ import { cn } from "@/utils/cn";
 
 type VideoCardProps = {
   post: VideoPost;
+  viewerId?: string | null;
   onNavigate: (dir: number) => void;
   onProductTap?: (videoId: string) => void;
   onCommentsTap?: (videoId: string) => void;
@@ -26,11 +27,11 @@ type VideoCardProps = {
 };
 
 export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, VideoCardProps>(
-  ({ post, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
+  ({ post, viewerId, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
     const [liked, setLiked] = useState(false);
     const [saved, setSaved] = useState(false);
     const [shareOpen, setShareOpen] = useState(false);
-    const { following, toggle, isOwn, busy } = useFollow(post.creator.id);
+    const { following, toggle, isOwn, busy } = useFollow(post.creator.id, { viewerId });
     const { toast } = useToast();
     const router = useRouter();
 

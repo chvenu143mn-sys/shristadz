@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import type { VideoPost } from "@/types";
 import { formatFollowers } from "@/utils/format";
 
-function transformApiVideo(apiVideo: any): VideoPost {
+export function transformApiVideo(apiVideo: any): VideoPost {
   const creator = apiVideo.creator;
   const creatorProfile = creator.creatorProfile;
   const product = apiVideo.products?.[0];
@@ -65,10 +65,16 @@ function transformApiVideo(apiVideo: any): VideoPost {
   };
 }
 
-export function useFeed(category: string) {
-  const [items, setItems] = useState<VideoPost[]>([]);
-  const [loading, setLoading] = useState(true);
+export function useFeed(
+  category: string,
+  options: { initialItems?: VideoPost[]; initialViewerId?: string | null } = {}
+) {
+  const { initialItems, initialViewerId } = options;
+  const [items, setItems] = useState<VideoPost[]>(initialItems ?? []);
+  const [viewerId, setViewerId] = useState<string | null>(initialViewerId ?? null);
+  const [loading, setLoading] = useState(!initialItems);
   const [error, setError] = useState<string | null>(null);
+  const firstRender = useRef(true);
 
   const fetchFeed = useCallback(async () => {
     setLoading(true);
@@ -83,6 +89,7 @@ export function useFeed(category: string) {
       const json = await res.json();
       if (json.videos) {
         setItems(json.videos.map(transformApiVideo));
+        setViewerId(json.viewerId ?? null);
       } else {
         setItems([]);
       }
@@ -95,8 +102,12 @@ export function useFeed(category: string) {
   }, [category]);
 
   useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      if (initialItems) return;
+    }
     fetchFeed();
-  }, [fetchFeed]);
+  }, [fetchFeed, initialItems]);
 
-  return { items, loading, error, refetch: fetchFeed };
+  return { items, loading, error, viewerId, refetch: fetchFeed };
 }

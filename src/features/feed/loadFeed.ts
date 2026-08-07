@@ -1,0 +1,99 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/session";
+import { clampLimit } from "@/lib/validate";
+import { signedStreamUrl } from "@/lib/bunny";
+
+export type FeedResult = {
+  videos: unknown[];
+  nextCursor: string | undefined;
+  viewerId: string | null;
+};
+
+export function formatFeedVideos(rows: unknown[]): any[] {
+  return (rows as any[]).map((v) => ({
+    id: v.id,
+    title: v.title,
+    description: v.description,
+    videoUrl: signedStreamUrl(v.videoUrl, 10 * 60),
+    thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
+    duration: v.duration,
+    contentType: v.contentType,
+    viewCount: v.viewCount,
+    likeCount: v.likeCount ?? 0,
+    commentCount: v.commentCount ?? 0,
+    saveCount: v.saveCount ?? 0,
+    isLiked: v.isLiked ?? false,
+    isSaved: v.isSaved ?? false,
+    createdAt: v.createdAt,
+    creator: v.creator
+      ? {
+          id: v.creator.id,
+          username: v.creator.username,
+          name: v.creator.name,
+          image: v.creator.image,
+          isVerified: v.creator.isVerified,
+          followerCount: v.creator.followerCount,
+          followingCount: v.creator.followingCount,
+          displayName: v.creator.creatorProfile?.displayName ?? null,
+          tagline: v.creator.creatorProfile?.tagline ?? null,
+        }
+      : null,
+    products: (v.products ?? []).map((p: any) => ({
+      id: p.id,
+      title: p.title,
+      url: p.url,
+      price: p.price,
+      imageUrl: p.imageUrl,
+      isAffiliate: p.isAffiliate,
+    })),
+    category: v.category ?? null,
+  }));
+}
+
+export async function loadFeed(
+  params: URLSearchParams = new URLSearchParams()
+): Promise<FeedResult> {
+  const supabase = await createClient();
+  const user = await getCurrentUser(supabase);
+  const cursor = params.get("cursor");
+  const limit = clampLimit(params.get("limit"), 50, 10);
+  const tab = params.get("tab") || "for-you";
+  const categorySlug = params.get("category");
+  const creatorId = params.get("creatorId");
+
+  let creatorIds: string[] | null = null;
+  if (tab === "following" && user) {
+    const { data: follows } = await supabase
+      .from("Follow")
+      .select("followingId")
+      .eq("followerId", user.id);
+    creatorIds = follows?.map((f) => f.followingId) ?? [];
+    if (creatorIds.length === 0) return { videos: [], nextCursor: undefined, viewerId: user.id };
+  }
+
+  let cursorTs: string | null = null;
+  let cursorId: string | null = null;
+  if (cursor) {
+    const [ts, id] = cursor.split("|");
+    cursorTs = ts || null;
+    cursorId = id || null;
+  }
+
+  const { data, error } = await supabase.rpc("get_feed_videos", {
+    p_limit: limit,
+    p_cursor_ts: cursorTs,
+    p_cursor_id: cursorId,
+    p_creator_id: creatorId ?? null,
+    p_category_slug: categorySlug ?? null,
+    p_creator_ids: creatorIds,
+    p_viewer_id: user?.id ?? null,
+  });
+  if (error) throw error;
+
+  const videos = (data as { videos: unknown[]; nextCursor: string | null })?.videos ?? [];
+  const nextCursor =
+    (data as { videos: unknown[]; nextCursor: string | null })?.nextCursor ?? undefined;
+
+  return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
+}

@@ -7,8 +7,8 @@ const REASON_RE = /^[\s\S]{3,500}$/;
 
 const SELECT =
   "id, targetUserId, requestedBy, reason, status, decidedBy, decisionNote, decidedAt, createdAt, " +
-  "target:User!AdminPromotionRequest_targetUserId_fkey(name, username), " +
-  "requester:User!AdminPromotionRequest_requestedBy_fkey(name, username)";
+  "target:User!adminpromotionrequest_targetuserid_fkey(name, username), " +
+  "requester:User!adminpromotionrequest_requestedby_fkey(name, username)";
 
 export async function GET(request: NextRequest) {
   try {

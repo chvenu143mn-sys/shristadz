@@ -15,21 +15,36 @@ export async function GET(request: NextRequest) {
     if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
     const supabase = await createClient();
+    
+    // Use subquery instead of JOIN for video count - much faster
     const { data: categories, error } = await supabase
       .from("Category")
-      .select("id, name, slug, icon, videos:Video(count)")
+      .select(
+        "id, name, slug, icon",
+        { count: "exact", head: true }
+      )
       .order("name", { ascending: true });
 
     if (error) throw error;
 
+    // Parallel fetch counts using separate queries - avoids expensive outer join
+    const countsPromises = (categories ?? []).map(async (c: any) => {
+      const { count } = await supabase
+        .from("Video")
+        .select("id", { count: "exact", head: true })
+        .eq("categoryId", c.id);
+      return { ...c, videoCount: count ?? 0 };
+    });
+    const results = await Promise.all(countsPromises);
+
     return applyHeaders(
       NextResponse.json({
-        categories: (categories ?? []).map((c) => ({
+        categories: results.map((c: any) => ({
           id: c.id,
           name: c.name,
           slug: c.slug,
           icon: c.icon,
-          videoCount: Array.isArray(c.videos) ? c.videos[0]?.count ?? 0 : 0,
+          videoCount: c.videoCount,
         })),
       }),
       CACHE

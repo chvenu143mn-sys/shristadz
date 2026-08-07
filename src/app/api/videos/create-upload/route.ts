@@ -120,8 +120,19 @@ export async function POST(request: Request) {
     const { data: bound, error: bindError } = await supabase.rpc("create_upload_session", {
       p_guid: guid,
     });
-    if (bindError || !bound) {
+    if (bindError) {
       throw new Error("Failed to bind upload session");
+    }
+    if (!bound) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "DAILY_UPLOAD_LIMIT",
+            message: "Daily limit of uploads reached, try again tomorrow",
+          },
+        },
+        { status: 429 }
+      );
     }
 
     const creds = tusCredentials(libraryId, apiKey, guid);

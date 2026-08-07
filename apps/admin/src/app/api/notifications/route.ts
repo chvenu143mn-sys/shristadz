@@ -32,6 +32,8 @@ export async function GET() {
   }
 }
 
+const MAX_BROADCAST_RECIPIENTS = 5000;
+
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireAdminOrResponse();
@@ -51,6 +53,12 @@ export async function POST(request: NextRequest) {
     if (userErr) throw userErr;
     const ids = userIds?.map((u) => u.id) ?? [];
     if (ids.length === 0) return NextResponse.json({ ok: true, sent: 0 });
+    if (ids.length > MAX_BROADCAST_RECIPIENTS) {
+      return NextResponse.json(
+        { error: `Broadcast limited to ${MAX_BROADCAST_RECIPIENTS} recipients per run` },
+        { status: 400 }
+      );
+    }
 
     const chunkSize = 500;
     for (let i = 0; i < ids.length; i += chunkSize) {

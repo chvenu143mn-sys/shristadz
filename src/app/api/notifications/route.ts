@@ -11,25 +11,26 @@ export async function GET(request: NextRequest) {
     const cursor = searchParams.get("cursor");
     const limit = clampLimit(searchParams.get("limit"));
 
-    let query = supabase
-      .from("Notification")
-      .select("id, type, title, body, isRead, createdAt")
-      .eq("userId", user.id)
-      .order("createdAt", { ascending: false })
-      .limit(limit + 1);
-
-    if (cursor) query = query.lt("createdAt", cursor);
-
-    const { data: notifications, error } = await query;
-    if (error) throw error;
-
-    let nextCursor: string | undefined;
-    if ((notifications?.length ?? 0) > limit) {
-      const next = notifications!.pop();
-      nextCursor = next!.id;
+    let cursorTs: string | null = null;
+    let cursorId: string | null = null;
+    if (cursor) {
+      const [ts, id] = cursor.split("|");
+      cursorTs = ts || null;
+      cursorId = id || null;
     }
 
-    return NextResponse.json({ notifications: notifications ?? [], nextCursor });
+    const { data, error } = await supabase.rpc("get_notifications_page", {
+      p_user_id: user.id,
+      p_cursor_ts: cursorTs,
+      p_cursor_id: cursorId,
+      p_limit: limit,
+    });
+    if (error) throw error;
+
+    return NextResponse.json({
+      notifications: data?.notifications ?? [],
+      nextCursor: data?.nextCursor ?? undefined,
+    });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -4,15 +4,30 @@ const buckets = new Map<string, number[]>();
 
 const MAX_BUCKETS = 10_000;
 
-export function ipKey(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for");
-  if (fwd) {
-    const first = fwd.split(",")[0]?.trim();
+function trustedIpFromHeaders(headers: Headers): string {
+  const real = headers.get("x-real-ip");
+  if (real) return real;
+  const vercel = headers.get("x-vercel-forwarded-for");
+  if (vercel) {
+    const first = vercel.split(",")[0]?.trim();
     if (first) return first;
   }
-  const real = request.headers.get("x-real-ip");
-  if (real) return real;
+  const fwd = headers.get("x-forwarded-for");
+  if (fwd) {
+    const parts = fwd.split(",").map((p) => p.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1]!;
+  }
   return "unknown";
+}
+
+/** IP for rate limiting. Prefers the IP set by the trusted proxy (rightmost XFF hop), never the client-spoofable leftmost value. */
+export function ipKey(request: Request): string {
+  return trustedIpFromHeaders(request.headers);
+}
+
+/** Same as ipKey but for server actions where only a Headers object is available. */
+export function ipKeyFromHeaders(headers: Headers): string {
+  return trustedIpFromHeaders(headers);
 }
 
 /**
@@ -66,12 +81,17 @@ export function rateLimitedResponse(
 }
 
 export const LOGIN = { limit: 5, windowMs: 60_000 } as const;
+export const LOGIN_HOUR = { limit: 20, windowMs: 3600_000 } as const;
+export const LOGIN_DAY = { limit: 100, windowMs: 86_400_000 } as const;
 export const SIGNUP = { limit: 3, windowMs: 3600_000 } as const;
+export const SIGNUP_DAY = { limit: 5, windowMs: 86_400_000 } as const;
+export const RESET = { limit: 3, windowMs: 3600_000 } as const;
 export const COMMENTS = { limit: 20, windowMs: 60_000 } as const;
 export const LIKES = { limit: 60, windowMs: 60_000 } as const;
 export const FOLLOWS = { limit: 30, windowMs: 60_000 } as const;
 export const SAVES = { limit: 60, windowMs: 60_000 } as const;
 export const UPLOAD = { limit: 5, windowMs: 3600_000 } as const;
 export const REPORT = { limit: 10, windowMs: 3600_000 } as const;
-export const SEARCH = { limit: 120, windowMs: 60_000 } as const;
+export const SEARCH = { limit: 30, windowMs: 60_000 } as const;
+export const SEARCH_HOUR = { limit: 300, windowMs: 3600_000 } as const;
 export const ADMIN = { limit: 20, windowMs: 60_000 } as const;

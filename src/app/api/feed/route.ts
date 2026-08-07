@@ -25,87 +25,66 @@ export async function GET(request: NextRequest) {
       if (creatorIds.length === 0) return NextResponse.json({ videos: [], nextCursor: undefined });
     }
 
-    let query = supabase
-      .from("Video")
-      .select(`
-        id, title, description, videoUrl, thumbnailUrl, duration, contentType,
-        viewCount, likeCount, commentCount, saveCount, createdAt,
-        creator:User!Video_creatorId_fkey(id, username, name, image, isVerified, followerCount, followingCount, creatorProfile:CreatorProfile(displayName, tagline)),
-        products:ProductLink(id, title, url, price, imageUrl, isAffiliate),
-        category:Category(id, name, slug)
-      `)
-      .eq("status", "PUBLISHED")
-      .order("createdAt", { ascending: false })
-      .limit(limit + 1);
-
-    if (cursor) query = query.lt("createdAt", cursor);
-    if (creatorIds) query = query.in("creatorId", creatorIds);
-    if (creatorId) query = query.eq("creatorId", creatorId);
-    if (categorySlug) {
-      const { data: category } = await supabase
-        .from("Category")
-        .select("id")
-        .eq("slug", categorySlug)
-        .maybeSingle();
-      if (!category) return NextResponse.json({ videos: [], nextCursor: undefined });
-      query = query.eq("categoryId", category.id);
+    let cursorTs: string | null = null;
+    let cursorId: string | null = null;
+    if (cursor) {
+      const [ts, id] = cursor.split("|");
+      cursorTs = ts || null;
+      cursorId = id || null;
     }
 
-    const { data: videos, error } = await query;
+    const { data, error } = await supabase.rpc("get_feed_videos", {
+      p_limit: limit,
+      p_cursor_ts: cursorTs,
+      p_cursor_id: cursorId,
+      p_creator_id: creatorId ?? null,
+      p_category_slug: categorySlug ?? null,
+      p_creator_ids: creatorIds,
+      p_viewer_id: user?.id ?? null,
+    });
     if (error) throw error;
 
-    let nextCursor: string | undefined;
-    if (videos.length > limit) {
-      const next = videos.pop();
-      nextCursor = next!.id;
-    }
+    const videos = (data as { videos: unknown[]; nextCursor: string | null })?.videos ?? [];
+    const nextCursor = (data as { videos: unknown[]; nextCursor: string | null })?.nextCursor ?? undefined;
 
-    const videoIds = videos.map((v) => v.id);
-    let userLikes: string[] = [], userSaves: string[] = [];
-    if (user && videoIds.length > 0) {
-      const [{ data: likes }, { data: saves }] = await Promise.all([
-        supabase.from("Like").select("videoId").eq("userId", user.id).in("videoId", videoIds),
-        supabase.from("Save").select("videoId").eq("userId", user.id).in("videoId", videoIds),
-      ]);
-      userLikes = likes?.map((l) => l.videoId) ?? [];
-      userSaves = saves?.map((s) => s.videoId) ?? [];
-    }
-
-    const formatted = videos.map((v) => {
-      const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
-      const creatorProfile = Array.isArray(creator?.creatorProfile) ? creator?.creatorProfile[0] : creator?.creatorProfile;
-      return {
-        id: v.id,
-        title: v.title,
-        description: v.description,
-        videoUrl: signedStreamUrl(v.videoUrl, 10 * 60),
-        thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
-        duration: v.duration,
-        contentType: v.contentType,
-        viewCount: v.viewCount,
-        likeCount: v.likeCount ?? 0,
-        commentCount: v.commentCount ?? 0,
-        saveCount: v.saveCount ?? 0,
-        isLiked: userLikes.includes(v.id),
-        isSaved: userSaves.includes(v.id),
-        createdAt: v.createdAt,
-        creator: creator ? {
-          id: creator.id,
-          username: creator.username,
-          name: creator.name,
-          image: creator.image,
-          isVerified: creator.isVerified,
-          followerCount: creator.followerCount,
-          followingCount: creator.followingCount,
-          displayName: creatorProfile?.displayName,
-          tagline: creatorProfile?.tagline,
-        } : null,
-        products: (v.products ?? []).map((p: any) => ({
-          id: p.id, title: p.title, url: p.url, price: p.price, imageUrl: p.imageUrl, isAffiliate: p.isAffiliate,
-        })),
-        category: Array.isArray(v.category) ? v.category[0] : v.category,
-      };
-    });
+    const formatted = videos.map((v: any) => ({
+      id: v.id,
+      title: v.title,
+      description: v.description,
+      videoUrl: signedStreamUrl(v.videoUrl, 10 * 60),
+      thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
+      duration: v.duration,
+      contentType: v.contentType,
+      viewCount: v.viewCount,
+      likeCount: v.likeCount ?? 0,
+      commentCount: v.commentCount ?? 0,
+      saveCount: v.saveCount ?? 0,
+      isLiked: v.isLiked ?? false,
+      isSaved: v.isSaved ?? false,
+      createdAt: v.createdAt,
+      creator: v.creator
+        ? {
+            id: v.creator.id,
+            username: v.creator.username,
+            name: v.creator.name,
+            image: v.creator.image,
+            isVerified: v.creator.isVerified,
+            followerCount: v.creator.followerCount,
+            followingCount: v.creator.followingCount,
+            displayName: v.creator.creatorProfile?.displayName ?? null,
+            tagline: v.creator.creatorProfile?.tagline ?? null,
+          }
+        : null,
+      products: (v.products ?? []).map((p: any) => ({
+        id: p.id,
+        title: p.title,
+        url: p.url,
+        price: p.price,
+        imageUrl: p.imageUrl,
+        isAffiliate: p.isAffiliate,
+      })),
+      category: v.category ?? null,
+    }));
 
     return NextResponse.json({ videos: formatted, nextCursor });
   } catch (error) {

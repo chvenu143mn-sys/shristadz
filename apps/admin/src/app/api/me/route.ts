@@ -27,13 +27,17 @@ export async function PATCH(request: NextRequest) {
     const auth = await requireAdminOrResponse();
     if ("error" in auth) return auth.error;
     const user = auth.user;
-    const { name } = await request.json();
-    if (!name) return NextResponse.json({ error: "name is required" }, { status: 400 });
+    const body = await request.json();
+    const rawName = typeof body?.name === "string" ? body.name : "";
+    const clean = rawName.normalize("NFKC").replace(/\s+/g, " ").trim();
+    if (clean.length < 2 || clean.length > 50 || /[\x00-\x1f\x7f]/.test(clean)) {
+      return NextResponse.json({ error: "Name must be 2-50 characters" }, { status: 400 });
+    }
 
     const admin = createAdminClient();
-    const { error } = await admin.from("User").update({ name }).eq("id", user.id);
+    const { error } = await admin.from("User").update({ name: clean }).eq("id", user.id);
     if (error) throw error;
-    return NextResponse.json({ ok: true, name });
+    return NextResponse.json({ ok: true, name: clean });
   } catch (error) {
     console.error("Admin me update error:", error);
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });

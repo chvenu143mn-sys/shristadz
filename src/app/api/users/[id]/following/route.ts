@@ -8,16 +8,14 @@ export async function GET(
   const supabase = await createClient();
   const { id } = await params;
 
-  const { data, error } = await supabase
-    .from("Follow")
-    .select(`createdAt, following:User!Follow_followingId_fkey(id, username, name, image, isVerified, followerCount)`)
-    .eq("followerId", id)
-    .order("createdAt", { ascending: false })
-    .limit(50);
+  const { data, error } = await supabase.rpc("get_following", {
+    p_user_id: id,
+    p_limit: 50,
+  });
   if (error) {
     console.error("Following list error:", error);
     return NextResponse.json({ error: "Failed to load following" }, { status: 500 });
   }
 
-  return NextResponse.json({ users: (data ?? []).map((f: any) => f.following) });
+  return NextResponse.json({ users: data ?? [] });
 }

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 import { apiCreator } from "@/features/feed/mappers";
 import { PublicProfilePage } from "./ProfileClient";
 
 async function fetchProfileByUsername(username: string) {
   if (!/^[a-z0-9_]{1,30}$/i.test(username)) return null;
-  const supabase = createAdminClient();
+  const supabase = await createClient();
   const { data } = await supabase.rpc("get_user_profile_by_username", {
     p_username: username,
   });

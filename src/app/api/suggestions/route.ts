@@ -7,28 +7,21 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const user = await getCurrentUser();
 
-    let suggestions = supabase
-      .from("User")
-      .select(`id, username, name, image, isVerified, followerCount, videoCount,
-        creatorProfile:CreatorProfile(displayName, tagline, categoryId)`)
-      .neq("creatorProfile", null)
-      .order("followerCount", { ascending: false })
-      .limit(12);
-
+    let excludeIds: string[] | null = null;
     if (user) {
       const { data: follows } = await supabase
         .from("Follow")
         .select("followingId")
         .eq("followerId", user.id);
-      const followedIds = follows?.map((f) => f.followingId) ?? [];
-      if (followedIds.length > 0) suggestions = suggestions.not("id", "in", followedIds);
+      excludeIds = follows?.map((f) => f.followingId) ?? null;
     }
 
-    const { data, error } = await suggestions;
-    if (error) {
-      console.error("Suggestions error:", error);
-      return NextResponse.json({ error: "Failed to fetch suggestions" }, { status: 500 });
-    }
+    const { data, error } = await supabase.rpc("get_suggestions_data", {
+      p_exclude_ids: excludeIds,
+      p_limit: 12,
+    });
+    if (error) throw error;
+
     return NextResponse.json({ creators: data ?? [] });
   } catch (err) {
     console.error("Suggestions API error:", err);

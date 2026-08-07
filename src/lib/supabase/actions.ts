@@ -1,10 +1,30 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import {
+  LOGIN,
+  LOGIN_DAY,
+  LOGIN_HOUR,
+  RESET,
+  SIGNUP,
+  SIGNUP_DAY,
+  ipKeyFromHeaders,
+  rateLimit,
+} from "@/lib/rate-limit";
 
 export type AuthResult = { error?: string; success?: boolean; requiresEmailConfirmation?: boolean };
+
+async function isRateLimited(prefix: string, buckets: readonly { limit: number; windowMs: number }[]): Promise<boolean> {
+  const hdrs = await headers();
+  const ip = ipKeyFromHeaders(hdrs);
+  const results = await Promise.all(
+    buckets.map((b) => rateLimit({ key: `${prefix}:${ip}`, ...b }))
+  );
+  return results.some((r) => !r.ok);
+}
 
 export async function signInWithPassword(
   _prev: AuthResult,
@@ -14,6 +34,10 @@ export async function signInWithPassword(
   const password = String(formData.get("password") ?? "");
 
   if (!email || !password) return { error: "Enter your email and password." };
+
+  if (await isRateLimited("login", [LOGIN, LOGIN_HOUR, LOGIN_DAY])) {
+    return { error: "Too many sign-in attempts. Try again later." };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -34,6 +58,10 @@ export async function signUpWithPassword(
 
   if (!name || !email || !password) return { error: "Fill in all fields." };
   if (password.length < 8) return { error: "Use at least 8 characters." };
+
+  if (await isRateLimited("signup", [SIGNUP, SIGNUP_DAY])) {
+    return { error: "Too many accounts created from this network. Try again later." };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -65,6 +93,10 @@ export async function signUpWithPassword(
 export async function resetPassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!email) return { error: "Enter your email address." };
+
+  if (await isRateLimited("reset", [RESET])) {
+    return { error: "Too many reset requests. Try again later." };
+  }
 
   const supabase = await createClient();
   // Always return success: never reveal whether the email exists (enumeration)

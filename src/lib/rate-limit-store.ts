@@ -69,7 +69,7 @@ export class RedisRESTStore implements RateLimitStore {
     const count = Number(countRaw);
 
     if (Number(ttlRaw) === -1) {
-      await this.pipeline([["EXPIRE", bucketKey, ttlSeconds, "NX"]]);
+      await this.pipeline([["EXPIRE", bucketKey, String(ttlSeconds), "NX"]]);
     }
 
     if (count > limit) {

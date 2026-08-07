@@ -50,13 +50,13 @@ export function BottomNav() {
                   strokeWidth={active ? 2.2 : 1.75}
                   className={cn(
                     "transition-colors duration-state ease-calm",
-                    active ? "text-ink" : "text-ink-3"
+                    active ? "text-ink" : "text-ink-2"
                   )}
                 />
                 <span
                   className={cn(
                     "text-[10px] font-semibold leading-none",
-                    active ? "text-ink" : "text-ink-3"
+                    active ? "text-ink" : "text-ink-2"
                   )}
                 >
                   {label}

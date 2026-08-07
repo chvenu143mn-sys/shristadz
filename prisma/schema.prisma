@@ -167,6 +167,8 @@ model ProductLink {
   createdAt   DateTime @default(now())
 
   video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([videoId])
 }
 
 // ── Interactions ─────────────────────────────────────────────
@@ -204,6 +206,8 @@ model Comment {
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([videoId])
 }
 
 model Follow {
@@ -232,6 +236,9 @@ model Report {
 
   reporter    User          @relation(fields: [reporterId], references: [id])
   video       Video?        @relation(fields: [videoId], references: [id], onDelete: SetNull)
+
+  @@index([videoId])
+  @@index([status])
 }
 
 // ── Notifications ────────────────────────────────────────────
@@ -246,6 +253,8 @@ model Notification {
   createdAt DateTime @default(now())
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // ── Admin / CMS ──────────────────────────────────────────────

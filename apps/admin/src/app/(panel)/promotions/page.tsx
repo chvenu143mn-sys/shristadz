@@ -1,0 +1,173 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { DataTable, type Column } from "@/components/admin/DataTable";
+import { StatusBadge } from "@/components/admin/StatusBadge";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import { cn } from "@/utils/cn";
+
+const tabs = ["PENDING", "ALL"] as const;
+
+type RequestRow = {
+  id: string;
+  targetUserId: string;
+  requestedBy: string;
+  reason: string;
+  status: string;
+  decisionNote: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  target: { name: string | null; username: string } | null;
+  requester: { name: string | null; username: string } | null;
+};
+
+export default function PromotionsPage() {
+  const [rows, setRows] = useState<RequestRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<(typeof tabs)[number]>("PENDING");
+  const [currentAdminId, setCurrentAdminId] = useState("");
+  const [busyId, setBusyId] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/promotions?status=${tab}`);
+      if (res.ok) {
+        const data = await res.json();
+        setRows(data.requests ?? []);
+        setCurrentAdminId(data.currentAdminId ?? "");
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [tab]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const decide = useCallback(
+    async (row: RequestRow, approve: boolean) => {
+      setBusyId(row.id);
+      try {
+        const res = await fetch(`/api/promotions/${row.id}/decide`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ approve }),
+        });
+        if (!res.ok) {
+          const data = await res.json();
+          alert(data?.error ?? "Failed to decide request");
+        }
+        load();
+      } catch (err) {
+        console.error(err);
+        alert("Failed to decide request");
+      } finally {
+        setBusyId("");
+      }
+    },
+    [load]
+  );
+
+  const displayName = (user: RequestRow["target"]) =>
+    user ? user.name || `@${user.username}` : "Deleted user";
+
+  const columns: Column<RequestRow>[] = [
+    {
+      key: "target",
+      header: "User",
+      render: (r) => (
+        <div className="flex items-center gap-3">
+          <Avatar alt={r.target?.username ?? "u"} size={32} />
+          <div>
+            <p className="font-medium text-ink">{displayName(r.target)}</p>
+            <p className="text-micro text-ink-3">{r.reason}</p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "requestedBy",
+      header: "Requested by",
+      render: (r) => <span className="text-ink-2">{displayName(r.requester)}</span>,
+    },
+    {
+      key: "createdAt",
+      header: "When",
+      render: (r) => (
+        <span className="text-ink-3">
+          {new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (r) => <StatusBadge status={r.status.toLowerCase()} />,
+    },
+    {
+      key: "decision",
+      header: "",
+      render: (r) =>
+        r.status !== "PENDING" ? (
+          <span className="text-micro text-ink-3">{r.decisionNote ?? (r.status === "APPROVED" ? "Approved" : "Rejected")}</span>
+        ) : (
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={busyId === r.id || currentAdminId === r.requestedBy}
+              onClick={() => decide(r, false)}
+            >
+              Reject
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={busyId === r.id || currentAdminId === r.requestedBy}
+              onClick={() => decide(r, true)}
+            >
+              Approve
+            </Button>
+          </div>
+        ),
+    },
+  ];
+
+  return (
+    <>
+      <PageHeader title="Promotions" description="Two-admin approval for new admins" />
+
+      <div className="flex gap-1.5 pb-4">
+        {tabs.map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setTab(t)}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
+              tab === t ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
+            )}
+          >
+            {t === "PENDING" ? "Pending" : "History"}
+          </button>
+        ))}
+      </div>
+
+      {loading && rows.length === 0 ? (
+        <p className="py-12 text-center text-micro text-ink-3">Loading promotions…</p>
+      ) : rows.length === 0 ? (
+        <p className="py-12 text-center text-micro text-ink-3">
+          {tab === "PENDING" ? "No pending promotions" : "No promotion history"}
+        </p>
+      ) : (
+        <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} />
+      )}
+    </>
+  );
+}

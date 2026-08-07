@@ -1,4 +1,5 @@
 import { cn } from "@/utils/cn";
+import { OptimizedImage } from "./OptimizedImage";
 
 type AvatarProps = {
   src?: string;
@@ -20,8 +21,7 @@ export function Avatar({ src, alt, size = 40, ring = false, className }: AvatarP
       style={{ width: px, height: px }}
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={alt} className="h-full w-full object-cover" loading="lazy" />
+        <OptimizedImage src={src} alt={alt} width={size} height={size} className="h-full w-full object-cover" />
       ) : (
         <span className="font-semibold text-ink" style={{ fontSize: Math.max(12, size * 0.4) }}>
           {alt.slice(0, 1).toUpperCase()}

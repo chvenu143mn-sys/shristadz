@@ -53,6 +53,7 @@ const navGroups = [
     items: [
       { href: "/users", label: "Users", icon: Users },
       { href: "/creators", label: "Creators", icon: Sparkles },
+      { href: "/promotions", label: "Promotions", icon: ShieldCheck },
       { href: "/brands", label: "Brands", icon: Store },
     ],
   },

@@ -15,32 +15,26 @@ export async function GET(
     const cursor = searchParams.get("cursor");
     const limit = clampLimit(searchParams.get("limit"));
 
-    let query = supabase
-      .from("Comment")
-      .select("id, text, createdAt, user:User(id, username, name, image, isVerified)")
-      .eq("videoId", videoId)
-      .order("createdAt", { ascending: false })
-      .limit(limit + 1);
-
-    if (cursor) query = query.lt("createdAt", cursor);
-
-    const { data: comments, error } = await query;
-    if (error) throw error;
-
-    let nextCursor: string | undefined;
-    if ((comments?.length ?? 0) > limit) {
-      const nextComment = comments!.pop();
-      nextCursor = nextComment!.id;
+    let cursorTs: string | null = null;
+    let cursorId: string | null = null;
+    if (cursor) {
+      const [ts, id] = cursor.split("|");
+      cursorTs = ts || null;
+      cursorId = id || null;
     }
 
-    const formattedComments = (comments ?? []).map((comment) => ({
-      id: comment.id,
-      text: comment.text,
-      createdAt: comment.createdAt,
-      user: Array.isArray(comment.user) ? comment.user[0] : comment.user,
-    }));
+    const { data, error } = await supabase.rpc("get_video_comments", {
+      p_video_id: videoId,
+      p_cursor_ts: cursorTs,
+      p_cursor_id: cursorId,
+      p_limit: limit,
+    });
+    if (error) throw error;
 
-    return NextResponse.json({ comments: formattedComments, nextCursor });
+    return NextResponse.json({
+      comments: data?.comments ?? [],
+      nextCursor: data?.nextCursor ?? undefined,
+    });
   } catch (error) {
     console.error("Comments GET error:", error);
     return NextResponse.json({ error: "Failed to fetch comments" }, { status: 500 });

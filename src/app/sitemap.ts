@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,27 +14,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/search`, changeFrequency: "weekly", priority: 0.6 },
   ];
 
-  const supabase = createAdminClient();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_sitemap_data");
+  if (error) throw error;
 
-  const [{ data: videos }, { data: creators }, { data: brands }, { data: categories }] =
-    await Promise.all([
-      supabase
-        .from("Video")
-        .select("id, updatedAt")
-        .eq("status", "PUBLISHED"),
-      supabase.from("User").select("id, username, updatedAt").eq("role", "CREATOR"),
-      supabase.from("User").select("id, updatedAt").eq("role", "BRAND"),
-      supabase.from("Category").select("id, updatedAt"),
-    ]);
+  const d = (data ?? {}) as {
+    videos?: { id: string; updatedAt: string }[];
+    creators?: { username: string; updatedAt: string }[];
+    brands?: { id: string; updatedAt: string }[];
+    categories?: { id: string; createdAt: string }[];
+  };
 
-  const videoRoutes: MetadataRoute.Sitemap = (videos ?? []).map((v) => ({
+  const videoRoutes: MetadataRoute.Sitemap = (d.videos ?? []).map((v) => ({
     url: `${SITE_URL}/video/${v.id}`,
     lastModified: v.updatedAt,
     changeFrequency: "daily",
     priority: 0.7,
   }));
 
-  const creatorRoutes: MetadataRoute.Sitemap = (creators ?? [])
+  const creatorRoutes: MetadataRoute.Sitemap = (d.creators ?? [])
     .filter((c) => c.username)
     .map((c) => ({
       url: `${SITE_URL}/u/${c.username}`,
@@ -43,16 +41,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     }));
 
-  const brandRoutes: MetadataRoute.Sitemap = (brands ?? []).map((b) => ({
+  const brandRoutes: MetadataRoute.Sitemap = (d.brands ?? []).map((b) => ({
     url: `${SITE_URL}/brand/${b.id}`,
     lastModified: b.updatedAt,
     changeFrequency: "weekly",
     priority: 0.6,
   }));
 
-  const categoryRoutes: MetadataRoute.Sitemap = (categories ?? []).map((c) => ({
+  const categoryRoutes: MetadataRoute.Sitemap = (d.categories ?? []).map((c) => ({
     url: `${SITE_URL}/category/${c.id}`,
-    lastModified: c.updatedAt,
+    lastModified: c.createdAt,
     changeFrequency: "weekly",
     priority: 0.5,
   }));

@@ -30,13 +30,9 @@ export async function GET() {
       return NextResponse.json(null, { status: 401 });
     }
     const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("User")
-      .select(
-        "id, username, name, image, isVerified, bio, Follow!Follow_followingId_fkey(count)"
-      )
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data, error } = await supabase.rpc("get_me_data", {
+      p_user_id: user.id,
+    });
     if (error) throw error;
     if (!data) {
       return NextResponse.json({
@@ -48,12 +44,7 @@ export async function GET() {
         isVerified: user.isVerified,
       });
     }
-    const { Follow: followCounts, ...rest } = data as any;
-    return NextResponse.json({
-      ...rest,
-      email: user.email,
-      followerCount: followCounts?.[0]?.count ?? 0,
-    });
+    return NextResponse.json(data);
   } catch (err) {
     console.error("[/api/me] error:", err);
     return NextResponse.json(

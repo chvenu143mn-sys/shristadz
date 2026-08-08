@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Upload as TusUpload } from "tus-js-client";
 import { ChevronLeft, Camera, X, Tag, Globe, Users, ImagePlus, Video as VideoIcon, Play, Handshake } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -94,6 +93,8 @@ export default function UploadPage() {
         return;
       }
       const { guid, uploadEndpoint, uploadHeaders, uploadMetadata } = prepJson.data;
+
+      const { Upload: TusUpload } = await import("tus-js-client");
 
       await new Promise<void>(async (resolve, reject) => {
         const upload = new TusUpload(videoFile, {

@@ -64,7 +64,9 @@
 - No comments in code unless asked
 - No checkout/cart/payments in Phase 1 — external links only
 
-## Bunny Image CDN (pull zones — OPT-IN, not yet configured)
-- `src/lib/image.ts` rewrites avatar/thumbnail URLs through Bunny Image Optimizer pull zones ONLY when `NEXT_PUBLIC_BUNNY_{STORAGE,STREAM}_IMAGE_CDN` are set; otherwise all URLs pass through unchanged.
-- Dashboard steps (pull.bunny.net) to activate: create pull zone #1 with origin = `BUNNY_STORAGE_CDN_HOSTNAME` (avatars), pull zone #2 with origin = `BUNNY_STREAM_CDN_HOSTNAME` (thumbnails); set both `NEXT_PUBLIC_BUNNY_*_IMAGE_CDN` env vars (local `.env.local` + Vercel, both projects). Verified 2026-08-08: Image Optimizer is NOT enabled on the existing storage/stream CDN hostnames — do not use transform syntax against them directly.
-- Signed Stream thumbnails keep their `?token=&expires=` query — the pull zone strips the transform segment and forwards the token to the origin, so re-signing is NOT needed.
+## Bunny Image CDN (pull zones — PARTIALLY ACTIVE)
+- `src/lib/image.ts` rewrites avatar/thumbnail URLs through Bunny Optimizer pull zones ONLY when `NEXT_PUBLIC_BUNNY_{STORAGE,STREAM}_IMAGE_CDN` are set; otherwise all URLs pass through unchanged.
+- ACTIVE: `shristyz.b-cdn.net` (pull zone, storage origin) serves avatars with the Image Optimizer ENABLED (via API, 2026-08-08). `NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN=shristyz.b-cdn.net` in `.env.local`.
+- Transforms use Bunny's Dynamic Images API — QUERY params, NOT path segments: `?width=100&height=100&aspect_ratio=1:1&quality=85&format=webp` (path-style `/width=100/...` is legacy and 404s). `fit: "cover"` maps to `aspect_ratio=W:H` (center crop).
+- Stream thumbnails stay native: `NEXT_PUBLIC_BUNNY_STREAM_IMAGE_CDN` is EMPTY, so signed `?token=&expires=` thumbnail URLs pass through unchanged. A stream-origin pull zone would need the token forwarded as a query param (not a stripped path segment) — untested, defer.
+- Dashboard/API access: pull zone `shristyz` id 6295025 (storage origin id 1692733); API key + Stream key stored in conversation only (NOT in repo). To re-verify: `GET https://api.bunny.net/pullzone/6295025` with `AccessKey` header → `OptimizerEnabled: true`.

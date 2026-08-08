@@ -2,7 +2,18 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { clampLimit } from "@/lib/validate";
-import { signedStreamUrl } from "@/lib/bunny";
+import { isStreamConfigured, signedEmbedUrl, signedStreamUrl } from "@/lib/bunny";
+
+function feedEmbedUrl(videoUrl: string): string {
+  if (!isStreamConfigured()) return "";
+  try {
+    const guid = new URL(videoUrl).pathname.split("/").filter(Boolean)[0] ?? "";
+    if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) return "";
+    return signedEmbedUrl(guid, { ttlSeconds: 10 * 60 });
+  } catch {
+    return "";
+  }
+}
 
 export type FeedResult = {
   videos: unknown[];
@@ -16,6 +27,7 @@ export function formatFeedVideos(rows: unknown[]): any[] {
     title: v.title,
     description: v.description,
     videoUrl: signedStreamUrl(v.videoUrl, 10 * 60),
+    embedUrl: feedEmbedUrl(v.videoUrl),
     thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
     duration: v.duration,
     contentType: v.contentType,

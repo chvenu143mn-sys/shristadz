@@ -47,6 +47,7 @@ export type VideoPost = {
   caption: string;
   videoUrl: string;
   posterUrl: string;
+  embedUrl?: string;
   likes: number;
   comments: number;
   shares: number;

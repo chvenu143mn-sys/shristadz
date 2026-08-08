@@ -54,6 +54,7 @@ export function transformApiVideo(apiVideo: any): VideoPost {
         },
     caption: apiVideo.description || apiVideo.title,
     videoUrl: apiVideo.videoUrl,
+    embedUrl: apiVideo.embedUrl || "",
     posterUrl: apiVideo.thumbnailUrl || apiVideo.videoUrl,
     likes: apiVideo.likeCount || 0,
     comments: apiVideo.commentCount || 0,

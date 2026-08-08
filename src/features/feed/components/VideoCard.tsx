@@ -11,6 +11,7 @@ import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
+import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { ShareSheet } from "@/components/ShareSheet";
 import { feedVideoShareUrl } from "@/lib/share";
@@ -43,8 +44,7 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
     return (
       <article className="relative h-full w-full overflow-hidden bg-bg">
         <div className="absolute inset-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={post.posterUrl} alt="" className="h-full w-full object-cover" aria-hidden />
+          <OptimizedImage src={post.posterUrl} alt="" priority className="h-full w-full object-cover" />
         </div>
         <div className="scrim pointer-events-none absolute inset-0" />
         <div className="scrim-top pointer-events-none absolute inset-0" />
@@ -235,8 +235,7 @@ function ProductTag({
       aria-label={`View product: ${post.product.title}, ₹${post.product.price}`}
     >
       <span className="h-10 w-10 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={post.product.imageUrl} alt="" className="h-full w-full object-cover" />
+        <OptimizedImage src={post.product.imageUrl} alt="" />
       </span>
       <span className="flex min-w-0 flex-col items-start leading-tight">
         <span className="max-w-[160px] truncate text-label font-semibold text-ink">

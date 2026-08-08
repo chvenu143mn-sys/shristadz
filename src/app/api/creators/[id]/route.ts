@@ -19,19 +19,17 @@ export async function GET(
   const supabase = await createClient();
   const { id } = await params;
 
-  const { data: creator, error: creatorError } = await supabase.rpc("get_user_profile", {
-    p_user_id: id,
-  });
+  const [{ data: creator, error: creatorError }, { data: feed, error: videosError }] =
+    await Promise.all([
+      supabase.rpc("get_user_profile", { p_user_id: id }),
+      supabase.rpc("get_feed_videos", { p_limit: 50, p_creator_id: id }),
+    ]);
   if (creatorError) {
     console.error("Creator detail error:", creatorError);
     return NextResponse.json({ error: "Failed to load creator" }, { status: 500 });
   }
   if (!creator) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const { data: feed, error: videosError } = await supabase.rpc("get_feed_videos", {
-    p_limit: 50,
-    p_creator_id: id,
-  });
   if (videosError) {
     console.error("Creator videos error:", videosError);
     return NextResponse.json({ error: "Failed to load videos" }, { status: 500 });

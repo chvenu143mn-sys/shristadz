@@ -25,6 +25,7 @@ type VideoCardProps = {
   post: VideoPost;
   viewerId?: string | null;
   active?: boolean;
+  preload?: boolean;
   onNavigate: (dir: number) => void;
   onProductTap?: (videoId: string) => void;
   onCommentsTap?: (videoId: string) => void;
@@ -32,7 +33,7 @@ type VideoCardProps = {
 };
 
 export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, VideoCardProps>(
-  ({ post, viewerId, active, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
+  ({ post, viewerId, active, preload, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
     const [shareOpen, setShareOpen] = useState(false);
     const { following, toggle, isOwn, busy } = useFollow(post.creator.id, { viewerId });
     const { liked, likeCount, toggle: toggleLike } = useOptimisticLike(post.id, post.liked, post.likes);
@@ -62,6 +63,17 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
             className="absolute inset-0 h-full w-full border-0"
             allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
             loading="eager"
+          />
+        )}
+        {preload && !active && post.embedUrl && (
+          <iframe
+            src={`${post.embedUrl}&autoplay=false&muted=true&loop=true&controls=false`}
+            title={`Preload ${post.caption}`}
+            className="pointer-events-none absolute inset-0 h-full w-full border-0 opacity-0"
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+            loading="eager"
+            tabIndex={-1}
+            aria-hidden
           />
         )}
         <div className="scrim pointer-events-none absolute inset-0" />

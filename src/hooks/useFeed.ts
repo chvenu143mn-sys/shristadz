@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { VideoPost } from "@/types";
@@ -76,10 +76,16 @@ export function useFeed(
   const [items, setItems] = useState<VideoPost[]>(initialItems ?? []);
   const [viewerId, setViewerId] = useState<string | null>(initialViewerId ?? null);
   const [loading, setLoading] = useState(!initialItems);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nextCursorRef = useRef<string | null>(null);
+  const seenIdsRef = useRef<Set<string>>(new Set((initialItems ?? []).map((v) => v.id)));
+  const reqRef = useRef(0);
   const skipInitialFetch = useRef(!!initialItems);
 
   const fetchFeed = useCallback(async () => {
+    const reqId = ++reqRef.current;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -90,17 +96,55 @@ export function useFeed(
       }
       const res = await fetch(`/api/feed?${params}`);
       const json = await res.json();
+      if (reqId !== reqRef.current) return; // a newer request superseded this one
       if (json.videos) {
         setItems(json.videos.map(transformApiVideo));
+        nextCursorRef.current = json.nextCursor ?? null;
+        setHasMore(!!nextCursorRef.current);
+        seenIdsRef.current = new Set((json.videos as any[]).map((v: any) => v.id));
         setViewerId(json.viewerId ?? null);
       } else {
         setItems([]);
+        setHasMore(false);
       }
       setError(null);
     } catch {
-      setError("Failed to load feed");
+      if (reqId === reqRef.current) setError("Failed to load feed");
     } finally {
-      setLoading(false);
+      if (reqId === reqRef.current) setLoading(false);
+    }
+  }, [category]);
+
+  const loadMore = useCallback(async () => {
+    const cursor = nextCursorRef.current;
+    if (!cursor) return;
+    const reqId = reqRef.current;
+    setLoadingMore(true);
+    try {
+      const params = new URLSearchParams({ cursor });
+      if (category === "following") {
+        params.set("tab", "following");
+      } else if (category && category !== "all") {
+        params.set("category", category);
+      }
+      const res = await fetch(`/api/feed?${params}`);
+      const json = await res.json();
+      if (reqId !== reqRef.current) return;
+      if (json.videos && json.videos.length > 0) {
+        const fresh = (json.videos as any[])
+          .map(transformApiVideo)
+          .filter((v) => !seenIdsRef.current.has(v.id));
+        if (fresh.length > 0) {
+          setItems((prev) => [...prev, ...fresh]);
+          fresh.forEach((v) => seenIdsRef.current.add(v.id));
+        }
+      }
+      nextCursorRef.current = json.nextCursor ?? null;
+      setHasMore(!!nextCursorRef.current);
+    } catch {
+      // keep the current list; the next scroll attempt will retry
+    } finally {
+      if (reqId === reqRef.current) setLoadingMore(false);
     }
   }, [category]);
 
@@ -142,5 +186,5 @@ export function useFeed(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { items, loading, error, viewerId, refetch: fetchFeed };
+  return { items, loading, loadingMore, error, viewerId, hasMore, refetch: fetchFeed, loadMore };
 }

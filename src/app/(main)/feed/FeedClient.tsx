@@ -25,7 +25,7 @@ function FeedContent({
   const [productFor, setProductFor] = useState<string | null>(null);
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
   const [reportFor, setReportFor] = useState<string | null>(null);
-  const { items: apiItems, loading, viewerId } = useFeed(mode === "following" ? "following" : category, {
+  const { items: apiItems, loading, loadingMore, hasMore, viewerId, loadMore } = useFeed(mode === "following" ? "following" : category, {
     initialItems: initialVideos.map(transformApiVideo),
     initialViewerId,
   });
@@ -85,7 +85,18 @@ function FeedContent({
         onChange={setCategory}
         onMore={openShare}
       />
-      <VideoFeed items={items} focusId={focusId} viewerId={viewerId} onProductTap={openProduct} onCommentsTap={openComments} onReport={openReport} />
+      <VideoFeed
+        items={items}
+        focusId={focusId}
+        viewerId={viewerId}
+        hasMore={hasMore}
+        loadingMore={loadingMore}
+        categoryKey={mode === "following" ? "following" : category}
+        onLoadMore={loadMore}
+        onProductTap={openProduct}
+        onCommentsTap={openComments}
+        onReport={openReport}
+      />
       <ProductSheet product={activeProduct} onOpenChange={() => setProductFor(null)} />
       <CommentsSheet videoId={commentsFor} creatorName={activeCreatorName} onOpenChange={() => setCommentsFor(null)} />
       <ReportSheet videoId={reportFor} onOpenChange={() => setReportFor(null)} />

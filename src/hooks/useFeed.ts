@@ -74,7 +74,7 @@ export function useFeed(
   const [viewerId, setViewerId] = useState<string | null>(initialViewerId ?? null);
   const [loading, setLoading] = useState(!initialItems);
   const [error, setError] = useState<string | null>(null);
-  const firstRender = useRef(true);
+  const skipInitialFetch = useRef(!!initialItems);
 
   const fetchFeed = useCallback(async () => {
     setLoading(true);
@@ -102,12 +102,12 @@ export function useFeed(
   }, [category]);
 
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      if (initialItems) return;
+    if (skipInitialFetch.current) {
+      skipInitialFetch.current = false;
+      return;
     }
     fetchFeed();
-  }, [fetchFeed, initialItems]);
+  }, [fetchFeed]);
 
   return { items, loading, error, viewerId, refetch: fetchFeed };
 }

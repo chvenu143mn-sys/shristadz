@@ -3,6 +3,7 @@
 import { useRef, useCallback, useEffect, useState } from "react";
 import type { VideoPost } from "@/types";
 import { VideoCard } from "./VideoCard";
+import { useBatchViews } from "@/hooks/useBatchViews";
 
 const ACTIVE_WINDOW = 2;
 
@@ -19,6 +20,8 @@ export function VideoFeed({ items, focusId, viewerId, onProductTap, onCommentsTa
   const containerRef = useRef<HTMLDivElement>(null);
   const ratiosRef = useRef<Map<number, number>>(new Map());
   const [activeIndex, setActiveIndex] = useState(0);
+  const activeId = items[activeIndex]?.id ?? null;
+  useBatchViews(activeId);
 
   const goToIndex = useCallback(
     (index: number) => {

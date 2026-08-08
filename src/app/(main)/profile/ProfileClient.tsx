@@ -8,6 +8,7 @@ import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
+import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/utils/cn";
 import { userShareUrl } from "@/lib/share";
@@ -222,8 +223,7 @@ export function ProfileClient({
             onClick={() => router.push(`/feed?v=${v.id}`)}
             className="group relative aspect-[3/4] overflow-hidden bg-surface-2"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <OptimizedImage
               src={v.posterUrl}
               alt=""
               className="h-full w-full object-cover transition-transform duration-state ease-calm group-active:scale-[0.98]"

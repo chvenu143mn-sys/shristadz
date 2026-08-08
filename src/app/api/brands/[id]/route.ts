@@ -19,19 +19,19 @@ export async function GET(
   const supabase = await createClient();
   const { id } = await params;
 
-  const { data: brand, error: brandError } = await supabase.rpc("get_user_profile", {
-    p_user_id: id,
-  });
+  const [brandResult, feedResult] = await Promise.all([
+    supabase.rpc("get_user_profile", { p_user_id: id }),
+    supabase.rpc("get_feed_videos", { p_limit: 50, p_creator_id: id }),
+  ]);
+
+  const { data: brand, error: brandError } = brandResult;
   if (brandError) {
     console.error("Brand detail error:", brandError);
     return NextResponse.json({ error: "Failed to load brand" }, { status: 500 });
   }
   if (!brand) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const { data: feed, error: videosError } = await supabase.rpc("get_feed_videos", {
-    p_limit: 50,
-    p_creator_id: id,
-  });
+  const { data: feed, error: videosError } = feedResult;
   if (videosError) {
     console.error("Brand videos error:", videosError);
     return NextResponse.json({ error: "Failed to load videos" }, { status: 500 });

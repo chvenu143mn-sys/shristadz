@@ -1,12 +1,14 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { SearchX } from "lucide-react";
 import type { VideoPost } from "@/types";
-import { ReportSheet } from "@/features/feed/components/ReportSheet";
 import { VideoPlayerClient } from "./VideoPlayerClient";
 import { apiVideo } from "@/features/feed/mappers";
+
+const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
 
 export default function VideoPlayerPage(props: { params: Promise<{ id: string }> }) {
   const params = use(props.params);

@@ -1,14 +1,16 @@
 "use client";
 
 import { useCallback, useState, Suspense, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useFeed, transformApiVideo } from "@/hooks";
 import { VideoFeed } from "@/features/feed/components/VideoFeed";
 import { FeedTabs } from "@/features/feed/components/FeedTabs";
-import { ProductSheet } from "@/features/feed/components/ProductSheet";
-import { CommentsSheet } from "@/features/feed/components/CommentsSheet";
-import { ReportSheet } from "@/features/feed/components/ReportSheet";
-import { ShareSheet } from "@/components/ShareSheet";
+
+const ProductSheet = dynamic(() => import("@/features/feed/components/ProductSheet").then((m) => m.ProductSheet), { ssr: false });
+const CommentsSheet = dynamic(() => import("@/features/feed/components/CommentsSheet").then((m) => m.CommentsSheet), { ssr: false });
+const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
+const ShareSheet = dynamic(() => import("@/components/ShareSheet").then((m) => m.ShareSheet), { ssr: false });
 
 function FeedContent({
   initialVideos,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useImperativeHandle, forwardRef, useEffect } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,13 +14,14 @@ import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
-import { ShareSheet } from "@/components/ShareSheet";
 import { feedVideoShareUrl } from "@/lib/share";
 import { useFollow } from "@/hooks/useFollow";
 import { useOptimisticLike } from "@/hooks/useOptimisticLike";
 import { useOptimisticSave } from "@/hooks/useOptimisticSave";
 import { responsiveSrcSet } from "@/lib/image";
 import { cn } from "@/utils/cn";
+
+const ShareSheet = dynamic(() => import("@/components/ShareSheet").then((m) => m.ShareSheet), { ssr: false });
 
 type VideoCardProps = {
   post: VideoPost;

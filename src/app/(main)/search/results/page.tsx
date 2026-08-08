@@ -55,6 +55,8 @@ function mapSearchVideo(raw: any): VideoPost {
     comments: raw._count?.comments ?? raw.commentCount ?? 0,
     shares: raw.shareCount ?? 0,
     saves: raw.saveCount ?? 0,
+    liked: false,
+    saved: false,
     music: "Original audio",
     category: raw.category?.slug || "General",
     createdAt: raw.createdAt || "",

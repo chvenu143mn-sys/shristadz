@@ -1,5 +1,6 @@
 import { cn } from "@/utils/cn";
 import { OptimizedImage } from "./OptimizedImage";
+import { optimizedImageUrl } from "@/lib/image";
 
 type AvatarProps = {
   src?: string;
@@ -11,6 +12,7 @@ type AvatarProps = {
 
 export function Avatar({ src, alt, size = 40, ring = false, className }: AvatarProps) {
   const px = `${size}px`;
+  const cdnSrc = src ? optimizedImageUrl(src, { width: size, height: size, fit: "cover" }) : src;
   return (
     <span
       className={cn(
@@ -20,8 +22,19 @@ export function Avatar({ src, alt, size = 40, ring = false, className }: AvatarP
       )}
       style={{ width: px, height: px }}
     >
-      {src ? (
-        <OptimizedImage src={src} alt={alt} width={size} height={size} className="h-full w-full object-cover" />
+      {cdnSrc ? (
+        <OptimizedImage
+          src={cdnSrc}
+          alt={alt}
+          width={size}
+          height={size}
+          srcSet={
+            cdnSrc !== src
+              ? `${optimizedImageUrl(src!, { width: size * 2, height: size * 2, fit: "cover" })} 2x`
+              : undefined
+          }
+          className="h-full w-full object-cover"
+        />
       ) : (
         <span className="font-semibold text-ink" style={{ fontSize: Math.max(12, size * 0.4) }}>
           {alt.slice(0, 1).toUpperCase()}

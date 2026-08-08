@@ -113,6 +113,7 @@ export function apiVideo(raw: any): VideoPost {
     },
     caption: raw.description || raw.title || "",
     videoUrl: raw.videoUrl || "",
+    embedUrl: raw.embedUrl || "",
     posterUrl: raw.thumbnailUrl || raw.videoUrl || "",
     likes: raw.likeCount ?? 0,
     comments: raw.commentCount ?? 0,

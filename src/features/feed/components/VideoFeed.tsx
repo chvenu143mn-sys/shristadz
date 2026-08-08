@@ -111,6 +111,7 @@ export function VideoFeed({ items, focusId, viewerId, onProductTap, onCommentsTa
             <VideoCard
               post={post}
               viewerId={viewerId}
+              active={i === activeIndex}
               onNavigate={(dir) => goToIndex(i + dir)}
               onProductTap={onProductTap}
               onCommentsTap={onCommentsTap}

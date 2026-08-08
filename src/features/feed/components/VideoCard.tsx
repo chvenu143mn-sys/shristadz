@@ -24,6 +24,7 @@ import { cn } from "@/utils/cn";
 type VideoCardProps = {
   post: VideoPost;
   viewerId?: string | null;
+  active?: boolean;
   onNavigate: (dir: number) => void;
   onProductTap?: (videoId: string) => void;
   onCommentsTap?: (videoId: string) => void;
@@ -31,7 +32,7 @@ type VideoCardProps = {
 };
 
 export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, VideoCardProps>(
-  ({ post, viewerId, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
+  ({ post, viewerId, active, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
     const [shareOpen, setShareOpen] = useState(false);
     const { following, toggle, isOwn, busy } = useFollow(post.creator.id, { viewerId });
     const { liked, likeCount, toggle: toggleLike } = useOptimisticLike(post.id, post.liked, post.likes);
@@ -54,6 +55,15 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
             className="h-full w-full object-cover"
           />
         </div>
+        {active && post.embedUrl && (
+          <iframe
+            src={`${post.embedUrl}&autoplay=true&muted=true&loop=true&controls=false`}
+            title={post.caption}
+            className="absolute inset-0 h-full w-full border-0"
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+            loading="eager"
+          />
+        )}
         <div className="scrim pointer-events-none absolute inset-0" />
         <div className="scrim-top pointer-events-none absolute inset-0" />
         <ProgressBar />

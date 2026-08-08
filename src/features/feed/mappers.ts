@@ -118,6 +118,8 @@ export function apiVideo(raw: any): VideoPost {
     comments: raw.commentCount ?? 0,
     shares: raw.shareCount ?? 0,
     saves: raw.saveCount ?? 0,
+    liked: raw.isLiked ?? false,
+    saved: raw.isSaved ?? false,
     music: "Original audio",
     category: category?.slug || raw.contentType || "General",
     createdAt: raw.createdAt || "",

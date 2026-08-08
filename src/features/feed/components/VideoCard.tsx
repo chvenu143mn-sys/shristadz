@@ -33,8 +33,8 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
   ({ post, viewerId, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
     const [shareOpen, setShareOpen] = useState(false);
     const { following, toggle, isOwn, busy } = useFollow(post.creator.id, { viewerId });
-    const { liked, likeCount, toggle: toggleLike } = useOptimisticLike(post.id, false, post.likes);
-    const { saved, saveCount, toggle: toggleSave } = useOptimisticSave(post.id, false, post.saves);
+    const { liked, likeCount, toggle: toggleLike } = useOptimisticLike(post.id, post.liked, post.likes);
+    const { saved, saveCount, toggle: toggleSave } = useOptimisticSave(post.id, post.saved, post.saves);
     const { toast } = useToast();
     const router = useRouter();
 

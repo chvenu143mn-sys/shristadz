@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 
@@ -15,6 +15,11 @@ export function useOptimisticLike(
   const versionRef = useRef(0);
   const router = useRouter();
   const { toast } = useToast();
+
+  useEffect(() => {
+    setLiked((cur) => (cur === initialLiked ? cur : initialLiked));
+    setLikeCount((cur) => (cur === initialCount ? cur : initialCount));
+  }, [initialLiked, initialCount]);
 
   const toggle = useCallback(async () => {
     if (busy) return;

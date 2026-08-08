@@ -14,7 +14,13 @@ export async function GET(request: NextRequest) {
     });
     if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
-    const result = await loadFeed(request.nextUrl.searchParams);
+    const params = new URLSearchParams(request.nextUrl.searchParams);
+    const hasSessionCookie = request.cookies.getAll().some((c) => c.name.startsWith("sb-"));
+    if (hasSessionCookie && !params.has("viewerRequired")) {
+      params.set("viewerRequired", "1");
+    }
+
+    const result = await loadFeed(params);
     return applyHeaders(NextResponse.json(result), CACHE);
   } catch (error) {
     console.error("Feed API error:", error);

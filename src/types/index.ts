@@ -51,6 +51,8 @@ export type VideoPost = {
   comments: number;
   shares: number;
   saves: number;
+  liked: boolean;
+  saved: boolean;
   music: string;
   category: string;
   createdAt: string;

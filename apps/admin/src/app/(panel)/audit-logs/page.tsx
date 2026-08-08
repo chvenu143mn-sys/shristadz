@@ -28,15 +28,16 @@ export default function AuditLogsPage() {
   );
 
   const columns: Column<AuditLogRow>[] = [
-    { key: "time", header: "Timestamp", render: (l) => <span className="whitespace-nowrap text-ink-3">{l.time}</span> },
-    { key: "admin", header: "Admin", render: (l) => <span className="font-medium">{l.admin}</span> },
+    { key: "time", header: "Timestamp", width: 170, render: (l) => <span className="whitespace-nowrap text-ink-3">{l.time}</span> },
+    { key: "admin", header: "Admin", width: 140, render: (l) => <span className="font-medium">{l.admin}</span> },
     {
       key: "action",
       header: "Action",
+      width: 180,
       render: (l) => <code className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-micro text-ink">{l.action}</code>,
     },
-    { key: "target", header: "Target", render: (l) => <span className="text-ink-2">{l.target}</span> },
-    { key: "ip", header: "IP", render: (l) => <span className="font-mono text-micro text-ink-3">{l.ip}</span> },
+    { key: "target", header: "Target", width: 200, render: (l) => <span className="text-ink-2">{l.target}</span> },
+    { key: "ip", header: "IP", width: 140, render: (l) => <span className="font-mono text-micro text-ink-3">{l.ip}</span> },
   ];
 
   return (
@@ -57,7 +58,7 @@ export default function AuditLogsPage() {
           </button>
         ))}
       </div>
-      <DataTable columns={columns} rows={rows} rowKey={(l) => l.id} />
+      <DataTable columns={columns} rows={rows} rowKey={(l) => l.id} virtual />
       <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {auditLogs.length} entries</p>
     </>
   );

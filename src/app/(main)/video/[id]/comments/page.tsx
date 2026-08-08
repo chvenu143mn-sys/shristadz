@@ -6,6 +6,7 @@ import { ChevronLeft, Heart, MessageCircle, Send, Pin } from "lucide-react";
 import type { Comment, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
+import { VirtualList } from "@/components/ui/VirtualList";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
 import { apiComment, apiVideo } from "@/features/feed/mappers";
@@ -147,7 +148,7 @@ export default function CommentsPage() {
         </div>
       </header>
 
-      <div className="flex-1 px-4 py-4">
+      <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
         {loading ? (
           <div className="flex items-center justify-center py-24 text-caption text-ink-3">
             Loading…
@@ -161,24 +162,31 @@ export default function CommentsPage() {
             <p className="mt-1 text-body text-ink-3">Be the first to share your thoughts.</p>
           </div>
         ) : (
-          <div className="space-y-5">
+          <>
             {pinned && (
               <section aria-label="Pinned comment">
                 <div className="mb-2 flex items-center gap-1.5 text-micro text-ink-3">
                   <Pin size={11} strokeWidth={2} />
                   Pinned by creator
                 </div>
-                <ul className="rounded-rlg border border-line bg-surface p-3">
+                <div className="rounded-rlg border border-line bg-surface p-3">
                   <CommentRow comment={pinned} creatorName={creatorName} onReply={startReply} />
-                </ul>
+                </div>
               </section>
             )}
-            <ul className="space-y-5">
-              {rest.map((c) => (
-                <CommentRow key={c.id} comment={c} creatorName={creatorName} onReply={startReply} />
-              ))}
-            </ul>
-          </div>
+            <div className="min-h-0 flex-1">
+              <VirtualList
+                items={rest}
+                rowKey={(c) => c.id}
+                estimateSize={84}
+                height="100%"
+                rowClassName="pb-5"
+                renderItem={(c) => (
+                  <CommentRow comment={c} creatorName={creatorName} onReply={startReply} />
+                )}
+              />
+            </div>
+          </>
         )}
       </div>
 
@@ -253,7 +261,7 @@ function CommentRow({
   const [liked, setLiked] = useState(false);
   const isCreator = comment.isCreator || comment.author.name === creatorName;
   return (
-    <li className="flex gap-3">
+    <div className="flex gap-3">
       <Avatar src={comment.author.avatarUrl} alt={comment.author.name} size={32} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1">
@@ -291,6 +299,6 @@ function CommentRow({
           </button>
         </div>
       </div>
-    </li>
+    </div>
   );
 }

@@ -63,10 +63,11 @@ export default function ReportsPage() {
   );
 
   const columns: Column<ReportRow>[] = [
-    { key: "reporter", header: "Reporter", render: (r) => <span className="font-medium">{r.reporter}</span> },
+    { key: "reporter", header: "Reporter", width: 140, render: (r) => <span className="font-medium">{r.reporter}</span> },
     {
       key: "target",
       header: "Reported",
+      width: 260,
       render: (r) => (
         <div>
           <p className="max-w-[220px] truncate text-ink">{r.target}</p>
@@ -74,12 +75,13 @@ export default function ReportsPage() {
         </div>
       ),
     },
-    { key: "reason", header: "Reason", render: (r) => <span className="text-ink-2">{r.reason}</span> },
-    { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },
-    { key: "date", header: "Date", render: (r) => <span className="text-ink-3">{r.date}</span> },
+    { key: "reason", header: "Reason", width: 220, render: (r) => <span className="text-ink-2">{r.reason}</span> },
+    { key: "status", header: "Status", width: 110, render: (r) => <StatusBadge status={r.status} /> },
+    { key: "date", header: "Date", width: 130, render: (r) => <span className="text-ink-3">{r.date}</span> },
     {
       key: "actions",
       header: "",
+      width: 170,
       render: (r) =>
         r.status === "open" ? (
           <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
@@ -114,7 +116,7 @@ export default function ReportsPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading reports…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} />
+          <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual />
           <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {total} reports</p>
         </>
       )}

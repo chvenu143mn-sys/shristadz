@@ -65,6 +65,7 @@ export default function BrandsPage() {
     {
       key: "brand",
       header: "Brand",
+      width: 200,
       render: (b) => (
         <div className="flex items-center gap-3">
           <Avatar alt={b.name} size={32} />
@@ -78,6 +79,7 @@ export default function BrandsPage() {
     {
       key: "website",
       header: "Website",
+      width: 200,
       render: (b) => (
         <span className="inline-flex items-center gap-1 text-ink-2">
           {b.website}
@@ -85,12 +87,13 @@ export default function BrandsPage() {
         </span>
       ),
     },
-    { key: "products", header: "Products", render: (b) => <span className="font-medium">{b.products.toLocaleString("en-IN")}</span> },
-    { key: "status", header: "Status", render: (b) => <StatusBadge status={b.status} /> },
-    { key: "joined", header: "Joined", render: (b) => <span className="text-ink-3">{b.joined}</span> },
+    { key: "products", header: "Products", width: 100, render: (b) => <span className="font-medium">{b.products.toLocaleString("en-IN")}</span> },
+    { key: "status", header: "Status", width: 100, render: (b) => <StatusBadge status={b.status} /> },
+    { key: "joined", header: "Joined", width: 130, render: (b) => <span className="text-ink-3">{b.joined}</span> },
     {
       key: "actions",
       header: "",
+      width: 140,
       render: (b) => (
         <Button variant={b.status === "active" ? "ghost" : "secondary"} size="sm" onClick={(e) => { e.stopPropagation(); update(b.id, b.status === "active" ? "suspended" : "active"); }}>
           {b.status === "active" ? "Suspend" : "Reinstate"}
@@ -116,7 +119,7 @@ export default function BrandsPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading brands…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(b) => b.id} />
+          <DataTable columns={columns} rows={rows} rowKey={(b) => b.id} virtual />
           <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {total} brands</p>
         </>
       )}

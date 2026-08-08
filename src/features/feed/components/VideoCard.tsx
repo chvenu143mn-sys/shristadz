@@ -18,6 +18,7 @@ import { feedVideoShareUrl } from "@/lib/share";
 import { useFollow } from "@/hooks/useFollow";
 import { useOptimisticLike } from "@/hooks/useOptimisticLike";
 import { useOptimisticSave } from "@/hooks/useOptimisticSave";
+import { responsiveSrcSet } from "@/lib/image";
 import { cn } from "@/utils/cn";
 
 type VideoCardProps = {
@@ -44,7 +45,14 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
     return (
       <article className="relative h-full w-full overflow-hidden bg-bg">
         <div className="absolute inset-0">
-          <OptimizedImage src={post.posterUrl} alt="" priority className="h-full w-full object-cover" />
+          <OptimizedImage
+            src={post.posterUrl}
+            alt=""
+            priority
+            sizes="(max-width: 640px) 100vw, 50vw"
+            srcSet={responsiveSrcSet(post.posterUrl, { widths: [480, 960, 1440], fit: "cover" }) || undefined}
+            className="h-full w-full object-cover"
+          />
         </div>
         <div className="scrim pointer-events-none absolute inset-0" />
         <div className="scrim-top pointer-events-none absolute inset-0" />

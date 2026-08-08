@@ -63,3 +63,8 @@
 - Mobile-first, snap-scroll feed
 - No comments in code unless asked
 - No checkout/cart/payments in Phase 1 — external links only
+
+## Bunny Image CDN (pull zones — OPT-IN, not yet configured)
+- `src/lib/image.ts` rewrites avatar/thumbnail URLs through Bunny Image Optimizer pull zones ONLY when `NEXT_PUBLIC_BUNNY_{STORAGE,STREAM}_IMAGE_CDN` are set; otherwise all URLs pass through unchanged.
+- Dashboard steps (pull.bunny.net) to activate: create pull zone #1 with origin = `BUNNY_STORAGE_CDN_HOSTNAME` (avatars), pull zone #2 with origin = `BUNNY_STREAM_CDN_HOSTNAME` (thumbnails); set both `NEXT_PUBLIC_BUNNY_*_IMAGE_CDN` env vars (local `.env.local` + Vercel, both projects). Verified 2026-08-08: Image Optimizer is NOT enabled on the existing storage/stream CDN hostnames — do not use transform syntax against them directly.
+- Signed Stream thumbnails keep their `?token=&expires=` query — the pull zone strips the transform segment and forwards the token to the origin, so re-signing is NOT needed.

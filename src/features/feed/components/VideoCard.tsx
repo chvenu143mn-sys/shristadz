@@ -15,6 +15,8 @@ import { VerifiedBadge } from "@/components/ui/Badge";
 import { ShareSheet } from "@/components/ShareSheet";
 import { feedVideoShareUrl } from "@/lib/share";
 import { useFollow } from "@/hooks/useFollow";
+import { useOptimisticLike } from "@/hooks/useOptimisticLike";
+import { useOptimisticSave } from "@/hooks/useOptimisticSave";
 import { cn } from "@/utils/cn";
 
 type VideoCardProps = {
@@ -28,18 +30,15 @@ type VideoCardProps = {
 
 export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, VideoCardProps>(
   ({ post, viewerId, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
-    const [liked, setLiked] = useState(false);
-    const [saved, setSaved] = useState(false);
     const [shareOpen, setShareOpen] = useState(false);
     const { following, toggle, isOwn, busy } = useFollow(post.creator.id, { viewerId });
+    const { liked, likeCount, toggle: toggleLike } = useOptimisticLike(post.id, false, post.likes);
+    const { saved, saveCount, toggle: toggleSave } = useOptimisticSave(post.id, false, post.saves);
     const { toast } = useToast();
     const router = useRouter();
 
     useImperativeHandle(ref, () => ({ play: () => {}, pause: () => {} }));
     useEffect(() => () => {}, []);
-
-    const likeCount = post.likes + (liked ? 1 : 0);
-    const saveCount = post.saves + (saved ? 1 : 0);
 
     return (
       <article className="relative h-full w-full overflow-hidden bg-bg">
@@ -113,8 +112,8 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
             commentCount={post.comments}
             shareCount={post.shares}
             saveCount={saveCount}
-            onLike={() => { setLiked((v) => !v); if (!liked) toast("Added to liked"); }}
-            onSave={() => { setSaved((v) => !v); toast(saved ? "Removed from saved" : "Saved"); }}
+            onLike={() => { toggleLike(); }}
+            onSave={() => { toggleSave(); }}
             onComments={() => onCommentsTap?.(post.id)}
             onShare={() => setShareOpen(true)}
             onReport={() => onReport?.(post.id)}

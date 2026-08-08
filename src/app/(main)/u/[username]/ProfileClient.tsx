@@ -9,6 +9,7 @@ import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
 import { Avatar } from "@/components/ui/Avatar";
+import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
 import { userShareUrl } from "@/lib/share";
@@ -150,8 +151,7 @@ export function PublicProfilePage({
             onClick={() => router.push(`/feed?v=${v.id}`)}
             className="group relative aspect-[3/4] overflow-hidden bg-surface-2"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v.posterUrl} alt="" className="h-full w-full object-cover transition-transform duration-state ease-calm group-active:scale-[0.98]" />
+            <OptimizedImage src={v.posterUrl} alt="" className="h-full w-full object-cover transition-transform duration-state ease-calm group-active:scale-[0.98]" />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-1.5">
               <div className="flex items-center gap-1 text-micro text-ink">
                 <Heart size={10} strokeWidth={2} fill="currentColor" className="text-like" />

@@ -32,10 +32,11 @@ export default function ModerationPage() {
   const [flagged, setFlagged] = useState<FlaggedVideo[]>([]);
   const [openReports, setOpenReports] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/moderation");
+      const res = await fetch("/api/moderation", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setFlagged(data.flagged ?? []);
@@ -54,15 +55,25 @@ export default function ModerationPage() {
 
   const updateVideo = useCallback(
     async (id: string, status: string) => {
+      if (status === "REMOVED" && !confirm("Remove this video? This hides it from the app.")) return;
+      setBusyId(id);
       try {
-        await fetch("/api/moderation", {
+        const res = await fetch("/api/moderation", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id, status }),
         });
-        load();
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          alert(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          return;
+        }
+        await load();
       } catch (err) {
         console.error(err);
+        alert("Action failed. Check your connection and try again.");
+      } finally {
+        setBusyId(null);
       }
     },
     [load]
@@ -70,15 +81,24 @@ export default function ModerationPage() {
 
   const updateReport = useCallback(
     async (id: string, status: string) => {
+      setBusyId(id);
       try {
-        await fetch("/api/reports", {
+        const res = await fetch("/api/reports", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id, status }),
         });
-        load();
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          alert(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          return;
+        }
+        await load();
       } catch (err) {
         console.error(err);
+        alert("Action failed. Check your connection and try again.");
+      } finally {
+        setBusyId(null);
       }
     },
     [load]
@@ -124,11 +144,11 @@ export default function ModerationPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm" onClick={() => updateVideo(v.id, "PUBLISHED")}>
-                  <Check size={15} /> Approve
+                <Button variant="secondary" size="sm" disabled={busyId === v.id} onClick={() => updateVideo(v.id, "PUBLISHED")}>
+                  <Check size={15} /> {busyId === v.id ? "Working…" : "Approve"}
                 </Button>
-                <Button variant="ghost" size="sm" className="text-like hover:text-like" onClick={() => updateVideo(v.id, "REMOVED")}>
-                  <Trash2 size={15} /> Remove
+                <Button variant="ghost" size="sm" disabled={busyId === v.id} className="text-like hover:text-like" onClick={() => updateVideo(v.id, "REMOVED")}>
+                  <Trash2 size={15} /> {busyId === v.id ? "Working…" : "Remove"}
                 </Button>
               </div>
             </div>
@@ -149,11 +169,11 @@ export default function ModerationPage() {
                 <p className="pt-1 text-micro text-ink-3">{r.date} · {r.targetType}</p>
               </div>
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm" onClick={() => updateReport(r.id, "RESOLVED")}>
-                  <Check size={15} /> Resolve
+                <Button variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => updateReport(r.id, "RESOLVED")}>
+                  <Check size={15} /> {busyId === r.id ? "Working…" : "Resolve"}
                 </Button>
-                <Button variant="ghost" size="sm" className="text-like hover:text-like" onClick={() => updateReport(r.id, "DISMISSED")}>
-                  <Trash2 size={15} /> Dismiss
+                <Button variant="ghost" size="sm" disabled={busyId === r.id} className="text-like hover:text-like" onClick={() => updateReport(r.id, "DISMISSED")}>
+                  <Trash2 size={15} /> {busyId === r.id ? "Working…" : "Dismiss"}
                 </Button>
               </div>
             </div>

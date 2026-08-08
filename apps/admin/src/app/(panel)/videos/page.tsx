@@ -27,6 +27,7 @@ export default function VideosPage() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -34,7 +35,7 @@ export default function VideosPage() {
       const params = new URLSearchParams();
       if (filter !== "all") params.set("status", filter);
       if (query) params.set("q", query);
-      const res = await fetch(`/api/videos?${params}`);
+      const res = await fetch(`/api/videos?${params}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setRows(data.videos ?? []);
@@ -54,15 +55,25 @@ export default function VideosPage() {
 
   const updateStatus = useCallback(
     async (id: string, status: string) => {
+      if (status === "REMOVED" && !confirm("Remove this video? This hides it from the app.")) return;
+      setBusyId(id);
       try {
-        await fetch("/api/videos", {
+        const res = await fetch("/api/videos", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id, status }),
         });
-        load();
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          alert(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          return;
+        }
+        await load();
       } catch (err) {
         console.error(err);
+        alert("Action failed. Check your connection and try again.");
+      } finally {
+        setBusyId(null);
       }
     },
     [load]
@@ -98,18 +109,18 @@ export default function VideosPage() {
       render: (v) => (
         <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
           {v.status !== "removed" && (
-            <Button variant="ghost" size="sm" className="text-like hover:text-like" onClick={() => updateStatus(v.id, "REMOVED")}>
-              Remove
+            <Button variant="ghost" size="sm" className="text-like hover:text-like" disabled={busyId === v.id} onClick={() => updateStatus(v.id, "REMOVED")}>
+              {busyId === v.id ? "Working…" : "Remove"}
             </Button>
           )}
           {v.status === "published" && (
-            <Button variant="secondary" size="sm" onClick={() => updateStatus(v.id, "FLAGGED")}>
-              Flag
+            <Button variant="secondary" size="sm" disabled={busyId === v.id} onClick={() => updateStatus(v.id, "FLAGGED")}>
+              {busyId === v.id ? "Working…" : "Flag"}
             </Button>
           )}
           {v.status !== "published" && v.status !== "removed" && (
-            <Button variant="secondary" size="sm" onClick={() => updateStatus(v.id, "PUBLISHED")}>
-              Approve
+            <Button variant="secondary" size="sm" disabled={busyId === v.id} onClick={() => updateStatus(v.id, "PUBLISHED")}>
+              {busyId === v.id ? "Working…" : "Approve"}
             </Button>
           )}
         </div>

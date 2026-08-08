@@ -67,6 +67,7 @@ export default function CreatorsPage() {
     {
       key: "creator",
       header: "Creator",
+      width: 220,
       render: (c) => (
         <div className="flex items-center gap-3">
           <Avatar alt={c.name} size={32} />
@@ -80,13 +81,14 @@ export default function CreatorsPage() {
         </div>
       ),
     },
-    { key: "followers", header: "Followers", render: (c) => <span className="font-medium">{c.followers.toLocaleString()}</span> },
-    { key: "videos", header: "Videos", render: (c) => <span className="text-ink-2">{c.videos}</span> },
-    { key: "status", header: "Status", render: (c) => <StatusBadge status={c.status} /> },
-    { key: "joined", header: "Joined", render: (c) => <span className="text-ink-3">{c.joined}</span> },
+    { key: "followers", header: "Followers", width: 110, render: (c) => <span className="font-medium">{c.followers.toLocaleString()}</span> },
+    { key: "videos", header: "Videos", width: 90, render: (c) => <span className="text-ink-2">{c.videos}</span> },
+    { key: "status", header: "Status", width: 100, render: (c) => <StatusBadge status={c.status} /> },
+    { key: "joined", header: "Joined", width: 130, render: (c) => <span className="text-ink-3">{c.joined}</span> },
     {
       key: "verified",
       header: "Verified",
+      width: 120,
       render: (c) => (
         <Button variant={c.verified ? "ghost" : "secondary"} size="sm" onClick={(e) => { e.stopPropagation(); verify(c.id, !c.verified); }}>
           {c.verified ? "Unverify" : "Verify"}
@@ -112,7 +114,7 @@ export default function CreatorsPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading creators…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} />
+          <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} virtual />
           <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {total} creators</p>
         </>
       )}

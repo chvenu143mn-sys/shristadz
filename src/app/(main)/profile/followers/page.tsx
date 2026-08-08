@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, Search, X } from "lucide-react";
 import type { Creator } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
+import { VirtualList } from "@/components/ui/VirtualList";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
 import { apiCreatorCard } from "@/features/feed/mappers";
@@ -14,7 +15,7 @@ function FollowRow({ creator }: { creator: Creator }) {
   const [following, setFollowing] = useState(false);
 
   return (
-    <li className="flex items-center gap-3 px-4 py-2.5">
+    <div className="flex items-center gap-3 px-4 py-2.5">
       <button
         type="button"
         onClick={() => router.push(`/creator/${creator.id}`)}
@@ -53,7 +54,7 @@ function FollowRow({ creator }: { creator: Creator }) {
       >
         {following ? "Following" : "Follow"}
       </button>
-    </li>
+    </div>
   );
 }
 
@@ -93,9 +94,9 @@ export default function FollowersPage() {
   }, [query, list]);
 
   return (
-    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
+    <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center gap-1 bg-bg/85 px-2 py-2.5 backdrop-blur-xl"
+        className="sticky top-0 z-30 flex shrink-0 items-center gap-1 bg-bg/85 px-2 py-2.5 backdrop-blur-xl"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button
@@ -110,7 +111,7 @@ export default function FollowersPage() {
         <span className="ml-2 text-caption text-ink-3 tabular-nums">{list.length}</span>
       </header>
 
-      <div className="px-4 pt-2">
+      <div className="shrink-0 px-4 pt-2">
         <div className="relative">
           <Search
             size={16}
@@ -139,17 +140,22 @@ export default function FollowersPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-24 text-caption text-ink-3">
+        <div className="flex flex-1 items-center justify-center py-24 text-caption text-ink-3">
           Loading…
         </div>
       ) : results.length > 0 ? (
-        <ul className="mt-2 divide-y divide-line/50">
-          {results.map((c) => (
-            <FollowRow key={c.id} creator={c} />
-          ))}
-        </ul>
+        <div className="min-h-0 flex-1">
+          <VirtualList
+            items={results}
+            rowKey={(c) => c.id}
+            estimateSize={72}
+            height="100%"
+            rowClassName="border-b border-line/50"
+            renderItem={(c) => <FollowRow creator={c} />}
+          />
+        </div>
       ) : (
-        <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-20 text-center">
           <p className="text-headline">{query ? "No results" : "No followers yet"}</p>
           <p className="mt-1 text-body text-ink-3">
             {query

@@ -126,6 +126,7 @@ export default function UsersPage() {
     {
       key: "user",
       header: "User",
+      width: 220,
       render: (u) => (
         <div className="flex items-center gap-3">
           <Avatar alt={u.name} size={32} />
@@ -136,17 +137,19 @@ export default function UsersPage() {
         </div>
       ),
     },
-    { key: "email", header: "Email", render: (u) => <span className="text-ink-2">{u.email}</span> },
+    { key: "email", header: "Email", width: 220, render: (u) => <span className="text-ink-2">{u.email}</span> },
     {
       key: "role",
       header: "Role",
+      width: 90,
       render: (u) => <Badge variant="muted">{u.isAdmin ? "admin" : u.role}</Badge>,
     },
-    { key: "status", header: "Status", render: (u) => <StatusBadge status={u.status} /> },
-    { key: "joined", header: "Joined", render: (u) => <span className="text-ink-3">{u.joined}</span> },
+    { key: "status", header: "Status", width: 100, render: (u) => <StatusBadge status={u.status} /> },
+    { key: "joined", header: "Joined", width: 120, render: (u) => <span className="text-ink-3">{u.joined}</span> },
     {
       key: "actions",
       header: "",
+      width: 170,
       render: (u) => (
         <div className="flex items-center justify-end gap-2">
           {!u.isAdmin && u.status === "active" && (
@@ -220,7 +223,7 @@ export default function UsersPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading users…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(u) => u.id} onRowClick={setSelected} />
+          <DataTable columns={columns} rows={rows} rowKey={(u) => u.id} onRowClick={setSelected} virtual />
           <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {total} users</p>
         </>
       )}

@@ -83,6 +83,7 @@ export default function VideosPage() {
     {
       key: "video",
       header: "Video",
+      width: 280,
       render: (v) => (
         <div className="flex items-center gap-3">
           <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded-rsm bg-gradient-to-b from-white/12 to-white/4">
@@ -95,17 +96,19 @@ export default function VideosPage() {
         </div>
       ),
     },
-    { key: "views", header: "Views", render: (v) => <span className="font-medium">{v.views.toLocaleString()}</span> },
-    { key: "likes", header: "Likes", render: (v) => <span className="text-ink-2">{v.likes.toLocaleString()}</span> },
+    { key: "views", header: "Views", width: 100, render: (v) => <span className="font-medium">{v.views.toLocaleString()}</span> },
+    { key: "likes", header: "Likes", width: 100, render: (v) => <span className="text-ink-2">{v.likes.toLocaleString()}</span> },
     {
       key: "status",
       header: "Status",
+      width: 110,
       render: (v) => <StatusBadge status={v.status.toLowerCase()} />,
     },
-    { key: "uploaded", header: "Uploaded", render: (v) => <span className="text-ink-3">{v.uploaded}</span> },
+    { key: "uploaded", header: "Uploaded", width: 150, render: (v) => <span className="text-ink-3">{v.uploaded}</span> },
     {
       key: "actions",
       header: "",
+      width: 170,
       render: (v) => (
         <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
           {v.status !== "removed" && (
@@ -162,7 +165,7 @@ export default function VideosPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading videos…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(v) => v.id} />
+          <DataTable columns={columns} rows={rows} rowKey={(v) => v.id} virtual />
           <p className="pt-3 text-micro text-ink-3">
             Showing {rows.length} of {total} videos
           </p>

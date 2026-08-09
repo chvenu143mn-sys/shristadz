@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { ActivityClient, type NotificationItem } from "./ActivityClient";
 
+export const dynamic = "force-dynamic";
+
 const KIND_MAP: Record<string, NotificationItem["kind"]> = {
   LIKE: "like",
   COMMENT: "comment",

@@ -42,14 +42,16 @@ function Content({ product, onOpenChange }: { product: Product; onOpenChange: (o
         <div className="min-w-0 flex-1">
           <span className="text-caption text-ink-3">{product.brand}</span>
           <h2 className="mt-0.5 text-headline leading-tight text-ink">{product.title}</h2>
-          <div className="mt-1.5 flex items-center gap-2">
-            <div className="flex items-center gap-1 text-caption text-ink-2">
-              <Star size={13} className="text-accent" fill="currentColor" />
-              <span className="font-semibold tabular-nums text-ink">{product.rating}</span>
-              <span className="text-ink-3">·</span>
-              <span className="tabular-nums">{product.reviewCount.toLocaleString()}</span>
+          {product.reviewCount > 0 && (
+            <div className="mt-1.5 flex items-center gap-2">
+              <div className="flex items-center gap-1 text-caption text-ink-2">
+                <Star size={13} className="text-accent" fill="currentColor" />
+                <span className="font-semibold tabular-nums text-ink">{product.rating}</span>
+                <span className="text-ink-3">·</span>
+                <span className="tabular-nums">{product.reviewCount.toLocaleString()}</span>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </header>
 

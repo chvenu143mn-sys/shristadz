@@ -1,72 +1,71 @@
-"use client";
-
-import { use, useEffect, useState } from "react";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
-import { SearchX } from "lucide-react";
-import type { VideoPost } from "@/types";
-import { VideoPlayerClient } from "./VideoPlayerClient";
+import type { Metadata } from "next";
+import { createClient } from "@/lib/supabase/server";
+import { GUID_PATTERN } from "@/lib/validate";
+import { isStreamConfigured, signedStreamUrl, signedThumbnailUrl } from "@/lib/bunny";
+import { videoShareUrl } from "@/lib/share";
 import { apiVideo } from "@/features/feed/mappers";
+import { VideoPlayerPageClient } from "./VideoPlayerPageClient";
 
-const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
+function signDetailUrls(raw: Record<string, unknown>): Record<string, unknown> {
+  if (!isStreamConfigured()) return raw;
+  const videoUrl = typeof raw.videoUrl === "string" ? raw.videoUrl : "";
+  const guid = videoUrl.match(GUID_PATTERN)?.[0];
+  if (!guid) return raw;
+  return {
+    ...raw,
+    videoUrl: signedStreamUrl(videoUrl, 600),
+    thumbnailUrl:
+      typeof raw.thumbnailUrl === "string" ? signedThumbnailUrl(guid) : raw.thumbnailUrl,
+  };
+}
 
-export default function VideoPlayerPage(props: { params: Promise<{ id: string }> }) {
-  const params = use(props.params);
-  const { id } = params;
-  const router = useRouter();
+async function loadVideo(id: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("get_video_detail", { p_video_id: id });
+  const raw = data?.video as Record<string, unknown> | null | undefined;
+  if (!raw) return null;
+  return apiVideo(signDetailUrls(raw));
+}
 
-  const [video, setVideo] = useState<VideoPost | null | undefined>(undefined);
-  const [reportFor, setReportFor] = useState<string | null>(null);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const video = await loadVideo(id).catch(() => null);
+  if (!video) return { title: "Video not found - Getnayi" };
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/videos/${id}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (cancelled) return;
-        setVideo(json?.video ? apiVideo(json.video) : null);
-      })
-      .catch(() => {
-        if (!cancelled) setVideo(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  const title = (video.caption ?? "").slice(0, 80) || "Video - Getnayi";
+  const description = (video.caption ?? "").slice(0, 160) || `Watch ${video.creator.displayName}'s video on Getnayi`;
+  const images = video.posterUrl ? [{ url: video.posterUrl }] : undefined;
 
-  if (video === undefined) {
-    return (
-      <main className="relative flex min-h-[100dvh] flex-col bg-bg">
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <p className="text-caption text-ink-3">Loading…</p>
-        </div>
-      </main>
-    );
-  }
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "video.other",
+      url: videoShareUrl(id),
+      images,
+      siteName: "Getnayi",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images,
+    },
+  };
+}
 
-  if (video === null) {
-    return (
-      <main className="relative flex min-h-[100dvh] flex-col bg-bg">
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <SearchX size={40} strokeWidth={1.5} className="mb-4 text-ink-3" aria-hidden />
-          <p className="text-headline text-ink">Video not found</p>
-          <p className="mt-1.5 text-body text-ink-3">It may have been removed or the link is broken.</p>
-          <button
-            type="button"
-            onClick={() => router.push("/feed")}
-            className="mt-6 rounded-full bg-white px-5 py-2.5 text-label font-semibold text-black transition-colors duration-state ease-calm hover:bg-white/90 active:scale-[0.98]"
-          >
-            Back to feed
-          </button>
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <>
-      <VideoPlayerClient post={video} />
-      <ReportSheet videoId={reportFor} onOpenChange={() => setReportFor(null)} />
-    </>
-  );
+export default async function VideoPlayerPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const initialVideo = await loadVideo(id).catch(() => null);
+  return <VideoPlayerPageClient id={id} initialVideo={initialVideo} />;
 }

@@ -3,12 +3,32 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, COMMENTS } from "@/lib/rate-limit";
+import { bumpSpamCounter, isCommentCooldown, isShadowBanned, isSpamText, setShadowBanned } from "@/lib/moderation";
+import { apiError } from "@/lib/http";
+
+const COMMENT_GET = { limit: 120, windowMs: 60_000 } as const;
+
+function fakeShadowComment(videoId: string, text: string, user: { id: string; name: string | null; username: string | null; image?: string | null }) {
+  return {
+    id: `temp-${Math.random().toString(36).slice(2, 10)}`,
+    videoId,
+    text,
+    createdAt: new Date().toISOString(),
+    user: { id: user.id, name: user.name ?? user.username ?? "user", username: user.username ?? "user", image: user.image ?? null },
+    likeCount: 0,
+    isLiked: false,
+    isCreator: false,
+    replyCount: 0,
+  };
+}
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const ipLimit = await rateLimit({ key: `comment-get:ip:${ipKey(request)}`, ...COMMENT_GET });
+    if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? COMMENT_GET.windowMs);
     const supabase = await createClient();
     const { id: videoId } = await params;
     const { searchParams } = new URL(request.url);
@@ -37,7 +57,7 @@ export async function GET(
     });
   } catch (error) {
     console.error("Comments GET error:", error);
-    return NextResponse.json({ error: "Failed to fetch comments" }, { status: 500 });
+    return apiError(request, "Failed to fetch comments", 500, "INTERNAL");
   }
 }
 
@@ -65,6 +85,22 @@ export async function POST(
       return NextResponse.json({ error: "Comment is too long" }, { status: 400 });
     }
 
+    if (await isShadowBanned(user.id)) {
+      return NextResponse.json({ comment: fakeShadowComment(videoId, trimmed, user) });
+    }
+
+    if (await isCommentCooldown(user.id, trimmed)) {
+      return NextResponse.json({ error: "You're commenting too fast" }, { status: 429 });
+    }
+
+    const spam = isSpamText(trimmed);
+    if (spam.hasUrl || spam.matchedPhrases.length > 0) {
+      if (await bumpSpamCounter(user.id)) {
+        await setShadowBanned(user.id);
+        return NextResponse.json({ comment: fakeShadowComment(videoId, trimmed, user) });
+      }
+    }
+
     const { data, error } = await supabase.rpc("add_comment", {
       p_video_id: videoId,
       p_text: trimmed,
@@ -88,6 +124,6 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     console.error("Comments POST error:", error);
-    return NextResponse.json({ error: "Failed to create comment" }, { status: 500 });
+    return apiError(request, "Failed to create comment", 500, "INTERNAL");
   }
 }

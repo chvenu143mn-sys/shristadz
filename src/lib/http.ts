@@ -29,3 +29,23 @@ export function applyHeaders(res: NextResponse, headers: HeadersInit): NextRespo
   }
   return res;
 }
+
+export const REQUEST_ID_HEADER = "x-request-id";
+
+/** Echo the request id minted by middleware; falls back to a fresh id when absent. */
+export function requestId(request: Request): string {
+  return request.headers.get(REQUEST_ID_HEADER) ?? crypto.randomUUID();
+}
+
+/** JSON error response carrying the request id so client reports can be traced. */
+export function apiError(
+  request: Request,
+  message: string,
+  status = 500,
+  code = "INTERNAL"
+): NextResponse {
+  return NextResponse.json(
+    { error: { code, message, requestId: requestId(request) } },
+    { status }
+  );
+}

@@ -10,7 +10,7 @@ test.describe("Video detail", () => {
 
     await page.goto(`/video/${targetId}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
 
-    const outcome = page.locator("video").first().or(page.getByText("Video not found"));
+    const outcome = page.locator("video").first().or(page.getByText("Video not found", { exact: true }));
     await expect(outcome).toBeVisible({ timeout: 30_000 });
   });
 });

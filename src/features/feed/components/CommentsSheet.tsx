@@ -230,7 +230,7 @@ export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSh
                 aria-label="Post comment"
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-state ease-calm disabled:opacity-30",
-                  draft.trim() ? "text-accent hover:bg-white/8" : "text-ink-3"
+                  draft.trim() ? "text-ink hover:bg-surface-2" : "text-ink-3"
                 )}
               >
                 <Send size={17} strokeWidth={1.75} />
@@ -275,7 +275,7 @@ function CommentRow({
               </span>
             )}
             {isCreator && (
-              <span className="rounded-rsm bg-accent-soft px-1.5 py-0.5 text-micro font-semibold text-accent">
+              <span className="rounded-rsm bg-surface-2 px-1.5 py-0.5 text-micro font-semibold text-ink">
                 Creator
               </span>
             )}
@@ -337,7 +337,7 @@ function ReplyRow({ reply, creatorName }: { reply: Comment; creatorName: string 
             </span>
           )}
           {isCreator && (
-            <span className="rounded-rsm bg-accent-soft px-1.5 py-0.5 text-micro font-semibold text-accent">
+            <span className="rounded-rsm bg-surface-2 px-1.5 py-0.5 text-micro font-semibold text-ink">
               Creator
             </span>
           )}

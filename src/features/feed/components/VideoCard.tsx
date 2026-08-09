@@ -117,14 +117,14 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
                   aria-pressed={following}
                   disabled={busy}
                   className={cn(
-                    "shrink-0 rounded-full px-4 py-1.5 text-label font-semibold transition-colors duration-state ease-calm",
+                    "flex h-11 shrink-0 items-center justify-center rounded-full px-4 text-label font-semibold transition-colors duration-state ease-calm",
                     following ? "border border-line text-ink-2" : "bg-white text-black"
                   )}
                 >
                   {following ? (
-                    <span className="flex items-center gap-1"><Check size={13} strokeWidth={2.4} />Following</span>
+                    <span className="flex items-center gap-1.5"><Check size={16} strokeWidth={2} />Following</span>
                   ) : (
-                    <span className="flex items-center gap-1"><UserPlus size={13} strokeWidth={2.4} />Follow</span>
+                    <span className="flex items-center gap-1.5"><UserPlus size={16} strokeWidth={2} />Follow</span>
                   )}
                 </button>
               )}
@@ -132,7 +132,7 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
             <p className="text-body leading-snug text-ink line-clamp-2 max-w-[280px]">{post.caption}</p>
             <ProductTag post={post} onTap={() => onProductTap?.(post.id)} onBrandTap={() => router.push(`/brand/${post.product.brandId}`)} />
             <div className="flex items-center gap-1.5 pt-0.5 text-caption text-ink-2">
-              <Music2 size={13} strokeWidth={1.75} />
+              <Music2 size={16} strokeWidth={1.75} />
               <span className="truncate">{post.music}</span>
             </div>
           </div>
@@ -190,13 +190,13 @@ function ActionRail({
         onClick={onLike}
         active={liked}
         activeColor="text-like"
-        icon={<Heart size={30} strokeWidth={1.75} fill={liked ? "currentColor" : "none"} />}
+        icon={<Heart size={28} strokeWidth={1.75} fill={liked ? "currentColor" : "none"} />}
         count={likeCount}
       />
       <RailButton
         label="Comments"
         onClick={onComments}
-        icon={<MessageCircle size={28} strokeWidth={1.75} />}
+        icon={<MessageCircle size={28} strokeWidth={1.75} fill="none" />}
         count={commentCount}
       />
       <RailButton
@@ -204,13 +204,13 @@ function ActionRail({
         onClick={onSave}
         active={saved}
         activeColor="text-ink"
-        icon={<Bookmark size={26} strokeWidth={1.75} fill={saved ? "currentColor" : "none"} />}
+        icon={<Bookmark size={28} strokeWidth={1.75} fill={saved ? "currentColor" : "none"} />}
         count={saveCount}
       />
       <RailButton
         label="Share"
         onClick={onShare}
-        icon={<Share2 size={27} strokeWidth={1.75} />}
+        icon={<Share2 size={28} strokeWidth={1.75} />}
         count={shareCount}
       />
       <button
@@ -219,7 +219,7 @@ function ActionRail({
         aria-label="Report video"
         className="flex h-11 w-11 items-center justify-center text-ink-2 transition-colors duration-state ease-calm hover:text-ink active:scale-90"
       >
-        <Flag size={22} strokeWidth={1.75} />
+        <Flag size={20} strokeWidth={1.75} />
       </button>
     </div>
   );

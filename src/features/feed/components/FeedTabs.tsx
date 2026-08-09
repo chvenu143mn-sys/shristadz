@@ -42,31 +42,31 @@ export function FeedTabs({ mode, onModeChange, active, onChange, onMore }: FeedT
       className="fixed inset-x-0 top-0 z-30 bg-gradient-to-b from-black/60 via-black/25 to-transparent"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="mx-auto max-w-[480px] px-4 pt-2.5">
+      <div className="mx-auto max-w-[520px] px-4 pt-2.5">
         <div className="flex items-center justify-between">
           <button
             type="button"
             aria-label="Back"
             onClick={() => router.back()}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-white/80 transition-colors duration-state ease-calm hover:bg-white/10 hover:text-white"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition-colors duration-state ease-calm hover:bg-white/10 hover:text-white"
           >
-            <ArrowLeft size={21} strokeWidth={1.75} />
+            <ArrowLeft size={24} strokeWidth={1.75} />
           </button>
 
           <h1 className="text-headline font-bold tracking-tight text-white">Getnayi</h1>
 
           <div className="flex items-center gap-1.5">
-            <span className="flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-2.5 py-1 text-[10px] font-bold tracking-widest text-white backdrop-blur-md">
-              <Radio size={11} className="animate-pulse text-accent" fill="currentColor" />
-              LIVE
+            <span className="flex items-center gap-1.5 rounded-full border border-glass-border bg-glass-fill px-2.5 py-1 text-micro font-semibold text-ink backdrop-blur-md">
+              <Radio size={12} strokeWidth={2} className="animate-pulse text-accent" />
+              Live
             </span>
             <button
               type="button"
               aria-label="More options"
               onClick={onMore}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white/80 transition-colors duration-state ease-calm hover:bg-white/10 hover:text-white"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition-colors duration-state ease-calm hover:bg-white/10 hover:text-white"
             >
-              <MoreHorizontal size={20} strokeWidth={1.75} />
+              <MoreHorizontal size={24} strokeWidth={1.75} />
             </button>
           </div>
         </div>

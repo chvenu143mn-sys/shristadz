@@ -23,9 +23,9 @@ function assess(pw: string): Strength {
   if (/\d/.test(pw)) pts++;
   if (/[^A-Za-z0-9]/.test(pw)) pts++;
   if (pts <= 1) return { score: 1, label: "Weak", color: "bg-like" };
-  if (pts === 2) return { score: 2, label: "Fair", color: "bg-yellow-500" };
-  if (pts === 3 || pts === 4) return { score: 3, label: "Good", color: "bg-accent" };
-  return { score: 4, label: "Strong", color: "bg-accent" };
+  if (pts === 2) return { score: 2, label: "Fair", color: "bg-ink-3" };
+  if (pts === 3 || pts === 4) return { score: 3, label: "Good", color: "bg-ink-2" };
+  return { score: 4, label: "Strong", color: "bg-ink" };
 }
 
 function ResetPasswordForm() {
@@ -90,7 +90,7 @@ function ResetPasswordForm() {
           aria-label="Back to sign in"
           className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
         >
-          <ArrowLeft size={22} strokeWidth={1.75} />
+          <ArrowLeft size={24} strokeWidth={1.75} />
         </button>
       </header>
 
@@ -104,7 +104,7 @@ function ResetPasswordForm() {
 
         <form onSubmit={submit} noValidate className="flex flex-col gap-3">
           <div className="flex items-center gap-2.5 rounded-rmd border border-line bg-surface px-3.5 focus-within:border-line-strong">
-            <Lock size={18} strokeWidth={1.75} className="text-ink-3" />
+            <Lock size={20} strokeWidth={1.75} className="text-ink-3" />
             <input
               type={showPw ? "text" : "password"}
               placeholder="New password"
@@ -122,7 +122,7 @@ function ResetPasswordForm() {
               aria-label={showPw ? "Hide password" : "Show password"}
               className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 hover:bg-white/8 hover:text-ink"
             >
-              {showPw ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+              {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
             </button>
           </div>
           {password && (
@@ -148,7 +148,7 @@ function ResetPasswordForm() {
             </div>
           )}
           <div className="flex items-center gap-2.5 rounded-rmd border border-line bg-surface px-3.5 focus-within:border-line-strong">
-            <Lock size={18} strokeWidth={1.75} className="text-ink-3" />
+            <Lock size={20} strokeWidth={1.75} className="text-ink-3" />
             <input
               type={showPw ? "text" : "password"}
               placeholder="Confirm password"

@@ -49,16 +49,16 @@ function RadioRow({
       role="radio"
       aria-checked={active}
       onClick={onSelect}
-      className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-white/5 active:bg-white/8"
+      className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-surface active:bg-surface-2"
     >
       <span className="flex-1 text-body text-ink">{label}</span>
       <span
         className={cn(
           "flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border transition-colors duration-state ease-calm",
-          active ? "border-accent bg-accent" : "border-line-strong bg-transparent"
+          active ? "border-ink bg-ink" : "border-line-strong bg-transparent"
         )}
       >
-        {active && <Check size={13} strokeWidth={3} className="text-white" />}
+        {active && <Check size={13} strokeWidth={2.5} className="text-bg" />}
       </span>
     </button>
   );
@@ -82,7 +82,7 @@ export default function ReportPage() {
     return (
       <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
         <header
-          className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-xl"
+          className="sticky top-0 z-30 border-b border-line bg-bg"
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
           <div className="flex items-center gap-1 px-2 pb-3 pt-3">
@@ -90,7 +90,7 @@ export default function ReportPage() {
               type="button"
               aria-label="Back"
               onClick={() => router.back()}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-white/8 active:bg-white/12"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
             >
               <ChevronLeft size={22} strokeWidth={2} />
             </button>
@@ -99,8 +99,8 @@ export default function ReportPage() {
         </header>
 
         <div className="flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft">
-            <CheckCircle2 size={32} strokeWidth={2} className="text-accent" />
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2">
+            <CheckCircle2 size={32} strokeWidth={1.75} className="text-ink" />
           </span>
           <h2 className="mt-5 text-title font-bold tracking-tight text-ink">Report submitted</h2>
           <p className="mt-2 max-w-[280px] text-body text-ink-2">
@@ -122,7 +122,7 @@ export default function ReportPage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="flex items-center gap-1 px-2 pb-3 pt-3">
@@ -130,7 +130,7 @@ export default function ReportPage() {
             type="button"
             aria-label="Back"
             onClick={() => router.back()}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-white/8 active:bg-white/12"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>

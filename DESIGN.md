@@ -1,15 +1,25 @@
-# Getnayi — Design System
+# Getnayi — Design System ("Signal")
 
-> Locked direction. Treat as source of truth for all UI.
+> Complete replacement direction. Treat as source of truth for all UI.
+> If a rule is missing here, extend the closest existing rule — never invent a new token, size, or radius ad hoc.
+
+## Direction contract
+
+- **THESIS:** A video shop window the whole market already knows how to read. Zero learning chrome; the content is the interface; color appears only when something is worth an action.
+- **OWN-WORLD:** OLED-black canvas, monochrome white-on-black hierarchy, one signal red `#FE2C55` that exists only for Like / Live / primary action. One verified blue `#1DA1F2` because the world already knows it. System typeface. Hairline surfaces. Spring sheets. Nothing decorated, nothing invented.
+- **STORY:** Open → video fills the screen → creator, product, price are findable in one glance without reading → one thumb action buys trust (like, save, follow, tap-to-shop) → leave knowing what the product costs and where it goes.
+- **FIRST VIEWPORT:** Full-bleed 100dvh video. Top: segmented Following/For You + search affordance, white text on scrim. Right edge: action rail (24px icons, counts below). Bottom-left: creator row, caption (2 lines), product tag on glass. Bottom: 5-slot nav, 49px bar + safe area.
+- **FORM:** Mobile-app grammar (this is a PWA that must feel native), category conventions played at full craft — the craft level is the differentiator, not novelty.
 
 ## Principles
 
-1. **Real shipped product, not concept art.** No decorative typography, no gimmick accents, no uppercase labels. If a top-100 consumer app wouldn't ship it, we don't ship it.
-2. **Pure black canvas.** Video feeds live on `#000000`. Surfaces overlay the video, not sit beside it.
-3. **System fonts only.** `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`. No web fonts. Faster load, native feel, zero "AI design" tells.
-4. **Brand color is scarce.** Indigo (`#6366F1`) appears on exactly one element: the Upload button. Everything else is white-on-black with opacity. Scarcity = intentionality.
-5. **Frosted glass for overlays on video only.** Product tags and any element sitting *on top of* video use `rgba(255,255,255,0.12)` + `backdrop-filter: blur(20px)`. Never use glassmorphism on solid backgrounds.
-6. **Conventional color signals.** Like = `#FE2C55` (TikTok red). Verified = `#1DA1F2` (Twitter blue). Don't invent new conventions.
+1. **Shipped-product realism.** No decorative typography, no gimmicks, no uppercase tracked labels. If a top-10 consumer app wouldn't ship it, we don't.
+2. **Pure black canvas** `#000000`. Surfaces sit *on* content, never beside it.
+3. **System fonts only.** `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`. No web fonts — speed and native feel.
+4. **One accent. Total scarcity.** Signal red `#FE2C55` appears only on: filled Like heart, Live/recording indicator, and the single primary CTA of a surface (Sign in / Post / Save changes). Nothing else, ever. Secondary actions are white or `ink-2`, never red.
+5. **Frosted glass on video only.** Elements floating over video use `rgba(255,255,255,0.12)` + `blur(20px)`. Never on solid backgrounds — solid screens use flat surfaces.
+6. **Conventional signals.** Like = red heart, Verified = blue `#1DA1F2` check. Don't reinvent world-known conventions; the discipline is everything else staying monochrome.
+7. **Mobile-first, literally.** Design and build at phone width with safe-area insets; `md:`/`lg:` may *add* desktop polish but never change the phone anatomy.
 
 ## Tokens
 
@@ -17,16 +27,22 @@
 
 | Token | Value | Usage |
 |-------|-------|-------|
-| `--bg` | `#000000` | App background, video feed canvas |
-| `--text` | `#FFFFFF` | Primary text |
-| `--text-2` | `rgba(255,255,255,0.70)` | Secondary text (captions sub, creator sub) |
-| `--text-3` | `rgba(255,255,255,0.45)` | Tertiary text (inactive nav) |
-| `--line` | `rgba(255,255,255,0.10)` | Hairline borders, nav top border |
-| `--brand` | `#6366F1` | Upload button ONLY |
-| `--like` | `#FE2C55` | Like heart (filled state) |
-| `--verified` | `#1DA1F2` | Verified badge background |
+| `--bg` | `#000000` | App canvas |
+| `--surface` | `rgba(255,255,255,0.06)` | Cards, rows, chips (hairline surface) |
+| `--surface-2` | `rgba(255,255,255,0.10)` | Raised: sheets, inputs, pressed cards |
+| `--ink` | `#FFFFFF` | Primary text/icons |
+| `--ink-2` | `rgba(255,255,255,0.70)` | Secondary text, inactive icons |
+| `--ink-3` | `rgba(255,255,255,0.45)` | Placeholders, meta, inactive nav |
+| `--line` | `rgba(255,255,255,0.10)` | Hairline borders, dividers |
+| `--line-strong` | `rgba(255,255,255,0.18)` | Focused input border, hovering chip border |
+| `--accent` | `#FE2C55` | Signal: filled like, live, primary CTA |
+| `--accent-ink` | `#FFFFFF` | Text on accent |
+| `--accent-soft` | `rgba(254,44,85,0.14)` | Live chip, error tint (sparingly) |
+| `--verified` | `#1DA1F2` | Verified badge only |
 
-### Overlay (on-video)
+No other hex values appear in components. Semantics only.
+
+### Overlay (on video only)
 
 | Token | Value |
 |-------|-------|
@@ -36,87 +52,86 @@
 | scrim-top | `linear-gradient(180deg, rgba(0,0,0,0.35) 0%, transparent 18%)` |
 | scrim-bottom | `linear-gradient(180deg, transparent 52%, rgba(0,0,0,0.55) 75%, rgba(0,0,0,0.92) 100%)` |
 
-### Typography
+### Typography — 6 sizes, 3 weights. Nothing else.
 
-- **Family:** system stack (see principle 3)
-- **Weights:** 500 (body), 600 (emphasis), 700 (names, prices, active tabs)
-- **Sizes:**
-  - Caption: 14px / 1.45 line-height
-  - Creator name: 15px / 700
-  - Creator sub: 12.5px / 500
-  - Action count: 12px / 600
-  - Tab active: 17px / 700
-  - Tab inactive: 16px / 600
-  - Chip: 13px / 600
-  - Nav label: 10px / 600
-  - Product name: 13px / 600
-  - Product price: 12.5px / 700
+| Token | Size / Weight | Usage |
+|-------|---------------|-------|
+| `display` | 24px / 700 | Page titles (empty states, onboarding) |
+| `title` | 17px / 700 | Section headers, screen titles |
+| `headline` | 15px / 700 | Creator name, list primary text, button labels at lg |
+| `body` | 14px / 500 | Body, captions, input text |
+| `label` | 13px / 600 | Chips, product name, compact buttons, meta rows |
+| `micro` | 12px / 600 | Counts under icons, nav labels, timestamps |
 
-### Spacing & Radius
+Line-height: 1.2 for display/title, 1.35 headline, 1.45 body/label/micro. Prices always `tabular-nums`. No other sizes exist; if text isn't one of these, it's wrong.
 
-- Card radius: 12px (product tag), 10px (product image), 8px (small)
-- Pill radius: 999px (chips, follow button)
-- Nav height: 78px (incl. safe area)
-- Touch target min: 44x44px (action rail icons)
+### Icons — one family, 4 sizes, one stroke rule
 
-## Feed Anatomy
+- Lucide only. Sizes: **16** (inline with label), **20** (rows/settings), **24** (headers, nav), **28** (feed action rail only).
+- Stroke: 1.75 passive / 2.0 active. Filled fill="currentColor" only for selected states (liked heart, saved bookmark, active nav).
+- Every icon-only control is ≥44×44px (expand hit area, don't enlarge the glyph).
 
-Vertical full-bleed video, snap-scroll. Per card:
+### Spacing, Radius, Elevation
+
+- Spacing scale: **4, 8, 12, 16, 20, 24, 32** — sections at 24/32, rows at 12/16, inline at 4/8. Nothing else.
+- Radius: **8** (small media, image thumbs), **12** (cards, product tag, inputs), **16** (sheets, previews), **pill 999** (buttons, chips, toggles).
+- Elevation: one scale — sheets/menus `0 8px 24px rgba(0,0,0,0.45)`. No shadows on cards or lists.
+- Screen gutters: 16px phone; content pages pad-bottom `nav height + safe-area`.
+
+### Motion
+
+- Sheets/menus: spring slide, `cubic-bezier(0.32,0.72,0,1)`, 300ms in / 200ms out.
+- State changes (like, save, toggle, tab): 150ms `ease-calm`; press feedback `scale(0.98)`.
+- Everything interruptible; `prefers-reduced-motion` disables springs.
+
+## Feed anatomy (locked layout)
 
 ```
 ┌─────────────────────────┐
-│ [statusbar]             │  ← system, z30
+│ Following  For You    🔎│ z30, scrim-top, white text, active = 17/700 + 2px white underline
 │                         │
-│  Following  For You  🔍 │  ← toptabs, z25, white underline on active
-│ [All][Tech][Home]...    │  ← chips, z24, horizontal scroll
-│                         │
-│                         │
-│         (video)         │
-│                         │
-│                  ♥ 18.4K│  ← action rail, right side, z25
-│                  💬 312 │
-│                  🔖 2.9K│
-│                  ↗ 1.2K │
-│                  ♪ audio│  ← music line, z24
-│                         │
-│  ○ Maya Chen ✓  [Follow]│  ← creator row, z25
-│  ANC this good at ₹18k..│  ← caption
-│  ┌──────────────────┐   │
-│  │[img] Pixel Buds  ›│  │  ← product tag, frosted glass
-│  │      ₹18,990     │   │
-│  └──────────────────┘   │
-│                         │
-│  🏠  🔍  ➕  🔔  👤      │  ← navbar, z40, brand upload btn
+│         (video)         │ full-bleed
+│                    ♥ 2.1K│ action rail, z30, 24px icons, counts 12/600 below
+│                    💬 148│  like fill = accent only when liked
+│                    🔖 96 │
+│                    ↗ 18  │
+│  ● Maya ✓  [ Follow ]   │ creator row: 38px avatar, 15/700 name, 12.5→micro sub
+│  This ₹18k mic test…    │ caption: body, 2 lines max, tap expands
+│  ┌─────────────────┐    │ product tag: glass, r12, 40px img r8, name label, ₹ label/700
+│  │[img] Pixel Buds ›│   │ no colored CTA
+│  └─────────────────┘    │
+│ 🏠   🔍   ➕   🔔   👤   │ nav z40: 49px bar, active icon filled + accent dot under
 └─────────────────────────┘
 ```
 
-### Product Tag (the discovery surface)
+- Tap targets everywhere ≥44×44. Follow button = white pill (passive) / `ink-2` outline (following) — never accent.
+- Product tag is the discovery surface: glass only because it sits on video.
 
-- Frosted glass card, 8px padding, 12px radius
-- 40x40px product image (8px radius)
-- Name (13px/600, ellipsis) + Price (12.5px/700)
-- Subtle chevron `›` at right, 0.7 opacity — no colored CTA, no "View" button, no "PRODUCT" label
-- Tap opens external store link (Amazon, Flipkart, brand site)
-- `:active` → scale 0.98, background bumps to 0.18
+## Pattern rules (apply to every screen)
 
-## What We Don't Do
+1. **One primary CTA per screen.** Red. Secondary actions white-outline or ghost. If two things feel equal, demote one.
+2. **Headers:** 52px row, back chevron 24px, title `title`, actions 24px icons. Solid `bg`, hairline divider only if scrolled content touches.
+3. **Lists/rows:** 64–72px row height, avatar 44px, primary text `headline`, sub `micro ink-2`, trailing affordance 16px chevron.
+4. **Cards:** `surface` fill + `line` border, r12, no shadow. Press: scale 0.98 + `surface-2`.
+5. **Chips/tabs:** pill, `surface` passive, active = white chip with black text (segmented) or white underline (feed tabs). Never accent chips.
+6. **Inputs:** 48px tall, `surface-2` fill, r12, `line` border → focused `line-strong`. Visible label above, error below in `ink-2` + icon, never accent-colored error text (red = reserved signal; use icon + words).
+7. **Sheets:** bottom-anchored, r16 top, `surface-2`, grabber 36×4 `ink-3`, spring motion, ≤85dvh, scrim `black/60` (flat, no blur).
+8. **Toggles:** track 44×24 pill — off `ink/12`, on white; knob 20px — off `ink-2`, on black. Never accent.
+9. **Empty states:** 24px icon in 64px `surface` circle, `title` + `body ink-2`, one clear action.
+10. **Toasts:** top-center, pill, `surface-2` + `line`, icon + `label`, 3.5s, no accent checkmarks (white check).
 
-- ❌ Web fonts (Sora, Plus Jakarta, Inter, Manrope) — system stack only
-- ❌ Brand color in feed UI — indigo is Upload-button-exclusive
-- ❌ Uppercase labels with letter-spacing
-- ❌ Colored CTA buttons on product cards
-- ❌ Glassmorphism on solid backgrounds
-- ❌ Emerald, gold, magenta, or any "designer" accent
-- ❌ Drop shadows on cards (only text shadows for legibility on video)
-- ❌ Serif typography anywhere
-- ❌ Spinner/disc/gimmick animations
+## What we don't do
 
-## Other Screens
+- ❌ Any accent beside signal red and verified blue — no lime, indigo, emerald, gold, magenta
+- ❌ Accent on links, toggles, checkmarks, focus rings, unread dots, badges, secondary buttons
+- ❌ Glassmorphism or backdrop-blur on solid backgrounds
+- ❌ Drop shadows on cards/lists; gradients except the two scrim tokens
+- ❌ Uppercase labels with tracking
+- ❌ Icon sizes/strokes outside the 4-size rule; emoji as icons
+- ❌ Raw Tailwind colors (`bg-white/12`, `text-sm`, `rounded-xl`) in components — tokens only
+- ❌ Serif typography, web fonts, spinners/gimmick loaders
+- ❌ Desktop-first containers; `md:` changes that alter phone anatomy
 
-All non-feed screens (profile, search, upload, auth, onboarding) inherit the same tokens:
-- Pure black background
-- White text with opacity hierarchy
-- System fonts
-- Brand indigo only for primary actions (submit, upload-confirm)
-- `#FE2C55` for destructive/like, `#1DA1F2` for verified/links where applicable
-- No glassmorphism (these screens have solid backgrounds)
+## Non-feed surfaces
+
+Auth, onboarding, profile, settings, upload, discover, search: same tokens, same rules. Primary CTA is the screen's headline action (Sign in, Post video, Save). Everything else is monochrome hierarchy — whiteness steps down (ink → ink-2 → ink-3), surfaces step up (bg → surface → surface-2). That is the whole language.

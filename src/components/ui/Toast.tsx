@@ -38,11 +38,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             className={cn(
-              "pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 shadow-float",
+              "pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 shadow-sheet",
               "animate-slide-up"
             )}
           >
-            <Check size={15} strokeWidth={2.2} className="text-accent" />
+            <Check size={16} strokeWidth={2} className="text-ink" />
             <span className="text-label text-ink">{t.message}</span>
           </div>
         ))}

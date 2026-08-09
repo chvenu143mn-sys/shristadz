@@ -60,7 +60,7 @@ export function ProfileClient({
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center justify-between bg-bg/85 px-4 py-3 backdrop-blur-xl"
+        className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg px-4 py-3"
         style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}
       >
         <span className="text-caption font-medium text-ink-2">@{me.username}</span>
@@ -68,7 +68,7 @@ export function ProfileClient({
           type="button"
           aria-label="Settings"
           onClick={() => setSettingsOpen(true)}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <Settings size={19} strokeWidth={1.75} />
         </button>
@@ -78,8 +78,8 @@ export function ProfileClient({
         <div className="flex flex-col items-center text-center">
           <div className="relative">
             <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={84} />
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-bg bg-accent text-white">
-              <Camera size={12} strokeWidth={2.2} />
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-bg bg-surface-2 text-ink">
+              <Camera size={12} strokeWidth={2} />
             </span>
           </div>
           <h1 className="mt-3 text-title font-bold tracking-tight">{me.name ?? me.username}</h1>
@@ -120,14 +120,14 @@ export function ProfileClient({
           <button
             type="button"
             onClick={() => router.push("/upload")}
-            className="flex-1 rounded-xl bg-accent py-3 text-label font-semibold text-accent-ink transition-colors duration-state ease-calm hover:opacity-90 active:scale-[0.98]"
+            className="flex-1 rounded-rmd bg-accent py-3 text-label font-semibold text-accent-ink transition-colors duration-state ease-calm hover:opacity-90 active:scale-[0.98]"
           >
             Creator Tools
           </button>
           <button
             type="button"
             onClick={() => router.push("/profile/edit")}
-            className="flex h-12 w-12 items-center justify-center rounded-xl border border-line text-ink-2 hover:bg-white/8 hover:text-ink"
+            className="flex h-12 w-12 items-center justify-center rounded-rmd border border-line text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
             <Wand2 size={18} strokeWidth={1.75} />
           </button>
@@ -140,7 +140,7 @@ export function ProfileClient({
                 url: userShareUrl(me.username),
               })
             }
-            className="flex h-12 w-12 items-center justify-center rounded-xl border border-line text-ink-2 hover:bg-white/8 hover:text-ink"
+            className="flex h-12 w-12 items-center justify-center rounded-rmd border border-line text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
             <Share2 size={18} strokeWidth={1.75} />
           </button>
@@ -167,8 +167,8 @@ export function ProfileClient({
             className="rounded-rmd border border-line bg-surface p-4 text-left transition-transform duration-state ease-calm active:scale-[0.98]"
           >
             <div className="mb-4 flex items-start justify-between">
-              <Bookmark size={18} strokeWidth={1.75} className="text-accent" />
-              <span className="rounded-full bg-accent/15 px-2 py-0.5 text-micro font-semibold text-accent">
+              <Bookmark size={18} strokeWidth={1.75} className="text-ink" />
+              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-micro font-semibold text-ink">
                 {savedVideos.length}
               </span>
             </div>
@@ -207,7 +207,7 @@ export function ProfileClient({
             <button
               type="button"
               onClick={() => router.push(`/profile?tab=${tab}`)}
-              className="text-caption font-semibold text-accent"
+              className="text-caption font-semibold text-ink"
             >
               View All
             </button>
@@ -261,7 +261,7 @@ export function ProfileClient({
                 setSettingsOpen(false);
                 router.push("/profile/edit");
               }}
-              className="rounded-full bg-surface-2 px-4 py-2 text-label text-ink transition-colors duration-state ease-calm hover:bg-white/12"
+              className="rounded-full bg-surface-2 px-4 py-2 text-label text-ink transition-colors duration-state ease-calm hover:bg-surface-2"
             >
               Edit Profile
             </button>
@@ -301,7 +301,7 @@ export function ProfileClient({
             <button
               type="button"
               onClick={() => toast("Account deletion is not available yet")}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-body font-semibold text-like transition-colors duration-state ease-calm hover:bg-white/5"
+              className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-body font-semibold text-like transition-colors duration-state ease-calm hover:bg-surface"
             >
               <Trash2 size={18} strokeWidth={1.75} />
               Delete Account
@@ -312,7 +312,7 @@ export function ProfileClient({
                 const { signOut } = await import("@/lib/supabase/actions");
                 await signOut();
               }}
-              className="flex w-full items-center gap-3 border-t border-line px-4 py-3.5 text-left text-body text-ink transition-colors duration-state ease-calm hover:bg-white/5"
+              className="flex w-full items-center gap-3 border-t border-line px-4 py-3.5 text-left text-body text-ink transition-colors duration-state ease-calm hover:bg-surface"
             >
               <LogOut size={18} strokeWidth={1.75} />
               Sign out
@@ -351,7 +351,7 @@ function SettingsGroup({
             type="button"
             onClick={row.onClick}
             className={cn(
-              "flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-white/5",
+              "flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-surface",
               i < rows.length - 1 && "border-b border-line"
             )}
           >

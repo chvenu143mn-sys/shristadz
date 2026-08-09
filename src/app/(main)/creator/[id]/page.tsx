@@ -51,7 +51,7 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
     return (
       <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-bg px-6 text-center">
         <p className="text-headline text-ink">Creator not found</p>
-        <button onClick={() => router.back()} className="mt-4 text-caption font-semibold text-accent">
+        <button onClick={() => router.back()} className="mt-4 text-caption font-semibold text-ink">
           Go back
         </button>
       </main>
@@ -61,14 +61,14 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center gap-2 bg-bg/85 px-2 py-2.5 backdrop-blur-xl"
+        className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg px-2 py-2.5"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button
           type="button"
           onClick={() => router.back()}
           aria-label="Back"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -79,7 +79,7 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
             onClick={() =>
               share({ title: `${creator.displayName} on Getnayi`, url: userShareUrl(creator.username) })
             }
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
             <Share2 size={18} strokeWidth={1.75} />
           </button>

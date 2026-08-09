@@ -7,17 +7,17 @@ const config: Config = {
     extend: {
       colors: {
         bg: colors.bg,
-        surface: { DEFAULT: colors.surface, 2: colors.surface2 },
+        surface: { DEFAULT: colors.surface, 2: colors.surface2, 3: colors.surface3 },
         line: { DEFAULT: colors.line, strong: colors.lineStrong },
+        ink: { DEFAULT: colors.ink, 2: colors.ink2, 3: colors.ink3 },
         accent: {
           DEFAULT: colors.accent,
           ink: colors.accentInk,
           soft: colors.accentSoft,
-          glow: colors.accentGlow,
         },
-        ink: { DEFAULT: colors.ink, 2: colors.ink2, 3: colors.ink3 },
         like: colors.like,
         verified: colors.verified,
+        glass: { fill: colors.glassFill, border: colors.glassBorder },
       },
       borderRadius: radius,
       fontFamily: typography.fontFamily,

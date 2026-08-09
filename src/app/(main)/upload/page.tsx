@@ -166,14 +166,14 @@ export default function UploadPage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(120px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg/85 px-2 py-2.5 backdrop-blur-xl"
+        className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg px-2 py-2.5"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button
           type="button"
           aria-label="Back"
           onClick={discard}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -213,7 +213,7 @@ export default function UploadPage() {
             videoFile ? "border-line-strong bg-surface-2" : "border-dashed border-line bg-surface hover:border-line-strong"
           )}
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-rsm bg-white/8 text-ink-2">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-rsm bg-surface-2 text-ink-2">
             <VideoIcon size={20} strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
@@ -232,7 +232,7 @@ export default function UploadPage() {
                 e.stopPropagation();
                 setVideoFile(null);
               }}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 hover:bg-white/8 hover:text-ink"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink"
             >
               <X size={16} strokeWidth={1.75} />
             </span>
@@ -240,7 +240,7 @@ export default function UploadPage() {
         </button>
 
         {videoFile && videoPreview && (
-          <div className="relative mx-auto mt-4 aspect-[9/16] w-full max-w-[220px] overflow-hidden rounded-rmd border border-line bg-surface-2 shadow-float">
+          <div className="relative mx-auto mt-4 aspect-[9/16] w-full max-w-[220px] overflow-hidden rounded-rmd border border-line bg-surface-2 shadow-sheet">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={coverPreview ?? videoPreview} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-black/10" />
@@ -345,7 +345,7 @@ export default function UploadPage() {
                   "rounded-full px-3.5 py-1.5 text-caption transition-colors duration-state ease-calm",
                   c.id === category
                     ? "bg-white text-black"
-                    : "bg-surface-2 text-ink-2 hover:bg-white/12 hover:text-ink"
+                    : "bg-surface-2 text-ink-2 hover:bg-surface-2 hover:text-ink"
                 )}
               >
                 {c.label}
@@ -362,7 +362,7 @@ export default function UploadPage() {
             className="flex w-full items-center justify-between gap-3 rounded-rmd border border-line bg-surface p-4 text-left transition-colors duration-state ease-calm hover:border-line-strong"
           >
             <span className="flex items-center gap-3">
-              <Handshake size={20} strokeWidth={1.75} className="text-accent" />
+              <Handshake size={20} strokeWidth={1.75} className="text-ink" />
               <span className="flex flex-col">
                 <span className="text-body font-semibold text-ink">Paid Partnership</span>
                 <span className="text-caption text-ink-3">Include brand disclosure</span>
@@ -371,13 +371,13 @@ export default function UploadPage() {
             <span
               className={cn(
                 "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-state ease-calm",
-                paidPartnership ? "bg-accent" : "bg-white/12"
+                paidPartnership ? "bg-white" : "bg-surface-2"
               )}
             >
               <span
                 className={cn(
-                  "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-state ease-calm",
-                  paidPartnership ? "translate-x-[22px]" : "translate-x-0.5"
+                  "absolute top-0.5 h-5 w-5 rounded-full transition-transform duration-state ease-calm",
+                  paidPartnership ? "translate-x-[22px] bg-black" : "translate-x-0.5 bg-ink-2"
                 )}
               />
             </span>

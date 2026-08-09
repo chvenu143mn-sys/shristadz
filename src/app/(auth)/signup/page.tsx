@@ -116,7 +116,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
           aria-label="Back"
           className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
         >
-          <ArrowLeft size={22} strokeWidth={1.75} />
+          <ArrowLeft size={24} strokeWidth={1.75} />
         </button>
       </header>
 
@@ -130,7 +130,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
 
         <form onSubmit={submit} noValidate className="flex flex-col gap-3">
           <Field
-            icon={<User size={18} strokeWidth={1.75} className="text-ink-3" />}
+            icon={<User size={20} strokeWidth={1.75} className="text-ink-3" />}
             type="text"
             placeholder="Name"
             autoComplete="name"
@@ -142,7 +142,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
             error={errors.name}
           />
           <Field
-            icon={<Mail size={18} strokeWidth={1.75} className="text-ink-3" />}
+            icon={<Mail size={20} strokeWidth={1.75} className="text-ink-3" />}
             type="email"
             placeholder="Email"
             autoComplete="email"
@@ -154,7 +154,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
             error={errors.email}
           />
           <Field
-            icon={<Lock size={18} strokeWidth={1.75} className="text-ink-3" />}
+            icon={<Lock size={20} strokeWidth={1.75} className="text-ink-3" />}
             type={showPw ? "text" : "password"}
             placeholder="Password"
             autoComplete="new-password"
@@ -172,12 +172,12 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
                 aria-label={showPw ? "Hide password" : "Show password"}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
               >
-                {showPw ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+                {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
               </button>
             }
           />
           <Field
-            icon={<Lock size={18} strokeWidth={1.75} className="text-ink-3" />}
+            icon={<Lock size={20} strokeWidth={1.75} className="text-ink-3" />}
             type={showConfirm ? "text" : "password"}
             placeholder="Confirm password"
             autoComplete="new-password"
@@ -194,7 +194,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
                 aria-label={showConfirm ? "Hide password" : "Show password"}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
               >
-                {showConfirm ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+                {showConfirm ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
               </button>
             }
           />
@@ -214,10 +214,10 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
                 aria-hidden="true"
                 className={
                   "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-rsm border transition-colors duration-state ease-calm " +
-                  (terms ? "border-accent bg-accent" : errors.terms ? "border-like" : "border-line-strong")
+                  (terms ? "border-ink bg-ink" : errors.terms ? "border-like" : "border-line-strong")
                 }
               >
-                {terms && <Check size={14} strokeWidth={2.5} className="text-accent-ink" />}
+                {terms && <Check size={16} strokeWidth={2} className="text-bg" />}
               </span>
               <span className="text-caption text-ink-2">
                 I agree to the{" "}
@@ -263,7 +263,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
           Already have an account?{" "}
           <Link
             href="/login"
-            className="rounded-rsm px-1 py-0.5 font-semibold text-accent transition-[filter] duration-state ease-calm hover:brightness-110 active:brightness-95"
+            className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
           >
             Sign in
           </Link>
@@ -314,15 +314,15 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
           aria-label="Back"
           className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
         >
-          <ArrowLeft size={22} strokeWidth={1.75} />
+          <ArrowLeft size={24} strokeWidth={1.75} />
         </button>
       </header>
 
       <div className="flex flex-1 flex-col px-6 pt-4">
         {sent ? (
           <div className="animate-fade-in">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent">
-              <Check size={22} strokeWidth={2.25} />
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink">
+              <Check size={24} strokeWidth={2} />
             </div>
             <h1 className="mt-5 text-display tracking-tight text-ink">Check your email</h1>
             <p className="mt-2 text-body text-ink-2">
@@ -340,7 +340,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
               Remembered it?{" "}
               <Link
                 href="/login"
-                className="rounded-rsm px-1 py-0.5 font-semibold text-accent transition-[filter] duration-state ease-calm hover:brightness-110 active:brightness-95"
+                className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
               >
                 Sign in
               </Link>
@@ -357,7 +357,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
 
             <form onSubmit={submit} noValidate className="flex flex-col gap-3">
               <Field
-                icon={<Mail size={18} strokeWidth={1.75} className="text-ink-3" />}
+                icon={<Mail size={20} strokeWidth={1.75} className="text-ink-3" />}
                 type="email"
                 placeholder="Email"
                 autoComplete="email"
@@ -377,7 +377,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
               Already have an account?{" "}
               <Link
                 href="/login"
-                className="rounded-rsm px-1 py-0.5 font-semibold text-accent transition-[filter] duration-state ease-calm hover:brightness-110 active:brightness-95"
+                className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
               >
                 Sign in
               </Link>

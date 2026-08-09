@@ -45,7 +45,7 @@ function Content({ product, onOpenChange }: { product: Product; onOpenChange: (o
           {product.reviewCount > 0 && (
             <div className="mt-1.5 flex items-center gap-2">
               <div className="flex items-center gap-1 text-caption text-ink-2">
-                <Star size={13} className="text-accent" fill="currentColor" />
+                <Star size={13} className="text-ink" fill="currentColor" />
                 <span className="font-semibold tabular-nums text-ink">{product.rating}</span>
                 <span className="text-ink-3">·</span>
                 <span className="tabular-nums">{product.reviewCount.toLocaleString()}</span>
@@ -66,7 +66,7 @@ function Content({ product, onOpenChange }: { product: Product; onOpenChange: (o
           {product.compareAtPrice && (
             <>
               <span className="pb-0.5 text-body text-ink-3 line-through">₹{product.compareAtPrice.toLocaleString("en-IN")}</span>
-              <Badge variant="accent">-{discount}%</Badge>
+              <Badge variant="default">-{discount}%</Badge>
             </>
           )}
         </div>

@@ -32,7 +32,7 @@ export default function SavedPage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/85 px-4 py-3 backdrop-blur-xl"
+        className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg px-4 py-3"
         style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}
       >
         <h1 className="text-title">Saved</h1>

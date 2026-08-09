@@ -63,7 +63,7 @@ export default function TrendingPage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 bg-bg/85 backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="px-4 pb-3 pt-4">
@@ -87,7 +87,7 @@ export default function TrendingPage() {
                   key={term}
                   type="button"
                   onClick={() => router.push(`/search/results?q=${encodeURIComponent(term)}`)}
-                  className="shrink-0 rounded-full bg-surface-2 px-4 py-2 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:bg-white/12 hover:text-ink active:scale-95"
+                  className="shrink-0 rounded-full bg-surface-2 px-4 py-2 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
                 >
                   {term}
                 </button>

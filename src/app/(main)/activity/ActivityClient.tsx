@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Heart, MessageCircle, UserPlus, AtSign, Bell, ChevronRight } from "lucide-react";
+import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/utils/cn";
@@ -21,7 +21,7 @@ const iconFor = {
   like: { Icon: Heart, className: "text-like" },
   comment: { Icon: MessageCircle, className: "text-ink" },
   follow: { Icon: UserPlus, className: "text-ink" },
-  mention: { Icon: AtSign, className: "text-ink" },
+  mention: { Icon: MessageSquareQuote, className: "text-ink" },
   system: { Icon: Bell, className: "text-ink" },
 } as const;
 
@@ -34,7 +34,7 @@ export function ActivityClient({ notifications }: { notifications: NotificationI
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="px-4 pb-3 pt-4">
@@ -46,10 +46,10 @@ export function ActivityClient({ notifications }: { notifications: NotificationI
         <button
           type="button"
           onClick={() => router.push("/settings")}
-          className="group flex w-full items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 transition-colors duration-state ease-calm hover:bg-white/5"
+          className="group flex w-full items-center justify-between gap-4 rounded-rmd border border-line bg-surface p-4 transition-colors duration-state ease-calm hover:bg-surface"
         >
           <div className="flex items-center gap-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/15 text-accent">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-2 text-ink">
               <Bell size={20} strokeWidth={1.75} fill="currentColor" />
             </span>
             <span className="text-left">
@@ -102,7 +102,7 @@ function NotificationSection({
       <h2
         className={cn(
           "px-4 text-body font-bold",
-          accent ? "text-accent" : "text-ink-3"
+          accent ? "text-ink" : "text-ink-3"
         )}
       >
         {title}
@@ -134,7 +134,7 @@ function NotificationSection({
                     />
                   </span>
                   {unread && (
-                    <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent" />
+                     <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-ink" />
                   )}
                 </div>
 
@@ -149,7 +149,7 @@ function NotificationSection({
                 </div>
 
                 {e.kind === "follow" && unread ? (
-                  <span className="shrink-0 rounded-full bg-accent px-4 py-1.5 text-label font-medium text-white">
+                  <span className="shrink-0 rounded-full bg-accent px-4 py-1.5 text-label font-medium text-ink">
                     Follow Back
                   </span>
                 ) : (

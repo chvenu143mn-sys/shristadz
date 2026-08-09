@@ -78,7 +78,7 @@ export default function LoginPage() {
           aria-label="Back"
           className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
         >
-          <ArrowLeft size={22} strokeWidth={1.75} />
+          <ArrowLeft size={24} strokeWidth={1.75} />
         </button>
       </header>
 
@@ -92,7 +92,7 @@ export default function LoginPage() {
 
         <form onSubmit={submit} noValidate className="flex flex-col gap-3">
           <Field
-            icon={<Mail size={18} strokeWidth={1.75} className="text-ink-3" />}
+            icon={<Mail size={20} strokeWidth={1.75} className="text-ink-3" />}
             type="email"
             placeholder="Email"
             autoComplete="email"
@@ -104,7 +104,7 @@ export default function LoginPage() {
             error={errors.email}
           />
           <Field
-            icon={<Lock size={18} strokeWidth={1.75} className="text-ink-3" />}
+            icon={<Lock size={20} strokeWidth={1.75} className="text-ink-3" />}
             type={showPw ? "text" : "password"}
             placeholder="Password"
             autoComplete="current-password"
@@ -121,7 +121,7 @@ export default function LoginPage() {
                 aria-label={showPw ? "Hide password" : "Show password"}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
               >
-                {showPw ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
+                {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
               </button>
             }
           />
@@ -170,7 +170,7 @@ export default function LoginPage() {
           New to Getnayi?{" "}
           <Link
             href="/signup"
-            className="rounded-rsm px-1 py-0.5 font-semibold text-accent transition-[filter] duration-state ease-calm hover:brightness-110 active:brightness-95"
+            className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
           >
             Create an account
           </Link>

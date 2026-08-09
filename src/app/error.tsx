@@ -22,11 +22,11 @@ export default function GlobalError({
     <html>
       <body>
         <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-black px-6 text-center">
-          <p className="text-display text-white" aria-hidden="true">
+          <p className="text-display text-ink" aria-hidden="true">
             500
           </p>
-          <h1 className="text-title text-white">Something went wrong</h1>
-          <p className="max-w-[300px] text-body text-white/60">
+          <h1 className="text-title text-ink">Something went wrong</h1>
+          <p className="max-w-[300px] text-body text-ink-2">
             An unexpected error occurred. Please try again.
           </p>
           <Button
@@ -41,7 +41,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => router.push("/")}
-            className="mt-1 text-body text-white/80 transition-colors duration-state ease-calm hover:text-white"
+            className="mt-1 text-body text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
           >
             Go home
           </button>

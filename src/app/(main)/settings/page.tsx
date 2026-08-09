@@ -64,14 +64,14 @@ export default function SettingsPage() {
   return (
     <main className="min-h-[100dvh] bg-bg">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-line/10 bg-bg/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-line bg-bg">
         <div className="flex items-center gap-2 px-4 py-2.5">
           <button
             onClick={() => router.back()}
             aria-label="Back"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-white/8 hover:text-ink active:scale-95"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink active:scale-95"
           >
-            <ArrowLeft size={22} strokeWidth={1.75} />
+            <ArrowLeft size={24} strokeWidth={1.75} />
           </button>
           <h1 className="text-body font-semibold text-ink">Settings</h1>
         </div>
@@ -83,7 +83,7 @@ export default function SettingsPage() {
         <section className="mb-6">
           <div className="flex items-center gap-3 rounded-rmd bg-surface-2 p-3">
             {/* Avatar placeholder */}
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-lg font-semibold text-white">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-title font-semibold text-ink">
               U
             </div>
             <div className="flex-1 min-w-0">
@@ -92,7 +92,7 @@ export default function SettingsPage() {
             </div>
             <button
               onClick={() => router.push("/profile/edit")}
-              className="text-caption font-medium text-accent hover:underline"
+              className="text-caption font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
             >
               Edit profile
             </button>
@@ -100,14 +100,14 @@ export default function SettingsPage() {
         </section>
 
         {/* Settings List */}
-        <section className="rounded-xl bg-surface-2">
+        <section className="rounded-rmd bg-surface-2">
           {SETTINGS.map((setting, index) => (
             <div key={setting.id}>
               {setting.type === "toggle" ? (
                 <div 
                   className={cn(
                     "flex items-center justify-between p-4",
-                    index !== SETTINGS.length - 1 && "border-b border-line/10"
+                    index !== SETTINGS.length - 1 && "border-b border-line"
                   )}
                   onClick={() => setting.onToggle?.(!setting.value)}
                 >
@@ -120,16 +120,16 @@ export default function SettingsPage() {
                     className={cn(
                       "relative h-6 w-11 rounded-full transition-colors duration-state ease-calm",
                       setting.value === "Enabled" || setting.value === "On"
-                        ? "bg-accent"
+                        ? "bg-white"
                         : "bg-surface-3"
                     )}
                   >
                     <div
                       className={cn(
-                        "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-state ease-calm",
+                        "absolute top-0.5 h-5 w-5 rounded-full transition-transform duration-state ease-calm",
                         setting.value === "Enabled" || setting.value === "On"
-                          ? "translate-x-5"
-                          : "translate-x-0.5"
+                          ? "translate-x-5 bg-black"
+                          : "translate-x-0.5 bg-ink-2"
                       )}
                     />
                   </button>
@@ -139,7 +139,7 @@ export default function SettingsPage() {
                   onClick={() => setting.href && router.push(setting.href)}
                   className={cn(
                     "flex w-full items-center justify-between p-4 text-left",
-                    index !== SETTINGS.length - 1 && "border-b border-line/10"
+                    index !== SETTINGS.length - 1 && "border-b border-line"
                   )}
                 >
                   <div className="flex items-center gap-3">
@@ -163,7 +163,7 @@ export default function SettingsPage() {
         </section>
 
         {/* Danger Zone */}
-        <section className="mt-6 rounded-xl bg-surface-2">
+        <section className="mt-6 rounded-rmd bg-surface-2">
           <div className="px-4 py-3">
             <h3 className="text-caption font-semibold text-ink">App Settings</h3>
           </div>
@@ -181,13 +181,13 @@ export default function SettingsPage() {
               onClick={() => setIsDarkMode(!isDarkMode)}
               className={cn(
                 "relative h-6 w-11 rounded-full transition-colors duration-state ease-calm",
-                isDarkMode ? "bg-accent" : "bg-surface-3"
+                isDarkMode ? "bg-white" : "bg-surface-3"
               )}
             >
               <div
                 className={cn(
-                  "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-state ease-calm",
-                  isDarkMode ? "translate-x-5" : "translate-x-0.5"
+                  "absolute top-0.5 h-5 w-5 rounded-full transition-transform duration-state ease-calm",
+                  isDarkMode ? "translate-x-5 bg-black" : "translate-x-0.5 bg-ink-2"
                 )}
               />
             </button>
@@ -195,8 +195,8 @@ export default function SettingsPage() {
 
           {/* Sign Out */}
           <button className="flex w-full items-center gap-3 px-4 py-4 text-left">
-            <LogOut size={20} className="text-red-500" />
-            <span className="text-body text-red-500">Sign Out</span>
+            <LogOut size={20} strokeWidth={1.75} className="text-like" />
+            <span className="text-body text-like">Sign Out</span>
           </button>
         </section>
       </div>

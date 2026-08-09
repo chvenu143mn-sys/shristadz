@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { createStreamVideo, deleteStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
 import { ipKey, rateLimit, rateLimitedResponse, UPLOAD } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { apiError } from "@/lib/http";
 
 const TUS_VERSION = "1.0.0";
 const MAX_TITLE_LENGTH = 80;
@@ -149,14 +150,6 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("[create-upload] error", err);
-    return NextResponse.json(
-      {
-        error: {
-          code: "INTERNAL",
-          message: "Upload failed - please try again later",
-        },
-      },
-      { status: 500 }
-    );
+    return apiError(request, "Upload failed - please try again later", 500, "INTERNAL");
   }
 }

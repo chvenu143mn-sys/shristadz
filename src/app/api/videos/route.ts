@@ -8,6 +8,8 @@ import {
   isValidGuid,
   mimeForImageExt,
 } from "@/lib/validate";
+import { sanitizeProductUrl } from "@/lib/product-url";
+import { apiError } from "@/lib/http";
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
@@ -43,7 +45,8 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (productUrl && !isHttpUrl(productUrl)) {
+    const cleanProductUrl = productUrl ? sanitizeProductUrl(productUrl) : "";
+    if (cleanProductUrl && !isHttpUrl(cleanProductUrl)) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "Product link must be a valid http(s) URL" } },
         { status: 400 }
@@ -91,7 +94,7 @@ export async function POST(request: Request) {
       p_thumbnail_url: thumbnailUrl ?? urls.thumbnail,
       p_category_slug: categorySlug,
       p_product_title: productTitle || null,
-      p_product_url: productUrl || null,
+      p_product_url: cleanProductUrl || null,
       p_product_price: productPrice || null,
     });
 
@@ -125,9 +128,6 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     console.error("[publish] error", err);
-    return NextResponse.json(
-      { error: { code: "INTERNAL", message: "Upload failed. Try again." } },
-      { status: 500 }
-    );
+    return apiError(request, "Upload failed. Try again.", 500, "INTERNAL");
   }
 }

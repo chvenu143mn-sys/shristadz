@@ -9,3 +9,5 @@ node_modules
 SECURITY-SCAN-REPORT.md
 tsconfig.tsbuildinfo
 strix_runs/
+test-results/
+tests/*.err

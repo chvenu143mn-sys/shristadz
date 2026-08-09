@@ -4,6 +4,33 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import type { VideoPost } from "@/types";
 import { formatFollowers } from "@/utils/format";
 
+type FeedCacheEntry = {
+  items: VideoPost[];
+  nextCursor: string | null;
+  at: number;
+};
+
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const feedCache = new Map<string, FeedCacheEntry>();
+
+function readCache(category: string): FeedCacheEntry | null {
+  const entry = feedCache.get(category);
+  if (!entry) return null;
+  if (Date.now() - entry.at > CACHE_TTL_MS) {
+    feedCache.delete(category);
+    return null;
+  }
+  return entry;
+}
+
+function writeCache(category: string, entry: FeedCacheEntry) {
+  feedCache.set(category, entry);
+  if (feedCache.size > 10) {
+    const oldest = feedCache.keys().next().value;
+    if (oldest !== undefined) feedCache.delete(oldest);
+  }
+}
+
 export function transformApiVideo(apiVideo: any): VideoPost {
   const creator = apiVideo.creator;
   const creatorProfile = creator.creatorProfile;
@@ -73,14 +100,15 @@ export function useFeed(
   options: { initialItems?: VideoPost[]; initialViewerId?: string | null } = {}
 ) {
   const { initialItems, initialViewerId } = options;
-  const [items, setItems] = useState<VideoPost[]>(initialItems ?? []);
+  const cached = useRef(readCache(category));
+  const [items, setItems] = useState<VideoPost[]>(initialItems ?? cached.current?.items ?? []);
   const [viewerId, setViewerId] = useState<string | null>(initialViewerId ?? null);
-  const [loading, setLoading] = useState(!initialItems);
+  const [loading, setLoading] = useState(!initialItems && !cached.current);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
+  const [hasMore, setHasMore] = useState(!!cached.current?.nextCursor);
   const [error, setError] = useState<string | null>(null);
-  const nextCursorRef = useRef<string | null>(null);
-  const seenIdsRef = useRef<Set<string>>(new Set((initialItems ?? []).map((v) => v.id)));
+  const nextCursorRef = useRef<string | null>(cached.current?.nextCursor ?? null);
+  const seenIdsRef = useRef<Set<string>>(new Set((initialItems ?? cached.current?.items ?? []).map((v) => v.id)));
   const reqRef = useRef(0);
   const skipInitialFetch = useRef(!!initialItems);
 
@@ -98,11 +126,13 @@ export function useFeed(
       const json = await res.json();
       if (reqId !== reqRef.current) return; // a newer request superseded this one
       if (json.videos) {
-        setItems(json.videos.map(transformApiVideo));
+        const mapped = (json.videos as any[]).map(transformApiVideo);
+        setItems(mapped);
         nextCursorRef.current = json.nextCursor ?? null;
         setHasMore(!!nextCursorRef.current);
         seenIdsRef.current = new Set((json.videos as any[]).map((v: any) => v.id));
         setViewerId(json.viewerId ?? null);
+        writeCache(category, { items: mapped, nextCursor: nextCursorRef.current, at: Date.now() });
       } else {
         setItems([]);
         setHasMore(false);
@@ -135,7 +165,11 @@ export function useFeed(
           .map(transformApiVideo)
           .filter((v) => !seenIdsRef.current.has(v.id));
         if (fresh.length > 0) {
-          setItems((prev) => [...prev, ...fresh]);
+          setItems((prev) => {
+            const next = [...prev, ...fresh];
+            writeCache(category, { items: next, nextCursor: json.nextCursor ?? null, at: Date.now() });
+            return next;
+          });
           fresh.forEach((v) => seenIdsRef.current.add(v.id));
         }
       }
@@ -178,6 +212,23 @@ export function useFeed(
     }
     fetchFeed();
   }, [fetchFeed]);
+
+  // Category switch: if the target category is cached, restore it instantly
+  // so the tab doesn't flash the previous category's items while fetching.
+  const prevCategoryRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (prevCategoryRef.current === null) {
+      prevCategoryRef.current = category;
+      return;
+    }
+    prevCategoryRef.current = category;
+    const entry = readCache(category);
+    if (!entry) return;
+    setItems(entry.items);
+    nextCursorRef.current = entry.nextCursor;
+    setHasMore(!!entry.nextCursor);
+    seenIdsRef.current = new Set(entry.items.map((v) => v.id));
+  }, [category]);
 
   useEffect(() => {
     if (initialViewerId == null && (initialItems?.length ?? 0) > 0) {

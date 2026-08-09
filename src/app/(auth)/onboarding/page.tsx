@@ -70,8 +70,8 @@ export default function OnboardingPage() {
 
       <div className="flex flex-1 flex-col px-6 pt-6">
         <div key={step} className="animate-fade-in">
-          <div className="flex h-12 w-12 items-center justify-center rounded-rlg bg-accent-soft text-accent">
-            <Icon size={22} strokeWidth={1.75} />
+          <div className="flex h-12 w-12 items-center justify-center rounded-rlg bg-surface-2 text-ink">
+            <Icon size={24} strokeWidth={1.75} />
           </div>
           <h1 className="mt-5 text-display tracking-tight text-ink">{title}</h1>
           <p className="mt-3 text-body leading-relaxed text-ink-2">{body}</p>
@@ -84,7 +84,7 @@ export default function OnboardingPage() {
                 key={i}
                 className={cn(
                   "h-1.5 rounded-full transition-all duration-state ease-calm",
-                  i === step ? "w-6 bg-accent" : "w-1.5 bg-ink-3/50"
+                  i === step ? "w-6 bg-ink" : "w-1.5 bg-ink-3"
                 )}
               />
             ))}

@@ -99,13 +99,13 @@ export function DiscoverClient({
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 bg-bg/85 backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="px-4 pb-3 pt-4">
           <h1 className="mb-3 text-display tracking-tight">Discover</h1>
           <div className="flex items-center gap-2 rounded-full bg-surface-2 px-3.5">
-            <Search size={17} strokeWidth={1.75} className="shrink-0 text-ink-3" />
+            <Search size={20} strokeWidth={1.75} className="shrink-0 text-ink-3" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -120,9 +120,9 @@ export function DiscoverClient({
                 type="button"
                 onClick={() => toast("Filters")}
                 aria-label="Filters"
-                className="shrink-0 rounded-lg p-1 text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
+                className="shrink-0 rounded-rmd p-1 text-ink-3 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
               >
-                <SlidersHorizontal size={17} strokeWidth={1.75} />
+                <SlidersHorizontal size={20} strokeWidth={1.75} />
               </button>
             )}
             {query && (
@@ -150,7 +150,7 @@ export function DiscoverClient({
                     key={p.id}
                     type="button"
                     onClick={() => openVideo(productVideos[p.id])}
-                    className="flex w-full items-center gap-3 rounded-rmd px-1 py-2.5 text-left transition-colors duration-state ease-calm hover:bg-white/5"
+                    className="flex w-full items-center gap-3 rounded-rmd px-1 py-2.5 text-left transition-colors duration-state ease-calm hover:bg-surface"
                   >
                     <div className="h-11 w-11 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
                       <OptimizedImage src={p.imageUrl} alt="" width={44} height={44} className="h-full w-full object-cover" />
@@ -177,9 +177,9 @@ export function DiscoverClient({
                     <button
                       type="button"
                       onClick={() => setQuery(r)}
-                      className="flex w-full items-center gap-3 rounded-rmd py-2.5 text-left text-body text-ink-2 transition-colors duration-state ease-calm hover:bg-white/5"
+                      className="flex w-full items-center gap-3 rounded-rmd py-2.5 text-left text-body text-ink-2 transition-colors duration-state ease-calm hover:bg-surface"
                     >
-                      <Search size={15} strokeWidth={1.75} className="shrink-0 text-ink-3" />
+                      <Search size={16} strokeWidth={1.75} className="shrink-0 text-ink-3" />
                       {r}
                     </button>
                   </li>
@@ -200,7 +200,7 @@ export function DiscoverClient({
                     key={s}
                     type="button"
                     onClick={() => setQuery(s)}
-                    className="rounded-full bg-surface-2 px-4 py-2 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:bg-white/12 hover:text-ink"
+                    className="rounded-full bg-surface-2 px-4 py-2 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
                   >
                     {s}
                   </button>
@@ -215,7 +215,7 @@ export function DiscoverClient({
               <button
                 type="button"
                 onClick={() => toast("All categories")}
-                className="text-caption font-semibold text-accent"
+                className="text-caption font-semibold text-ink"
               >
                 See all
               </button>
@@ -281,7 +281,7 @@ export function DiscoverClient({
                           : "bg-accent text-accent-ink"
                       )}
                     >
-                      {isFollowing && <Check size={12} strokeWidth={2.4} />}
+                      {isFollowing && <Check size={16} strokeWidth={1.75} />}
                       {isFollowing ? "Following" : "Follow"}
                     </button>
                   </div>
@@ -306,7 +306,7 @@ export function DiscoverClient({
                   onClick={() => router.push(`/brand/${b.id}`)}
                   className="flex w-[120px] shrink-0 flex-col items-center gap-3 text-center transition-transform duration-state ease-calm hover:scale-[0.98] active:scale-95"
                 >
-                  <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-line bg-surface-2 p-4 shadow-float">
+                  <span className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-line bg-surface-2 p-4 shadow-sheet">
                     <Avatar src={b.logoUrl} alt={b.name} size={48} />
                   </span>
                   <span className="flex items-center gap-1">
@@ -340,7 +340,7 @@ function ResultsGrid({
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
-        <Search size={32} strokeWidth={1.75} className="mb-3 text-ink-3" />
+        <Search size={28} strokeWidth={1.75} className="mb-3 text-ink-3" />
         <p className="text-headline">No results</p>
         <p className="mt-1 text-body text-ink-3">Try a product name, brand, or creator.</p>
       </div>

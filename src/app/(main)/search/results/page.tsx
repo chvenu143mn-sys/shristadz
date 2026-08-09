@@ -181,7 +181,7 @@ function SearchResultsContent() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 bg-bg/85 backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="flex items-center gap-2 px-2 pb-2 pt-2.5">
@@ -189,14 +189,14 @@ function SearchResultsContent() {
             type="button"
             onClick={() => router.back()}
             aria-label="Back"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:scale-95"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
           >
             <ChevronLeft size={22} strokeWidth={1.75} />
           </button>
           <button
             type="button"
             onClick={() => router.push("/search")}
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface-2 px-3.5 py-2.5 text-left transition-colors duration-state ease-calm hover:bg-white/8"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface-2 px-3.5 py-2.5 text-left transition-colors duration-state ease-calm hover:bg-surface-2"
           >
             <Search size={15} strokeWidth={1.75} className="shrink-0 text-ink-3" aria-hidden />
             <span className={cn("truncate text-body", q ? "text-ink" : "text-ink-3")}>
@@ -223,7 +223,7 @@ function SearchResultsContent() {
                   "shrink-0 rounded-full px-4 py-1.5 text-caption font-medium transition-colors duration-state ease-calm active:scale-95",
                   isActive
                     ? "bg-white text-black"
-                    : "bg-surface-2 text-ink-2 hover:bg-white/12 hover:text-ink"
+                    : "bg-surface-2 text-ink-2 hover:bg-surface-2 hover:text-ink"
                 )}
               >
                 {t.label}
@@ -249,7 +249,7 @@ function SearchResultsContent() {
                   const isFollowing = !!following[c.id];
                   return (
                     <li key={c.id}>
-                      <div className="flex items-center gap-3 rounded-rmd px-1 py-2 transition-colors duration-state ease-calm hover:bg-white/5">
+                      <div className="flex items-center gap-3 rounded-rmd px-1 py-2 transition-colors duration-state ease-calm hover:bg-surface">
                         <button
                           type="button"
                           onClick={() => router.push(`/creator/${c.id}`)}
@@ -298,7 +298,7 @@ function SearchResultsContent() {
                   const isFollowing = !!following[b.id];
                   return (
                     <li key={b.id}>
-                      <div className="flex items-center gap-3 rounded-rmd px-1 py-2 transition-colors duration-state ease-calm hover:bg-white/5">
+                      <div className="flex items-center gap-3 rounded-rmd px-1 py-2 transition-colors duration-state ease-calm hover:bg-surface">
                         <button
                           type="button"
                           onClick={() => router.push(`/brand/${b.id}`)}
@@ -349,7 +349,7 @@ function SearchResultsContent() {
                       type="button"
                       onClick={() => p.videoId && openVideo(p.videoId)}
                       disabled={!p.videoId}
-                      className="flex w-full items-center gap-3 rounded-rmd px-1 py-2 text-left transition-colors duration-state ease-calm hover:bg-white/5 disabled:opacity-50"
+                      className="flex w-full items-center gap-3 rounded-rmd px-1 py-2 text-left transition-colors duration-state ease-calm hover:bg-surface disabled:opacity-50"
                     >
                       <span className="h-12 w-12 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
                         <OptimizedImage src={p.imageUrl} alt="" width={48} height={48} className="h-full w-full object-cover" />

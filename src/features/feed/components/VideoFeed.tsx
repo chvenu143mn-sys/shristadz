@@ -169,7 +169,7 @@ export function VideoFeed({
         ref={containerRef}
         tabIndex={0}
         onKeyDown={onKeyDown}
-        className="snap-container no-scrollbar h-[100dvh] overscroll-contain md:h-[92vh] md:w-[calc(92vh*9/16)] md:max-w-full md:rounded-2xl md:overflow-hidden focus-visible:outline-none"
+        className="snap-container no-scrollbar h-[100dvh] overscroll-contain md:h-[92vh] md:w-[calc(92vh*9/16)] md:max-w-full md:rounded-rlg md:overflow-hidden focus-visible:outline-none"
         aria-label="Video feed"
       >
       {items.map((post, i) => {

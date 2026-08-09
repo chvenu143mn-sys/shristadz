@@ -61,7 +61,7 @@ export default function SearchPage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 bg-bg/85 backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="px-4 pb-3 pt-4">
@@ -71,9 +71,9 @@ export default function SearchPage() {
               e.preventDefault();
               submit(query);
             }}
-            className="flex items-center gap-2 rounded-full bg-surface-2 px-3.5 transition-colors duration-state ease-calm focus-within:bg-white/12"
+            className="flex items-center gap-2 rounded-full bg-surface-2 px-3.5 transition-colors duration-state ease-calm focus-within:bg-surface-2"
           >
-            <Search size={17} strokeWidth={1.75} className="shrink-0 text-ink-3" aria-hidden />
+            <Search size={20} strokeWidth={1.75} className="shrink-0 text-ink-3" aria-hidden />
             <input
               ref={inputRef}
               value={query}
@@ -105,7 +105,7 @@ export default function SearchPage() {
         {recent.length > 0 && (
           <section aria-label="Recent searches">
             <div className="mb-3 flex items-center gap-1.5">
-              <Clock size={15} strokeWidth={1.75} className="text-ink-3" aria-hidden />
+              <Clock size={16} strokeWidth={1.75} className="text-ink-3" aria-hidden />
               <h2 className="text-headline">Recent</h2>
             </div>
             <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
@@ -125,9 +125,9 @@ export default function SearchPage() {
                     type="button"
                     onClick={() => removeRecent(term)}
                     aria-label={`Remove ${term} from recent searches`}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:scale-90"
+                    className="flex h-5 w-5 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-90"
                   >
-                    <X size={12} strokeWidth={2} />
+                    <X size={16} strokeWidth={2} />
                   </button>
                 </span>
               ))}
@@ -146,7 +146,7 @@ export default function SearchPage() {
                 <button
                   type="button"
                   onClick={() => submit(term)}
-                  className="group flex w-full items-center gap-3 py-3 text-left transition-colors duration-state ease-calm hover:bg-white/5 active:bg-white/8"
+                  className="group flex w-full items-center gap-3 py-3 text-left transition-colors duration-state ease-calm hover:bg-surface active:bg-surface-2"
                 >
                   <span className="w-5 text-center text-caption tabular-nums text-ink-3">{i + 1}</span>
                   <span className="flex-1 text-body text-ink">{term}</span>

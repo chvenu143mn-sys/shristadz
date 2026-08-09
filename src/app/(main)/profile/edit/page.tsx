@@ -121,14 +121,14 @@ export default function EditProfilePage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center gap-1 bg-bg/85 px-2 py-2.5 backdrop-blur-xl"
+        className="sticky top-0 z-30 flex items-center gap-1 border-b border-line bg-bg px-2 py-2.5"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button
           type="button"
           onClick={requestClose}
           aria-label="Back"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:scale-95"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -148,7 +148,7 @@ export default function EditProfilePage() {
               type="button"
               aria-label="Change photo"
               onClick={() => toast("Photo picker")}
-              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-surface-2 ring-2 ring-bg text-ink transition-colors duration-state ease-calm hover:bg-white/12 active:scale-95"
+              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-surface-2 ring-2 ring-bg text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:scale-95"
             >
               <Camera size={14} strokeWidth={2} />
             </button>
@@ -156,7 +156,7 @@ export default function EditProfilePage() {
           <button
             type="button"
             onClick={() => toast("Photo picker")}
-            className="text-caption font-semibold text-accent transition-opacity duration-state ease-calm hover:opacity-80 active:opacity-60"
+            className="text-caption font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-80 active:opacity-60"
           >
             Change photo
           </button>

@@ -48,8 +48,8 @@ function FollowingRow({ creator }: { creator: Creator }) {
         className={cn(
           "h-9 shrink-0 rounded-full px-4 text-label font-semibold transition-all duration-state ease-calm active:scale-[0.97]",
           following
-            ? "border border-line text-ink hover:bg-white/8"
-            : "bg-accent text-white hover:brightness-110 active:brightness-95"
+            ? "border border-line text-ink hover:bg-surface-2"
+            : "bg-accent text-ink hover:brightness-110 active:brightness-95"
         )}
       >
         {following ? "Following" : "Follow"}
@@ -96,14 +96,14 @@ export default function FollowingPage() {
   return (
     <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex shrink-0 items-center gap-1 bg-bg/85 px-2 py-2.5 backdrop-blur-xl"
+        className="sticky top-0 z-30 flex shrink-0 items-center gap-1 border-b border-line bg-bg px-2 py-2.5"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button
           type="button"
           onClick={() => router.back()}
           aria-label="Back"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:scale-95"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -131,7 +131,7 @@ export default function FollowingPage() {
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
             >
               <X size={15} strokeWidth={2} />
             </button>

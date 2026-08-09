@@ -98,7 +98,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
             {/* Progress Bar */}
             <div className="w-full h-1 bg-white/20">
               <div 
-                className="h-full bg-accent transition-all duration-100"
+                className="h-full bg-white transition-all duration-100"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -142,7 +142,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                 {post.product && (
                   <div 
                     onClick={() => router.push(`/video/${post.id}/product`)}
-                    className="mt-3 flex cursor-pointer items-center gap-2 rounded-lg bg-surface-2 p-2 pr-3"
+                    className="mt-3 flex cursor-pointer items-center gap-2 rounded-rmd bg-surface-2 p-2 pr-3"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img 
@@ -154,8 +154,8 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                       <p className="truncate text-caption text-white/90">{post.product.title}</p>
                       <p className="text-micro text-white/70">₹{post.product.price}</p>
                     </div>
-                    <button className="rounded-full bg-accent px-3 py-1 text-micro font-semibold text-white">
-                      Shop Now
+                    <button className="flex h-11 items-center justify-center rounded-full bg-white px-4 text-label font-semibold text-black transition-transform duration-micro ease-calm active:scale-95">
+                      Shop
                     </button>
                   </div>
                 )}
@@ -172,7 +172,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                       size={28}
                       className={cn(
                         "transition-colors",
-                        isLiked ? "fill-red-500 text-accent" : "text-white group-hover:text-white/90"
+                        isLiked ? "fill-like text-like" : "text-white group-hover:text-white/90"
                       )}
                     />
                     <span className="text-micro text-white/80">{formatCount(likeCount)}</span>
@@ -213,7 +213,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
         {/* Mute Toggle */}
         <button
           onClick={() => setIsMuted(!isMuted)}
-          className="absolute right-4 bottom-28 flex h-10 w-10 items-center justify-center rounded-full bg-black/40 text-white/70 backdrop-blur-sm pointer-events-auto"
+          className="absolute right-4 bottom-28 flex h-11 w-11 items-center justify-center rounded-full bg-black/40 text-white/70 backdrop-blur-sm pointer-events-auto"
         >
           {isMuted ? (
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

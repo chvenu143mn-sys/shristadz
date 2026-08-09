@@ -108,14 +108,14 @@ export default function CommentsPage() {
   return (
     <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg/85 px-2 py-2.5 backdrop-blur-xl"
+        className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg px-2 py-2.5"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button
           type="button"
           aria-label="Back"
           onClick={() => router.back()}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -227,7 +227,7 @@ export default function CommentsPage() {
               aria-label="Post comment"
               className={cn(
                 "flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-state ease-calm disabled:opacity-30",
-                draft.trim() ? "text-accent hover:bg-white/8" : "text-ink-3"
+                draft.trim() ? "text-ink hover:bg-surface-2" : "text-ink-3"
               )}
             >
               <Send size={17} strokeWidth={1.75} />
@@ -267,7 +267,7 @@ function CommentRow({
         <div className="flex items-center gap-1">
           <span className="text-caption font-medium text-ink">{comment.author.name}</span>
           {isCreator && (
-            <span className="rounded-rsm bg-accent-soft px-1.5 py-0.5 text-micro font-semibold text-accent">
+            <span className="rounded-rsm bg-surface-2 px-1.5 py-0.5 text-micro font-semibold text-ink">
               Creator
             </span>
           )}

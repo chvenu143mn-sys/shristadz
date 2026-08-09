@@ -22,13 +22,13 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-[28px] w-[48px] shrink-0 rounded-full transition-colors duration-state ease-calm",
-        checked ? "bg-accent" : "bg-surface-2"
+        checked ? "bg-white" : "bg-surface-2"
       )}
     >
       <span
         className={cn(
-          "absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform duration-state ease-calm",
-          checked ? "translate-x-[23px]" : "translate-x-[3px]"
+          "absolute top-[3px] h-[22px] w-[22px] rounded-full transition-transform duration-state ease-calm",
+          checked ? "translate-x-[23px] bg-black" : "translate-x-[3px] bg-ink-2"
         )}
       />
     </button>
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="flex items-center gap-1 px-2 pb-3 pt-3">
@@ -77,7 +77,7 @@ export default function PrivacyPage() {
             type="button"
             aria-label="Back"
             onClick={() => router.back()}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-white/8 active:bg-white/12"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
@@ -98,7 +98,7 @@ export default function PrivacyPage() {
                     role="radio"
                     aria-checked={active}
                     onClick={() => setVisibility(opt.id)}
-                    className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-white/5 active:bg-white/8"
+                    className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-surface active:bg-surface-2"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="text-body text-ink">{opt.label}</p>
@@ -107,10 +107,10 @@ export default function PrivacyPage() {
                     <span
                       className={cn(
                         "flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border transition-colors duration-state ease-calm",
-                        active ? "border-accent bg-accent" : "border-line-strong bg-transparent"
+                        active ? "border-ink bg-ink" : "border-line-strong bg-transparent"
                       )}
                     >
-                      {active && <Check size={13} strokeWidth={3} className="text-white" />}
+                      {active && <Check size={13} strokeWidth={2.5} className="text-bg" />}
                     </span>
                   </button>
                 </li>

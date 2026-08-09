@@ -72,7 +72,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
         <button
           type="button"
           onClick={() => router.back()}
-          className="mt-4 text-caption font-semibold text-accent"
+          className="mt-4 text-caption font-semibold text-ink"
         >
           Go back
         </button>
@@ -85,7 +85,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 bg-bg/85 backdrop-blur-xl"
+        className="sticky top-0 z-30 border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="flex items-center gap-2 px-2 pb-2 pt-2.5">
@@ -93,7 +93,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
             type="button"
             onClick={() => router.back()}
             aria-label="Back"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:scale-95"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
           >
             <ChevronLeft size={22} strokeWidth={1.75} />
           </button>
@@ -105,7 +105,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
               onClick={() => setSortOpen((v) => !v)}
               aria-expanded={sortOpen}
               aria-haspopup="listbox"
-              className="flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1.5 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:bg-white/12 hover:text-ink active:scale-95"
+              className="flex items-center gap-1 rounded-full bg-surface-2 px-3 py-1.5 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
             >
               {activeSortLabel}
               <ChevronDown
@@ -126,7 +126,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
                 <div
                   role="listbox"
                   aria-label="Sort options"
-                  className="absolute right-0 top-full z-50 mt-1.5 min-w-[180px] overflow-hidden rounded-rmd border border-line bg-surface shadow-float"
+                  className="absolute right-0 top-full z-50 mt-1.5 min-w-[180px] overflow-hidden rounded-rmd border border-line bg-surface shadow-sheet"
                 >
                   {SORT_OPTIONS.map((opt) => {
                     const isActive = sort === opt.id;
@@ -143,8 +143,8 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
                         className={cn(
                           "block w-full px-4 py-2.5 text-left text-caption font-medium transition-colors duration-state ease-calm",
                           isActive
-                            ? "bg-white/8 text-ink"
-                            : "text-ink-2 hover:bg-white/5 hover:text-ink"
+                            ? "bg-surface-2 text-ink"
+                            : "text-ink-2 hover:bg-surface hover:text-ink"
                         )}
                       >
                         {opt.label}

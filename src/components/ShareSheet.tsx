@@ -1,6 +1,6 @@
 "use client";
 
-import { Link2, MessageCircle, Send, Twitter, Mail, MoreHorizontal, X, Bookmark, EyeOff, Flag } from "lucide-react";
+import { Link2, MessageCircle, Send, AtSign, Mail, Share2, X, Bookmark, EyeOff, Flag } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
@@ -43,7 +43,7 @@ const shareTargets: ShareTarget[] = [
   {
     id: "twitter",
     label: "Twitter/X",
-    icon: <Twitter size={22} strokeWidth={1.75} />,
+    icon: <AtSign size={22} strokeWidth={1.75} />,
     build: (url, title) =>
       `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,
   },
@@ -63,7 +63,7 @@ const shareTargets: ShareTarget[] = [
   {
     id: "more",
     label: "More",
-    icon: <MoreHorizontal size={22} strokeWidth={1.75} />,
+    icon: <Share2 size={22} strokeWidth={1.75} />,
     build: () => null,
   },
 ];

@@ -76,7 +76,7 @@ export function BottomNav() {
               <li key={href} className="flex-1 flex justify-center py-2">
                 <Link
                   href={href}
-                  className="flex h-[46px] w-[46px] items-center justify-center rounded-xl bg-accent text-white transition-transform duration-micro ease-calm active:scale-95"
+                   className="flex h-[46px] w-[46px] items-center justify-center rounded-rmd bg-accent text-accent-ink transition-transform duration-micro ease-calm active:scale-95"
                   aria-label={label}
                 >
                   <Icon size={24} strokeWidth={2} />

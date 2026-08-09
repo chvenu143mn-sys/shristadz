@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
           If an account exists for <span className="text-ink">{email}</span>, {"we've"} sent password reset instructions. Please check your inbox.
         </p>
         <p className="text-caption text-ink-3">The link expires in 1 hour.</p>
-        <Link href="/login" className="mt-4 text-caption font-semibold text-accent">
+        <Link href="/login" className="mt-4 text-caption font-semibold text-ink">
           Back to sign in
         </Link>
       </main>
@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
           aria-label="Back"
           className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
         >
-          <ArrowLeft size={22} strokeWidth={1.75} />
+          <ArrowLeft size={24} strokeWidth={1.75} />
         </button>
       </header>
 
@@ -77,7 +77,7 @@ export default function ForgotPasswordPage() {
 
         <form onSubmit={submit} noValidate className="flex flex-col gap-3">
           <div className="flex items-center gap-2.5 rounded-rmd border border-line bg-surface px-3.5 focus-within:border-line-strong">
-            <Mail size={18} strokeWidth={1.75} className="text-ink-3" />
+            <Mail size={20} strokeWidth={1.75} className="text-ink-3" />
             <input
               type="email"
               placeholder="Email"

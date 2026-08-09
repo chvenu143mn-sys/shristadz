@@ -11,3 +11,8 @@ tsconfig.tsbuildinfo
 strix_runs/
 test-results/
 tests/*.err
+# local artifacts
+__pycache__/
+*.pyc
+feed-home.png
+qa-discover.png

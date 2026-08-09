@@ -94,7 +94,7 @@ onClick={() =>
           {brand.name}
           {brand.verified && <VerifiedBadge size={15} />}
         </h1>
-        <p className="mt-1 text-caption font-semibold text-accent">Verified Official Partner</p>
+        {brand.verified && <p className="mt-1 text-caption font-semibold text-accent">Verified Official Partner</p>}
         <p className="mt-2 max-w-md text-center text-body leading-snug text-ink-2">{brand.description}</p>
 
         <div className="mt-4 flex w-full max-w-sm gap-2">

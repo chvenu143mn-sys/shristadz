@@ -2,7 +2,7 @@
 
 import { useCallback, useState, Suspense, useMemo } from "react";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useFeed, transformApiVideo } from "@/hooks";
 import { VideoFeed } from "@/features/feed/components/VideoFeed";
 import { FeedTabs } from "@/features/feed/components/FeedTabs";
@@ -19,6 +19,7 @@ function FeedContent({
   initialVideos: unknown[];
   initialViewerId: string | null;
 }) {
+  const router = useRouter();
   const params = useSearchParams();
   const focusId = params.get("v") ?? undefined;
   const [mode, setMode] = useState<"following" | "foryou">("foryou");
@@ -42,6 +43,17 @@ function FeedContent({
     if (!first) return;
     setShareFor({ title: first.caption || "Getnayi video", url: window.location.href });
   }, [items]);
+
+  const handleModeChange = useCallback(
+    (next: "following" | "foryou") => {
+      if (next === "following" && !viewerId) {
+        router.push("/login");
+        return;
+      }
+      setMode(next);
+    },
+    [viewerId, router]
+  );
 
   if (loading && apiItems.length === 0) {
     return (
@@ -82,7 +94,7 @@ function FeedContent({
     <main className="relative h-[100dvh] overflow-hidden">
       <FeedTabs
         mode={mode}
-        onModeChange={setMode}
+        onModeChange={handleModeChange}
         active={category}
         onChange={setCategory}
         onMore={openShare}

@@ -4,16 +4,20 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isValidGuid } from "@/lib/validate";
 
 const ENCODE_DONE = new Set([3, 4]);
-const ENCODE_FAILED = new Set([5, 6, 7, 8]);
+const ENCODE_FAILED = new Set([5]);
+
+const SIGNATURE_VERSION = "v1";
+const SIGNATURE_ALGORITHM = "hmac-sha256";
 
 function safeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
   const ab = Buffer.from(a, "hex");
   const bb = Buffer.from(b, "hex");
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.BUNNY_WEBHOOK_SECRET;
+  const secret = process.env.BUNNY_STREAM_READ_ONLY_API_KEY;
   if (!secret) {
     return NextResponse.json(
       { error: { code: "NOT_CONFIGURED", message: "Webhooks are not configured" } },
@@ -21,12 +25,21 @@ export async function POST(request: Request) {
     );
   }
 
+  const version = request.headers.get("x-bunnystream-signature-version");
+  const algorithm = request.headers.get("x-bunnystream-signature-algorithm");
+  if (version !== SIGNATURE_VERSION || algorithm !== SIGNATURE_ALGORITHM) {
+    return NextResponse.json(
+      { error: { code: "UNAUTHORIZED", message: "Invalid signature metadata" } },
+      { status: 401 }
+    );
+  }
+
   const raw = await request.text();
-  const signature = request.headers.get("x-bunny-webhook-signature");
+  const signature = request.headers.get("x-bunnystream-signature");
   if (!signature) {
     return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Missing signature" } }, { status: 401 });
   }
-  const expected = createHmac("sha256", secret).update(raw).digest("hex");
+  const expected = createHmac("sha256", secret).update(raw, "utf8").digest("hex");
   if (!safeEqualHex(signature, expected)) {
     return NextResponse.json({ error: { code: "UNAUTHORIZED", message: "Invalid signature" } }, { status: 401 });
   }

@@ -5,7 +5,7 @@ import type { VideoPost } from "@/types";
 import { VideoCard } from "./VideoCard";
 import { useBatchViews } from "@/hooks/useBatchViews";
 
-const ACTIVE_WINDOW = 2;
+const ACTIVE_WINDOW = 1;
 const LOAD_MORE_THRESHOLD = 3;
 const POSITION_KEY_PREFIX = "getnayi:feed-pos:";
 

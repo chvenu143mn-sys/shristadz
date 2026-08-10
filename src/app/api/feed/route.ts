@@ -3,7 +3,7 @@ import { loadFeed } from "@/features/feed/loadFeed";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300, varyCookie: true });
+const CACHE = sharedCacheHeaders({ ttlSeconds: 15, swrSeconds: 60, varyCookie: true });
 
 export async function GET(request: NextRequest) {
   try {

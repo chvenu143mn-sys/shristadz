@@ -1,9 +1,9 @@
 ﻿"use client";
 
-import { useState, useImperativeHandle, forwardRef, useEffect } from "react";
+import { useState, useImperativeHandle, forwardRef, useEffect, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
 import {
-  Heart, MessageCircle, Share2, Bookmark, ChevronDown, ChevronRight,
+  Heart, MessageCircle, Share2, Bookmark, ChevronDown, ChevronRight, Volume2, VolumeX,
 } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -30,48 +30,150 @@ type VideoCardProps = {
   onReport?: (videoId: string) => void;
 };
 
-export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, VideoCardProps>(
+export type VideoCardHandle = {
+  play: () => void;
+  pause: () => void;
+};
+
+export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
   ({ post, viewerId, active, preload, onNavigate, onProductTap, onCommentsTap, onReport }, ref) => {
     const [shareOpen, setShareOpen] = useState(false);
     const [contentSheetOpen, setContentSheetOpen] = useState(false);
+    const [muted, setMuted] = useState(true);
+    const [ready, setReady] = useState(false);
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const hlsRef = useRef<import("hls.js").default | null>(null);
     const { liked, likeCount, toggle: toggleLike } = useOptimisticLike(post.id, post.liked, post.likes);
     const { saved, saveCount, toggle: toggleSave } = useOptimisticSave(post.id, post.saved, post.saves);
 
-    useImperativeHandle(ref, () => ({ play: () => {}, pause: () => {} }));
-    useEffect(() => () => {}, []);
+    const hlsUrl = post.videoUrl;
+    const isHls = hlsUrl.includes(".m3u8");
+
+    const attachHls = useCallback(async (video: HTMLVideoElement, url: string) => {
+      const canPlayNative = video.canPlayType("application/vnd.apple.mpegurl");
+      if (canPlayNative) {
+        video.src = url;
+        return;
+      }
+      const Hls = (await import("hls.js")).default;
+      if (Hls.isSupported()) {
+        if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+        const hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 10 });
+        hlsRef.current = hls;
+        hls.loadSource(url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => { setReady(true); });
+        hls.on(Hls.Events.ERROR, (_e, data) => {
+          if (data.fatal) {
+            switch (data.type) {
+              case Hls.ErrorTypes.NETWORK_ERROR: hls.startLoad(); break;
+              case Hls.ErrorTypes.MEDIA_ERROR: hls.recoverMediaError(); break;
+              default: hls.destroy(); break;
+            }
+          }
+        });
+      }
+    }, []);
+
+    useEffect(() => {
+      const video = videoRef.current;
+      if (!video) return;
+
+      if (active && hlsUrl) {
+        if (isHls) {
+          attachHls(video, hlsUrl);
+        } else {
+          video.src = hlsUrl;
+        }
+        video.preload = "auto";
+        const tryPlay = () => {
+          video.muted = true;
+          video.playsInline = true;
+          video.play().catch(() => {});
+        };
+        if (video.readyState >= 2) tryPlay();
+        else video.addEventListener("loadeddata", tryPlay, { once: true });
+      } else if (preload && hlsUrl) {
+        video.preload = "metadata";
+        if (isHls) {
+          attachHls(video, hlsUrl);
+        } else {
+          video.src = hlsUrl;
+        }
+      } else {
+        video.removeAttribute("src");
+        video.preload = "none";
+        if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+        setReady(false);
+      }
+
+      return () => {
+        if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+      };
+    }, [active, preload, hlsUrl, isHls, attachHls]);
+
+    useEffect(() => {
+      const video = videoRef.current;
+      if (!video) return;
+      video.muted = muted;
+    }, [muted]);
+
+    const togglePlay = useCallback(() => {
+      const video = videoRef.current;
+      if (!video) return;
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+    }, []);
+
+    const toggleMute = useCallback(() => {
+      setMuted((m) => {
+        const next = !m;
+        const video = videoRef.current;
+        if (video) {
+          video.muted = next;
+          if (!next && video.paused) video.play().catch(() => {});
+        }
+        return next;
+      });
+    }, []);
+
+    useImperativeHandle(ref, () => ({
+      play: () => { const v = videoRef.current; if (v) { v.muted = muted; v.play().catch(() => {}); } },
+      pause: () => { const v = videoRef.current; if (v) v.pause(); },
+    }), [muted]);
 
     return (
       <article className="relative h-full w-full overflow-hidden bg-bg">
-        <div className="absolute inset-0">
-          <OptimizedImage
-            src={post.posterUrl}
-            alt=""
-            priority
-            sizes="(max-width: 640px) 100vw, 50vw"
-            srcSet={responsiveSrcSet(post.posterUrl, { widths: [480, 960, 1440], fit: "cover" }) || undefined}
-            className="h-full w-full object-cover"
-          />
-        </div>
-        {active && post.embedUrl && (
-          <iframe
-            src={`${post.embedUrl}&autoplay=true&muted=true&loop=true&controls=false`}
-            title={post.caption}
-            className="absolute inset-0 h-full w-full border-0"
-            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-            loading="eager"
-          />
+        <video
+          ref={videoRef}
+          className="absolute inset-0 h-full w-full object-cover"
+          poster={post.posterUrl || undefined}
+          muted={muted}
+          playsInline
+          loop
+          autoPlay={active}
+          preload={active ? "auto" : preload ? "metadata" : "none"}
+          onClick={togglePlay}
+          onCanPlay={() => setReady(true)}
+          aria-label={post.caption}
+        />
+        {!ready && active && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            </div>
+          </div>
         )}
-        {preload && !active && post.embedUrl && (
-          <iframe
-            src={`${post.embedUrl}&autoplay=false&muted=true&loop=true&controls=false`}
-            title={`Preload ${post.caption}`}
-            className="pointer-events-none absolute inset-0 h-full w-full border-0 opacity-0"
-            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-            loading="eager"
-            tabIndex={-1}
-            aria-hidden
-          />
-        )}
+
+        <button
+          type="button"
+          onClick={toggleMute}
+          className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm transition-colors"
+          aria-label={muted ? "Unmute" : "Mute"}
+        >
+          {muted ? <VolumeX size={18} strokeWidth={1.75} className="text-white" /> : <Volume2 size={18} strokeWidth={1.75} className="text-white" />}
+        </button>
+
         <div className="scrim pointer-events-none absolute inset-0" />
         <div className="scrim-top pointer-events-none absolute inset-0" />
 

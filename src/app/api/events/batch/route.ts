@@ -19,8 +19,10 @@ export async function POST(request: NextRequest) {
 
   const origin = request.headers.get("origin") ?? "";
   const referer = request.headers.get("referer") ?? "";
-  const allowedOrigin = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  if (origin && !origin.startsWith(allowedOrigin) && referer && !referer.startsWith(allowedOrigin)) {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const allowed = [siteUrl, siteUrl.replace("://", "://www.")];
+  const isAllowed = (val: string) => !val || allowed.some((a) => val.startsWith(a));
+  if (!isAllowed(origin) && !isAllowed(referer)) {
     return new NextResponse(null, { status: 403 });
   }
 

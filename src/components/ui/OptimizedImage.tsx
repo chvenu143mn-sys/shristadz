@@ -31,6 +31,8 @@ export function OptimizedImage({
 }: OptimizedImageProps) {
   const [loaded, setLoaded] = useState(false);
 
+  if (!src) return null;
+
   const img = (
     // eslint-disable-next-line @next/next/no-img-element
     <img

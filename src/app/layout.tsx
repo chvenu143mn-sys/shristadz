@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { Providers } from "@/providers";
 import { VitalsReporter } from "@/components/VitalsReporter";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">
         <Providers>{children}</Providers>
         <VitalsReporter />
+        <SpeedInsights />
       </body>
     </html>
   );

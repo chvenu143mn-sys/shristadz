@@ -10,7 +10,7 @@ type FeedCacheEntry = {
   at: number;
 };
 
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 90 * 1000;
 const feedCache = new Map<string, FeedCacheEntry>();
 
 function readCache(category: string): FeedCacheEntry | null {
@@ -232,7 +232,8 @@ export function useFeed(
 
   useEffect(() => {
     if (initialViewerId == null && (initialItems?.length ?? 0) > 0) {
-      rehydrateFlags();
+      const hasSession = document.cookie.includes("sb-");
+      if (hasSession) rehydrateFlags();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

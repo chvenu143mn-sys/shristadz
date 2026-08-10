@@ -108,7 +108,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
               <div className="max-w-[80%]">
                 <p className="text-body font-semibold text-white line-clamp-2">{post.caption}</p>
                 <div className="mt-2 flex items-center gap-2 text-caption text-white/80">
-                  <span>{formatCount(likeCount)} likes</span>
+                  <span className="tabular-nums">{formatCount(likeCount)} likes</span>
                   <span>â€¢</span>
                   <span>{new Date(post.createdAt).toLocaleDateString()}</span>
                 </div>
@@ -175,7 +175,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                         isLiked ? "fill-like text-like" : "text-white group-hover:text-white/90"
                       )}
                     />
-                    <span className="text-micro text-white/80">{formatCount(likeCount)}</span>
+                    <span className="text-micro tabular-nums text-white/80">{formatCount(likeCount)}</span>
                   </button>
 
                   <button
@@ -183,12 +183,12 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                     className="group flex flex-col items-center gap-1"
                   >
                     <MessageCircle size={28} className="text-white group-hover:text-white/90" />
-                    <span className="text-micro text-white/80">{formatCount(post.comments)}</span>
+                    <span className="text-micro tabular-nums text-white/80">{formatCount(post.comments)}</span>
                   </button>
 
                   <button onClick={handleShare} className="group flex flex-col items-center gap-1">
                     <Share2 size={28} className="text-white group-hover:text-white/90" />
-                    <span className="text-micro text-white/80">{formatCount(post.shares)}</span>
+                    <span className="text-micro tabular-nums text-white/80">{formatCount(post.shares)}</span>
                   </button>
                 </div>
 
@@ -203,7 +203,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                       isSaved && "fill-white"
                     )}
                   />
-                  <span className="text-micro text-white/80">{formatCount(post.saves)}</span>
+                  <span className="text-micro tabular-nums text-white/80">{formatCount(post.saves)}</span>
                 </button>
               </div>
             </div>

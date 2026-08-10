@@ -82,7 +82,7 @@ export function transformApiVideo(apiVideo: any): VideoPost {
     caption: apiVideo.description || apiVideo.title,
     videoUrl: apiVideo.videoUrl,
     embedUrl: apiVideo.embedUrl || "",
-    posterUrl: apiVideo.thumbnailUrl || apiVideo.videoUrl,
+    posterUrl: apiVideo.thumbnailUrl && !apiVideo.thumbnailUrl.includes(".m3u8") ? apiVideo.thumbnailUrl : "",
     likes: apiVideo.likeCount || 0,
     comments: apiVideo.commentCount || 0,
     shares: apiVideo.shareCount || 0,

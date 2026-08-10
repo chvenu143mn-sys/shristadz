@@ -42,7 +42,7 @@ const nextConfig = {
           },
           {
             key: "Cross-Origin-Resource-Policy",
-            value: "same-site",
+            value: "cross-origin",
           },
         ],
       },

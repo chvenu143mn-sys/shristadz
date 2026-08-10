@@ -52,7 +52,7 @@ async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
   return constantTimeEqual(currentUaHash, uaHash);
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
 
   // The unlock link itself must be reachable without the gate cookie.

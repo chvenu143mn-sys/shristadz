@@ -1,5 +1,6 @@
 node_modules
 .next
+.next/dev
 .env
 .env.local
 *.log
@@ -11,13 +12,12 @@ tsconfig.tsbuildinfo
 strix_runs/
 test-results/
 tests/*.err
-# local artifacts
 __pycache__/
 *.pyc
 feed-home.png
 qa-discover.png
 
-# Scanner cache
+prisma/generated/
+
 .scanner/
-# Screenshots
 feed-v2-native-video.png

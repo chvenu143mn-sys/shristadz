@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ChevronLeft, Check, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -90,7 +90,7 @@ export default function ReportPage() {
               type="button"
               aria-label="Back"
               onClick={() => router.back()}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
             >
               <ChevronLeft size={22} strokeWidth={2} />
             </button>
@@ -130,7 +130,7 @@ export default function ReportPage() {
             type="button"
             aria-label="Back"
             onClick={() => router.back()}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>

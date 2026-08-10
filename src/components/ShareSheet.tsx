@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Link2, MessageCircle, Send, AtSign, Mail, Share2, X, Bookmark, EyeOff, Flag } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
@@ -124,7 +124,7 @@ export function ShareSheet({ open, onOpenChange, title, url, onReport }: ShareSh
             type="button"
             aria-label="Close"
             onClick={() => onOpenChange(false)}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
           >
             <X size={17} strokeWidth={1.75} />
           </button>

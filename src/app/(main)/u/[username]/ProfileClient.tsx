@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -52,7 +52,7 @@ export function PublicProfilePage({
   if (user === undefined) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-bg">
-        <p className="text-caption text-ink-3">Loading…</p>
+        <p className="text-caption text-ink-3">Loadingâ€¦</p>
       </main>
     );
   }
@@ -78,7 +78,7 @@ export function PublicProfilePage({
           type="button"
           onClick={() => router.back()}
           aria-label="Back"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -87,7 +87,7 @@ export function PublicProfilePage({
             type="button"
             aria-label="Share profile"
             onClick={() => share({ title: `${user.displayName} on Getnayi`, url: userShareUrl(user.username) })}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
             <Share2 size={18} strokeWidth={1.75} />
           </button>

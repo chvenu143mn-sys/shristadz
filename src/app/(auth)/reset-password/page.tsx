@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
@@ -88,7 +88,7 @@ function ResetPasswordForm() {
           type="button"
           onClick={() => router.push("/login")}
           aria-label="Back to sign in"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
         >
           <ArrowLeft size={24} strokeWidth={1.75} />
         </button>
@@ -120,7 +120,7 @@ function ResetPasswordForm() {
               type="button"
               onClick={() => setShowPw((v) => !v)}
               aria-label={showPw ? "Hide password" : "Show password"}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 hover:bg-white/8 hover:text-ink"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 hover:bg-white/8 hover:text-ink"
             >
               {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
             </button>
@@ -141,7 +141,7 @@ function ResetPasswordForm() {
                 {strength.label && (
                   <>
                     <span className="text-ink-2">{strength.label}</span>
-                    {strength.score < 4 && " — use upper, lower, numbers and symbols."}
+                    {strength.score < 4 && " â€” use upper, lower, numbers and symbols."}
                   </>
                 )}
               </p>

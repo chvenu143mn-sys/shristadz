@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -69,7 +69,7 @@ export default function SettingsPage() {
           <button
             onClick={() => router.back()}
             aria-label="Back"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink active:scale-95"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink active:scale-95"
           >
             <ArrowLeft size={24} strokeWidth={1.75} />
           </button>
@@ -88,7 +88,7 @@ export default function SettingsPage() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-body font-semibold text-ink">Username</p>
-              <p className="text-caption text-ink-3">@username • Personal</p>
+              <p className="text-caption text-ink-3">@username â€¢ Personal</p>
             </div>
             <button
               onClick={() => router.push("/profile/edit")}

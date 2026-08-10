@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -128,7 +128,7 @@ export default function EditProfilePage() {
           type="button"
           onClick={requestClose}
           aria-label="Back"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -256,7 +256,7 @@ export default function EditProfilePage() {
               Discard changes?
             </h2>
             <p className="mt-1 text-body text-ink-2">
-              Your edits haven’t been saved. If you leave now, they’ll be lost.
+              Your edits havenâ€™t been saved. If you leave now, theyâ€™ll be lost.
             </p>
             <div className="mt-5 flex gap-2">
               <Button variant="secondary" fullWidth onClick={() => setConfirmDiscard(false)}>

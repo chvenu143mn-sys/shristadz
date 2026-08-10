@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
           type="button"
           onClick={() => router.back()}
           aria-label="Back"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
         >
           <ArrowLeft size={24} strokeWidth={1.75} />
         </button>

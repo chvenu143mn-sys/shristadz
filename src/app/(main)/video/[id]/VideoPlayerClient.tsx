@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Heart, MessageCircle, Share2, Bookmark, X, ChevronDown } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
@@ -23,6 +23,61 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
   const [showCreatorInfo, setShowCreatorInfo] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const hlsUrl = post.videoUrl;
+  const isHls = hlsUrl.includes(".m3u8");
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !hlsUrl) return;
+
+    setVideoError(false);
+    setVideoReady(false);
+
+    if (isHls && !video.canPlayType("application/vnd.apple.mpegurl")) {
+      let hls: import("hls.js").default | null = null;
+      (async () => {
+        const Hls = (await import("hls.js")).default;
+        if (Hls.isSupported()) {
+          hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 10 });
+          hls.loadSource(hlsUrl);
+          hls.attachMedia(video);
+          hls.on(Hls.Events.MANIFEST_PARSED, () => { setVideoReady(true); });
+          hls.on(Hls.Events.ERROR, (_e, data) => {
+            if (data.fatal) {
+              if (data.type === Hls.ErrorTypes.NETWORK_ERROR && (data.response?.code === 403 || data.response?.code === 404)) {
+                hls?.destroy();
+                setVideoError(true);
+                setVideoReady(true);
+                return;
+              }
+              switch (data.type) {
+                case Hls.ErrorTypes.NETWORK_ERROR: hls?.startLoad(); break;
+                case Hls.ErrorTypes.MEDIA_ERROR: hls?.recoverMediaError(); break;
+                default: hls?.destroy(); setVideoError(true); setVideoReady(true); break;
+              }
+            }
+          });
+        }
+      })();
+      return () => { hls?.destroy(); };
+    } else {
+      video.src = hlsUrl;
+      video.load();
+    }
+  }, [hlsUrl, isHls]);
+
+  const retryVideo = useCallback(() => {
+    setVideoError(false);
+    setVideoReady(false);
+    const video = videoRef.current;
+    if (!video) return;
+    video.load();
+    video.play().catch(() => {});
+  }, []);
 
   const handleLike = () => {
     const next = !isLiked;
@@ -54,15 +109,24 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
     <div className="relative h-full w-full bg-black">
       {/* Video Container */}
       <div className="relative h-full w-full">
+        {videoError ? (
+          <img
+            src={post.posterUrl || undefined}
+            alt={post.caption}
+            className="h-full w-full object-cover"
+          />
+        ) : (
         <video
-          src={post.videoUrl}
-          poster={post.posterUrl}
+          ref={videoRef}
           className="h-full w-full object-cover"
+          poster={post.posterUrl || undefined}
           onClick={() => setShowCreatorInfo(prev => !prev)}
           autoPlay
           loop
           muted={isMuted}
           playsInline
+          onError={() => { setVideoError(true); setVideoReady(true); }}
+          onCanPlay={() => setVideoReady(true)}
           onTimeUpdate={(e) => {
             const target = e.target as HTMLVideoElement;
             handleVideoProgress(target.currentTime, target.duration);
@@ -74,6 +138,30 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
             }
           }}
         />
+        )}
+        {!videoReady && !videoError && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            </div>
+          </div>
+        )}
+        {videoError && (
+          <button
+            type="button"
+            onClick={retryVideo}
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center"
+            aria-label="Tap to retry video"
+          >
+            <div className="flex items-center gap-2 rounded-full bg-white/12 px-5 py-2.5 backdrop-blur-xl">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-white">
+                <path d="M1 4v6h6" />
+                <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+              </svg>
+              <span className="text-label font-semibold text-white">Tap to retry</span>
+            </div>
+          </button>
+        )}
 
         {/* Video Controls Overlay */}
         <div className="absolute inset-0 flex flex-col justify-between pointer-events-none">

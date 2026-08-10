@@ -114,7 +114,7 @@ export function apiVideo(raw: any): VideoPost {
     caption: raw.description || raw.title || "",
     videoUrl: raw.videoUrl || "",
     embedUrl: raw.embedUrl || "",
-    posterUrl: raw.thumbnailUrl || raw.videoUrl || "",
+    posterUrl: raw.thumbnailUrl && !raw.thumbnailUrl.includes(".m3u8") ? raw.thumbnailUrl : "",
     likes: raw.likeCount ?? 0,
     comments: raw.commentCount ?? 0,
     shares: raw.shareCount ?? 0,

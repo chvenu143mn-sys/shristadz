@@ -112,11 +112,13 @@ export async function loadFeed(
     p_creator_ids: creatorIds,
     p_viewer_id: user?.id ?? null,
   });
-  if (error) throw error;
+  if (error) {
+    console.error("[loadFeed] RPC error:", error.message);
+    return { videos: [], nextCursor: undefined, viewerId: user?.id ?? null };
+  }
 
-  const videos = (data as { videos: unknown[]; nextCursor: string | null })?.videos ?? [];
-  const nextCursor =
-    (data as { videos: unknown[]; nextCursor: string | null })?.nextCursor ?? undefined;
+  const videos = Array.isArray(data?.videos) ? data.videos : [];
+  const nextCursor = data?.nextCursor ?? undefined;
 
   return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
 }

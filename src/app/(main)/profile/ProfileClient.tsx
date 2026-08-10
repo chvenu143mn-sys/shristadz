@@ -220,7 +220,7 @@ export function ProfileClient({
           <button
             key={v.id}
             type="button"
-            onClick={() => router.push(`/feed?v=${v.id}`)}
+            onClick={() => router.push(`/video/${v.id}`)}
             className="group relative aspect-[3/4] overflow-hidden bg-surface-2"
           >
             <OptimizedImage

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useState, Suspense, useMemo } from "react";
+import { useCallback, useState, useMemo } from "react";
 import dynamic from "next/dynamic";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useFeed, transformApiVideo } from "@/hooks";
 import { VideoFeed } from "@/features/feed/components/VideoFeed";
 import { FloatingTabs } from "@/features/feed/components/FloatingTabs";
@@ -19,8 +19,6 @@ function FeedContent({
   initialViewerId: string | null;
 }) {
   const router = useRouter();
-  const params = useSearchParams();
-  const focusId = params.get("v") ?? undefined;
   const [mode, setMode] = useState<"following" | "foryou">("foryou");
   const [productFor, setProductFor] = useState<string | null>(null);
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
@@ -50,7 +48,7 @@ function FeedContent({
   if (loading && apiItems.length === 0) {
     return (
       <main className="flex h-[100dvh] items-center justify-center bg-bg text-ink">
-        <p className="text-body text-ink-2">Loading feed...</p>
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white" />
       </main>
     );
   }
@@ -90,7 +88,6 @@ function FeedContent({
       />
       <VideoFeed
         items={items}
-        focusId={focusId}
         viewerId={viewerId}
         hasMore={hasMore}
         loadingMore={loadingMore}
@@ -114,9 +111,5 @@ export function FeedClient({
   initialVideos: unknown[];
   viewerId: string | null;
 }) {
-  return (
-    <Suspense fallback={null}>
-      <FeedContent initialVideos={initialVideos} initialViewerId={viewerId} />
-    </Suspense>
-  );
+  return <FeedContent initialVideos={initialVideos} initialViewerId={viewerId} />;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Flag, ChevronRight, CloudUpload, CheckCircle2 } from "lucide-react";
+import { Flag, ChevronRight, ImagePlus, CheckCircle2 } from "lucide-react";
 import { reportReasons } from "@/lib/constants";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
@@ -106,7 +106,7 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
                     onClick={() => pickReason(r.id)}
                     className={cn(
                       "flex w-full items-center justify-between rounded-rmd px-3 py-3 text-left transition-colors duration-state ease-calm",
-                      selected === r.id ? "bg-accent-soft" : "hover:bg-white/5"
+                      selected === r.id ? "bg-surface-2 ring-1 ring-inset ring-line" : "hover:bg-white/5"
                     )}
                   >
                     <span className="text-body font-medium text-ink">{r.label}</span>
@@ -156,7 +156,7 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
               onClick={() => setProofName("evidence.pdf")}
               className="flex w-full flex-col items-center justify-center gap-2 rounded-rmd border-2 border-dashed border-line bg-surface-2 px-6 py-8 text-center transition-colors duration-state ease-calm hover:border-accent/50"
             >
-              <CloudUpload size={36} strokeWidth={1.5} className="text-ink-2" />
+              <ImagePlus size={28} strokeWidth={1.75} className="text-ink-2" />
               <span className="text-body font-semibold text-ink">
                 {proofName ? proofName : "Upload Proof"}
               </span>
@@ -180,7 +180,7 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
         {step === 3 && (
           <div className="flex flex-col items-center py-6 text-center">
             <div className="flex h-20 w-20 items-center justify-center rounded-full bg-surface-2 text-ink">
-              <CheckCircle2 size={40} strokeWidth={1.5} />
+              <CheckCircle2 size={24} strokeWidth={1.75} />
             </div>
             <h2 className="mt-4 text-title font-bold text-ink">Report Submitted</h2>
             <p className="mt-2 text-body font-medium text-ink">Thank you for helping keep Getnayi safe.</p>

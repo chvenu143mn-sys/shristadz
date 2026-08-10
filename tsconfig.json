@@ -39,6 +39,8 @@
     "node_modules",
     "apps",
     "my-project",
-    "startup-docs"
+    "startup-docs",
+    "playwright.config.ts",
+    "tests"
   ]
 }

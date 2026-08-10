@@ -1,6 +1,6 @@
 "use client";
 
-import { Star, ExternalLink, Tag } from "lucide-react";
+import { Star, ArrowUpRight, Tag } from "lucide-react";
 import type { Product } from "@/types";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
@@ -94,7 +94,7 @@ function Content({ product, onOpenChange }: { product: Product; onOpenChange: (o
       <div className="sticky bottom-0 mt-auto flex gap-2 border-t border-line bg-surface px-5 py-3.5 pb-[calc(14px+env(safe-area-inset-bottom))]">
         <Button fullWidth size="lg" onClick={openExternal}>
           View at {product.brand}
-          <ExternalLink size={16} strokeWidth={1.75} />
+          <ArrowUpRight size={16} strokeWidth={1.75} />
         </Button>
       </div>
     </div>

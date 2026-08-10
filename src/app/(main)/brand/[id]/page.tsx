@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Share2, ExternalLink, Heart } from "lucide-react";
+import { ChevronLeft, Share2, Heart } from "lucide-react";
 import { apiBrandCard, apiVideo } from "@/features/feed/mappers";
 import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
@@ -67,7 +67,7 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
           aria-label="Back"
           className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
-          <ChevronLeft size={22} strokeWidth={1.75} />
+          <ChevronLeft size={24} strokeWidth={1.75} />
         </button>
         <button
           type="button"
@@ -77,7 +77,7 @@ onClick={() =>
             }
           className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
-          <Share2 size={18} strokeWidth={1.75} />
+          <Share2 size={20} strokeWidth={1.75} />
         </button>
       </header>
 
@@ -106,7 +106,7 @@ onClick={() =>
             disabled={busy}
             className={cn(
               "flex-1 rounded-full py-2.5 text-label font-semibold transition-colors duration-state ease-calm active:scale-[0.98]",
-              following ? "border border-line text-ink" : "bg-accent text-accent-ink"
+              following ? "border border-line text-ink" : "bg-ink text-bg"
             )}
           >
             {following ? "Following" : "Follow"}
@@ -127,7 +127,7 @@ onClick={() =>
       </div>
 
       <div className="mt-6 flex items-center gap-1.5 border-b border-line px-4 pb-2">
-        <Heart size={15} strokeWidth={1.75} className="text-ink-2" />
+        <Heart size={16} strokeWidth={1.75} className="text-ink-2" />
         <span className="text-caption font-medium text-ink-2">Product videos</span>
       </div>
 

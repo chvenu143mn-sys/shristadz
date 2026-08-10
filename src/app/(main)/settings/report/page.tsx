@@ -58,7 +58,7 @@ function RadioRow({
           active ? "border-ink bg-ink" : "border-line-strong bg-transparent"
         )}
       >
-        {active && <Check size={13} strokeWidth={2.5} className="text-bg" />}
+        {active && <Check size={16} strokeWidth={2} className="text-bg" />}
       </span>
     </button>
   );
@@ -100,7 +100,7 @@ export default function ReportPage() {
 
         <div className="flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2">
-            <CheckCircle2 size={32} strokeWidth={1.75} className="text-ink" />
+            <CheckCircle2 size={28} strokeWidth={1.75} className="text-ink" />
           </span>
           <h2 className="mt-5 text-title font-bold tracking-tight text-ink">Report submitted</h2>
           <p className="mt-2 max-w-[280px] text-body text-ink-2">

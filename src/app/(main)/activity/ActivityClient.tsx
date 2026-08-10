@@ -129,7 +129,7 @@ function NotificationSection({
                   >
                     <Icon
                       size={12}
-                      strokeWidth={2.4}
+                      strokeWidth={2}
                       fill={e.kind === "like" ? "currentColor" : "none"}
                     />
                   </span>
@@ -149,7 +149,7 @@ function NotificationSection({
                 </div>
 
                 {e.kind === "follow" && unread ? (
-                  <span className="shrink-0 rounded-full bg-accent px-4 py-1.5 text-label font-medium text-ink">
+                  <span className="shrink-0 rounded-full bg-ink px-4 py-1.5 text-label font-medium text-bg">
                     Follow Back
                   </span>
                 ) : (

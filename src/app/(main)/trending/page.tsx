@@ -163,10 +163,10 @@ export default function TrendingPage() {
                         "mt-2.5 flex w-full items-center justify-center gap-1 rounded-full py-1.5 text-micro font-semibold transition-colors duration-state ease-calm active:scale-95",
                         isFollowing
                           ? "border border-line bg-transparent text-ink-2"
-                          : "bg-accent text-accent-ink"
+                          : "bg-ink text-bg"
                       )}
                     >
-                      {isFollowing && <Check size={12} strokeWidth={2.4} />}
+                      {isFollowing && <Check size={12} strokeWidth={2} />}
                       {isFollowing ? "Following" : "Follow"}
                     </button>
                   </div>

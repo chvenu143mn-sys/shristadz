@@ -130,7 +130,7 @@ export function PublicProfilePage({
             disabled={busy}
             className={cn(
               "mt-4 w-full rounded-full py-2.5 text-label font-semibold transition-colors duration-state ease-calm active:scale-[0.98]",
-              following ? "border border-line text-ink" : "bg-accent text-accent-ink"
+              following ? "border border-line text-ink" : "bg-ink text-bg"
             )}
           >
             {following ? "Following" : "Follow"}

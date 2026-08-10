@@ -71,6 +71,29 @@ Line-height: 1.2 for display/title, 1.35 headline, 1.45 body/label/micro. Prices
 - Stroke: 1.75 passive / 2.0 active. Filled fill="currentColor" only for selected states (liked heart, saved bookmark, active nav).
 - Every icon-only control is ≥44×44px (expand hit area, don't enlarge the glyph).
 
+**Semantic registry** (icon choice is design, not developer default — don't substitute):
+
+| Action / meaning | Icon | Notes |
+|---|---|---|
+| Like | `Heart` | accent `#FE2C55` fill only when active |
+| Save / saved tab | `Bookmark` | filled when active |
+| Comment | `MessageCircle` | also = "Messages" share target |
+| Share | `Share2` | the share glyph; ShareSheet "More" row uses it too |
+| External link / open-out | `ArrowUpRight` | product CTA, creator link chips — sharper than box-arrow at 16 |
+| Edit profile | `SquarePen` | pen-on-card; never `Wand2` (reads as AI) |
+| Mention (activity) | `MessageSquareQuote` | "quoted you"; `AtSign` reserved for the X/Twitter share row |
+| Post to X (share row) | `AtSign` | Lucide dropped the brand bird glyph — monochrome-safe substitute |
+| Sort order (comments) | `ArrowDownWideNarrow` / `ArrowUpNarrowWide` | wide→narrow depicts ordering; never `ArrowUpDown` (reads as drag) |
+| Add image / evidence | `ImagePlus` | upload cover, report dropzone; never `CloudUpload` (reads as sync) |
+| Error / failure state | `TriangleAlert` | ink-3, 28px; never `AlertCircle` (reads as info) |
+| No internet | `WifiOff` | |
+| No results (empty) | `SearchX` | ink-3, quiet narrative at 28 |
+| Overflow menu (… ) | `MoreHorizontal` | VideoCard, FeedTabs headers — NOT the share verb |
+| LIVE chip | `Radio` | 12px, inside glass chip |
+| Back | `ChevronLeft` 24 | ONE back glyph everywhere — never mix in `ArrowLeft` |
+| Field icons (mail/lock/user/eye) | `Mail` `Lock` `User` `Eye`/`EyeOff` | 20px, ink-3, inside input |
+| Success check | `Check` 16 | ink (white check), never accent |
+
 ### Spacing, Radius, Elevation
 
 - Spacing scale: **4, 8, 12, 16, 20, 24, 32** — sections at 24/32, rows at 12/16, inline at 4/8. Nothing else.
@@ -127,7 +150,7 @@ Line-height: 1.2 for display/title, 1.35 headline, 1.45 body/label/micro. Prices
 - ❌ Glassmorphism or backdrop-blur on solid backgrounds
 - ❌ Drop shadows on cards/lists; gradients except the two scrim tokens
 - ❌ Uppercase labels with tracking
-- ❌ Icon sizes/strokes outside the 4-size rule; emoji as icons
+- ❌ Icon sizes/strokes outside the 4-size rule; emoji as icons; swapping a registered icon for a generic one (e.g. `AlertCircle` for error, `Wand2` for edit, `CloudUpload` for image-add) — see registry
 - ❌ Raw Tailwind colors (`bg-white/12`, `text-sm`, `rounded-xl`) in components — tokens only
 - ❌ Serif typography, web fonts, spinners/gimmick loaders
 - ❌ Desktop-first containers; `md:` changes that alter phone anatomy

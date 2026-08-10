@@ -94,7 +94,7 @@ export function BottomNav() {
               >
                 <Icon
                   size={22}
-                  strokeWidth={active ? 2.2 : 1.75}
+                  strokeWidth={active ? 2 : 1.75}
                   className={cn(
                     "transition-colors duration-state ease-calm",
                     active ? "text-ink" : "text-ink-2"

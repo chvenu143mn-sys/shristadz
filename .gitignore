@@ -16,3 +16,8 @@ __pycache__/
 *.pyc
 feed-home.png
 qa-discover.png
+
+# Scanner cache
+.scanner/
+# Screenshots
+feed-v2-native-video.png

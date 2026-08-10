@@ -4,7 +4,7 @@ import { formatFeedVideos } from "@/features/feed/loadFeed";
 
 export type DiscoverResult = {
   videos: unknown[];
-  products: unknown[];
+  products: { id: string; title: string; url: string; price: string; imageUrl: string; brand: string; videoId: string }[];
   topCreators: unknown[];
   topBrands: unknown[];
   categories: { id: string; label: string }[];
@@ -25,13 +25,26 @@ export async function loadDiscover(): Promise<DiscoverResult> {
 
     const data = trendingResult.data ?? {};
     const rawVideos: any[] = data.videos ?? [];
+    const formattedVideos = formatFeedVideos(rawVideos);
+
     const seen = new Set<string>();
     const products = rawVideos
-      .flatMap((v) => v.products ?? [])
-      .filter((p: any) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
+      .flatMap((v) => {
+        const videoProducts: any[] = v.products ?? [];
+        return videoProducts.map((p) => ({
+          id: p.id,
+          title: p.title,
+          url: p.url,
+          price: p.price,
+          imageUrl: p.imageUrl,
+          brand: v.creator?.creatorProfile?.displayName || v.creator?.name || v.creator?.username || "",
+          videoId: v.id,
+        }));
+      })
+      .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
 
     return {
-      videos: formatFeedVideos(rawVideos),
+      videos: formattedVideos,
       products,
       topCreators: data.topCreators ?? [],
       topBrands: data.topBrands ?? [],

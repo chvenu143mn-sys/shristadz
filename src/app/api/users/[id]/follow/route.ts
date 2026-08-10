@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, FOLLOWS } from "@/lib/rate-limit";
+import { isValidGuid } from "@/lib/validate";
 
 export async function POST(
   request: NextRequest,
@@ -17,6 +18,7 @@ export async function POST(
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? FOLLOWS.windowMs);
     const supabase = await createClient();
     const { id: targetUserId } = await params;
+    if (!isValidGuid(targetUserId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     if (user.id === targetUserId) {
       return NextResponse.json({ error: "Cannot follow yourself" }, { status: 400 });

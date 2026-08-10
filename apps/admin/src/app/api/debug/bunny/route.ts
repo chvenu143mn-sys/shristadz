@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireAdminOrResponse } from "@/lib/session";
 
-export async function GET() {
-  const auth = await requireAdminOrResponse();
+export async function GET(request: Request) {
+  const auth = await requireAdminOrResponse(request);
   if ("error" in auth) return auth.error;
   return NextResponse.json({
     stream: {

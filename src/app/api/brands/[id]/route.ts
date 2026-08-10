@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { isValidGuid } from "@/lib/validate";
 
 const CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
 
@@ -18,6 +19,7 @@ export async function GET(
 
   const supabase = await createClient();
   const { id } = await params;
+  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const [brandResult, feedResult] = await Promise.all([
     supabase.rpc("get_user_profile", { p_user_id: id }),

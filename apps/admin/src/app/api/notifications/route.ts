@@ -4,9 +4,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { normalizeText } from "@/lib/validate";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse();
+    const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { data: notifications, error } = await admin
@@ -36,7 +36,7 @@ const MAX_BROADCAST_RECIPIENTS = 5000;
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse();
+    const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { title, body } = await request.json();

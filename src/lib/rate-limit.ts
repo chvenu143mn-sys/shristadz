@@ -1,17 +1,21 @@
 import { NextResponse } from "next/server";
 import { createRateLimitStore } from "./rate-limit-store";
 
+function isValidIp(ip: string): boolean {
+  return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip) || /^[0-9a-f:]+$/i.test(ip);
+}
+
 function trustedIpFromHeaders(headers: Headers): string {
   const real = headers.get("x-real-ip");
-  if (real) return real;
+  if (real && isValidIp(real)) return real;
   const vercel = headers.get("x-vercel-forwarded-for");
   if (vercel) {
     const first = vercel.split(",")[0]?.trim();
-    if (first) return first;
+    if (first && isValidIp(first)) return first;
   }
   const fwd = headers.get("x-forwarded-for");
   if (fwd) {
-    const parts = fwd.split(",").map((p) => p.trim()).filter(Boolean);
+    const parts = fwd.split(",").map((p) => p.trim()).filter(Boolean).filter(isValidIp);
     if (parts.length > 0) return parts[parts.length - 1]!;
   }
   return "unknown";

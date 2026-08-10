@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
-import { clampLimit } from "@/lib/validate";
+import { clampLimit, isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, COMMENTS } from "@/lib/rate-limit";
 import { bumpSpamCounter, isCommentCooldown, isShadowBanned, isSpamText, setShadowBanned } from "@/lib/moderation";
 import { apiError } from "@/lib/http";
@@ -31,6 +31,7 @@ export async function GET(
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? COMMENT_GET.windowMs);
     const supabase = await createClient();
     const { id: videoId } = await params;
+    if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
     const limit = clampLimit(searchParams.get("limit"));
@@ -75,6 +76,7 @@ export async function POST(
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? COMMENTS.windowMs);
     const supabase = await createClient();
     const { id: videoId } = await params;
+    if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const { text } = await request.json();
 
     if (typeof text !== "string" || text.trim().length === 0) {

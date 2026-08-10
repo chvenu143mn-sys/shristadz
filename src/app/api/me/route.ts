@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser, requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isHttpUrl, isReservedUsername, normalizeText } from "@/lib/validate";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 const ALLOWED_AVATAR_HOSTS = new Set(
   [
@@ -37,7 +38,6 @@ export async function GET() {
     if (!data) {
       return NextResponse.json({
         id: user.id,
-        email: user.email,
         username: user.username,
         name: user.name,
         image: user.image,
@@ -56,6 +56,10 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
+    const ip = ipKey(request);
+    const rl = await rateLimit({ key: `me-patch:${ip}`, limit: 10, windowMs: 60_000 });
+    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+
     const user = await requireAuth();
     const supabase = await createClient();
     const body = await request.json().catch(() => null);
@@ -101,7 +105,7 @@ export async function PATCH(request: Request) {
     }
     if (!data) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-    return NextResponse.json({ user: { ...data, email: user.email } });
+    return NextResponse.json({ user: data });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

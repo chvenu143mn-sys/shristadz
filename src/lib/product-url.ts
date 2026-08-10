@@ -65,7 +65,7 @@ export function sanitizeProductUrl(value: string): string {
     for (const key of TRACKING_PARAMS) url.searchParams.delete(key);
     return url.toString();
   } catch {
-    return value;
+    return "";
   }
 }
 

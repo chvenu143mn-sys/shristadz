@@ -6,7 +6,7 @@ import { isInSet, REPORT_STATUSES } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse();
+    const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse();
+    const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status } = await request.json();

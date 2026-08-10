@@ -17,6 +17,17 @@ import {
 
 export type AuthResult = { error?: string; success?: boolean; requiresEmailConfirmation?: boolean };
 
+function getSiteUrl(): string {
+  const url = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!url) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("NEXT_PUBLIC_SITE_URL must be set in production");
+    }
+    return "http://localhost:3000";
+  }
+  return url;
+}
+
 async function isRateLimited(prefix: string, buckets: readonly { limit: number; windowMs: number }[]): Promise<boolean> {
   const hdrs = await headers();
   const ip = ipKeyFromHeaders(hdrs);
@@ -101,7 +112,7 @@ export async function resetPassword(_prev: AuthResult, formData: FormData): Prom
   const supabase = await createClient();
   // Always return success: never reveal whether the email exists (enumeration)
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/reset-password`,
+    redirectTo: `${getSiteUrl()}/auth/callback?next=/reset-password`,
   }).catch(() => null);
 
   return {};
@@ -122,7 +133,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
 
 export async function signInWithGoogle() {
   const supabase = await createClient();
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const origin = getSiteUrl();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: `${origin}/auth/callback` },

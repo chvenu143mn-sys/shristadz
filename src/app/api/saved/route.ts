@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
   try {
+    const ip = ipKey(request);
+    const rl = await rateLimit({ key: `saved:${ip}`, limit: 30, windowMs: 60_000 });
+    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+
     const user = await requireAuth();
     const supabase = await createClient();
 
@@ -16,7 +21,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Failed to fetch saved videos" }, { status: 500 });
     }
 
-    return NextResponse.json({ videos: data ?? [] });
+    const result = data as { items?: unknown[] } | null;
+    return NextResponse.json({ videos: result?.items ?? [] });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
@@ -39,7 +39,7 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
   if (brand === undefined) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-bg">
-        <p className="text-caption text-ink-3">Loading…</p>
+        <p className="text-caption text-ink-3">Loadingâ€¦</p>
       </main>
     );
   }
@@ -65,7 +65,7 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
           type="button"
           onClick={() => router.back()}
           aria-label="Back"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <ChevronLeft size={24} strokeWidth={1.75} />
         </button>
@@ -75,7 +75,7 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
 onClick={() =>
               share({ title: `${brand.name} on Getnayi`, url: brandShareUrl(brand.id) })
             }
-          className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
+          className="ml-auto flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <Share2 size={20} strokeWidth={1.75} />
         </button>

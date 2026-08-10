@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -81,7 +81,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
           <div className="flex items-start justify-between p-4 pt-12 pointer-events-auto">
             <button
               onClick={() => router.back()}
-              className="flex h-9 w-9 items-center justify-center rounded-full glass text-ink transition-colors hover:bg-white/12"
+              className="flex h-11 w-11 items-center justify-center rounded-full glass text-ink transition-colors hover:bg-white/12"
             >
               <ChevronDown size={22} strokeWidth={1.75} />
             </button>
@@ -109,7 +109,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                 <p className="text-body font-semibold text-white line-clamp-2">{post.caption}</p>
                 <div className="mt-2 flex items-center gap-2 text-caption text-white/80">
                   <span>{formatCount(likeCount)} likes</span>
-                  <span>•</span>
+                  <span>â€¢</span>
                   <span>{new Date(post.createdAt).toLocaleDateString()}</span>
                 </div>
               </div>
@@ -152,7 +152,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                     />
                     <div className="flex-1 min-w-0">
                       <p className="truncate text-caption text-white/90">{post.product.title}</p>
-                      <p className="text-micro text-white/70">₹{post.product.price}</p>
+                      <p className="text-micro text-white/70">â‚¹{post.product.price}</p>
                     </div>
                     <button className="flex h-11 items-center justify-center rounded-full bg-white px-4 text-label font-semibold text-black transition-transform duration-micro ease-calm active:scale-95">
                       Shop

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -37,7 +37,7 @@ function FollowRow({ creator }: { creator: Creator }) {
           {creator.verified && <VerifiedBadge size={13} />}
         </span>
         <span className="mt-0.5 block truncate text-caption text-ink-3">
-          @{creator.username} · {creator.followers} followers
+          @{creator.username} Â· {creator.followers} followers
         </span>
       </button>
 
@@ -103,7 +103,7 @@ export default function FollowersPage() {
           type="button"
           onClick={() => router.back()}
           aria-label="Back"
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -141,7 +141,7 @@ export default function FollowersPage() {
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center py-24 text-caption text-ink-3">
-          Loading…
+          Loadingâ€¦
         </div>
       ) : results.length > 0 ? (
         <div className="min-h-0 flex-1">
@@ -159,7 +159,7 @@ export default function FollowersPage() {
           <p className="text-headline">{query ? "No results" : "No followers yet"}</p>
           <p className="mt-1 text-body text-ink-3">
             {query
-              ? `Nobody matching “${query}” follows you.`
+              ? `Nobody matching â€œ${query}â€ follows you.`
               : "When people follow you, they'll show up here."}
           </p>
         </div>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -173,7 +173,7 @@ export default function UploadPage() {
           type="button"
           aria-label="Back"
           onClick={discard}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -232,7 +232,7 @@ export default function UploadPage() {
                 e.stopPropagation();
                 setVideoFile(null);
               }}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink"
             >
               <X size={16} strokeWidth={1.75} />
             </span>
@@ -320,7 +320,7 @@ export default function UploadPage() {
                 type="text"
                 value={productPrice}
                 onChange={(e) => setProductPrice(e.target.value)}
-                placeholder="₹ Price"
+                placeholder="â‚¹ Price"
                 aria-label="Product price in rupees"
                 autoComplete="off"
                 className="h-11 w-24 rounded-rmd border border-line bg-surface px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"

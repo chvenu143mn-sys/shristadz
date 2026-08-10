@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ChevronLeft, Search, X, UserX } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -71,7 +71,7 @@ export default function BlockedUsersPage() {
             type="button"
             aria-label="Back"
             onClick={() => router.back()}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-white/8 active:bg-white/12"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-white/8 active:bg-white/12"
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
@@ -126,7 +126,7 @@ export default function BlockedUsersPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-semibold text-ink">{user.name}</p>
                 <p className="truncate text-caption text-ink-3">
-                  @{user.username} · Blocked {user.blockedAt}
+                  @{user.username} Â· Blocked {user.blockedAt}
                 </p>
               </div>
               <button

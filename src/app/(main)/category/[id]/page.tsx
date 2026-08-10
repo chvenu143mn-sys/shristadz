@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState, use } from "react";
 import { useRouter } from "next/navigation";
@@ -60,7 +60,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
   if (category === undefined) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-bg">
-        <p className="text-caption text-ink-3">Loading…</p>
+        <p className="text-caption text-ink-3">Loadingâ€¦</p>
       </main>
     );
   }
@@ -93,7 +93,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
             type="button"
             onClick={() => router.back()}
             aria-label="Back"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
           >
             <ChevronLeft size={22} strokeWidth={1.75} />
           </button>
@@ -189,7 +189,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
                   <span className="truncate text-micro text-ink-2">{v.creator.username}</span>
                 </div>
                 <p className="mt-1 line-clamp-1 text-micro text-ink">
-                  {v.product.title} · ₹{v.product.price}
+                  {v.product.title} Â· â‚¹{v.product.price}
                 </p>
                 <p className="mt-0.5 text-micro tabular-nums text-ink-3">
                   {formatCount(v.likes)} likes

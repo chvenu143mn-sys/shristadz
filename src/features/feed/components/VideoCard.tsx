@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useImperativeHandle, forwardRef, useEffect } from "react";
 import dynamic from "next/dynamic";
@@ -86,7 +86,7 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
           type="button"
           aria-label="More options"
           onClick={() => onReport?.(post.id)}
-          className="absolute right-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full glass text-ink"
+          className="absolute right-3 top-3 z-30 flex h-11 w-11 items-center justify-center rounded-full glass text-ink"
           style={{ top: "calc(12px + env(safe-area-inset-top))" }}
         >
           <MoreHorizontal size={18} strokeWidth={1.75} />
@@ -106,7 +106,7 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
                     {post.creator.verified && <VerifiedBadge size={14} />}
                   </div>
                   <span className="text-caption leading-tight text-ink-2">
-                    @{post.creator.id} · {post.creator.followers} followers
+                    @{post.creator.id} Â· {post.creator.followers} followers
                   </span>
                 </div>
               </Link>
@@ -264,7 +264,7 @@ function ProductTag({
       onClick={onTap}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(); } }}
       className="flex w-fit cursor-pointer items-center gap-2.5 rounded-rlg glass py-2 pl-2 pr-3 transition-all duration-state ease-calm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-strong"
-      aria-label={`View product: ${post.product.title}, ₹${post.product.price}`}
+      aria-label={`View product: ${post.product.title}, â‚¹${post.product.price}`}
     >
       <span className="h-10 w-10 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
         <OptimizedImage src={post.product.imageUrl} alt="" />
@@ -273,7 +273,7 @@ function ProductTag({
         <span className="max-w-[160px] truncate text-label font-semibold text-ink">
           {post.product.title}
         </span>
-        <span className="text-caption font-bold text-ink">₹{post.product.price}</span>
+        <span className="text-caption font-bold text-ink">â‚¹{post.product.price}</span>
       </span>
       <span className="ml-1 shrink-0 text-ink-2">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -189,7 +189,7 @@ function SearchResultsContent() {
             type="button"
             onClick={() => router.back()}
             aria-label="Back"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
           >
             <ChevronLeft size={22} strokeWidth={1.75} />
           </button>
@@ -235,7 +235,7 @@ function SearchResultsContent() {
 
       {loading && q ? (
         <div className="flex items-center justify-center py-24 text-caption text-ink-3">
-          Searching…
+          Searchingâ€¦
         </div>
       ) : showEmpty ? (
         <EmptyState query={q} tab={tab} />
@@ -264,7 +264,7 @@ function SearchResultsContent() {
                               {c.verified && <VerifiedBadge size={13} />}
                             </div>
                             <span className="text-caption text-ink-3">
-                              @{c.username} · {c.followers} followers
+                              @{c.username} Â· {c.followers} followers
                             </span>
                           </div>
                         </button>
@@ -361,7 +361,7 @@ function SearchResultsContent() {
                         <span className="text-caption text-ink-3">{p.brand}</span>
                       </span>
                       <span className="shrink-0 text-body font-semibold tabular-nums text-ink">
-                        ₹{p.price}
+                        â‚¹{p.price}
                       </span>
                     </button>
                   </li>

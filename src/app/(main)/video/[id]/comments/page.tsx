@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -115,7 +115,7 @@ export default function CommentsPage() {
           type="button"
           aria-label="Back"
           onClick={() => router.back()}
-          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
         >
           <ChevronLeft size={22} strokeWidth={1.75} />
         </button>
@@ -151,7 +151,7 @@ export default function CommentsPage() {
       <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
         {loading ? (
           <div className="flex items-center justify-center py-24 text-caption text-ink-3">
-            Loading…
+            Loadingâ€¦
           </div>
         ) : total === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -226,7 +226,7 @@ export default function CommentsPage() {
               disabled={!draft.trim()}
               aria-label="Post comment"
               className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-state ease-calm disabled:opacity-30",
+                "flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-state ease-calm disabled:opacity-30",
                 draft.trim() ? "text-ink hover:bg-surface-2" : "text-ink-3"
               )}
             >
@@ -271,7 +271,7 @@ function CommentRow({
               Creator
             </span>
           )}
-          <span className="text-caption text-ink-3">· {comment.createdAt}</span>
+          <span className="text-caption text-ink-3">Â· {comment.createdAt}</span>
         </div>
         <p className="mt-0.5 text-body leading-snug text-ink">{comment.body}</p>
         <div className="mt-1 flex items-center gap-4">

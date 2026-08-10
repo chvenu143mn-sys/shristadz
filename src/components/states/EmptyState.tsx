@@ -27,7 +27,7 @@ export function EmptyState({
         className
       )}
     >
-      <Icon size={48} strokeWidth={1.5} className="text-ink-3" aria-hidden="true" />
+      <Icon size={24} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
       <h2 className="text-headline text-ink">{title}</h2>
       <p className="max-w-[280px] text-body text-ink-3">{description}</p>
       {actionLabel && onAction && (

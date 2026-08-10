@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/Button";
 
@@ -25,7 +25,7 @@ export function ErrorState({
         className
       )}
     >
-      <AlertCircle size={48} strokeWidth={1.5} className="text-like" aria-hidden="true" />
+      <TriangleAlert size={28} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
       <h2 className="text-headline text-ink">{title}</h2>
       <p className="max-w-[280px] text-body text-ink-3">{description}</p>
       {onRetry && (

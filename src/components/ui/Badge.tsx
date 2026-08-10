@@ -6,14 +6,13 @@ export function Divider({ className }: { className?: string }) {
 
 type BadgeProps = {
   children: React.ReactNode;
-  variant?: "default" | "accent" | "muted";
+  variant?: "default" | "muted";
   className?: string;
 };
 
 export function Badge({ children, variant = "default", className }: BadgeProps) {
   const variants = {
     default: "bg-surface-2 text-ink border-line",
-    accent: "bg-accent-soft text-accent border-transparent",
     muted: "bg-transparent text-ink-2 border-line",
   };
   return (

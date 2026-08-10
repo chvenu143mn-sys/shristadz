@@ -95,7 +95,7 @@ export default function BlockedUsersPage() {
                 onClick={() => setQuery("")}
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
               >
-                <X size={14} strokeWidth={2.5} />
+                <X size={16} strokeWidth={2} />
               </button>
             )}
           </div>

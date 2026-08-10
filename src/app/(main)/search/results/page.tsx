@@ -279,7 +279,7 @@ function SearchResultsContent() {
                               : "bg-white text-black"
                           )}
                         >
-                          {isFollowing && <Check size={12} strokeWidth={2.4} />}
+                          {isFollowing && <Check size={12} strokeWidth={2} />}
                           {isFollowing ? "Following" : "Follow"}
                         </button>
                       </div>
@@ -328,7 +328,7 @@ function SearchResultsContent() {
                               : "bg-white text-black"
                           )}
                         >
-                          {isFollowing && <Check size={12} strokeWidth={2.4} />}
+                          {isFollowing && <Check size={12} strokeWidth={2} />}
                           {isFollowing ? "Following" : "Follow"}
                         </button>
                       </div>
@@ -418,7 +418,7 @@ function EmptyState({ query, tab }: { query: string; tab: Tab }) {
   const label = tab === "all" ? "results" : tab;
   return (
     <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
-      <SearchX size={36} strokeWidth={1.5} className="mb-4 text-ink-3" aria-hidden />
+      <SearchX size={24} strokeWidth={1.75} className="mb-4 text-ink-3" aria-hidden />
       <p className="text-headline text-ink">No {label} found</p>
       <p className="mt-1.5 max-w-[260px] text-body text-ink-3">
         {query ? (

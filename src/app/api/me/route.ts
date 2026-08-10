@@ -25,9 +25,9 @@ function isAllowedAvatarUrl(value: string): boolean {
 export async function GET() {
   try {
     const user = await getCurrentUser();
-    // user can be null, or a valid profile object
+    // guest → 200 null (graceful, no console error); only PATCH 401s
     if (!user) {
-      return NextResponse.json(null, { status: 401 });
+      return NextResponse.json(null, { status: 200 });
     }
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_me_data", {

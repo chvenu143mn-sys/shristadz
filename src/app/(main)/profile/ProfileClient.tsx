@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Settings, Grid3x3, Bookmark, Heart, Share2, Camera, Wand2, Mail, Shield, SlidersHorizontal, Languages, EyeOff, UserMinus, HelpCircle, FileText, Info, Trash2, LogOut, ChevronLeft } from "lucide-react";
+import { Settings, Grid3x3, Bookmark, Heart, Share2, Camera, SquarePen, Mail, Shield, SlidersHorizontal, Languages, EyeOff, UserMinus, HelpCircle, FileText, Info, Trash2, LogOut, ChevronLeft } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks";
@@ -129,7 +129,7 @@ export function ProfileClient({
             onClick={() => router.push("/profile/edit")}
             className="flex h-12 w-12 items-center justify-center rounded-rmd border border-line text-ink-2 hover:bg-surface-2 hover:text-ink"
           >
-            <Wand2 size={18} strokeWidth={1.75} />
+            <SquarePen size={20} strokeWidth={1.75} />
           </button>
           <button
             type="button"

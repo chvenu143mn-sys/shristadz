@@ -57,33 +57,33 @@ function FeedContent({
 
   if (loading && apiItems.length === 0) {
     return (
-      <main className="flex h-[100dvh] items-center justify-center bg-black text-white">
-        <p>Loading feed...</p>
+      <main className="flex h-[100dvh] items-center justify-center bg-bg text-ink">
+        <p className="text-body text-ink-2">Loading feed...</p>
       </main>
     );
   }
 
   if (!loading && apiItems.length === 0) {
     return (
-      <main className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white">
+      <main className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-bg px-6 text-center text-ink">
         {mode === "following" ? (
           <>
-            <p className="text-lg font-semibold">Nothing from creators you follow yet</p>
-            <p className="text-sm text-white/50">
+            <p className="text-headline">Nothing from creators you follow yet</p>
+            <p className="text-body text-ink-2">
               Follow creators you like and their videos will show up here.
             </p>
             <button
               type="button"
               onClick={() => setMode("foryou")}
-              className="mt-2 rounded-full bg-white/12 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition-colors duration-state ease-calm hover:bg-white/20"
+              className="mt-2 rounded-full bg-surface-2 border border-line px-5 py-2.5 text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-white/12"
             >
               Explore videos
             </button>
           </>
         ) : (
           <>
-            <p className="text-lg font-semibold">No videos yet</p>
-            <p className="text-sm text-white/50">Be the first to upload a video to the feed.</p>
+            <p className="text-headline">No videos yet</p>
+            <p className="text-body text-ink-2">Be the first to upload a video to the feed.</p>
           </>
         )}
       </main>

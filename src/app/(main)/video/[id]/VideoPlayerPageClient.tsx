@@ -46,7 +46,7 @@ export function VideoPlayerPageClient({ id, initialVideo }: { id: string; initia
     return (
       <main className="relative flex min-h-[100dvh] flex-col bg-bg">
         <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <SearchX size={40} strokeWidth={1.5} className="mb-4 text-ink-3" aria-hidden />
+          <SearchX size={24} strokeWidth={1.75} className="mb-4 text-ink-3" aria-hidden />
           <p className="text-headline text-ink">Video not found</p>
           <p className="mt-1.5 text-body text-ink-3">It may have been removed or the link is broken.</p>
           <button

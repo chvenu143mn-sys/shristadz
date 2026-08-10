@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Heart, Send, X, ArrowUpDown } from "lucide-react";
+import { Heart, Send, X, ArrowDownWideNarrow } from "lucide-react";
 import type { Comment, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Sheet } from "@/components/ui/Sheet";
@@ -137,7 +137,7 @@ export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSh
                 sort === "top" ? "bg-surface-2 text-ink" : "bg-white/8 text-ink-2"
               )}
             >
-              <ArrowUpDown size={11} strokeWidth={2} />
+              <ArrowDownWideNarrow size={12} strokeWidth={2} />
               {sort === "top" ? "Top" : "New"}
             </button>
           </div>

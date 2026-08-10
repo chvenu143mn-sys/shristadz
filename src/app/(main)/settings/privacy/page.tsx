@@ -110,7 +110,7 @@ export default function PrivacyPage() {
                         active ? "border-ink bg-ink" : "border-line-strong bg-transparent"
                       )}
                     >
-                      {active && <Check size={13} strokeWidth={2.5} className="text-bg" />}
+                      {active && <Check size={16} strokeWidth={2} className="text-bg" />}
                     </span>
                   </button>
                 </li>

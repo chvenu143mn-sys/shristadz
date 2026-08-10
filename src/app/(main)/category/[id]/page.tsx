@@ -160,7 +160,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
 
       {sorted.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
-          <SearchX size={36} strokeWidth={1.5} className="mb-4 text-ink-3" aria-hidden />
+          <SearchX size={24} strokeWidth={1.75} className="mb-4 text-ink-3" aria-hidden />
           <p className="text-headline text-ink">No videos yet</p>
           <p className="mt-1.5 text-body text-ink-3">
             Nothing in {category.label} yet. Check back soon.

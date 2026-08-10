@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Share2, Heart, Grid3x3, ExternalLink } from "lucide-react";
+import { ChevronLeft, Share2, Heart, Grid3x3, ArrowUpRight } from "lucide-react";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -122,7 +122,7 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
             disabled={busy}
             className={cn(
               "mt-4 w-full rounded-full py-2.5 text-label font-semibold transition-colors duration-state ease-calm active:scale-[0.98]",
-              following ? "border border-line text-ink" : "bg-accent text-accent-ink"
+              following ? "border border-line text-ink" : "bg-ink text-bg"
             )}
           >
             {following ? "Following" : "Follow"}
@@ -142,7 +142,7 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
                 className="flex items-center gap-1.5 rounded-rmd border border-line bg-surface px-3 py-2 text-caption text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
               >
                 {link.label}
-                <ExternalLink size={12} strokeWidth={1.75} />
+                <ArrowUpRight size={16} strokeWidth={1.75} />
               </button>
             ))}
           </div>

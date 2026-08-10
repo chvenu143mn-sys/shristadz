@@ -49,7 +49,7 @@ function FollowRow({ creator }: { creator: Creator }) {
           "h-9 shrink-0 rounded-full px-4 text-label font-semibold transition-all duration-state ease-calm active:scale-[0.97]",
           following
             ? "border border-line text-ink hover:bg-surface-2"
-            : "bg-accent text-ink hover:brightness-110 active:brightness-95"
+            : "bg-ink text-bg hover:opacity-90 active:opacity-80"
         )}
       >
         {following ? "Following" : "Follow"}

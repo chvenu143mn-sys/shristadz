@@ -30,7 +30,7 @@ export function NoInternet() {
       aria-live="assertive"
       className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-3 bg-bg px-6 text-center"
     >
-      <WifiOff size={48} strokeWidth={1.5} className="text-ink-3" aria-hidden="true" />
+      <WifiOff size={24} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
       <h2 className="text-headline text-ink">No internet connection</h2>
       <p className="max-w-[280px] text-body text-ink-3">
         Check your connection and try again

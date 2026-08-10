@@ -5,12 +5,11 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useFeed, transformApiVideo } from "@/hooks";
 import { VideoFeed } from "@/features/feed/components/VideoFeed";
-import { FeedTabs } from "@/features/feed/components/FeedTabs";
+import { FloatingTabs } from "@/features/feed/components/FloatingTabs";
 
 const ProductSheet = dynamic(() => import("@/features/feed/components/ProductSheet").then((m) => m.ProductSheet), { ssr: false });
 const CommentsSheet = dynamic(() => import("@/features/feed/components/CommentsSheet").then((m) => m.CommentsSheet), { ssr: false });
 const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
-const ShareSheet = dynamic(() => import("@/components/ShareSheet").then((m) => m.ShareSheet), { ssr: false });
 
 function FeedContent({
   initialVideos,
@@ -23,12 +22,10 @@ function FeedContent({
   const params = useSearchParams();
   const focusId = params.get("v") ?? undefined;
   const [mode, setMode] = useState<"following" | "foryou">("foryou");
-  const [category, setCategory] = useState("all");
-  const [shareFor, setShareFor] = useState<{ title: string; url: string } | null>(null);
   const [productFor, setProductFor] = useState<string | null>(null);
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
   const [reportFor, setReportFor] = useState<string | null>(null);
-  const { items: apiItems, loading, loadingMore, hasMore, viewerId, loadMore } = useFeed(mode === "following" ? "following" : category, {
+  const { items: apiItems, loading, loadingMore, hasMore, viewerId, loadMore } = useFeed(mode === "following" ? "following" : "all", {
     initialItems: initialVideos.map(transformApiVideo),
     initialViewerId,
   });
@@ -38,11 +35,6 @@ function FeedContent({
   const openProduct = useCallback((id: string) => setProductFor(id), []);
   const openComments = useCallback((id: string) => setCommentsFor(id), []);
   const openReport = useCallback((id: string) => setReportFor(id), []);
-  const openShare = useCallback(() => {
-    const first = items[0];
-    if (!first) return;
-    setShareFor({ title: first.caption || "Getnayi video", url: window.location.href });
-  }, [items]);
 
   const handleModeChange = useCallback(
     (next: "following" | "foryou") => {
@@ -92,12 +84,9 @@ function FeedContent({
 
   return (
     <main className="relative h-[100dvh] overflow-hidden">
-      <FeedTabs
+      <FloatingTabs
         mode={mode}
         onModeChange={handleModeChange}
-        active={category}
-        onChange={setCategory}
-        onMore={openShare}
       />
       <VideoFeed
         items={items}
@@ -105,7 +94,7 @@ function FeedContent({
         viewerId={viewerId}
         hasMore={hasMore}
         loadingMore={loadingMore}
-        categoryKey={mode === "following" ? "following" : category}
+        categoryKey={mode === "following" ? "following" : "all"}
         onLoadMore={loadMore}
         onProductTap={openProduct}
         onCommentsTap={openComments}
@@ -114,13 +103,6 @@ function FeedContent({
       <ProductSheet product={activeProduct} onOpenChange={() => setProductFor(null)} />
       <CommentsSheet videoId={commentsFor} creatorName={activeCreatorName} onOpenChange={() => setCommentsFor(null)} />
       <ReportSheet videoId={reportFor} onOpenChange={() => setReportFor(null)} />
-      <ShareSheet
-        open={!!shareFor}
-        onOpenChange={(o) => !o && setShareFor(null)}
-        title={shareFor?.title ?? ""}
-        url={shareFor?.url ?? ""}
-        onReport={shareFor ? () => setReportFor(items[0]?.id ?? null) : undefined}
-      />
     </main>
   );
 }

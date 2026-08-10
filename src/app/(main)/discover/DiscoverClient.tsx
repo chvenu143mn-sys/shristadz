@@ -268,7 +268,7 @@ export function DiscoverClient({
                         <span className="truncate text-caption font-semibold">{c.displayName}</span>
                         {c.verified && <VerifiedBadge size={12} />}
                       </div>
-                      <span className="text-micro text-ink-3">{c.followers} followers</span>
+                      <span className="text-micro text-ink-3"><span className="tabular-nums">{c.followers}</span> followers</span>
                     </button>
                     <button
                       type="button"

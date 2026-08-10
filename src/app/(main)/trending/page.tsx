@@ -153,7 +153,7 @@ export default function TrendingPage() {
                         <span className="truncate text-caption font-semibold">{c.displayName}</span>
                         {c.verified && <VerifiedBadge size={12} />}
                       </div>
-                      <span className="text-micro text-ink-3">{c.followers} followers</span>
+                      <span className="text-micro text-ink-3"><span className="tabular-nums">{c.followers}</span> followers</span>
                     </button>
                     <button
                       type="button"
@@ -190,7 +190,7 @@ export default function TrendingPage() {
                     <span className="truncate text-caption font-semibold">{b.name}</span>
                     {b.verified && <VerifiedBadge size={12} />}
                   </div>
-                  <span className="text-micro text-ink-3">{b.followers} followers</span>
+                  <span className="text-micro text-ink-3"><span className="tabular-nums">{b.followers}</span> followers</span>
                 </button>
               ))}
             </div>

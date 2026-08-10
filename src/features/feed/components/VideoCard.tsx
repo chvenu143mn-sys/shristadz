@@ -106,7 +106,7 @@ export const VideoCard = forwardRef<{ play: () => void; pause: () => void }, Vid
                     {post.creator.verified && <VerifiedBadge size={14} />}
                   </div>
                   <span className="text-caption leading-tight text-ink-2">
-                    @{post.creator.id} Â· {post.creator.followers} followers
+                    @{post.creator.id} Â· <span className="tabular-nums">{post.creator.followers}</span> followers
                   </span>
                 </div>
               </Link>

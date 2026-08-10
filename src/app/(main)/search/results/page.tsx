@@ -264,7 +264,7 @@ function SearchResultsContent() {
                               {c.verified && <VerifiedBadge size={13} />}
                             </div>
                             <span className="text-caption text-ink-3">
-                              @{c.username} Â· {c.followers} followers
+                              @{c.username} Â· <span className="tabular-nums">{c.followers}</span> followers
                             </span>
                           </div>
                         </button>
@@ -313,7 +313,7 @@ function SearchResultsContent() {
                               {b.verified && <VerifiedBadge size={13} />}
                             </div>
                             <span className="text-caption text-ink-3">
-                              {b.followers} followers
+                              <span className="tabular-nums">{b.followers}</span> followers
                             </span>
                           </div>
                         </button>

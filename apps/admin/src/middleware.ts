@@ -116,8 +116,17 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", origin));
   }
 
-  // The DB isAdmin/role check runs in the panel layout (requireAdmin, Node
-  // runtime, service-role client) — never in the Edge middleware.
+  const { data: userData } = await supabase
+    .from("User")
+    .select("role, isAdmin")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!userData?.isAdmin && userData?.role !== "ADMIN") {
+    const mainSite = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://getnayi.com";
+    return NextResponse.redirect(new URL(mainSite, origin));
+  }
+
   return response;
 }
 

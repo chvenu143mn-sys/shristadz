@@ -23,17 +23,20 @@ export async function signInAsAdmin(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user?.id) {
-    const adminClient = createAdminClient();
-    const { data: profile, error: profileErr } = await adminClient
-      .from("User")
-      .select("isAdmin, role")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (profileErr || !profile || (!profile.isAdmin && profile.role !== "ADMIN")) {
-      await supabase.auth.signOut();
-      return { error: "This account does not have admin access." };
-    }
+  if (!user?.id) {
+    await supabase.auth.signOut();
+    return { error: "Session error. Please sign in again." };
+  }
+
+  const adminClient = createAdminClient();
+  const { data: profile, error: profileErr } = await adminClient
+    .from("User")
+    .select("isAdmin, role")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profileErr || !profile || (!profile.isAdmin && profile.role !== "ADMIN")) {
+    await supabase.auth.signOut();
+    return { error: "This account does not have admin access." };
   }
 
   revalidatePath("/", "layout");

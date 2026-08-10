@@ -4,9 +4,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse();
+    const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
@@ -68,7 +68,7 @@ export async function GET() {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse();
+    const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status } = await request.json();

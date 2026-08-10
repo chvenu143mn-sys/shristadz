@@ -34,8 +34,10 @@ export default async function ProfilePage() {
 
   const postsRows = (postsResult.data as { videos: unknown[] } | null)?.videos ?? [];
   const postVideos = formatFeedVideos(postsRows).map(apiVideo);
-  const likedVideos = ((likedResult.data as unknown[]) ?? []).map(apiVideo);
-  const savedVideos = ((savedResult.data as unknown[]) ?? []).map(apiVideo);
+  const likedData = likedResult.data as { items?: unknown[] } | null;
+  const savedData = savedResult.data as { items?: unknown[] } | null;
+  const likedVideos = (likedData?.items ?? []).map(apiVideo);
+  const savedVideos = (savedData?.items ?? []).map(apiVideo);
 
   return (
     <ProfileClient me={me} postVideos={postVideos} likedVideos={likedVideos} savedVideos={savedVideos} />

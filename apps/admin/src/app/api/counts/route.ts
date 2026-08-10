@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse();
+    const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 

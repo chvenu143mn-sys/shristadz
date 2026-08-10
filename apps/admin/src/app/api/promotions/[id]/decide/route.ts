@@ -19,7 +19,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireAdminOrResponse();
+    const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 

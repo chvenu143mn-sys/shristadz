@@ -63,7 +63,7 @@ export const getCurrentUser = cache(
       const { data: created } = await sb.rpc("get_my_auth_profile");
       return (created && created.length > 0 ? created[0] : null) as CurrentUserWithAuth | null;
     } catch (err) {
-      console.error("[getCurrentUser]", err);
+      console.error("[getCurrentUser]", err instanceof Error ? err.message : String(err));
       throw err;
     }
   }

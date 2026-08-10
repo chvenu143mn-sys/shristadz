@@ -1,6 +1,9 @@
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { NextResponse } from "next/server";
+
 type VitalRating = "good" | "needs-improvement" | "poor";
 
 interface VitalPayload {
@@ -14,6 +17,10 @@ interface VitalPayload {
 const CORE_WARN_NAMES = new Set(["INP", "LCP", "CLS"]);
 
 export async function POST(request: Request): Promise<Response> {
+  const ip = ipKey(request);
+  const rl = await rateLimit({ key: `vitals:${ip}`, limit: 30, windowMs: 60_000 });
+  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+
   let payload: VitalPayload;
   try {
     const body: unknown = await request.json();

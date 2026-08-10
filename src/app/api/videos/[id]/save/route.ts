@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, SAVES } from "@/lib/rate-limit";
+import { isValidGuid } from "@/lib/validate";
 
 export async function POST(
   request: NextRequest,
@@ -17,6 +18,7 @@ export async function POST(
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? SAVES.windowMs);
     const supabase = await createClient();
     const { id: videoId } = await params;
+    if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     const { data, error } = await supabase.rpc("toggle_save", {
       p_video_id: videoId,

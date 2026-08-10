@@ -6,12 +6,15 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const type = searchParams.get("type");
   const rawNext = searchParams.get("next") ?? "/dashboard";
-  const isSafePath =
-    rawNext.startsWith("/") &&
-    !rawNext.startsWith("//") &&
-    !rawNext.includes("\\") &&
-    !rawNext.includes("@");
-  let next = isSafePath ? new URL(rawNext, origin).pathname : "/dashboard";
+  let next = "/dashboard";
+  try {
+    const nextUrl = new URL(rawNext, origin);
+    if (nextUrl.origin === origin && nextUrl.pathname.startsWith("/")) {
+      next = nextUrl.pathname;
+    }
+  } catch {
+    // keep default /dashboard
+  }
 
   console.log("[auth-callback]", { type, next, hasCode: !!code, url: request.url });
 

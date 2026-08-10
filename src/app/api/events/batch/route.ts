@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 export const runtime = "edge";
 export const dynamic = "force-dynamic";
@@ -12,6 +13,17 @@ type InteractionEvent = {
 };
 
 export async function POST(request: NextRequest) {
+  const ip = ipKey(request);
+  const rl = await rateLimit({ key: `events:${ip}`, limit: 60, windowMs: 60_000 });
+  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+
+  const origin = request.headers.get("origin") ?? "";
+  const referer = request.headers.get("referer") ?? "";
+  const allowedOrigin = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  if (origin && !origin.startsWith(allowedOrigin) && referer && !referer.startsWith(allowedOrigin)) {
+    return new NextResponse(null, { status: 403 });
+  }
+
   let body: { events?: InteractionEvent[] };
   try {
     body = await request.json();

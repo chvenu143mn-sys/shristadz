@@ -5,7 +5,7 @@ export const colors = {
   surface3: "rgba(255,255,255,0.12)",
   ink: "#FFFFFF",
   ink2: "rgba(255,255,255,0.70)",
-  ink3: "rgba(255,255,255,0.45)",
+  ink3: "rgba(255,255,255,0.48)",
   line: "rgba(255,255,255,0.10)",
   lineStrong: "rgba(255,255,255,0.18)",
   accent: "#FE2C55",

@@ -1,3 +1,4 @@
+const { withReticle } = require('@reticlehq/next');
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: __dirname,
@@ -14,7 +15,9 @@ const nextConfig = {
             value:
               "default-src 'self'; script-src 'self' 'unsafe-inline'" +
               (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
-              "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; frame-src 'self' https://iframe.mediadelivery.net; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+              "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:" +
+              (process.env.NODE_ENV === "development" ? " ws://localhost:4400 ws://127.0.0.1:4400" : "") +
+              "; frame-src 'self' https://iframe.mediadelivery.net; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
           },
           {
             key: "Strict-Transport-Security",
@@ -50,4 +53,4 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+module.exports = withReticle(nextConfig);

@@ -70,3 +70,13 @@
 - Transforms use Bunny's Dynamic Images API — QUERY params, NOT path segments: `?width=100&height=100&aspect_ratio=1:1&quality=85&format=webp` (path-style `/width=100/...` is legacy and 404s). `fit: "cover"` maps to `aspect_ratio=W:H` (center crop).
 - Stream thumbnails stay native: `NEXT_PUBLIC_BUNNY_STREAM_IMAGE_CDN` is EMPTY, so signed `?token=&expires=` thumbnail URLs pass through unchanged. VERIFIED 2026-08-09: the Stream hostname `vz-7dd18b9a-902.b-cdn.net` (pull zone id 6223762, library 714270) has NO token auth — it uses REFERER protection (`AllowedReferrers: getnayi.com, www.getnayi.com, localhost:3000, shristadz.vercel.app` + `BlockNoneReferrer: true`). Referer-less requests (curl, node fetch, hotlinkers) get 403; the app's browser requests carry the site referer so playback/thumbnails work. Signed URLs are inert-but-harmless. Bunny Stream video status 4 = ENCODING FINISHED (5+ = failed) — `dece3860-894a-4211-bc15-f775c6a41b25` (48s test clip) is finished; thumbnail.jpg (85KB) + playlist.m3u8 verified 200.
 - Dashboard/API access: pull zone `shristyz` id 6295025 (storage origin id 1692733); stream pull zone id 6223762; API key + Stream key stored in conversation only (NOT in repo). To re-verify: `GET https://api.bunny.net/pullzone/6295025` with `AccessKey` header → `OptimizerEnabled: true`.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

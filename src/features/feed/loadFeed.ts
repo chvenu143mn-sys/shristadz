@@ -47,8 +47,8 @@ export function formatFeedVideos(rows: unknown[]): any[] {
           isVerified: v.creator.isVerified,
           followerCount: v.creator.followerCount,
           followingCount: v.creator.followingCount,
-          displayName: v.creator.creatorProfile?.displayName ?? null,
-          tagline: v.creator.creatorProfile?.tagline ?? null,
+          displayName: v.creator.displayName ?? v.creator.creatorProfile?.displayName ?? null,
+          tagline: v.creator.tagline ?? v.creator.creatorProfile?.tagline ?? null,
         }
       : null,
     products: (v.products ?? []).map((p: any) => ({
@@ -59,7 +59,7 @@ export function formatFeedVideos(rows: unknown[]): any[] {
       imageUrl: p.imageUrl,
       isAffiliate: p.isAffiliate,
     })),
-    category: v.category ?? null,
+    category: typeof v.category === "string" ? v.category : (v.category?.name ?? v.category?.slug ?? null),
   }));
 }
 

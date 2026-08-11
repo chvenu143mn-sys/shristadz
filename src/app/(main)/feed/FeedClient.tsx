@@ -1,105 +1,159 @@
 "use client";
 
-import { useCallback, useState, useMemo } from "react";
-import dynamic from "next/dynamic";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useFeed, transformApiVideo } from "@/hooks";
-import { VideoFeed } from "@/features/feed/components/VideoFeed";
-import { FloatingTabs } from "@/features/feed/components/FloatingTabs";
+import { FeedProvider, useFeedAuth } from "@/providers/feed-context";
+import { useFeedController } from "@/features/feed/FeedController";
+import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import { FeedUI } from "@/features/feed/FeedUI";
+import { FloatingTabs } from "@/features/feed/FloatingTabs";
+import { AppProvider } from "@/store/app-store";
 
-const ProductSheet = dynamic(() => import("@/features/feed/components/ProductSheet").then((m) => m.ProductSheet), { ssr: false });
-const CommentsSheet = dynamic(() => import("@/features/feed/components/CommentsSheet").then((m) => m.CommentsSheet), { ssr: false });
-const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
+type FeedVideoPost = Omit<FeedVideo, "viewCount" | "duration"> & {
+  viewCount?: number;
+  duration?: number | null;
+};
 
 function FeedContent({
   initialVideos,
-  initialViewerId,
+  viewerId,
+  targetVideoId,
+  initialTab,
+  productIntent,
 }: {
-  initialVideos: unknown[];
-  initialViewerId: string | null;
+  initialVideos: FeedVideo[];
+  viewerId: string | null;
+  targetVideoId: string | undefined;
+  initialTab: "for-you" | "following";
+  productIntent?: string;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"following" | "foryou">("foryou");
-  const [productFor, setProductFor] = useState<string | null>(null);
-  const [commentsFor, setCommentsFor] = useState<string | null>(null);
-  const [reportFor, setReportFor] = useState<string | null>(null);
-  const { items: apiItems, loading, loadingMore, hasMore, viewerId, loadMore } = useFeed(mode === "following" ? "following" : "all", {
-    initialItems: initialVideos.map(transformApiVideo),
-    initialViewerId,
-  });
-  const items = useMemo(() => (apiItems.length > 0 ? apiItems : []), [apiItems]);
-  const activeProduct = items.find((v: any) => v.id === productFor)?.product ?? null;
-  const activeCreatorName = items.find((v: any) => v.id === commentsFor)?.creator?.displayName ?? "";
-  const openProduct = useCallback((id: string) => setProductFor(id), []);
-  const openComments = useCallback((id: string) => setCommentsFor(id), []);
-  const openReport = useCallback((id: string) => setReportFor(id), []);
+  const { authState } = useFeedAuth();
 
-  const handleModeChange = useCallback(
-    (next: "following" | "foryou") => {
-      if (next === "following" && !viewerId) {
-        router.push("/login");
-        return;
+  const controller = useFeedController(initialTab);
+
+  const handleTabChange = (tab: "for-you" | "following") => {
+    // Server navigation reloads the feed for the requested tab (following is
+    // auth-gated server-side; anonymous users are redirected to login there).
+    if (tab === "following") {
+      router.replace("/feed?tab=following");
+    } else {
+      router.replace("/feed");
+    }
+  };
+
+  useEffect(() => {
+    if (controller.state.isLoading) {
+      controller.loadInitialFeed();
+    }
+  }, [controller]);
+
+  // Deep-link handling: keep the feed converged on the target video. Runs on
+  // every render where the target exists but activeIndex has drifted (e.g. after
+  // loadInitialFeed merges an ensureDeepLinkVideo result and resets to 0).
+  useEffect(() => {
+    if (!targetVideoId) return;
+    const idx = controller.state.videos.findIndex((v) => v.id === targetVideoId);
+    if (idx < 0) return;
+    if (controller.state.activeIndex === idx) return;
+
+    controller.setActiveIndex(idx);
+    setTimeout(() => {
+      const container = document.querySelector(".snap-container");
+      if (container instanceof HTMLElement) {
+        container.scrollTop = idx * container.clientHeight;
       }
-      setMode(next);
-    },
-    [viewerId, router]
-  );
+    }, 50);
+  }, [targetVideoId, controller.state.videos, controller.state.activeIndex, controller]);
 
-  if (loading && apiItems.length === 0) {
+  // If the deep-linked video isn't in the loaded feed, pull it in and reload so
+  // it gets merged into the list, then the positioning effect above fires.
+  useEffect(() => {
+    if (!targetVideoId) return;
+    if (controller.state.videos.some((v) => v.id === targetVideoId)) return;
+
+    let cancelled = false;
+    controller.ensureDeepLinkVideo(targetVideoId).then((found) => {
+      if (cancelled || !found) return;
+      controller.loadInitialFeed();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [targetVideoId, controller]);
+
+  // Product intent: after returning from the auth gate, open the merchant link
+  useEffect(() => {
+    if (productIntent && authState === "AUTHENTICATED") {
+      window.open(productIntent, "_blank", "noopener,noreferrer");
+      // Clear the intent from the URL so it doesn't re-fire
+      const url = new URL(window.location.href);
+      url.searchParams.delete("product");
+      router.replace(url.pathname + url.search);
+    }
+  }, [productIntent, authState, router]);
+
+  // Loading state - show poster immediately, not global spinner
+  if (controller.state.isLoading) {
     return (
-      <main className="flex h-[100dvh] items-center justify-center bg-bg text-ink">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white" />
-      </main>
+      <div className="relative h-[100dvh] bg-black">
+        {initialVideos[0]?.thumbnailUrl && (
+          <img
+            src={initialVideos[0].thumbnailUrl}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover opacity-50"
+          />
+        )}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+        </div>
+      </div>
     );
   }
 
-  if (!loading && apiItems.length === 0) {
+  // Error state
+  if (controller.state.error) {
     return (
-      <main className="flex h-[100dvh] flex-col items-center justify-center gap-3 bg-bg px-6 text-center text-ink">
-        {mode === "following" ? (
-          <>
-            <p className="text-headline">Nothing from creators you follow yet</p>
-            <p className="text-body text-ink-2">
-              Follow creators you like and their videos will show up here.
-            </p>
-            <button
-              type="button"
-              onClick={() => setMode("foryou")}
-              className="mt-2 rounded-full bg-surface-2 border border-line px-5 py-2.5 text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-white/12"
-            >
-              Explore videos
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="text-headline">No videos yet</p>
-            <p className="text-body text-ink-2">Be the first to upload a video to the feed.</p>
-          </>
-        )}
+      <div className="flex h-[100dvh] flex-col items-center justify-center bg-black px-6 text-center text-white">
+        <p className="text-headline">Couldn't load videos</p>
+        <p className="mt-2 text-body text-white/60">{controller.state.error}</p>
+        <button
+          type="button"
+          onClick={controller.retry}
+          className="mt-4 rounded-full bg-accent px-5 py-2.5 text-label font-semibold text-white hover:bg-accent/90"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  // Empty state
+  if (controller.state.videos.length === 0) {
+    return (
+      <main className="relative h-[100dvh] overflow-hidden bg-black">
+        <FloatingTabs onTabChange={handleTabChange} />
+        <div className="flex h-[100dvh] flex-col items-center justify-center bg-black px-6 text-center text-white">
+          <p className="text-headline">No videos yet</p>
+          <p className="mt-2 max-w-[280px] text-body text-white/60">
+            {initialTab === "following"
+              ? "Follow some creators to see their videos here."
+              : "Be the first to upload a product video."}
+          </p>
+        </div>
       </main>
     );
   }
 
   return (
-    <main className="relative h-[100dvh] overflow-hidden">
-      <FloatingTabs
-        mode={mode}
-        onModeChange={handleModeChange}
+    <main className="relative h-[100dvh] overflow-hidden bg-black">
+      <FeedUI
+        videos={controller.state.videos as FeedVideo[]}
+        activeIndex={controller.state.activeIndex}
+        onSetActiveIndex={controller.setActiveIndex}
+        onLoadMore={controller.loadMore}
+        onTabChange={handleTabChange}
       />
-      <VideoFeed
-        items={items}
-        viewerId={viewerId}
-        hasMore={hasMore}
-        loadingMore={loadingMore}
-        categoryKey={mode === "following" ? "following" : "all"}
-        onLoadMore={loadMore}
-        onProductTap={openProduct}
-        onCommentsTap={openComments}
-        onReport={openReport}
-      />
-      <ProductSheet product={activeProduct} onOpenChange={() => setProductFor(null)} />
-      <CommentsSheet videoId={commentsFor} creatorName={activeCreatorName} onOpenChange={() => setCommentsFor(null)} />
-      <ReportSheet videoId={reportFor} onOpenChange={() => setReportFor(null)} />
     </main>
   );
 }
@@ -107,9 +161,30 @@ function FeedContent({
 export function FeedClient({
   initialVideos,
   viewerId,
+  targetVideoId,
+  initialTab,
+  productIntent,
 }: {
-  initialVideos: unknown[];
+  initialVideos: FeedVideo[];
   viewerId: string | null;
+  targetVideoId: string | undefined;
+  initialTab: "for-you" | "following";
+  productIntent?: string;
 }) {
-  return <FeedContent initialVideos={initialVideos} initialViewerId={viewerId} />;
+  return (
+    <AppProvider>
+      <FeedProvider>
+        {/* key remounts the controller on tab navigation so Following never shows
+            stale for-you videos (server nav preserves React state otherwise) */}
+        <FeedContent
+          key={initialTab}
+          initialVideos={initialVideos}
+          viewerId={viewerId}
+          targetVideoId={targetVideoId}
+          initialTab={initialTab}
+          productIntent={productIntent}
+        />
+      </FeedProvider>
+    </AppProvider>
+  );
 }

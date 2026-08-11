@@ -131,12 +131,17 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   return {};
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(redirectPath?: string) {
   const supabase = await createClient();
   const origin = getSiteUrl();
+  const safeRedirect =
+    redirectPath && redirectPath.startsWith("/") && !redirectPath.startsWith("//")
+      ? redirectPath
+      : "/feed";
+  const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(safeRedirect)}`;
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${origin}/auth/callback` },
+    options: { redirectTo },
   });
 
   if (error || !data.url) {

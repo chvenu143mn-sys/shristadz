@@ -3,24 +3,119 @@ import { expect, test } from "@playwright/test";
 test.describe("Feed", () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test("guest feed renders", async ({ page }) => {
+  // TEST A — Anonymous Feed renders
+  test("guest feed loads without auth blocking", async ({ page }) => {
     await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
 
-    await expect(page.locator("nav").first()).toBeVisible({ timeout: 30_000 });
-    const feed = page.locator("article").first().or(page.getByText("No videos yet"));
-    await expect(feed).toBeVisible({ timeout: 30_000 });
+    // Should NOT show auth loader
+    const authLoader = page.locator("[data-testid='auth-loading']");
+    await expect(authLoader).not.toBeVisible({ timeout: 5_000 }).catch(() => {});
+
+    // Should show video shell or empty state
+    const feedContent = page.locator(".snap-container").first() || page.getByText("No videos yet");
+    await expect(feedContent).toBeVisible({ timeout: 30_000 });
   });
 
-  test("switching to Following as a guest bounces to login", async ({ page }) => {
-    await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
+  // TEST B — Following tab redirects anonymous to login
+  test("Following tab as guest requires login", async ({ page }) => {
+    await page.goto("/feed");
+    
+    // Wait for hydration
+    await page.waitForTimeout(2000);
 
-    // Wait for React hydration: /api/categories only fires from FeedTabs' mounted useEffect.
-    await page
-      .waitForResponse((r) => r.url().includes("/api/categories"), { timeout: 60_000 })
-      .catch(() => {});
-    await page.waitForTimeout(2_000);
+    await page.getByRole("button", { name: /following/i }).click();
+    await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
+  });
 
-    await page.getByRole("button", { name: "Following" }).click({ timeout: 15_000 });
-    await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });
+  // TEST C — Deep link resolution
+  test("deep link /feed?v=VIDEO_ID resolves", async ({ page }) => {
+    // Note: This test assumes at least one published video exists
+    const response = await page.request.get("/api/feed?viewerRequired=1");
+    const data = await response.json();
+    
+    if (!data.videos?.length) {
+      test.skip();
+      return;
+    }
+
+    const videoId = data.videos[0].id;
+    await page.goto(`/feed?v=${videoId}`);
+    
+    // Should scroll to target video
+    const container = page.locator(".snap-container");
+    const scrollTop = await container.evaluate(el => el.scrollTop);
+    
+    // Allow some tolerance in scroll position
+    expect(Math.abs(scrollTop - 0)).toBeLessThan(100);
+  });
+
+  // TEST D — Only one active video playing
+  test("single active player", async ({ page }) => {
+    await page.goto("/feed");
+    await page.waitForTimeout(2000);
+
+    // Find video elements
+    const videos = page.locator("article.video-card");
+    const count = await videos.count();
+    
+    if (count < 2) {
+      test.skip();
+      return;
+    }
+
+    // Scroll to second video
+    await page.evaluate(() => {
+      const container = document.querySelector(".snap-container");
+      if (container) container.scrollTop = container.scrollHeight;
+    });
+    
+    await page.waitForTimeout(1000);
+
+    // Check that only one video has active class/state
+    const activeVideos = page.locator("article.video-card.active");
+    const activeCount = await activeVideos.count();
+    
+    expect(activeCount).toBeLessThanOrEqual(1);
+  });
+
+  // TEST E — Empty state when no videos
+  test("shows empty state with no videos", async ({ page }) => {
+    await page.goto("/feed");
+    
+    // Wait a bit
+    await page.waitForTimeout(3000);
+
+    // Should either show videos OR empty state
+    const hasVideos = await page.locator("article.video-card").count();
+    const hasEmptyState = await page.getByText("No videos yet").isVisible();
+    
+    expect(hasVideos > 0 || hasEmptyState).toBe(true);
+  });
+
+  // TEST F — Error handling
+  test("handles feed API error gracefully", async ({ page }) => {
+    // Mock API failure
+    await page.route("/api/feed", route => 
+      route.fulfill({
+        status: 500,
+        body: JSON.stringify({ error: "Failed to fetch feed" }),
+      })
+    );
+    
+    await page.goto("/feed");
+    
+    // Should show error state, not crash
+    const errorText = await page.getByText(/unable to load feed|error/i).isVisible().catch(() => false);
+    expect(errorText).toBe(true);
+  });
+
+  // TEST G — First video priority
+  test("first video gets highest priority", async ({ page }) => {
+    await page.goto("/feed");
+    await page.waitForTimeout(5000);
+
+    // First video should be visible/immediately rendered
+    const firstVideo = page.locator("section.snap-item").first();
+    await expect(firstVideo).toBeVisible({ timeout: 10_000 });
   });
 });

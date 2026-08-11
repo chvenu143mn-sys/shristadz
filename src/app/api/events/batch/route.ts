@@ -19,12 +19,13 @@ export async function POST(request: NextRequest) {
 
   const origin = request.headers.get("origin") ?? "";
   const referer = request.headers.get("referer") ?? "";
-  const host = request.headers.get("host") ?? "";
+  const host = (request.headers.get("host") ?? "").split(":")[0];
   const isAllowed = (val: string) => {
     if (!val) return true;
     try {
       const u = new URL(val);
-      return u.hostname === host || u.hostname === host.replace(/^www\./, "") || u.hostname === `www.${host}`;
+      const hostname = u.hostname.replace(/^www\./, "");
+      return hostname === host || hostname === host.replace(/^www\./, "");
     } catch {
       return false;
     }

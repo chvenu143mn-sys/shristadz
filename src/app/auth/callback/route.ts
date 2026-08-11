@@ -11,7 +11,8 @@ export async function GET(request: Request) {
     !rawNext.startsWith("//") &&
     !rawNext.includes("\\") &&
     !rawNext.includes("@");
-  let next = isSafePath ? new URL(rawNext, origin).pathname : "/feed";
+  // Preserve query string (e.g. /feed?tab=following) so intent survives the OAuth round-trip
+  const next = isSafePath ? new URL(rawNext, origin).pathname + new URL(rawNext, origin).search : "/feed";
 
   // Debug: log what Supabase actually sends
   console.log("[auth-callback]", { type, next, hasCode: !!code, url: request.url });
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
       const { error: exchangeErr } = session ? { error: null } : await supabase.auth.exchangeCodeForSession(code);
       if (!exchangeErr) {
         if (type === "recovery" || next.startsWith("/reset-password")) {
-          next = "/reset-password";
+          return NextResponse.redirect(`${origin}/reset-password`);
         }
         return NextResponse.redirect(`${origin}${next}`);
       }

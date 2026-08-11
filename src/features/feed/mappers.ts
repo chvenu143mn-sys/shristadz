@@ -1,56 +1,69 @@
-import type { Brand, Category, Comment, Creator, Product, VideoPost } from "@/types";
-import { formatFollowers } from "@/utils/format";
+import type { FeedVideo } from "./FeedDataSource";
+import type { Brand, Category, Creator, Product, Comment, VideoPost } from "@/types";
 
-type MaybeArray<T> = T | T[] | null | undefined;
+export function transformApiVideo(apiVideo: any): FeedVideo {
+  const creator = apiVideo.creator;
+  const products = (apiVideo.products ?? []).map((p: any) => ({
+    id: p.id,
+    title: p.title,
+    url: p.url,
+    price: p.price || "0",
+    imageUrl: p.imageUrl || "",
+  }));
 
-function one<T>(v: MaybeArray<T>): T | undefined {
-  return Array.isArray(v) ? v[0] : (v ?? undefined);
-}
-
-function dicebear(seed: string) {
-  return `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}`;
-}
-
-function parsePrice(raw: string | null | undefined): number {
-  if (!raw) return 0;
-  const n = parseFloat(raw.replace(/[^0-9.]/g, ""));
-  return Number.isFinite(n) ? n : 0;
-}
-
-function parseSocialLinks(raw: string | null | undefined): { label: string; url: string }[] {
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Object.entries(parsed).map(([label, url]) => ({ label, url: String(url) }));
-  } catch {
-    return [];
-  }
-}
-
-export function apiCreator(raw: any): Creator {
-  const profile = one(raw?.creatorProfile);
   return {
-    id: raw.id,
-    username: raw.username,
-    displayName: profile?.displayName || raw.displayName || raw.name || raw.username,
-    avatarUrl: raw.image || dicebear(raw.username),
-    verified: !!raw.isVerified,
-    followers: formatFollowers(raw.followerCount ?? 0),
-    following: formatFollowers(raw.followingCount ?? 0),
-    bio: profile?.tagline || raw.bio || "",
-    socialLinks: parseSocialLinks(profile?.socialLinks),
+    id: apiVideo.id,
+    title: apiVideo.title || "",
+    description: apiVideo.description || apiVideo.title || "",
+    videoUrl: apiVideo.videoUrl || "",
+    thumbnailUrl: apiVideo.thumbnailUrl || "",
+    duration: apiVideo.duration || null,
+    likeCount: apiVideo.likeCount || 0,
+    commentCount: apiVideo.commentCount || 0,
+    saveCount: apiVideo.saveCount || 0,
+    viewCount: apiVideo.viewCount || 0,
+    isLiked: !!apiVideo.isLiked,
+    isSaved: !!apiVideo.isSaved,
+    createdAt: apiVideo.createdAt || "",
+    creator: {
+      id: creator?.id || "",
+      username: creator?.username || "",
+      name: creator?.name || "",
+      image: creator?.image || null,
+      isVerified: !!creator?.isVerified,
+      followerCount: creator?.followerCount || 0,
+      displayName: creator?.creatorProfile?.displayName || null,
+    },
+    products,
+    category: apiVideo.category?.slug || null,
   };
 }
 
-export function apiCreatorCard(raw: any): Creator {
-  const profile = one(raw?.creatorProfile);
+// Legacy API mappers for backward compatibility
+export function apiCreator(raw: any): Creator {
+  const profile = raw?.creatorProfile;
   return {
     id: raw.id,
     username: raw.username,
     displayName: profile?.displayName || raw.name || raw.username,
-    avatarUrl: raw.image || dicebear(raw.username),
+    avatarUrl: raw.image || "",
     verified: !!raw.isVerified,
-    followers: formatFollowers(raw.followerCount ?? 0),
+    followers: String(raw.followerCount ?? 0),
+    following: String(raw.followingCount ?? 0),
+    bio: profile?.tagline || "",
+    socialLinks: [],
+  };
+}
+
+export function apiCreatorCard(raw: any): Creator {
+  const profile = raw?.creatorProfile;
+  return {
+    id: raw.id,
+    username: raw.username,
+    displayName: profile?.displayName || raw.name || raw.username,
+    avatarUrl: raw.image || "",
+    verified: !!raw.isVerified,
+    followers: String(raw.followerCount ?? 0),
     following: "0",
     bio: profile?.tagline || "",
     socialLinks: [],
@@ -58,30 +71,29 @@ export function apiCreatorCard(raw: any): Creator {
 }
 
 export function apiBrandCard(raw: any): Brand {
-  const profile = one(raw?.brandProfile);
-  const name = profile?.brandName || raw.name || raw.username;
+  const profile = raw?.brandProfile;
   return {
     id: raw.id,
-    name,
-    logoUrl: profile?.logo || raw.image || dicebear(raw.username),
+    name: profile?.brandName || raw.name || raw.username,
+    logoUrl: profile?.logo || raw.image || "",
     bannerUrl: "",
     description: profile?.description || "",
     website: profile?.website || "",
-    categories: profile?.categoryId ? [profile.categoryId] : [],
-    followers: formatFollowers(raw.followerCount ?? 0),
+    categories: [],
+    followers: String(raw.followerCount ?? 0),
     verified: !!raw.isVerified,
   };
 }
 
-export function apiProduct(raw: any, creatorRaw: any): Product {
-  const creator = one(creatorRaw);
-  const profile = one(creator?.creatorProfile);
+export function apiProduct(raw: any, creatorRaw?: any): Product {
+  const creator = creatorRaw?.creatorProfile;
   return {
     id: raw.id,
     title: raw.title,
-    brand: profile?.displayName || creator?.name || creator?.username || "",
-    brandId: creator?.id || "",
-    price: parsePrice(raw.price),
+    brand: creator?.displayName || creatorRaw?.name || creatorRaw?.username || "",
+    brandId: creatorRaw?.id || "",
+    price: parseFloat(String(raw.price ?? 0).replace(/[^0-9.]/g, "")) || 0,
+    compareAtPrice: undefined,
     currency: "USD",
     rating: 0,
     reviewCount: 0,
@@ -92,18 +104,19 @@ export function apiProduct(raw: any, creatorRaw: any): Product {
 }
 
 export function apiVideo(raw: any): VideoPost {
-  const creator = one(raw.creator);
-  const category = one(raw.category);
-  const product = one(raw.products);
+  const creator = raw.creator;
+  const product = raw.products?.[0];
+  
   return {
     id: raw.id,
-    creator: apiCreator(creator ?? { id: "", username: "", name: "", image: null, isVerified: false, followerCount: 0 }),
+    creator: apiCreator(creator ?? {}),
     product: product ? apiProduct(product, creator) : {
       id: "",
       title: "",
       brand: "",
       brandId: "",
       price: 0,
+      compareAtPrice: undefined,
       currency: "USD",
       rating: 0,
       reviewCount: 0,
@@ -114,15 +127,15 @@ export function apiVideo(raw: any): VideoPost {
     caption: raw.description || raw.title || "",
     videoUrl: raw.videoUrl || "",
     embedUrl: raw.embedUrl || "",
-    posterUrl: raw.thumbnailUrl && !raw.thumbnailUrl.includes(".m3u8") ? raw.thumbnailUrl : "",
-    likes: raw.likeCount ?? 0,
-    comments: raw.commentCount ?? 0,
-    shares: raw.shareCount ?? 0,
-    saves: raw.saveCount ?? 0,
-    liked: raw.isLiked ?? false,
-    saved: raw.isSaved ?? false,
+    posterUrl: raw.thumbnailUrl || "",
+    likes: raw.likeCount || 0,
+    comments: raw.commentCount || 0,
+    shares: raw.shareCount || 0,
+    saves: raw.saveCount || 0,
+    liked: !!raw.isLiked,
+    saved: !!raw.isSaved,
     music: "Original audio",
-    category: category?.slug || raw.contentType || "General",
+    category: raw.category?.slug || "General",
     createdAt: raw.createdAt || "",
   };
 }
@@ -131,33 +144,18 @@ export function apiCategory(raw: any): Category {
   return { id: raw.slug, label: raw.name };
 }
 
-export function timeAgo(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return "";
-  const diff = Date.now() - then;
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-  return new Date(iso).toLocaleDateString();
-}
-
 export function apiComment(raw: any): Comment {
-  const user = one(raw.user) ?? one(raw.author);
+  const user = raw.user ?? raw.author;
   return {
     id: raw.id,
     author: {
       name: user?.name || user?.username || "Unknown",
       handle: user?.username || "",
-      avatarUrl: user?.image || (user?.username ? dicebear(user.username) : ""),
+      avatarUrl: user?.image || "",
     },
     body: raw.text || raw.body || "",
     likes: 0,
-    createdAt: raw.createdAt ? timeAgo(raw.createdAt) : "",
+    createdAt: raw.createdAt || "",
     verified: !!user?.isVerified,
     isCreator: !!raw.isCreator,
   };

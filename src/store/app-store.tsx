@@ -16,10 +16,12 @@ type AppContextValue = AppState & {
   continueAsGuest: () => void;
   signOut: () => void;
 };
+export type { AppContextValue };
 
 const defaults: AppState = { onboarded: false, guest: false, signedIn: false, userName: null };
 
 const AppContext = createContext<AppContextValue | null>(null);
+export { AppContext };
 
 export function useApp() {
   const ctx = useContext(AppContext);

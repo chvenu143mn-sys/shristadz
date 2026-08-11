@@ -1,7 +1,7 @@
 ﻿"use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { useApp } from "@/store";
@@ -12,6 +12,28 @@ import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoginShell />}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginShell({ children }: { children?: React.ReactNode }) {
+  return (
+    <main className="flex min-h-[100dvh] flex-col bg-bg">
+      <header
+        className="flex items-center px-2 py-2.5"
+        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
+      >
+        <span aria-hidden />
+      </header>
+      {children}
+    </main>
+  );
+}
+
+function LoginForm() {
   const [showPw, setShowPw] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,8 +41,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { signIn, continueAsGuest } = useApp();
   const { toast } = useToast();
+
+  // Where to go after a successful sign-in. Only allow same-origin paths.
+  const rawRedirect = searchParams.get("redirect") ?? "/feed";
+  const redirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : "/feed";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,13 +70,13 @@ export default function LoginPage() {
     if (result?.success) {
       signIn(email.split("@")[0]);
       toast("Welcome back");
-      router.replace("/feed");
+      router.replace(redirect);
     }
   };
 
   const google = async () => {
     setGoogleLoading(true);
-    await signInWithGoogle();
+    await signInWithGoogle(redirect);
   };
 
   const guest = () => {

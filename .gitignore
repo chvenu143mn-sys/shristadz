@@ -21,3 +21,6 @@ prisma/generated/
 
 .scanner/
 feed-v2-native-video.png
+feed-state.png
+
+.reticle/

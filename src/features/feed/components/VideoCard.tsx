@@ -169,17 +169,17 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
 
     return (
       <article className="relative h-full w-full overflow-hidden bg-bg">
-        {videoError ? (
+        {post.posterUrl ? (
           <img
-            src={post.posterUrl || undefined}
-            alt={post.caption}
+            src={post.posterUrl}
+            alt=""
+            aria-hidden
             className="absolute inset-0 h-full w-full object-cover"
           />
-        ) : (
+        ) : null}
         <video
           ref={videoRef}
           className="absolute inset-0 h-full w-full object-cover"
-          poster={post.posterUrl || undefined}
           muted={muted}
           playsInline
           loop
@@ -190,7 +190,6 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           onError={() => { setVideoError(true); setReady(true); }}
           aria-label={post.caption}
         />
-        )}
         {!ready && active && !videoError && (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm">

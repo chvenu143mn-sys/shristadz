@@ -3,7 +3,7 @@ import { createHash, createHmac } from "node:crypto";
 const STREAM_BASE = "https://video.bunnycdn.com/library";
 const STORAGE_BASE = "https://storage.bunnycdn.com";
 
-const PLAYBACK_TOKEN_TTL_SECONDS = 10 * 60;
+const PLAYBACK_TOKEN_TTL_SECONDS = 2 * 60 * 60;
 const IMAGE_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
 function streamConfig() {
@@ -167,7 +167,16 @@ export function signedStreamUrl(url: string, ttlSeconds?: number): string {
   const base = `https://${cdnHost}`;
   if (!url.startsWith(`${base}/`)) return url;
   const path = url.slice(base.length).split("?")[0];
-  return signedQueryUrl(path, ttlSeconds ?? PLAYBACK_TOKEN_TTL_SECONDS);
+  const ttl = ttlSeconds ?? PLAYBACK_TOKEN_TTL_SECONDS;
+  // HLS playlists must use a path token so .ts/.m4s segment requests inherit auth.
+  // A query token only authorizes the playlist itself; segments then 403 mid-play.
+  if (path.endsWith(".m3u8")) {
+    const guid = path.split("/").filter(Boolean)[0] ?? "";
+    if (/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
+      return signedDirectoryUrl(guid, ttl);
+    }
+  }
+  return signedQueryUrl(path, ttl);
 }
 
 export async function deleteStreamVideo(guid: string) {

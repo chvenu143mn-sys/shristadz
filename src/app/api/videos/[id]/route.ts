@@ -36,7 +36,7 @@ export async function GET(
     NextResponse.json({
       video: {
         ...video,
-        videoUrl: video.videoUrl ? signedStreamUrl(video.videoUrl as string, 10 * 60) : video.videoUrl,
+        videoUrl: video.videoUrl ? signedStreamUrl(video.videoUrl as string, 2 * 60 * 60) : video.videoUrl,
         thumbnailUrl: video.thumbnailUrl
           ? signedStreamUrl(video.thumbnailUrl as string, 24 * 60 * 60)
           : video.thumbnailUrl,

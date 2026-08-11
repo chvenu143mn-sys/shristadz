@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { GUID_PATTERN } from "@/lib/validate";
+import { isValidGuid } from "@/lib/validate";
 import { isStreamConfigured, signedStreamUrl, signedThumbnailUrl } from "@/lib/bunny";
 import { videoShareUrl } from "@/lib/share";
 import { apiVideo } from "@/features/feed/mappers";
@@ -9,13 +9,17 @@ import { VideoPlayerPageClient } from "./VideoPlayerPageClient";
 function signDetailUrls(raw: Record<string, unknown>): Record<string, unknown> {
   if (!isStreamConfigured()) return raw;
   const videoUrl = typeof raw.videoUrl === "string" ? raw.videoUrl : "";
-  const guid = videoUrl.match(GUID_PATTERN)?.[0];
-  if (!guid) return raw;
+  let guid: string | null = null;
+  try {
+    guid = new URL(videoUrl).pathname.split("/").filter(Boolean)[0] ?? null;
+  } catch {
+    guid = null;
+  }
+  if (!guid || !isValidGuid(guid)) return raw;
   return {
     ...raw,
-    videoUrl: signedStreamUrl(videoUrl, 600),
-    thumbnailUrl:
-      typeof raw.thumbnailUrl === "string" ? signedThumbnailUrl(guid) : raw.thumbnailUrl,
+    videoUrl: signedStreamUrl(videoUrl, 2 * 60 * 60),
+    thumbnailUrl: signedThumbnailUrl(guid),
   };
 }
 

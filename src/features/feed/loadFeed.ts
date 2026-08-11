@@ -9,7 +9,7 @@ function feedEmbedUrl(videoUrl: string): string {
   try {
     const guid = new URL(videoUrl).pathname.split("/").filter(Boolean)[0] ?? "";
     if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) return "";
-    return signedEmbedUrl(guid, { ttlSeconds: 10 * 60 });
+    return signedEmbedUrl(guid, { ttlSeconds: 2 * 60 * 60 });
   } catch {
     return "";
   }
@@ -26,7 +26,7 @@ export function formatFeedVideos(rows: unknown[]): any[] {
     id: v.id,
     title: v.title,
     description: v.description,
-    videoUrl: signedStreamUrl(v.videoUrl, 10 * 60),
+    videoUrl: signedStreamUrl(v.videoUrl, 2 * 60 * 60),
     embedUrl: feedEmbedUrl(v.videoUrl),
     thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
     duration: v.duration,

@@ -168,14 +168,10 @@ export function signedStreamUrl(url: string, ttlSeconds?: number): string {
   if (!url.startsWith(`${base}/`)) return url;
   const path = url.slice(base.length).split("?")[0];
   const ttl = ttlSeconds ?? PLAYBACK_TOKEN_TTL_SECONDS;
-  // HLS playlists must use a path token so .ts/.m4s segment requests inherit auth.
-  // A query token only authorizes the playlist itself; segments then 403 mid-play.
-  if (path.endsWith(".m3u8")) {
-    const guid = path.split("/").filter(Boolean)[0] ?? "";
-    if (/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
-      return signedDirectoryUrl(guid, ttl);
-    }
-  }
+  // This project's Stream pull zone uses referer protection, not token auth —
+  // tokens are inert and ignored. Keep the uniform query-token format for every
+  // asset (playlists, segments inherit the referer gate; no token needed per-segment).
+  // signedPlaybackUrl() remains available for a zone with token auth enabled.
   return signedQueryUrl(path, ttl);
 }
 

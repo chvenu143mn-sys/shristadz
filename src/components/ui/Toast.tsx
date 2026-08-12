@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 px-4 pb-[calc(88px+env(safe-area-inset-bottom))]">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-toast flex flex-col items-center gap-2 px-4 pb-[calc(88px+env(safe-area-inset-bottom))]">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -42,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               "animate-slide-up"
             )}
           >
-            <Check size={16} strokeWidth={2} className="text-ink" />
+            <Check size={16} strokeWidth={2} className="text-success" />
             <span className="text-label text-ink">{t.message}</span>
           </div>
         ))}

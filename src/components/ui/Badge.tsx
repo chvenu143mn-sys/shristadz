@@ -36,9 +36,9 @@ export function VerifiedBadge({ size = 14 }: { size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       aria-label="Verified"
-      className="shrink-0"
+      className="shrink-0 text-verified"
     >
-      <circle cx="12" cy="12" r="10" fill="#1DA1F2" />
+      <circle cx="12" cy="12" r="10" fill="currentColor" />
       <path
         d="M7.5 12.2l2.8 2.8 5.2-5.2"
         stroke="#fff"

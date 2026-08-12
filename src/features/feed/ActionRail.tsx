@@ -76,7 +76,7 @@ export function ActionRail({
         icon={<Heart size={26} strokeWidth={1.75} fill={localLiked ? "currentColor" : "none"} />}
         count={formatCount(localLiked ? likeCount + 1 : likeCount)}
         onClick={handleLike}
-        activeColor="text-[#FE2C55]"
+        activeColor="text-like"
       />
       <ActionButton
         icon={<MessageCircle size={26} strokeWidth={1.75} fill="none" />}

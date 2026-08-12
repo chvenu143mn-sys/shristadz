@@ -1,5 +1,5 @@
 import type { Config } from "tailwindcss";
-import { colors, typography, radius, shadows, animations } from "./src/design-system";
+import { colors, typography, radius, shadows, animations, spacing, zIndex } from "./src/design-system";
 
 const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
@@ -25,6 +25,8 @@ const config: Config = {
         verified: colors.verified,
         glass: { fill: colors.glassFill, border: colors.glassBorder },
       },
+      spacing: Object.fromEntries(spacing.map(v => [v, `${v}px`])),
+      zIndex,
       borderRadius: radius,
       fontFamily: typography.fontFamily,
       fontSize: typography.fontSize,

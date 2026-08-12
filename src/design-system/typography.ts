@@ -20,7 +20,8 @@ export const typography = {
     body: ["15px", { lineHeight: "1.5", fontWeight: "400" }],       // Body copy
     headline: ["16px", { lineHeight: "1.35", fontWeight: "700" }],  // Section headers
     title: ["18px", { lineHeight: "1.25", fontWeight: "700" }],     // Card titles
-    display: ["28px", { lineHeight: "1.2", fontWeight: "700" }],    // Hero headlines (max 2 lines)
+    display: ["24px", { lineHeight: "1.2", fontWeight: "700" }],    // Hero headlines (max 2 lines)
+    displayLg: ["28px", { lineHeight: "1.15", fontWeight: "700" }], // Large hero headlines
   } as Record<string, FontSizeConfig>,
 };
 

@@ -28,13 +28,13 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
         {open ? (
           <SheetPrimitive.Portal>
             <div
-              className="fixed inset-0 z-50 bg-black/60 animate-fade-in"
+              className="fixed inset-0 z-overlay bg-black/60 animate-fade-in"
               onClick={() => onOpenChange?.(false)}
               aria-hidden
             />
             <div
               ref={ref}
-              className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col overflow-y-auto no-scrollbar rounded-t-rlg border-t border-line bg-surface shadow-sheet animate-slide-up"
+              className="fixed inset-x-0 bottom-0 z-sheet flex max-h-[85dvh] flex-col overflow-y-auto no-scrollbar rounded-t-rlg border-t border-line bg-surface shadow-sheet animate-slide-up pb-[env(safe-area-inset-bottom)]"
             >
               {showHandle && (
                 <div className="mx-auto mt-2.5 mb-1 h-1 w-9 shrink-0 rounded-full bg-surface-2" aria-hidden />

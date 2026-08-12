@@ -22,7 +22,7 @@ export function ContentDock({ creator, caption, category }: ContentDockProps) {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="absolute bottom-0 left-0 z-20 p-4 pb-[calc(80px+env(safe-area-inset-bottom))]">
+    <div className="absolute bottom-0 left-0 z-chrome p-4 pb-[calc(80px+env(safe-area-inset-bottom))]">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}

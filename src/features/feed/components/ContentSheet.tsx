@@ -25,7 +25,7 @@ export function ContentSheet({ open, onOpenChange, post, onProductTap }: Content
   return (
     <div
       className={cn(
-        "fixed inset-0 z-40 transition-opacity duration-state ease-calm",
+        "fixed inset-0 z-nav transition-opacity duration-state ease-calm",
         open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
       )}
       aria-hidden={!open}

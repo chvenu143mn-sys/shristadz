@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useImperativeHandle, forwardRef, useEffect, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
@@ -201,7 +201,7 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           <button
             type="button"
             onClick={retryVideo}
-            className="absolute inset-0 z-10 flex flex-col items-center justify-center"
+            className="absolute inset-0 z-overlay flex flex-col items-center justify-center"
             aria-label="Tap to retry video"
           >
             <div className="flex items-center gap-2 rounded-full bg-white/12 px-5 py-2.5 backdrop-blur-xl">
@@ -217,7 +217,7 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         <button
           type="button"
           onClick={toggleMute}
-          className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm transition-colors"
+          className="absolute right-3 top-3 z-chrome flex h-9 w-9 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm transition-colors"
           aria-label={muted ? "Unmute" : "Mute"}
         >
           {muted ? <VolumeX size={18} strokeWidth={1.75} className="text-white" /> : <Volume2 size={18} strokeWidth={1.75} className="text-white" />}
@@ -240,7 +240,7 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         />
 
         <div
-          className="absolute bottom-0 left-0 z-20 p-4 pb-[calc(80px+env(safe-area-inset-bottom))]"
+          className="absolute bottom-0 left-0 z-chrome p-4 pb-[calc(80px+env(safe-area-inset-bottom))]"
           style={{ paddingRight: "4rem" }}
         >
           <button
@@ -274,7 +274,7 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               <OptimizedImage src={post.product.imageUrl} alt="" />
             </span>
             <span className="min-w-0 flex-1 truncate text-label text-ink">{post.product.title}</span>
-            <span className="shrink-0 text-caption font-bold text-ink tabular-nums">₹{post.product.price}</span>
+            <span className="shrink-0 text-caption font-bold text-ink tabular-nums">?{post.product.price}</span>
             <ChevronRight size={16} strokeWidth={1.75} className="shrink-0 text-ink-2" />
           </button>
         </div>
@@ -309,7 +309,7 @@ function ActionRail({
 }) {
   return (
     <div
-      className="absolute right-3 z-20 flex flex-col items-center gap-6"
+      className="absolute right-3 z-chrome flex flex-col items-center gap-6"
       style={{ bottom: "calc(140px + env(safe-area-inset-bottom))" }}
     >
       <RailButton

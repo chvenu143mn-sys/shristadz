@@ -82,7 +82,7 @@ export default function ReportPage() {
     return (
       <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
         <header
-          className="sticky top-0 z-30 border-b border-line bg-bg"
+          className="sticky top-0 z-header border-b border-line bg-bg"
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
           <div className="flex items-center gap-1 px-2 pb-3 pt-3">
@@ -122,7 +122,7 @@ export default function ReportPage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 border-b border-line bg-bg"
+        className="sticky top-0 z-header border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="flex items-center gap-1 px-2 pb-3 pt-3">

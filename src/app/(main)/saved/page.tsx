@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -32,7 +32,7 @@ export default function SavedPage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg px-4 py-3"
+        className="sticky top-0 z-header flex items-center justify-between border-b border-line bg-bg px-4 py-3"
         style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}
       >
         <h1 className="text-title">Saved</h1>
@@ -41,7 +41,7 @@ export default function SavedPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-28 text-caption text-ink-3">
-          Loading…
+          Loadingâ€¦
         </div>
       ) : saved.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-28 text-center">

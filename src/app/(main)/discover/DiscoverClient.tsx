@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -68,7 +68,7 @@ export function DiscoverClient({
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 border-b border-line bg-bg"
+        className="sticky top-0 z-header border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="px-4 pb-3 pt-4">
@@ -206,7 +206,7 @@ export function DiscoverClient({
                       <div className="mt-0.5 flex items-center gap-2">
                         {v.product.price > 0 && (
                           <span className="text-micro font-bold tabular-nums text-ink">
-                            ₹{v.product.price}
+                            â‚¹{v.product.price}
                           </span>
                         )}
                         <span className="text-micro tabular-nums text-ink-3">
@@ -248,7 +248,7 @@ export function DiscoverClient({
                       )}
                       {p.price > 0 && (
                         <span className="mt-1.5 block text-body font-bold tabular-nums text-ink">
-                          ₹{p.price}
+                          â‚¹{p.price}
                         </span>
                       )}
                     </span>

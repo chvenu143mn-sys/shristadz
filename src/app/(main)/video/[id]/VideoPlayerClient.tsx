@@ -150,7 +150,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
           <button
             type="button"
             onClick={retryVideo}
-            className="absolute inset-0 z-10 flex flex-col items-center justify-center"
+            className="absolute inset-0 z-overlay flex flex-col items-center justify-center"
             aria-label="Tap to retry video"
           >
             <div className="flex items-center gap-2 rounded-full bg-white/12 px-5 py-2.5 backdrop-blur-xl">

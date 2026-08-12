@@ -85,7 +85,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 border-b border-line bg-bg"
+        className="sticky top-0 z-header border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="flex items-center gap-2 px-2 pb-2 pt-2.5">
@@ -120,13 +120,13 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
                 <button
                   type="button"
                   aria-label="Close sort menu"
-                  className="fixed inset-0 z-40 cursor-default"
+                  className="fixed inset-0 z-nav cursor-default"
                   onClick={() => setSortOpen(false)}
                 />
                 <div
                   role="listbox"
                   aria-label="Sort options"
-                  className="absolute right-0 top-full z-50 mt-1.5 min-w-[180px] overflow-hidden rounded-rmd border border-line bg-surface shadow-sheet"
+                  className="absolute right-0 top-full z-sheet mt-1.5 min-w-[180px] overflow-hidden rounded-rmd border border-line bg-surface shadow-sheet"
                 >
                   {SORT_OPTIONS.map((opt) => {
                     const isActive = sort === opt.id;

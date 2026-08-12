@@ -34,7 +34,7 @@ export function FloatingTabs({ onTabChange }: { onTabChange?: (tab: FeedTab) => 
   };
 
   return (
-    <div className="fixed inset-x-0 top-0 z-30 flex justify-center"
+    <div className="fixed inset-x-0 top-0 z-header flex justify-center"
          style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}>
       <div className="flex items-center gap-2.5 bg-black/30 backdrop-blur-md rounded-full px-4 py-2">
         <button

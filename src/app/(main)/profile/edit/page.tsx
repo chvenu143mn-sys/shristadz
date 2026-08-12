@@ -121,7 +121,7 @@ export default function EditProfilePage() {
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center gap-1 border-b border-line bg-bg px-2 py-2.5"
+        className="sticky top-0 z-header flex items-center gap-1 border-b border-line bg-bg px-2 py-2.5"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button
@@ -245,7 +245,7 @@ export default function EditProfilePage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="discard-title"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center"
+          className="fixed inset-0 z-sheet flex items-end justify-center bg-black/60 sm:items-center"
           onClick={() => setConfirmDiscard(false)}
         >
           <div

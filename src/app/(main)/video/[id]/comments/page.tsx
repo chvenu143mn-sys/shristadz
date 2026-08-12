@@ -108,7 +108,7 @@ export default function CommentsPage() {
   return (
     <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg px-2 py-2.5"
+        className="sticky top-0 z-header flex items-center gap-2 border-b border-line bg-bg px-2 py-2.5"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button
@@ -191,7 +191,7 @@ export default function CommentsPage() {
       </div>
 
       <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg px-3 pt-2.5"
+        className="fixed inset-x-0 bottom-0 z-header border-t border-line bg-bg px-3 pt-2.5"
         style={{ paddingBottom: "calc(10px + env(safe-area-inset-bottom) + 76px)" }}
       >
         <div className="mx-auto max-w-[480px]">

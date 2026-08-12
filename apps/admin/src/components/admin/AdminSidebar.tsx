@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -120,7 +120,7 @@ export function AdminSidebar() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-line bg-bg lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-nav hidden w-60 flex-col border-r border-line bg-bg lg:flex">
         <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-5">
           <span className="flex h-7 w-7 items-center justify-center rounded-rsm bg-accent text-[15px] font-bold text-accent-ink">G</span>
           <span className="text-body font-semibold text-ink">Getnayi Admin</span>
@@ -134,13 +134,13 @@ export function AdminSidebar() {
         type="button"
         aria-label="Open menu"
         onClick={() => setOpen(true)}
-        className="fixed left-4 top-3.5 z-40 flex h-9 w-9 items-center justify-center rounded-rsm border border-line bg-surface text-ink lg:hidden"
+        className="fixed left-4 top-3.5 z-nav flex h-9 w-9 items-center justify-center rounded-rsm border border-line bg-surface text-ink lg:hidden"
       >
         <Menu size={18} />
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-sheet lg:hidden">
           <div className="absolute inset-0 bg-black/60 animate-fade-in" onClick={() => setOpen(false)} aria-hidden />
           <div className="absolute inset-y-0 left-0 w-64 border-r border-line bg-bg shadow-float animate-fade-in overflow-y-auto">
             <div className="flex h-14 items-center justify-between border-b border-line px-5">

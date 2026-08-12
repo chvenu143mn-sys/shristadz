@@ -64,7 +64,7 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex justify-center border-t border-line bg-bg md:border-t-0 md:bg-transparent"
+      className="fixed inset-x-0 bottom-0 z-nav flex justify-center border-t border-line bg-bg md:border-t-0 md:bg-transparent"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       aria-label="Primary"
     >

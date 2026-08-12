@@ -166,7 +166,7 @@ export default function UploadPage() {
       <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={pickCover} aria-label="Choose cover image" />
 
       <header
-        className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg px-2 py-2.5"
+        className="sticky top-0 z-header flex items-center justify-between border-b border-line bg-bg px-2 py-2.5"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button

@@ -31,7 +31,7 @@ export function ProductDock({ product }: ProductDockProps) {
   };
 
   return (
-    <div className="absolute bottom-[140px] left-0 z-20 p-4 pb-16">
+    <div className="absolute bottom-[140px] left-0 z-chrome p-4 pb-16">
       <button
         type="button"
         onClick={handleClick}

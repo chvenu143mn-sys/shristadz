@@ -60,7 +60,7 @@ export function ProfileClient({
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg px-4 py-3"
+        className="sticky top-0 z-header flex items-center justify-between border-b border-line bg-bg px-4 py-3"
         style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}
       >
         <span className="text-caption font-medium text-ink-2">@{me.username}</span>

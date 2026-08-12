@@ -12,7 +12,7 @@ type FloatingTabsProps = {
 export function FloatingTabs({ mode, onModeChange }: FloatingTabsProps) {
   return (
     <div
-      className="fixed inset-x-0 top-0 z-30 flex justify-center"
+      className="fixed inset-x-0 top-0 z-header flex justify-center"
       style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}
     >
       <div className="flex items-center gap-2.5">

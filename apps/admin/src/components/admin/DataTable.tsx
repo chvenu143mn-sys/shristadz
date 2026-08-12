@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/utils/cn";
@@ -76,7 +76,7 @@ export function DataTable<T>({
                   style={col.width ? { width: col.width } : undefined}
                   className={cn(
                     "px-4 py-3 text-micro font-semibold text-ink-3",
-                    virtual && "sticky top-0 z-10 bg-surface",
+                    virtual && "sticky top-0 z-overlay bg-surface",
                     col.className
                   )}
                 >

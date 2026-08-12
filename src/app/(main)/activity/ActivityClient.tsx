@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, ChevronRight } from "lucide-react";
@@ -34,7 +34,7 @@ export function ActivityClient({ notifications }: { notifications: NotificationI
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 border-b border-line bg-bg"
+        className="sticky top-0 z-header border-b border-line bg-bg"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="px-4 pb-3 pt-4">

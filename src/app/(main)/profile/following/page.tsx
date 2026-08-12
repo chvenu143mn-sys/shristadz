@@ -96,7 +96,7 @@ export default function FollowingPage() {
   return (
     <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
       <header
-        className="sticky top-0 z-30 flex shrink-0 items-center gap-1 border-b border-line bg-bg px-2 py-2.5"
+        className="sticky top-0 z-header flex shrink-0 items-center gap-1 border-b border-line bg-bg px-2 py-2.5"
         style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
       >
         <button

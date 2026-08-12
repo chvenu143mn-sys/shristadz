@@ -64,7 +64,7 @@ export default function SettingsPage() {
   return (
     <main className="min-h-[100dvh] bg-bg">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-line bg-bg">
+      <header className="sticky top-0 z-header border-b border-line bg-bg">
         <div className="flex items-center gap-2 px-4 py-2.5">
           <button
             onClick={() => router.back()}

@@ -7,6 +7,7 @@ import {
   Handshake, ChevronRight, Plus, Video as VideoIcon, Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
 
@@ -464,94 +465,73 @@ function ProductSheet({
   const [price, setPrice] = useState(initial?.price ?? "");
 
   return (
-    <div
-      className={cn(
-        "fixed inset-0 z-50 transition-opacity duration-state ease-calm",
-        open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-      )}
-      aria-hidden={!open}
-    >
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+    <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <div className="flex items-center gap-2 px-4 pb-3 pt-1">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
+        >
+          <ChevronLeft size={18} strokeWidth={1.75} />
+        </button>
+        <h2 className="text-headline">{initial ? "Edit product" : "Add product"}</h2>
+      </div>
 
-      <div
-        className="absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-rlg border-t border-line bg-surface shadow-sheet"
-        style={{
-          transform: open ? "translateY(0)" : "translateY(100%)",
-          transitionDuration: open ? "300ms" : "200ms",
-          transitionTimingFunction: open
-            ? "cubic-bezier(0.32,0.72,0,1)"
-            : "cubic-bezier(0.2,0.8,0.2,1)",
-        }}
-      >
-        <div className="mx-auto mt-2.5 mb-1 h-1 w-9 shrink-0 rounded-full bg-surface-2" />
+      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-[calc(20px+env(safe-area-inset-bottom))]">
+        <label className="mb-1.5 block text-caption font-medium text-ink-2">Product name</label>
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="e.g. CeraVe Cleanser"
+          autoComplete="off"
+          className="mb-4 h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+        />
 
-        <div className="flex items-center gap-2 px-4 pb-3 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
-          >
-            <ChevronLeft size={18} strokeWidth={1.75} />
-          </button>
-          <h2 className="text-headline">{initial ? "Edit product" : "Add product"}</h2>
-        </div>
+        <label className="mb-1.5 block text-caption font-medium text-ink-2">Product URL</label>
+        <input
+          type="url"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://store-link"
+          autoComplete="url"
+          className="mb-4 h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+        />
 
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-[calc(20px+env(safe-area-inset-bottom))]">
-          <label className="mb-1.5 block text-caption font-medium text-ink-2">Product name</label>
+        <label className="mb-1.5 block text-caption font-medium text-ink-2">Price</label>
+        <div className="mb-4 flex items-center gap-2">
+          <span className="text-label text-ink-3">₹</span>
           <input
             type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. CeraVe Cleanser"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="999"
             autoComplete="off"
-            className="mb-4 h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+            inputMode="decimal"
+            className="h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
           />
-
-          <label className="mb-1.5 block text-caption font-medium text-ink-2">Product URL</label>
-          <input
-            type="url"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://store-link"
-            autoComplete="url"
-            className="mb-4 h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
-          />
-
-          <label className="mb-1.5 block text-caption font-medium text-ink-2">Price</label>
-          <div className="mb-4 flex items-center gap-2">
-            <span className="text-label text-ink-3">₹</span>
-            <input
-              type="text"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="999"
-              autoComplete="off"
-              inputMode="decimal"
-              className="h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
-            />
-          </div>
-
-          <Button
-            fullWidth
-            size="lg"
-            disabled={!title.trim() || !url.trim()}
-            onClick={() => onSave({ title: title.trim(), url: url.trim(), price: price.trim() })}
-          >
-            {initial ? "Save Changes" : "Add Product"}
-          </Button>
-
-          {initial && (
-            <button
-              type="button"
-              onClick={onRemove}
-              className="mt-2 w-full py-2.5 text-center text-caption text-like transition-colors duration-state ease-calm hover:text-like/80"
-            >
-              Remove product
-            </button>
-          )}
         </div>
+
+        <Button
+          fullWidth
+          size="lg"
+          disabled={!title.trim() || !url.trim()}
+          onClick={() => onSave({ title: title.trim(), url: url.trim(), price: price.trim() })}
+        >
+          {initial ? "Save Changes" : "Add Product"}
+        </Button>
+
+        {initial && (
+          <button
+            type="button"
+            onClick={onRemove}
+            className="mt-2 w-full py-2.5 text-center text-caption text-like transition-colors duration-state ease-calm hover:text-like/80"
+          >
+            Remove product
+          </button>
+        )}
       </div>
-    </div>
+    </Sheet>
   );
 }

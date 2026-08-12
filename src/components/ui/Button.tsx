@@ -1,4 +1,5 @@
 import { cn } from "@/utils/cn";
+import { Loader2 } from "lucide-react";
 
 type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
@@ -28,17 +29,20 @@ export function IconButton({ label, active, size = 48, className, children, ...r
 }
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "destructive";
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
+  loading?: boolean;
 };
 
 export function Button({
   variant = "primary",
   size = "md",
   fullWidth = false,
+  loading = false,
   className,
   children,
+  disabled,
   ...rest
 }: ButtonProps) {
   const sizes = {
@@ -47,15 +51,18 @@ export function Button({
     lg: "h-12 px-6 text-body",
   };
   const variants = {
-    primary: "bg-accent text-accent-ink hover:brightness-110 active:brightness-95",
-    secondary: "bg-white/8 text-ink hover:bg-white/12 border border-line",
-    ghost: "text-ink-2 hover:text-ink hover:bg-white/8",
+    primary: "bg-accent text-accent-ink hover:bg-accent-hover active:brightness-95 rounded-rmd font-semibold",
+    secondary: "bg-surface text-ink hover:bg-surface-2 border border-line rounded-rmd font-semibold",
+    ghost: "text-ink-2 hover:text-ink hover:bg-surface-2 rounded-rmd font-semibold",
+    destructive: "bg-error text-white hover:opacity-90 rounded-rmd font-semibold",
   };
   return (
     <button
       type="button"
+      disabled={disabled || loading}
+      data-loading={loading ? "" : undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors duration-state ease-calm active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none",
+        "inline-flex items-center justify-center gap-2 transition-all duration-state ease-calm active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none",
         sizes[size],
         variants[variant],
         fullWidth && "w-full",
@@ -63,6 +70,7 @@ export function Button({
       )}
       {...rest}
     >
+      {loading && <Loader2 size={16} strokeWidth={2} className="animate-spin" />}
       {children}
     </button>
   );

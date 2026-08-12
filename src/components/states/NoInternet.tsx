@@ -28,7 +28,7 @@ export function NoInternet() {
     <div
       role="alert"
       aria-live="assertive"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-3 bg-bg px-6 text-center"
+      className="fixed inset-0 z-critical flex flex-col items-center justify-center gap-3 bg-bg px-6 text-center"
     >
       <WifiOff size={24} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
       <h2 className="text-headline text-ink">No internet connection</h2>

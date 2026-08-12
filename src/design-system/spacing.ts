@@ -1,4 +1,4 @@
-export const spacing = [0, 4, 8, 12, 16, 20, 24, 32];
+export const spacing = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64];
 
 export const radius = {
   rsm: "8px",

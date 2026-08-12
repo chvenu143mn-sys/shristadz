@@ -71,6 +71,26 @@
 - Stream thumbnails stay native: `NEXT_PUBLIC_BUNNY_STREAM_IMAGE_CDN` is EMPTY, so signed `?token=&expires=` thumbnail URLs pass through unchanged. VERIFIED 2026-08-09: the Stream hostname `vz-7dd18b9a-902.b-cdn.net` (pull zone id 6223762, library 714270) has NO token auth — it uses REFERER protection (`AllowedReferrers: getnayi.com, www.getnayi.com, localhost:3000, shristadz.vercel.app` + `BlockNoneReferrer: true`). Referer-less requests (curl, node fetch, hotlinkers) get 403; the app's browser requests carry the site referer so playback/thumbnails work. Signed URLs are inert-but-harmless. Bunny Stream video status 4 = ENCODING FINISHED (5+ = failed) — `dece3860-894a-4211-bc15-f775c6a41b25` (48s test clip) is finished; thumbnail.jpg (85KB) + playlist.m3u8 verified 200.
 - Dashboard/API access: pull zone `shristyz` id 6295025 (storage origin id 1692733); stream pull zone id 6223762; API key + Stream key stored in conversation only (NOT in repo). To re-verify: `GET https://api.bunny.net/pullzone/6295025` with `AccessKey` header → `OptimizerEnabled: true`.
 
+## Design Taste Skill (MANDATORY)
+
+Every agent MUST load and use the `design-taste-frontend` skill before generating UI components or pages. This skill enforces premium, anti-slop frontend engineering standards including:
+
+- Brief inference before touching code (reading page kind, vibe words, references, audience, brand assets, quiet constraints)
+- Three dials configuration (DESIGN_VARIANCE, MOTION_INTENSITY, VISUAL_DENSITY) with baseline 8/6/4
+- Proper design system selection from official packages (Fluent UI, Material Web, Carbon, Radix Themes, shadcn/ui, Tailwind v4)
+- Typography rules (no Inter default, preferred Geist/Outfit/Cabinet Grotesk/Satoshi, serif discipline for editorial/luxury only)
+- Color calibration (max 1 accent color <80% saturation, NO purple/blue neon glows "LILA rule", one palette per project, LILAC RULE, premium-consumer palette bans)
+- Layout discipline (hero viewport fitting, max 2-line headlines, section-layout-repetition ban, eyebrow restraint - max 1 per 3 sections, zigzag alternation cap, bento cell count rule, no split-header)
+- Image asset strategy (image-gen tool priority, real photos second, banned div-based fake screenshots)
+- Content density discipline (short headlines ≤8 words, subtext ≤25 words, no data-dump sections, copy self-audit mandatory, fake-precise numbers flagged)
+- Motion guidelines (GSAP canonical patterns for sticky-stack and horizontal-pan, forbidden animation patterns like window.addEventListener scroll listeners)
+- Performance & accessibility guardrails (animate transform+opacity only, reduced motion honor, dark mode dual-mode, Core Web Vitals targets)
+- AI tells list (NO neon glows, NO pure #000000, NO oversaturated accents, NO custom cursors, Inter as non-default, oversized H1s)
+
+Load via: `[skill]({"name": "design-taste-frontend"})`
+
+Before outputting any UI code, state your "Design Read" in one line: **"Reading this as: \<page kind> for \<audience>, with a \<vibe> language, leaning toward \<design system or aesthetic family>."**
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know

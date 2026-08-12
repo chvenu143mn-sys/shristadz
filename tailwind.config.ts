@@ -23,6 +23,7 @@ const config: Config = {
           dark: "rgba(255,106,0,0.70)",
         },
         error: colors.error,
+        success: colors.success,
         like: colors.like,
         verified: colors.verified,
         glass: { fill: colors.glassFill, border: colors.glassBorder },

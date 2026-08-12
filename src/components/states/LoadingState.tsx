@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/utils/cn";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import {
   Skeleton,
   FeedSkeleton,
@@ -86,7 +87,7 @@ export function LoadingState({ variant = "default", className }: LoadingStatePro
         className
       )}
     >
-      <div className="h-16 w-16 rounded-full bg-white/10 animate-pulse" />
+      <DiscoveryPath size={120} animate />
     </div>
   );
 }

@@ -1,11 +1,12 @@
 ﻿"use client";
 
-import { ChevronLeft, Search, X, UserX } from "lucide-react";
+import { Search, X, UserX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
+import { TopBar } from "@/components/ui/TopBar";
 
 type BlockedUser = {
   id: string;
@@ -62,45 +63,30 @@ export default function BlockedUsersPage() {
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header border-b border-line bg-bg"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="flex items-center gap-1 px-2 pb-3 pt-3">
-          <button
-            type="button"
-            aria-label="Back"
-            onClick={() => router.back()}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-white/8 active:bg-white/12"
-          >
-            <ChevronLeft size={22} strokeWidth={2} />
-          </button>
-          <h1 className="text-title font-bold tracking-tight">Blocked users</h1>
-        </div>
+      <TopBar title="Blocked users" showBack onBack={() => router.back()} />
 
-        <div className="px-4 pb-3">
-          <div className="flex h-10 items-center gap-2.5 rounded-full bg-surface-2 px-3.5 transition-colors duration-state ease-calm focus-within:bg-surface-2 focus-within:ring-1 focus-within:ring-line-strong">
-            <Search size={17} strokeWidth={2} className="shrink-0 text-ink-3" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search blocked users"
-              className="min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-ink-3 focus:outline-none"
-            />
-            {query.length > 0 && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
-              >
-                <X size={16} strokeWidth={2} />
-              </button>
-            )}
-          </div>
+      <div className="px-4 pb-3 pt-3">
+        <div className="flex h-10 items-center gap-2.5 rounded-full bg-surface-2 px-3.5 transition-colors duration-state ease-calm focus-within:bg-surface-2 focus-within:ring-1 focus-within:ring-line-strong">
+          <Search size={17} strokeWidth={2} className="shrink-0 text-ink-3" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search blocked users"
+            className="min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-ink-3 focus:outline-none"
+          />
+          {query.length > 0 && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setQuery("")}
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
+            >
+              <X size={16} strokeWidth={2} />
+            </button>
+          )}
         </div>
-      </header>
+      </div>
 
       {blocked.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 pb-16 pt-24 text-center">

@@ -50,4 +50,13 @@ describe("TopBar Component", () => {
     expect(bar.className).toContain("h-14");
     expect(bar.className).toContain("border-b");
   });
+
+  it("combines back, title and right slot together", () => {
+    render(
+      <TopBar title="Following" showBack onBack={() => {}} right={<span>12</span>} />
+    );
+    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+    expect(screen.getByText("Following")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+  });
 });

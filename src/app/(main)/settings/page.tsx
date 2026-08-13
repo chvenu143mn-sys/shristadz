@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Shield, Flag, Bell, Globe, Lock, LogOut, CreditCard, FileText } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { TopBar } from "@/components/ui/TopBar";
 
 interface SettingItem {
   id: string;
@@ -70,19 +71,7 @@ export default function SettingsPage() {
 
   return (
     <main className="min-h-[100dvh] bg-bg">
-      {/* Header */}
-      <header className="sticky top-0 z-header border-b border-line bg-bg">
-        <div className="flex items-center gap-2 px-4 py-2.5">
-          <button
-            onClick={() => router.back()}
-            aria-label="Back"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink active:scale-95"
-          >
-            <ArrowLeft size={24} strokeWidth={1.75} />
-          </button>
-          <h1 className="text-body font-semibold text-ink">Settings</h1>
-        </div>
-      </header>
+      <TopBar title="Settings" showBack onBack={() => router.back()} />
 
       {/* Content */}
       <div className="p-4 pb-24 pt-3">

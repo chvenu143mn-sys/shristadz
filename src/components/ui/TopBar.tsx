@@ -32,6 +32,9 @@ export function TopBar({
   search,
   className,
 }: TopBarProps) {
+  const { value: searchValue, onChange: onSearchChange, onClear, placeholder, inputRef } =
+    search ?? {};
+
   return (
     <header
       className={cn(
@@ -56,10 +59,10 @@ export function TopBar({
         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-rsm bg-surface-2 px-3.5">
           <Search size={18} strokeWidth={1.75} className="shrink-0 text-ink-3" />
           <input
-            ref={search.inputRef}
-            value={search.value}
-            onChange={(e) => search.onChange(e.target.value)}
-            placeholder={search.placeholder ?? "Search"}
+            ref={inputRef}
+            value={searchValue}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+            placeholder={placeholder ?? "Search"}
             className="h-9 flex-1 bg-transparent text-body text-ink placeholder:text-ink-3 focus:outline-none"
             aria-label="Search"
             type="search"
@@ -68,10 +71,10 @@ export function TopBar({
             autoCapitalize="off"
             spellCheck={false}
           />
-          {search.value && (
+          {searchValue && (
             <button
               type="button"
-              onClick={search.onClear}
+              onClick={onClear}
               aria-label="Clear"
               className="shrink-0 text-ink-3 hover:text-ink"
             >

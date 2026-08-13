@@ -1,10 +1,11 @@
 ﻿"use client";
 
-import { ChevronLeft, Check, CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/utils/cn";
+import { TopBar } from "@/components/ui/TopBar";
 
 type ReportType = "video" | "comment" | "user" | "brand" | "other";
 type Reason =
@@ -81,22 +82,7 @@ export default function ReportPage() {
   if (submitted) {
     return (
       <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
-        <header
-          className="sticky top-0 z-header border-b border-line bg-bg"
-          style={{ paddingTop: "env(safe-area-inset-top)" }}
-        >
-          <div className="flex items-center gap-1 px-2 pb-3 pt-3">
-            <button
-              type="button"
-              aria-label="Back"
-              onClick={() => router.back()}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
-            >
-              <ChevronLeft size={22} strokeWidth={2} />
-            </button>
-            <h1 className="text-title font-bold tracking-tight">Report</h1>
-          </div>
-        </header>
+      <TopBar title="Report" showBack onBack={() => router.back()} />
 
         <div className="flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2">
@@ -121,22 +107,7 @@ export default function ReportPage() {
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header border-b border-line bg-bg"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="flex items-center gap-1 px-2 pb-3 pt-3">
-          <button
-            type="button"
-            aria-label="Back"
-            onClick={() => router.back()}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
-          >
-            <ChevronLeft size={22} strokeWidth={2} />
-          </button>
-          <h1 className="text-title font-bold tracking-tight">Report</h1>
-        </div>
-      </header>
+      <TopBar title="Report" showBack onBack={() => router.back()} />
 
       <div className="pb-8">
         <section className="pt-6">

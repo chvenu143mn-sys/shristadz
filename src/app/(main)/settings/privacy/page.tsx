@@ -1,9 +1,10 @@
 ﻿"use client";
 
-import { ChevronLeft, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/utils/cn";
+import { TopBar } from "@/components/ui/TopBar";
 
 type ToggleRowProps = {
   label: string;
@@ -68,22 +69,7 @@ export default function PrivacyPage() {
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header border-b border-line bg-bg"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="flex items-center gap-1 px-2 pb-3 pt-3">
-          <button
-            type="button"
-            aria-label="Back"
-            onClick={() => router.back()}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
-          >
-            <ChevronLeft size={22} strokeWidth={2} />
-          </button>
-          <h1 className="text-title font-bold tracking-tight">Privacy</h1>
-        </div>
-      </header>
+      <TopBar title="Privacy" showBack onBack={() => router.back()} />
 
       <div className="pb-8">
         <section className="pt-6">

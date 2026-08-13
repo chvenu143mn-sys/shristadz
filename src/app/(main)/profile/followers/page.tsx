@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import type { Creator } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { VirtualList } from "@/components/ui/VirtualList";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
+import { TopBar } from "@/components/ui/TopBar";
 import { apiCreatorCard } from "@/features/feed/mappers";
 
 function FollowRow({ creator }: { creator: Creator }) {
@@ -95,21 +96,14 @@ export default function FollowersPage() {
 
   return (
     <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header flex shrink-0 items-center gap-1 border-b border-line bg-bg px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={() => router.back()}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
-        >
-          <ChevronLeft size={22} strokeWidth={1.75} />
-        </button>
-        <h1 className="ml-1 text-headline">Followers</h1>
-        <span className="ml-2 text-caption text-ink-3 tabular-nums">{list.length}</span>
-      </header>
+      <TopBar
+        title="Followers"
+        showBack
+        onBack={() => router.back()}
+        right={
+          <span className="pr-1 text-caption text-ink-3 tabular-nums">{list.length}</span>
+        }
+      />
 
       <div className="shrink-0 px-4 pt-2">
         <div className="relative">

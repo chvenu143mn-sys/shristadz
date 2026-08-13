@@ -7,7 +7,7 @@ import { VideoPlayer } from "./VideoPlayer";
 import { FloatingTabs } from "./FloatingTabs";
 import { ActionRail } from "./ActionRail";
 import { ContentDock } from "./ContentDock";
-import { ProductDock } from "./ProductDock";
+import { ProductRail } from "./ProductDock";
 import { cn } from "@/utils/cn";
 
 const ACTIVE_WINDOW = 1;
@@ -153,13 +153,13 @@ export function FeedUI({
               />
 
               {video.products[0] && (
-                <ProductDock
-                  product={{
-                    title: video.products[0].title,
-                    price: parseFloat(video.products[0].price) || 0,
-                    imageUrl: video.products[0].imageUrl,
-                    url: video.products[0].url,
-                  }}
+                <ProductRail
+                  products={video.products.map((p) => ({
+                    title: p.title,
+                    price: parseFloat(p.price) || 0,
+                    imageUrl: p.imageUrl,
+                    url: p.url,
+                  }))}
                 />
               )}
             </section>

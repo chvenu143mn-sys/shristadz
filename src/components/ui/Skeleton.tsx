@@ -83,3 +83,101 @@ export function ListRowSkeleton({ count = 5 }: { count?: number }) {
     </div>
   );
 }
+
+export function SavedGridSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-2 gap-1.5 px-4 pt-2">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="aspect-[9/14] rounded-rmd bg-surface-2">
+          <Skeleton className="h-[140px] w-full" rounded="rmd" />
+          <div className="space-y-1.5 p-2">
+            <Skeleton width="80%" height="12px" />
+            <Skeleton width="50%" height="10px" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function SearchRowsSkeleton({ count = 8 }: { count?: number }) {
+  return (
+    <div className="space-y-2 px-4 pt-4">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="flex h-[72px] items-center gap-3">
+          <Skeleton width="48px" height="48px" rounded="rsm" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton width="60%" height="14px" />
+            <Skeleton width="40%" height="11px" />
+          </div>
+          <Skeleton width="64px" height="28px" rounded="full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ActivityRowsSkeleton({ count = 8 }: { count?: number }) {
+  return (
+    <div className="space-y-2 px-4 pt-4">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="flex h-[64px] items-center gap-3">
+          <Skeleton width="40px" height="40px" rounded="full" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton width="70%" height="13px" />
+            <Skeleton width="45%" height="11px" />
+          </div>
+          <Skeleton width="40px" height="40px" rounded="rsm" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ProfileSkeleton() {
+  return (
+    <div className="px-4 pt-6">
+      <div className="flex flex-col items-center">
+        <Skeleton width="80px" height="80px" rounded="full" />
+        <Skeleton width="140px" height="16px" className="mt-3" />
+        <Skeleton width="100px" height="12px" className="mt-1.5" />
+        <Skeleton width="220px" height="12px" className="mt-3" />
+        <Skeleton width="180px" height="12px" className="mt-1.5" />
+      </div>
+      <div className="mt-5 flex justify-center gap-6">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex flex-col items-center gap-1">
+            <Skeleton width="36px" height="16px" />
+            <Skeleton width="48px" height="11px" />
+          </div>
+        ))}
+      </div>
+      <div className="mt-5 flex justify-center">
+        <Skeleton width="64px" height="32px" rounded="full" />
+      </div>
+      <div className="mt-5 grid grid-cols-3 gap-0.5">
+        {Array.from({ length: 9 }).map((_, i) => (
+          <Skeleton key={i} className="aspect-[3/4]" rounded="rsm" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function SettingsListSkeleton() {
+  return (
+    <div className="space-y-4 px-4 pt-3">
+      {[0, 1, 2].map((g) => (
+        <div key={g} className="rounded-rmd bg-surface-2 p-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="flex h-[56px] items-center gap-3 px-2">
+              <Skeleton width="40px" height="40px" rounded="rsm" />
+              <Skeleton width="40%" height="14px" className="flex-1" />
+              <Skeleton width="16px" height="16px" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

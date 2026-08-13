@@ -2,7 +2,7 @@ export function getSiteUrl(): string {
   if (typeof window !== "undefined" && window.location.origin) {
     return window.location.origin;
   }
-  return "https://www.getnayi.com";
+  return (process.env.NEXT_PUBLIC_SITE_URL || "https://getnayi.com").replace(/\/+$/, "");
 }
 
 export function shareLink(path: string): string {

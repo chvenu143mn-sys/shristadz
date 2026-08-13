@@ -6,7 +6,7 @@ import { Providers } from "@/providers";
 import { VitalsReporter } from "@/components/VitalsReporter";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.getnayi.com"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://getnayi.com"),
   title: {
     default: "Getnayi — Discover. Learn. Shop Confidently.",
     template: "%s | Getnayi",

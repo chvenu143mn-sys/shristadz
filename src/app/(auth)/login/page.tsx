@@ -3,10 +3,11 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Mail, Lock, Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -19,17 +20,12 @@ export default function LoginPage() {
   );
 }
 
-function LoginShell({ children }: { children?: React.ReactNode }) {
+function LoginShell() {
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-bg">
-      <header
-        className="flex items-center px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <span aria-hidden />
-      </header>
-      {children}
-    </main>
+    <AuthShell
+      title="Welcome back"
+      subhead="Sign in to save videos, follow creators, and shop."
+    />
   );
 }
 
@@ -94,30 +90,39 @@ function LoginForm() {
   };
 
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-bg">
-      <header
-        className="flex items-center px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={back}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
-        >
-          <ArrowLeft size={24} strokeWidth={1.75} />
-        </button>
-      </header>
-
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-4">
-        <div className="mb-6">
-          <h1 className="text-display tracking-tight text-ink">Welcome back</h1>
-          <p className="mt-2 text-body text-ink-2">
-            Sign in to save videos, follow creators, and shop.
+    <AuthShell
+      title="Welcome back"
+      subhead="Sign in to save videos, follow creators, and shop."
+      showBack
+      onBack={back}
+      footer={
+        <>
+          <p className="text-caption text-ink-3">
+            New to Getnayi?{" "}
+            <Link
+              href="/signup"
+              className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
+            >
+              Create an account
+            </Link>
           </p>
-        </div>
-
-        <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+          <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-micro text-ink-3">
+            <Link href="/legal/terms-of-service" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
+              Terms
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/legal/privacy-policy" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
+              Privacy
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/legal/community-guidelines" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
+              Community Guidelines
+            </Link>
+          </p>
+        </>
+      }
+    >
+      <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-md flex-col gap-3">
           <Field
             icon={<Mail size={20} strokeWidth={1.75} className="text-ink-3" />}
             type="email"
@@ -192,32 +197,7 @@ function LoginForm() {
         >
           Continue as guest
         </button>
-
-        <p className="mt-6 text-center text-caption text-ink-3">
-          New to Getnayi?{" "}
-          <Link
-            href="/signup"
-            className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-          >
-            Create an account
-          </Link>
-        </p>
-
-        <p className="mb-4 mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-micro text-ink-3">
-          <Link href="/legal/terms-of-service" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
-            Terms
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/legal/privacy-policy" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
-            Privacy
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/legal/community-guidelines" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
-            Community Guidelines
-          </Link>
-        </p>
-      </div>
-    </main>
+    </AuthShell>
   );
 }
 

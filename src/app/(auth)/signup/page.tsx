@@ -3,10 +3,11 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { User, Mail, Lock, Eye, EyeOff, ArrowLeft, Check } from "lucide-react";
+import { User, Mail, Lock, Eye, EyeOff, Check } from "lucide-react";
 import { useApp } from "@/store";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { signUpWithPassword, resetPassword, signInWithGoogle } from "@/lib/supabase/actions";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -105,30 +106,24 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
   };
 
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-bg">
-      <header
-        className="flex items-center px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={back}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
-        >
-          <ArrowLeft size={24} strokeWidth={1.75} />
-        </button>
-      </header>
-
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-4">
-        <div className="mb-6">
-          <h1 className="text-display tracking-tight text-ink">Create account</h1>
-          <p className="mt-2 text-body text-ink-2">
-            Join Getnayi to discover products worth your money.
-          </p>
-        </div>
-
-        <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+    <AuthShell
+      title="Create account"
+      subhead="Join Getnayi to discover products worth your money."
+      showBack
+      onBack={back}
+      footer={
+        <p className="text-caption text-ink-3">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
+          >
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-md flex-col gap-3">
           <Field
             icon={<User size={20} strokeWidth={1.75} className="text-ink-3" />}
             type="text"
@@ -271,18 +266,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
         >
           Forgot password?
         </button>
-
-        <p className="mt-6 text-center text-caption text-ink-3">
-          Already have an account?{" "}
-          <Link
-            href="/login"
-            className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-          >
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </main>
+    </AuthShell>
   );
 }
 
@@ -316,89 +300,64 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-bg">
-      <header
-        className="flex items-center px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
-        >
-          <ArrowLeft size={24} strokeWidth={1.75} />
-        </button>
-      </header>
-
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-4">
-        {sent ? (
-          <div className="animate-fade-in">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink">
-              <Check size={24} strokeWidth={2} />
-            </div>
-            <h1 className="mt-5 text-display tracking-tight text-ink">Check your email</h1>
-            <p className="mt-2 text-body text-ink-2">
-              We sent a password reset link to{" "}
-              <span className="font-semibold text-ink">{email.trim()}</span>. Follow the link to
-              set a new password.
-            </p>
-            <p className="mt-4 text-caption text-ink-3">
-              No email yet? Check your spam folder.
-            </p>
-            <Button size="lg" onClick={onBack} className="mx-auto mt-6 w-72">
-              Back to create account
-            </Button>
-            <p className="mt-6 text-center text-caption text-ink-3">
-              Remembered it?{" "}
-              <Link
-                href="/login"
-                className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-              >
-                Sign in
-              </Link>
-            </p>
+    <AuthShell
+      title={sent ? "Check your email" : "Forgot password"}
+      subhead={
+        sent
+          ? undefined
+          : "Enter the email on your account and we\u2019ll send you a reset link."
+      }
+      showBack
+      onBack={onBack}
+      footer={
+        <p className="text-caption text-ink-3">
+          {sent ? "Remembered it? " : "Already have an account? "}
+          <Link
+            href="/login"
+            className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
+          >
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      {sent ? (
+        <div className="mx-auto w-full max-w-md animate-fade-in">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink">
+            <Check size={24} strokeWidth={2} />
           </div>
-        ) : (
-          <>
-            <div className="mb-6">
-              <h1 className="text-display tracking-tight text-ink">Forgot password</h1>
-              <p className="mt-2 text-body text-ink-2">
-                Enter the email on your account and we&rsquo;ll send you a reset link.
-              </p>
-            </div>
-
-            <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-              <Field
-                icon={<Mail size={20} strokeWidth={1.75} className="text-ink-3" />}
-                type="email"
-                placeholder="Email"
-                autoComplete="email"
-                value={email}
-                onChange={(v) => {
-                  setEmail(v);
-                  if (error) setError(undefined);
-                }}
-                error={error}
-              />
-              <Button type="submit" size="lg" disabled={loading} className="mx-auto mt-2 w-72">
-                {loading ? "Sending link..." : "Send reset link"}
-              </Button>
-            </form>
-
-            <p className="mt-6 text-center text-caption text-ink-3">
-              Already have an account?{" "}
-              <Link
-                href="/login"
-                className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-              >
-                Sign in
-              </Link>
-            </p>
-          </>
-        )}
-      </div>
-    </main>
+          <p className="mt-5 text-body text-ink-2">
+            We sent a password reset link to{" "}
+            <span className="font-semibold text-ink">{email.trim()}</span>. Follow the link to
+            set a new password.
+          </p>
+          <p className="mt-4 text-caption text-ink-3">
+            No email yet? Check your spam folder.
+          </p>
+          <Button size="lg" onClick={onBack} className="mx-auto mt-6 w-72">
+            Back to create account
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-md flex-col gap-3">
+          <Field
+            icon={<Mail size={20} strokeWidth={1.75} className="text-ink-3" />}
+            type="email"
+            placeholder="Email"
+            autoComplete="email"
+            value={email}
+            onChange={(v) => {
+              setEmail(v);
+              if (error) setError(undefined);
+            }}
+            error={error}
+          />
+          <Button type="submit" size="lg" disabled={loading} className="mx-auto mt-2 w-72">
+            {loading ? "Sending link..." : "Send reset link"}
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   );
 }
 

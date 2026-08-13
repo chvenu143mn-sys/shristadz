@@ -7,6 +7,7 @@ import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { apiVideo } from "@/features/feed/mappers";
 import { TopBar } from "@/components/ui/TopBar";
+import { SavedGridSkeleton } from "@/components/ui/Skeleton";
 
 export default function SavedPage() {
   const router = useRouter();
@@ -38,9 +39,7 @@ export default function SavedPage() {
       />
 
       {loading ? (
-        <div className="flex items-center justify-center py-28 text-caption text-ink-3">
-          Loadingâ€¦
-        </div>
+        <SavedGridSkeleton />
       ) : saved.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-28 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-ink-3">

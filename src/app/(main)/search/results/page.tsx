@@ -10,6 +10,7 @@ import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { TopBar } from "@/components/ui/TopBar";
+import { SearchRowsSkeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/utils/cn";
 import { apiCreatorCard } from "@/features/feed/mappers";
 
@@ -219,9 +220,7 @@ function SearchResultsContent() {
       </div>
 
       {loading && q ? (
-        <div className="flex items-center justify-center py-24 text-caption text-ink-3">
-          Searchingâ€¦
-        </div>
+        <SearchRowsSkeleton />
       ) : showEmpty ? (
         <EmptyState query={q} tab={tab} />
       ) : (

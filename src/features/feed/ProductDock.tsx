@@ -43,6 +43,7 @@ export function ProductDock({ product }: ProductDockProps) {
         )}
       >
         <span className="h-9 w-9 shrink-0 overflow-hidden rounded-rsm bg-surface-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={product.imageUrl}
             alt=""

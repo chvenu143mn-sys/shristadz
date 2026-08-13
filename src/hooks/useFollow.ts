@@ -10,22 +10,24 @@ type UseFollowOptions = { initial?: boolean; viewerId?: string | null };
 export function useFollow(targetId?: string, options: UseFollowOptions = {}) {
   const { initial = false, viewerId } = options;
   const [following, setFollowing] = useState(initial);
-  const [isOwn, setIsOwn] = useState(() => Boolean(viewerId && targetId && viewerId === targetId));
+  const [ownRemote, setOwnRemote] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
+  const isOwn =
+    viewerId !== undefined
+      ? Boolean(targetId && viewerId === targetId)
+      : Boolean(targetId && ownRemote);
+
   useEffect(() => {
     if (!targetId) return;
-    if (viewerId !== undefined) {
-      setIsOwn(viewerId === targetId);
-      return;
-    }
+    if (viewerId !== undefined) return;
     let cancelled = false;
     fetch("/api/me")
       .then((r) => (r.ok ? r.json() : null))
       .then((me) => {
-        if (!cancelled) setIsOwn(me?.id === targetId);
+        if (!cancelled) setOwnRemote(me?.id === targetId);
       })
       .catch(() => {});
     return () => {

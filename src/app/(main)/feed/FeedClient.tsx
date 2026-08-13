@@ -98,6 +98,7 @@ function FeedContent({
     return (
       <div className="relative h-[100dvh] bg-black">
         {initialVideos[0]?.thumbnailUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={initialVideos[0].thumbnailUrl}
             alt=""
@@ -115,7 +116,7 @@ function FeedContent({
   if (controller.state.error) {
     return (
       <div className="flex h-[100dvh] flex-col items-center justify-center bg-black px-6 text-center text-white">
-        <p className="text-headline">Couldn't load videos</p>
+        <p className="text-headline">Couldn&apos;t load videos</p>
         <p className="mt-2 text-body text-white/60">{controller.state.error}</p>
         <button
           type="button"

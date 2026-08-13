@@ -26,20 +26,20 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/reports?status=${filter}`);
-      if (res.ok) {
-        const data = await res.json();
-        setRows(data.reports ?? []);
-        setTotal(data.total ?? 0);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(() => {
+    fetch(`/api/reports?status=${filter}`)
+      .then((res) => {
+        setLoading(true);
+        return res.ok ? res.json() : null;
+      })
+      .then((data) => {
+        if (data) {
+          setRows(data.reports ?? []);
+          setTotal(data.total ?? 0);
+        }
+      })
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false));
   }, [filter]);
 
   useEffect(() => {

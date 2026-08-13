@@ -33,7 +33,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(defaults);
 
   useEffect(() => {
-    setState(storageService.get(STORAGE_KEYS.appState, defaults));
+    queueMicrotask(() => setState(storageService.get(STORAGE_KEYS.appState, defaults)));
   }, []);
 
   const persist = (next: AppState) => {

@@ -200,6 +200,7 @@ function VideoCard({
     >
       {/* Poster shows whenever the player is not mounted (out-of-window or native */}
       {posterSrc && (!inWindow || !src) && (
+        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={posterSrc}
           alt=""

@@ -27,13 +27,13 @@ function fmt(n: number) {
 export default function DashboardPage() {
   const [counts, setCounts] = useState<Counts | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch("/api/counts");
-      if (res.ok) setCounts(await res.json());
-    } catch (err) {
-      console.error(err);
-    }
+  const load = useCallback(() => {
+    fetch("/api/counts")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json) setCounts(json);
+      })
+      .catch((err) => console.error(err));
   }, []);
 
   useEffect(() => {

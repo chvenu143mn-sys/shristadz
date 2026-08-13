@@ -41,7 +41,7 @@ export const storageService = {
 export function useStoredState<T>(key: string, fallback: T) {
   const [value, setValue] = useState<T>(fallback);
   useEffect(() => {
-    setValue(safeGet(key, fallback));
+    queueMicrotask(() => setValue(safeGet(key, fallback)));
   }, [key, fallback]);
   const update = (next: T) => {
     setValue(next);

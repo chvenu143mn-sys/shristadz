@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
+import { TopBar } from "@/components/ui/TopBar";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
 
@@ -166,27 +168,21 @@ export default function UploadPage() {
       <input ref={videoInputRef} type="file" accept="video/*" className="hidden" onChange={pickVideo} aria-label="Choose video" />
       <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={pickCover} aria-label="Choose cover image" />
 
-      <header
-        className="sticky top-0 z-header flex items-center justify-between border-b border-line bg-bg px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          aria-label="Back"
-          onClick={discard}
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-        >
-          <ChevronLeft size={22} strokeWidth={1.75} />
-        </button>
-        <button
-          type="button"
-          onClick={discard}
-          aria-label="Discard"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-        >
-          <X size={20} strokeWidth={1.75} />
-        </button>
-      </header>
+      <TopBar
+        title="Upload"
+        showBack
+        onBack={discard}
+        right={
+          <button
+            type="button"
+            onClick={discard}
+            aria-label="Discard"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
+          >
+            <X size={20} strokeWidth={1.75} />
+          </button>
+        }
+      />
 
       <div className="mx-auto max-w-[480px] px-4">
         {/* ── CONTENT ── */}
@@ -231,14 +227,14 @@ export default function UploadPage() {
             <button
               type="button"
               onClick={() => videoInputRef.current?.click()}
-              className="flex w-full items-center gap-3 rounded-rmd border border-dashed border-line bg-surface p-4 text-left transition-colors duration-state ease-calm hover:border-line-strong"
+              className="flex w-full flex-col items-center gap-3 rounded-rmd border border-dashed border-line bg-surface p-6 text-center transition-colors duration-state ease-calm hover:border-line-strong"
             >
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-rsm bg-surface-2 text-ink-2">
-                <VideoIcon size={22} strokeWidth={1.75} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-label font-semibold text-ink">Choose video</span>
-                <span className="block text-micro text-ink-3">MP4 or MOV, up to a few minutes</span>
+              <DiscoveryPath size={120} animate={false} variant="upload" />
+              <span>
+                <span className="block text-label font-semibold text-ink">Choose your video</span>
+                <span className="mt-1 block text-micro text-ink-3">
+                  MP4 or MOV, up to a few minutes
+                </span>
               </span>
             </button>
           )}

@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Sheet } from './Sheet';
 import { BottomSheet } from './BottomSheet';
 
@@ -22,7 +22,7 @@ describe('Sheet Component', () => {
         <p>Content</p>
       </Sheet>
     );
-    const backdrop = document.querySelector('[class*="z-overlay"]');
+    const backdrop = document.querySelector('.fixed.inset-0');
     expect(backdrop).not.toBeNull();
     fireEvent.click(backdrop!);
     expect(open).toBe(false);
@@ -37,6 +37,28 @@ describe('Sheet Component', () => {
     document.querySelectorAll('[class*="fixed"]').forEach(el => {
       expect(el.className).not.toContain('z-50');
     });
+  });
+
+  it('backdrop uses z-sheet so it covers nav', () => {
+    render(<Sheet open onOpenChange={() => {}}><div>Body</div></Sheet>);
+    const backdrop = document.querySelector('.fixed.inset-0');
+    expect(backdrop?.className).toContain('z-sheet');
+  });
+
+  it('handle is surface-3 40x4', () => {
+    render(<Sheet open onOpenChange={() => {}}><div>Body</div></Sheet>);
+    const handle = document.querySelector('[data-handle]');
+    expect(handle?.className).toContain('bg-surface-3');
+  });
+
+  it('drag on handle beyond threshold closes', () => {
+    const onOpenChange = vi.fn();
+    render(<Sheet open onOpenChange={onOpenChange}><div>Body</div></Sheet>);
+    const handle = document.querySelector('[data-handle]')!;
+    fireEvent.pointerDown(handle, { clientY: 0 });
+    fireEvent.pointerMove(handle, { clientY: 140 });
+    fireEvent.pointerUp(handle, { clientY: 140 });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
 

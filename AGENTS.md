@@ -49,12 +49,14 @@
 - Old `/admin*` routes removed from the main app; middleware 307-redirects them to `NEXT_PUBLIC_ADMIN_URL` (preserves query string, 307 non-cached so rollback is instant)
 - OneDrive `.next` EINVAL: build in a temp copy (`C:\Users\venug\AppData\Local\Temp\opencode\buildcheck`) — proven approach
 
-## Design (locked — see DESIGN.md)
+## Design (locked — see DESIGN.md; tokens live in src/design-system/)
 - System fonts only: `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif`
-- Pure black canvas: `#000000`
-- Text hierarchy: `#FFFFFF`, `rgba(255,255,255,0.70)`, `rgba(255,255,255,0.45)`
-- Brand indigo `#6366F1` on Upload button ONLY — nowhere else in feed UI
-- Like `#FE2C55`, Verified `#1DA1F2` (conventional, do not change)
+- Pure black canvas: `#000000`; SOLID charcoal surfaces `#111318` / `#18191F` (no translucent white fills)
+- One accent: orange `#FF6A00` on the single primary CTA of a surface ONLY (Upload, Sign in, Post, Save changes)
+- Like `#FE2C55` pink, Verified `#D7D9DE` neutral gray (conventional; no blue anywhere)
+- Radius: rmd `12px` on buttons/cards/inputs; pill `full` reserved for chips, toggles, avatars
+- Tokens only: `colors`, `spacing`, `typography`, `zIndex` from `src/design-system/` — no raw hex, no ad hoc utilities
+- Custom illustrations only: `src/components/illustrations/` (DiscoveryPath family) for empty/loading/state surfaces
 - Frosted glass overlays on video: `rgba(255,255,255,0.12)` + `backdrop-filter: blur(20px)`
 - No web fonts, no glassmorphism on solid bg, no uppercase labels, no colored CTAs on product cards
 
@@ -88,6 +90,8 @@ Every agent MUST load and use the `design-taste-frontend` skill before generatin
 - AI tells list (NO neon glows, NO pure #000000, NO oversaturated accents, NO custom cursors, Inter as non-default, oversized H1s)
 
 Load via: `[skill]({"name": "design-taste-frontend"})`
+
+**Precedence:** DESIGN.md + `src/design-system/` tokens + these locked rules WIN over the skill's generic rules. The project deliberately locks pure `#000000`, system fonts, and the orange accent — the skill's AI-tell list is a smell check, not a brand override. Redesigns are audit-first (run the skill's brief inference on the current surface before touching code).
 
 Before outputting any UI code, state your "Design Read" in one line: **"Reading this as: \<page kind> for \<audience>, with a \<vibe> language, leaning toward \<design system or aesthetic family>."**
 

@@ -2,13 +2,14 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, Search, Check, SearchX } from "lucide-react";
+import { Check, SearchX } from "lucide-react";
 import type { Brand, Creator, Product, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
+import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
 import { apiCreatorCard } from "@/features/feed/mappers";
 
@@ -187,35 +188,12 @@ function SearchResultsContent() {
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header border-b border-line bg-bg"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="flex items-center gap-2 px-2 pb-2 pt-2.5">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Back"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
-          >
-            <ChevronLeft size={22} strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            onClick={() => router.push("/search")}
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-surface-2 px-3.5 py-2.5 text-left transition-colors duration-state ease-calm hover:bg-surface-2"
-          >
-            <Search size={15} strokeWidth={1.75} className="shrink-0 text-ink-3" aria-hidden />
-            <span className={cn("truncate text-body", q ? "text-ink" : "text-ink-3")}>
-              {q || "Search"}
-            </span>
-          </button>
-        </div>
-
+      <div className="sticky top-0 z-header bg-bg">
+        <TopBar title="Search" showBack onBack={() => router.back()} />
         <div
           role="tablist"
           aria-label="Result filters"
-          className="no-scrollbar flex gap-1 overflow-x-auto px-4 pb-2"
+          className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line px-4 pb-2"
         >
           {TABS.map((t) => {
             const isActive = tab === t.id;
@@ -238,7 +216,7 @@ function SearchResultsContent() {
             );
           })}
         </div>
-      </header>
+      </div>
 
       {loading && q ? (
         <div className="flex items-center justify-center py-24 text-caption text-ink-3">

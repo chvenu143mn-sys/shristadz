@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Share2, Heart, Grid3x3, ArrowUpRight } from "lucide-react";
+import { Share2, Heart, Grid3x3, ArrowUpRight } from "lucide-react";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -12,6 +12,7 @@ import { userShareUrl } from "@/lib/share";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
+import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
 
 export default function CreatorProfilePage(props: { params: Promise<{ id: string }> }) {
@@ -60,31 +61,25 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header flex items-center gap-2 border-b border-line bg-bg px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={() => router.back()}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-        >
-          <ChevronLeft size={22} strokeWidth={1.75} />
-        </button>
-        <span className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="Share"
-            onClick={() =>
-              share({ title: `${creator.displayName} on Getnayi`, url: userShareUrl(creator.username) })
-            }
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-          >
-            <Share2 size={18} strokeWidth={1.75} />
-          </button>
-        </span>
-      </header>
+      <TopBar
+        title={creator.displayName}
+        showBack
+        onBack={() => router.back()}
+        right={
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Share"
+              onClick={() =>
+                share({ title: `${creator.displayName} on Getnayi`, url: userShareUrl(creator.username) })
+              }
+              className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
+            >
+              <Share2 size={18} strokeWidth={1.75} />
+            </button>
+          </span>
+        }
+      />
 
       <div className="px-4 pt-2">
         <div className="flex items-start gap-4">

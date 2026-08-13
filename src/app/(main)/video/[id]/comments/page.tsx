@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, Heart, MessageCircle, Send, Pin } from "lucide-react";
+import { Heart, MessageCircle, Send, Pin } from "lucide-react";
 import type { Comment, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { VirtualList } from "@/components/ui/VirtualList";
 import { useToast } from "@/components/ui/Toast";
+import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
 import { apiComment, apiVideo } from "@/features/feed/mappers";
 
@@ -107,46 +108,37 @@ export default function CommentsPage() {
 
   return (
     <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header flex items-center gap-2 border-b border-line bg-bg px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          aria-label="Back"
-          onClick={() => router.back()}
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
-        >
-          <ChevronLeft size={22} strokeWidth={1.75} />
-        </button>
-        <h1 className="text-headline">
-          Comments <span className="ml-1 text-ink-3 tabular-nums">{total}</span>
-        </h1>
-        <div className="ml-auto flex items-center gap-1 rounded-full bg-surface-2 p-1">
-          {(
-            [
-              { id: "top", label: "Top" },
-              { id: "newest", label: "Newest" },
-            ] as const
-          ).map((o) => {
-            const active = sort === o.id;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => setSort(o.id)}
-                aria-pressed={active}
-                className={cn(
-                  "rounded-full px-3 py-1 text-caption transition-colors duration-state ease-calm",
-                  active ? "bg-white font-semibold text-black" : "text-ink-3 hover:text-ink-2"
-                )}
-              >
-                {o.label}
-              </button>
-            );
-          })}
-        </div>
-      </header>
+      <TopBar
+        title={`Comments ${total}`}
+        showBack
+        onBack={() => router.back()}
+        right={
+          <div className="flex items-center gap-1 rounded-full bg-surface-2 p-1">
+            {(
+              [
+                { id: "top", label: "Top" },
+                { id: "newest", label: "Newest" },
+              ] as const
+            ).map((o) => {
+              const active = sort === o.id;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => setSort(o.id)}
+                  aria-pressed={active}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-caption transition-colors duration-state ease-calm",
+                    active ? "bg-white font-semibold text-black" : "text-ink-3 hover:text-ink-2"
+                  )}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
 
       <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
         {loading ? (

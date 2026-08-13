@@ -2,7 +2,7 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Share2, Heart } from "lucide-react";
+import { Share2, Heart } from "lucide-react";
 import { apiBrandCard, apiVideo } from "@/features/feed/mappers";
 import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
@@ -10,6 +10,7 @@ import { useFollow } from "@/hooks/useFollow";
 import { brandShareUrl } from "@/lib/share";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
+import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
 
 export default function BrandProfilePage(props: { params: Promise<{ id: string }> }) {
@@ -57,29 +58,23 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header flex items-center gap-2 border-b border-line bg-bg px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={() => router.back()}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-        >
-          <ChevronLeft size={24} strokeWidth={1.75} />
-        </button>
-        <button
-          type="button"
-          aria-label="Share"
-onClick={() =>
+      <TopBar
+        title={brand.name}
+        showBack
+        onBack={() => router.back()}
+        right={
+          <button
+            type="button"
+            aria-label="Share"
+            onClick={() =>
               share({ title: `${brand.name} on Getnayi`, url: brandShareUrl(brand.id) })
             }
-          className="ml-auto flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-        >
-          <Share2 size={20} strokeWidth={1.75} />
-        </button>
-      </header>
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
+          >
+            <Share2 size={20} strokeWidth={1.75} />
+          </button>
+        }
+      />
 
       <div className="flex flex-col items-center px-4 pb-2">
         <div className="relative">

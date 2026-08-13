@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Mail, ArrowLeft } from "lucide-react";
+import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { resetPassword } from "@/lib/supabase/actions";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,50 +53,32 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-bg">
-      <header
-        className="flex items-center px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={() => router.back()}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-white/8 hover:text-ink"
-        >
-          <ArrowLeft size={24} strokeWidth={1.75} />
-        </button>
-      </header>
-
-      <div className="flex flex-1 flex-col px-6 pt-4">
-        <div className="mb-6">
-          <h1 className="text-display tracking-tight text-ink">Reset password</h1>
-          <p className="mt-2 text-body text-ink-2">
-            Enter the email tied to your account.
-          </p>
+    <AuthShell
+      title="Reset password"
+      subhead="Enter the email tied to your account."
+      showBack
+      onBack={() => router.back()}
+    >
+      <form onSubmit={submit} noValidate className="flex flex-col gap-3">
+        <div className="flex items-center gap-2.5 rounded-rmd border border-line bg-surface px-3.5 focus-within:border-line-strong">
+          <Mail size={20} strokeWidth={1.75} className="text-ink-3" />
+          <input
+            type="email"
+            placeholder="Email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            className="flex-1 bg-transparent py-3 text-body text-ink placeholder:text-ink-3 focus:outline-none"
+          />
         </div>
-
-        <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-          <div className="flex items-center gap-2.5 rounded-rmd border border-line bg-surface px-3.5 focus-within:border-line-strong">
-            <Mail size={20} strokeWidth={1.75} className="text-ink-3" />
-            <input
-              type="email"
-              placeholder="Email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (error) setError(null);
-              }}
-              className="flex-1 bg-transparent py-3 text-body text-ink placeholder:text-ink-3 focus:outline-none"
-            />
-          </div>
-          {error && <p className="px-1 text-caption text-like">{error}</p>}
-          <Button type="submit" fullWidth size="lg" disabled={loading}>
-            {loading ? "Sending..." : "Send reset link"}
-          </Button>
-        </form>
-      </div>
-    </main>
+        {error && <p className="px-1 text-caption text-like">{error}</p>}
+        <Button type="submit" fullWidth size="lg" disabled={loading}>
+          {loading ? "Sending..." : "Send reset link"}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }

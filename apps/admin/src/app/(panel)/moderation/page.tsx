@@ -34,19 +34,17 @@ export default function ModerationPage() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch("/api/moderation", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setFlagged(data.flagged ?? []);
-        setOpenReports(data.openReports ?? []);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(() => {
+    fetch("/api/moderation", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) {
+          setFlagged(data.flagged ?? []);
+          setOpenReports(data.openReports ?? []);
+        }
+      })
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {

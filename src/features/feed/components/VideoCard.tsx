@@ -42,6 +42,11 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     const [muted, setMuted] = useState(true);
     const [ready, setReady] = useState(false);
     const [videoError, setVideoError] = useState(false);
+    const [prevActive, setPrevActive] = useState(active);
+    if (prevActive !== active) {
+      setPrevActive(active);
+      if (active) setVideoError(false);
+    }
     const videoRef = useRef<HTMLVideoElement>(null);
     const hlsRef = useRef<import("hls.js").default | null>(null);
     const { liked, likeCount, toggle: toggleLike } = useOptimisticLike(post.id, post.liked, post.likes);
@@ -88,7 +93,6 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
       if (!video) return;
 
       if (active && hlsUrl) {
-        setVideoError(false);
         if (isHls) {
           attachHls(video, hlsUrl);
         } else {
@@ -113,7 +117,7 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
         video.removeAttribute("src");
         video.preload = "none";
         if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
-        setReady(false);
+        queueMicrotask(() => setReady(false));
       }
 
       return () => {
@@ -170,6 +174,7 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
     return (
       <article className="relative h-full w-full overflow-hidden bg-bg">
         {post.posterUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={post.posterUrl}
             alt=""

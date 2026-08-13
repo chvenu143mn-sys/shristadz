@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronRight, X } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
@@ -17,10 +17,11 @@ type ContentSheetProps = {
 
 export function ContentSheet({ open, onOpenChange, post, onProductTap }: ContentSheetProps) {
   const [expanded, setExpanded] = useState(false);
-
-  useEffect(() => {
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
     if (!open) setExpanded(false);
-  }, [open]);
+  }
 
   return (
     <div

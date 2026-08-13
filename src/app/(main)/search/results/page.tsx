@@ -107,18 +107,25 @@ function SearchResultsContent() {
   const [products, setProducts] = useState<ReturnType<typeof mapSearchProduct>[]>([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  const [prevQ, setPrevQ] = useState(q);
+  if (prevQ !== q) {
+    setPrevQ(q);
     if (!q) {
       setVideos([]);
       setCreators([]);
       setBrands([]);
       setProducts([]);
-      return;
     }
+  }
+
+  useEffect(() => {
+    if (!q) return;
     let cancelled = false;
-    setLoading(true);
     fetch(`/api/search?q=${encodeURIComponent(q)}&type=all`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (!cancelled) setLoading(true);
+        return r.ok ? r.json() : null;
+      })
       .then((json) => {
         if (cancelled || !json) return;
         setVideos((json.videos ?? []).map(mapSearchVideo));

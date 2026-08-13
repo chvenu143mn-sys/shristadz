@@ -110,6 +110,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
       {/* Video Container */}
       <div className="relative h-full w-full">
         {videoError ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={post.posterUrl || undefined}
             alt={post.caption}

@@ -26,21 +26,24 @@ export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSh
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const loadComments = useCallback(async (id: string) => {
-    try {
-      const res = await fetch(`/api/videos/${id}/comments`);
-      if (!res.ok) return;
-      const json = await res.json();
-      setList((json.comments ?? []).map(apiComment));
-    } catch {
-      // keep whatever is loaded
-    }
-  }, []);
-
-  useEffect(() => {
+  const [prevVideoId, setPrevVideoId] = useState(videoId);
+  if (prevVideoId !== videoId) {
+    setPrevVideoId(videoId);
     setList([]);
     setVideo(null);
     setReplyingTo(null);
+  }
+
+  const loadComments = useCallback((id: string) => {
+    fetch(`/api/videos/${id}/comments`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json) setList((json.comments ?? []).map(apiComment));
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (!videoId) return;
     let cancelled = false;
     fetch(`/api/videos/${videoId}`)

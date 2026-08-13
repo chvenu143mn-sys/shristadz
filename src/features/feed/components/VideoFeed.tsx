@@ -36,9 +36,19 @@ export function VideoFeed({
 }: VideoFeedProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [hasRestored, setHasRestored] = useState(false);
+  const hasRestoredRef = useRef(false);
   const activeId = items[activeIndex]?.id ?? null;
   useBatchViews(activeId);
+
+  const [prevLen, setPrevLen] = useState(items.length);
+  if (prevLen !== items.length) {
+    setPrevLen(items.length);
+    if (items.length === 0) {
+      setActiveIndex(0);
+    } else if (activeIndex > items.length - 1) {
+      setActiveIndex(items.length - 1);
+    }
+  }
 
   const goToIndex = useCallback(
     (index: number) => {
@@ -53,17 +63,15 @@ export function VideoFeed({
   useEffect(() => {
     if (!focusId) return;
     const idx = items.findIndex((v) => v.id === focusId);
-    if (idx >= 0) {
-      setActiveIndex(idx);
-      const el = containerRef.current;
-      if (el) el.scrollTo({ top: idx * el.clientHeight });
-    }
+    if (idx < 0) return;
+    const el = containerRef.current;
+    if (el) el.scrollTo({ top: idx * el.clientHeight });
   }, [focusId, items]);
 
   // Restore last feed position for this tab (best-effort, guarded by hasRestored)
   useEffect(() => {
-    if (hasRestored || items.length === 0) return;
-    setHasRestored(true);
+    if (hasRestoredRef.current || items.length === 0) return;
+    hasRestoredRef.current = true;
     let videoId: string | null = null;
     try {
       videoId = sessionStorage.getItem(`${POSITION_KEY_PREFIX}${categoryKey}`);
@@ -73,11 +81,10 @@ export function VideoFeed({
     if (!videoId) return;
     const idx = items.findIndex((v) => v.id === videoId);
     if (idx > 0) {
-      setActiveIndex(idx);
       const el = containerRef.current;
       if (el) el.scrollTo({ top: idx * el.clientHeight });
     }
-  }, [hasRestored, items, categoryKey]);
+  }, [items, categoryKey]);
 
   // Persist current position (fire-and-forget, best-effort)
   useEffect(() => {
@@ -90,14 +97,6 @@ export function VideoFeed({
       // storage full / private mode – ignore
     }
   }, [activeIndex, items, categoryKey]);
-
-  useEffect(() => {
-    if (items.length === 0 && activeIndex !== 0) {
-      setActiveIndex(0);
-    } else if (activeIndex > items.length - 1) {
-      setActiveIndex(items.length - 1);
-    }
-  }, [items.length, activeIndex]);
 
   // Reset to the top when the feed is swapped entirely (tab/category change).
   const lastFirstId = useRef<string | null>(null);

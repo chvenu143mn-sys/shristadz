@@ -17,13 +17,13 @@ function fmt(n: number) {
 export default function AnalyticsPage() {
   const [data, setData] = useState<Analytics | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch("/api/analytics");
-      if (res.ok) setData(await res.json());
-    } catch (err) {
-      console.error(err);
-    }
+  const load = useCallback(() => {
+    fetch("/api/analytics")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json) setData(json);
+      })
+      .catch((err) => console.error(err));
   }, []);
 
   useEffect(() => {

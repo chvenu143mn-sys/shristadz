@@ -30,20 +30,20 @@ export default function PromotionsPage() {
   const [currentAdminId, setCurrentAdminId] = useState("");
   const [busyId, setBusyId] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/promotions?status=${tab}`);
-      if (res.ok) {
-        const data = await res.json();
-        setRows(data.requests ?? []);
-        setCurrentAdminId(data.currentAdminId ?? "");
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(() => {
+    fetch(`/api/promotions?status=${tab}`)
+      .then((res) => {
+        setLoading(true);
+        return res.ok ? res.json() : null;
+      })
+      .then((data) => {
+        if (data) {
+          setRows(data.requests ?? []);
+          setCurrentAdminId(data.currentAdminId ?? "");
+        }
+      })
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false));
   }, [tab]);
 
   useEffect(() => {

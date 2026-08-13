@@ -32,6 +32,18 @@ describe("TopBar Component", () => {
     expect(document.querySelector(".animate-spin")).toBeInTheDocument();
   });
 
+  it("search variant submits value on Enter", () => {
+    const onSubmit = vi.fn();
+    render(
+      <TopBar
+        variant="search"
+        search={{ value: "shoes", onChange: () => {}, onSubmit }}
+      />
+    );
+    fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" });
+    expect(onSubmit).toHaveBeenCalledWith("shoes");
+  });
+
   it("search variant renders input with value and clear", () => {
     const onChange = vi.fn();
     render(

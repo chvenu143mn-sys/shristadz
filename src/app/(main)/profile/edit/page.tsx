@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Camera } from "lucide-react";
+import { Camera } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { resizeAvatarFile } from "@/lib/image";
+import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
 
 const BIO_MAX = 150;
@@ -146,25 +147,16 @@ export default function EditProfilePage() {
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header flex items-center gap-1 border-b border-line bg-bg px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={requestClose}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
-        >
-          <ChevronLeft size={22} strokeWidth={1.75} />
-        </button>
-        <h1 className="ml-1 text-headline">Edit profile</h1>
-        <div className="ml-auto">
+      <TopBar
+        title="Edit Profile"
+        showBack
+        onBack={requestClose}
+        right={
           <Button size="sm" onClick={save} disabled={!dirty || saving}>
             Save
           </Button>
-        </div>
-      </header>
+        }
+      />
 
       <div className="px-4 pt-4">
         <input

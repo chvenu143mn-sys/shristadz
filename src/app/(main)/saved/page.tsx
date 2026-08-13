@@ -6,6 +6,7 @@ import { Heart, Bookmark } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { apiVideo } from "@/features/feed/mappers";
+import { TopBar } from "@/components/ui/TopBar";
 
 export default function SavedPage() {
   const router = useRouter();
@@ -31,13 +32,10 @@ export default function SavedPage() {
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header flex items-center justify-between border-b border-line bg-bg px-4 py-3"
-        style={{ paddingTop: "calc(12px + env(safe-area-inset-top))" }}
-      >
-        <h1 className="text-title">Saved</h1>
-        <span className="text-caption text-ink-3 tabular-nums">{saved.length}</span>
-      </header>
+      <TopBar
+        title="Saved"
+        right={<span className="pr-1 text-caption text-ink-3 tabular-nums">{saved.length}</span>}
+      />
 
       {loading ? (
         <div className="flex items-center justify-center py-28 text-caption text-ink-3">

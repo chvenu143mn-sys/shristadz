@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, ChevronRight, Scale } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/ui/Avatar";
+import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
 
 export type NotificationKind = "like" | "comment" | "follow" | "mention" | "legal" | "system";
@@ -35,14 +36,7 @@ export function ActivityClient({ notifications }: { notifications: NotificationI
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header border-b border-line bg-bg"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="px-4 pb-3 pt-4">
-          <h1 className="text-display tracking-tight">Activity</h1>
-        </div>
-      </header>
+      <TopBar title="Activity" />
 
       <div className="px-4 pt-4">
         <button

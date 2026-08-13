@@ -2,7 +2,8 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Search, X, Check, Flame, ChevronRight } from "lucide-react";
+import { Search, Check, Flame, ChevronRight } from "lucide-react";
+import { TopBar } from "@/components/ui/TopBar";
 import { trendingSearches } from "@/lib/constants";
 import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -67,86 +68,60 @@ export function DiscoverClient({
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header border-b border-line bg-bg"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="px-4 pb-3 pt-4">
-          {!searchOpen ? (
-            <div className="flex items-center justify-between">
-              <h1 className="text-display tracking-tight">Discover</h1>
-              <button
-                type="button"
-                onClick={expandSearch}
-                aria-label="Search"
-                className="flex h-10 w-10 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
-              >
-                <Search size={22} strokeWidth={1.75} />
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <div className="flex flex-1 items-center gap-2 rounded-full bg-surface-2 px-3.5">
-                <Search size={20} strokeWidth={1.75} className="shrink-0 text-ink-3" />
-                <input
-                  ref={inputRef}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") submitSearch(query);
-                  }}
-                  placeholder="Products, creators, brands"
-                  className="flex-1 bg-transparent py-2.5 text-body placeholder:text-ink-3 focus:outline-none"
-                  aria-label="Search"
-                  enterKeyHint="search"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                />
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery("")}
-                    aria-label="Clear"
-                    className="shrink-0 text-ink-3 hover:text-ink"
-                  >
-                    <X size={16} strokeWidth={1.75} />
-                  </button>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={closeSearch}
-                className="text-caption font-semibold text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
-              >
-                Cancel
-              </button>
-            </div>
-          )}
-        </div>
+      <TopBar
+        variant="search"
+        search={{
+          value: query,
+          onChange: setQuery,
+          onClear: closeSearch,
+          onSubmit: submitSearch,
+          placeholder: "Products, creators, brands",
+          inputRef,
+        }}
+        right={
+          !searchOpen ? (
+            <button
+              type="button"
+              onClick={expandSearch}
+              aria-label="Search"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
+            >
+              <Search size={22} strokeWidth={1.75} />
+            </button>
+          ) : undefined
+        }
+        className={searchOpen ? "border-line" : "border-transparent"}
+      />
 
-        {searchOpen && (
-          <div className="px-4 pb-3">
-            <div className="mb-2 flex items-center gap-1.5">
+      {searchOpen && (
+        <div className="px-4 pb-3 pt-3">
+          <div className="mb-2 flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5">
               <Flame size={14} strokeWidth={1.75} className="text-ink-3" />
               <span className="text-caption text-ink-3">Trending searches</span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {trendingSearches.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => submitSearch(s)}
-                  className="rounded-full bg-surface-2 px-3.5 py-1.5 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:text-ink active:scale-95"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              onClick={closeSearch}
+              className="text-caption font-semibold text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
+            >
+              Cancel
+            </button>
           </div>
-        )}
-      </header>
+          <div className="flex flex-wrap gap-2">
+            {trendingSearches.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => submitSearch(s)}
+                className="rounded-full bg-surface-2 px-3.5 py-1.5 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:text-ink active:scale-95"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {searchOpen ? null : (
         <div className="space-y-8 pt-4">

@@ -15,6 +15,7 @@ type TopBarProps = {
     value: string;
     onChange: (v: string) => void;
     onClear?: () => void;
+    onSubmit?: (value: string) => void;
     placeholder?: string;
     inputRef?: React.RefObject<HTMLInputElement | null>;
   };
@@ -32,8 +33,14 @@ export function TopBar({
   search,
   className,
 }: TopBarProps) {
-  const { value: searchValue, onChange: onSearchChange, onClear, placeholder, inputRef } =
-    search ?? {};
+  const {
+    value: searchValue,
+    onChange: onSearchChange,
+    onClear,
+    onSubmit,
+    placeholder,
+    inputRef,
+  } = search ?? {};
 
   return (
     <header
@@ -62,6 +69,9 @@ export function TopBar({
             ref={inputRef}
             value={searchValue}
             onChange={(e) => onSearchChange?.(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onSubmit?.(searchValue ?? "");
+            }}
             placeholder={placeholder ?? "Search"}
             className="h-9 flex-1 bg-transparent text-body text-ink placeholder:text-ink-3 focus:outline-none"
             aria-label="Search"

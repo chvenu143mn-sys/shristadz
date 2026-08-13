@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, SearchX, ChevronDown } from "lucide-react";
+import { SearchX, ChevronDown } from "lucide-react";
 import { apiCategory, apiVideo } from "@/features/feed/mappers";
 import type { Category, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
+import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
 
 type SortOption = "popular" | "latest" | "price-asc";
@@ -84,21 +85,11 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header border-b border-line bg-bg"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="flex items-center gap-2 px-2 pb-2 pt-2.5">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Back"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink active:scale-95"
-          >
-            <ChevronLeft size={22} strokeWidth={1.75} />
-          </button>
-          <h1 className="flex-1 truncate text-title font-bold tracking-tight">{category.label}</h1>
-
+      <TopBar
+        title={category.label}
+        showBack
+        onBack={() => router.back()}
+        right={
           <div className="relative">
             <button
               type="button"
@@ -155,8 +146,8 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
               </>
             )}
           </div>
-        </div>
-      </header>
+        }
+      />
 
       {sorted.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 py-24 text-center">

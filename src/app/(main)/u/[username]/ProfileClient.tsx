@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Share2, Heart, Grid3x3 } from "lucide-react";
+import { Share2, Heart, Grid3x3 } from "lucide-react";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -11,6 +11,7 @@ import { useFollow } from "@/hooks/useFollow";
 import { Avatar } from "@/components/ui/Avatar";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
+import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
 import { userShareUrl } from "@/lib/share";
 
@@ -70,29 +71,23 @@ export function PublicProfilePage({
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header flex items-center gap-2 border-b border-line bg-bg px-2 py-2.5"
-        style={{ paddingTop: "calc(10px + env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={() => router.back()}
-          aria-label="Back"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-        >
-          <ChevronLeft size={22} strokeWidth={1.75} />
-        </button>
-        <span className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="Share profile"
-            onClick={() => share({ title: `${user.displayName} on Getnayi`, url: userShareUrl(user.username) })}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-          >
-            <Share2 size={18} strokeWidth={1.75} />
-          </button>
-        </span>
-      </header>
+      <TopBar
+        title={user.displayName}
+        showBack
+        onBack={() => router.back()}
+        right={
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Share profile"
+              onClick={() => share({ title: `${user.displayName} on Getnayi`, url: userShareUrl(user.username) })}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
+            >
+              <Share2 size={18} strokeWidth={1.75} />
+            </button>
+          </span>
+        }
+      />
 
       <div className="px-4 pt-2">
         <div className="flex items-start gap-4">

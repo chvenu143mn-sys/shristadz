@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import Hls from "hls.js";
+import { Volume2, VolumeX } from "lucide-react";
 
 type VideoPlayerProps = {
   videoId: string;
@@ -16,8 +17,10 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const loadedRef = useRef(false);
+  const mutedRef = useRef(true);
+  const [muted, setMuted] = useState(true);
 
-  const isHls = src?.endsWith(".m3u8") ?? false;
+  const isHls = src?.includes(".m3u8") ?? false;
 
   const attachHls = useCallback((video: HTMLVideoElement, url: string) => {
     if (!Hls.isSupported()) {
@@ -62,6 +65,10 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
 
   useEffect(() => {
     const video = videoRef.current;
+    if (video) video.muted = muted;
+  }, [muted]);
+  useEffect(() => {
+    const video = videoRef.current;
     if (!video || !src) return;
 
     const cleanup = () => {
@@ -73,9 +80,8 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
 
     if (active) {
       try {
-        video.muted = true;
-        video.playsInline = true;
-        
+        video.muted = mutedRef.current;
+        video.playsInline = true;        
         if (isHls && Hls.isSupported()) {
           attachHls(video, src);
         } else if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {
@@ -94,6 +100,9 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
           if (!loadedRef.current && !video.readyState) return;
           loadedRef.current = true;
           onReady();
+          if (mutedRef.current) {
+            video.muted = true;
+          }
           try {
             await video.play();
           } catch (err) {
@@ -124,16 +133,44 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
     return cleanup;
   }, [active, src, isHls, attachHls, onReady, onError]);
 
+  const toggleMute = useCallback(() => {
+    const video = videoRef.current;
+    setMuted((prev) => {
+      const next = !prev;
+      mutedRef.current = next;
+      if (video) {
+        video.muted = next;
+        if (!next && video.paused) {
+          video.play().catch(() => {});
+        }
+      }
+      return next;
+    });
+  }, []);
+
   return (
-    <video
-      ref={videoRef}
-      className="absolute inset-0 h-full w-full object-cover"
-      playsInline
-      loop
-      muted
-      aria-hidden
-    >
-      {posterSrc && <source src={posterSrc} type="image/webp" />}
-    </video>
+    <>
+      <video
+        ref={videoRef}
+        className="absolute inset-0 h-full w-full object-cover"
+        playsInline
+        loop
+        muted={muted}
+        aria-hidden
+      >
+        {posterSrc && <source src={posterSrc} type="image/webp" />}
+      </video>
+      {active && (
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-label={muted ? "Unmute" : "Mute"}
+          className="absolute right-3 z-chrome flex h-9 w-9 items-center justify-center rounded-full bg-black/30 backdrop-blur-sm text-white transition-colors"
+          style={{ top: 84 }}
+        >
+          {muted ? <VolumeX size={18} strokeWidth={1.75} /> : <Volume2 size={18} strokeWidth={1.75} />}
+        </button>
+      )}
+    </>
   );
 }

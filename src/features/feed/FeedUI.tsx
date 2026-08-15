@@ -188,7 +188,7 @@ function VideoCard({
   isActive: boolean;
   inWindow: boolean;
 }) {
-  const src = video.videoUrl.endsWith(".m3u8") ? video.videoUrl : null;
+  const src = video.videoUrl.includes(".m3u8") ? video.videoUrl : null;
   const posterSrc = video.thumbnailUrl || null;
 
   return (

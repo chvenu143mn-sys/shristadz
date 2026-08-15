@@ -22,7 +22,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
   const [likeCount, setLikeCount] = useState(post.likes);
   const [showCreatorInfo, setShowCreatorInfo] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
   const [videoError, setVideoError] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -78,6 +78,18 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
     video.load();
     video.play().catch(() => {});
   }, []);
+
+  const toggleMute = useCallback(() => {
+    const video = videoRef.current;
+    const next = !isMuted;
+    setIsMuted(next);
+    if (video) {
+      video.muted = next;
+      if (!next && video.paused) {
+        video.play().catch(() => {});
+      }
+    }
+  }, [isMuted]);
 
   const handleLike = () => {
     const next = !isLiked;
@@ -301,7 +313,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
 
         {/* Mute Toggle */}
         <button
-          onClick={() => setIsMuted(!isMuted)}
+          onClick={toggleMute}
           className="absolute right-4 bottom-28 flex h-11 w-11 items-center justify-center rounded-full bg-black/40 text-white/70 backdrop-blur-sm pointer-events-auto"
         >
           {isMuted ? (

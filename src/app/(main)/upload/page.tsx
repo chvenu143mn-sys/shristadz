@@ -137,6 +137,7 @@ export default function UploadPage() {
       fd.set("guid", guid);
       fd.set("caption", caption.trim());
       fd.set("category", category);
+      fd.set("paidPartnership", String(paidPartnership));
       if (coverFile) fd.set("cover", coverFile);
       if (product && product.title.trim() && product.url.trim()) {
         fd.set("productTitle", product.title.trim());

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Shield, Flag, Bell, Globe, Lock, LogOut, CreditCard } from "lucide-react";
+import { ArrowLeft, Shield, Flag, Bell, Globe, Lock, LogOut, CreditCard, FileText } from "lucide-react";
 import { cn } from "@/utils/cn";
 
 interface SettingItem {
@@ -54,6 +54,13 @@ const SETTINGS: SettingItem[] = [
     value: "Keep uploaded videos",
     type: "link",
     href: "/settings/media",
+  },
+  {
+    id: "legal",
+    icon: <FileText size={20} />,
+    label: "Legal & Policies",
+    type: "link",
+    href: "/settings/legal",
   },
 ];
 

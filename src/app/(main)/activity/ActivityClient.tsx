@@ -1,12 +1,12 @@
 ﻿"use client";
 
 import { useState } from "react";
-import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, ChevronRight } from "lucide-react";
+import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, ChevronRight, Scale } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/utils/cn";
 
-export type NotificationKind = "like" | "comment" | "follow" | "mention" | "system";
+export type NotificationKind = "like" | "comment" | "follow" | "mention" | "legal" | "system";
 
 export type NotificationItem = {
   id: string;
@@ -15,6 +15,7 @@ export type NotificationItem = {
   body?: string;
   time: string;
   isRead: boolean;
+  href?: string;
 };
 
 const iconFor = {
@@ -22,6 +23,7 @@ const iconFor = {
   comment: { Icon: MessageCircle, className: "text-ink" },
   follow: { Icon: UserPlus, className: "text-ink" },
   mention: { Icon: MessageSquareQuote, className: "text-ink" },
+  legal: { Icon: Scale, className: "text-accent" },
   system: { Icon: Bell, className: "text-ink" },
 } as const;
 
@@ -95,6 +97,7 @@ function NotificationSection({
   events: NotificationItem[];
   accent?: boolean;
 }) {
+  const router = useRouter();
   if (items.length === 0) return null;
 
   return (
@@ -111,11 +114,17 @@ function NotificationSection({
         {items.map((e) => {
           const { Icon, className } = iconFor[e.kind];
           const unread = accent;
+          const handleClick = e.href ? () => router.push(e.href!) : undefined;
           return (
             <li key={e.id}>
               <div
+                role={handleClick ? "button" : undefined}
+                tabIndex={handleClick ? 0 : undefined}
+                onClick={handleClick}
+                onKeyDown={handleClick ? (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); handleClick(); } } : undefined}
                 className={cn(
                   "flex w-full items-center gap-3 px-4 py-3.5 text-left",
+                  handleClick && "cursor-pointer transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2",
                   !unread && "opacity-60 grayscale-[0.3]"
                 )}
               >

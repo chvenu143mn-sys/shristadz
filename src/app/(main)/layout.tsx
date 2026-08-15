@@ -1,4 +1,5 @@
 import { BottomNav } from "@/components/navigation/BottomNav";
+import { PolicyUpdateManager } from "@/features/legal/PolicyUpdateManager";
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -7,6 +8,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         {children}
       </div>
       <BottomNav />
+      <PolicyUpdateManager />
     </div>
   );
 }

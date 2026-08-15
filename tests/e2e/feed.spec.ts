@@ -95,7 +95,7 @@ test.describe("Feed", () => {
   // TEST F — Error handling
   test("handles feed API error gracefully", async ({ page }) => {
     // Mock API failure
-    await page.route("/api/feed", route => 
+    await page.route("**/api/feed*", route => 
       route.fulfill({
         status: 500,
         body: JSON.stringify({ error: "Failed to fetch feed" }),
@@ -105,8 +105,7 @@ test.describe("Feed", () => {
     await page.goto("/feed");
     
     // Should show error state, not crash
-    const errorText = await page.getByText(/unable to load feed|error/i).isVisible().catch(() => false);
-    expect(errorText).toBe(true);
+    await expect(page.getByText(/load videos|retry/i).first()).toBeVisible({ timeout: 15_000 });
   });
 
   // TEST G — First video priority

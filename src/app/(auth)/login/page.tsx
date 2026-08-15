@@ -179,7 +179,7 @@ function LoginForm() {
           type="button"
           onClick={google}
           disabled={googleLoading || loading}
-          className="flex w-full items-center justify-center gap-2.5 rounded-full border border-line bg-surface py-3 text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface disabled:opacity-40"
+          className="mx-auto flex h-48 w-72 items-center justify-center gap-2.5 rounded-full border border-line bg-surface text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface disabled:opacity-40"
         >
           <GoogleIcon />
           {googleLoading ? "Connecting..." : "Continue with Google"}
@@ -188,7 +188,7 @@ function LoginForm() {
         <button
           type="button"
           onClick={guest}
-          className="mt-3 w-full rounded-full border border-line bg-surface py-3 text-label text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface"
+          className="mx-auto mt-3 flex h-48 w-72 items-center justify-center rounded-full border border-line bg-surface text-label text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface"
         >
           Continue as guest
         </button>
@@ -200,6 +200,20 @@ function LoginForm() {
             className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
           >
             Create an account
+          </Link>
+        </p>
+
+        <p className="mb-4 mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-micro text-ink-3">
+          <Link href="/legal/terms-of-service" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
+            Terms
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/legal/privacy-policy" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
+            Privacy
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/legal/community-guidelines" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
+            Community Guidelines
           </Link>
         </p>
       </div>

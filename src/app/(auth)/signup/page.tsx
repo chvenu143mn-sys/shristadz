@@ -120,7 +120,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
         </button>
       </header>
 
-      <div className="flex flex-1 flex-col px-6 pt-4">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-4">
         <div className="mb-6">
           <h1 className="text-display tracking-tight text-ink">Create account</h1>
           <p className="mt-2 text-body text-ink-2">
@@ -221,8 +221,21 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
               </span>
               <span className="text-caption text-ink-2">
                 I agree to the{" "}
-                <span className="font-semibold text-ink">Terms of Service</span> and{" "}
-                <span className="font-semibold text-ink">Privacy Policy</span>
+                <Link
+                  href="/legal/terms-of-service"
+                  onClick={(e) => e.stopPropagation()}
+                  className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
+                >
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link
+                  href="/legal/privacy-policy"
+                  onClick={(e) => e.stopPropagation()}
+                  className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
+                >
+                  Privacy Policy
+                </Link>
               </span>
             </label>
             {errors.terms && <p className="mt-1.5 px-1 text-caption text-like">{errors.terms}</p>}
@@ -230,7 +243,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
 
           {errors.form && <p className="px-1 text-caption text-like">{errors.form}</p>}
 
-          <Button type="submit" fullWidth size="lg" disabled={loading || googleLoading} className="mt-2">
+          <Button type="submit" size="lg" disabled={loading || googleLoading} className="mx-auto mt-2 w-72">
             {loading ? "Creating account..." : "Create account"}
           </Button>
         </form>
@@ -245,7 +258,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
           type="button"
           onClick={google}
           disabled={googleLoading || loading}
-          className="flex w-full items-center justify-center gap-2.5 rounded-full border border-line bg-surface py-3 text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface disabled:opacity-40"
+          className="mx-auto flex h-48 w-72 items-center justify-center gap-2.5 rounded-full border border-line bg-surface text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface disabled:opacity-40"
         >
           <GoogleIcon />
           {googleLoading ? "Connecting..." : "Continue with Google"}
@@ -318,7 +331,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
         </button>
       </header>
 
-      <div className="flex flex-1 flex-col px-6 pt-4">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-4">
         {sent ? (
           <div className="animate-fade-in">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink">
@@ -333,7 +346,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
             <p className="mt-4 text-caption text-ink-3">
               No email yet? Check your spam folder.
             </p>
-            <Button fullWidth size="lg" onClick={onBack} className="mt-6">
+            <Button size="lg" onClick={onBack} className="mx-auto mt-6 w-72">
               Back to create account
             </Button>
             <p className="mt-6 text-center text-caption text-ink-3">
@@ -368,7 +381,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
                 }}
                 error={error}
               />
-              <Button type="submit" fullWidth size="lg" disabled={loading} className="mt-2">
+              <Button type="submit" size="lg" disabled={loading} className="mx-auto mt-2 w-72">
                 {loading ? "Sending link..." : "Send reset link"}
               </Button>
             </form>

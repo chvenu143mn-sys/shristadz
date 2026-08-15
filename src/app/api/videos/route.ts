@@ -10,6 +10,7 @@ import {
 } from "@/lib/validate";
 import { sanitizeProductUrl } from "@/lib/product-url";
 import { apiError } from "@/lib/http";
+import { recordCommercialDisclosure } from "@/lib/legal";
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
     const productUrl = String(formData.get("productUrl") ?? "").trim().slice(0, 2048);
     const productPrice = String(formData.get("productPrice") ?? "").trim().slice(0, 40);
     const cover = formData.get("cover") as File | null;
+    const paidPartnership = String(formData.get("paidPartnership") ?? "").trim() === "true";
 
     if (!guid || !caption || !categorySlug) {
       return NextResponse.json(
@@ -113,6 +115,20 @@ export async function POST(request: Request) {
         );
       }
       throw error;
+    }
+
+    // Paid partnership disclosure (commercial-content-policy): record AFTER the
+    // video is created so the disclosure row references a real video id. Best-effort —
+    // a disclosure failure must not fail the publish, but it is logged for compliance.
+    if (paidPartnership && data?.id) {
+      try {
+        await recordCommercialDisclosure(supabase, {
+          videoId: data.id,
+          disclosureType: "PAID_PARTNERSHIP",
+        });
+      } catch (disclosureError) {
+        console.error("[publish] disclosure record failed", disclosureError);
+      }
     }
 
     return NextResponse.json(

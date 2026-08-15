@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   DatabaseBackup,
   Wrench,
+  Scale,
   CircleUser,
   LifeBuoy,
   Menu,
@@ -62,6 +63,7 @@ const navGroups = [
     items: [
       { href: "/notifications", label: "Notifications", icon: Bell },
       { href: "/cms", label: "CMS Pages", icon: FileText },
+      { href: "/legal", label: "Legal Documents", icon: Scale },
       { href: "/settings", label: "Settings", icon: Settings },
       { href: "/feature-flags", label: "Feature Flags", icon: ToggleRight },
       { href: "/storage", label: "Storage", icon: HardDrive },

@@ -9,6 +9,7 @@ const KIND_MAP: Record<string, NotificationItem["kind"]> = {
   COMMENT: "comment",
   FOLLOW: "follow",
   MENTION: "mention",
+  LEGAL: "legal",
   SYSTEM: "system",
 };
 
@@ -39,16 +40,17 @@ export default async function ActivityPage() {
       p_limit: 50,
     });
     if (!error) {
-      notifications = ((data as { notifications: unknown[] } | null)?.notifications ?? []).map(
-        (n: any) => ({
-          id: n.id,
-          kind: KIND_MAP[n.type] ?? "system",
-          title: n.title,
-          body: n.body ?? "",
-          time: timeAgo(n.createdAt),
-          isRead: !!n.isRead,
-        })
-      );
+        notifications = ((data as { notifications: unknown[] } | null)?.notifications ?? []).map(
+          (n: any) => ({
+            id: n.id,
+            kind: KIND_MAP[n.type] ?? "system",
+            title: n.title,
+            body: n.body ?? "",
+            time: timeAgo(n.createdAt),
+            isRead: !!n.isRead,
+            href: KIND_MAP[n.type] === "legal" ? "/settings/legal" : undefined,
+          })
+        );
     }
   }
 

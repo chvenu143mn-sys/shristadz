@@ -48,7 +48,7 @@ export function Button({
   const sizes = {
     sm: "h-9 px-4 text-label",
     md: "h-11 px-5 text-label",
-    lg: "h-12 px-6 text-body",
+    lg: "h-48 px-6 text-body",
   };
   const variants = {
     primary: "bg-accent text-accent-ink hover:bg-accent-hover active:brightness-95 rounded-rmd font-semibold",

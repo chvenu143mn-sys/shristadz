@@ -109,7 +109,7 @@ function LoginForm() {
         </button>
       </header>
 
-      <div className="flex flex-1 flex-col px-6 pt-4">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-4">
         <div className="mb-6">
           <h1 className="text-display tracking-tight text-ink">Welcome back</h1>
           <p className="mt-2 text-body text-ink-2">
@@ -164,7 +164,7 @@ function LoginForm() {
 
           {errors.form && <p className="px-1 text-caption text-like">{errors.form}</p>}
 
-          <Button type="submit" fullWidth size="lg" disabled={loading || googleLoading} className="mt-1">
+          <Button type="submit" size="lg" disabled={loading || googleLoading} className="mx-auto w-72">
             {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>

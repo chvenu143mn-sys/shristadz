@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { FeedProvider, useFeedAuth } from "@/providers/feed-context";
 import { useFeedController } from "@/features/feed/FeedController";
@@ -16,12 +16,14 @@ type FeedVideoPost = Omit<FeedVideo, "viewCount" | "duration"> & {
 
 function FeedContent({
   initialVideos,
+  initialCursor,
   viewerId,
   targetVideoId,
   initialTab,
   productIntent,
 }: {
   initialVideos: FeedVideo[];
+  initialCursor?: string;
   viewerId: string | null;
   targetVideoId: string | undefined;
   initialTab: "for-you" | "following";
@@ -30,7 +32,22 @@ function FeedContent({
   const router = useRouter();
   const { authState } = useFeedAuth();
 
-  const controller = useFeedController(initialTab);
+  // Merge any sessionStorage deep-link cache into the server-rendered feed so
+  // previously deep-linked videos stay visible. Synchronous, no network.
+  const mergedVideos = useMemo(() => {
+    if (initialTab !== "for-you" || initialVideos.length === 0) return initialVideos;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]");
+      if (Array.isArray(cached) && cached.length > 0) {
+        return Array.from(
+          new Map([...initialVideos, ...cached].map((v: FeedVideo) => [v.id, v])).values()
+        );
+      }
+    } catch {}
+    return initialVideos;
+  }, [initialVideos, initialTab]);
+
+  const controller = useFeedController(initialTab, mergedVideos, initialCursor);
 
   const handleTabChange = (tab: "for-you" | "following") => {
     // Server navigation reloads the feed for the requested tab (following is
@@ -43,9 +60,15 @@ function FeedContent({
   };
 
   useEffect(() => {
-    if (controller.state.isLoading) {
-      controller.loadInitialFeed();
-    }
+    if (!controller.state.isLoading) return;
+    // Anonymous: server-rendered initialVideos are already complete (no viewer
+    // personalization possible). Skip the client refetch to avoid a duplicate
+    // /api/feed round-trip (~1.4s) that returns identical data.
+    const hasSession = document.cookie.split(";").some(
+      (c) => c.trim().startsWith("sb-") && c.trim().includes("-auth-token")
+    );
+    if (!hasSession) return;
+    controller.loadInitialFeed();
   }, [controller]);
 
   // Deep-link handling: keep the feed converged on the target video. Runs on
@@ -97,10 +120,10 @@ function FeedContent({
   if (controller.state.isLoading) {
     return (
       <div className="relative h-[100dvh] bg-black">
-        {initialVideos[0]?.thumbnailUrl && (
+        {mergedVideos[0]?.thumbnailUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={initialVideos[0].thumbnailUrl}
+            src={mergedVideos[0].thumbnailUrl}
             alt=""
             className="absolute inset-0 h-full w-full object-cover opacity-50"
           />
@@ -161,12 +184,14 @@ function FeedContent({
 
 export function FeedClient({
   initialVideos,
+  initialCursor,
   viewerId,
   targetVideoId,
   initialTab,
   productIntent,
 }: {
   initialVideos: FeedVideo[];
+  initialCursor?: string;
   viewerId: string | null;
   targetVideoId: string | undefined;
   initialTab: "for-you" | "following";
@@ -180,6 +205,7 @@ export function FeedClient({
         <FeedContent
           key={initialTab}
           initialVideos={initialVideos}
+          initialCursor={initialCursor}
           viewerId={viewerId}
           targetVideoId={targetVideoId}
           initialTab={initialTab}

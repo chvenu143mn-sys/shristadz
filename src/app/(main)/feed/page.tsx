@@ -4,6 +4,7 @@ import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { transformApiVideo } from "@/features/feed/mappers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -28,13 +29,22 @@ export default async function FeedPage({
     }
   }
 
+  const cookieStore = await cookies();
+  const hasSession = cookieStore
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.endsWith("-auth-token"));
+
   const feedParams = new URLSearchParams();
   if (tab === "following") feedParams.set("tab", "following");
-  const { videos, viewerId } = await loadFeed(feedParams, tab !== "following");
+  // skipAuth=true renders the feed without viewer personalization (isLiked/isSaved
+  // stay false). Only safe for anonymous users; authenticated users get a
+  // personalized server render so the client never needs a duplicate refetch.
+  const { videos, viewerId, nextCursor } = await loadFeed(feedParams, !hasSession);
 
   return (
     <FeedClient
       initialVideos={videos.map(transformApiVideo) as FeedVideo[]}
+      initialCursor={nextCursor}
       viewerId={viewerId}
       targetVideoId={targetVideoId}
       initialTab={tab}

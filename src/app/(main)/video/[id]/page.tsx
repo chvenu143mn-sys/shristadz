@@ -5,6 +5,7 @@ import { isStreamConfigured, signedStreamUrl, signedThumbnailUrl } from "@/lib/b
 import { videoShareUrl } from "@/lib/share";
 import { apiVideo } from "@/features/feed/mappers";
 import { VideoPlayerPageClient } from "./VideoPlayerPageClient";
+import { cache } from "react";
 
 function signDetailUrls(raw: Record<string, unknown>): Record<string, unknown> {
   if (!isStreamConfigured()) return raw;
@@ -23,13 +24,16 @@ function signDetailUrls(raw: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-async function loadVideo(id: string) {
+// React cache() dedupes multiple loadVideo calls within a single render pass.
+// get_video_detail returns the video object directly as `data`.
+const loadVideo = cache(async function loadVideo(id: string) {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("get_video_detail", { p_video_id: id });
-  const raw = data?.video as Record<string, unknown> | null | undefined;
+  const { data, error } = await supabase.rpc("get_video_detail", { p_video_id: id });
+  if (error) throw error;
+  const raw = data as Record<string, unknown> | null | undefined;
   if (!raw) return null;
   return apiVideo(signDetailUrls(raw));
-}
+});
 
 export async function generateMetadata({
   params,
@@ -38,7 +42,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const video = await loadVideo(id).catch(() => null);
-  if (!video) return { title: "Video not found - Getnayi" };
+  if (!video) return { title: "Video not found" };
 
   const title = (video.caption ?? "").slice(0, 80) || "Video - Getnayi";
   const description = (video.caption ?? "").slice(0, 160) || `Watch ${video.creator.displayName}'s video on Getnayi`;
@@ -71,5 +75,5 @@ export default async function VideoPlayerPage({
 }) {
   const { id } = await params;
   const initialVideo = await loadVideo(id).catch(() => null);
-  return <VideoPlayerPageClient id={id} initialVideo={initialVideo} />;
+  return <VideoPlayerPageClient key={id} id={id} initialVideo={initialVideo} />;
 }

@@ -57,17 +57,16 @@ function report(name: MetricName, value: number, entryTime: number, delta?: numb
 
 function observeLCP(): void {
   let lastValue = -1;
-  const emit = (list: PerformanceObserverEntryList): void => {
-    const entries = list.getEntries();
+  const emit = (entries: PerformanceEntry[]): void => {
     const last = entries[entries.length - 1];
     if (last && last.startTime !== lastValue) {
       lastValue = last.startTime;
       report("LCP", last.startTime, last.startTime);
     }
   };
-  const po = new PerformanceObserver(emit);
+  const po = new PerformanceObserver((list) => emit(list.getEntries()));
   po.observe({ type: "largest-contentful-paint", buffered: true });
-  const flush = (): void => emit(po.takeRecords() as unknown as PerformanceObserverEntryList);
+  const flush = (): void => emit(po.takeRecords());
   addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flush();
   });

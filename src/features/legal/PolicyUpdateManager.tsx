@@ -85,6 +85,12 @@ export function PolicyUpdateManager() {
     if (checked.current) return;
     checked.current = true;
 
+    const hasSessionCookie = document.cookie.split(";").some((c) => {
+      const name = c.trim().split("=")[0];
+      return name.startsWith("sb-") && name.endsWith("-auth-token");
+    });
+    if (!hasSessionCookie) return;
+
     let cancelled = false;
     (async () => {
       try {

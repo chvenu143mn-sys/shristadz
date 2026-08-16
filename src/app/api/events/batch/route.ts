@@ -45,8 +45,6 @@ export async function POST(request: NextRequest) {
   if (events.length === 0) return new NextResponse(null, { status: 204 });
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const viewerId = user?.id ?? null;
 
   const viewIds = events
     .filter((e) => e.type === "view" && typeof e.targetId === "string" && e.targetId.length > 0)
@@ -55,6 +53,14 @@ export async function POST(request: NextRequest) {
   const progressRows = events
     .filter((e) => e.type === "progress" && typeof e.targetId === "string" && typeof e.meta?.pct === "number")
     .map((e) => ({ video_id: e.targetId, pct: Math.round(e.meta!.pct as number), at: e.at }));
+
+  const interesting = events.filter((e) => e.type !== "progress" && e.type !== "view");
+
+  const needsViewer = progressRows.length > 0 || interesting.length > 0;
+  const { data: { user } } = needsViewer
+    ? await supabase.auth.getUser()
+    : { data: { user: null } };
+  const viewerId = user?.id ?? null;
 
   const promises: Promise<unknown>[] = [];
 
@@ -75,7 +81,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const interesting = events.filter((e) => e.type !== "progress" && e.type !== "view");
   if (interesting.length > 0) {
     console.log(
       JSON.stringify({

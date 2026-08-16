@@ -7,7 +7,7 @@ import { ProfileClient, type Me } from "./ProfileClient";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
-  const user = await getCurrentUser(supabase);
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   const [meResult, postsResult, likedResult, savedResult] = await Promise.all([

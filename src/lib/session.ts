@@ -26,13 +26,12 @@ export const getCurrentUser = cache(
   ): Promise<CurrentUserWithAuth | null> {
     try {
       const sb = supabase ?? (await createClient());
-      const {
-        data: { user: authUser },
-        error: authErr,
-      } = await sb.auth.getUser();
+      const [{ data: authData, error: authErr }, { data, error }] = await Promise.all([
+        sb.auth.getUser(),
+        sb.rpc("get_my_auth_profile"),
+      ]);
+      const authUser = authData?.user ?? null;
       if (authErr || !authUser?.email) return null;
-
-      const { data, error } = await sb.rpc("get_my_auth_profile");
 
       // ponytail: RLS/permission errors must NOT look like logout — propagate.
       if (error) throw error;

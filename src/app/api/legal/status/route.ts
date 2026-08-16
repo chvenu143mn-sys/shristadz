@@ -1,16 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { getLegalStatusData } from "@/lib/legal";
 
+function hasSessionCookie(request: NextRequest): boolean {
+  return Array.from(request.cookies.getAll()).some(
+    (c) => c.name.startsWith("sb-") && c.name.endsWith("-auth-token")
+  );
+}
+
 export async function GET(request: NextRequest) {
   try {
+    if (!hasSessionCookie(request)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const ip = ipKey(request);
     const rl = await rateLimit({ key: `legal-status:${ip}`, limit: 30, windowMs: 60_000 });
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-    const user = await requireAuth();
     const supabase = await createClient();
     const status = await getLegalStatusData(supabase);
 

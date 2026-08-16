@@ -15,18 +15,22 @@ type FeedState = {
   tab: FeedTab;
 };
 
-export function useFeedController(initialTab: FeedTab = "for-you") {
+export function useFeedController(
+  initialTab: FeedTab = "for-you",
+  initialVideos: FeedVideo[] = [],
+  initialCursor?: string
+) {
   const dataSource = useFeedDataSource();
   const [state, setState] = useState<FeedState>({
-    videos: [],
+    videos: initialVideos,
     activeIndex: 0,
-    isLoading: true,
+    isLoading: initialVideos.length === 0,
     error: null,
-    hasMore: false,
+    hasMore: !!initialCursor,
     tab: initialTab,
   });
 
-  const cursorRef = useRef<string | undefined>(undefined);
+  const cursorRef = useRef<string | undefined>(initialCursor);
 
   const buildParams = useCallback((tab: FeedTab, cursor?: string) => {
     const params = new URLSearchParams({ viewerRequired: "1" });

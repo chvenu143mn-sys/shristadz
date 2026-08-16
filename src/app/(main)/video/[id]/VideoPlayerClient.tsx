@@ -211,7 +211,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                 <div className="mt-2 flex items-center gap-2 text-caption text-white/80">
                   <span className="tabular-nums">{formatCount(likeCount)} likes</span>
                   <span>â€¢</span>
-                  <span>{new Date(post.createdAt).toLocaleDateString()}</span>
+                  <span>{new Date(post.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
                 </div>
               </div>
 
@@ -240,7 +240,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                 </div>
 
                 {/* Product Tag */}
-                {post.product && (
+                {post.product.id && (
                   <div 
                     onClick={() => router.push(`/video/${post.id}/product`)}
                     className="mt-3 flex cursor-pointer items-center gap-2 rounded-rmd bg-surface-2 p-2 pr-3"

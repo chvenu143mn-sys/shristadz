@@ -41,6 +41,7 @@
     "my-project",
     "startup-docs",
     "playwright.config.ts",
-    "tests"
+    "tests",
+    "supabase"
   ]
 }

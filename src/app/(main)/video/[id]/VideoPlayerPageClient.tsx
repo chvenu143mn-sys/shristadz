@@ -17,6 +17,7 @@ export function VideoPlayerPageClient({ id, initialVideo }: { id: string; initia
   const [reportFor, setReportFor] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initialVideo) return;
     let cancelled = false;
     fetch(`/api/videos/${id}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -30,7 +31,7 @@ export function VideoPlayerPageClient({ id, initialVideo }: { id: string; initia
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, initialVideo]);
 
   if (video === undefined) {
     return (

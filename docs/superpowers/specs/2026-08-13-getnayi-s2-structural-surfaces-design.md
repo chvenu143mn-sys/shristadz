@@ -1,7 +1,7 @@
 # Getnayi Premium Redesign — S2 Structural Surfaces Design
 
 **Date:** 2026-08-13
-**Status:** Approved (direction); pending final read-through
+**Status:** Implemented
 **Phase:** S2 — Structural surfaces (navigation, sheets/Carousel/product rail, skeletons, auth, upload)
 **Consumes:** S1 tokens/primitives (`src/design-system/`, `src/components/ui/`) — do not reopen S1 decisions.
 

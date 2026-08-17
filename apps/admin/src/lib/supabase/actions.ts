@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clearGateTicket } from "@/lib/session";
+import { logSecurityEvent } from "@/lib/security-log";
 
 export type AdminAuthResult = { error?: string };
 
@@ -18,13 +19,17 @@ export async function signInAsAdmin(
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: "Invalid email or password." };
+  if (error) {
+    await logSecurityEvent("admin_login_failed", "admin", email, { reason: "invalid_password" });
+    return { error: "Invalid email or password." };
+  }
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user?.id) {
     await supabase.auth.signOut();
+    await logSecurityEvent("admin_login_failed", "admin", email, { reason: "session_error" });
     return { error: "Session error. Please sign in again." };
   }
 
@@ -36,8 +41,11 @@ export async function signInAsAdmin(
     .maybeSingle();
   if (profileErr || !profile || (!profile.isAdmin && profile.role !== "ADMIN")) {
     await supabase.auth.signOut();
+    await logSecurityEvent("admin_login_failed", "admin", email, { reason: "not_admin", id: user.id });
     return { error: "This account does not have admin access." };
   }
+
+  await logSecurityEvent("admin_login", "admin", email, { id: user.id });
 
   revalidatePath("/", "layout");
   redirect("/dashboard");

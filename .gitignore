@@ -27,3 +27,5 @@ feed-state.png
 
 .agents/skills/
 .superpowers/
+.vercel
+.env*

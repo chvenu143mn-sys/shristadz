@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
+const API_PROXY = { limit: 120, windowMs: 60_000 } as const;
 
 // Secret-link gate: the admin panel only renders for a browser holding a
 // short-lived, device-bound ticket issued by /gate?key=... . The ticket is
@@ -54,6 +56,13 @@ async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
 
 export async function proxy(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
+
+  if (pathname.startsWith("/api") && request.method !== "OPTIONS") {
+    const result = await rateLimit({ key: `proxy:${ipKey(request)}`, ...API_PROXY });
+    if (!result.ok) {
+      return rateLimitedResponse(result.retryAfterMs ?? API_PROXY.windowMs);
+    }
+  }
 
   // The unlock link itself must be reachable without the gate cookie.
   if (pathname.startsWith("/gate")) {

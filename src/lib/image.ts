@@ -8,8 +8,8 @@
 //   2. origin = Bunny Stream delivery hostname (BUNNY_STREAM_CDN_HOSTNAME) -> NEXT_PUBLIC_BUNNY_STREAM_IMAGE_CDN
 // Transforms use Bunny's Dynamic Images API (query params, e.g. ?width=100&aspect_ratio=1:1).
 
-const STORAGE_ORIGIN = process.env.NEXT_PUBLIC_BUNNY_STORAGE_CDN_HOSTNAME ?? "";
-const STREAM_ORIGIN = process.env.NEXT_PUBLIC_BUNNY_STREAM_CDN_HOSTNAME ?? "";
+const STORAGE_ORIGIN = (process.env.NEXT_PUBLIC_BUNNY_STORAGE_CDN_HOSTNAME ?? "").toLowerCase();
+const STREAM_ORIGIN = (process.env.NEXT_PUBLIC_BUNNY_STREAM_CDN_HOSTNAME ?? "").toLowerCase();
 const STORAGE_IMAGE_CDN = process.env.NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN ?? "";
 const STREAM_IMAGE_CDN = process.env.NEXT_PUBLIC_BUNNY_STREAM_IMAGE_CDN ?? "";
 
@@ -60,7 +60,8 @@ export function optimizedImageUrl(src: string, opts: ImageOpts = {}): string {
   const u = new URL(src);
   const path = u.pathname.replace(/^\/+/, "");
   const transform = buildQuery(opts);
-  const base = `${cdn.replace(/\/+$/, "")}/${path}`;
+  const scheme = /^https?:\/\//i.test(cdn) ? "" : "https://";
+  const base = `${scheme}${cdn.replace(/\/+$/, "")}/${path}`;
   if (!transform) return base + u.search;
   return `${base}${u.search ? u.search + "&" : "?"}${transform}`;
 }
@@ -73,4 +74,44 @@ export function responsiveSrcSet(
   return opts.widths
     .map((w) => `${optimizedImageUrl(src, { width: w, height: opts.height, fit: opts.fit, quality: opts.quality })} ${w}w`)
     .join(", ");
+}
+
+/** Center-crop a local image to a square and downscale it (client-safe, canvas-based). */
+export function resizeAvatarFile(file: File, size = 512, quality = 0.85): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const sx = (img.naturalWidth - side) / 2;
+        const sy = (img.naturalHeight - side) / 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas unsupported");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(url);
+            if (blob) resolve(blob);
+            else reject(new Error("Encoding failed"));
+          },
+          "image/webp",
+          quality
+        );
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Could not read image"));
+    };
+    img.src = url;
+  });
 }

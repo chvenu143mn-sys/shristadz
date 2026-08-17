@@ -1,11 +1,12 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Camera } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { resizeAvatarFile } from "@/lib/image";
 import { cn } from "@/utils/cn";
 
 const BIO_MAX = 150;
@@ -35,6 +36,8 @@ export default function EditProfilePage() {
   const [initial, setInitial] = useState<Draft>(emptyDraft);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -107,6 +110,29 @@ export default function EditProfilePage() {
     }
   };
 
+  const changePhoto = async (file: File) => {
+    if (photoUploading) return;
+    setPhotoUploading(true);
+    try {
+      const blob = await resizeAvatarFile(file);
+      const form = new FormData();
+      form.append("file", blob, "avatar.webp");
+      const res = await fetch("/api/me/avatar", { method: "POST", body: form });
+      const j = await res.json().catch(() => null);
+      if (res.ok && j?.user) {
+        setMe((m) => (m ? { ...m, image: j.user.image } : m));
+        toast("Photo updated");
+      } else {
+        toast(j?.error ?? "Could not update photo");
+      }
+    } catch {
+      toast("Could not update photo");
+    } finally {
+      setPhotoUploading(false);
+      if (photoInputRef.current) photoInputRef.current.value = "";
+    }
+  };
+
   const fieldClass = cn(
     "mt-1.5 w-full rounded-rmd border border-line bg-surface px-3 py-2.5 text-body text-ink",
     "placeholder:text-ink-3 focus:border-line-strong focus:outline-none transition-colors duration-state ease-calm"
@@ -141,24 +167,37 @@ export default function EditProfilePage() {
       </header>
 
       <div className="px-4 pt-4">
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          aria-label="Choose profile photo"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) changePhoto(file);
+          }}
+        />
         <div className="flex items-center gap-4">
           <div className="relative">
             <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={72} />
             <button
               type="button"
               aria-label="Change photo"
-              onClick={() => toast("Photo picker")}
-              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-surface-2 ring-2 ring-bg text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:scale-95"
+              disabled={photoUploading}
+              onClick={() => photoInputRef.current?.click()}
+              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-surface-2 ring-2 ring-bg text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:scale-95 disabled:opacity-50"
             >
               <Camera size={14} strokeWidth={2} />
             </button>
           </div>
           <button
             type="button"
-            onClick={() => toast("Photo picker")}
-            className="text-caption font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-80 active:opacity-60"
+            disabled={photoUploading}
+            onClick={() => photoInputRef.current?.click()}
+            className="text-caption font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-80 active:opacity-60 disabled:opacity-50"
           >
-            Change photo
+            {photoUploading ? "Uploading…" : "Change photo"}
           </button>
         </div>
 

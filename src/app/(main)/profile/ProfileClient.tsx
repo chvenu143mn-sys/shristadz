@@ -78,9 +78,14 @@ export function ProfileClient({
         <div className="flex flex-col items-center text-center">
           <div className="relative">
             <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={84} />
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-bg bg-surface-2 text-ink">
+            <button
+              type="button"
+              aria-label="Change profile photo"
+              onClick={() => router.push("/profile/edit")}
+              className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-bg bg-surface-2 text-ink transition-transform duration-state ease-calm hover:scale-105 active:scale-95"
+            >
               <Camera size={12} strokeWidth={2} />
-            </span>
+            </button>
           </div>
           <h1 className="mt-3 text-title font-bold tracking-tight">{me.name ?? me.username}</h1>
           <p className="mt-0.5 text-body text-ink-2">@{me.username}</p>

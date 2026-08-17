@@ -190,11 +190,15 @@ export async function deleteStreamVideo(guid: string) {
 
 export async function uploadStorageFile(
   path: string,
-  file: Blob | ArrayBuffer,
+  file: Blob | ArrayBuffer | Uint8Array,
   contentType = "application/octet-stream"
 ) {
   const { zone, apiKey, cdnHost } = storageConfig();
-  const body = file instanceof Blob ? Buffer.from(await file.arrayBuffer()) : Buffer.from(file);
+  const body = file instanceof Blob
+    ? Buffer.from(await file.arrayBuffer())
+    : file instanceof ArrayBuffer
+      ? Buffer.from(file)
+      : Buffer.from(file);
   const cleanPath = path.replace(/^\/+/, "");
   if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
     throw new Error("Unsafe storage path");

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-log";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
 const API_PROXY = { limit: 120, windowMs: 60_000 } as const;
@@ -58,8 +59,16 @@ export async function proxy(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
 
   if (pathname.startsWith("/api") && request.method !== "OPTIONS") {
-    const result = await rateLimit({ key: `proxy:${ipKey(request)}`, ...API_PROXY });
+    const key = ipKey(request);
+    const result = await rateLimit({ key: `proxy:${key}`, ...API_PROXY });
     if (!result.ok) {
+      await logSecurityEvent(
+        "rate_limit_blocked",
+        "admin",
+        key,
+        { path: pathname.slice(0, 120), method: request.method },
+        API_PROXY.windowMs
+      );
       return rateLimitedResponse(result.retryAfterMs ?? API_PROXY.windowMs);
     }
   }
@@ -75,6 +84,12 @@ export async function proxy(request: NextRequest) {
       ? await verifyGateTicket(ticket, request.headers.get("user-agent") ?? "")
       : false;
     if (!valid) {
+      await logSecurityEvent(
+        "gate_failed",
+        "admin",
+        ipKey(request),
+        { path: pathname.slice(0, 120), ua: (request.headers.get("user-agent") ?? "").slice(0, 200) }
+      );
       // Hide the app entirely - it looks like the domain doesn't host it.
       return new NextResponse("Not found", {
         status: 404,

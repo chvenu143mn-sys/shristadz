@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { cn } from "@/utils/cn";
@@ -8,28 +8,76 @@ import { cn } from "@/utils/cn";
 type AuditLogRow = {
   id: string;
   time: string;
-  admin: string;
+  admin: string | null;
   action: string;
   target: string;
-  details: string;
-  ip: string;
+  details: unknown;
+  ip: string | null;
 };
 
-const auditLogs: AuditLogRow[] = [];
+const actionFilters = ["all", "user", "video", "category", "promotion", "legal", "gate"] as const;
 
-const actionFilters = ["all", "user", "video", "report", "settings"] as const;
+function summarize(details: unknown): string {
+  if (details == null) return "—";
+  const json = JSON.stringify(details);
+  return json.length > 140 ? `${json.slice(0, 137)}…` : json;
+}
 
 export default function AuditLogsPage() {
+  const [logs, setLogs] = useState<AuditLogRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [filter, setFilter] = useState<(typeof actionFilters)[number]>("all");
 
+  const load = useCallback(() => {
+    fetch("/api/audit-logs")
+      .then((res) => {
+        setLoading(true);
+        return res.json();
+      })
+      .then((data) => {
+        if (data?.error) {
+          setError(data.error);
+          return;
+        }
+        setLogs(data.entries ?? []);
+      })
+      .catch((err) => {
+        console.error(err);
+        setError("Failed to load audit logs");
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
   const rows = useMemo(
-    () => auditLogs.filter((l) => filter === "all" || l.action.startsWith(filter)),
-    [filter]
+    () =>
+      filter === "all"
+        ? logs
+        : logs.filter((l) => l.action.toLowerCase().includes(filter)),
+    [logs, filter]
   );
 
   const columns: Column<AuditLogRow>[] = [
-    { key: "time", header: "Timestamp", width: 170, render: (l) => <span className="whitespace-nowrap text-ink-3">{l.time}</span> },
-    { key: "admin", header: "Admin", width: 140, render: (l) => <span className="font-medium">{l.admin}</span> },
+    {
+      key: "time",
+      header: "Timestamp",
+      width: 170,
+      render: (l) => (
+        <span className="whitespace-nowrap text-ink-3">
+          {new Date(l.time).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+        </span>
+      ),
+    },
+    {
+      key: "admin",
+      header: "Admin",
+      width: 140,
+      render: (l) => <span className="font-medium">{l.admin ?? "—"}</span>,
+    },
     {
       key: "action",
       header: "Action",
@@ -37,13 +85,18 @@ export default function AuditLogsPage() {
       render: (l) => <code className="rounded bg-white/8 px-1.5 py-0.5 font-mono text-micro text-ink">{l.action}</code>,
     },
     { key: "target", header: "Target", width: 200, render: (l) => <span className="text-ink-2">{l.target}</span> },
-    { key: "ip", header: "IP", width: 140, render: (l) => <span className="font-mono text-micro text-ink-3">{l.ip}</span> },
+    {
+      key: "details",
+      header: "Details",
+      render: (l) => <code className="block truncate font-mono text-micro text-ink-3" title={summarize(l.details)}>{summarize(l.details)}</code>,
+    },
+    { key: "ip", header: "IP", width: 130, render: (l) => <span className="font-mono text-micro text-ink-3">{l.ip ?? "—"}</span> },
   ];
 
   return (
     <>
       <PageHeader title="Audit logs" description="Every admin action, recorded" />
-      <div className="flex gap-1.5 pb-4">
+      <div className="flex flex-wrap gap-1.5 pb-4">
         {actionFilters.map((f) => (
           <button
             key={f}
@@ -58,8 +111,16 @@ export default function AuditLogsPage() {
           </button>
         ))}
       </div>
-      <DataTable columns={columns} rows={rows} rowKey={(l) => l.id} virtual />
-      <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {auditLogs.length} entries</p>
+      {error ? (
+        <p className="py-12 text-center text-micro text-red-400">{error}</p>
+      ) : loading ? (
+        <p className="py-12 text-center text-micro text-ink-3">Loading audit logs…</p>
+      ) : (
+        <>
+          <DataTable columns={columns} rows={rows} rowKey={(l) => l.id} virtual empty={filter === "all" ? "No audit entries yet" : `No ${filter} actions`} />
+          <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {logs.length} entries</p>
+        </>
+      )}
     </>
   );
 }

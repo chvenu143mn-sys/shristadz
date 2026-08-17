@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   isPushSupported,
   getPermissionState,
@@ -97,19 +97,14 @@ export function NotificationsSettingsClient({
   subscriptionCount: initialSubCount,
 }: Props) {
   const [prefs, setPrefs] = useState(initialPrefs);
-  const [pushSupported, setPushSupported] = useState(false);
+  const [pushSupported, setPushSupported] = useState(isPushSupported);
   const [pushPermission, setPushPermission] = useState<
     NotificationPermission | "unsupported"
-  >("unsupported");
+  >(getPermissionState);
   const [subscriptionCount, setSubscriptionCount] = useState(initialSubCount);
   const [saving, setSaving] = useState(false);
   const [pushSaving, setPushSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setPushSupported(isPushSupported());
-    setPushPermission(getPermissionState());
-  }, []);
 
   const updatePref = async (key: keyof NonNullable<NotificationPreferences>, value: boolean) => {
     const updated = { ...prefs, [key]: value } as NonNullable<NotificationPreferences>;

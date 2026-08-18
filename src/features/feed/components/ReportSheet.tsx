@@ -137,7 +137,7 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://..."
               type="url"
-              className="mb-4 h-12 w-full rounded-rmd border border-line bg-surface-2 px-4 text-body text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+              className="mb-4 h-12 w-full rounded-rmd border border-line bg-surface-2 px-4 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
             />
 
             <label className="mb-1.5 block text-caption font-medium text-ink-2">
@@ -148,13 +148,13 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
               onChange={(e) => setExplanation(e.target.value)}
               placeholder="Describe the infringement and your ownership..."
               rows={5}
-              className="mb-4 w-full resize-none rounded-rmd border border-line bg-surface-2 p-4 text-body text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+              className="mb-4 w-full resize-none rounded-rmd border border-line bg-surface-2 p-4 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
             />
 
             <button
               type="button"
               onClick={() => setProofName("evidence.pdf")}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-rmd border-2 border-dashed border-line bg-surface-2 px-6 py-8 text-center transition-colors duration-state ease-calm hover:border-accent/50"
+              className="flex w-full flex-col items-center justify-center gap-2 rounded-rmd border-2 border-dashed border-line bg-surface-2 px-6 py-8 text-center transition-colors duration-state ease-calm hover:border-line-strong"
             >
               <ImagePlus size={28} strokeWidth={1.75} className="text-ink-2" />
               <span className="text-body font-semibold text-ink">

@@ -21,8 +21,8 @@ describe('Input Component', () => {
     expect(field).toHaveAttribute('type', 'text');
   });
 
-  it('applies focus ring tokens', () => {
+  it('applies neutral focus treatment', () => {
     render(<Input label="Email" name="email" />);
-    expect(screen.getByLabelText('Email')).toHaveClass('focus:ring-accent-soft');
+    expect(screen.getByLabelText('Email')).toHaveClass('focus:border-line-strong', 'focus:outline-none');
   });
 });

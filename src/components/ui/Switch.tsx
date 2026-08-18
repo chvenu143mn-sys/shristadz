@@ -17,14 +17,14 @@ export function Switch({ checked, onCheckedChange, label, className }: SwitchPro
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-state ease-calm",
-        checked ? "bg-accent" : "bg-surface-3",
+        checked ? "bg-white" : "bg-surface-2",
         className
       )}
     >
       <span
         className={cn(
-          "absolute h-5 w-5 rounded-full bg-white transition-transform duration-state ease-calm",
-          checked ? "translate-x-6" : "translate-x-1"
+          "absolute h-5 w-5 rounded-full transition-transform duration-state ease-calm",
+          checked ? "translate-x-6 bg-black" : "translate-x-1 bg-ink-2"
         )}
       />
     </button>

@@ -27,8 +27,8 @@ export function Input({ label, helper, error, type, className, id, ...rest }: In
           type={resolvedType}
           className={cn(
             "h-11 w-full rounded-rmd border border-line bg-surface px-4 text-body text-ink placeholder:text-ink-3",
-            "focus:border-accent focus:ring-2 focus:ring-accent-soft focus:outline-none",
-            error && "border-error focus:border-error focus:ring-error/20",
+            "focus:border-line-strong focus:outline-none",
+            error && "border-error focus:border-error focus:ring-2 focus:ring-error/20",
             isPassword && "pr-12",
             className
           )}

@@ -12,7 +12,7 @@ export function Chip({ selected = false, className, children, ...rest }: ChipPro
       className={cn(
         "inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-label transition-colors duration-state ease-calm",
         selected
-          ? "border-transparent bg-accent-soft text-accent"
+          ? "border-transparent bg-ink text-bg"
           : "border-line bg-surface text-ink-2 hover:text-ink hover:bg-surface-2",
         className
       )}

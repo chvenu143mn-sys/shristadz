@@ -21,8 +21,8 @@ describe('Tabs Component', () => {
     expect(value).toBe('for-you');
   });
 
-  it('pill variant uses accent bg for active', () => {
+  it('pill variant uses neutral surface for active', () => {
     render(<Tabs tabs={tabs} value="for-you" onChange={() => {}} variant="pill" />);
-    expect(screen.getByRole('tab', { name: 'For You' })).toHaveClass('bg-accent');
+    expect(screen.getByRole('tab', { name: 'For You' })).toHaveClass('bg-surface-2', 'text-ink');
   });
 });

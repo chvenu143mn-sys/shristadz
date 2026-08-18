@@ -15,7 +15,7 @@ const COMMON = new Set([
 type Strength = { score: 0 | 1 | 2 | 3 | 4; label: string; color: string };
 
 function assess(pw: string): Strength {
-  if (!pw) return { score: 0, label: "", color: "bg-white/10" };
+  if (!pw) return { score: 0, label: "", color: "bg-surface-3" };
   if (COMMON.has(pw.toLowerCase())) return { score: 1, label: "Too common", color: "bg-like" };
   let pts = 0;
   if (pw.length >= 12) pts++;
@@ -114,7 +114,7 @@ function ResetPasswordForm() {
                 <span
                   key={i}
                   className={`h-1 flex-1 rounded-full transition-colors duration-state ease-calm ${
-                    strength.score > i ? strength.color : "bg-white/10"
+                    strength.score > i ? strength.color : "bg-surface-3"
                   }`}
                 />
               ))}

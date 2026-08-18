@@ -24,7 +24,7 @@ const iconFor = {
   comment: { Icon: MessageCircle, className: "text-ink" },
   follow: { Icon: UserPlus, className: "text-ink" },
   mention: { Icon: MessageSquareQuote, className: "text-ink" },
-  legal: { Icon: Scale, className: "text-accent" },
+  legal: { Icon: Scale, className: "text-ink" },
   system: { Icon: Bell, className: "text-ink" },
 } as const;
 

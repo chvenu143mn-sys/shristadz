@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { TopBar } from "@/components/ui/TopBar";
 import { createClient } from "@/lib/supabase/server";
 import { getLegalDocumentData } from "@/lib/legal";
 
@@ -43,20 +43,7 @@ export default async function LegalDocumentPage({ params }: Props) {
 
   return (
     <main className="min-h-[100dvh]">
-      <header className="sticky top-0 z-header border-b border-line bg-bg">
-        <div className="flex items-center gap-2 px-2 pb-3 pt-3" style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}>
-          <Link
-            href="/legal"
-            aria-label="All legal documents"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
-          >
-            ‹
-          </Link>
-          <h1 className="min-w-0 flex-1 truncate text-title font-bold tracking-tight">
-            {doc.document.title}
-          </h1>
-        </div>
-      </header>
+      <TopBar title={doc.document.title} showBack backHref="/legal" backLabel="All legal documents" />
 
       <article className="px-4 pb-16 pt-6">
         <div className="border-b border-line pb-5">

@@ -20,7 +20,7 @@ export function Select({ label, error, className, id, children, ...rest }: Selec
           id={fieldId}
           className={cn(
             "h-11 w-full appearance-none rounded-rmd border border-line bg-surface px-4 pr-10 text-body text-ink",
-            "focus:border-accent focus:ring-2 focus:ring-accent-soft focus:outline-none",
+            "focus:border-line-strong focus:outline-none",
             error && "border-error",
             className
           )}

@@ -37,13 +37,13 @@ export function Tabs<T extends string>({
               ? cn(
                   "h-9 rounded-full px-4",
                   value === tab.value
-                    ? "bg-accent text-accent-ink"
+                    ? "bg-surface-2 text-ink font-semibold"
                     : "text-ink-2 hover:text-ink hover:bg-surface-2"
                 )
               : cn(
                   "relative px-4 py-2.5",
                   value === tab.value
-                    ? "text-ink after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-accent"
+                    ? "text-ink font-semibold after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-ink"
                     : "text-ink-3 hover:text-ink-2"
                 )
           )}

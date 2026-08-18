@@ -22,7 +22,7 @@ export function ProductCard({ image, name, price, href, className }: ProductCard
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center justify-center rounded-rmd bg-accent px-4 text-label font-semibold text-accent-ink transition-colors duration-state ease-calm hover:bg-accent-hover active:brightness-95"
+            className="inline-flex h-9 items-center justify-center rounded-rmd border border-line bg-surface px-4 text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:scale-[0.98]"
           >
             Shop now
           </a>

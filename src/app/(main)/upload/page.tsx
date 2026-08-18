@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft, Camera, X, Tag, Globe, Users, Play,
@@ -23,7 +23,7 @@ const categories = [
   { id: "travel", label: "Travel" },
 ];
 
-type ProductData = { title: string; url: string; price: string };
+type ProductData = { title: string; url: string; price: string; imageUrl?: string; description?: string };
 
 export default function UploadPage() {
   const [caption, setCaption] = useState("");
@@ -145,6 +145,8 @@ export default function UploadPage() {
         fd.set("productTitle", product.title.trim());
         fd.set("productUrl", product.url.trim());
         if (product.price.trim()) fd.set("productPrice", product.price.trim());
+        if (product.imageUrl) fd.set("productImage", product.imageUrl);
+        if (product.description) fd.set("productDescription", product.description);
       }
       const res = await fetch("/api/videos", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
@@ -460,6 +462,44 @@ function ProductSheet({
   const [title, setTitle] = useState(initial?.title ?? "");
   const [url, setUrl] = useState(initial?.url ?? "");
   const [price, setPrice] = useState(initial?.price ?? "");
+  const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [imageUploading, setImageUploading] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setTitle(initial?.title ?? "");
+    setUrl(initial?.url ?? "");
+    setPrice(initial?.price ?? "");
+    setImageUrl(initial?.imageUrl ?? "");
+    setDescription(initial?.description ?? "");
+    setImageError(null);
+  }, [open, initial]);
+
+  const uploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setImageUploading(true);
+    setImageError(null);
+    try {
+      const fd = new FormData();
+      fd.set("file", file);
+      const res = await fetch("/api/products/upload-image", { method: "POST", body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setImageError(json?.error?.message || `Upload failed (${res.status})`);
+        return;
+      }
+      setImageUrl(json.url);
+    } catch {
+      setImageError("Upload failed - please try again");
+    } finally {
+      setImageUploading(false);
+    }
+  };
 
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -476,6 +516,55 @@ function ProductSheet({
       </div>
 
       <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-[calc(20px+env(safe-area-inset-bottom))]">
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={uploadImage}
+          aria-label="Product photo"
+        />
+
+        <label className="mb-1.5 block text-caption font-medium text-ink-2">Photo</label>
+        <div className="mb-4">
+          {imageUrl ? (
+            <div className="flex items-start gap-3">
+              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-rmd border border-line bg-surface-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              </div>
+              <div className="flex flex-col gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => imageInputRef.current?.click()}
+                  disabled={imageUploading}
+                  className="self-start text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
+                >
+                  {imageUploading ? "Uploading..." : "Change photo"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImageUrl("")}
+                  className="self-start text-caption font-medium text-like transition-colors duration-state ease-calm hover:text-like/80"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={imageUploading}
+              className="flex w-full items-center justify-center gap-2 rounded-rmd border border-dashed border-line bg-surface p-5 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:border-line-strong hover:text-ink"
+            >
+              <Camera size={16} strokeWidth={1.75} />
+              {imageUploading ? "Uploading..." : "Add photo"}
+            </button>
+          )}
+          {imageError && <p className="mt-2 text-caption text-like">{imageError}</p>}
+        </div>
+
         <label className="mb-1.5 block text-caption font-medium text-ink-2">Product name</label>
         <input
           type="text"
@@ -510,11 +599,31 @@ function ProductSheet({
           />
         </div>
 
+        <label className="mb-1.5 block text-caption font-medium text-ink-2">Description</label>
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Describe the product (optional)"
+          maxLength={500}
+          rows={3}
+          autoComplete="off"
+          className="mb-1.5 w-full resize-none rounded-rmd border border-line bg-bg p-3 text-label leading-snug text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+        />
+        <div className="mb-4 text-right text-micro text-ink-3 tabular-nums">
+          {description.length}/500
+        </div>
+
         <Button
           fullWidth
           size="lg"
-          disabled={!title.trim() || !url.trim()}
-          onClick={() => onSave({ title: title.trim(), url: url.trim(), price: price.trim() })}
+          disabled={!title.trim() || !url.trim() || imageUploading}
+          onClick={() => onSave({
+            title: title.trim(),
+            url: url.trim(),
+            price: price.trim(),
+            imageUrl: imageUrl.trim() || undefined,
+            description: description.trim() || undefined,
+          })}
         >
           {initial ? "Save Changes" : "Add Product"}
         </Button>

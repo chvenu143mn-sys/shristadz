@@ -8,7 +8,7 @@ import {
   isValidGuid,
   mimeForImageExt,
 } from "@/lib/validate";
-import { sanitizeProductUrl } from "@/lib/product-url";
+import { detectAffiliate, sanitizeProductUrl } from "@/lib/product-url";
 import { apiError } from "@/lib/http";
 import { recordCommercialDisclosure } from "@/lib/legal";
 
@@ -98,6 +98,9 @@ export async function POST(request: Request) {
       p_product_title: productTitle || null,
       p_product_url: cleanProductUrl || null,
       p_product_price: productPrice || null,
+      p_product_description: (formData.get("productDescription") as string) ?? null,
+      p_product_image_url: (formData.get("productImage") as string) ?? null,
+      p_is_affiliate: detectAffiliate((formData.get("productUrl") as string) ?? ""),
     });
 
     if (error) {

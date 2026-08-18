@@ -122,3 +122,18 @@ export function isKnownMarketplace(value: string): boolean {
     return false;
   }
 }
+
+const AFFILIATE_PARAM_PATTERNS = [
+  /(^|&)(tag|affiliate_id|aff_id|aff|cjevent|ranEAID|ranSiteID|linkCode|linkId)=/i,
+  /(^|&)(utm_affid|utm_affiliate|ref_rid|referral_code|aff_)=/i,
+];
+
+export function detectAffiliate(value: string): boolean {
+  try {
+    const url = new URL(value);
+    const q = url.search.slice(1) + "&";
+    return AFFILIATE_PARAM_PATTERNS.some((re) => re.test(q)) || /\/dp\/[A-Z0-9]{5,}/i.test(url.pathname) && url.hostname.includes("amazon") && /(^|&)tag=/i.test(q);
+  } catch {
+    return false;
+  }
+}

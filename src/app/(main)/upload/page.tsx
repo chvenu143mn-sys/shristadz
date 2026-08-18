@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft, Camera, X, Tag, Globe, Users, Play,
@@ -467,16 +467,20 @@ function ProductSheet({
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const [prevOpen, setPrevOpen] = useState(false);
 
-  useEffect(() => {
-    if (!open) return;
+  if (open && !prevOpen) {
+    setPrevOpen(true);
     setTitle(initial?.title ?? "");
     setUrl(initial?.url ?? "");
     setPrice(initial?.price ?? "");
     setImageUrl(initial?.imageUrl ?? "");
     setDescription(initial?.description ?? "");
+    setImageUploading(false);
     setImageError(null);
-  }, [open, initial]);
+  } else if (!open && prevOpen) {
+    setPrevOpen(false);
+  }
 
   const uploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -490,7 +494,8 @@ function ProductSheet({
       const res = await fetch("/api/products/upload-image", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setImageError(json?.error?.message || `Upload failed (${res.status})`);
+        const msg = typeof json?.error === "string" ? json.error : (json?.error?.message ?? `Upload failed (${res.status})`);
+        setImageError(msg);
         return;
       }
       setImageUrl(json.url);

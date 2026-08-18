@@ -15,8 +15,8 @@ export function FollowButton({ following, onToggle, className }: FollowButtonPro
       className={cn(
         "inline-flex h-9 items-center justify-center rounded-rmd px-4 text-label font-semibold transition-all duration-state ease-calm",
         following
-          ? "bg-accent text-accent-ink hover:bg-accent-hover"
-          : "border border-line bg-transparent text-ink-2 hover:text-ink hover:bg-surface-2",
+          ? "border border-line bg-surface text-ink-2 hover:bg-surface-2"
+          : "bg-accent text-accent-ink hover:bg-accent-hover",
         className
       )}
     >

@@ -57,7 +57,7 @@ export function BottomNav() {
                   )}
                 />
                 {label === "Activity" && unreadCount > 0 && (
-                  <span className="absolute -top-0.5 right-1/2 translate-x-3 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-accent text-[10px] font-bold text-white px-1">
+                  <span className="absolute -top-0.5 right-1/2 translate-x-3 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-white text-[10px] font-bold text-black px-1">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}

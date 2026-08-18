@@ -155,7 +155,7 @@ export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSh
         </header>
 
         {video && (
-          <div className="mx-5 mb-3 flex items-center gap-3 rounded-rsm border border-line bg-surface-2/60 p-2.5">
+          <div className="mx-5 mb-3 flex items-center gap-3 rounded-rsm border border-line bg-surface-2 p-2.5">
             <div className="h-14 w-10 shrink-0 overflow-hidden rounded-[4px] bg-surface-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

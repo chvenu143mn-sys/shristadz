@@ -13,16 +13,16 @@ describe('Select Component', () => {
       </Select>
     );
     const select = screen.getByLabelText('Country');
-    expect(select).toHaveClass('focus:ring-accent-soft');
+    expect(select).toHaveClass('focus:border-line-strong');
     expect(screen.getByRole('option', { name: 'India' })).toBeInTheDocument();
   });
 });
 
 describe('Switch Component', () => {
-  it('uses accent when on', () => {
+  it('uses white track when on', () => {
     render(<Switch checked onCheckedChange={() => {}} label="Dark mode" />);
     const sw = screen.getByRole('switch');
-    expect(sw).toHaveClass('bg-accent');
+    expect(sw).toHaveClass('bg-white');
     expect(sw).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -35,10 +35,10 @@ describe('Switch Component', () => {
 });
 
 describe('Checkbox Component', () => {
-  it('shows accent fill when checked', () => {
+  it('shows neutral ink fill when checked', () => {
     render(<Checkbox checked onCheckedChange={() => {}} label="I agree" />);
     const cb = screen.getByRole('checkbox');
     expect(cb).toHaveAttribute('aria-checked', 'true');
-    expect(cb.querySelector('[class*="border-accent"]')).toBeInTheDocument();
+    expect(cb.querySelector('[class*="bg-ink"]')).toBeInTheDocument();
   });
 });

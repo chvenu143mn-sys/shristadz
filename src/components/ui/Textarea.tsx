@@ -18,8 +18,8 @@ export function Textarea({ label, error, className, id, ...rest }: TextareaProps
         id={fieldId}
         className={cn(
           "min-h-[96px] w-full resize-y rounded-rmd border border-line bg-surface p-4 text-body text-ink placeholder:text-ink-3",
-          "focus:border-accent focus:ring-2 focus:ring-accent-soft focus:outline-none",
-          error && "border-error focus:border-error focus:ring-error/20",
+          "focus:border-line-strong focus:outline-none",
+          error && "border-error focus:border-error focus:ring-2 focus:ring-error/20",
           className
         )}
         {...rest}

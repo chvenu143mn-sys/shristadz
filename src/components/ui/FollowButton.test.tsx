@@ -5,18 +5,18 @@ import { ListRow } from './ListRow';
 import { SettingsRow } from './SettingsRow';
 
 describe('FollowButton Component', () => {
-  it('following=true uses accent fill', () => {
+  it('following=true uses neutral outline', () => {
     render(<FollowButton following onToggle={() => {}} />);
     const btn = screen.getByRole('button');
-    expect(btn).toHaveClass('bg-accent');
+    expect(btn).toHaveClass('border-line', 'bg-surface');
     expect(btn).toHaveTextContent('Following');
     expect(btn).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('following=false uses border outline', () => {
+  it('following=false uses accent fill as primary CTA', () => {
     render(<FollowButton following={false} onToggle={() => {}} />);
     const btn = screen.getByRole('button');
-    expect(btn).toHaveClass('border-line');
+    expect(btn).toHaveClass('bg-accent');
     expect(btn).toHaveTextContent('Follow');
     expect(btn).toHaveAttribute('aria-pressed', 'false');
   });

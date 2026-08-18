@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link";
 import { ChevronLeft, Search, X, Loader2 } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -7,6 +8,7 @@ type TopBarProps = {
   title?: string;
   showBack?: boolean;
   onBack?: () => void;
+  backHref?: string;
   backLabel?: string;
   right?: React.ReactNode;
   loading?: boolean;
@@ -26,6 +28,7 @@ export function TopBar({
   title,
   showBack,
   onBack,
+  backHref,
   backLabel = "Back",
   right,
   loading,
@@ -51,16 +54,25 @@ export function TopBar({
       )}
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      {showBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={backLabel}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
-        >
-          <ChevronLeft size={24} strokeWidth={2} />
-        </button>
-      )}
+      {showBack &&
+        (backHref ? (
+          <Link
+            href={backHref}
+            aria-label={backLabel}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
+          >
+            <ChevronLeft size={24} strokeWidth={2} />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={backLabel}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
+          >
+            <ChevronLeft size={24} strokeWidth={2} />
+          </button>
+        ))}
 
       {variant === "search" && search ? (
         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-rsm bg-surface-2 px-3.5">

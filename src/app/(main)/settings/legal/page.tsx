@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FileText, ChevronRight } from "lucide-react";
+import { TopBar } from "@/components/ui/TopBar";
 import { createClient } from "@/lib/supabase/server";
 import { listPublishedLegalDocuments } from "@/lib/legal";
 
@@ -21,21 +22,7 @@ export default async function SettingsLegalPage() {
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header border-b border-line bg-bg"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="flex items-center gap-1 px-2 pb-3 pt-3">
-          <Link
-            href="/settings"
-            aria-label="Back"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
-          >
-            <ChevronRight size={22} strokeWidth={2} className="rotate-180" />
-          </Link>
-          <h1 className="text-title font-bold tracking-tight">Legal &amp; Policies</h1>
-        </div>
-      </header>
+      <TopBar title="Legal & Policies" showBack backHref="/settings" />
 
       <div className="pb-8">
         <section className="pt-6">

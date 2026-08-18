@@ -22,8 +22,8 @@ export function Checkbox({ checked, onCheckedChange, label, className }: Checkbo
         className={cn(
           "flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors duration-state ease-calm",
           checked
-            ? "border-accent bg-accent text-accent-ink"
-            : "border-line-strong bg-surface text-transparent hover:border-accent"
+            ? "border-ink bg-ink text-bg"
+            : "border-line-strong bg-surface text-transparent hover:border-ink"
         )}
       >
         <Check size={13} strokeWidth={3} />

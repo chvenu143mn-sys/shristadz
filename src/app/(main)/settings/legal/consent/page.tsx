@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRight } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
+import { TopBar } from "@/components/ui/TopBar";
 
 type ConsentRow = {
   purpose: string;
@@ -117,21 +117,7 @@ export default function ConsentPage() {
 
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <header
-        className="sticky top-0 z-header border-b border-line bg-bg"
-        style={{ paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <div className="flex items-center gap-1 px-2 pb-3 pt-3">
-          <a
-            href="/settings/legal"
-            aria-label="Back"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface-2"
-          >
-            <ChevronRight size={22} strokeWidth={2} className="rotate-180" />
-          </a>
-          <h1 className="text-title font-bold tracking-tight">Privacy &amp; consent</h1>
-        </div>
-      </header>
+      <TopBar title="Privacy & consent" showBack backHref="/settings/legal" />
 
       <div className="pb-8">
         <section className="pt-6">

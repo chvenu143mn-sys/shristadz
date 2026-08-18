@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { TopBar } from "@/components/ui/TopBar";
+import { cn } from "@/utils/cn";
 import {
   isPushSupported,
   getPermissionState,
@@ -78,14 +80,17 @@ function Toggle({
       aria-checked={checked}
       onClick={onChange}
       disabled={disabled}
-      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-        checked ? "bg-accent" : "bg-surface-3"
-      } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+      className={cn(
+        "relative h-[28px] w-[48px] shrink-0 cursor-pointer rounded-full transition-colors duration-state ease-calm",
+        checked ? "bg-white" : "bg-surface-2",
+        disabled && "cursor-not-allowed opacity-50"
+      )}
     >
       <span
-        className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
-          checked ? "translate-x-6" : "translate-x-1"
-        }`}
+        className={cn(
+          "absolute top-[3px] h-[22px] w-[22px] rounded-full transition-transform duration-state ease-calm",
+          checked ? "translate-x-[23px] bg-black" : "translate-x-[3px] bg-ink-2"
+        )}
       />
     </button>
   );
@@ -186,11 +191,9 @@ export function NotificationsSettingsClient({
 
   return (
     <div className="min-h-dvh bg-bg">
-      <div className="max-w-lg mx-auto px-4 py-8 pb-28 space-y-8">
-        <div>
-          <h1 className="text-display text-ink">Notifications</h1>
-          <p className="text-ink-3 text-caption mt-1">Choose what you get notified about.</p>
-        </div>
+      <TopBar title="Notifications" showBack backHref="/settings" />
+      <div className="max-w-lg mx-auto px-4 py-6 pb-28 space-y-8">
+        <p className="text-caption text-ink-3">Choose what you get notified about.</p>
 
         {error && (
           <div className="rounded-rmd bg-error/10 border border-error/20 px-4 py-3 text-error text-caption">

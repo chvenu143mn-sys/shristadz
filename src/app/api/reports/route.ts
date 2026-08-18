@@ -14,10 +14,15 @@ export async function POST(request: NextRequest) {
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? REPORT.windowMs);
     const supabase = await createClient();
     const body = await request.json().catch(() => null);
-    const { videoId, reason, description } = body ?? {};
+    const { videoId, productId, reason, description } = body ?? {};
+    const hasVideoId = typeof videoId === "string" && videoId.length > 0 && videoId.length <= 64;
+    const hasProductId = typeof productId === "string" && productId.length > 0 && productId.length <= 64;
 
-    if (!videoId || typeof videoId !== "string" || videoId.length > 64) {
-      return NextResponse.json({ error: "videoId and reason are required" }, { status: 400 });
+    if (hasVideoId === hasProductId) {
+      return NextResponse.json(
+        { error: "videoId and reason are required" },
+        { status: 400 }
+      );
     }
     if (!reason || typeof reason !== "string" || reason.length > 100) {
       return NextResponse.json({ error: "videoId and reason are required" }, { status: 400 });
@@ -27,7 +32,7 @@ export async function POST(request: NextRequest) {
 
     const { error } = await supabase.from("Report").insert({
       id: crypto.randomUUID(),
-      videoId,
+      ...(hasProductId ? { productId } : { videoId }),
       reporterId: user.id,
       reason,
       description: cleanDescription,

@@ -161,11 +161,13 @@ model ProductLink {
   title       String
   url         String
   price       String?
+  description String?
   imageUrl    String?
   isAffiliate Boolean  @default(false)
   createdAt   DateTime @default(now())
 
   video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  reports     Report[]
 
   @@index([videoId])
 }
@@ -227,6 +229,7 @@ model Report {
   id          String        @id @default(cuid())
   reporterId  String
   videoId     String?
+  productId   String?
   reason      String        @default("OTHER")
   description String?
   status      String        @default("OPEN")
@@ -235,9 +238,11 @@ model Report {
 
   reporter    User          @relation(fields: [reporterId], references: [id])
   video       Video?        @relation(fields: [videoId], references: [id], onDelete: SetNull)
+  product     ProductLink?  @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@index([videoId])
   @@index([status])
+  @@index([productId])
 }
 
 // ── Notifications ────────────────────────────────────────────

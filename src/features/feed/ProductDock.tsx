@@ -5,6 +5,7 @@ import { Carousel } from "@/components/ui/Carousel";
 import { useFeedAuth } from "@/providers/feed-context";
 
 type Product = {
+  id: string;
   title: string;
   price: number;
   imageUrl: string;
@@ -19,11 +20,11 @@ export function ProductRail({ products }: { products: Product[] }) {
 
   const openProduct = (product: Product) => {
     if (authState !== "AUTHENTICATED") {
-      const redirect = encodeURIComponent(`/feed?product=${encodeURIComponent(product.url)}`);
+      const redirect = encodeURIComponent(`/product/${product.id}`);
       router.push(`/login?redirect=${redirect}`);
       return;
     }
-    window.open(product.url, "_blank", "noopener,noreferrer");
+    router.push(`/product/${product.id}`);
   };
 
   return (

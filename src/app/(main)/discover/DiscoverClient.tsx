@@ -203,9 +203,8 @@ export function DiscoverClient({
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => p.videoId && openVideo(p.videoId)}
-                    disabled={!p.videoId}
-                    className="w-[130px] shrink-0 overflow-hidden rounded-rmd border border-line bg-surface text-left transition-transform duration-state ease-calm active:scale-[0.98] disabled:opacity-50"
+                    onClick={() => router.push(`/product/${p.id}`)}
+                    className="w-[130px] shrink-0 overflow-hidden rounded-rmd border border-line bg-surface text-left transition-transform duration-state ease-calm active:scale-[0.98]"
                   >
                     <span className="block aspect-square w-full overflow-hidden bg-surface-2">
                       <OptimizedImage

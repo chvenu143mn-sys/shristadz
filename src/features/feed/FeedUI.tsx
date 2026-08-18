@@ -155,6 +155,7 @@ export function FeedUI({
               {video.products[0] && (
                 <ProductRail
                   products={video.products.map((p) => ({
+                    id: p.id,
                     title: p.title,
                     price: parseFloat(p.price) || 0,
                     imageUrl: p.imageUrl,

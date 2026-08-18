@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { productDetailFromRpc } from "@/features/products/productDetail";
+import { ProductDetailClient } from "./ProductDetailClient";
+
+const loadProduct = cache(async function loadProduct(id: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_product_detail", { p_product_id: id });
+  if (error) throw error;
+  return productDetailFromRpc(data as Record<string, unknown> | null | undefined);
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const detail = await loadProduct(id).catch(() => null);
+  if (!detail) return { title: "Product not found" };
+  const title = detail.product.title.slice(0, 80) || "Product - Getnayi";
+  const description = (detail.product.description ?? detail.video?.title ?? "").slice(0, 160) || `Buy ${detail.product.title} on Getnayi`;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: `/product/${id}`,
+      images: detail.product.imageUrl ?? detail.video?.thumbnailUrl ? [{ url: detail.product.imageUrl ?? detail.video?.thumbnailUrl ?? "" }] : undefined,
+      siteName: "Getnayi",
+    },
+    twitter: { card: "summary_large_image", title, description, images: detail.product.imageUrl ?? detail.video?.thumbnailUrl ? [{ url: detail.product.imageUrl ?? detail.video?.thumbnailUrl ?? "" }] : undefined },
+  };
+}
+
+export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const detail = await loadProduct(id);
+  if (!detail) notFound();
+  return <ProductDetailClient detail={detail} />;
+}

@@ -9,14 +9,16 @@ import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
 
 type ReportSheetProps = {
-  videoId: string | null;
+  videoId?: string | null;
+  productId?: string | null;
   onOpenChange: (open: boolean) => void;
 };
 
 const isCopyright = (id: string) =>
   id === "copyright" || reportReasons.find((r) => r.id === id)?.label.toLowerCase().includes("copyright");
 
-export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
+export function ReportSheet({ videoId, productId, onOpenChange }: ReportSheetProps) {
+  const targetId = videoId ?? productId;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selected, setSelected] = useState<string | null>(null);
   const [url, setUrl] = useState("");
@@ -44,12 +46,12 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
 
   const submitSimple = async (id: string) => {
     const label = reportReasons.find((r) => r.id === id)?.label ?? "report";
-    if (videoId) {
+    if (targetId) {
       try {
         await fetch("/api/reports", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ videoId, reason: id }),
+          body: JSON.stringify({ ...(videoId ? { videoId } : { productId }), reason: id }),
         });
       } catch {
         // toast below still confirms the report
@@ -67,12 +69,12 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
       toast("Please add a URL and explanation");
       return;
     }
-    if (videoId) {
+    if (targetId) {
       try {
         await fetch("/api/reports", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ videoId, reason: "copyright", description: `${url}\n${explanation}` }),
+          body: JSON.stringify({ ...(videoId ? { videoId } : { productId }), reason: "copyright", description: `${url}\n${explanation}` }),
         });
       } catch {
         // toast below still confirms the report
@@ -86,17 +88,18 @@ export function ReportSheet({ videoId, onOpenChange }: ReportSheetProps) {
   };
 
   return (
-    <Sheet open={!!videoId} onOpenChange={onOpenChange}>
+    <Sheet open={!!targetId} onOpenChange={onOpenChange}>
       <div className="px-5 pb-6 pt-1">
         {step === 1 && (
           <>
             <div className="mb-4 flex items-center gap-2">
               <Flag size={16} strokeWidth={1.75} className="text-ink-2" />
-              <h2 className="text-headline">What&rsquo;s the issue?</h2>
+              <h2 className="text-headline">{productId ? "What&rsquo;s wrong with this product?" : "What&rsquo;s the issue?"}</h2>
             </div>
             <p className="mb-3 text-caption text-ink-3">
-              Help us understand what&rsquo;s happening with this video. Your report is anonymous
-              unless it&rsquo;s for copyright infringement.
+              {productId
+                ? "Help us understand what&rsquo;s happening with this product. Your report is anonymous unless it&rsquo;s for copyright infringement."
+                : "Help us understand what&rsquo;s happening with this video. Your report is anonymous unless it&rsquo;s for copyright infringement."}
             </p>
             <ul className="space-y-1">
               {reportReasons.map((r) => (

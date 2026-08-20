@@ -27,11 +27,18 @@ export const animations = {
     "slide-up": "slideUp 300ms cubic-bezier(0.32,0.72,0,1)",
     "slide-down": "slideDown 200ms cubic-bezier(0.32,0.72,0,1)",
     shimmer: "shimmer 1.8s linear infinite",
+    "feed-flash": "feedFlash 550ms cubic-bezier(0.2,0.8,0.2,1)",
   },
   keyframes: {
     fadeIn: { "0%": { opacity: "0" }, "100%": { opacity: "1" } },
     slideUp: { "0%": { transform: "translateY(100%)" }, "100%": { transform: "translateY(0)" } },
     slideDown: { "0%": { transform: "translateY(0)" }, "100%": { transform: "translateY(100%)" } },
     shimmer: { "0%": { backgroundPosition: "-200px 0" }, "100%": { backgroundPosition: "calc(200px + 100%) 0" } },
+    feedFlash: {
+      "0%": { opacity: "0", transform: "scale(0.85)" },
+      "20%": { opacity: "1", transform: "scale(1)" },
+      "65%": { opacity: "1", transform: "scale(1)" },
+      "100%": { opacity: "0", transform: "scale(1.1)" },
+    },
   },
 };

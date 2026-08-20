@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useCallback, useState } from "react";
 import Hls from "hls.js";
-import { Volume2, VolumeX } from "lucide-react";
+import { Volume2, VolumeX, Play, Pause } from "lucide-react";
+import { getSoundPref, setSoundPref } from "./soundPref";
 
 type VideoPlayerProps = {
   videoId: string;
@@ -17,10 +18,30 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const loadedRef = useRef(false);
-  const mutedRef = useRef(true);
+  const soundOnRef = useRef(false);
+  const startedRef = useRef(false);
+  const pausedByUserRef = useRef(false);
+  const wasActiveRef = useRef(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [muted, setMuted] = useState(true);
+  const [flash, setFlash] = useState<{ kind: "play" | "pause"; id: number } | null>(null);
 
   const isHls = src?.includes(".m3u8") ?? false;
+
+  useEffect(() => {
+    if (active && !wasActiveRef.current) {
+      const soundOn = getSoundPref();
+      soundOnRef.current = soundOn;
+      setMuted(!soundOn);
+      pausedByUserRef.current = false;
+    }
+    if (!active) startedRef.current = false;
+    wasActiveRef.current = active;
+  }, [active, videoId, src]);
+
+  useEffect(() => () => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+  }, []);
 
   const attachHls = useCallback((video: HTMLVideoElement, url: string) => {
     if (!Hls.isSupported()) {
@@ -80,7 +101,7 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
 
     if (active) {
       try {
-        video.muted = mutedRef.current;
+        video.muted = !soundOnRef.current;
         video.playsInline = true;        
         if (isHls && Hls.isSupported()) {
           attachHls(video, src);
@@ -100,13 +121,23 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
           if (!loadedRef.current && !video.readyState) return;
           loadedRef.current = true;
           onReady();
-          if (mutedRef.current) {
-            video.muted = true;
-          }
+          if (startedRef.current || !active || pausedByUserRef.current) return;
+          startedRef.current = true;
+          video.muted = !soundOnRef.current;
           try {
             await video.play();
           } catch (err) {
-            console.warn("[Feed] Autoplay prevented:", err);
+            if (soundOnRef.current) {
+              // Browsers block autoplay with sound after refresh; retry muted.
+              soundOnRef.current = false;
+              setMuted(true);
+              video.muted = true;
+              try {
+                await video.play();
+              } catch {}
+            } else {
+              console.warn("[Feed] Autoplay prevented:", err);
+            }
           }
         };
 
@@ -133,14 +164,35 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
     return cleanup;
   }, [active, src, isHls, attachHls, onReady, onError]);
 
+  const togglePlay = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const wasPaused = video.paused;
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(
+      () => setFlash(null),
+      600
+    );
+    setFlash({ kind: wasPaused ? "play" : "pause", id: Date.now() });
+    if (wasPaused) {
+      pausedByUserRef.current = false;
+      video.play().catch(() => {});
+    } else {
+      pausedByUserRef.current = true;
+      video.pause();
+    }
+  }, []);
+
   const toggleMute = useCallback(() => {
     const video = videoRef.current;
     setMuted((prev) => {
       const next = !prev;
-      mutedRef.current = next;
+      soundOnRef.current = !next;
+      setSoundPref(!next);
       if (video) {
         video.muted = next;
         if (!next && video.paused) {
+          pausedByUserRef.current = false;
           video.play().catch(() => {});
         }
       }
@@ -156,10 +208,20 @@ export function VideoPlayer({ videoId, src, posterSrc, active, onReady, onError 
         playsInline
         loop
         muted={muted}
+        poster={posterSrc ?? undefined}
+        onClick={togglePlay}
         aria-hidden
-      >
-        {posterSrc && <source src={posterSrc} type="image/webp" />}
-      </video>
+      />
+      {flash && (
+        <div
+          key={flash.id}
+          className="pointer-events-none absolute inset-0 z-overlay flex items-center justify-center"
+        >
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/40 text-white opacity-0 animate-feed-flash backdrop-blur-sm">
+            {flash.kind === "play" ? <Play size={30} strokeWidth={1.5} fill="currentColor" /> : <Pause size={30} strokeWidth={1.5} fill="currentColor" />}
+          </span>
+        </div>
+      )}
       {active && (
         <button
           type="button"

@@ -93,17 +93,24 @@ test.describe("Feed", () => {
   });
 
   // TEST F — Error handling
-  test("handles feed API error gracefully", async ({ page }) => {
-    // Mock API failure
-    await page.route("**/api/feed*", route => 
+  test("handles feed API error gracefully", async ({ page, context }) => {
+    // The feed is server-rendered for guests, so a failing client API never surfaces
+    // the error state anonymously. With an auth cookie present the client performs
+    // its personalized refetch (/api/feed) — mocking that to 500 exercises the real
+    // client error path end-to-end.
+    await context.addCookies([
+      { name: "sb-test-auth-token", value: "mock-session", url: "http://localhost:3000" },
+    ]);
+
+    await page.route("**/api/feed*", (route) =>
       route.fulfill({
         status: 500,
         body: JSON.stringify({ error: "Failed to fetch feed" }),
       })
     );
-    
+
     await page.goto("/feed");
-    
+
     // Should show error state, not crash
     await expect(page.getByText(/load videos|retry/i).first()).toBeVisible({ timeout: 15_000 });
   });

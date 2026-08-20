@@ -10,6 +10,7 @@ import { VerifiedBadge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
 import { TopBar } from "@/components/ui/TopBar";
 import { apiCreatorCard } from "@/features/feed/mappers";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 function FollowingRow({ creator }: { creator: Creator }) {
   const router = useRouter();
@@ -62,6 +63,7 @@ function FollowingRow({ creator }: { creator: Creator }) {
 export default function FollowingPage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(query, 200);
   const [list, setList] = useState<Creator[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -85,14 +87,14 @@ export default function FollowingPage() {
   }, []);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter(
       (c) =>
         c.displayName.toLowerCase().includes(q) ||
         c.username.toLowerCase().includes(q)
     );
-  }, [query, list]);
+  }, [debouncedQuery, list]);
 
   return (
     <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">

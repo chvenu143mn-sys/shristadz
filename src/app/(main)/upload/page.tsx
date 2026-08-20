@@ -85,8 +85,13 @@ export default function UploadPage() {
   const pickVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("video/")) {
-      setError("Choose a video file (mp4 or mov).");
+    const accepted = new Set(["video/mp4", "video/quicktime", "video/webm", "video/x-m4v", "video/mp4v-es"]);
+    if (!accepted.has(file.type)) {
+      setError("Choose a video file (mp4, mov, webm or m4v).");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024 * 1024) {
+      setError("Video must be under 2GB.");
       return;
     }
     setError(null);
@@ -119,7 +124,11 @@ export default function UploadPage() {
       const prepRes = await fetch("/api/videos/create-upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: caption.trim().slice(0, 80) }),
+        body: JSON.stringify({
+          title: caption.trim().slice(0, 80),
+          fileType: videoFile.type || "application/octet-stream",
+          fileSize: videoFile.size,
+        }),
       });
       const prepJson = await prepRes.json().catch(() => ({}));
       if (!prepRes.ok) {

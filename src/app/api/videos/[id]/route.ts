@@ -31,6 +31,7 @@ export async function GET(
   }
   const video = data as Record<string, unknown> | null;
   if (!video) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (video.status !== "PUBLISHED") return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   return applyHeaders(
     NextResponse.json({

@@ -1,0 +1,74 @@
+import "server-only";
+import { createHmac, randomBytes } from "crypto";
+
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const STEP_SECONDS = 30;
+const CODE_LENGTH = 6;
+
+export function generateSecret(): string {
+  const bytes = randomBytes(20);
+  let bits = "";
+  for (const b of bytes) bits += b.toString(2).padStart(8, "0");
+  let secret = "";
+  for (let i = 0; i + 5 <= bits.length; i += 5) {
+    secret += BASE32_ALPHABET[Number.parseInt(bits.slice(i, i + 5), 2)];
+  }
+  return secret;
+}
+
+function base32Decode(secret: string): Buffer {
+  const cleaned = secret.toUpperCase().replace(/=+$/g, "");
+  let bits = "";
+  for (const ch of cleaned) {
+    const idx = BASE32_ALPHABET.indexOf(ch);
+    if (idx === -1) throw new Error("Invalid base32 character in secret");
+    bits += idx.toString(2).padStart(5, "0");
+  }
+  const bytes: number[] = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(Number.parseInt(bits.slice(i, i + 8), 2));
+  }
+  return Buffer.from(bytes);
+}
+
+function hotp(secret: Buffer, counter: number): string {
+  const buf = Buffer.alloc(8);
+  buf.writeBigUInt64BE(BigInt(counter));
+  const hmac = createHmac("sha1", secret).update(buf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const code =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return (code % 10 ** CODE_LENGTH).toString().padStart(CODE_LENGTH, "0");
+}
+
+export function totpAt(secret: string, timeSeconds: number): string {
+  const counter = Math.floor(timeSeconds / STEP_SECONDS);
+  return hotp(base32Decode(secret), counter);
+}
+
+export function verifyTotp(secret: string, code: string, window = 1): boolean {
+  const cleaned = code.replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(cleaned)) return false;
+  const now = Math.floor(Date.now() / 1000);
+  for (let i = -window; i <= window; i++) {
+    if (totpAt(secret, now + i * STEP_SECONDS) === cleaned) return true;
+  }
+  return false;
+}
+
+export function otpauthUri(secret: string, email: string): string {
+  const label = encodeURIComponent(`Getnayi Admin:${email}`);
+  return `otpauth://totp/${label}?secret=${encodeURIComponent(secret)}&issuer=Getnayi%20Admin&digits=6&period=30&algorithm=SHA1`;
+}
+
+export function isTotpSecretValid(secret: string): boolean {
+  try {
+    base32Decode(secret);
+    return true;
+  } catch {
+    return false;
+  }
+}

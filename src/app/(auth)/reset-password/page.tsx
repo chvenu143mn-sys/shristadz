@@ -65,7 +65,11 @@ function ResetPasswordForm() {
       return;
     }
     setDone(true);
-    setTimeout(() => router.replace("/feed"), 1500);
+    if (result?.signedOut) {
+      setTimeout(() => router.replace("/login"), 1500);
+    } else {
+      setTimeout(() => router.replace("/feed"), 1500);
+    }
   };
 
   if (done) {

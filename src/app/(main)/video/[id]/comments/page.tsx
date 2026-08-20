@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Heart, MessageCircle, Send, Pin } from "lucide-react";
+import { Heart, MessageCircle, Send, Pin, Trash2 } from "lucide-react";
 import type { Comment, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
@@ -23,6 +23,14 @@ export default function CommentsPage() {
   const [video, setVideo] = useState<VideoPost | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setCurrentUserId(j?.user?.id ?? null))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -106,6 +114,20 @@ export default function CommentsPage() {
     setDraft((d) => (d.startsWith(`@${handle} `) ? d : `@${handle} ${d}`));
   };
 
+  const deleteComment = async (commentId: string) => {
+    try {
+      const res = await fetch(`/api/videos/${id}/comments/${encodeURIComponent(commentId)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("failed");
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      setPosted((prev) => prev.filter((c) => c.id !== commentId));
+      toast("Comment deleted");
+    } catch {
+      toast("Could not delete comment");
+    }
+  };
+
   return (
     <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
       <TopBar
@@ -162,7 +184,7 @@ export default function CommentsPage() {
                   Pinned by creator
                 </div>
                 <div className="rounded-rlg border border-line bg-surface p-3">
-                  <CommentRow comment={pinned} creatorName={creatorName} onReply={startReply} />
+                  <CommentRow comment={pinned} creatorName={creatorName} onReply={startReply} currentUserId={currentUserId} onDelete={deleteComment} />
                 </div>
               </section>
             )}
@@ -174,7 +196,7 @@ export default function CommentsPage() {
                 height="100%"
                 rowClassName="pb-5"
                 renderItem={(c) => (
-                  <CommentRow comment={c} creatorName={creatorName} onReply={startReply} />
+                  <CommentRow comment={c} creatorName={creatorName} onReply={startReply} currentUserId={currentUserId} onDelete={deleteComment} />
                 )}
               />
             </div>
@@ -245,13 +267,18 @@ function CommentRow({
   comment,
   creatorName,
   onReply,
+  currentUserId,
+  onDelete,
 }: {
   comment: Comment;
   creatorName: string;
   onReply: (handle: string) => void;
+  currentUserId: string | null;
+  onDelete: (commentId: string) => void;
 }) {
   const [liked, setLiked] = useState(false);
   const isCreator = comment.isCreator || comment.author.name === creatorName;
+  const isMine = !!currentUserId && comment.authorId === currentUserId;
   return (
     <div className="flex gap-3">
       <Avatar src={comment.author.avatarUrl} alt={comment.author.name} size={32} />
@@ -289,6 +316,17 @@ function CommentRow({
           >
             Reply
           </button>
+          {isMine && (
+            <button
+              type="button"
+              onClick={() => onDelete(comment.id)}
+              aria-label="Delete comment"
+              className="ml-auto flex items-center gap-1 text-caption text-ink-3 transition-colors duration-state ease-calm hover:text-like"
+            >
+              <Trash2 size={12} strokeWidth={1.75} />
+              Delete
+            </button>
+          )}
         </div>
       </div>
     </div>

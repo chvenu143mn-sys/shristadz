@@ -170,6 +170,7 @@ export function apiComment(raw: any): Comment {
       handle: user?.username || "",
       avatarUrl: user?.image || "",
     },
+    authorId: user?.id,
     body: raw.text || raw.body || "",
     likes: 0,
     createdAt: raw.createdAt || "",

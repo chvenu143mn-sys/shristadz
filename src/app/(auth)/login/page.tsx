@@ -8,6 +8,7 @@ import { useApp } from "@/store";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { Turnstile } from "@/components/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -36,6 +37,7 @@ function LoginForm() {
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { signIn, continueAsGuest } = useApp();
@@ -57,6 +59,7 @@ function LoginForm() {
     const fd = new FormData();
     fd.set("email", email.trim());
     fd.set("password", password);
+    fd.set("turnstileToken", turnstileToken ?? "");
     const result = await signInWithPassword({}, fd);
     setLoading(false);
     if (result?.error) {
@@ -168,6 +171,8 @@ function LoginForm() {
           </div>
 
           {errors.form && <p className="px-1 text-caption text-like">{errors.form}</p>}
+
+          <Turnstile onToken={setTurnstileToken} />
 
           <Button type="submit" size="lg" disabled={loading || googleLoading} className="mx-auto w-72">
             {loading ? "Signing in..." : "Sign in"}

@@ -41,8 +41,22 @@
 ## Env (admin app, apps/admin/.env.local)
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 - `NEXT_PUBLIC_SITE_URL=https://admin.getnayi.com`, `NEXT_PUBLIC_MAIN_SITE_URL=https://getnayi.com`
-- `ADMIN_ACCESS_KEY` — SECRET gate key. The admin app returns 404 to anyone without the HttpOnly gate cookie. Unlock by visiting `/gate?key=<ADMIN_ACCESS_KEY>`; the browser then holds a 30-day cookie. Generate with `openssl rand -hex 32`. Also protects the panel from crawlers (the app is `noindex` + robots disallow already).
+- `ADMIN_ACCESS_KEY` — SECRET gate key. The admin app returns 404 to anyone without the HttpOnly gate cookie. Unlock by visiting `/gate?key=<ADMIN_ACCESS_KEY>`; the browser then holds a 30-day cookie. Generate with `openssl rand -hex 32`. Also protects the panel from crawlers (the app is `noindex` + robots disallow already). The same key signs the MFA cookies.
+- `ADMIN_IDLE_TIMEOUT_SECONDS` — idle timeout (default 28800 = 8h); proxy force-ends sessions and clears `sb-` cookies.
+- `ALERT_WEBHOOK_URL` — optional webhook fired on security events (rate-limit blocks, failed admin logins) from `src/lib/security-log.ts`.
+- `CORS_ALLOWED_ORIGINS` — comma-separated extra origins allowed to call `/api` (default: same-origin only, enforced in proxy).
 - Main app: `NEXT_PUBLIC_ADMIN_URL=https://admin.getnayi.com` gates the `/admin*` → subdomain redirect (unset in dev/prod until admin is deployed)
+
+## Env (main app, .env.local — security)
+- `BUNNY_WEBHOOK_ALLOWED_IPS` — comma-separated IP allowlist for the Bunny Stream webhook route (empty = allow all).
+- `MAINTENANCE_MODE` — set to "true" to force 503 maintenance mode from `src/proxy.ts` (also reads `AppSetting` key `maintenance_mode`).
+- `CORS_ALLOWED_ORIGINS` — comma-separated extra origins allowed to call `/api`.
+- Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`) — OPT-IN; when both are set, login/signup server actions verify the token via `src/lib/turnstile.ts`.
+
+## Admin MFA (2.6)
+- TOTP per admin, columns on `User`: `totpSecret`, `totpEnabled`, `totpConfirmedAt` (migration `202608200003_admin_mfa.sql`).
+- Two-step login: password → pending cookie (`gn_admin_mfa_pending`, 5-min) → `/login/mfa` code check → verified cookie (`gn_admin_mfa`, 30-day, HMAC-signed). The proxy gates every panel route on the verified cookie when `totpEnabled`.
+- TOTP lib: `apps/admin/src/lib/totp.ts` (RFC 6238, HMAC-SHA1, 6 digits). Enrollment UI on the admin `/security` page.
 
 ## Deploy notes
 - `service_role` was granted SELECT/INSERT/UPDATE/DELETE on all 15 public tables (migration `grant_service_role_admin_tables`) — required for admin API routes; keep service-role confined to server code in `apps/admin` only

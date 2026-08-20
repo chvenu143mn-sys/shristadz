@@ -66,6 +66,7 @@ export type VideoPost = {
 export type Comment = {
   id: ID;
   author: { name: string; handle: string; avatarUrl: string };
+  authorId?: string;
   body: string;
   likes: number;
   createdAt: string;

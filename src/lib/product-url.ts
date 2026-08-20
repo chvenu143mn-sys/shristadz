@@ -213,3 +213,40 @@ export function detectAffiliate(value: string): boolean {
     return false;
   }
 }
+
+export type CommerceDisclosure = "SELF_PURCHASED" | "AFFILIATE" | "PAID_PARTNERSHIP";
+
+const DISCLOSURE_VALUES: readonly string[] = ["SELF_PURCHASED", "AFFILIATE", "PAID_PARTNERSHIP"];
+
+export function asCommerceDisclosure(value: unknown): CommerceDisclosure | null {
+  return typeof value === "string" && DISCLOSURE_VALUES.includes(value)
+    ? (value as CommerceDisclosure)
+    : null;
+}
+
+const DISCLOSURE_LABELS: Record<CommerceDisclosure, string> = {
+  SELF_PURCHASED: "Creator bought this themselves",
+  AFFILIATE: "Affiliate link — the creator may earn a commission",
+  PAID_PARTNERSHIP: "Paid partnership with the brand",
+};
+
+export function disclosureLabel(disclosure: CommerceDisclosure): string {
+  return DISCLOSURE_LABELS[disclosure];
+}
+
+export function checkedLabel(urlCheckedAt: string | null | undefined): string | null {
+  if (!urlCheckedAt) return null;
+  const checked = new Date(urlCheckedAt);
+  if (Number.isNaN(checked.getTime())) return null;
+  const now = new Date();
+  const sameDay =
+    checked.getFullYear() === now.getFullYear() &&
+    checked.getMonth() === now.getMonth() &&
+    checked.getDate() === now.getDate();
+  const sameYear = checked.getFullYear() === now.getFullYear();
+  return sameDay
+    ? "Link checked today"
+    : sameYear
+      ? `Link checked ${checked.getDate()} ${checked.toLocaleDateString("en-US", { month: "short" })}`
+      : `Link checked ${checked.getDate()} ${checked.toLocaleDateString("en-US", { month: "short", year: "numeric" })}`;
+}

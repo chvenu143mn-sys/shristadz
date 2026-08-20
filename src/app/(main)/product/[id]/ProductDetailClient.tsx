@@ -3,8 +3,9 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Package, Flag, Eye, Heart, MessageCircle, ArrowUpRight } from "lucide-react";
+import { Package, Flag, Eye, Heart, MessageCircle, ArrowUpRight, ShieldCheck } from "lucide-react";
 import type { ProductDetail } from "@/features/products/productDetail";
+import { checkedLabel, disclosureLabel } from "@/lib/product-url";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
@@ -27,6 +28,17 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
 
   const imageSrc = product.imageUrl ?? video?.thumbnailUrl ?? null;
 
+  // Non-affiliate disclosures (self-purchased, paid partnership) surface as labelled
+  // chips in the trust section; the affiliate line is rendered beside the CTA.
+  const nonAffiliateDisclosure =
+    video?.disclosure && !(video.disclosure === "AFFILIATE" && product.isAffiliate)
+      ? disclosureLabel(video.disclosure)
+      : null;
+
+  const linkChecked = checkedLabel(product.urlCheckedAt);
+  const storeApproved = product.store?.approved ?? false;
+  const linkUnavailable = product.url && !product.store;
+
   return (
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <div className="aspect-square w-full bg-surface-2">
@@ -44,6 +56,9 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
         {product.price && (
           <p className="mt-1 text-title font-bold tabular-nums text-ink">₹{product.price}</p>
         )}
+        <p className="mt-0.5 text-caption text-ink-3">
+          Price as shown by the creator — may have changed at the store
+        </p>
       </div>
 
       {product.isAffiliate && (
@@ -52,17 +67,41 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
         </p>
       )}
 
+      {nonAffiliateDisclosure && (
+        <div className="px-4 pt-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-micro font-medium text-ink-2">
+            <ShieldCheck size={12} strokeWidth={1.75} />
+            {nonAffiliateDisclosure}
+          </span>
+        </div>
+      )}
+
+      {(product.goodFor || product.skipIf) && (
+        <div className="mx-4 mt-4 space-y-1.5 rounded-rmd bg-surface-2 p-3.5">
+          {product.goodFor && (
+            <p className="text-body leading-snug text-ink-2">
+              <span className="font-semibold text-ink">Good for:</span> {product.goodFor}
+            </p>
+          )}
+          {product.skipIf && (
+            <p className="text-body leading-snug text-ink-2">
+              <span className="font-semibold text-ink">Skip if:</span> {product.skipIf}
+            </p>
+          )}
+        </div>
+      )}
+
       {product.description && (
         <p className="px-4 pt-3 text-body leading-relaxed text-ink-2">{product.description}</p>
       )}
 
-      {product.url && !product.store && (
+      {linkUnavailable && (
         <p className="mx-4 mt-4 text-caption text-ink-3">
           The product link for this item is no longer available.
         </p>
       )}
 
-      {product.url && product.store && (
+      {product.url && product.store && storeApproved && (
         <div className="mx-4 mt-4">
           <a
             href={product.url}
@@ -75,11 +114,27 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
           </a>
           <p className="mt-2 text-center text-caption text-ink-3">
             You&rsquo;ll complete your order on <span className="text-ink-2">{product.store.domain}</span>
-            {!product.store.approved && (
-              <span className="ml-1.5 inline-flex items-center rounded-full border border-line px-2 py-0.5 text-micro font-medium">
-                New seller — not yet reviewed
+            {linkChecked && (
+              <span className="ml-1.5 inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-micro font-medium">
+                <ShieldCheck size={11} strokeWidth={1.75} />
+                {linkChecked}
               </span>
             )}
+          </p>
+        </div>
+      )}
+
+      {product.url && product.store && !storeApproved && (
+        <div className="mx-4 mt-4">
+          <p className="flex items-start gap-2 rounded-rmd border border-line bg-surface p-3.5 text-caption text-ink-2">
+            <ShieldCheck size={14} strokeWidth={1.75} className="mt-0.5 shrink-0 text-ink-3" />
+            <span>
+              This seller hasn&rsquo;t been reviewed yet. Check prices and delivery details on their site
+              before ordering.
+            </span>
+          </p>
+          <p className="mt-2 text-center text-caption text-ink-3">
+            Link takes you to <span className="text-ink-2">{product.store.domain}</span>
           </p>
         </div>
       )}

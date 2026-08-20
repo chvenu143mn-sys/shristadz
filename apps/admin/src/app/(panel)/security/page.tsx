@@ -1,14 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ShieldCheck, ShieldOff, Copy, Check } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import { Button } from "@/components/ui/Button";
+import { Field, inputClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
+import { beginMfaSetup, confirmMfaSetup, disableMfa } from "@/lib/supabase/actions";
 
 type SecurityEvent = {
   id: string;
   time: string;
-  event_type: "rate_limit_blocked" | "gate_failed" | "admin_login_failed" | "admin_login";
+  event_type: "rate_limit_blocked" | "gate_failed" | "admin_login_failed" | "admin_login" | "new_device_login";
   scope: string;
   key: string;
   count: number;
@@ -22,17 +26,19 @@ type Stats = {
   logins24h: number;
 };
 
-const eventFilters = ["all", "rate_limit_blocked", "gate_failed", "admin_login_failed", "admin_login"] as const;
+const eventFilters = ["all", "rate_limit_blocked", "gate_failed", "admin_login_failed", "admin_login", "new_device_login"] as const;
 
 const eventLabels: Record<SecurityEvent["event_type"], string> = {
   rate_limit_blocked: "Rate limit blocked",
   gate_failed: "Gate blocked",
   admin_login_failed: "Login failed",
   admin_login: "Login success",
+  new_device_login: "New device login",
 };
 
 function eventColor(type: SecurityEvent["event_type"]): string {
   if (type === "admin_login") return "text-emerald-400";
+  if (type === "new_device_login") return "text-amber-400";
   return "text-red-400";
 }
 
@@ -144,6 +150,8 @@ export default function SecurityPage() {
     <>
       <PageHeader title="Security" description="Attack attempts, rate-limit blocks, and admin login activity" />
 
+      <MfaSection />
+
       <div className="grid grid-cols-2 gap-3 pb-5 lg:grid-cols-4">
         {statCards.map((card) => (
           <div key={card.label} className="rounded-rmd border border-line bg-surface p-4">
@@ -190,5 +198,139 @@ export default function SecurityPage() {
         </>
       )}
     </>
+  );
+}
+
+function MfaSection() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [otpauthUrl, setOtpauthUrl] = useState<string | null>(null);
+  const [setupError, setSetupError] = useState("");
+  const [confirmState, setConfirmState] = useState<{ error?: string; success?: boolean } | undefined>(undefined);
+  const [copying, setCopying] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [disabling, setDisabling] = useState(false);
+
+  useEffect(() => {
+    beginMfaSetup().then((res) => {
+      if ("error" in res) {
+        setSetupError(res.error);
+        return;
+      }
+      setSecret(res.secret);
+      setOtpauthUrl(res.otpauthUrl);
+      setEnabled(res.enabled);
+    });
+  }, []);
+
+  async function onConfirm(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    setConfirming(true);
+    const res = await confirmMfaSetup(undefined, fd);
+    setConfirming(false);
+    setConfirmState(res);
+    if (res.success) setEnabled(true);
+  }
+
+  async function onDisable() {
+    if (!window.confirm("Disable two-factor authentication for this account?")) return;
+    setDisabling(true);
+    const res = await disableMfa();
+    setDisabling(false);
+    if (res.error) {
+      setSetupError(res.error);
+      return;
+    }
+    setEnabled(false);
+    setSecret(null);
+    setOtpauthUrl(null);
+  }
+
+  async function onCopySecret() {
+    if (!secret) return;
+    try {
+      await navigator.clipboard.writeText(secret);
+      setCopying(true);
+      setTimeout(() => setCopying(false), 1500);
+    } catch {
+      // clipboard unavailable — manual copy still possible
+    }
+  }
+
+  return (
+    <div className="mb-5 rounded-rmd border border-line bg-surface p-5">
+      <div className="flex items-center gap-2.5">
+        {enabled ? (
+          <ShieldCheck size={18} className="text-emerald-400" />
+        ) : (
+          <ShieldOff size={18} className="text-ink-3" />
+        )}
+        <h2 className="text-label font-semibold text-ink">Two-factor authentication</h2>
+      </div>
+
+      {setupError && <p className="pt-3 text-micro font-medium text-red-400">{setupError}</p>}
+
+      {enabled ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+          <p className="text-micro text-ink-3">
+            Your admin login requires a 6-digit authenticator code.
+          </p>
+          <Button variant="secondary" size="sm" onClick={onDisable} disabled={disabling}>
+            {disabling ? "Disabling…" : "Disable MFA"}
+          </Button>
+        </div>
+      ) : enabled === false ? (
+        <div className="pt-4">
+          <p className="pb-3 text-micro text-ink-3">
+            Add a TOTP secret to your authenticator app (Google Authenticator, 1Password, Authy…), then confirm with a
+            code to enable.
+          </p>
+          <form onSubmit={onConfirm} className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-end">
+            <div className="w-full sm:max-w-52">
+              <Field label="Authenticator code">
+                <input
+                  type="text"
+                  name="code"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  placeholder="000000"
+                  className={inputClass}
+                  required
+                />
+              </Field>
+            </div>
+            <Button type="submit" size="sm" disabled={confirming}>
+              {confirming ? "Enabling…" : "Enable MFA"}
+            </Button>
+          </form>
+          {confirmState?.error && <p className="pt-2 text-micro font-medium text-red-400">{confirmState.error}</p>}
+          {confirmState?.success && <p className="pt-2 text-micro font-medium text-emerald-400">Two-factor authentication is now on.</p>}
+        </div>
+      ) : (
+        <p className="pt-4 text-micro text-ink-3">Checking your setup…</p>
+      )}
+
+      {secret && (
+        <div className="pt-4">
+          <p className="pb-2 text-micro text-ink-3">
+            {enabled ? "Your current secret (keep it backed up):" : "Scan or add this secret to your app:"}
+          </p>
+          <div className="flex flex-wrap items-center gap-3 rounded-rsm border border-line bg-bg p-3">
+            <code className="break-all font-mono text-micro text-ink">{secret}</code>
+            <Button variant="ghost" size="sm" onClick={onCopySecret}>
+              {copying ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+              {copying ? "Copied" : "Copy secret"}
+            </Button>
+          </div>
+          {otpauthUrl && (
+            <p className="pt-2 text-micro text-ink-3">
+              Manual entry: <code className="break-all font-mono text-ink-2">{otpauthUrl}</code>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

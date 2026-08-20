@@ -10,7 +10,7 @@ async function createClientImpl() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookieOptions: {
-        httpOnly: false,
+        httpOnly: true,
         sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
       },

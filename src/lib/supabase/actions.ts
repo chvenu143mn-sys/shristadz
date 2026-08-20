@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { logSecurityEvent } from "@/lib/security-log";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
   LOGIN,
   LOGIN_DAY,
@@ -15,7 +17,7 @@ import {
   rateLimit,
 } from "@/lib/rate-limit";
 
-export type AuthResult = { error?: string; success?: boolean; requiresEmailConfirmation?: boolean };
+export type AuthResult = { error?: string; success?: boolean; requiresEmailConfirmation?: boolean; signedOut?: boolean };
 
 function getSiteUrl(): string {
   const url = process.env.NEXT_PUBLIC_SITE_URL;
@@ -46,6 +48,10 @@ export async function signInWithPassword(
 
   if (!email || !password) return { error: "Enter your email and password." };
 
+  if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
+    return { error: "We couldn't verify you're human. Try again." };
+  }
+
   if (await isRateLimited("login", [LOGIN, LOGIN_HOUR, LOGIN_DAY])) {
     return { error: "Too many sign-in attempts. Try again later." };
   }
@@ -55,8 +61,51 @@ export async function signInWithPassword(
 
   if (error) return { error: "Invalid email or password." };
 
+  await recordLoginDevice(supabase, data.user?.id);
+
   revalidatePath("/", "layout");
   return { success: true };
+}
+
+async function recordLoginDevice(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string | undefined
+): Promise<void> {
+  if (!userId) return;
+  try {
+    const hdrs = await headers();
+    const ip = ipKeyFromHeaders(hdrs);
+    const ua = hdrs.get("user-agent") ?? "";
+    const { data, error } = await supabase.rpc("update_my_login_meta", {
+      p_ip: ip === "unknown" ? null : ip,
+      p_ua: ua,
+    });
+    if (error || !data) return;
+    const prevIp = (data as { prevIp?: string | null }).prevIp;
+    const firstLogin = (data as { firstLogin?: boolean }).firstLogin === true;
+    if (!firstLogin && prevIp && prevIp !== ip) {
+      await logSecurityEvent("new_device_login", "main", userId, {
+        ip,
+        prevIp,
+        at: new Date().toISOString(),
+      });
+      try {
+        const { prisma } = await import("@/lib/prisma");
+        await prisma.notification.create({
+          data: {
+            userId,
+            type: "security",
+            title: "New device sign-in",
+            body: "We noticed a sign-in from a new device or location. If this wasn't you, change your password.",
+          },
+        });
+      } catch {
+        // notification is best-effort
+      }
+    }
+  } catch {
+    // never break the login flow
+  }
 }
 
 export async function signUpWithPassword(
@@ -69,6 +118,10 @@ export async function signUpWithPassword(
 
   if (!name || !email || !password) return { error: "Fill in all fields." };
   if (password.length < 8) return { error: "Use at least 8 characters." };
+
+  if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
+    return { error: "We couldn't verify you're human. Try again." };
+  }
 
   if (await isRateLimited("signup", [SIGNUP, SIGNUP_DAY])) {
     return { error: "Too many accounts created from this network. Try again later." };
@@ -128,7 +181,10 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
     console.error("[updatePassword] error:", error);
     return { error: "We couldn't update your password. Please try again." };
   }
-  return {};
+  // A password change is a high-severity event: revoke every active session
+  // (including this one) so stolen sessions die with the old password.
+  await supabase.auth.signOut({ scope: "global" }).catch(() => null);
+  return { signedOut: true };
 }
 
 export async function signInWithGoogle(redirectPath?: string) {

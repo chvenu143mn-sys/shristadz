@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getStreamVideo } from "@/lib/bunny";
 import { isValidGuid } from "@/lib/validate";
 
 const ENCODE_DONE = new Set([3, 4]);
@@ -16,6 +17,18 @@ function safeEqualHex(a: string, b: string): boolean {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
+function clientIp(request: Request): string | null {
+  const xff = request.headers.get("x-forwarded-for");
+  if (xff) {
+    const first = xff.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  const real = request.headers.get("x-real-ip");
+  if (real) return real;
+  const addr = request.headers.get("x-vercel-forwarded-for");
+  return addr ? addr.split(",")[0]?.trim() ?? null : null;
+}
+
 export async function POST(request: Request) {
   const secret = process.env.BUNNY_STREAM_READ_ONLY_API_KEY;
   if (!secret) {
@@ -23,6 +36,23 @@ export async function POST(request: Request) {
       { error: { code: "NOT_CONFIGURED", message: "Webhooks are not configured" } },
       { status: 503 }
     );
+  }
+
+  // IP allowlist: if BUNNY_WEBHOOK_ALLOWED_IPS is set, reject every caller
+  // whose address is not on it. Bunny Stream signs webhooks from its own
+  // hosts, so the allowlist is a cheap second factor against leaked secrets.
+  const allowlist = process.env.BUNNY_WEBHOOK_ALLOWED_IPS;
+  if (allowlist) {
+    const allowed = new Set(
+      allowlist.split(",").map((s) => s.trim()).filter(Boolean)
+    );
+    const ip = clientIp(request);
+    if (!ip || !allowed.has(ip)) {
+      return NextResponse.json(
+        { error: { code: "UNAUTHORIZED", message: "Forbidden caller" } },
+        { status: 401 }
+      );
+    }
   }
 
   const version = request.headers.get("x-bunnystream-signature-version");
@@ -57,18 +87,56 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: { code: "BAD_PAYLOAD", message: "Invalid video guid" } }, { status: 400 });
   }
 
+  const handled = ENCODE_DONE.has(status) || ENCODE_FAILED.has(status);
+  if (!handled) {
+    return NextResponse.json({ ok: true });
+  }
+
   try {
     const supabase = createAdminClient();
-    const row = {
-      source: "bunny",
-      payload: payload as object,
-      error_message: ENCODE_FAILED.has(status) ? `Bunny encode failed with status ${status}` : null,
-      resolved: ENCODE_DONE.has(status) ? true : false,
-    };
-    if (ENCODE_DONE.has(status) || ENCODE_FAILED.has(status)) {
-      const { error } = await supabase.from("webhook_events").insert(row);
-      if (error) throw error;
+
+    // Replay guard: Bunny may redeliver an event for the same video+status.
+    // The fingerprint unique index makes redeliveries a no-op.
+    const fingerprint = createHmac("sha256", secret)
+      .update(`bunny:${guid}:${status}`, "utf8")
+      .digest("hex");
+
+    let error_message: string | null =
+      ENCODE_FAILED.has(status) ? `Bunny encode failed with status ${status}` : null;
+    let resolved = ENCODE_DONE.has(status);
+
+    // 4.2: verify the transcoded asset is actually playable before declaring
+    // success — a webhook with status 3/4 but a missing/locked asset means
+    // the video would be dead on arrival.
+    if (ENCODE_DONE.has(status)) {
+      try {
+        const info = await getStreamVideo(guid);
+        const duration = Number(info?.length ?? 0);
+        if (!(duration > 0)) {
+          error_message = "Encoding finished but stream has no playable duration";
+          resolved = false;
+        }
+      } catch (err) {
+        console.error("[webhooks/bunny] duration check failed", err);
+        error_message = "Encoding finished but stream lookup failed";
+        resolved = false;
+      }
     }
+
+    const { error } = await supabase
+      .from("webhook_events")
+      .upsert(
+        {
+          source: "bunny",
+          payload: payload as object,
+          fingerprint,
+          error_message,
+          resolved,
+        },
+        { onConflict: "fingerprint", ignoreDuplicates: true }
+      );
+    if (error) throw error;
+
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("[webhooks/bunny] log failed", err);

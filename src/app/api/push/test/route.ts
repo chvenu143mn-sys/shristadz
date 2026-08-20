@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   });
 
   if (subsError || !subs?.length) {
-    return NextResponse.json({ error: "No active subscriptions found" }, { status: 404 });
+    return NextResponse.json({ error: "Could not send test notification" }, { status: 400 });
   }
 
   const { prisma } = await import("@/lib/prisma");
@@ -81,10 +81,7 @@ export async function POST(request: Request) {
   const fnData = await fnRes.json().catch(() => ({}));
 
   if (!fnRes.ok) {
-    return NextResponse.json(
-      { error: "Push delivery failed", detail: fnData.error ?? "Edge function error" },
-      { status: 502 }
-    );
+    return NextResponse.json({ error: "Push delivery failed" }, { status: 502 });
   }
 
   return NextResponse.json({

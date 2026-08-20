@@ -12,6 +12,37 @@ function shouldLog(type: string, key: string, windowMs: number): boolean {
   return true;
 }
 
+export function maskEmail(email: string): string {
+  const [local, domain] = email.split("@");
+  if (!domain) return email.length > 4 ? `${email.slice(0, 2)}***` : "***";
+  const head = local.slice(0, 2);
+  return `${head}***@${domain}`;
+}
+
+const ALERT_TYPES = new Set(["rate_limit_blocked", "admin_login_failed"]);
+
+async function alertIfNeeded(type: string, key: string, detail: Record<string, unknown>): Promise<void> {
+  if (!ALERT_TYPES.has(type)) return;
+  const url = process.env.ALERT_WEBHOOK_URL;
+  if (!url) return;
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        event: type,
+        scope: "admin",
+        key,
+        detail,
+        at: new Date().toISOString(),
+      }),
+      signal: AbortSignal.timeout(3000),
+    }).catch(() => {});
+  } catch {
+    // never break the caller
+  }
+}
+
 export async function logSecurityEvent(
   type: "rate_limit_blocked" | "gate_failed" | "admin_login_failed" | "admin_login",
   scope: "main" | "admin",
@@ -32,6 +63,7 @@ export async function logSecurityEvent(
       p_key: key,
       p_detail: detail,
     });
+    await alertIfNeeded(type, key, detail);
   } catch {
     // logging must never break the request it runs on
   }

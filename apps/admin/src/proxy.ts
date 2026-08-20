@@ -4,7 +4,13 @@ import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
+const MFA_PATHS = ["/login/mfa"];
 const API_PROXY = { limit: 120, windowMs: 60_000 } as const;
+const IDLE_COOKIE = "gn_admin_last_active";
+const MFA_COOKIE = "gn_admin_mfa";
+const MFA_COOKIE_TTL_SECONDS = 60 * 60 * 24 * 30;
+const IDLE_TIMEOUT_MS =
+  (Number.parseInt(process.env.ADMIN_IDLE_TIMEOUT_SECONDS ?? "28800", 10) || 28800) * 1000;
 
 // Secret-link gate: the admin panel only renders for a browser holding a
 // short-lived, device-bound ticket issued by /gate?key=... . The ticket is
@@ -55,10 +61,41 @@ async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
   return constantTimeEqual(currentUaHash, uaHash);
 }
 
+// MFA verified-cookie format: userId.exp.sig where sig =
+// HMAC-SHA256(ADMIN_ACCESS_KEY, `userId.exp`). Same signing scheme as the gate
+// ticket so the Edge proxy can validate it without node:crypto.
+async function verifyMfaTicket(ticket: string, userId: string): Promise<boolean> {
+  const gateKey = process.env.ADMIN_ACCESS_KEY;
+  if (!gateKey) return false;
+
+  const parts = ticket.split(".");
+  if (parts.length !== 3) return false;
+  const [cookieUserId, exp, sig] = parts;
+  if (cookieUserId !== userId) return false;
+  if (!/^\d+$/.test(exp)) return false;
+  if (Number(exp) <= Math.floor(Date.now() / 1000)) return false;
+
+  const expectedSig = await hmacHex(gateKey, `${cookieUserId}.${exp}`);
+  return constantTimeEqual(expectedSig, sig);
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
 
   if (pathname.startsWith("/api") && request.method !== "OPTIONS") {
+    // The admin API is same-origin; block cross-origin callers outright.
+    const originHeader = request.headers.get("origin");
+    const host = request.headers.get("host");
+    const allowlist = process.env.CORS_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+    const sameOrigin = originHeader && host
+      ? originHeader === `https://${host}` || originHeader === `http://${host}`
+      : !originHeader;
+    if (!sameOrigin && !allowlist.some((o) => originHeader === o)) {
+      return NextResponse.json(
+        { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
+        { status: 403 }
+      );
+    }
     const key = ipKey(request);
     const result = await rateLimit({ key: `proxy:${key}`, ...API_PROXY });
     if (!result.ok) {
@@ -71,6 +108,10 @@ export async function proxy(request: NextRequest) {
       );
       return rateLimitedResponse(result.retryAfterMs ?? API_PROXY.windowMs);
     }
+  }
+
+  if (request.method === "OPTIONS") {
+    return NextResponse.next();
   }
 
   // The unlock link itself must be reachable without the gate cookie.
@@ -104,7 +145,6 @@ export async function proxy(request: NextRequest) {
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
     return NextResponse.next();
   }
-
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -142,7 +182,7 @@ export async function proxy(request: NextRequest) {
 
   const { data: userData } = await supabase
     .from("User")
-    .select("role, isAdmin")
+    .select("role, isAdmin, totpEnabled")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -150,6 +190,36 @@ export async function proxy(request: NextRequest) {
     const mainSite = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://getnayi.com";
     return NextResponse.redirect(new URL(mainSite, origin));
   }
+
+  // MFA gate: admins with TOTP enabled must hold a valid verified cookie
+  // before reaching anything outside the challenge pages.
+  if (userData?.totpEnabled) {
+    const mfaTicket = request.cookies.get(MFA_COOKIE)?.value;
+    const mfaOk = mfaTicket ? await verifyMfaTicket(mfaTicket, user.id) : false;
+    if (!mfaOk && !MFA_PATHS.some((p) => pathname.startsWith(p))) {
+      return NextResponse.redirect(new URL("/login/mfa", origin));
+    }
+  }
+
+  // Idle timeout: after ADMIN_IDLE_TIMEOUT_SECONDS without activity, the
+  // session is ended (auth cookies cleared) and the admin must sign in again.
+  const now = Date.now();
+  const lastActive = Number(request.cookies.get(IDLE_COOKIE)?.value ?? 0);
+  if (lastActive && now - lastActive > IDLE_TIMEOUT_MS) {
+    const idleRes = NextResponse.redirect(new URL("/login", origin));
+    for (const cookie of request.cookies.getAll()) {
+      if (cookie.name.startsWith("sb-")) idleRes.cookies.delete(cookie.name);
+    }
+    idleRes.cookies.delete(IDLE_COOKIE);
+    return idleRes;
+  }
+  response.cookies.set(IDLE_COOKIE, String(now), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 30 * 24 * 60 * 60,
+  });
 
   return response;
 }

@@ -65,12 +65,11 @@ function FeedContent({
     // Anonymous: server-rendered initialVideos are already complete (no viewer
     // personalization possible). Skip the client refetch to avoid a duplicate
     // /api/feed round-trip (~1.4s) that returns identical data.
-    const hasSession = document.cookie.split(";").some(
-      (c) => c.trim().startsWith("sb-") && c.trim().includes("-auth-token")
-    );
-    if (!hasSession) return;
+    // viewerId is server-derived (session cookies are HttpOnly, so
+    // document.cookie can no longer be used to detect a session).
+    if (!viewerId) return;
     controller.loadInitialFeed();
-  }, [controller]);
+  }, [controller, viewerId]);
 
   // Deep-link handling: keep the feed converged on the target video. Runs on
   // every render where the target exists but activeIndex has drifted (e.g. after
@@ -204,7 +203,7 @@ export function FeedClient({
 }) {
   return (
     <AppProvider>
-      <FeedProvider>
+      <FeedProvider initialUserId={viewerId}>
         {/* key remounts the controller on tab navigation so Following never shows
             stale for-you videos (server nav preserves React state otherwise) */}
         <FeedContent

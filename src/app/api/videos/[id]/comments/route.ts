@@ -44,7 +44,7 @@ export async function GET(
       cursorId = id || null;
     }
 
-    const { data, error } = await supabase.rpc("get_video_comments", {
+    const { data, error } = await supabase.rpc("get_public_video_comments", {
       p_video_id: videoId,
       p_cursor_ts: cursorTs,
       p_cursor_id: cursorId,
@@ -78,6 +78,22 @@ export async function POST(
     const { id: videoId } = await params;
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const { text } = await request.json();
+
+    // Blocked users (either direction) cannot see or post on each other's
+    // comment threads.
+    const { data: video } = await supabase
+      .from("Video")
+      .select("creatorId")
+      .eq("id", videoId)
+      .single();
+    if (!video?.creatorId) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const [blockedByCreator, creatorBlocked] = await Promise.all([
+      supabase.rpc("is_user_blocked", { p_blocker_id: video.creatorId, p_target_id: user.id }),
+      supabase.rpc("is_user_blocked", { p_blocker_id: user.id, p_target_id: video.creatorId }),
+    ]);
+    if (blockedByCreator.data || creatorBlocked.data) {
+      return NextResponse.json({ error: "You can't comment here" }, { status: 403 });
+    }
 
     if (typeof text !== "string" || text.trim().length === 0) {
       return NextResponse.json({ error: "Comment text required" }, { status: 400 });

@@ -12,13 +12,25 @@ type FeedContextType = {
 
 const FeedContext = createContext<FeedContextType | null>(null);
 
-export function FeedProvider({ children }: { children: React.ReactNode }) {
-  const [authState, setAuthState] = useState<AuthState>("LOADING");
-  const [userId, setUserId] = useState<string | null>(null);
+export function FeedProvider({
+  children,
+  initialUserId,
+}: {
+  children: React.ReactNode;
+  initialUserId?: string | null;
+}) {
+  // Server-provided auth state is authoritative: session cookies are HttpOnly,
+  // so the browser client cannot read them. Only fall back to a client
+  // getUser() when no server state was provided.
+  const [authState, setAuthState] = useState<AuthState>(
+    initialUserId ? "AUTHENTICATED" : "ANONYMOUS"
+  );
+  const [userId, setUserId] = useState<string | null>(initialUserId ?? null);
 
   useEffect(() => {
+    if (initialUserId) return;
     const supabase = createClient();
-    
+
     // Initial check
     supabase.auth.getUser().then(({ data: { user }, error }) => {
       if (error || !user) {
@@ -42,7 +54,7 @@ export function FeedProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [initialUserId]);
 
   return <FeedContext.Provider value={{ authState, userId }}>{children}</FeedContext.Provider>;
 }

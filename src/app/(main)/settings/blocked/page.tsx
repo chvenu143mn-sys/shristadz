@@ -2,11 +2,12 @@
 
 import { Search, X, UserX } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { TopBar } from "@/components/ui/TopBar";
+import { useToast } from "@/components/ui/Toast";
 
 type BlockedUser = {
   id: string;
@@ -16,36 +17,49 @@ type BlockedUser = {
   blockedAt: string;
 };
 
-const initialBlocked: BlockedUser[] = [
-  {
-    id: "b1",
-    name: "Rohan Kapoor",
-    username: "rohan.k",
-    avatarUrl:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=100&h=100&q=80",
-    blockedAt: "2 weeks ago",
-  },
-  {
-    id: "b2",
-    name: "Spam Deals",
-    username: "spamdeals99",
-    blockedAt: "1 month ago",
-  },
-  {
-    id: "b3",
-    name: "Aisha M",
-    username: "aisham",
-    avatarUrl:
-      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&h=100&q=80",
-    blockedAt: "3 months ago",
-  },
-];
+function timeAgo(iso: string): string {
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return "";
+  const diff = Date.now() - t;
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}mo ago`;
+  return `${Math.floor(months / 12)}y ago`;
+}
 
 export default function BlockedUsersPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [query, setQuery] = useState("");
-  const [blocked, setBlocked] = useState<BlockedUser[]>(initialBlocked);
+  const [blocked, setBlocked] = useState<BlockedUser[]>([]);
+  const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<BlockedUser | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/blocks", { cache: "no-store" });
+        const json = await res.json().catch(() => ({}));
+        if (!cancelled) {
+          setBlocked(Array.isArray(json?.blocked) ? json.blocked : []);
+        }
+      } catch {
+        // leave list empty; unblocking still works per-user
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -55,10 +69,19 @@ export default function BlockedUsersPage() {
     );
   }, [blocked, query]);
 
-  const confirmUnblock = () => {
+  const confirmUnblock = async () => {
     if (!pending) return;
-    setBlocked((prev) => prev.filter((u) => u.id !== pending.id));
-    setPending(null);
+    try {
+      const res = await fetch(`/api/blocks/${encodeURIComponent(pending.id)}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("failed");
+      setBlocked((prev) => prev.filter((u) => u.id !== pending.id));
+    } catch {
+      toast("Could not unblock — try again");
+    } finally {
+      setPending(null);
+    }
   };
 
   return (
@@ -88,7 +111,11 @@ export default function BlockedUsersPage() {
         </div>
       </div>
 
-      {blocked.length === 0 ? (
+      {loading ? (
+        <div className="flex flex-col items-center justify-center px-6 pb-16 pt-24 text-center">
+          <h2 className="text-headline text-ink">Loading…</h2>
+        </div>
+      ) : blocked.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 pb-16 pt-24 text-center">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2">
             <UserX size={28} strokeWidth={1.75} className="text-ink-3" />
@@ -112,7 +139,7 @@ export default function BlockedUsersPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-body font-semibold text-ink">{user.name}</p>
                 <p className="truncate text-caption text-ink-3">
-                  @{user.username} Â· Blocked {user.blockedAt}
+                  @{user.username} · Blocked {timeAgo(user.blockedAt)}
                 </p>
               </div>
               <button

@@ -55,7 +55,8 @@ describe("ProductRail", () => {
 
   it("shows the check date when urlCheckedAt is set", () => {
     const past = new Date("2020-05-04T00:00:00Z");
-    const expectedPast = `Link checked ${past.getDate()} ${past.toLocaleDateString("en-US", { month: "short" })}`;
+    const pastDiffYear = past.getFullYear() !== new Date().getFullYear();
+    const expectedPast = `Link checked ${past.getDate()} ${past.toLocaleDateString("en-US", { month: "short" })}${pastDiffYear ? ` ${past.getFullYear()}` : ""}`;
     const checked: RailProduct[] = [
       { ...products[0], urlCheckedAt: new Date().toISOString() },
       { ...products[1], isAffiliate: false, urlCheckedAt: past.toISOString() },

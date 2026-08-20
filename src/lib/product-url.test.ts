@@ -1,5 +1,13 @@
-import { describe, it, expect } from "vitest";
-import { destinationDomain, detectAffiliate, isAllowedProductUrl, parseStore } from "./product-url";
+import { describe, it, expect, vi } from "vitest";
+import {
+  asCommerceDisclosure,
+  checkedLabel,
+  destinationDomain,
+  detectAffiliate,
+  disclosureLabel,
+  isAllowedProductUrl,
+  parseStore,
+} from "./product-url";
 
 describe("parseStore", () => {
   it("resolves known Indian marketplace profiles", () => {
@@ -77,5 +85,52 @@ describe("detectAffiliate", () => {
   });
   it("returns false on malformed input", () => {
     expect(detectAffiliate("not a url")).toBe(false);
+  });
+});
+
+describe("asCommerceDisclosure", () => {
+  it("accepts the three known values", () => {
+    expect(asCommerceDisclosure("SELF_PURCHASED")).toBe("SELF_PURCHASED");
+    expect(asCommerceDisclosure("AFFILIATE")).toBe("AFFILIATE");
+    expect(asCommerceDisclosure("PAID_PARTNERSHIP")).toBe("PAID_PARTNERSHIP");
+  });
+  it("rejects unknown, wrong-case, and non-string input", () => {
+    expect(asCommerceDisclosure("SPONSORED")).toBeNull();
+    expect(asCommerceDisclosure("affiliate")).toBeNull();
+    expect(asCommerceDisclosure(42)).toBeNull();
+    expect(asCommerceDisclosure(null)).toBeNull();
+    expect(asCommerceDisclosure(undefined)).toBeNull();
+  });
+});
+
+describe("disclosureLabel", () => {
+  it("returns human-friendly copy for each disclosure kind", () => {
+    expect(disclosureLabel("SELF_PURCHASED")).toBe("Creator bought this themselves");
+    expect(disclosureLabel("AFFILIATE")).toContain("commission");
+    expect(disclosureLabel("PAID_PARTNERSHIP")).toContain("brand");
+  });
+});
+
+describe("checkedLabel", () => {
+  it("returns null for missing, empty, or invalid dates", () => {
+    expect(checkedLabel(null)).toBeNull();
+    expect(checkedLabel(undefined)).toBeNull();
+    expect(checkedLabel("")).toBeNull();
+    expect(checkedLabel("not-a-date")).toBeNull();
+  });
+  it("says today for same-day checks", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-20T09:00:00"));
+    expect(checkedLabel("2026-08-20T02:00:00Z")).toBe("Link checked today");
+    vi.useRealTimers();
+  });
+  it("shows day and month for same-year checks", () => {
+    expect(checkedLabel("2026-05-04T00:00:00Z")).toBe("Link checked 4 May");
+  });
+  it("adds the year for older checks", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-08-20T09:00:00"));
+    expect(checkedLabel("2020-05-04T00:00:00Z")).toBe("Link checked 4 May 2020");
+    vi.useRealTimers();
   });
 });

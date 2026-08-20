@@ -1,12 +1,13 @@
--- Commerce verdict + disclosure + link-trust columns, then extend the two user-facing
--- RPCs (publish_video, get_feed_videos) so uploads carry a structured verdict and the
--- feed can render trust labels.
+-- Commerce verdict + disclosure + link-trust columns, then extend the user-facing
+-- RPCs (publish_video, get_feed_videos, get_product_detail) so uploads carry a
+-- structured verdict and the feed/detail surfaces can render trust labels.
 --
 -- Apply via Supabase SQL editor / supabase CLI (files under supabase/migrations are
 -- applied manually today). These columns must exist BEFORE deploying the app build
 -- that calls publish_video with the new p_* parameters, or publishing will fail.
--- NOT safe for `prisma db push` drop prompts: VideoLink/ProductLink columns added here
--- are Prisma-modeled; the RPC rewrites are manual DB objects.
+-- NOT safe for `prisma db push` drop prompts: Video/ProductLink columns added here
+-- are Prisma-modeled; the RPC rewrites are manual DB objects. get_product_detail is
+-- rewritten in-place from its earlier definition; nothing depends on migrating it separately.
 
 -- 1. Verdict + disclosure schema.
 alter table public."Video"
@@ -232,3 +233,76 @@ $$;
 
 revoke all on function public.get_feed_videos from public;
 grant execute on function public.get_feed_videos to anon, authenticated, service_role;
+
+-- 4. get_product_detail: expose disclosure, verdict, store and link-trust on the detail
+--    page. The pinned version of this function already shipped; recreate it unconditionally.
+--    Products are only visible when their video is PUBLISHED (same gate as before).
+create or replace function public.get_product_detail(p_product_id text)
+returns jsonb
+language sql
+security definer
+stable
+set search_path to 'public', 'pg_temp'
+as $$
+  select jsonb_build_object(
+    'product', jsonb_build_object(
+      'id', pl.id,
+      'title', pl.title,
+      'url', pl.url,
+      'price', pl.price,
+      'imageUrl', pl."imageUrl",
+      'description', pl.description,
+      'isAffiliate', coalesce(pl."isAffiliate", false),
+      'storeName', pl."storeName",
+      'goodFor', pl."goodFor",
+      'skipIf', pl."skipIf",
+      'urlCheckedAt', pl."urlCheckedAt",
+      'videoId', pl."videoId"
+    ),
+    'video', (
+      select jsonb_build_object(
+        'id', v.id,
+        'title', v.title,
+        'thumbnailUrl', v."thumbnailUrl",
+        'duration', v.duration,
+        'viewCount', coalesce(v."viewCount", 0),
+        'likeCount', coalesce(v."likeCount", 0),
+        'commentCount', coalesce(v."commentCount", 0),
+        'disclosure', v.disclosure,
+        'category', c.name
+      ) from public."Video" v join public."Category" c on c.id = v."categoryId"
+      where v.id = pl."videoId"
+    ),
+    'creator', (
+      select jsonb_build_object(
+        'id', u.id,
+        'username', u.username,
+        'displayName', u.name,
+        'image', u.image,
+        'isVerified', u."isVerified",
+        'followerCount', u."followerCount"
+      ) from public."Video" v join public."User" u on u.id = v."creatorId"
+      where v.id = pl."videoId"
+    ),
+    'siblings', (
+      select coalesce(jsonb_agg(
+        jsonb_build_object(
+          'id', s.id,
+          'title', s.title,
+          'url', s.url,
+          'price', s.price,
+          'imageUrl', s."imageUrl",
+          'isAffiliate', coalesce(s."isAffiliate", false),
+          'videoId', s."videoId"
+        ) order by s."createdAt"), '[]'::jsonb)
+      from public."ProductLink" s where s."videoId" = pl."videoId"
+    )
+  )
+  from public."ProductLink" pl
+  where pl.id = p_product_id
+    and exists (select 1 from public."Video" v
+                where v.id = pl."videoId" and v.status = 'PUBLISHED');
+$$;
+
+revoke all on function public.get_product_detail(text) from public;
+grant execute on function public.get_product_detail(text) to anon, authenticated, service_role;

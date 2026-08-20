@@ -39,6 +39,46 @@ describe("productDetailFromRpc", () => {
     expect(d.product.store?.approved).toBe(true);
   });
 
+  it("maps verdict and link-trust fields", () => {
+    const d = productDetailFromRpc({
+      ...raw,
+      product: {
+        ...raw.product,
+        goodFor: "Dry skin",
+        skipIf: "Sensitive to fragrance",
+        storeName: "Nykaa",
+        urlCheckedAt: "2026-08-08T10:00:00.000Z",
+      },
+    })!;
+    expect(d.product.goodFor).toBe("Dry skin");
+    expect(d.product.skipIf).toBe("Sensitive to fragrance");
+    expect(d.product.storeName).toBe("Nykaa");
+    expect(d.product.urlCheckedAt).toBe("2026-08-08T10:00:00.000Z");
+  });
+
+  it("normalizes missing verdict fields to null", () => {
+    const d = productDetailFromRpc(raw)!;
+    expect(d.product.goodFor).toBeNull();
+    expect(d.product.skipIf).toBeNull();
+    expect(d.product.storeName).toBeNull();
+    expect(d.product.urlCheckedAt).toBeNull();
+    expect(d.video!.disclosure).toBeNull();
+  });
+
+  it("maps and validates video disclosure", () => {
+    const d = productDetailFromRpc({
+      ...raw,
+      video: { ...raw.video, disclosure: "PAID_PARTNERSHIP" },
+    })!;
+    expect(d.video!.disclosure).toBe("PAID_PARTNERSHIP");
+
+    const bogus = productDetailFromRpc({
+      ...raw,
+      video: { ...raw.video, disclosure: "SPONSORED" },
+    })!;
+    expect(bogus.video!.disclosure).toBeNull();
+  });
+
   it("detects affiliate from url params when flag is false", () => {
     const d = productDetailFromRpc({
       ...raw,

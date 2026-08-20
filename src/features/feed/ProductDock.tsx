@@ -1,6 +1,7 @@
 "use client";
 
 import { Carousel } from "@/components/ui/Carousel";
+import { checkedLabel } from "@/lib/product-url";
 
 export type RailProduct = {
   id: string;
@@ -14,20 +15,6 @@ export type RailProduct = {
   skipIf: string | null;
   urlCheckedAt: string | null;
 };
-
-function checkedLabel(urlCheckedAt: string | null): string | null {
-  if (!urlCheckedAt) return null;
-  const checked = new Date(urlCheckedAt);
-  if (Number.isNaN(checked.getTime())) return null;
-  const now = new Date();
-  const sameDay =
-    checked.getFullYear() === now.getFullYear() &&
-    checked.getMonth() === now.getMonth() &&
-    checked.getDate() === now.getDate();
-  return sameDay
-    ? "Link checked today"
-    : `Link checked ${checked.getDate()} ${checked.toLocaleDateString("en-US", { month: "short" })}`;
-}
 
 type ProductRailProps = {
   products: RailProduct[];

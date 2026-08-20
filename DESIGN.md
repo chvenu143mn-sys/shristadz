@@ -196,3 +196,19 @@ Rules: animate **transform + opacity only** (hardware accelerated); everything i
 ## Non-feed surfaces
 
 Auth, onboarding, profile, settings, upload, discover, search: same tokens, same rules. Primary CTA is the screen's headline action (Sign in, Post video, Save) in accent orange. Everything else is monochrome hierarchy — whiteness steps down (ink → ink-2 → ink-3), surfaces step up (bg → surface → surface-2). That is the whole language.
+
+### AuthShell invariant (regression-locked)
+
+`src/components/auth/AuthShell.tsx` is the single source of truth for `/login`, `/signup`, `/forgot-password`, `/reset-password`. Past regression: title/subhead drifted left (`text-left` / missing `text-center`) while logo + form stayed centered → broken flow.
+
+**Contract — do not break without updating guards:**
+- Outer: `flex flex-1 flex-col items-center px-6` centers the stack.
+- Inner: `mx-auto flex w-full max-w-md flex-col` groups logo (240px centered) + header + form in the SAME `max-w-md` wrapper. No separate containers.
+- Header: `mb-8 text-center`; `h1` and `subhead` both `text-center`; eyebrow `text-center`; subhead `mt-2`. Never `text-left`.
+- Spacing: logo → 32px (`mb-8`) → form → 32px (`pt-8` footer). Tokens only.
+- TestIDs `auth-shell`, `auth-shell-outer`, `auth-shell-inner`, `auth-header`, `auth-title`, `auth-subhead` exist for guards.
+
+**Guards (must stay green):**
+- `src/components/auth/AuthShell.test.tsx` (vitest) — class + containment checks, runs on `npm test`.
+- `tests/e2e/auth.spec.ts` (playwright) — class + geometric centering on real `/login`, runs on `npm run test:e2e`.
+- Source comment `LAYOUT INVARIANT` in `AuthShell.tsx` — grep-checked by the unit test.

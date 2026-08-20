@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { TopBar } from "@/components/ui/TopBar";
 import { useToast } from "@/components/ui/Toast";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 type BlockedUser = {
   id: string;
@@ -37,6 +38,7 @@ export default function BlockedUsersPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(query, 200);
   const [blocked, setBlocked] = useState<BlockedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<BlockedUser | null>(null);
@@ -62,12 +64,12 @@ export default function BlockedUsersPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase();
     if (!q) return blocked;
     return blocked.filter(
       (u) => u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
     );
-  }, [blocked, query]);
+  }, [blocked, debouncedQuery]);
 
   const confirmUnblock = async () => {
     if (!pending) return;

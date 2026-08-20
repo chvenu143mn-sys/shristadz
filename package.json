@@ -59,7 +59,7 @@
         "shadcn": "^4.16.2",
         "tailwindcss": "^4.3.3",
         "tsx": "^4.23.11",
-        "typescript": "^5.9.3",
+        "typescript": "^7.0.2",
         "vitest": "^4.1.10"
     },
     "allowScripts": {},

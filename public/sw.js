@@ -96,6 +96,11 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
+      if (self.registration.navigationPreload) {
+        try {
+          await self.registration.navigationPreload.enable();
+        } catch {}
+      }
       const keys = await caches.keys();
       await Promise.all(
         keys
@@ -129,7 +134,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstWithOfflineFallback(request));
+    event.respondWith(networkFirstWithOfflineFallback(event));
     return;
   }
 
@@ -152,14 +157,18 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(staleWhileRevalidate(request, SHELL_CACHE));
 });
 
-async function networkFirstWithOfflineFallback(request) {
+async function networkFirstWithOfflineFallback(event) {
+  const request = event.request;
   try {
-    const response = await fetch(request);
-    if (response.ok) {
+    const response = event.preloadResponse
+      ? await event.preloadResponse
+      : undefined;
+    const netResponse = response || (await fetch(request));
+    if (netResponse.ok) {
       const cache = await caches.open(SHELL_CACHE);
-      cache.put(request, response.clone());
+      cache.put(request, netResponse.clone());
     }
-    return response;
+    return netResponse;
   } catch {
     let cached = await caches.match(request);
     if (!cached) cached = await caches.match(request, { ignoreSearch: true });

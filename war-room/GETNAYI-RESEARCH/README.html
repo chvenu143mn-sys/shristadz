@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getnayi Research Library</title>
+<style>
+:root{
+  --canvas:#000000; --surface:#111318; --elevated:#18191F;
+  --primary:#FF6A00; --hover:#FF7A1A;
+  --text:#FFFFFF; --secondary:#A7ABB3; --muted:#6F747D;
+  --rmd:12px;
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--canvas);color:var(--text);font-family:var(--font);line-height:1.6;padding:48px 24px}
+.container{max-width:900px;margin:0 auto}
+h1{font-size:32px;font-weight:700;margin-bottom:8px}
+.subtitle{color:var(--secondary);font-size:15px;margin-bottom:36px}
+h2{font-size:20px;font-weight:600;margin:36px 0 16px}
+.card{background:var(--surface);border-radius:var(--rmd);padding:24px;margin-bottom:20px}
+.card h3{font-size:16px;font-weight:600;margin-bottom:8px}
+.card p{font-size:14px;color:var(--secondary);margin-bottom:12px}
+a{color:var(--primary);text-decoration:none}
+a:hover{color:var(--hover);text-decoration:underline}
+.paper-grid{display:grid;grid-template-columns:1fr;gap:20px}
+.paper{background:var(--surface);border-radius:var(--rmd);padding:24px}
+.paper-num{font-size:12px;font-weight:700;color:var(--primary);letter-spacing:1px;margin-bottom:8px}
+.paper h3{font-size:17px;font-weight:600;margin-bottom:8px;line-height:1.4}
+.paper .meta{font-size:13px;color:var(--muted);margin-bottom:12px}
+.paper p{font-size:14px;color:var(--secondary);margin-bottom:16px}
+.paper-links{display:flex;gap:16px;flex-wrap:wrap}
+.paper-links a{font-size:13px;font-weight:600}
+.label{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;margin-right:8px}
+.label-direct{background:#3A1A08;color:#FFA55C;border:1px solid var(--primary)}
+.label-corr{background:#1A1A08;color:#D4C356;border:1px solid #8B8220}
+.label-inferred{background:#0E1420;color:#7DA8D4;border:1px solid #3A5A7A}
+.label-hyp{background:#1A0E20;color:#B07DD4;border:1px solid #5A3A7A}
+.rules{background:var(--elevated);border-radius:var(--rmd);padding:24px;font-size:14px;color:var(--secondary)}
+.rules li{margin-bottom:8px}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:16px}
+.toc a{display:block;background:var(--surface);border-radius:var(--rmd);padding:20px;font-size:14px;font-weight:600;transition:background .15s}
+.toc a:hover{background:var(--elevated);text-decoration:none}
+.toc a span{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Getnayi Research Library</h1>
+<p class="subtitle">Evidence-first research package supporting Getnayi's Phase-1 strategy. Created 2026-08-18.</p>
+
+<div class="card">
+<h3>Purpose</h3>
+<p>This library preserves original research documents and extracts every data point with full traceability. Strategy conclusions are built on top of evidence — never the reverse. Every claim links to [Paper, table/figure/page] or is marked as INFERRED or HYPOTHESIS.</p>
+</div>
+
+<h2>Full report</h2>
+<div class="toc">
+  <a href="REPORT.html">Combined report (document)<span>All three papers, synthesis and implications in one document — print/PDF-ready</span></a>
+  <a href="REPORT.pdf">Report — PDF export<span>Same report as PDF for sharing and printing</span></a>
+</div>
+
+<h2>Papers</h2>
+<div class="paper-grid">
+
+<div class="paper">
+  <div class="paper-num">PAPER-01</div>
+  <h3>Meesho Limited — Updated Draft Red Herring Prospectus-I (UDRHP-I)</h3>
+  <div class="meta">Official IPO filing &middot; BSE/NSE &middot; 667 pages &middot; October 18, 2025 &middot; SEBI ICDR Regulations</div>
+  <p>Audited KPIs covering 213.17M Annual Transacting Users, ₹503.12B GMV (FY25), content commerce launched May 2023 reaching ₹9.46B NMV in 23 months, 27,836 active content creators (FY25). Certifies how an Indian value-focused marketplace scales discovery-led commerce.</p>
+  <div class="paper-links">
+    <a href="RESEARCH/PAPER-01/SUMMARY/">Summary</a>
+    <a href="RESEARCH/PAPER-01/DATA/">Data</a>
+    <a href="RESEARCH/PAPER-01/SOURCES/">Sources</a>
+  </div>
+</div>
+
+<div class="paper">
+  <div class="paper-num">PAPER-02</div>
+  <h3>Kantar–IAMAI — Internet in India (36-page edition, "ICUBE 2023")</h3>
+  <div class="meta">Industry report &middot; IAMAI &middot; 20 pages (36-slide edition) &middot; Created 2024-02-26 &middot; Note: report self-identifies as "INTERNET IN INDIA 2023"</div>
+  <p>821M active internet users (54% rural), 427M Net Commerce users, 196M online shoppers (Product E-commerce), cord-cutters at 208M exceeding linear-TV-only at 181M, and the social-commerce funnel with 48M urban social-media shoppers.</p>
+  <div class="paper-links">
+    <a href="RESEARCH/PAPER-02/SUMMARY/">Summary</a>
+    <a href="RESEARCH/PAPER-02/DATA/">Data</a>
+    <a href="RESEARCH/PAPER-02/SOURCES/">Sources</a>
+  </div>
+</div>
+
+<div class="paper">
+  <div class="paper-num">PAPER-03</div>
+  <h3>Shen &amp; Wang (2024) — How short video marketing influences purchase intention in social commerce</h3>
+  <div class="meta">Peer-reviewed &middot; Humanities &amp; Social Sciences Communications (Nature/HSSC) 11, 290 &middot; DOI 10.1057/s41599-024-02808-w &middot; Open Access</div>
+  <p>S-O-R structural model on 350 Chinese short-video consumers: 8 persona attributes → perceived CSV → purchase intention (β=0.878, p&lt;0.001). Moderated by regulatory focus (promotion 0.808 vs prevention 0.665) and social presence (high 0.616 sig, low 0.320 n.s.). 10/11 hypotheses supported.</p>
+  <div class="paper-links">
+    <a href="RESEARCH/PAPER-03/SUMMARY/">Summary</a>
+    <a href="RESEARCH/PAPER-03/DATA/">Data</a>
+    <a href="RESEARCH/PAPER-03/SOURCES/">Sources</a>
+  </div>
+</div>
+
+</div>
+
+<h2>Synthesis</h2>
+<div class="toc">
+  <a href="SYNTHESIS/cross-paper-analysis.html">Cross-paper analysis<span>Where all three papers converge</span></a>
+  <a href="SYNTHESIS/evidence-matrix.html">Evidence matrix<span>All claims with labels + confidence + citations</span></a>
+  <a href="SYNTHESIS/getnayi-implications.html">Getnayi implications<span>What the evidence implies for Getnayi</span></a>
+</div>
+
+<h2>Presentation</h2>
+<div class="toc">
+  <a href="PRESENTATION/">Presentation<span>Deck-style walkthrough of all three papers + implications</span></a>
+</div>
+
+<h2>Evidence labelling system</h2>
+<div class="rules">
+<ul>
+  <li><span class="label label-direct">DIRECT EVIDENCE</span> The paper states this fact directly (citable page/table/figure).</li>
+  <li><span class="label label-corr">CORRELATIONAL</span> The paper shows co-occurrence or association, not a tested causal mechanism for the specific claim.</li>
+  <li><span class="label label-inferred">INFERRED</span> Derived by reasoning from the paper's data but not stated as-is.</li>
+  <li><span class="label label-hyp">HYPOTHESIS</span> Unproven assumption carried forward for testing. Must NOT be treated as fact.</li>
+</ul>
+<p style="margin-top:12px">Confidence levels: <strong style="color:var(--text)">HIGH / MEDIUM / LOW / UNKNOWN</strong>. If the paper does not report something, it is marked "Not reported" — never invented.</p>
+</div>
+
+<h2>File integrity</h2>
+<div class="rules" style="margin-top:8px">
+<ul>
+  <li>PAPER-01 ORIGINAL: PDF preserved at <a href="RESEARCH/PAPER-01/ORIGINAL/meesho-limited-rhp-2025.pdf">RESEARCH/PAPER-01/ORIGINAL/meesho-limited-rhp-2025.pdf</a></li>
+  <li>PAPER-02 ORIGINAL: PDF preserved at <a href="RESEARCH/PAPER-02/ORIGINAL/kantar-iamai-internet-in-india-2024.pdf">RESEARCH/PAPER-02/ORIGINAL/kantar-iamai-internet-in-india-2024.pdf</a></li>
+  <li>PAPER-03 ORIGINAL: PDF unobtainable (bot protection). Official URLs + local text extraction documented in <a href="RESEARCH/PAPER-03/SOURCES/source-links.html">RESEARCH/PAPER-03/SOURCES/source-links.html</a></li>
+  <li>All relative paths; no broken links; same paper numbering throughout</li>
+</ul>
+</div>
+
+</div>
+</body>
+</html>

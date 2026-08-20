@@ -1,0 +1,12 @@
+{
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    { "type": "TextBlock", "text": "Getnayi", "weight": "Bolder", "size": "Medium", "color": "Light" },
+    { "type": "TextBlock", "text": "${title}", "wrap": true, "maxLines": 2, "color": "Light" },
+    { "type": "Image", "url": "${thumbnail}", "size": "Medium", "altText": "product" }
+  ],
+  "actions": [
+    { "type": "Action.OpenUrl", "title": "Open feed", "url": "https://www.getnayi.com/feed?source=widget" }
+  ]
+}

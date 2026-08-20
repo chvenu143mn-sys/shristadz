@@ -1,37 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { WifiOff } from "lucide-react";
 
 export function OfflineIndicator() {
-  const [isOffline, setIsOffline] = useState(() =>
-    typeof navigator !== "undefined" ? !navigator.onLine : false
-  );
+  const [isOffline, setIsOffline] = useState(false);
   const [showReconnected, setShowReconnected] = useState(false);
+  const wasOffline = useRef(false);
 
   useEffect(() => {
-    const update = () => {
-      const offline = !navigator.onLine;
-      setIsOffline((prev) => {
-        if (!offline && prev) {
-          setShowReconnected(true);
-          setTimeout(() => setShowReconnected(false), 2500);
-        }
-        return offline;
-      });
+    const goOffline = () => {
+      wasOffline.current = true;
+      setIsOffline(true);
     };
 
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
+    const goOnline = () => {
+      setIsOffline(false);
+      if (wasOffline.current) {
+        wasOffline.current = false;
+        setShowReconnected(true);
+        setTimeout(() => setShowReconnected(false), 2500);
+      }
+    };
+
+    const confirmTimer = setTimeout(() => {
+      if (!navigator.onLine) goOffline();
+    }, 1500);
+
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
     return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
+      clearTimeout(confirmTimer);
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
     };
   }, []);
 
-  if (!isOffline && !showReconnected) return null;
-
-  if (showReconnected) {
+  if (showReconnected && !isOffline) {
     return (
       <div className="pointer-events-none fixed inset-x-0 top-0 z-toast flex justify-center px-4 pt-[calc(12px+env(safe-area-inset-top))]">
         <div className="flex items-center gap-2 rounded-full border border-line bg-surface-2 px-4 py-2 shadow-sheet">
@@ -41,6 +46,8 @@ export function OfflineIndicator() {
       </div>
     );
   }
+
+  if (!isOffline) return null;
 
   return (
     <div

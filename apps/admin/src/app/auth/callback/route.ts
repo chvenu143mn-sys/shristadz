@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     // keep default /dashboard
   }
 
-  console.log("[auth-callback]", { type, next, hasCode: !!code, url: request.url });
+  console.log("[auth-callback]", { type, next, hasCode: !!code });
 
   try {
     if (code) {

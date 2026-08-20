@@ -8,6 +8,7 @@ import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { FeedUI } from "@/features/feed/FeedUI";
 import { FloatingTabs } from "@/features/feed/FloatingTabs";
 import { AppProvider } from "@/store/app-store";
+import { isAllowedProductUrl } from "@/lib/product-url";
 
 type FeedVideoPost = Omit<FeedVideo, "viewCount" | "duration"> & {
   viewCount?: number;
@@ -105,11 +106,14 @@ function FeedContent({
     };
   }, [targetVideoId, controller]);
 
-  // Product intent: after returning from the auth gate, open the merchant link
+  // Product intent: after returning from the auth gate, open the merchant link.
+  // Guard: only approved-marketplace https links may leave the app; the raw
+  // query param is user-controllable and must not be an open redirect.
   useEffect(() => {
     if (productIntent && authState === "AUTHENTICATED") {
-      window.open(productIntent, "_blank", "noopener,noreferrer");
-      // Clear the intent from the URL so it doesn't re-fire
+      if (isAllowedProductUrl(productIntent)) {
+        window.open(productIntent, "_blank", "noopener,noreferrer");
+      }
       const url = new URL(window.location.href);
       url.searchParams.delete("product");
       router.replace(url.pathname + url.search);
@@ -177,6 +181,7 @@ function FeedContent({
         onSetActiveIndex={controller.setActiveIndex}
         onLoadMore={controller.loadMore}
         onTabChange={handleTabChange}
+        viewerId={viewerId}
       />
     </main>
   );

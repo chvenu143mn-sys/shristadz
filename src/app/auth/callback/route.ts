@@ -14,8 +14,7 @@ export async function GET(request: Request) {
   // Preserve query string (e.g. /feed?tab=following) so intent survives the OAuth round-trip
   const next = isSafePath ? new URL(rawNext, origin).pathname + new URL(rawNext, origin).search : "/feed";
 
-  // Debug: log what Supabase actually sends
-  console.log("[auth-callback]", { type, next, hasCode: !!code, url: request.url });
+  console.log("[auth-callback]", { type, next, hasCode: !!code });
 
   try {
     if (code) {

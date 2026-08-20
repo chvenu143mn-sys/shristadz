@@ -8,6 +8,21 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      {
+        source: "/manifest.json",
+        headers: [
+          { key: "Content-Type", value: "application/manifest+json" },
+          { key: "Cache-Control", value: "public, max-age=3600, must-revalidate" },
+        ],
+      },
+      {
         source: "/:path*",
         headers: [
           {
@@ -17,7 +32,7 @@ const nextConfig = {
               (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
               "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:" +
               (process.env.NODE_ENV === "development" ? " ws://localhost:4400 ws://127.0.0.1:4400" : "") +
-              "; frame-src 'self' https://iframe.mediadelivery.net; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+              "; frame-src 'self' https://iframe.mediadelivery.net; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; worker-src 'self'",
           },
           {
             key: "Strict-Transport-Security",

@@ -45,32 +45,39 @@ export class MemoryStore implements RateLimitStore {
 }
 
 export class RedisRESTStore implements RateLimitStore {
+  private readonly memoryFallback = new MemoryStore();
+
   constructor(
     private readonly url: string,
     private readonly token: string
   ) {}
 
   async consume(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
-    const now = Date.now();
-    const bucketStart = Math.floor(now / windowMs) * windowMs;
-    const bucketEnd = bucketStart + windowMs;
-    const bucketKey = `rl:${bucketStart}:${key}`;
-    const ttlSeconds = Math.max(1, Math.ceil((bucketEnd - now) / 1000));
+    try {
+      const now = Date.now();
+      const bucketStart = Math.floor(now / windowMs) * windowMs;
+      const bucketEnd = bucketStart + windowMs;
+      const bucketKey = `rl:${bucketStart}:${key}`;
+      const ttlSeconds = Math.max(1, Math.ceil((bucketEnd - now) / 1000));
 
-    const [[countRaw], [ttlRaw]] = await this.pipeline([
-      ["INCR", bucketKey],
-      ["TTL", bucketKey],
-    ]);
-    const count = Number(countRaw);
+      const [[countRaw], [ttlRaw]] = await this.pipeline([
+        ["INCR", bucketKey],
+        ["TTL", bucketKey],
+      ]);
+      const count = Number(countRaw);
 
-    if (Number(ttlRaw) === -1) {
-      await this.pipeline([["EXPIRE", bucketKey, String(ttlSeconds), "NX"]]);
+      if (Number(ttlRaw) === -1) {
+        await this.pipeline([["EXPIRE", bucketKey, String(ttlSeconds), "NX"]]);
+      }
+
+      if (count > limit) {
+        return { ok: false, retryAfterMs: bucketEnd - now };
+      }
+      return { ok: true };
+    } catch (err) {
+      console.error("[rate-limit] Upstash unavailable, using in-memory fallback:", err);
+      return this.memoryFallback.consume(key, limit, windowMs);
     }
-
-    if (count > limit) {
-      return { ok: false, retryAfterMs: bucketEnd - now };
-    }
-    return { ok: true };
   }
 
   private async pipeline(commands: string[][]): Promise<Array<[unknown]>> {
@@ -81,9 +88,11 @@ export class RedisRESTStore implements RateLimitStore {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(commands),
+      signal: AbortSignal.timeout(2500),
     });
     if (!res.ok) {
-      throw new Error(`Redis REST pipeline failed: ${res.status}`);
+      const detail = await res.text().catch(() => "");
+      throw new Error(`Redis REST pipeline failed: ${res.status} ${detail.slice(0, 300)}`);
     }
     const data = (await res.json()) as Array<{ result: unknown }>;
     return data.map((d) => [d.result]);

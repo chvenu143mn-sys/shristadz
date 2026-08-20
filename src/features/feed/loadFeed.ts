@@ -31,6 +31,7 @@ export function formatFeedVideos(rows: unknown[]): any[] {
     thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
     duration: v.duration,
     contentType: v.contentType,
+    disclosure: v.disclosure ?? null,
     viewCount: v.viewCount,
     likeCount: v.likeCount ?? 0,
     commentCount: v.commentCount ?? 0,
@@ -47,6 +48,7 @@ export function formatFeedVideos(rows: unknown[]): any[] {
           isVerified: v.creator.isVerified,
           followerCount: v.creator.followerCount,
           followingCount: v.creator.followingCount,
+          isFollowing: v.creator.isFollowing ?? false,
           displayName: v.creator.displayName ?? v.creator.creatorProfile?.displayName ?? null,
           tagline: v.creator.tagline ?? v.creator.creatorProfile?.tagline ?? null,
         }
@@ -57,7 +59,11 @@ export function formatFeedVideos(rows: unknown[]): any[] {
       url: p.url,
       price: p.price,
       imageUrl: p.imageUrl,
-      isAffiliate: p.isAffiliate,
+      isAffiliate: p.isAffiliate ?? false,
+      storeName: p.storeName ?? null,
+      goodFor: p.goodFor ?? null,
+      skipIf: p.skipIf ?? null,
+      urlCheckedAt: p.urlCheckedAt ?? null,
     })),
     category: typeof v.category === "string" ? v.category : (v.category?.name ?? v.category?.slug ?? null),
   }));

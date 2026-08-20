@@ -1,7 +1,10 @@
 export const reportReasons = [
-  { id: "spam", label: "Spam or misleading" },
+  { id: "fake-product", label: "Fake product" },
+  { id: "broken-link", label: "Broken link" },
+  { id: "misleading-claim", label: "Misleading claim" },
+  { id: "undisclosed-promotion", label: "Undisclosed promotion" },
   { id: "scam", label: "Scam or fraud" },
-  { id: "inappropriate", label: "Inappropriate content" },
+  { id: "harassment", label: "Harassment" },
   { id: "copyright", label: "Copyright violation" },
   { id: "other", label: "Other" },
 ];

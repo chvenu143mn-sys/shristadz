@@ -2,6 +2,8 @@
 
 import { useCallback, useRef } from "react";
 
+export type FeedDisclosure = "SELF_PURCHASED" | "AFFILIATE" | "PAID_PARTNERSHIP";
+
 export type FeedVideo = {
   id: string;
   title: string;
@@ -16,6 +18,7 @@ export type FeedVideo = {
   isLiked: boolean;
   isSaved: boolean;
   createdAt: string;
+  disclosure: FeedDisclosure | null;
   creator: {
     id: string;
     username: string;
@@ -23,9 +26,21 @@ export type FeedVideo = {
     image: string | null;
     isVerified: boolean;
     followerCount: number;
+    isFollowing: boolean;
     displayName?: string | null;
   };
-  products: { id: string; title: string; url: string; price: string; imageUrl: string }[];
+  products: {
+    id: string;
+    title: string;
+    url: string;
+    price: string;
+    imageUrl: string;
+    isAffiliate: boolean;
+    storeName: string | null;
+    goodFor: string | null;
+    skipIf: string | null;
+    urlCheckedAt: string | null;
+  }[];
   category: string | null;
 };
 

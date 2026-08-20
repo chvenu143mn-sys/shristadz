@@ -4,11 +4,10 @@ import { getCurrentUser } from "@/lib/session";
 import { uploadStorageFile, streamUrls } from "@/lib/bunny";
 import {
   detectImageType,
-  isHttpUrl,
   isValidGuid,
   mimeForImageExt,
 } from "@/lib/validate";
-import { detectAffiliate, sanitizeProductUrl } from "@/lib/product-url";
+import { detectAffiliate, isAllowedProductUrl, isKnownMarketplace, parseStore, sanitizeProductUrl } from "@/lib/product-url";
 import { apiError } from "@/lib/http";
 import { recordCommercialDisclosure } from "@/lib/legal";
 
@@ -33,11 +32,23 @@ export async function POST(request: Request) {
     const productUrl = String(formData.get("productUrl") ?? "").trim().slice(0, 2048);
     const productPrice = String(formData.get("productPrice") ?? "").trim().slice(0, 40);
     const cover = formData.get("cover") as File | null;
-    const paidPartnership = String(formData.get("paidPartnership") ?? "").trim() === "true";
+    const disclosure = String(formData.get("disclosure") ?? "").trim().toUpperCase();
+    const goodFor = String(formData.get("goodFor") ?? "").trim().slice(0, 120);
+    const skipIf = String(formData.get("skipIf") ?? "").trim().slice(0, 120);
+    const urlChecked = String(formData.get("urlChecked") ?? "").trim() === "true";
+
+    const legacyPaidPartnership = formData.get("paidPartnership") != null
+      && String(formData.get("paidPartnership") ?? "").trim() === "true";
 
     if (!guid || !caption || !categorySlug) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "Upload id, caption and category are required" } },
+        { status: 400 }
+      );
+    }
+    if (!productTitle || !productUrl) {
+      return NextResponse.json(
+        { error: { code: "VALIDATION_ERROR", message: "Every review needs a linked product" } },
         { status: 400 }
       );
     }
@@ -48,15 +59,30 @@ export async function POST(request: Request) {
       );
     }
     const cleanProductUrl = productUrl ? sanitizeProductUrl(productUrl) : "";
-    if (cleanProductUrl && !isHttpUrl(cleanProductUrl)) {
+    if (cleanProductUrl && !isAllowedProductUrl(cleanProductUrl)) {
       return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "Product link must be a valid http(s) URL" } },
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message:
+              "Product links must be secure (https) and point to an approved marketplace such as Amazon, Flipkart, Myntra, or Meesho",
+          },
+        },
         { status: 400 }
       );
     }
     if (productPrice && !/^[0-9]+(\.[0-9]{1,2})?$/.test(productPrice)) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "Product price is not valid" } },
+        { status: 400 }
+      );
+    }
+
+    const DISCLOSURES = ["SELF_PURCHASED", "AFFILIATE", "PAID_PARTNERSHIP"] as const;
+    const effectiveDisclosure = legacyPaidPartnership ? "PAID_PARTNERSHIP" : disclosure;
+    if (effectiveDisclosure && !(DISCLOSURES as readonly string[]).includes(effectiveDisclosure)) {
+      return NextResponse.json(
+        { error: { code: "VALIDATION_ERROR", message: "Disclosure is not valid" } },
         { status: 400 }
       );
     }
@@ -88,6 +114,7 @@ export async function POST(request: Request) {
 
     // Moderation contract: publish_video (security definer) inserts the row with
     // status 'PENDING' / contentType 'REVIEW'. Only admin moderation promotes it to 'PUBLISHED'.
+    // New commerce params require migration 202608200001 to be applied first.
     const { data, error } = await supabase.rpc("publish_video", {
       p_guid: guid,
       p_title: caption,
@@ -101,6 +128,11 @@ export async function POST(request: Request) {
       p_product_description: (formData.get("productDescription") as string) ?? null,
       p_product_image_url: (formData.get("productImage") as string) ?? null,
       p_is_affiliate: detectAffiliate((formData.get("productUrl") as string) ?? ""),
+      p_disclosure: effectiveDisclosure || null,
+      p_good_for: goodFor || null,
+      p_skip_if: skipIf || null,
+      p_store_name: cleanProductUrl ? (parseStore(cleanProductUrl)?.name ?? null) : null,
+      p_url_checked: urlChecked && isKnownMarketplace(cleanProductUrl || "https://x.invalid/"),
     });
 
     if (error) {
@@ -120,14 +152,17 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    // Paid partnership disclosure (commercial-content-policy): record AFTER the
+    // Commercial-content disclosure (commercial-content-policy): record AFTER the
     // video is created so the disclosure row references a real video id. Best-effort —
     // a disclosure failure must not fail the publish, but it is logged for compliance.
-    if (paidPartnership && data?.id) {
+    if (
+      (effectiveDisclosure === "PAID_PARTNERSHIP" || effectiveDisclosure === "AFFILIATE") &&
+      data?.id
+    ) {
       try {
         await recordCommercialDisclosure(supabase, {
           videoId: data.id,
-          disclosureType: "PAID_PARTNERSHIP",
+          disclosureType: effectiveDisclosure,
         });
       } catch (disclosureError) {
         console.error("[publish] disclosure record failed", disclosureError);

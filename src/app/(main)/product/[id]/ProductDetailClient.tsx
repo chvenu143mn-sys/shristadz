@@ -48,7 +48,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
 
       {product.isAffiliate && (
         <p className="px-4 pt-1.5 text-caption text-ink-3">
-          This link is an affiliate link — we may earn a commission
+          Affiliate link — the creator may earn a commission
         </p>
       )}
 
@@ -56,16 +56,32 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
         <p className="px-4 pt-3 text-body leading-relaxed text-ink-2">{product.description}</p>
       )}
 
-      {product.url && (
-        <a
-          href={product.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mx-4 mt-4 flex h-12 items-center justify-center gap-2 rounded-rmd bg-accent text-label font-semibold text-accent-ink transition-all duration-state ease-calm hover:bg-accent-hover active:scale-[0.98]"
-        >
-          Shop now
-          <ArrowUpRight size={16} strokeWidth={1.75} />
-        </a>
+      {product.url && !product.store && (
+        <p className="mx-4 mt-4 text-caption text-ink-3">
+          The product link for this item is no longer available.
+        </p>
+      )}
+
+      {product.url && product.store && (
+        <div className="mx-4 mt-4">
+          <a
+            href={product.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-12 items-center justify-center gap-2 rounded-rmd bg-accent text-label font-semibold text-accent-ink transition-all duration-state ease-calm hover:bg-accent-hover active:scale-[0.98]"
+          >
+            {product.store.ctaLabel}
+            <ArrowUpRight size={16} strokeWidth={1.75} />
+          </a>
+          <p className="mt-2 text-center text-caption text-ink-3">
+            You&rsquo;ll complete your order on <span className="text-ink-2">{product.store.domain}</span>
+            {!product.store.approved && (
+              <span className="ml-1.5 inline-flex items-center rounded-full border border-line px-2 py-0.5 text-micro font-medium">
+                New seller — not yet reviewed
+              </span>
+            )}
+          </p>
+        </div>
       )}
 
       {video && (

@@ -123,10 +123,86 @@ export function isKnownMarketplace(value: string): boolean {
   }
 }
 
+/**
+ * Product-link gate. Only secure (https) URLs on the approved marketplace
+ * allowlist (or a *.myshopify.com store) pass. Blocks:
+ * - `http://` (cleartext redirect surface)
+ * - arbitrary third-party domains (phish/malware hosting)
+ * - spoof domains like `amazon.in.evil.com` (tldts domain detection resists them)
+ */
+export function isAllowedProductUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return false;
+    return isKnownMarketplace(url.origin);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Registered destination domain for UI disclosure, e.g. "amazon.in".
+ * Returns null for malformed input or non-https links.
+ */
+export function destinationDomain(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return null;
+    return parse(url.hostname).domain ?? null;
+  } catch {
+    return null;
+  }
+}
+
 const AFFILIATE_PARAM_PATTERNS = [
   /(^|&)(tag|affiliate_id|aff_id|aff|cjevent|ranEAID|ranSiteID|linkCode|linkId)=/i,
   /(^|&)(utm_affid|utm_affiliate|ref_rid|referral_code|aff_)=/i,
 ];
+
+export type StoreInfo = {
+  domain: string;
+  name: string;
+  ctaLabel: string;
+  approved: boolean;
+};
+
+const STORE_PROFILES: Record<string, { name: string; cta: string }> = {
+  "amazon.in": { name: "Amazon India", cta: "Open Amazon India" },
+  "amazon.com": { name: "Amazon", cta: "Open Amazon" },
+  "flipkart.com": { name: "Flipkart", cta: "Open Flipkart" },
+  "nykaa.com": { name: "Nykaa", cta: "View on Nykaa" },
+  "myntra.com": { name: "Myntra", cta: "View on Myntra" },
+  "ajio.com": { name: "AJIO", cta: "View on AJIO" },
+  "tatascliq.in": { name: "Tata CLiQ", cta: "View on Tata CLiQ" },
+  "meesho.com": { name: "Meesho", cta: "Open Meesho" },
+  "snapdeal.com": { name: "Snapdeal", cta: "Open Snapdeal" },
+};
+
+export function parseStore(value: string): StoreInfo | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return null;
+    const { domain } = parse(url.hostname);
+    if (!domain) return null;
+    const profile = STORE_PROFILES[domain];
+    const approved = MARKETPLACE_DOMAINS.has(domain);
+    if (profile) {
+      return { domain, name: profile.name, ctaLabel: profile.cta, approved };
+    }
+    const [first] = domain.split(".");
+    const name = first.charAt(0).toUpperCase() + first.slice(1);
+    return approved
+      ? { domain, name, ctaLabel: "Open Store", approved }
+      : {
+          domain,
+          name,
+          ctaLabel: "Visit Brand Store",
+          approved,
+        };
+  } catch {
+    return null;
+  }
+}
 
 export function detectAffiliate(value: string): boolean {
   try {

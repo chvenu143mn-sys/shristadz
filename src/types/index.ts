@@ -38,6 +38,10 @@ export type Product = {
   sourceUrl: string;
   tags: string[];
   description?: string;
+  isAffiliate: boolean;
+  storeName?: string | null;
+  goodFor?: string | null;
+  skipIf?: string | null;
 };
 
 export type VideoPost = {

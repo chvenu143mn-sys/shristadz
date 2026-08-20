@@ -1,5 +1,6 @@
 import type { FeedVideo } from "./FeedDataSource";
 import type { Brand, Category, Creator, Product, Comment, VideoPost } from "@/types";
+import { detectAffiliate } from "@/lib/product-url";
 
 export function transformApiVideo(apiVideo: any): FeedVideo {
   const creator = apiVideo.creator;
@@ -9,7 +10,18 @@ export function transformApiVideo(apiVideo: any): FeedVideo {
     url: p.url,
     price: p.price || "0",
     imageUrl: p.imageUrl || "",
+    isAffiliate: !!p.isAffiliate,
+    storeName: p.storeName || null,
+    goodFor: p.goodFor || null,
+    skipIf: p.skipIf || null,
+    urlCheckedAt: p.urlCheckedAt || null,
   }));
+
+  const disclosure = apiVideo.disclosure;
+  const validDisclosure =
+    disclosure === "SELF_PURCHASED" || disclosure === "AFFILIATE" || disclosure === "PAID_PARTNERSHIP"
+      ? disclosure
+      : null;
 
   return {
     id: apiVideo.id,
@@ -25,6 +37,7 @@ export function transformApiVideo(apiVideo: any): FeedVideo {
     isLiked: !!apiVideo.isLiked,
     isSaved: !!apiVideo.isSaved,
     createdAt: apiVideo.createdAt || "",
+    disclosure: validDisclosure,
     creator: {
       id: creator?.id || "",
       username: creator?.username || "",
@@ -32,6 +45,7 @@ export function transformApiVideo(apiVideo: any): FeedVideo {
       image: creator?.image || null,
       isVerified: !!creator?.isVerified,
       followerCount: creator?.followerCount || 0,
+      isFollowing: !!creator?.isFollowing,
       displayName: creator?.creatorProfile?.displayName || null,
     },
     products,
@@ -87,6 +101,7 @@ export function apiBrandCard(raw: any): Brand {
 
 export function apiProduct(raw: any, creatorRaw?: any): Product {
   const creator = creatorRaw?.creatorProfile;
+  const url = raw.url || "";
   return {
     id: raw.id,
     title: raw.title,
@@ -94,12 +109,13 @@ export function apiProduct(raw: any, creatorRaw?: any): Product {
     brandId: creatorRaw?.id || "",
     price: parseFloat(String(raw.price ?? 0).replace(/[^0-9.]/g, "")) || 0,
     compareAtPrice: undefined,
-    currency: "USD",
+    currency: "INR",
     rating: 0,
     reviewCount: 0,
     imageUrl: raw.imageUrl || "",
-    sourceUrl: raw.url || "",
+    sourceUrl: url,
     tags: [],
+    isAffiliate: !!raw.isAffiliate || detectAffiliate(url),
   };
 }
 
@@ -117,12 +133,13 @@ export function apiVideo(raw: any): VideoPost {
       brandId: "",
       price: 0,
       compareAtPrice: undefined,
-      currency: "USD",
+      currency: "INR",
       rating: 0,
       reviewCount: 0,
       imageUrl: "",
       sourceUrl: "",
       tags: [],
+      isAffiliate: false,
     },
     caption: raw.description || raw.title || "",
     videoUrl: raw.videoUrl || "",

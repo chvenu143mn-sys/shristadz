@@ -1,3 +1,4 @@
+import { destinationDomain, isAllowedProductUrl } from "@/lib/product-url";
 import { cn } from "@/utils/cn";
 import { OptimizedImage } from "./OptimizedImage";
 import { Card } from "./Card";
@@ -11,13 +12,14 @@ type ProductCardProps = {
 };
 
 export function ProductCard({ image, name, price, href, className }: ProductCardProps) {
+  const destination = href && isAllowedProductUrl(href) ? destinationDomain(href) : null;
   return (
     <Card className={cn("overflow-hidden", className)}>
       <OptimizedImage src={image} alt={name} aspectRatio="1 / 1" />
       <div className="flex flex-col gap-2 p-4">
         <h3 className="line-clamp-2 text-title text-ink">{name}</h3>
         <p className="text-body font-semibold text-ink">{price}</p>
-        {href && (
+        {destination && href && (
           <a
             href={href}
             target="_blank"
@@ -26,6 +28,11 @@ export function ProductCard({ image, name, price, href, className }: ProductCard
           >
             Shop now
           </a>
+        )}
+        {destination && (
+          <p className="text-micro text-ink-3">
+            You&rsquo;ll complete your order on <span className="text-ink-2">{destination}</span>
+          </p>
         )}
       </div>
     </Card>

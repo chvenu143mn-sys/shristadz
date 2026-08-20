@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft, Camera, X, Tag, Globe, Users, Play,
-  Handshake, ChevronRight, Plus, Video as VideoIcon, Pencil,
+  ChevronRight, ChevronDown, Plus, Video as VideoIcon, Pencil,
+  ShoppingBag, Link2, Handshake, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
@@ -23,10 +24,34 @@ const categories = [
   { id: "travel", label: "Travel" },
 ];
 
-type ProductData = { title: string; url: string; price: string; imageUrl?: string; description?: string };
+type Disclosure = "SELF_PURCHASED" | "AFFILIATE" | "PAID_PARTNERSHIP";
+
+const disclosureOptions: {
+  id: Disclosure;
+  label: string;
+  desc: string;
+  icon: typeof ShoppingBag;
+}[] = [
+  { id: "SELF_PURCHASED", label: "I bought this myself", desc: "No brand involvement", icon: ShoppingBag },
+  { id: "AFFILIATE", label: "Affiliate link", desc: "You earn commission on purchases", icon: Link2 },
+  { id: "PAID_PARTNERSHIP", label: "Paid partnership", desc: "A brand paid or gifted you", icon: Handshake },
+];
+
+type PublishPhase = "idle" | "uploading" | "processing" | "submitting";
+
+type ProductData = {
+  title: string;
+  url: string;
+  price: string;
+  imageUrl?: string;
+  description?: string;
+  storeName?: string;
+};
 
 export default function UploadPage() {
   const [caption, setCaption] = useState("");
+  const [goodFor, setGoodFor] = useState("");
+  const [skipIf, setSkipIf] = useState("");
   const [category, setCategory] = useState("tech");
   const [audience, setAudience] = useState<"public" | "followers">("public");
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -36,8 +61,9 @@ export default function UploadPage() {
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [product, setProduct] = useState<ProductData | null>(null);
   const [productSheetOpen, setProductSheetOpen] = useState(false);
-  const [paidPartnership, setPaidPartnership] = useState(false);
-  const [publishing, setPublishing] = useState(false);
+  const [disclosure, setDisclosure] = useState<Disclosure>("SELF_PURCHASED");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [phase, setPhase] = useState<PublishPhase>("idle");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -45,7 +71,9 @@ export default function UploadPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const canPublish = caption.trim().length > 0 && !!videoFile && !publishing;
+  const publishing = phase !== "idle";
+  const canPublish =
+    caption.trim().length > 0 && !!videoFile && !!product && !publishing;
 
   const discard = () => {
     if (caption.trim() || videoFile || coverFile) {
@@ -83,8 +111,8 @@ export default function UploadPage() {
   };
 
   const publish = async () => {
-    if (!canPublish || !videoFile) return;
-    setPublishing(true);
+    if (!canPublish || !videoFile || !product) return;
+    setPhase("uploading");
     setError(null);
     setProgress(0);
     try {
@@ -96,7 +124,7 @@ export default function UploadPage() {
       const prepJson = await prepRes.json().catch(() => ({}));
       if (!prepRes.ok) {
         setError(prepJson?.error?.message || `Server error ${prepRes.status}`);
-        setPublishing(false);
+        setPhase("idle");
         return;
       }
       const { guid, uploadEndpoint, uploadHeaders, uploadMetadata } = prepJson.data;
@@ -135,35 +163,49 @@ export default function UploadPage() {
       });
 
       setProgress(null);
+      setPhase("processing");
       const fd = new FormData();
       fd.set("guid", guid);
       fd.set("caption", caption.trim());
       fd.set("category", category);
-      fd.set("paidPartnership", String(paidPartnership));
+      fd.set("disclosure", disclosure);
+      if (goodFor.trim()) fd.set("goodFor", goodFor.trim());
+      if (skipIf.trim()) fd.set("skipIf", skipIf.trim());
       if (coverFile) fd.set("cover", coverFile);
-      if (product && product.title.trim() && product.url.trim()) {
-        fd.set("productTitle", product.title.trim());
-        fd.set("productUrl", product.url.trim());
-        if (product.price.trim()) fd.set("productPrice", product.price.trim());
-        if (product.imageUrl) fd.set("productImage", product.imageUrl);
-        if (product.description) fd.set("productDescription", product.description);
-      }
+      fd.set("productTitle", product.title.trim());
+      fd.set("productUrl", product.url.trim());
+      fd.set("urlChecked", "true");
+      if (product.price.trim()) fd.set("productPrice", product.price.trim());
+      if (product.imageUrl) fd.set("productImage", product.imageUrl);
+      if (product.description) fd.set("productDescription", product.description);
+      setPhase("submitting");
       const res = await fetch("/api/videos", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(json?.error?.message || `Server error ${res.status}`);
-        setPublishing(false);
+        setPhase("idle");
         return;
       }
-      toast("Post published");
+      toast("Review sent — it will be published after a quick check");
       router.push("/feed");
     } catch (err) {
       console.error("[publish] error", err);
       setError("Upload failed - please try again later");
-      setPublishing(false);
+      setPhase("idle");
       setProgress(null);
     }
   };
+
+  const ctaLabel =
+    phase === "uploading"
+      ? progress != null
+        ? `Uploading video ${progress}%`
+        : "Uploading video…"
+      : phase === "processing"
+        ? "Processing video…"
+        : phase === "submitting"
+          ? "Sending for review…"
+          : "Post review";
 
   return (
     <main className="min-h-[100dvh] pb-28">
@@ -187,7 +229,6 @@ export default function UploadPage() {
       />
 
       <div className="mx-auto max-w-[480px] px-4">
-        {/* ── CONTENT ── */}
         <Section label="Video">
           {videoFile && videoPreview ? (
             <>
@@ -206,7 +247,7 @@ export default function UploadPage() {
                   </span>
                 )}
               </div>
-              <div className="mt-3 flex justify-center gap-3">
+              <div className="mt-3 flex justify-center">
                 <button
                   type="button"
                   onClick={() => videoInputRef.current?.click()}
@@ -214,14 +255,6 @@ export default function UploadPage() {
                 >
                   <VideoIcon size={14} strokeWidth={1.75} />
                   Replace video
-                </button>
-                <button
-                  type="button"
-                  onClick={() => coverInputRef.current?.click()}
-                  className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
-                >
-                  <Camera size={14} strokeWidth={1.75} />
-                  {coverFile ? "Change cover" : "Add cover"}
                 </button>
               </div>
             </>
@@ -244,39 +277,28 @@ export default function UploadPage() {
 
         <Divider />
 
-        <Section label="Caption">
-          <textarea
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            placeholder="Write a caption... describe what you're reviewing and why it matters."
-            maxLength={280}
-            rows={4}
-            aria-label="Video caption"
-            className="w-full resize-none rounded-rmd border border-line bg-surface p-3.5 text-body leading-snug placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
-          />
-          <div className="mt-1.5 text-right text-micro text-ink-3 tabular-nums">
-            {caption.length}/280
-          </div>
-        </Section>
-
-        <Divider />
-
-        {/* ── COMMERCE ── */}
-        <Section label="Product Link">
+        <Section label="Link product" hint="Every review links the product so viewers can find it.">
           {product ? (
             <button
               type="button"
               onClick={() => setProductSheetOpen(true)}
               className="flex w-full items-center gap-3 rounded-rmd border border-line bg-surface p-3.5 text-left transition-colors duration-state ease-calm hover:border-line-strong"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-rsm bg-surface-2 text-ink-2">
-                <Tag size={16} strokeWidth={1.75} />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-rsm bg-surface-2 text-ink-2">
+                {product.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={product.imageUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <Tag size={16} strokeWidth={1.75} />
+                )}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-label font-semibold text-ink">{product.title}</span>
-                {product.price && (
-                  <span className="text-caption font-bold text-ink tabular-nums">₹{product.price}</span>
-                )}
+                <span className="block truncate text-caption text-ink-3">
+                  {product.price ? `₹${product.price}` : "Price in video"}
+                  {product.storeName ? ` · ${product.storeName}` : ""}
+                </span>
+                <span className="block text-micro font-medium text-ink-2">Link checked</span>
               </span>
               <span className="flex items-center gap-1 text-caption text-ink-3">
                 <Pencil size={12} strokeWidth={1.75} />
@@ -293,139 +315,254 @@ export default function UploadPage() {
                 <Plus size={18} strokeWidth={1.75} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-label font-semibold text-ink-2">Add product</span>
-                <span className="block text-micro text-ink-3">Link to any brand. No checkout handled.</span>
+                <span className="block text-label font-semibold text-ink">Link the product you reviewed</span>
+                <span className="block text-micro text-ink-3">Approved stores only — link is checked before posting.</span>
               </span>
+              <ChevronRight size={16} strokeWidth={1.75} className="shrink-0 text-ink-3" />
             </button>
           )}
         </Section>
 
+        {product && (
+          <>
+            <Divider />
+
+            <Section label="How did you get it?" hint="Shown on your review for viewer trust.">
+              <div className="flex flex-col gap-2" role="radiogroup" aria-label="Disclosure">
+                {disclosureOptions.map((o) => {
+                  const Icon = o.icon;
+                  const active = disclosure === o.id;
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setDisclosure(o.id)}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-3 rounded-rmd border p-3.5 text-left transition-colors duration-state ease-calm",
+                        active
+                          ? "border-line-strong bg-surface-2"
+                          : "border-line bg-surface hover:border-line-strong"
+                      )}
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className={cn(
+                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-rsm transition-colors duration-state ease-calm",
+                          active ? "bg-white text-black" : "bg-surface-2 text-ink-2"
+                        )}>
+                          <Icon size={18} strokeWidth={1.75} />
+                        </span>
+                        <span className="flex flex-col">
+                          <span className="text-body font-semibold text-ink">{o.label}</span>
+                          <span className="text-caption text-ink-3">{o.desc}</span>
+                        </span>
+                      </span>
+                      <span className={cn(
+                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-state ease-calm",
+                        active ? "border-white bg-white" : "border-line"
+                      )}>
+                        {active && <span className="h-2.5 w-2.5 rounded-full bg-black" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+
+            <Divider />
+
+            <Section label="Your verdict" hint="Short answers viewers can act on.">
+              <div className="flex flex-col gap-3">
+                <div>
+                  <label className="mb-1.5 block text-caption font-medium text-ink-2">What is the product?</label>
+                  <textarea
+                    value={caption}
+                    onChange={(e) => setCaption(e.target.value)}
+                    placeholder="Name it plainly — what is it, and what did you use it for?"
+                    maxLength={280}
+                    rows={3}
+                    aria-label="What is the product"
+                    className="w-full resize-none rounded-rmd border border-line bg-surface p-3.5 text-body leading-snug placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+                  />
+                  <div className="mt-1 text-right text-micro text-ink-3 tabular-nums">
+                    {caption.length}/280
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-caption font-medium text-ink-2">What did you like?</label>
+                  <input
+                    type="text"
+                    value={goodFor}
+                    onChange={(e) => setGoodFor(e.target.value)}
+                    placeholder="Good for…"
+                    maxLength={120}
+                    autoComplete="off"
+                    aria-label="What did you like"
+                    className="h-11 w-full rounded-rmd border border-line bg-surface px-3.5 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-caption font-medium text-ink-2">Who should skip it?</label>
+                  <input
+                    type="text"
+                    value={skipIf}
+                    onChange={(e) => setSkipIf(e.target.value)}
+                    placeholder="Skip if…"
+                    maxLength={120}
+                    autoComplete="off"
+                    aria-label="Who should skip it"
+                    className="h-11 w-full rounded-rmd border border-line bg-surface px-3.5 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-caption font-medium text-ink-2">Price shown in video</label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-label text-ink-3">₹</span>
+                    <input
+                      type="text"
+                      value={product.price}
+                      readOnly
+                      aria-label="Price shown in video"
+                      className="h-11 w-full cursor-default rounded-rmd border border-line bg-surface px-3 text-body text-ink-2 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setProductSheetOpen(true)}
+                      className="shrink-0 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </Section>
+          </>
+        )}
+
         <Divider />
 
-        {/* ── DISCOVERY ── */}
-        <Section label="Category">
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setCategory(c.id)}
-                aria-pressed={c.id === category}
-                className={cn(
-                  "rounded-full px-4 py-2 text-caption font-medium transition-colors duration-state ease-calm",
-                  c.id === category
-                    ? "bg-white text-black"
-                    : "border border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink"
-                )}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-        </Section>
-
-        <Divider />
-
-        {/* ── DISCLOSURE ── */}
-        <Section label="Disclosure">
+        <Section label="More options">
           <button
             type="button"
-            onClick={() => setPaidPartnership((v) => !v)}
-            aria-pressed={paidPartnership}
-            className="flex w-full items-center justify-between gap-3 rounded-rmd border border-line bg-surface p-3.5 text-left transition-colors duration-state ease-calm hover:border-line-strong"
+            onClick={() => setMoreOpen((v) => !v)}
+            aria-expanded={moreOpen}
+            className="flex w-full items-center justify-between rounded-rmd border border-line bg-surface p-3.5 text-left transition-colors duration-state ease-calm hover:border-line-strong"
           >
-            <span className="flex items-center gap-3">
-              <span className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-rsm transition-colors duration-state ease-calm",
-                paidPartnership ? "bg-white text-black" : "bg-surface-2 text-ink-2"
-              )}>
-                <Handshake size={18} strokeWidth={1.75} />
-              </span>
-              <span className="flex flex-col">
-                <span className="text-body font-semibold text-ink">Paid Partnership</span>
-                <span className="text-caption text-ink-3">Include brand disclosure</span>
-              </span>
+            <span className="text-body font-medium text-ink-2">
+              Cover, category, audience
             </span>
-            <span
+            <ChevronDown
+              size={16}
+              strokeWidth={1.75}
               className={cn(
-                "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-state ease-calm",
-                paidPartnership ? "bg-white" : "bg-surface-2"
+                "text-ink-3 transition-transform duration-state ease-calm",
+                moreOpen && "rotate-180"
               )}
-            >
-              <span
-                className={cn(
-                  "absolute top-0.5 h-5 w-5 rounded-full transition-transform duration-state ease-calm",
-                  paidPartnership ? "translate-x-[22px] bg-black" : "translate-x-0.5 bg-ink-2"
-                )}
-              />
-            </span>
+            />
           </button>
-        </Section>
 
-        <Divider />
-
-        {/* ── AUDIENCE ── */}
-        <Section label="Audience">
-          <div className="flex flex-col gap-2">
-            {(
-              [
-                { id: "public", label: "Public", desc: "Anyone on Getnayi", icon: Globe },
-                { id: "followers", label: "Followers", desc: "Only your followers", icon: Users },
-              ] as const
-            ).map((o) => {
-              const Icon = o.icon;
-              const active = audience === o.id;
-              return (
+          {moreOpen && (
+            <div className="mt-3 flex flex-col gap-5">
+              <div>
+                <p className="mb-2 text-caption font-medium text-ink-2">Cover</p>
                 <button
-                  key={o.id}
                   type="button"
-                  onClick={() => setAudience(o.id)}
-                  aria-pressed={active}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-rmd border p-3.5 text-left transition-colors duration-state ease-calm",
-                    active
-                      ? "border-line-strong bg-surface-2"
-                      : "border-line bg-surface hover:border-line-strong"
-                  )}
+                  onClick={() => coverInputRef.current?.click()}
+                  className="flex w-full items-center justify-center gap-2 rounded-rmd border border-dashed border-line bg-surface p-4 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:border-line-strong hover:text-ink"
                 >
-                  <span className="flex items-center gap-3">
-                    <span className={cn(
-                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-rsm transition-colors duration-state ease-calm",
-                      active ? "bg-white text-black" : "bg-surface-2 text-ink-2"
-                    )}>
-                      <Icon size={18} strokeWidth={1.75} />
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="text-body font-semibold text-ink">{o.label}</span>
-                      <span className="text-caption text-ink-3">{o.desc}</span>
-                    </span>
-                  </span>
-                  <span className={cn(
-                    "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-state ease-calm",
-                    active ? "border-white bg-white" : "border-line"
-                  )}>
-                    {active && <span className="h-2.5 w-2.5 rounded-full bg-black" />}
-                  </span>
+                  <Camera size={16} strokeWidth={1.75} />
+                  {coverFile ? "Change cover" : "Add cover"}
                 </button>
-              );
-            })}
-          </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-caption font-medium text-ink-2">Category</p>
+                <div className="flex flex-wrap gap-2">
+                  {categories.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setCategory(c.id)}
+                      aria-pressed={c.id === category}
+                      className={cn(
+                        "rounded-full px-4 py-2 text-caption font-medium transition-colors duration-state ease-calm",
+                        c.id === category
+                          ? "bg-white text-black"
+                          : "border border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink"
+                      )}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-caption font-medium text-ink-2">Audience</p>
+                <div className="flex flex-col gap-2">
+                  {(
+                    [
+                      { id: "public", label: "Public", desc: "Anyone on Getnayi", icon: Globe },
+                      { id: "followers", label: "Followers", desc: "Only your followers", icon: Users },
+                    ] as const
+                  ).map((o) => {
+                    const Icon = o.icon;
+                    const active = audience === o.id;
+                    return (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => setAudience(o.id)}
+                        aria-pressed={active}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-3 rounded-rmd border p-3.5 text-left transition-colors duration-state ease-calm",
+                          active
+                            ? "border-line-strong bg-surface-2"
+                            : "border-line bg-surface hover:border-line-strong"
+                        )}
+                      >
+                        <span className="flex items-center gap-3">
+                          <span className={cn(
+                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-rsm transition-colors duration-state ease-calm",
+                            active ? "bg-white text-black" : "bg-surface-2 text-ink-2"
+                          )}>
+                            <Icon size={18} strokeWidth={1.75} />
+                          </span>
+                          <span className="flex flex-col">
+                            <span className="text-body font-semibold text-ink">{o.label}</span>
+                            <span className="text-caption text-ink-3">{o.desc}</span>
+                          </span>
+                        </span>
+                        <span className={cn(
+                          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-state ease-calm",
+                          active ? "border-white bg-white" : "border-line"
+                        )}>
+                          {active && <span className="h-2.5 w-2.5 rounded-full bg-black" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
         </Section>
 
-        {/* ── ACTION ── */}
         <div className="pt-6">
           {error && <p className="pb-2 text-center text-caption text-like">{error}</p>}
           <Button fullWidth size="lg" disabled={!canPublish} onClick={publish}>
-            {publishing
-              ? progress != null
-                ? `Uploading ${progress}%`
-                : "Publishing..."
-              : "Publish"}
+            {publishing && <Loader2 size={16} strokeWidth={1.75} className="animate-spin" />}
+            {ctaLabel}
           </Button>
+          {publishing && (
+            <p className="pt-2 text-center text-caption text-ink-3">
+              Reviews are checked before they go live in the feed.
+            </p>
+          )}
         </div>
       </div>
 
-      {/* ── PRODUCT MINI-SHEET ── */}
       <ProductSheet
         open={productSheetOpen}
         onClose={() => setProductSheetOpen(false)}
@@ -437,10 +574,20 @@ export default function UploadPage() {
   );
 }
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+function Section({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="pt-5">
-      <h2 className="mb-3 text-micro font-semibold uppercase tracking-wider text-ink-3">{label}</h2>
+      <h2 className="mb-1 text-micro font-semibold uppercase tracking-wider text-ink-3">{label}</h2>
+      {hint && <p className="mb-3 text-caption text-ink-3">{hint}</p>}
+      {!hint && <div className="mb-3" />}
       {children}
     </section>
   );
@@ -449,6 +596,14 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 function Divider() {
   return <div className="mt-5 h-px bg-line" />;
 }
+
+type LinkCheckResult = {
+  ok: boolean;
+  url?: string;
+  store?: { name: string; domain: string; approved: boolean } | null;
+  checkedAt?: string;
+  message?: string;
+};
 
 function ProductSheet({
   open, onClose, initial, onSave, onRemove,
@@ -464,6 +619,8 @@ function ProductSheet({
   const [price, setPrice] = useState(initial?.price ?? "");
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [check, setCheck] = useState<LinkCheckResult | null>(null);
+  const [checking, setChecking] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -476,11 +633,29 @@ function ProductSheet({
     setPrice(initial?.price ?? "");
     setImageUrl(initial?.imageUrl ?? "");
     setDescription(initial?.description ?? "");
+    setCheck(null);
+    setChecking(false);
     setImageUploading(false);
     setImageError(null);
   } else if (!open && prevOpen) {
     setPrevOpen(false);
   }
+
+  const checkUrl = async () => {
+    if (!url.trim() || checking) return;
+    setChecking(true);
+    try {
+      const res = await fetch(`/api/products/check-url?url=${encodeURIComponent(url.trim())}`);
+      const json = await res.json().catch(() => ({}));
+      setCheck(json?.data ?? { ok: false, message: "Link could not be read." });
+    } catch {
+      setCheck({ ok: false, message: "Link could not be read. Try again." });
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const urlChangedSinceCheck = check != null && check.url !== url.trim();
 
   const uploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -506,6 +681,13 @@ function ProductSheet({
     }
   };
 
+  const saveDisabled =
+    !title.trim() ||
+    !check?.ok ||
+    urlChangedSinceCheck ||
+    imageUploading ||
+    checking;
+
   return (
     <Sheet open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <div className="flex items-center gap-2 px-4 pb-3 pt-1">
@@ -517,7 +699,7 @@ function ProductSheet({
         >
           <ChevronLeft size={18} strokeWidth={1.75} />
         </button>
-        <h2 className="text-headline">{initial ? "Edit product" : "Add product"}</h2>
+        <h2 className="text-headline">{initial ? "Edit product" : "Link product"}</h2>
       </div>
 
       <div className="flex-1 overflow-y-auto no-scrollbar px-4 pb-[calc(20px+env(safe-area-inset-bottom))]">
@@ -529,6 +711,82 @@ function ProductSheet({
           onChange={uploadImage}
           aria-label="Product photo"
         />
+
+        <label className="mb-1.5 block text-caption font-medium text-ink-2">Product URL</label>
+        <div className="mb-2 flex gap-2">
+          <input
+            type="url"
+            value={url}
+            onChange={(e) => { setUrl(e.target.value); if (check) setCheck(null); }}
+            placeholder="https://store-link"
+            autoComplete="url"
+            aria-label="Product URL"
+            className="h-11 min-w-0 flex-1 rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={checkUrl}
+            disabled={!url.trim() || checking}
+            className="flex h-11 shrink-0 items-center gap-1.5 rounded-rmd border border-line bg-surface px-4 text-caption font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 disabled:opacity-40"
+          >
+            {checking && <Loader2 size={14} strokeWidth={1.75} className="animate-spin" />}
+            Check link
+          </button>
+        </div>
+
+        {check && (
+          <div
+            className={cn(
+              "mb-4 rounded-rmd border p-3",
+              check.ok ? "border-line bg-surface-2" : "border-like/40 bg-surface"
+            )}
+            role="status"
+          >
+            {check.ok ? (
+              <>
+                <p className="text-caption font-semibold text-ink">
+                  {check.store?.name ?? "Approved store"}{check.store ? ` · ${check.store.domain}` : ""}
+                </p>
+                <p className="mt-0.5 text-micro text-ink-3">
+                  Link checked{check.checkedAt ? new Date(check.checkedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""} — this store is on the approved list.
+                </p>
+              </>
+            ) : (
+              <p className="text-caption text-like">{check.message}</p>
+            )}
+          </div>
+        )}
+        {!check && (
+          <p className="mb-4 text-micro text-ink-3">
+            Only approved marketplaces (Amazon, Flipkart, Nykaa, Myntra…) are allowed.
+          </p>
+        )}
+
+        <label className="mb-1.5 block text-caption font-medium text-ink-2">Product name</label>
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="e.g. CeraVe Cleanser"
+          autoComplete="off"
+          aria-label="Product name"
+          className="mb-4 h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+        />
+
+        <label className="mb-1.5 block text-caption font-medium text-ink-2">Price shown in video</label>
+        <div className="mb-4 flex items-center gap-2">
+          <span className="text-label text-ink-3">₹</span>
+          <input
+            type="text"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder="999"
+            autoComplete="off"
+            inputMode="decimal"
+            aria-label="Price shown in video"
+            className="h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+          />
+        </div>
 
         <label className="mb-1.5 block text-caption font-medium text-ink-2">Photo</label>
         <div className="mb-4">
@@ -570,40 +828,6 @@ function ProductSheet({
           {imageError && <p className="mt-2 text-caption text-like">{imageError}</p>}
         </div>
 
-        <label className="mb-1.5 block text-caption font-medium text-ink-2">Product name</label>
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="e.g. CeraVe Cleanser"
-          autoComplete="off"
-          className="mb-4 h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
-        />
-
-        <label className="mb-1.5 block text-caption font-medium text-ink-2">Product URL</label>
-        <input
-          type="url"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://store-link"
-          autoComplete="url"
-          className="mb-4 h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
-        />
-
-        <label className="mb-1.5 block text-caption font-medium text-ink-2">Price</label>
-        <div className="mb-4 flex items-center gap-2">
-          <span className="text-label text-ink-3">₹</span>
-          <input
-            type="text"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            placeholder="999"
-            autoComplete="off"
-            inputMode="decimal"
-            className="h-11 w-full rounded-rmd border border-line bg-bg px-3 text-label text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
-          />
-        </div>
-
         <label className="mb-1.5 block text-caption font-medium text-ink-2">Description</label>
         <textarea
           value={description}
@@ -612,6 +836,7 @@ function ProductSheet({
           maxLength={500}
           rows={3}
           autoComplete="off"
+          aria-label="Product description"
           className="mb-1.5 w-full resize-none rounded-rmd border border-line bg-bg p-3 text-label leading-snug text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
         />
         <div className="mb-4 text-right text-micro text-ink-3 tabular-nums">
@@ -621,14 +846,18 @@ function ProductSheet({
         <Button
           fullWidth
           size="lg"
-          disabled={!title.trim() || !url.trim() || imageUploading}
-          onClick={() => onSave({
-            title: title.trim(),
-            url: url.trim(),
-            price: price.trim(),
-            imageUrl: imageUrl.trim() || undefined,
-            description: description.trim() || undefined,
-          })}
+          disabled={saveDisabled}
+          onClick={() => {
+            if (!check?.ok) return;
+            onSave({
+              title: title.trim(),
+              url: check.url ?? url.trim(),
+              price: price.trim(),
+              imageUrl: imageUrl.trim() || undefined,
+              description: description.trim() || undefined,
+              storeName: check.store?.name ?? undefined,
+            });
+          }}
         >
           {initial ? "Save Changes" : "Add Product"}
         </Button>

@@ -1,101 +1,128 @@
 "use client";
 
-import { Star, ArrowUpRight, Tag } from "lucide-react";
+import { ArrowUpRight, Flag, ShieldCheck } from "lucide-react";
 import type { Product } from "@/types";
+import { isAllowedProductUrl, parseStore } from "@/lib/product-url";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
-import { useToast } from "@/components/ui/Toast";
 
 type ProductSheetProps = {
   product: Product | null;
   onOpenChange: (open: boolean) => void;
+  onReportBadLink?: (productId: string) => void;
 };
 
-export function ProductSheet({ product, onOpenChange }: ProductSheetProps) {
+function sendCommerceEvent(type: "product_open" | "store_click", targetId: string) {
+  try {
+    fetch("/api/events/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ events: [{ type, targetId, at: Date.now() }] }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
+
+export function ProductSheet({ product, onOpenChange, onReportBadLink }: ProductSheetProps) {
   return (
     <Sheet open={!!product} onOpenChange={onOpenChange}>
-      {product && <Content product={product} onOpenChange={onOpenChange} />}
+      {product && (
+        <Content
+          product={product}
+          onOpenChange={onOpenChange}
+          onReportBadLink={onReportBadLink}
+        />
+      )}
     </Sheet>
   );
 }
 
-function Content({ product, onOpenChange }: { product: Product; onOpenChange: (open: boolean) => void }) {
-  const discount = product.compareAtPrice
-    ? Math.round((1 - product.price / product.compareAtPrice) * 100)
-    : 0;
-  const { toast } = useToast();
+function Content({
+  product,
+  onOpenChange,
+  onReportBadLink,
+}: {
+  product: Product;
+  onOpenChange: (open: boolean) => void;
+  onReportBadLink?: (productId: string) => void;
+}) {
+  const store = product.sourceUrl ? parseStore(product.sourceUrl) : null;
+  const canOpen = !!store?.approved && isAllowedProductUrl(product.sourceUrl);
+  const price = Number(product.price);
 
   const openExternal = () => {
+    if (!canOpen) return;
+    sendCommerceEvent("store_click", product.id);
     window.open(product.sourceUrl, "_blank", "noopener,noreferrer");
-    toast(`Opening ${product.brand}`);
-    onOpenChange(false);
   };
 
   return (
-    <div className="flex flex-col overflow-y-auto no-scrollbar">
+    <div className="flex flex-col">
       <header className="flex items-center gap-4 px-5 pb-4 pt-1">
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-rmd bg-surface-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={product.imageUrl} alt={product.title} className="h-full w-full object-cover" />
+          {product.imageUrl && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src={product.imageUrl} alt={product.title} className="h-full w-full object-cover" />
+          )}
         </div>
         <div className="min-w-0 flex-1">
-          <span className="text-caption text-ink-3">{product.brand}</span>
-          <h2 className="mt-0.5 text-headline leading-tight text-ink">{product.title}</h2>
-          {product.reviewCount > 0 && (
-            <div className="mt-1.5 flex items-center gap-2">
-              <div className="flex items-center gap-1 text-caption text-ink-2">
-                <Star size={13} className="text-ink" fill="currentColor" />
-                <span className="font-semibold tabular-nums text-ink">{product.rating}</span>
-                <span className="text-ink-3">·</span>
-                <span className="tabular-nums">{product.reviewCount.toLocaleString()}</span>
-              </div>
-            </div>
-          )}
+          <h2 className="text-headline leading-tight text-ink line-clamp-2">{product.title}</h2>
+          {store && <p className="mt-1 text-caption text-ink-3">at {store.name}</p>}
         </div>
       </header>
 
-      <div className="px-5 pb-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="flex flex-col">
-            <span className="text-micro font-semibold text-ink-3">
-              Price
-            </span>
-            <span className="mt-0.5 text-title font-bold tracking-tight text-ink">₹{product.price.toLocaleString("en-IN")}</span>
+      <div className="px-5 pb-1">
+        <span className="text-title font-bold tracking-tight text-ink tabular-nums">
+          {Number.isFinite(price) && price > 0 ? `₹${price.toLocaleString("en-IN")}` : "Price in video"}
+        </span>
+        <p className="mt-0.5 text-caption text-ink-3">Price shown by creator — may have changed at the store.</p>
+
+        {(product.goodFor || product.skipIf) && (
+          <div className="mt-3 space-y-1.5 rounded-rmd bg-surface-2 p-3.5">
+            {product.goodFor && (
+              <p className="text-body leading-snug text-ink-2">
+                <span className="font-semibold text-ink">Good for:</span> {product.goodFor}
+              </p>
+            )}
+            {product.skipIf && (
+              <p className="text-body leading-snug text-ink-2">
+                <span className="font-semibold text-ink">Skip if:</span> {product.skipIf}
+              </p>
+            )}
           </div>
-          {product.compareAtPrice && (
-            <>
-              <span className="pb-0.5 text-body text-ink-3 line-through">₹{product.compareAtPrice.toLocaleString("en-IN")}</span>
-              <Badge variant="default">-{discount}%</Badge>
-            </>
-          )}
-        </div>
-        <p className="mt-2 text-body leading-snug text-ink-2">
-          {product.description ||
-            `The ${product.title} from ${product.brand}. Tap to visit the brand and check current pricing, availability, and details.`}
-        </p>
+        )}
+
+        {product.isAffiliate && (
+          <p className="mt-3 text-caption text-ink-3">Affiliate link — the creator may earn a commission.</p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => onReportBadLink?.(product.id)}
+          className="mt-3 flex items-center gap-1.5 text-caption font-medium text-ink-3 transition-colors duration-state ease-calm hover:text-ink-2"
+        >
+          <Flag size={12} strokeWidth={1.75} />
+          Report bad link
+        </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 px-5 pb-4">
-        {product.tags.map((t) => (
-          <Badge key={t} variant="muted">#{t}</Badge>
-        ))}
-      </div>
-
-      <div className="mx-5 h-px bg-line" />
-
-      <div className="px-5 py-4">
-        <div className="flex items-center gap-2 text-caption text-ink-3">
-          <Tag size={13} strokeWidth={1.75} />
-          <span>Getnayi is not a store. We link to the brand you choose.</span>
-        </div>
-      </div>
-
-      <div className="sticky bottom-0 mt-auto flex gap-2 border-t border-line bg-surface px-5 py-3.5 pb-[calc(14px+env(safe-area-inset-bottom))]">
-        <Button fullWidth size="lg" onClick={openExternal}>
-          View at {product.brand}
-          <ArrowUpRight size={16} strokeWidth={1.75} />
-        </Button>
+      <div className="sticky bottom-0 mt-auto flex flex-col gap-2 px-5 py-3.5 pb-[calc(14px+env(safe-area-inset-bottom))]">
+        {store ? (
+          <>
+            <p className="text-center text-caption text-ink-3">
+              You&rsquo;ll complete your purchase on <span className="font-medium text-ink-2">{store.domain}</span>.
+            </p>
+            <Button fullWidth size="lg" disabled={!canOpen} onClick={openExternal}>
+              Open on {store.name}
+              <ArrowUpRight size={16} strokeWidth={1.75} />
+            </Button>
+          </>
+        ) : (
+          <p className="flex items-center justify-center gap-1.5 text-caption text-ink-3">
+            <ShieldCheck size={13} strokeWidth={1.75} />
+            Store link unavailable right now
+          </p>
+        )}
       </div>
     </div>
   );

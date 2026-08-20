@@ -6,7 +6,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type InteractionEvent = {
-  type: "view" | "like" | "save" | "share" | "comment" | "follow" | "progress";
+  type:
+    | "view"
+    | "like"
+    | "save"
+    | "share"
+    | "comment"
+    | "follow"
+    | "progress"
+    | "product_open"
+    | "store_click";
   targetId: string;
   meta?: Record<string, unknown>;
   at: number;

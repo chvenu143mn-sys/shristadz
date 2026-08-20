@@ -1,4 +1,5 @@
-import { sanitizeProductUrl } from "@/lib/product-url";
+import { detectAffiliate, parseStore, sanitizeProductUrl } from "@/lib/product-url";
+import type { StoreInfo } from "@/lib/product-url";
 
 export type ProductDetailProduct = {
   id: string;
@@ -8,8 +9,28 @@ export type ProductDetailProduct = {
   imageUrl: string | null;
   description: string | null;
   isAffiliate: boolean;
+  store: StoreInfo | null;
   videoId: string;
 };
+
+function mapProductFromRpc(p: Record<string, unknown>) {
+  const url = sanitizeProductUrl(String(p.url ?? ""));
+  return {
+    id: String(p.id),
+    title: String(p.title ?? ""),
+    url,
+    price: String(p.price ?? ""),
+    imageUrl: typeof p.imageUrl === "string" ? p.imageUrl : null,
+    description: typeof p.description === "string" ? p.description : null,
+    isAffiliate: affiliateFor(url, Boolean(p.isAffiliate)),
+    store: url ? parseStore(url) : null,
+    videoId: String(p.videoId ?? ""),
+  };
+}
+
+function affiliateFor(url: string, isAffiliate: boolean): boolean {
+  return isAffiliate || (url ? detectAffiliate(url) : false);
+}
 
 export type ProductDetail = {
   product: ProductDetailProduct;
@@ -46,16 +67,7 @@ export function productDetailFromRpc(raw: Record<string, unknown> | null | undef
   if (!raw || typeof raw !== "object" || !raw.product) return null;
   const p = raw.product as Record<string, unknown>;
   return {
-    product: {
-      id: String(p.id),
-      title: String(p.title ?? ""),
-      url: sanitizeProductUrl(String(p.url ?? "")),
-      price: String(p.price ?? ""),
-      imageUrl: typeof p.imageUrl === "string" ? p.imageUrl : null,
-      description: typeof p.description === "string" ? p.description : null,
-      isAffiliate: Boolean(p.isAffiliate),
-      videoId: String(p.videoId ?? ""),
-    },
+    product: mapProductFromRpc(p as Record<string, unknown>),
     video: raw.video
       ? {
           id: String((raw.video as Record<string, unknown>).id),

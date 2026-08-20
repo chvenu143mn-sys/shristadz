@@ -140,6 +140,7 @@ model Video {
   saveCount   Int           @default(0)
   isFeatured  Boolean       @default(false)
   rejectionReason String?
+  disclosure  String?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
@@ -164,6 +165,10 @@ model ProductLink {
   description String?
   imageUrl    String?
   isAffiliate Boolean  @default(false)
+  goodFor     String?
+  skipIf      String?
+  storeName   String?
+  urlCheckedAt DateTime?
   createdAt   DateTime @default(now())
 
   video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)

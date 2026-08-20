@@ -1,16 +1,82 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FeedVideo } from "./FeedDataSource";
 import { useActiveVideoController } from "./ActiveVideoController";
 import { VideoPlayer } from "./VideoPlayer";
 import { FloatingTabs } from "./FloatingTabs";
 import { ActionRail } from "./ActionRail";
-import { ContentDock } from "./ContentDock";
-import { ProductRail } from "./ProductDock";
-import { cn } from "@/utils/cn";
+import { ContentDock, type TrustLabel } from "./ContentDock";
+import { ProductRail, type RailProduct } from "./ProductDock";
+import { ProductSheet } from "./components/ProductSheet";
+import { ReportSheet } from "./components/ReportSheet";
+import { useFollow } from "@/hooks/useFollow";
+import type { Product } from "@/types";
 
 const ACTIVE_WINDOW = 1;
+
+function sendCommerceEvent(type: "product_open" | "store_click", targetId: string) {
+  try {
+    fetch("/api/events/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ events: [{ type, targetId, at: Date.now() }] }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {}
+}
+
+function trustLabelsFor(video: FeedVideo): TrustLabel[] {
+  const labels: TrustLabel[] = [];
+  if (video.disclosure === "PAID_PARTNERSHIP") labels.push("PAID_PARTNERSHIP");
+  if (video.disclosure === "AFFILIATE" || video.products.some((p) => p.isAffiliate)) {
+    labels.push("AFFILIATE");
+  }
+  if (video.disclosure === "SELF_PURCHASED") labels.push("SELF_PURCHASED");
+  if (video.creator.isVerified) labels.push("IDENTITY_VERIFIED");
+  return labels;
+}
+
+function toSheetProduct(p: RailProduct, creatorName: string): Product {
+  return {
+    id: p.id,
+    title: p.title,
+    brand: p.storeName ?? creatorName,
+    brandId: "",
+    price: p.price,
+    currency: "INR",
+    rating: 0,
+    reviewCount: 0,
+    imageUrl: p.imageUrl,
+    sourceUrl: p.url,
+    tags: [],
+    isAffiliate: p.isAffiliate,
+    storeName: p.storeName,
+    goodFor: p.goodFor,
+    skipIf: p.skipIf,
+  };
+}
+
+function toRailProducts(video: FeedVideo): RailProduct[] {
+  return video.products.map((p) => ({
+    id: p.id,
+    title: p.title,
+    price: parseFloat(p.price) || 0,
+    imageUrl: p.imageUrl,
+    url: p.url,
+    isAffiliate: p.isAffiliate,
+    storeName: p.storeName,
+    goodFor: p.goodFor,
+    skipIf: p.skipIf,
+    urlCheckedAt: p.urlCheckedAt,
+  }));
+}
+
+function verdictFor(video: FeedVideo) {
+  const first = video.products[0];
+  if (!first) return null;
+  return { goodFor: first.goodFor, skipIf: first.skipIf };
+}
 
 type FeedUIProps = {
   videos: FeedVideo[];
@@ -18,6 +84,7 @@ type FeedUIProps = {
   onSetActiveIndex: (index: number) => void;
   onLoadMore?: () => void;
   onTabChange?: (tab: "for-you" | "following") => void;
+  viewerId?: string | null;
 };
 
 export function FeedUI({
@@ -26,10 +93,14 @@ export function FeedUI({
   onSetActiveIndex,
   onLoadMore,
   onTabChange,
+  viewerId = null,
 }: FeedUIProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const { activateVideo, deactivateVideo } = useActiveVideoController();
+  const [sheetProduct, setSheetProduct] = useState<RailProduct | null>(null);
+  const [sheetCreatorName, setSheetCreatorName] = useState("");
+  const [reportProductId, setReportProductId] = useState<string | null>(null);
 
   // Track scroll position for active index
   useEffect(() => {
@@ -103,6 +174,12 @@ export function FeedUI({
     } catch {}
   }, [activeIndex, videos]);
 
+  const openProductSheet = (product: RailProduct, creatorName: string) => {
+    setSheetProduct(product);
+    setSheetCreatorName(creatorName);
+    sendCommerceEvent("product_open", product.id);
+  };
+
   if (videos.length === 0) {
     return <div className="flex h-[100dvh] items-center justify-center text-white">No videos</div>;
   }
@@ -116,56 +193,18 @@ export function FeedUI({
         className="snap-container no-scrollbar h-[100dvh] overscroll-contain"
         data-testid="feed-scroll-container"
       >
-        {videos.map((video, i) => {
-          const isActive = i === activeIndex;
-          const inWindow = Math.abs(i - activeIndex) <= ACTIVE_WINDOW;
-
-          return (
-            <section
-              key={video.id}
-              className="relative h-[100dvh] w-full snap-item flex"
-            >
-              <VideoCard video={video} isActive={isActive} inWindow={inWindow} />
-
-              <div className="absolute right-3 z-chrome flex flex-col items-center gap-6"
-                   style={{ bottom: "calc(140px + env(safe-area-inset-bottom))" }}>
-                <ActionRail
-                  videoId={video.id}
-                  liked={video.isLiked}
-                  saved={video.isSaved}
-                  likeCount={video.likeCount}
-                  saveCount={video.saveCount}
-                  commentCount={video.commentCount}
-                  shareCount={0}
-                />
-              </div>
-
-              <ContentDock
-                creator={{
-                  id: video.creator.id,
-                  username: video.creator.username,
-                  displayName: video.creator.displayName ?? video.creator.name,
-                  avatarUrl: video.creator.image ?? "",
-                  verified: video.creator.isVerified,
-                }}
-                caption={video.description}
-                category={video.category ?? undefined}
-              />
-
-              {video.products[0] && (
-                <ProductRail
-                  products={video.products.map((p) => ({
-                    id: p.id,
-                    title: p.title,
-                    price: parseFloat(p.price) || 0,
-                    imageUrl: p.imageUrl,
-                    url: p.url,
-                  }))}
-                />
-              )}
-            </section>
-          );
-        })}
+        {videos.map((video, i) => (
+          <FeedSlide
+            key={video.id}
+            video={video}
+            isActive={i === activeIndex}
+            inWindow={Math.abs(i - activeIndex) <= ACTIVE_WINDOW}
+            viewerId={viewerId}
+            onOpenProduct={(p) =>
+              openProductSheet(p, video.creator.displayName ?? video.creator.name)
+            }
+          />
+        ))}
 
         {onLoadMore && (
           <div
@@ -176,7 +215,83 @@ export function FeedUI({
           />
         )}
       </div>
+
+      <ProductSheet
+        product={sheetProduct ? toSheetProduct(sheetProduct, sheetCreatorName) : null}
+        onOpenChange={(open) => {
+          if (!open) setSheetProduct(null);
+        }}
+        onReportBadLink={(productId) => {
+          setSheetProduct(null);
+          setReportProductId(productId);
+        }}
+      />
+
+      <ReportSheet
+        productId={reportProductId}
+        onOpenChange={(open) => {
+          if (!open) setReportProductId(null);
+        }}
+      />
     </>
+  );
+}
+
+function FeedSlide({
+  video,
+  isActive,
+  inWindow,
+  viewerId,
+  onOpenProduct,
+}: {
+  video: FeedVideo;
+  isActive: boolean;
+  inWindow: boolean;
+  viewerId: string | null;
+  onOpenProduct: (product: RailProduct) => void;
+}) {
+  const { following, toggle, isOwn } = useFollow(video.creator.id, {
+    initial: video.creator.isFollowing,
+    viewerId,
+  });
+
+  return (
+    <section className="relative h-[100dvh] w-full snap-item flex">
+      <VideoCard video={video} isActive={isActive} inWindow={inWindow} />
+
+      <div className="absolute right-3 z-chrome flex flex-col items-center gap-6"
+           style={{ bottom: "calc(140px + env(safe-area-inset-bottom))" }}>
+        <ActionRail
+          videoId={video.id}
+          liked={video.isLiked}
+          saved={video.isSaved}
+          likeCount={video.likeCount}
+          saveCount={video.saveCount}
+          commentCount={video.commentCount}
+          shareCount={0}
+        />
+      </div>
+
+      <ContentDock
+        creator={{
+          id: video.creator.id,
+          username: video.creator.username,
+          displayName: video.creator.displayName ?? video.creator.name,
+          avatarUrl: video.creator.image ?? "",
+          verified: video.creator.isVerified,
+        }}
+        caption={video.description}
+        labels={trustLabelsFor(video)}
+        verdict={verdictFor(video)}
+        viewerId={viewerId}
+        isFollowing={following}
+        onToggleFollow={isOwn ? undefined : () => toggle(video.creator.displayName ?? video.creator.name)}
+      />
+
+      {video.products[0] && (
+        <ProductRail products={toRailProducts(video)} onOpen={onOpenProduct} />
+      )}
+    </section>
   );
 }
 

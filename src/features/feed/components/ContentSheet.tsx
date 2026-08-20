@@ -102,6 +102,9 @@ export function ContentSheet({ open, onOpenChange, post, onProductTap }: Content
               <div className="min-w-0 flex-1">
                 <span className="block truncate text-label text-ink">{post.product.title}</span>
                 <span className="text-caption font-bold text-ink tabular-nums">₹{post.product.price}</span>
+                {post.product.isAffiliate && (
+                  <span className="block text-micro text-ink-3">Affiliate link</span>
+                )}
               </div>
               <ChevronRight size={16} strokeWidth={1.75} className="shrink-0 text-ink-2" />
             </button>

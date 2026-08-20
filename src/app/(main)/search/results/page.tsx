@@ -13,6 +13,7 @@ import { TopBar } from "@/components/ui/TopBar";
 import { SearchRowsSkeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/utils/cn";
 import { apiCreatorCard } from "@/features/feed/mappers";
+import { detectAffiliate } from "@/lib/product-url";
 
 type Tab = "all" | "videos" | "creators" | "brands" | "products";
 
@@ -43,12 +44,13 @@ function mapSearchVideo(raw: any): VideoPost {
       brand: "",
       brandId: creator.id || "",
       price: 0,
-      currency: "USD",
+      currency: "INR",
       rating: 0,
       reviewCount: 0,
       imageUrl: raw.thumbnailUrl || "",
       sourceUrl: "",
       tags: [],
+      isAffiliate: false,
     },
     caption: raw.title || raw.description || "",
     videoUrl: raw.videoUrl || "",
@@ -80,18 +82,20 @@ function mapSearchBrand(raw: any): Brand {
 }
 
 function mapSearchProduct(raw: any): Product & { videoId: string } {
+  const url = raw.url || "";
   return {
     id: raw.id,
     title: raw.title,
     brand: "",
     brandId: raw.video?.creatorId || "",
     price: parseFloat(String(raw.price ?? 0).replace(/[^0-9.]/g, "")) || 0,
-    currency: "USD",
+    currency: "INR",
     rating: 0,
     reviewCount: 0,
     imageUrl: raw.imageUrl || raw.video?.thumbnailUrl || "",
-    sourceUrl: raw.url || "",
+    sourceUrl: url,
     tags: [],
+    isAffiliate: !!raw.isAffiliate || detectAffiliate(url),
     videoId: raw.video?.id || "",
   };
 }

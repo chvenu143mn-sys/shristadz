@@ -32,4 +32,27 @@ describe("productDetailFromRpc", () => {
     const d = productDetailFromRpc(raw)!;
     expect(d.product.url).toBe("https://amazon.in/dp/B0ABC");
   });
+
+  it("derives store info for cta labels", () => {
+    const d = productDetailFromRpc(raw)!;
+    expect(d.product.store?.ctaLabel).toBe("Open Amazon India");
+    expect(d.product.store?.approved).toBe(true);
+  });
+
+  it("detects affiliate from url params when flag is false", () => {
+    const d = productDetailFromRpc({
+      ...raw,
+      product: { ...raw.product, isAffiliate: false, url: "https://brand.com/x?tag=shristy-21" },
+    })!;
+    expect(d.product.isAffiliate).toBe(true);
+  });
+
+  it("marks unapproved stores", () => {
+    const d = productDetailFromRpc({
+      ...raw,
+      product: { ...raw.product, url: "https://smallbrandstore.com/p" },
+    })!;
+    expect(d.product.store?.approved).toBe(false);
+    expect(d.product.store?.ctaLabel).toBe("Visit Brand Store");
+  });
 });

@@ -188,8 +188,7 @@ export function ReportSheet({ videoId, productId, onOpenChange }: ReportSheetPro
             <h2 className="mt-4 text-title font-bold text-ink">Report Submitted</h2>
             <p className="mt-2 text-body font-medium text-ink">Thank you for helping keep Getnayi safe.</p>
             <p className="mt-1 max-w-xs text-caption leading-relaxed text-ink-3">
-              We&rsquo;ve received your report and our legal team will review the details within 48
-              hours. You&rsquo;ll receive an update in your Inbox.
+              We&rsquo;ve received your report. We review reports within 48 hours.
             </p>
             <Button
               fullWidth

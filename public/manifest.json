@@ -6,7 +6,7 @@
   "start_url": "/feed?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
+  "display_override": ["tabbed", "window-controls-overlay", "standalone"],
   "orientation": "portrait",
   "theme_color": "#000000",
   "background_color": "#000000",

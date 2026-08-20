@@ -1,9 +1,18 @@
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
 const API_CACHE = `getnayi-api-${CACHE_VERSION}`;
 
-const PRECACHE_URLS = ["/offline", "/icon-192.png", "/icon-512.png", "/manifest.json"];
+const PRECACHE_URLS = [
+  "/offline",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-192-maskable.png",
+  "/icon-512-maskable.png",
+  "/manifest.json",
+  "/widgets/feed-template.json",
+  "/widgets/feed-data.json",
+];
 
 const ALLOWED_URL_PREFIXES = [
   "/feed",
@@ -72,10 +81,10 @@ self.addEventListener("install", (event) => {
       try {
         await cache.addAll(PRECACHE_URLS);
       } catch {}
-      const urlsToCache = ["/", "/feed", "/discover"];
+      const urlsToCache = ["/feed", "/feed?source=pwa", "/discover", "/offline"];
       for (const u of urlsToCache) {
         try {
-          const res = await fetch(u, { cache: "no-store" });
+          const res = await fetch(new Request(u, { cache: "no-store" }));
           if (res.ok) await cache.put(u, res.clone());
         } catch {}
       }
@@ -152,8 +161,14 @@ async function networkFirstWithOfflineFallback(request) {
     }
     return response;
   } catch {
-    const cached = await caches.match(request);
+    let cached = await caches.match(request);
+    if (!cached) cached = await caches.match(request, { ignoreSearch: true });
     if (cached) return cached;
+    const url = new URL(request.url);
+    if (url.pathname === "/feed" || url.searchParams.get("source") === "pwa") {
+      const feedFallback = (await caches.match("/feed")) || (await caches.match("/feed?source=pwa"));
+      if (feedFallback) return feedFallback;
+    }
     const offline = await caches.match("/offline");
     if (offline) return offline;
     return new Response("Offline — connect to continue browsing Getnayi.", {

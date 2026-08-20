@@ -14,13 +14,43 @@
   "dir": "ltr",
   "categories": ["shopping", "lifestyle", "entertainment"],
   "prefer_related_applications": false,
+  "related_applications": [],
+  "iarc_rating_id": "e84b072d-71b3-4d3e-86ae-e961bcc41d8a",
   "handle_links": "preferred",
+  "scope_extensions": [
+    { "origin": "https://getnayi.com" },
+    { "origin": "https://www.getnayi.com" },
+    { "origin": "https://*.getnayi.com" }
+  ],
   "launch_handler": {
     "client_mode": "navigate-existing"
   },
   "edge_side_panel": {
     "preferred_width": 400
   },
+  "note_taking": {
+    "new_note_url": "/upload?note-taking=1"
+  },
+  "widgets": [
+    {
+      "name": "Getnayi — Latest drops",
+      "description": "Quick view of latest product videos",
+      "tag": "getnayi-feed",
+      "template": "getnayi-feed-template",
+      "msAcTemplate": "/widgets/feed-template.json",
+      "data": "/widgets/feed-data.json",
+      "type": "application/json",
+      "screenshots": [
+        {
+          "src": "/screenshots/screenshot-wide-1280x720.png",
+          "sizes": "1280x720",
+          "label": "Getnayi feed"
+        }
+      ],
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }],
+      "update": 3600
+    }
+  ],
   "icons": [
     {
       "src": "/icon-192.png",

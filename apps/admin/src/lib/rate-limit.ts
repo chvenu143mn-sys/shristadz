@@ -1,18 +1,22 @@
 import { NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { createRateLimitStore } from "./rate-limit-store";
+
+const store = createRateLimitStore();
 
 function isValidIp(ip: string): boolean {
   return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip) || /^[0-9a-f:]+$/i.test(ip);
 }
 
-function trustedIpFromHeaders(headers: Headers): string {
-  const real = headers.get("x-real-ip");
+function trustedIpFromHeaders(h: Headers): string {
+  const real = h.get("x-real-ip");
   if (real && isValidIp(real)) return real;
-  const vercel = headers.get("x-vercel-forwarded-for");
+  const vercel = h.get("x-vercel-forwarded-for");
   if (vercel) {
     const first = vercel.split(",")[0]?.trim();
     if (first && isValidIp(first)) return first;
   }
-  const fwd = headers.get("x-forwarded-for");
+  const fwd = h.get("x-forwarded-for");
   if (fwd) {
     const parts = fwd.split(",").map((p) => p.trim()).filter(Boolean).filter(isValidIp);
     if (parts.length > 0) return parts[parts.length - 1]!;
@@ -24,48 +28,16 @@ export function ipKey(request: Request): string {
   return trustedIpFromHeaders(request.headers);
 }
 
-const WINDOW_MS = 60_000;
-const LIMIT = 120;
-const MAX_BUCKETS = 5000;
-
-const buckets = new Map<string, number[]>();
+export function ipKeyFromHeaders(h: Headers): string {
+  return trustedIpFromHeaders(h);
+}
 
 export async function rateLimit(opts: {
   key: string;
   limit: number;
   windowMs: number;
 }): Promise<{ ok: boolean; retryAfterMs?: number }> {
-  const now = Date.now();
-  const cutoff = now - opts.windowMs;
-
-  if (buckets.size >= MAX_BUCKETS) {
-    let oldestKey: string | undefined;
-    let oldestTs = Infinity;
-    for (const [k, v] of buckets) {
-      const latest = v[v.length - 1] ?? Infinity;
-      if (latest < oldestTs) {
-        oldestTs = latest;
-        oldestKey = k;
-      }
-    }
-    if (oldestKey !== undefined) buckets.delete(oldestKey);
-  }
-
-  const entries = buckets.get(opts.key);
-  if (entries) {
-    const fresh = entries.filter((ts) => ts > cutoff);
-    if (fresh.length >= opts.limit) {
-      fresh.push(now);
-      buckets.set(opts.key, fresh);
-      return { ok: false, retryAfterMs: fresh[0] + opts.windowMs - now };
-    }
-    fresh.push(now);
-    buckets.set(opts.key, fresh);
-    return { ok: true };
-  }
-
-  buckets.set(opts.key, [now]);
-  return { ok: true };
+  return store.consume(opts.key, opts.limit, opts.windowMs);
 }
 
 export function rateLimitedResponse(
@@ -77,3 +49,30 @@ export function rateLimitedResponse(
     { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
   );
 }
+
+export function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function emailBucketKey(email: string): string {
+  return `email:${Buffer.from(normalizeEmail(email)).toString("base64url").slice(0, 22)}`;
+}
+
+export const ADMIN_LOGIN_MINUTE = { limit: 3, windowMs: 60_000 } as const;
+export const ADMIN_LOGIN_HOUR = { limit: 10, windowMs: 3_600_000 } as const;
+
+export async function adminLoginRateLimit(email: string): Promise<number | undefined> {
+  const hdrs = await headers();
+  const ip = trustedIpFromHeaders(hdrs);
+  const emailKey = emailBucketKey(email);
+  const results = await Promise.all([
+    rateLimit({ key: `admin-login:ip:${ip}`, ...ADMIN_LOGIN_MINUTE }),
+    rateLimit({ key: `admin-login:ip:${ip}`, ...ADMIN_LOGIN_HOUR }),
+    rateLimit({ key: `admin-login:${emailKey}`, ...ADMIN_LOGIN_MINUTE }),
+    rateLimit({ key: `admin-login:${emailKey}`, ...ADMIN_LOGIN_HOUR }),
+  ]);
+  const blocked = results.find((r) => !r.ok);
+  return blocked?.retryAfterMs ?? undefined;
+}
+
+export const ADMIN_API = { limit: 20, windowMs: 60_000 } as const;

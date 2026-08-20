@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clearGateTicket } from "@/lib/session";
+import { adminLoginRateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 
 export type AdminAuthResult = { error?: string };
@@ -16,6 +17,15 @@ export async function signInAsAdmin(
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Enter your email and password." };
+
+  const blockedForMs = await adminLoginRateLimit(email);
+  if (blockedForMs !== undefined) {
+    await logSecurityEvent("rate_limit_blocked", "admin", email, {
+      reason: "admin_login",
+      retryAfterMs: blockedForMs,
+    });
+    return { error: "Too many sign-in attempts. Try again later." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });

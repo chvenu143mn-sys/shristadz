@@ -24,7 +24,7 @@
         "@radix-ui/react-dropdown-menu": "^2.1.24",
         "@radix-ui/react-label": "^2.1.15",
         "@supabase/ssr": "^0.12.4",
-        "@supabase/supabase-js": "^2.112.2",
+        "@supabase/supabase-js": "^2.112.3",
         "@vercel/speed-insights": "^2.0.0",
         "bcryptjs": "^3.0.3",
         "class-variance-authority": "^0.7.1",

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { cleanupE2eUser, loginAsFreshUser } from "./helpers";
 
 test.describe("Feed", () => {
   test.describe.configure({ timeout: 120_000 });
@@ -94,13 +95,13 @@ test.describe("Feed", () => {
 
   // TEST F — Error handling
   test("handles feed API error gracefully", async ({ page, context }) => {
-    // The feed is server-rendered for guests, so a failing client API never surfaces
-    // the error state anonymously. With an auth cookie present the client performs
-    // its personalized refetch (/api/feed) — mocking that to 500 exercises the real
-    // client error path end-to-end.
-    await context.addCookies([
-      { name: "sb-test-auth-token", value: "mock-session", url: "http://localhost:3000" },
-    ]);
+    // The error state only renders when the *client* fetch fails while loading.
+    // Guests get a complete server-rendered feed (no client refetch), and a
+    // logged-in user with videos still gets SSR data. Only a real logged-in
+    // user whose Following tab SSRs EMPTY (fresh user, follows nobody) forces
+    // the personalized /api/feed refetch — mocking that to 500 then exercises
+    // the real client error path end-to-end.
+    await loginAsFreshUser(context);
 
     await page.route("**/api/feed*", (route) =>
       route.fulfill({
@@ -109,10 +110,14 @@ test.describe("Feed", () => {
       })
     );
 
-    await page.goto("/feed");
+    await page.goto("/feed?tab=following", { waitUntil: "domcontentloaded" });
 
     // Should show error state, not crash
-    await expect(page.getByText(/load videos|retry/i).first()).toBeVisible({ timeout: 15_000 });
+    const errorState = page.locator("text=Couldn't load videos");
+    await expect(errorState).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: /retry/i })).toBeVisible();
+
+    await cleanupE2eUser();
   });
 
   // TEST G — First video priority

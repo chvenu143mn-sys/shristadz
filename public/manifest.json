@@ -1,9 +1,9 @@
 {
-  "id": "/",
+  "id": "/feed",
   "name": "Getnayi — Discover. Learn. Shop Confidently.",
   "short_name": "Getnayi",
   "description": "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
-  "start_url": "/?source=pwa",
+  "start_url": "/feed?source=pwa",
   "scope": "/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
@@ -61,6 +61,30 @@
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Getnayi on mobile — Discover. Learn. Shop Confidently."
+    }
+  ],
+  "share_target": {
+    "action": "/feed?share-target=1",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+getnayi",
+      "url": "/feed?protocol=%s"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/upload",
+      "accept": {
+        "video/*": [".mp4", ".mov", ".webm"],
+        "image/*": [".jpg", ".jpeg", ".png", ".webp"]
+      }
     }
   ],
   "shortcuts": [

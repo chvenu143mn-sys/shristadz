@@ -189,7 +189,7 @@ function LoginForm() {
           type="button"
           onClick={google}
           disabled={googleLoading || loading}
-          className="mx-auto flex h-48 w-72 items-center justify-center gap-2.5 rounded-full border border-line bg-surface text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface disabled:opacity-40"
+          className="mx-auto flex h-12 w-72 items-center justify-center gap-2.5 rounded-full border border-line bg-surface text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface disabled:opacity-40"
         >
           <GoogleIcon />
           {googleLoading ? "Connecting..." : "Continue with Google"}
@@ -198,7 +198,7 @@ function LoginForm() {
         <button
           type="button"
           onClick={guest}
-          className="mx-auto mt-3 flex h-48 w-72 items-center justify-center rounded-full border border-line bg-surface text-label text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface"
+          className="mx-auto mt-3 flex h-12 w-72 items-center justify-center rounded-full border border-line bg-surface text-label text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface"
         >
           Continue as guest
         </button>

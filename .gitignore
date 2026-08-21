@@ -29,3 +29,7 @@ feed-state.png
 .superpowers/
 .vercel
 .env*
+
+graphify-out/cache/
+graphify-out/graph.html
+graphify-out/.graphify_*

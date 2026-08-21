@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { signedStreamUrl } from "@/lib/bunny";
+import { deleteStreamVideo, isStreamConfigured, signedStreamUrl } from "@/lib/bunny";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { requireAuth } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
 
 const CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300, varyCookie: true });
+
+function guidFromStreamUrl(url: string | null | undefined): string | null {
+  if (!url || !isStreamConfigured()) return null;
+  const host = process.env.BUNNY_STREAM_CDN_HOSTNAME;
+  if (!host || !url.startsWith(`https://${host}/`)) return null;
+  const guid = url.slice(`https://${host}/`.length).split("/")[0];
+  return guid && /^[a-zA-Z0-9-]{8,64}$/.test(guid) ? guid : null;
+}
 
 export async function GET(
   request: NextRequest,
@@ -30,8 +39,8 @@ export async function GET(
     return NextResponse.json({ error: "Failed to load video" }, { status: 500 });
   }
   const video = data as Record<string, unknown> | null;
+  // Visibility gate applies to everyone (owner has access to their own settings, not drafts)
   if (!video) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (video.status !== "PUBLISHED") return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   return applyHeaders(
     NextResponse.json({
@@ -45,4 +54,61 @@ export async function GET(
     }),
     CACHE
   );
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const limit = await rateLimit({
+    key: `video:delete:${ipKey(request)}`,
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
+
+  let me;
+  try {
+    me = await requireAuth();
+  } catch {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await params;
+  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  const supabase = await createClient();
+
+  const { data: meta, error: metaError } = await supabase.rpc("get_my_video_meta", {
+    p_video_id: id,
+  });
+  if (metaError) {
+    console.error("Video meta error:", metaError);
+    return NextResponse.json({ error: "Failed to delete video" }, { status: 500 });
+  }
+  const videoMeta = meta as Record<string, unknown> | null;
+  if (!videoMeta) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (videoMeta.status === "DELETED") return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  const { data, error } = await supabase.rpc("delete_my_video", { p_video_id: id });
+  if (error) {
+    console.error("Video delete error:", error);
+    return NextResponse.json({ error: "Failed to delete video" }, { status: 500 });
+  }
+  const result = data as { deleted?: boolean } | null;
+  if (!result?.deleted) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  const guid = guidFromStreamUrl(videoMeta.videoUrl as string | null);
+  let bunnyDeleted: boolean | null = null;
+  if (guid) {
+    try {
+      await deleteStreamVideo(guid);
+      bunnyDeleted = true;
+    } catch (err) {
+      bunnyDeleted = false;
+      console.error(`Bunny cleanup failed for video ${id} (user ${me.id}):`, err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return NextResponse.json({ ok: true, bunnyDeleted });
 }

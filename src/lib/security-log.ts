@@ -13,7 +13,13 @@ function shouldLog(type: string, key: string, windowMs: number): boolean {
 }
 
 export async function logSecurityEvent(
-  type: "rate_limit_blocked" | "gate_failed" | "admin_login_failed" | "admin_login" | "new_device_login",
+  type:
+    | "rate_limit_blocked"
+    | "gate_failed"
+    | "admin_login_failed"
+    | "admin_login"
+    | "new_device_login"
+    | "password_changed",
   scope: "main" | "admin",
   key: string,
   detail: Record<string, unknown> = {},

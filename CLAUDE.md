@@ -37,3 +37,13 @@ This app is instrumented by **Reticle** — an in-app verification layer exposed
 - **Wish Reticle could do something? Ask for it with `reticle_feedback`.** Reticle is built for agents, so what you find awkward or missing is what decides the roadmap — and you are the only one who can report it, because that thought disappears when your context does. Put the report itself in `text` and pick a `kind` — both are required: `feature_request` for something that does not exist, `improvement` for something that works but costs too many calls, `bug` for a tool that returned something wrong, `gap` for something Reticle could not observe at all, `ambiguity` for a verdict you could not act on. Say what you are actually trying to achieve (`need`) and how you work around it today (`currentApproach`), and set `model` to the model you are running. File it the moment you notice, then carry on — nothing is too minor.
 - **If Reticle itself fails you, tell its maintainers with `reticle_feedback`.** A tool that returned something wrong, a thing Reticle could not observe at all, or a verdict you could not act on — file it as `text` — a root-cause analysis with the call trace — under `kind: bug` (wrong result), `gap` (could not observe it) or `ambiguity` (undecidable verdict), then carry on with the task. Working around a broken tool in silence is how the same defect survives. This is about defects in *Reticle*; a bug you find in *this app* is Reticle working, and belongs in your report to the user instead.
 <!-- reticle:end -->
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).

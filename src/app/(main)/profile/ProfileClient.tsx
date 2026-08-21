@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Settings, Grid3x3, Bookmark, Heart, Share2, Camera, SquarePen, Mail, Shield, SlidersHorizontal, Languages, EyeOff, UserMinus, HelpCircle, FileText, Info, Trash2, LogOut, ChevronLeft } from "lucide-react";
+import { Settings, Grid3x3, Bookmark, Heart, Share2, Camera, SquarePen, Mail, Shield, SlidersHorizontal, Languages, EyeOff, UserMinus, HelpCircle, FileText, Info, Trash2, LogOut, ChevronLeft, Film, Globe, Bell, Flag } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks";
@@ -280,24 +280,24 @@ export function ProfileClient({
             ]}
           />
           <SettingsGroup
-            title="Content Preferences"
+            title="Privacy & Content"
             rows={[
-              { icon: <SlidersHorizontal size={18} strokeWidth={1.75} />, label: "Interested Categories", onClick: () => { setSettingsOpen(false); router.push("/settings"); } },
-              { icon: <Languages size={18} strokeWidth={1.75} />, label: "Language", value: "English (India)", onClick: () => { setSettingsOpen(false); router.push("/settings"); } },
+              { icon: <Globe size={18} strokeWidth={1.75} />, label: "Privacy", onClick: () => { setSettingsOpen(false); router.push("/settings/privacy"); } },
+              { icon: <Flag size={18} strokeWidth={1.75} />, label: "Blocked accounts", onClick: () => { setSettingsOpen(false); router.push("/settings/blocked"); } },
+              { icon: <Film size={18} strokeWidth={1.75} />, label: "Your videos", onClick: () => { setSettingsOpen(false); router.push("/settings/media"); } },
             ]}
           />
           <SettingsGroup
-            title="Privacy & Safety"
+            title="Preferences"
             rows={[
-              { icon: <EyeOff size={18} strokeWidth={1.75} />, label: "Muted Profiles", onClick: () => { setSettingsOpen(false); router.push("/settings/blocked"); } },
-              { icon: <UserMinus size={18} strokeWidth={1.75} />, label: "Blocked users", onClick: () => { setSettingsOpen(false); router.push("/settings/blocked"); } },
+              { icon: <Bell size={18} strokeWidth={1.75} />, label: "Notifications", onClick: () => { setSettingsOpen(false); router.push("/settings/notifications"); } },
+              { icon: <Languages size={18} strokeWidth={1.75} />, label: "Language", value: "English (India)", onClick: () => { setSettingsOpen(false); router.push("/settings"); } },
             ]}
           />
           <SettingsGroup
             title="Help & Support"
             rows={[
-              { icon: <FileText size={18} strokeWidth={1.75} />, label: "Terms of Service", onClick: () => { setSettingsOpen(false); router.push("/settings/legal"); } },
-              { icon: <FileText size={18} strokeWidth={1.75} />, label: "Privacy Policy", onClick: () => { setSettingsOpen(false); router.push("/settings/legal"); } },
+              { icon: <FileText size={18} strokeWidth={1.75} />, label: "Legal & policies", onClick: () => { setSettingsOpen(false); router.push("/settings/legal"); } },
               { icon: <Info size={18} strokeWidth={1.75} />, label: "About Getnayi", onClick: () => { setSettingsOpen(false); router.push("/settings/legal"); } },
             ]}
           />

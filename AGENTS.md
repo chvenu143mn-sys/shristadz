@@ -112,7 +112,12 @@ Before outputting any UI code, state your "Design Read" in one line: **"Reading 
 ## Knowledge graph (graphify) — REQUIRED
 
 - The repo knowledge graph lives at `graphify-out/graph.json` (scope: `src/` + `apps/admin/` only; `.graphifyignore` is authoritative for the corpus).
-- **Explore FIRST via graphify**: before reading or searching app code, run `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"`. Fall back to raw file reads only after graphify has oriented you (or to modify specific lines).
+- **Explore FIRST via graphify — mandatory for EVERY task, present and future**: before reading or searching app code, use one of:
+  - `graphify query "<question>"` — scoped subgraph (BFS from matched nodes); add `--budget 4000` for more output
+  - `graphify path "<Symbol A>" "<Symbol B>"` — how two nodes connect
+  - `graphify explain "<concept>"` — focused concept breakdown
+  - Examples: `graphify query "how does login auth flow work"`, `graphify query "feed video loading pipeline"`, `graphify path "useFeedAuth" "requireAuth"`, `graphify explain "rateLimit"`
+  - Fall back to raw file reads only after graphify has oriented you (or to modify specific lines). This rule applies to subagents too — include it in every subagent prompt involving code exploration.
 - **New/changed files join automatically**: git hooks are installed (`graphify hook install`) — post-commit/post-checkout do an incremental AST rebuild after every commit (log: `~/.cache/graphify-rebuild.log`). After a real refactor run `graphify update .` manually (AST-only, no LLM cost).
 - Never index vendored/skill directories — if the corpus scope needs to change, edit `.graphifyignore`, never delete it.
 

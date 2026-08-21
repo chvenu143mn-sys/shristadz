@@ -275,30 +275,30 @@ export function ProfileClient({
           <SettingsGroup
             title="Account"
             rows={[
-              { icon: <Mail size={18} strokeWidth={1.75} />, label: "Email", value: me.email, onClick: () => toast("Email settings") },
-              { icon: <Shield size={18} strokeWidth={1.75} />, label: "Security", onClick: () => toast("Security settings") },
+              { icon: <Mail size={18} strokeWidth={1.75} />, label: "Email", value: me.email, onClick: () => { setSettingsOpen(false); router.push("/profile/edit"); } },
+              { icon: <Shield size={18} strokeWidth={1.75} />, label: "Security", onClick: () => { setSettingsOpen(false); router.push("/settings/security"); } },
             ]}
           />
           <SettingsGroup
             title="Content Preferences"
             rows={[
-              { icon: <SlidersHorizontal size={18} strokeWidth={1.75} />, label: "Interested Categories", onClick: () => toast("Category preferences") },
-              { icon: <Languages size={18} strokeWidth={1.75} />, label: "Language", value: "English (India)", onClick: () => toast("Language settings") },
+              { icon: <SlidersHorizontal size={18} strokeWidth={1.75} />, label: "Interested Categories", onClick: () => { setSettingsOpen(false); router.push("/settings"); } },
+              { icon: <Languages size={18} strokeWidth={1.75} />, label: "Language", value: "English (India)", onClick: () => { setSettingsOpen(false); router.push("/settings"); } },
             ]}
           />
           <SettingsGroup
             title="Privacy & Safety"
             rows={[
-              { icon: <EyeOff size={18} strokeWidth={1.75} />, label: "Muted Profiles", onClick: () => toast("No muted profiles") },
-              { icon: <UserMinus size={18} strokeWidth={1.75} />, label: "Blocked users", onClick: () => toast("No blocked users") },
+              { icon: <EyeOff size={18} strokeWidth={1.75} />, label: "Muted Profiles", onClick: () => { setSettingsOpen(false); router.push("/settings/blocked"); } },
+              { icon: <UserMinus size={18} strokeWidth={1.75} />, label: "Blocked users", onClick: () => { setSettingsOpen(false); router.push("/settings/blocked"); } },
             ]}
           />
           <SettingsGroup
             title="Help & Support"
             rows={[
-              { icon: <FileText size={18} strokeWidth={1.75} />, label: "Terms of Service", onClick: () => toast("Terms of service") },
-              { icon: <FileText size={18} strokeWidth={1.75} />, label: "Privacy Policy", onClick: () => toast("Privacy policy") },
-              { icon: <Info size={18} strokeWidth={1.75} />, label: "About Getnayi", onClick: () => toast("Getnayi v1.0") },
+              { icon: <FileText size={18} strokeWidth={1.75} />, label: "Terms of Service", onClick: () => { setSettingsOpen(false); router.push("/settings/legal"); } },
+              { icon: <FileText size={18} strokeWidth={1.75} />, label: "Privacy Policy", onClick: () => { setSettingsOpen(false); router.push("/settings/legal"); } },
+              { icon: <Info size={18} strokeWidth={1.75} />, label: "About Getnayi", onClick: () => { setSettingsOpen(false); router.push("/settings/legal"); } },
             ]}
           />
 

@@ -109,6 +109,13 @@ Load via: `[skill]({"name": "design-taste-frontend"})`
 
 Before outputting any UI code, state your "Design Read" in one line: **"Reading this as: \<page kind> for \<audience>, with a \<vibe> language, leaning toward \<design system or aesthetic family>."**
 
+## Knowledge graph (graphify) — REQUIRED
+
+- The repo knowledge graph lives at `graphify-out/graph.json` (scope: `src/` + `apps/admin/` only; `.graphifyignore` is authoritative for the corpus).
+- **Explore FIRST via graphify**: before reading or searching app code, run `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"`. Fall back to raw file reads only after graphify has oriented you (or to modify specific lines).
+- **New/changed files join automatically**: git hooks are installed (`graphify hook install`) — post-commit/post-checkout do an incremental AST rebuild after every commit (log: `~/.cache/graphify-rebuild.log`). After a real refactor run `graphify update .` manually (AST-only, no LLM cost).
+- Never index vendored/skill directories — if the corpus scope needs to change, edit `.graphifyignore`, never delete it.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know

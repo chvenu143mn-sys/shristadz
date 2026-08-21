@@ -1,0 +1,20 @@
+# Graphify corpus scope - the knowledge graph is built from the two apps only:
+#   src/   (main getnayi app)
+#   apps/  (admin app)
+# Everything else (skill dirs, configs, vendored assets, build artifacts)
+# is excluded from graph extraction and re-extraction on incremental rebuilds.
+# This file is authoritative for every rebuild (update, watch, git hooks) -
+# it can only EXCLUDE more, never re-include paths hidden by .gitignore.
+
+/*
+!/src
+!/apps
+
+# Defensive belt-and-suspenders (node_modules is nested under apps/admin)
+node_modules/
+graphify-out/
+.git/
+.next/
+.scanner/
+test-results/
+.cache/

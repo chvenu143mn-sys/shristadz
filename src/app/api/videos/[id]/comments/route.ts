@@ -32,6 +32,16 @@ export async function GET(
     const supabase = await createClient();
     const { id: videoId } = await params;
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    // Visibility gate: hidden drafts, private/unlisted videos, deleted videos,
+    // and videos from accounts we've blocked are all 404 here.
+    const { data: video, error: videoError } = await supabase.rpc("get_video_detail", {
+      p_video_id: videoId,
+    });
+    if (videoError || !video) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
     const limit = clampLimit(searchParams.get("limit"));
@@ -126,6 +136,12 @@ export async function POST(
 
     if (error) {
       const msg = error.message;
+      if (msg.toLowerCase().includes("video not found")) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
+      if (msg.toLowerCase().includes("comments are turned off")) {
+        return NextResponse.json({ error: "Comments are turned off for this video" }, { status: 403 });
+      }
       if (msg.toLowerCase().includes("unauthorized")) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }

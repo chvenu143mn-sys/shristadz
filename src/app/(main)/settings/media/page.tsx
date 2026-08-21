@@ -1,0 +1,39 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/session";
+import { signedStreamUrl } from "@/lib/bunny";
+import { MediaSettingsClient, type MediaVideo } from "./MediaSettingsClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function MediaSettingsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_my_videos");
+
+  let videos: MediaVideo[] = [];
+
+  if (error) {
+    console.error("[settings/media] get_my_videos failed:", error.message);
+  } else {
+    const items = (data?.items ?? []) as Record<string, unknown>[];
+    videos = items.map((item) => ({
+      id: String(item.id ?? ""),
+      title: typeof item.title === "string" ? item.title : "",
+      thumbnailUrl:
+        typeof item.thumbnailUrl === "string" && item.thumbnailUrl
+          ? signedStreamUrl(item.thumbnailUrl, 24 * 60 * 60)
+          : null,
+      status: typeof item.status === "string" ? item.status : "PENDING",
+      duration: typeof item.duration === "number" ? item.duration : null,
+      viewCount: typeof item.viewCount === "number" ? item.viewCount : 0,
+      likeCount: typeof item.likeCount === "number" ? item.likeCount : 0,
+      commentCount: typeof item.commentCount === "number" ? item.commentCount : 0,
+      createdAt: typeof item.createdAt === "string" ? item.createdAt : null,
+    }));
+  }
+
+  return <MediaSettingsClient videos={videos} />;
+}

@@ -13,6 +13,7 @@ import { TopBar } from "@/components/ui/TopBar";
 import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
+import { formatPrice } from "@/utils/format";
 
 const categories = [
   { id: "tech", label: "Tech" },
@@ -304,7 +305,7 @@ export default function UploadPage() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-label font-semibold text-ink">{product.title}</span>
                 <span className="block truncate text-caption text-ink-3">
-                  {product.price ? `₹${product.price}` : "Price in video"}
+                  {product.price ? formatPrice(product.price) : "Price in video"}
                   {product.storeName ? ` · ${product.storeName}` : ""}
                 </span>
                 <span className="block text-micro font-medium text-ink-2">Link checked</span>

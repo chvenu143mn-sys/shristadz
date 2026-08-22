@@ -6,7 +6,7 @@ import {
   Heart, MessageCircle, Share2, Bookmark, ChevronDown, ChevronRight, Volume2, VolumeX,
 } from "lucide-react";
 import type { VideoPost } from "@/types";
-import { formatCount } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
@@ -279,7 +279,7 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
               <OptimizedImage src={post.product.imageUrl} alt="" />
             </span>
             <span className="min-w-0 flex-1 truncate text-label text-ink">{post.product.title}</span>
-            <span className="shrink-0 text-caption font-bold text-ink tabular-nums">?{post.product.price}</span>
+            <span className="shrink-0 text-caption font-bold text-ink tabular-nums">{formatPrice(post.product.price)}</span>
             <ChevronRight size={16} strokeWidth={1.75} className="shrink-0 text-ink-2" />
           </button>
         </div>

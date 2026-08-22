@@ -39,7 +39,7 @@ function FollowRow({ creator }: { creator: Creator }) {
           {creator.verified && <VerifiedBadge size={13} />}
         </span>
         <span className="mt-0.5 block truncate text-caption text-ink-3">
-          @{creator.username} Â· {creator.followers} followers
+          @{creator.username} · {creator.followers} followers
         </span>
       </button>
 
@@ -137,7 +137,7 @@ export default function FollowersPage() {
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center py-24 text-caption text-ink-3">
-          Loadingâ€¦
+          Loading…
         </div>
       ) : results.length > 0 ? (
         <div className="min-h-0 flex-1">
@@ -155,7 +155,7 @@ export default function FollowersPage() {
           <p className="text-headline">{query ? "No results" : "No followers yet"}</p>
           <p className="mt-1 text-body text-ink-3">
             {query
-              ? `Nobody matching â€œ${query}â€ follows you.`
+              ? `Nobody matching “${query}” follows you.`
               : "When people follow you, they'll show up here."}
           </p>
         </div>

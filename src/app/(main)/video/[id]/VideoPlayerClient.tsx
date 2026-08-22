@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Heart, MessageCircle, Share2, Bookmark, X, ChevronDown } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
-import { formatCount } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
 import { videoShareUrl } from "@/lib/share";
@@ -210,7 +210,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                 <p className="text-body font-semibold text-white line-clamp-2">{post.caption}</p>
                 <div className="mt-2 flex items-center gap-2 text-caption text-white/80">
                   <span className="tabular-nums">{formatCount(likeCount)} likes</span>
-                  <span>â€¢</span>
+                  <span>•</span>
                   <span>{new Date(post.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
                 </div>
               </div>
@@ -253,7 +253,7 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                     />
                     <div className="flex-1 min-w-0">
                       <p className="truncate text-caption text-white/90">{post.product.title}</p>
-                      <p className="text-micro text-white/70">â‚¹{post.product.price}</p>
+                      <p className="text-micro text-white/70">{formatPrice(post.product.price)}</p>
                     </div>
                     <button className="flex h-11 items-center justify-center rounded-full bg-white px-4 text-label font-semibold text-black transition-transform duration-micro ease-calm active:scale-95">
                       Shop

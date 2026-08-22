@@ -5,6 +5,7 @@ import type { Product } from "@/types";
 import { isAllowedProductUrl, parseStore } from "@/lib/product-url";
 import { Sheet } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
+import { formatPrice } from "@/utils/format";
 
 type ProductSheetProps = {
   product: Product | null;
@@ -73,7 +74,7 @@ function Content({
 
       <div className="px-5 pb-1">
         <span className="text-title font-bold tracking-tight text-ink tabular-nums">
-          {Number.isFinite(price) && price > 0 ? `₹${price.toLocaleString("en-IN")}` : "Price in video"}
+          {Number.isFinite(price) && price > 0 ? formatPrice(price) : "Price in video"}
         </span>
         <p className="mt-0.5 text-caption text-ink-3">Price shown by creator — may have changed at the store.</p>
 

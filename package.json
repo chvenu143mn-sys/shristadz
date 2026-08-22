@@ -44,8 +44,8 @@
     },
     "devDependencies": {
         "@playwright/test": "^1.60.0",
-        "@reticlehq/next": "^2.5.0",
-        "@reticlehq/react": "^2.8.0",
+        "@reticlehq/next": "^2.10.0",
+        "@reticlehq/react": "^2.10.0",
         "@tailwindcss/postcss": "^4.3.3",
         "@testing-library/jest-dom": "^7.0.1",
         "@testing-library/react": "^16.3.2",

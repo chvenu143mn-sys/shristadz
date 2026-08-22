@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     // Use subquery instead of JOIN for video count - much faster
     const { data: categories, error } = await supabase
       .from("Category")
-      .select("id, name, slug, icon")
+      .select("id, name, slug, icon, imageUrl")
       .order("name", { ascending: true });
 
     if (error) throw error;
@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
           name: c.name,
           slug: c.slug,
           icon: c.icon,
+          imageUrl: c.imageUrl ?? null,
           videoCount: c.videoCount,
         })),
       }),

@@ -6,6 +6,7 @@ import { cn } from "@/utils/cn";
 
 type TopBarProps = {
   title?: string;
+  titleImage?: string | null;
   showBack?: boolean;
   onBack?: () => void;
   backHref?: string;
@@ -26,6 +27,7 @@ type TopBarProps = {
 
 export function TopBar({
   title,
+  titleImage,
   showBack,
   onBack,
   backHref,
@@ -106,7 +108,13 @@ export function TopBar({
         </div>
       ) : (
         title != null && (
-          <h1 className="min-w-0 flex-1 truncate px-2 text-title text-ink">{title}</h1>
+          <>
+            {titleImage && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={titleImage} alt="" className="ml-1 h-7 w-7 shrink-0 rounded-full object-cover" />
+            )}
+            <h1 className="min-w-0 flex-1 truncate px-2 text-title text-ink">{title}</h1>
+          </>
         )
       )}
 

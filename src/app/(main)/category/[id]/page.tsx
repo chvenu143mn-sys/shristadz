@@ -87,6 +87,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
     <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
       <TopBar
         title={category.label}
+        titleImage={category.imageUrl}
         showBack
         onBack={() => router.back()}
         right={

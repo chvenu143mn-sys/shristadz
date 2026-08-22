@@ -9,7 +9,7 @@ export type DiscoverResult = {
   products: TrendingProduct[];
   topCreators: unknown[];
   topBrands: unknown[];
-  categories: { id: string; label: string }[];
+  categories: { id: string; label: string; imageUrl: string | null }[];
 };
 
 export async function loadDiscover(): Promise<DiscoverResult> {
@@ -26,7 +26,7 @@ export async function loadDiscover(): Promise<DiscoverResult> {
       loadTrending(30),
       supabase
         .from("Category")
-        .select("id, name, slug, icon, videos:Video(count)")
+        .select("id, name, slug, icon, imageUrl, videos:Video(count)")
         .order("name", { ascending: true }),
       newestPromise,
     ]);
@@ -38,7 +38,7 @@ export async function loadDiscover(): Promise<DiscoverResult> {
       products: trending.products,
       topCreators: trending.topCreators,
       topBrands: trending.topBrands,
-      categories: ((categoriesResult.data ?? []) as any[]).map((c) => ({ id: c.slug, label: c.name })),
+      categories: ((categoriesResult.data ?? []) as any[]).map((c) => ({ id: c.slug, label: c.name, imageUrl: c.imageUrl ?? null })),
     };
   } catch (error) {
     console.error("Discover load error:", error);

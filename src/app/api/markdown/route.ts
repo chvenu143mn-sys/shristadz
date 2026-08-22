@@ -22,17 +22,43 @@ function mdResponse(body: string, status = 200): NextResponse {
 
 function homeMarkdown(): string {
   return [
-    "# Getnayi",
+    "# Getnayi — short-form video product discovery",
     "",
-    "Getnayi is short-form video product discovery. Watch product reviews, tutorials, and demos from creators and brands, then find and shop the products featured in each video.",
+    "Getnayi is a video-first social commerce platform for India. Creators and brands publish short product reviews, tutorials, and demos. Viewers discover products through real footage instead of staged photos, and shop the products featured in every video.",
     "",
-    "- [Feed](/feed) — the main video feed",
-    "- [Discover](/discover) — trending creators and categories",
-    "- [Trending](/trending) — trending videos this week",
-    "- [Search](/search) — find videos, products, creators",
+    "Every linked product carries an honest disclosure label so you can shop confidently:",
+    "",
+    "- **Bought it myself** — the creator purchased the product with their own money.",
+    "- **Affiliate link** — the creator earns a commission if you buy through the link.",
+    "- **Paid partnership** — the creator was paid to feature the product.",
+    "",
+    "## Where to start",
+    "",
+    "- [Feed](/feed) — the full-screen video feed of reviews, tutorials, and demos",
+    "- [Discover](/discover) — trending creators, categories, and products this week",
+    "- [Trending](/trending) — the most-watched product videos right now",
+    "- [Search](/search) — find videos, products, creators, and categories",
     "- [About](/about) · [Contact](/contact) · [Privacy policy](/privacy)",
     "",
     `Machine-readable index: ${SITE}/llms.txt`,
+    "",
+  ].join("\n");
+}
+
+function notFoundMarkdown(): string {
+  return [
+    "# 404 — page not found",
+    "",
+    "This page doesn't exist on Getnayi or has been moved.",
+    "",
+    "Try one of these instead:",
+    "",
+    `- [Home](${SITE}/) — brand overview and section index`,
+    `- [Feed](${SITE}/feed) — the main video feed`,
+    `- [Discover](${SITE}/discover) — trending creators and categories`,
+    `- [Search](${SITE}/search) — find videos, products, creators`,
+    `- [sitemap.xml](${SITE}/sitemap.xml) — all public pages`,
+    `- [llms.txt](${SITE}/llms.txt) — machine-readable site index`,
     "",
   ].join("\n");
 }
@@ -189,10 +215,12 @@ export async function GET(request: NextRequest) {
       case "feed":
         return mdResponse(
           infoMarkdown("Getnayi feed", [
-            "The feed is a full-screen short-video player showing product reviews, tutorials, and demos. Because it is interactive video, open it in a browser:",
+            "The Getnayi feed is a full-screen, swipe-to-scroll short-video player. Each video is a product review, tutorial, or demo published by a creator or a brand. Every product linked inside a video carries an honest disclosure label - bought-it-myself, affiliate link, or paid partnership - so viewers know exactly what they are watching before they shop.",
+            "Because the feed is an interactive video player it renders best in a browser:",
             `${SITE}/feed`,
             "",
-            "Individual videos are readable as markdown at their /video/{id} URLs.",
+            "Individual videos are readable as markdown at their /video/{id} URLs, including each video's creator, category, disclosure, and linked products.",
+            "Trending picks this week: [Discover](/discover) and [Trending](/trending).",
           ])
         );
       case "search":
@@ -220,7 +248,7 @@ export async function GET(request: NextRequest) {
         }
         break;
     }
-    return mdResponse(homeMarkdown());
+    return mdResponse(notFoundMarkdown(), 404);
   } catch (error) {
     console.error("Markdown render error:", error);
     return mdResponse("# Getnayi\n\nContent temporarily unavailable.\n", 500);

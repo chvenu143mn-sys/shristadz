@@ -165,7 +165,7 @@ export function apiVideo(raw: any): VideoPost {
 }
 
 export function apiCategory(raw: any): Category {
-  return { id: raw.slug, label: raw.name };
+  return { id: raw.slug, label: raw.name, imageUrl: raw.imageUrl ?? null };
 }
 
 export function apiComment(raw: any): Comment {

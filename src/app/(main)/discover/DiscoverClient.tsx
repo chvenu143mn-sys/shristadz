@@ -350,8 +350,12 @@ export function DiscoverClient({
                   key={c.id}
                   type="button"
                   onClick={() => router.push(`/category/${c.id}`)}
-                  className="flex h-8 shrink-0 items-center rounded-full border border-line bg-surface px-3.5 text-label text-ink-2 transition-colors duration-state ease-calm hover:border-line-strong hover:text-ink active:scale-95"
+                  className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-label text-ink-2 transition-colors duration-state ease-calm hover:border-line-strong hover:text-ink active:scale-95"
                 >
+                  {c.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.imageUrl} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
+                  )}
                   {c.label}
                 </button>
               ))}

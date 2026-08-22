@@ -81,4 +81,5 @@ export type Comment = {
 export type Category = {
   id: string;
   label: string;
+  imageUrl?: string | null;
 };

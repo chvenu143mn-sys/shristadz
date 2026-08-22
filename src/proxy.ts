@@ -53,13 +53,53 @@ const AGENT_UA_RE =
 
 const MARKDOWN_PATHS = new Set(["/", "/about", "/contact", "/privacy", "/discover", "/trending"]);
 const MARKDOWN_PREFIXES = ["/feed", "/search", "/video", "/u/", "/category"];
+const NO_MARKDOWN_PREFIXES = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/onboarding",
+  "/upload",
+  "/profile",
+  "/settings",
+  "/saved",
+  "/activity",
+  "/product",
+  "/brand",
+  "/creator",
+  "/offline",
+  "/legal",
+  "/gate",
+];
+
+function isAgent(request: NextRequest): boolean {
+  return AGENT_UA_RE.test(request.headers.get("user-agent") ?? "");
+}
+
+function acceptsMarkdown(request: NextRequest): boolean {
+  return (request.headers.get("accept") ?? "").includes("text/markdown");
+}
+
+const ASSET_EXT_RE = /\.(?:png|jpe?g|gif|webp|avif|ico|svg|css|js|mjs|map|json|woff2?|ttf|otf|mp4|webm|mp3|pdf|txt|xml|webmanifest)$/i;
 
 function wantsMarkdown(request: NextRequest, pathname: string): boolean {
   if (request.method !== "GET") return false;
+  if (pathname.startsWith("/api/")) return false;
+  if (ASSET_EXT_RE.test(pathname)) return false;
+  if (NO_MARKDOWN_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return false;
   return (
-    AGENT_UA_RE.test(request.headers.get("user-agent") ?? "") &&
+    (isAgent(request) || acceptsMarkdown(request)) &&
     (MARKDOWN_PATHS.has(pathname) || MARKDOWN_PREFIXES.some((p) => pathname.startsWith(p)))
   );
+}
+
+function wantsMarkdownFallback(request: NextRequest, pathname: string): boolean {
+  if (request.method !== "GET") return false;
+  if (wantsMarkdown(request, pathname)) return false;
+  if (pathname.startsWith("/api/")) return false;
+  if (ASSET_EXT_RE.test(pathname)) return false;
+  if (NO_MARKDOWN_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return false;
+  return isAgent(request) || acceptsMarkdown(request);
 }
 
 export async function proxy(request: NextRequest) {
@@ -104,33 +144,24 @@ export async function proxy(request: NextRequest) {
     return rateLimitedResponse(result.retryAfterMs ?? PROXY.windowMs);
   }
 
-  if (wantsMarkdown(request, pathname)) {
+  if (wantsMarkdown(request, pathname) || wantsMarkdownFallback(request, pathname)) {
     const reqHeaders = new Headers(request.headers);
     reqHeaders.set("x-markdown-path", pathname);
     return NextResponse.rewrite(new URL("/api/markdown", request.url), {
       request: { headers: reqHeaders },
-      headers: { Vary: "User-Agent" },
+      headers: { Vary: "User-Agent, Accept" },
     });
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  response.headers.append("Vary", "User-Agent");
+  response.headers.append("Vary", "Accept");
+  return response;
 }
 
 export const config = {
   matcher: [
     "/api/:path*",
-    "/",
-    "/about",
-    "/contact",
-    "/privacy",
-    "/discover",
-    "/trending",
-    "/feed",
-    "/feed/:path*",
-    "/search",
-    "/search/:path*",
-    "/video/:path*",
-    "/u/:path*",
-    "/category/:path*",
+    "/((?!_next/static|_next/image|_next/data|favicon.ico|sw\\.js|manifest\\.json|sitemap\\.xml|robots\\.txt|llms\\.txt|screenshots/|widgets/|\\.well-known/)(?!api/).*)",
   ],
 };

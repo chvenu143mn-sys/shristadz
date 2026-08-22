@@ -59,6 +59,8 @@ export const viewport: Viewport = {
   themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
   viewportFit: "cover",
 };
 
@@ -87,6 +89,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           },
           "query-input": "required name=search_term_string",
         },
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://getnayi.com/#softwareapplication",
+        name: "Getnayi",
+        url: "https://getnayi.com",
+        applicationCategory: "ShoppingApplication",
+        operatingSystem: "Web",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+        publisher: { "@id": "https://getnayi.com/#organization" },
+        description:
+          "Getnayi is a video-first social commerce platform where creators share short product videos and viewers shop the looks they see.",
       },
     ],
   };

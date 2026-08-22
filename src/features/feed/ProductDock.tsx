@@ -9,6 +9,7 @@ export type RailProduct = {
   title: string;
   price: number;
   imageUrl: string;
+  realImageUrl: string | null;
   url: string;
   isAffiliate: boolean;
   storeName: string | null;

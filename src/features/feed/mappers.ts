@@ -10,6 +10,7 @@ export function transformApiVideo(apiVideo: any): FeedVideo {
     url: p.url,
     price: p.price || "0",
     imageUrl: p.imageUrl || "",
+    realImageUrl: p.realImageUrl || "",
     isAffiliate: !!p.isAffiliate,
     storeName: p.storeName || null,
     goodFor: p.goodFor || null,
@@ -122,7 +123,7 @@ export function apiProduct(raw: any, creatorRaw?: any): Product {
 export function apiVideo(raw: any): VideoPost {
   const creator = raw.creator;
   const product = raw.products?.[0];
-  
+
   return {
     id: raw.id,
     creator: apiCreator(creator ?? {}),
@@ -151,6 +152,12 @@ export function apiVideo(raw: any): VideoPost {
     saves: raw.saveCount || 0,
     liked: !!raw.isLiked,
     saved: !!raw.isSaved,
+    disclosure:
+      raw.disclosure === "SELF_PURCHASED" ||
+      raw.disclosure === "AFFILIATE" ||
+      raw.disclosure === "PAID_PARTNERSHIP"
+        ? raw.disclosure
+        : null,
     music: "Original audio",
     category: raw.category?.slug || "General",
     createdAt: raw.createdAt || "",

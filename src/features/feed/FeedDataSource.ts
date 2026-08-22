@@ -35,6 +35,7 @@ export type FeedVideo = {
     url: string;
     price: string;
     imageUrl: string;
+    realImageUrl: string;
     isAffiliate: boolean;
     storeName: string | null;
     goodFor: string | null;

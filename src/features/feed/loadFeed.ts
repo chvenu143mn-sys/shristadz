@@ -59,6 +59,7 @@ export function formatFeedVideos(rows: unknown[]): any[] {
       url: p.url,
       price: p.price,
       imageUrl: p.imageUrl,
+      realImageUrl: p.realImageUrl,
       isAffiliate: p.isAffiliate ?? false,
       storeName: p.storeName ?? null,
       goodFor: p.goodFor ?? null,

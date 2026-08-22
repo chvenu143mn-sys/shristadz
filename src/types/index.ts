@@ -39,6 +39,8 @@ export type Product = {
   tags: string[];
   description?: string;
   isAffiliate: boolean;
+  realImageUrl?: string | null;
+  disclosure?: string | null;
   storeName?: string | null;
   goodFor?: string | null;
   skipIf?: string | null;
@@ -58,6 +60,7 @@ export type VideoPost = {
   saves: number;
   liked: boolean;
   saved: boolean;
+  disclosure?: string | null;
   music: string;
   category: string;
   createdAt: string;

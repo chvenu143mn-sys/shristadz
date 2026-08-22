@@ -197,6 +197,48 @@ Rules: animate **transform + opacity only** (hardware accelerated); everything i
 
 Auth, onboarding, profile, settings, upload, discover, search: same tokens, same rules. Primary CTA is the screen's headline action (Sign in, Post video, Save) in accent orange. Everything else is monochrome hierarchy — whiteness steps down (ink → ink-2 → ink-3), surfaces step up (bg → surface → surface-2). That is the whole language.
 
+### Discover anatomy (redesigned 2026-08 v2 — chart discovery)
+
+`src/app/(main)/discover/DiscoverClient.tsx` is the Discover contract. Goal: "One screen, one decision" — a curated chart, calm chrome, energetic content. Reads like a live top-chart, not a catalogue. Four locked pillars hold: pure black canvas, solid charcoal surfaces, monochrome whitespace hierarchy, ONE orange accent. No new colors, no new radius values, no new type sizes.
+
+**Singular pillars that must not drift:**
+
+1. Pure `#000000` canvas; all surfaces are solid charcoal (`surface`/`surface-2`); glass appears ONLY over imagery.
+2. Monochrome hierarchy: ink → ink-2 → ink-3 tiers; the only color is like-pink `#FE2C55` on like hearts and orange `#FF6A00` in EXACTLY two places: the empty-state Upload CTA and the `#1` live rank dot (the single pulsing element on the page).
+3. Rank numerals are the chart's energy — bold monochrome `tabular-nums`, `drop-shadow` over imagery. No colored rank chips, no gradient borders.
+4. Comfort rules: real hot-zone (`Flame` icon is `text-ink`, never accent), image cards always `aspect-ratio: 3/4` (uniform), section spacing `pt-7` (28px), titles `text-title`/`ink`, metadata `ink-2`/`ink-3`. Engagement comes from real data (likes heat, New badges, rank ladder), never fake deltas or invented counters.
+
+**Layout order (top → bottom), four sections:**
+
+1. Category chips — compact h-8 pills, capped at 8 visible; overflow rail.
+2. Sticky section nav (`Top 10 / Shop the look / Creators / Fresh drop`) — h-8 pills, active = `bg-ink text-bg`; anchors with `scroll-mt-28` + URL sync (`?s=<key>` via `history.replaceState`, IntersectionObserver active tracking; `?s=` deep-link scrolls on load). Rendered only when ≥2 sections exist.
+3. **Top 10 this week** — hero ladder: `#1` at 2/3 width + `#2`/`#3` stacked in the 1/3 column (grid `2fr 1fr`, all 3:4) + graded horizontal rail `#2`–`#10` (`#2–#4` wide 42vw/168px, `#5–#10` narrow 30vw/124px, 3:4). Hero carries the `#1` pill with the orange pulse dot, a 24px creator row, like-heat, disclosure chip (if any), and a glass product tag.
+4. **Shop the look** — 2-col product cards (square image, "Worn by <creator>" scrim label = commerce tied to content, `ArrowUpRight` affordance) followed by a compact brand strip (40px logos + follower counts). Brands travel with products, never alone.
+5. **Editorial rest strip + Creators to follow** — text-only break: `text-display` bold line ("Creators setting this week's look.") + one ink-3 support line, zero imagery — the eye-relief beat. Then compact 150px creator cards (48px avatar, follow via real `useFollow` hook → `/api/users/:id/follow`, 401 → `/login`).
+6. **Fresh drop** — 2-col 3:4 grid deduped vs Top 10; `New` glass badge only when `createdAt` < 3 days old (real signal).
+
+**Motion contract (the diet):**
+
+- Entry reveals: `opacity 0 + y8 → 1/0`, 200ms `cubic-bezier(0.2,0.8,0.2,1)`, `once: true`; stagger ≤40ms and only inside the Shop-the-look grid.
+- Hover is desktop finish ONLY (`md:`): imagery `scale-[1.02..1.04]`; never mutates mobile anatomy.
+- EXACTLY ONE pulsing element on the page: the `#1` live dot (`motion-safe:animate-ping` + accent).
+- `prefers-reduced-motion` collapses everything: reveals static, ping off, smooth-scroll → auto. Only `transform`/`opacity` animate.
+
+**Engagement mechanics (what keeps scrolling):**
+
+- Chart psychology: rank numerals + graded card scale make the "who's #1" story legible in one glance; "See all" → `/trending` for the full chart.
+- Real data only: like-counts (`formatCount`), `New` on <3-day drops. No fabricated "▲ from #3" deltas — never ship fake metrics.
+- Anchor nav = browsable chart app; each section is deep-linkable/shareable.
+- "Shop the look" pairing is the product thesis: items surfaced with the creator who made them trend.
+- Randomization/ordering: Top 10 = `get_trending_data` rank order (server-side freshness); "For you" reordering is a future personalization hook, NOT a client reshuffle.
+
+**States:**
+
+- Empty: `EmptyState` + `DiscoveryPath` illustration + title "Nothing to explore yet" + body + single "Upload a video" accent CTA (`/upload`).
+- Loading: `DiscoverSkeleton` in `src/components/ui/Skeleton.tsx` (chips → section nav → hero 2fr/1fr ladder + 3 rail cards → shop 2×2 → creator cards → fresh 2-col grid), wired in `src/app/(main)/discover/loading.tsx`.
+
+Do NOT reintroduce: an ungraded 4:5 hero, equal-height rails, separate "Trending products" / "Shop by brand" sections, ad hoc hex colors, miniature `aspect-ratio` values, or mock follow state on this page — the contract above is regression-locked.
+
 ### AuthShell invariant (regression-locked)
 
 `src/components/auth/AuthShell.tsx` is the single source of truth for `/login`, `/signup`, `/forgot-password`, `/reset-password`. Past regression: title/subhead drifted left (`text-left` / missing `text-center`) while logo + form stayed centered → broken flow.

@@ -9,7 +9,7 @@ const SLUG_RE = /^[a-z0-9-]{1,64}$/;
 async function loadRows(admin: ReturnType<typeof createAdminClient>) {
   const { data: categories, error } = await admin
     .from("Category")
-    .select("id, name, slug")
+    .select("id, name, slug, imageUrl")
     .order("name", { ascending: true });
   if (error) throw error;
 
@@ -28,6 +28,7 @@ async function loadRows(admin: ReturnType<typeof createAdminClient>) {
     id: c.id,
     name: c.name,
     slug: c.slug,
+    imageUrl: (c.imageUrl as string | null) ?? null,
     videos: counts[c.id] ?? 0,
   }));
 }
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
       request,
     });
 
-    return NextResponse.json({ ok: true, category: { ...inserted, videos: 0 } });
+    return NextResponse.json({ ok: true, category: { ...inserted, imageUrl: null, videos: 0 } });
   } catch (error) {
     console.error("Admin category create error:", error);
     return NextResponse.json({ error: "Failed to create category" }, { status: 500 });

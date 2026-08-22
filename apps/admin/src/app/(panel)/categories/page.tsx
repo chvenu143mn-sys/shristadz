@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeftRight, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 
 type CategoryRow = {
   id: string;
   name: string;
   slug: string;
+  imageUrl: string | null;
   videos: number;
 };
 
@@ -23,6 +24,10 @@ export default function CategoriesPage() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [error, setError] = useState("");
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [transferring, setTransferring] = useState<CategoryRow | null>(null);
+  const [transferTarget, setTransferTarget] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(() => {
     fetch("/api/categories")
@@ -107,6 +112,67 @@ export default function CategoriesPage() {
     }
   }
 
+  function pickImage(catId: string) {
+    setUploadingId(catId);
+    fileInputRef.current?.click();
+  }
+
+  async function onImageChosen(event: React.ChangeEvent<HTMLInputElement>) {
+    const catId = uploadingId;
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!catId || !file) return;
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.set("image", file);
+      const res = await fetch(`/api/categories/${catId}/image`, { method: "POST", body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        window.alert(data?.error ?? "Failed to upload image");
+        return;
+      }
+      load();
+    } catch (err) {
+      console.error(err);
+      window.alert("Failed to upload image");
+    } finally {
+      setUploadingId(null);
+      setBusy(false);
+    }
+  }
+
+  function openTransfer(cat: CategoryRow) {
+    setTransferring(cat);
+    setTransferTarget("");
+    setError("");
+  }
+
+  async function runTransfer() {
+    if (!transferring || !transferTarget) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/categories/${transferring.id}/transfer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetId: transferTarget }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        window.alert(data?.error ?? "Failed to transfer videos");
+        return;
+      }
+      window.alert(`Moved ${data.moved} video${data.moved === 1 ? "" : "s"} to ${data.targetName}`);
+      setTransferring(null);
+      load();
+    } catch (err) {
+      console.error(err);
+      window.alert("Failed to transfer videos");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <PageHeader title="Categories" description={`${categories.length} content categories`}>
@@ -114,6 +180,8 @@ export default function CategoriesPage() {
           <Plus size={15} /> Add category
         </Button>
       </PageHeader>
+
+      <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onImageChosen} />
 
       {loading ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading categories…</p>
@@ -123,15 +191,37 @@ export default function CategoriesPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => (
             <div key={cat.id} className="flex items-center gap-3 rounded-rmd border border-line bg-surface p-4">
-              <span className="flex h-10 w-10 items-center justify-center rounded-rsm bg-white/8 text-body font-semibold text-ink">
-                {cat.name.slice(0, 1)}
-              </span>
+              {cat.imageUrl ? (
+                <img src={cat.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-rsm object-cover" />
+              ) : (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-rsm bg-white/8 text-body font-semibold text-ink">
+                  {cat.name.slice(0, 1)}
+                </span>
+              )}
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-ink">{cat.name}</p>
                 <p className="text-micro text-ink-3">
                   /{cat.slug} · {cat.videos.toLocaleString("en-IN")} videos
                 </p>
               </div>
+              <button
+                type="button"
+                aria-label={`Set image for ${cat.name}`}
+                onClick={() => pickImage(cat.id)}
+                disabled={busy}
+                className="rounded-rsm p-2 text-ink-2 hover:bg-white/8 hover:text-ink disabled:opacity-40"
+              >
+                <ImagePlus size={15} />
+              </button>
+              <button
+                type="button"
+                aria-label={`Move videos out of ${cat.name}`}
+                onClick={() => openTransfer(cat)}
+                disabled={busy}
+                className="rounded-rsm p-2 text-ink-2 hover:bg-white/8 hover:text-ink disabled:opacity-40"
+              >
+                <ArrowLeftRight size={15} />
+              </button>
               <button
                 type="button"
                 aria-label={`Edit ${cat.name}`}
@@ -178,6 +268,34 @@ export default function CategoriesPage() {
           {error && <p className="text-micro font-medium text-red-400">{error}</p>}
           <Button fullWidth onClick={save} disabled={busy}>
             {busy ? "Saving…" : editing ? "Save changes" : "Create category"}
+          </Button>
+        </div>
+      </Sheet>
+
+      <Sheet open={!!transferring} onOpenChange={() => setTransferring(null)}>
+        <div className="flex flex-col gap-4 px-5 pb-8">
+          <h2 className="text-body font-semibold text-ink">Move videos out of {transferring?.name}</h2>
+          <p className="text-micro text-ink-2">
+            Every video in this category moves to the category you pick. This cannot be undone.
+          </p>
+          <Field label="Target category">
+            <select
+              value={transferTarget}
+              onChange={(e) => setTransferTarget(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Pick a category…</option>
+              {categories
+                .filter((c) => c.id !== transferring?.id)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          <Button fullWidth onClick={runTransfer} disabled={busy || !transferTarget}>
+            {busy ? "Moving…" : `Move all ${transferring?.videos ?? 0} videos`}
           </Button>
         </div>
       </Sheet>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { SearchX, ChevronDown } from "lucide-react";
 import { apiCategory, apiVideo } from "@/features/feed/mappers";
 import type { Category, VideoPost } from "@/types";
-import { formatCount } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
@@ -61,7 +61,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
   if (category === undefined) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-bg">
-        <p className="text-caption text-ink-3">Loadingâ€¦</p>
+        <p className="text-caption text-ink-3">Loading…</p>
       </main>
     );
   }
@@ -180,7 +180,7 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
                   <span className="truncate text-micro text-ink-2">{v.creator.username}</span>
                 </div>
                 <p className="mt-1 line-clamp-1 text-micro text-ink">
-                  {v.product.title} Â· â‚¹{v.product.price}
+                  {v.product.title} · {formatPrice(v.product.price)}
                 </p>
                 <p className="mt-0.5 text-micro tabular-nums text-ink-3">
                   {formatCount(v.likes)} likes

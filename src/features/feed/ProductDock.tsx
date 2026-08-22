@@ -2,6 +2,7 @@
 
 import { Carousel } from "@/components/ui/Carousel";
 import { checkedLabel } from "@/lib/product-url";
+import { formatPrice } from "@/utils/format";
 
 export type RailProduct = {
   id: string;
@@ -43,7 +44,7 @@ export function ProductRail({ products, onOpen }: ProductRailProps) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-caption text-white">{product.title}</span>
               <span className="block truncate text-caption font-bold text-white tabular-nums">
-                ₹{product.price}
+                {formatPrice(product.price)}
                 {product.storeName ? ` · ${product.storeName}` : ""}
               </span>
               <span className="block text-micro text-white/60">

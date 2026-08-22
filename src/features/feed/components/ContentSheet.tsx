@@ -6,6 +6,7 @@ import type { VideoPost } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { formatPrice } from "@/utils/format";
 import { cn } from "@/utils/cn";
 
 type ContentSheetProps = {
@@ -101,7 +102,7 @@ export function ContentSheet({ open, onOpenChange, post, onProductTap }: Content
               </span>
               <div className="min-w-0 flex-1">
                 <span className="block truncate text-label text-ink">{post.product.title}</span>
-                <span className="text-caption font-bold text-ink tabular-nums">₹{post.product.price}</span>
+                <span className="text-caption font-bold text-ink tabular-nums">{formatPrice(post.product.price)}</span>
                 {post.product.isAffiliate && (
                   <span className="block text-micro text-ink-3">Affiliate link</span>
                 )}

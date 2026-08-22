@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, SearchX } from "lucide-react";
 import type { Brand, Creator, Product, VideoPost } from "@/types";
-import { formatCount } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
@@ -252,7 +252,7 @@ function SearchResultsContent() {
                               {c.verified && <VerifiedBadge size={13} />}
                             </div>
                             <span className="text-caption text-ink-3">
-                              @{c.username} Â· <span className="tabular-nums">{c.followers}</span> followers
+                              @{c.username} · <span className="tabular-nums">{c.followers}</span> followers
                             </span>
                           </div>
                         </button>
@@ -349,7 +349,7 @@ function SearchResultsContent() {
                         <span className="text-caption text-ink-3">{p.brand}</span>
                       </span>
                       <span className="shrink-0 text-body font-semibold tabular-nums text-ink">
-                        â‚¹{p.price}
+                        {formatPrice(p.price)}
                       </span>
                     </button>
                   </li>

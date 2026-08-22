@@ -39,7 +39,7 @@ function FollowingRow({ creator }: { creator: Creator }) {
           {creator.verified && <VerifiedBadge size={13} />}
         </span>
         <span className="mt-0.5 block truncate text-caption text-ink-3">
-          @{creator.username} Â· {creator.followers} followers
+          @{creator.username} · {creator.followers} followers
         </span>
       </button>
 
@@ -137,7 +137,7 @@ export default function FollowingPage() {
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center py-24 text-caption text-ink-3">
-          Loadingâ€¦
+          Loading…
         </div>
       ) : results.length > 0 ? (
         <div className="min-h-0 flex-1">
@@ -157,7 +157,7 @@ export default function FollowingPage() {
           </p>
           <p className="mt-1 text-body text-ink-3">
             {query
-              ? `Nobody matching â€œ${query}â€ in your following list.`
+              ? `Nobody matching “${query}” in your following list.`
               : "When you follow creators, they'll show up here."}
           </p>
         </div>

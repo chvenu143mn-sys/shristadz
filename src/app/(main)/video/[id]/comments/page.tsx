@@ -165,7 +165,7 @@ export default function CommentsPage() {
       <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
         {loading ? (
           <div className="flex items-center justify-center py-24 text-caption text-ink-3">
-            Loadingâ€¦
+            Loading…
           </div>
         ) : total === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -290,7 +290,7 @@ function CommentRow({
               Creator
             </span>
           )}
-          <span className="text-caption text-ink-3">Â· {comment.createdAt}</span>
+          <span className="text-caption text-ink-3">· {comment.createdAt}</span>
         </div>
         <p className="mt-0.5 text-body leading-snug text-ink">{comment.body}</p>
         <div className="mt-1 flex items-center gap-4">

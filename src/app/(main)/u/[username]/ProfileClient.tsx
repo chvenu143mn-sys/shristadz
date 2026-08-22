@@ -53,7 +53,7 @@ export function PublicProfilePage({
   if (user === undefined) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-bg">
-        <p className="text-caption text-ink-3">Loadingâ€¦</p>
+        <p className="text-caption text-ink-3">Loading…</p>
       </main>
     );
   }

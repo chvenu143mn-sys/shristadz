@@ -6,7 +6,7 @@ import { Search, Check, Flame, ChevronRight } from "lucide-react";
 import { TopBar } from "@/components/ui/TopBar";
 import { trendingSearches } from "@/lib/constants";
 import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
-import { formatCount } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
@@ -17,12 +17,14 @@ type ProductWithVideo = Product & { videoId?: string };
 
 export function DiscoverClient({
   videos,
+  newest,
   products,
   creators,
   brands,
   categories,
 }: {
   videos: VideoPost[];
+  newest: VideoPost[];
   products: ProductWithVideo[];
   creators: Creator[];
   brands: Brand[];
@@ -62,6 +64,7 @@ export function DiscoverClient({
   };
 
   const hasVideos = videos.length > 0;
+  const hasNewest = newest.length > 0;
   const hasProducts = products.length > 0;
   const hasCreators = creators.length > 0;
   const hasBrands = brands.length > 0;
@@ -148,7 +151,7 @@ export function DiscoverClient({
                 <h2 className="text-headline">Trending now</h2>
                 <button
                   type="button"
-                  onClick={() => router.push("/search/results?q=trending")}
+                  onClick={() => router.push("/trending")}
                   className="text-caption font-semibold text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
                 >
                   See all
@@ -160,7 +163,7 @@ export function DiscoverClient({
                     key={v.id}
                     type="button"
                     onClick={() => openVideo(v.id)}
-                    className="group relative w-[68vw] max-w-[260px] shrink-0 snap-start overflow-hidden rounded-rmd bg-surface-2 text-left"
+                    className="group relative w-[42vw] max-w-[172px] shrink-0 snap-start overflow-hidden rounded-rmd bg-surface-2 text-left"
                     style={{ aspectRatio: "9 / 14" }}
                   >
                     <OptimizedImage
@@ -181,7 +184,7 @@ export function DiscoverClient({
                       <div className="mt-0.5 flex items-center gap-2">
                         {v.product.price > 0 && (
                           <span className="text-micro font-bold tabular-nums text-ink">
-                            â‚¹{v.product.price}
+                            {formatPrice(v.product.price)}
                           </span>
                         )}
                         <span className="text-micro tabular-nums text-ink-3">
@@ -222,7 +225,7 @@ export function DiscoverClient({
                       )}
                       {p.price > 0 && (
                         <span className="mt-1.5 block text-body font-bold tabular-nums text-ink">
-                          â‚¹{p.price}
+                          {formatPrice(p.price)}
                         </span>
                       )}
                     </span>
@@ -304,11 +307,11 @@ export function DiscoverClient({
             </section>
           )}
 
-          <section>
+          {(hasNewest || !hasVideos) && <section>
             <h2 className="mb-3 px-4 text-headline">Just in</h2>
-            {hasVideos ? (
+            {hasNewest ? (
               <div className="grid grid-cols-2 gap-1.5 px-4">
-                {videos.slice(0, 10).map((v) => (
+                {newest.slice(0, 10).map((v) => (
                   <button
                     key={v.id}
                     type="button"
@@ -353,7 +356,7 @@ export function DiscoverClient({
                 </button>
               </div>
             )}
-          </section>
+          </section>}
         </div>
       )}
     </main>

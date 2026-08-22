@@ -212,7 +212,7 @@ export function CommentsSheet({ videoId, creatorName, onOpenChange }: CommentsSh
                   if (e.key === "Enter") submit();
                 }}
                 placeholder={
-                  replyingTo ? "Reply to commentâ€¦" : "Add a commentâ€¦"
+                  replyingTo ? "Reply to comment…" : "Add a comment…"
                 }
                 className="flex-1 bg-transparent py-2.5 text-body text-ink placeholder:text-ink-3 focus:outline-none"
                 aria-label="Comment input"
@@ -282,7 +282,7 @@ function CommentRow({
                 Creator
               </span>
             )}
-            <span className="text-caption text-ink-3">Â· {comment.createdAt}</span>
+            <span className="text-caption text-ink-3">· {comment.createdAt}</span>
           </div>
           <p className="mt-0.5 text-body leading-snug text-ink">{comment.body}</p>
           <div className="mt-1 flex items-center gap-4">
@@ -344,7 +344,7 @@ function ReplyRow({ reply, creatorName }: { reply: Comment; creatorName: string 
               Creator
             </span>
           )}
-          <span className="text-caption text-ink-3">Â· {reply.createdAt}</span>
+            <span className="text-caption text-ink-3">· {reply.createdAt}</span>
         </div>
         <p className="mt-0.5 text-body leading-snug text-ink">{reply.body}</p>
         <button

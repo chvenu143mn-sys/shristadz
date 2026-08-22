@@ -287,7 +287,7 @@ export default function EditProfilePage() {
               Discard changes?
             </h2>
             <p className="mt-1 text-body text-ink-2">
-              Your edits havenâ€™t been saved. If you leave now, theyâ€™ll be lost.
+              Your edits haven’t been saved. If you leave now, they’ll be lost.
             </p>
             <div className="mt-5 flex gap-2">
               <Button variant="secondary" fullWidth onClick={() => setConfirmDiscard(false)}>

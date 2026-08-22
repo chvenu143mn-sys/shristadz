@@ -10,7 +10,7 @@ import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { useFollow } from "@/hooks/useFollow";
-import { formatCount } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { cn } from "@/utils/cn";
 
 const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
@@ -54,7 +54,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
       <div className="px-4 pt-4">
         <h1 className="text-headline text-ink">{product.title}</h1>
         {product.price && (
-          <p className="mt-1 text-title font-bold tabular-nums text-ink">₹{product.price}</p>
+          <p className="mt-1 text-title font-bold tabular-nums text-ink">{formatPrice(product.price)}</p>
         )}
         <p className="mt-0.5 text-caption text-ink-3">
           Price as shown by the creator — may have changed at the store
@@ -220,7 +220,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
                 <div className="p-2">
                   <p className="truncate text-micro font-medium text-ink">{s.title}</p>
                   {s.price && (
-                    <p className="mt-0.5 text-micro font-semibold tabular-nums text-ink-2">₹{s.price}</p>
+                    <p className="mt-0.5 text-micro font-semibold tabular-nums text-ink-2">{formatPrice(s.price)}</p>
                   )}
                 </div>
               </Link>

@@ -1,10 +1,12 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { formatFeedVideos } from "@/features/feed/loadFeed";
+import { loadTrending, type TrendingProduct } from "./loadTrending";
 
 export type DiscoverResult = {
   videos: unknown[];
-  products: { id: string; title: string; url: string; price: string; imageUrl: string; brand: string; videoId: string }[];
+  newest: unknown[];
+  products: TrendingProduct[];
   topCreators: unknown[];
   topBrands: unknown[];
   categories: { id: string; label: string }[];
@@ -12,46 +14,34 @@ export type DiscoverResult = {
 
 export async function loadDiscover(): Promise<DiscoverResult> {
   const supabase = await createClient();
+
+  const newestPromise = (async (): Promise<any[]> => {
+    const r = await supabase.rpc("get_feed_videos", { p_limit: 10 });
+    if (r.error) return [];
+    return (r.data?.videos as any[] | null) ?? [];
+  })().catch(() => [] as any[]);
+
   try {
-    const [trendingResult, categoriesResult] = await Promise.all([
-      supabase.rpc("get_trending_data", { p_limit: 30 }),
+    const [trending, categoriesResult, newestRaw] = await Promise.all([
+      loadTrending(30),
       supabase
         .from("Category")
         .select("id, name, slug, icon, videos:Video(count)")
         .order("name", { ascending: true }),
+      newestPromise,
     ]);
-    if (trendingResult.error) throw trendingResult.error;
     if (categoriesResult.error) throw categoriesResult.error;
 
-    const data = trendingResult.data ?? {};
-    const rawVideos: any[] = data.videos ?? [];
-    const formattedVideos = formatFeedVideos(rawVideos);
-
-    const seen = new Set<string>();
-    const products = rawVideos
-      .flatMap((v) => {
-        const videoProducts: any[] = v.products ?? [];
-        return videoProducts.map((p) => ({
-          id: p.id,
-          title: p.title,
-          url: p.url,
-          price: p.price,
-          imageUrl: p.imageUrl,
-          brand: v.creator?.creatorProfile?.displayName || v.creator?.name || v.creator?.username || "",
-          videoId: v.id,
-        }));
-      })
-      .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
-
     return {
-      videos: formattedVideos,
-      products,
-      topCreators: data.topCreators ?? [],
-      topBrands: data.topBrands ?? [],
-      categories: (categoriesResult.data ?? []).map((c) => ({ id: c.slug, label: c.name })),
+      videos: formatFeedVideos(trending.videos),
+      newest: formatFeedVideos(newestRaw),
+      products: trending.products,
+      topCreators: trending.topCreators,
+      topBrands: trending.topBrands,
+      categories: ((categoriesResult.data ?? []) as any[]).map((c) => ({ id: c.slug, label: c.name })),
     };
   } catch (error) {
     console.error("Discover load error:", error);
-    return { videos: [], products: [], topCreators: [], topBrands: [], categories: [] };
+    return { videos: [], newest: [], products: [], topCreators: [], topBrands: [], categories: [] };
   }
 }

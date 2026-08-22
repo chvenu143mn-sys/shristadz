@@ -8,6 +8,7 @@ import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
+import { DisclosureChip } from "@/components/ui/DisclosureChip";
 
 type ProductWithVideo = Product & { videoId?: string };
 
@@ -60,6 +61,7 @@ export function TrendingClient({
                     className="h-full w-full object-cover transition-transform duration-state ease-calm group-active:scale-[0.98]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
+                  <DisclosureChip value={v.disclosure} className="absolute left-2 top-2" />
                   <div className="absolute inset-x-0 bottom-0 p-2">
                     <div className="flex items-center gap-1.5">
                       <Avatar src={v.creator.avatarUrl} alt={v.creator.displayName} size={16} />

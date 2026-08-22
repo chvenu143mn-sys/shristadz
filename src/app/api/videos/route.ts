@@ -127,6 +127,7 @@ export async function POST(request: Request) {
       p_product_price: productPrice || null,
       p_product_description: (formData.get("productDescription") as string) ?? null,
       p_product_image_url: (formData.get("productImage") as string) ?? null,
+      p_product_real_image_url: (formData.get("productRealImage") as string) ?? null,
       p_is_affiliate: detectAffiliate((formData.get("productUrl") as string) ?? ""),
       p_disclosure: effectiveDisclosure || null,
       p_good_for: goodFor || null,

@@ -45,6 +45,7 @@ type ProductData = {
   url: string;
   price: string;
   imageUrl?: string;
+  realImageUrl?: string;
   description?: string;
   storeName?: string;
 };
@@ -74,7 +75,11 @@ export default function UploadPage() {
 
   const publishing = phase !== "idle";
   const canPublish =
-    caption.trim().length > 0 && !!videoFile && !!product && !publishing;
+    caption.trim().length > 0 &&
+    !!videoFile &&
+    !!product &&
+    !!product.realImageUrl &&
+    !publishing;
 
   const discard = () => {
     if (caption.trim() || videoFile || coverFile) {
@@ -113,7 +118,10 @@ export default function UploadPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setCoverFile(file);
-    setCoverPreview(URL.createObjectURL(file));
+    setCoverPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
   };
 
   const publish = async () => {
@@ -187,6 +195,7 @@ export default function UploadPage() {
       fd.set("urlChecked", "true");
       if (product.price.trim()) fd.set("productPrice", product.price.trim());
       if (product.imageUrl) fd.set("productImage", product.imageUrl);
+      if (product.realImageUrl) fd.set("productRealImage", product.realImageUrl);
       if (product.description) fd.set("productDescription", product.description);
       setPhase("submitting");
       const res = await fetch("/api/videos", { method: "POST", body: fd });
@@ -281,6 +290,36 @@ export default function UploadPage() {
                   MP4 or MOV, up to a few minutes
                 </span>
               </span>
+            </button>
+          )}
+        </Section>
+
+        <Divider />
+
+        <Section label="Cover" hint="Shown as the thumbnail before your video plays.">
+          {coverPreview ? (
+            <div className="flex items-center gap-3">
+              <div className="relative h-20 w-[45px] shrink-0 overflow-hidden rounded-rmd border border-line bg-surface-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={coverPreview} alt="" className="absolute inset-0 h-full w-full object-cover" />
+              </div>
+              <button
+                type="button"
+                onClick={() => coverInputRef.current?.click()}
+                className="flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
+              >
+                <Camera size={14} strokeWidth={1.75} />
+                Change cover
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => coverInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-2 rounded-rmd border border-dashed border-line bg-surface p-4 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:border-line-strong hover:text-ink"
+            >
+              <Camera size={16} strokeWidth={1.75} />
+              Add cover
             </button>
           )}
         </Section>
@@ -460,7 +499,7 @@ export default function UploadPage() {
             className="flex w-full items-center justify-between rounded-rmd border border-line bg-surface p-3.5 text-left transition-colors duration-state ease-calm hover:border-line-strong"
           >
             <span className="text-body font-medium text-ink-2">
-              Cover, category, audience
+              Category &amp; audience
             </span>
             <ChevronDown
               size={16}
@@ -474,18 +513,6 @@ export default function UploadPage() {
 
           {moreOpen && (
             <div className="mt-3 flex flex-col gap-5">
-              <div>
-                <p className="mb-2 text-caption font-medium text-ink-2">Cover</p>
-                <button
-                  type="button"
-                  onClick={() => coverInputRef.current?.click()}
-                  className="flex w-full items-center justify-center gap-2 rounded-rmd border border-dashed border-line bg-surface p-4 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:border-line-strong hover:text-ink"
-                >
-                  <Camera size={16} strokeWidth={1.75} />
-                  {coverFile ? "Change cover" : "Add cover"}
-                </button>
-              </div>
-
               <div>
                 <p className="mb-2 text-caption font-medium text-ink-2">Category</p>
                 <div className="flex flex-wrap gap-2">
@@ -628,10 +655,12 @@ function ProductSheet({
   const [url, setUrl] = useState(initial?.url ?? "");
   const [price, setPrice] = useState(initial?.price ?? "");
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "");
+  const [realImageUrl, setRealImageUrl] = useState(initial?.realImageUrl ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [check, setCheck] = useState<LinkCheckResult | null>(null);
   const [checking, setChecking] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
+  const [photoTarget, setPhotoTarget] = useState<"store" | "real">("store");
   const [imageError, setImageError] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [prevOpen, setPrevOpen] = useState(false);
@@ -642,6 +671,7 @@ function ProductSheet({
     setUrl(initial?.url ?? "");
     setPrice(initial?.price ?? "");
     setImageUrl(initial?.imageUrl ?? "");
+    setRealImageUrl(initial?.realImageUrl ?? "");
     setDescription(initial?.description ?? "");
     setCheck(null);
     setChecking(false);
@@ -683,7 +713,11 @@ function ProductSheet({
         setImageError(msg);
         return;
       }
-      setImageUrl(json.url);
+      if (photoTarget === "store") {
+        setImageUrl(json.url);
+      } else {
+        setRealImageUrl(json.url);
+      }
     } catch {
       setImageError("Upload failed - please try again");
     } finally {
@@ -695,6 +729,7 @@ function ProductSheet({
     !title.trim() ||
     !check?.ok ||
     urlChangedSinceCheck ||
+    !realImageUrl.trim() ||
     imageUploading ||
     checking;
 
@@ -798,45 +833,56 @@ function ProductSheet({
           />
         </div>
 
-        <label className="mb-1.5 block text-caption font-medium text-ink-2">Photo</label>
-        <div className="mb-4">
-          {imageUrl ? (
-            <div className="flex items-start gap-3">
-              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-rmd border border-line bg-surface-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-              </div>
-              <div className="flex flex-col gap-2 pt-2">
+        <label className="mb-1.5 block text-caption font-medium text-ink-2">Photos</label>
+        <div className="mb-1 grid grid-cols-2 gap-2">
+          {(
+            [
+              { key: "store" as const, value: imageUrl, title: "Store image", desc: "Official catalogue photo", required: false },
+              { key: "real" as const, value: realImageUrl, title: "Your photo", desc: "The real product you reviewed", required: true },
+            ]
+          ).map((t) => (
+            <div key={t.key}>
+              <button
+                type="button"
+                onClick={() => { setPhotoTarget(t.key); imageInputRef.current?.click(); }}
+                disabled={imageUploading}
+                aria-label={t.value ? `Change ${t.title}` : `Add ${t.title}`}
+                className={cn(
+                  "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-rmd border bg-surface transition-colors duration-state ease-calm",
+                  t.value ? "border-line" : "border-dashed border-line hover:border-line-strong"
+                )}
+              >
+                {t.value ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={t.value} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                ) : (
+                  <Camera size={18} strokeWidth={1.75} className="text-ink-3" />
+                )}
+                {imageUploading && photoTarget === t.key && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/50">
+                    <Loader2 size={18} strokeWidth={1.75} className="animate-spin text-white" />
+                  </span>
+                )}
+              </button>
+              <p className="mt-1.5 text-micro font-semibold text-ink">
+                {t.title}
+                {t.required && <span className="ml-1 font-medium text-like">Required</span>}
+              </p>
+              <p className="text-micro leading-tight text-ink-3">{t.desc}</p>
+              {t.value && (
                 <button
                   type="button"
-                  onClick={() => imageInputRef.current?.click()}
-                  disabled={imageUploading}
-                  className="self-start text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
-                >
-                  {imageUploading ? "Uploading..." : "Change photo"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setImageUrl("")}
-                  className="self-start text-caption font-medium text-like transition-colors duration-state ease-calm hover:text-like/80"
+                  onClick={() => (t.key === "store" ? setImageUrl("") : setRealImageUrl(""))}
+                  className="mt-0.5 text-micro font-medium text-like transition-colors duration-state ease-calm hover:text-like/80"
                 >
                   Remove
                 </button>
-              </div>
+              )}
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => imageInputRef.current?.click()}
-              disabled={imageUploading}
-              className="flex w-full items-center justify-center gap-2 rounded-rmd border border-dashed border-line bg-surface p-5 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:border-line-strong hover:text-ink"
-            >
-              <Camera size={16} strokeWidth={1.75} />
-              {imageUploading ? "Uploading..." : "Add photo"}
-            </button>
-          )}
-          {imageError && <p className="mt-2 text-caption text-like">{imageError}</p>}
+          ))}
         </div>
+        {imageError && <p className="mb-4 text-caption text-like">{imageError}</p>}
+        {!imageError && <div className="mb-4" />}
 
         <label className="mb-1.5 block text-caption font-medium text-ink-2">Description</label>
         <textarea
@@ -864,6 +910,7 @@ function ProductSheet({
               url: check.url ?? url.trim(),
               price: price.trim(),
               imageUrl: imageUrl.trim() || undefined,
+              realImageUrl: realImageUrl.trim() || undefined,
               description: description.trim() || undefined,
               storeName: check.store?.name ?? undefined,
             });

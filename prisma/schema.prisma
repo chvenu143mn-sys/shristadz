@@ -112,6 +112,7 @@ model Category {
   name      String   @unique
   slug      String   @unique
   icon      String?
+  imageUrl  String?
   createdAt DateTime @default(now())
 
   videos          Video[]           @relation("VideoCategories")
@@ -164,6 +165,7 @@ model ProductLink {
   price       String?
   description String?
   imageUrl    String?
+  realImageUrl String?
   isAffiliate Boolean  @default(false)
   goodFor     String?
   skipIf      String?

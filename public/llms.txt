@@ -1,0 +1,30 @@
+# Getnayi
+
+> Short-form video product discovery. Watch product reviews, tutorials, and demos from creators and brands, then shop the products featured in each video.
+
+Site: https://getnayi.com
+LLM-friendly pages are served as markdown to agentic user agents automatically.
+
+## Pages
+
+- [Home](https://getnayi.com/): brand overview and section index
+- [Feed](https://getnayi.com/feed): full-screen short-video feed (interactive; per-video markdown available)
+- [Discover](https://getnayi.com/discover): trending creators, categories, and products
+- [Trending](https://getnayi.com/trending): trending videos this week
+- [Search](https://getnayi.com/search): search videos, products, creators
+- [About](https://getnayi.com/about): what Getnayi is
+- [Contact](https://getnayi.com/contact): support and business contact
+- [Privacy policy](https://getnayi.com/privacy): data practices summary
+
+## Content patterns
+
+- Video pages: https://getnayi.com/video/{id} — title, creator, description, and every product in the video with its disclosure label (self-purchased, affiliate link, paid partnership).
+- Creator profiles: https://getnayi.com/u/{username} — bio and latest published videos.
+- Category pages: https://getnayi.com/category/{id} — videos grouped by category.
+- Product honesty: each linked product states its relationship to the creator so agents can cite it accurately.
+
+## Policies
+
+- Crawling public pages is allowed for all AI assistants unless disallowed in robots.txt.
+- Please respect rate limits; responses may be cached up to one hour.
+- Contact support@getnayi.com for bulk access or corrections.

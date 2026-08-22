@@ -28,6 +28,12 @@ export const metadata: Metadata = {
     siteName: "Getnayi",
     locale: "en_US",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Getnayi — Discover. Learn. Shop Confidently.",
+    description:
+      "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
+  },
   robots: {
     index: true,
     follow: true,
@@ -57,10 +63,41 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://getnayi.com/#organization",
+        name: "Getnayi",
+        url: "https://getnayi.com",
+        logo: "https://getnayi.com/icon-512.png",
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://getnayi.com/#website",
+        url: "https://getnayi.com",
+        name: "Getnayi",
+        publisher: { "@id": "https://getnayi.com/#organization" },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: {
+            "@type": "EntryPoint",
+            urlTemplate: "https://getnayi.com/search?q={search_term_string}",
+          },
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
   return (
     <html lang="en" className="dark">
       <head>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
       <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">{process.env.NODE_ENV === 'development' ? <ReticleDev /> : null}
         <Providers>{children}</Providers>

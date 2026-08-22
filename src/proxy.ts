@@ -46,6 +46,22 @@ function allowedOrigin(request: NextRequest): boolean {
   return allowlist.some((o) => origin === o || origin === `${o}/`);
 }
 
+// Agentic crawlers get server-rendered markdown instead of the JS app shell,
+// so video/profile/category pages are readable without executing JavaScript.
+const AGENT_UA_RE =
+  /(GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|Perplexity-User|ClaudeBot|Claude-Web|Claude-SearchBot|anthropic-ai|Google-Extended|Applebot-Extended|CCBot|Bytespider|omgili|meta-externalagent|Amazonbot)/i;
+
+const MARKDOWN_PATHS = new Set(["/", "/about", "/contact", "/privacy", "/discover", "/trending"]);
+const MARKDOWN_PREFIXES = ["/feed", "/search", "/video", "/u/", "/category"];
+
+function wantsMarkdown(request: NextRequest, pathname: string): boolean {
+  if (request.method !== "GET") return false;
+  return (
+    AGENT_UA_RE.test(request.headers.get("user-agent") ?? "") &&
+    (MARKDOWN_PATHS.has(pathname) || MARKDOWN_PREFIXES.some((p) => pathname.startsWith(p)))
+  );
+}
+
 export async function proxy(request: NextRequest) {
   if (request.method === "OPTIONS") {
     if (!allowedOrigin(request)) {
@@ -88,9 +104,33 @@ export async function proxy(request: NextRequest) {
     return rateLimitedResponse(result.retryAfterMs ?? PROXY.windowMs);
   }
 
+  if (wantsMarkdown(request, pathname)) {
+    const reqHeaders = new Headers(request.headers);
+    reqHeaders.set("x-markdown-path", pathname);
+    return NextResponse.rewrite(new URL("/api/markdown", request.url), {
+      request: { headers: reqHeaders },
+      headers: { Vary: "User-Agent" },
+    });
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  matcher: [
+    "/api/:path*",
+    "/",
+    "/about",
+    "/contact",
+    "/privacy",
+    "/discover",
+    "/trending",
+    "/feed",
+    "/feed/:path*",
+    "/search",
+    "/search/:path*",
+    "/video/:path*",
+    "/u/:path*",
+    "/category/:path*",
+  ],
 };

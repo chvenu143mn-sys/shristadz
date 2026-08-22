@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 
@@ -31,6 +32,17 @@ export default function NotFound() {
       >
         Go back
       </button>
+      <nav aria-label="Footer" className="mt-6 flex items-center gap-5 text-micro text-ink-3">
+        <Link href="/about" className="transition-colors duration-state ease-calm hover:text-ink">
+          About
+        </Link>
+        <Link href="/contact" className="transition-colors duration-state ease-calm hover:text-ink">
+          Contact
+        </Link>
+        <Link href="/privacy" className="transition-colors duration-state ease-calm hover:text-ink">
+          Privacy
+        </Link>
+      </nav>
     </main>
   );
 }

@@ -42,13 +42,23 @@ export default async function FeedPage({
   const { videos, viewerId, nextCursor } = await loadFeed(feedParams, !hasSession);
 
   return (
-    <FeedClient
-      initialVideos={videos.map(transformApiVideo) as FeedVideo[]}
-      initialCursor={nextCursor}
-      viewerId={viewerId}
-      targetVideoId={targetVideoId}
-      initialTab={tab}
-      productIntent={params.product}
-    />
+    <>
+      <div className="sr-only">
+        <h1>Getnayi — short-form video product discovery</h1>
+        <p>
+          Watch product reviews, tutorials, and demos from creators and brands. Find products through
+          video and shop confidently. Every linked product carries an honest disclosure label —
+          self-purchased, affiliate, or paid partnership.
+        </p>
+      </div>
+      <FeedClient
+        initialVideos={videos.map(transformApiVideo) as FeedVideo[]}
+        initialCursor={nextCursor}
+        viewerId={viewerId}
+        targetVideoId={targetVideoId}
+        initialTab={tab}
+        productIntent={params.product}
+      />
+    </>
   );
 }

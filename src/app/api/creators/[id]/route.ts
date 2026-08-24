@@ -21,10 +21,11 @@ export async function GET(
   const { id } = await params;
   if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const [{ data: creator, error: creatorError }, { data: feed, error: videosError }] =
+  const [{ data: creator, error: creatorError }, { data: feed, error: videosError }, auth] =
     await Promise.all([
       supabase.rpc("get_user_profile", { p_user_id: id }),
       supabase.rpc("get_feed_videos", { p_limit: 50, p_creator_id: id }),
+      supabase.auth.getUser(),
     ]);
   if (creatorError) {
     console.error("Creator detail error:", creatorError);
@@ -37,10 +38,20 @@ export async function GET(
     return NextResponse.json({ error: "Failed to load videos" }, { status: 500 });
   }
 
+  const isSelf = auth.data.user?.id === id;
+  let earnings: unknown = null;
+  if (isSelf) {
+    const { data: earningsData } = await supabase.rpc("get_creator_earnings_summary", {
+      p_creator_id: id,
+    });
+    earnings = earningsData ?? null;
+  }
+
   return applyHeaders(
     NextResponse.json({
       creator,
       videos: (feed as { videos?: unknown[] } | null)?.videos ?? [],
+      earnings,
     }),
     CACHE
   );

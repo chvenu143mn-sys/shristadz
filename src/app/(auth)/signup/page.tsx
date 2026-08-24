@@ -10,8 +10,27 @@ import { useToast } from "@/components/ui/Toast";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { signUpWithPassword, resetPassword, signInWithGoogle } from "@/lib/supabase/actions";
+import { createClient } from "@/lib/supabase/client";
+import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function claimReferral(paramRef: string | null) {
+  let code = paramRef;
+  if (!code) {
+    try {
+      code = localStorage.getItem(REFERRAL_CODE_KEY);
+    } catch {}
+  }
+  if (!code || code.length < 4) return;
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.rpc("claim_referral", { p_ref_code: code });
+    if ((data as { ok?: boolean } | null)?.ok) {
+      localStorage.removeItem(REFERRAL_CODE_KEY);
+    }
+  } catch {}
+}
 
 type Mode = "create" | "forgot";
 
@@ -35,6 +54,8 @@ function SignupPageInner() {
 }
 
 function CreateAccount({ onForgot }: { onForgot: () => void }) {
+  const params = useSearchParams();
+  const refParam = params.get("ref");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -80,6 +101,11 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
     const result = await signUpWithPassword({}, fd);
     setLoading(false);
     if (result?.requiresEmailConfirmation) {
+      if (refParam) {
+        try {
+          localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
+        } catch {}
+      }
       toast("Check your email to confirm your account, then sign in.");
       router.replace("/login");
       return;
@@ -90,6 +116,7 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
     }
     if (result?.success) {
       signIn(name.trim());
+      void claimReferral(refParam);
       toast("Welcome to Getnayi");
       router.replace("/feed");
     }
@@ -97,6 +124,11 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
 
   const google = async () => {
     setGoogleLoading(true);
+    if (refParam) {
+      try {
+        localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
+      } catch {}
+    }
     await signInWithGoogle();
   };
 

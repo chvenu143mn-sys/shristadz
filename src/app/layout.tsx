@@ -74,6 +74,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         name: "Getnayi",
         url: "https://getnayi.com",
         logo: "https://getnayi.com/icon-512.png",
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer support",
+          email: "support@getnayi.com",
+          availableLanguage: ["en", "hi"],
+        },
+        address: {
+          "@type": "PostalAddress",
+          addressCountry: "IN",
+          addressLocality: "India",
+        },
       },
       {
         "@type": "WebSite",

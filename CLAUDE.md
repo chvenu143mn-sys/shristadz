@@ -47,3 +47,13 @@ Rules:
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+
+## GBrain Configuration (configured by /setup-gbrain)
+- Mode: local-stdio
+- Engine: pglite
+- Config file: ~/.gbrain/config.json (mode 0600)
+- Setup date: 2026-08-23
+- MCP registered: no (OpenCode, not Claude Code)
+- Artifacts sync: full
+- Artifacts repo: https://github.com/chvenu143mn-sys/gstack-artifacts-venug
+- Current repo policy: unset (jq not available on Windows)

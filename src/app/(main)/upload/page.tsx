@@ -14,6 +14,7 @@ import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
 import { formatPrice } from "@/utils/format";
+import { SKIN_TYPES, BEAUTY_CONCERNS, PRICE_BANDS, VIDEO_CONTENT_TYPES } from "@/lib/constants";
 
 const categories = [
   { id: "tech", label: "Tech" },
@@ -64,6 +65,10 @@ export default function UploadPage() {
   const [product, setProduct] = useState<ProductData | null>(null);
   const [productSheetOpen, setProductSheetOpen] = useState(false);
   const [disclosure, setDisclosure] = useState<Disclosure>("SELF_PURCHASED");
+  const [contentType, setContentType] = useState("REVIEW");
+  const [skinTypes, setSkinTypes] = useState<string[]>([]);
+  const [concerns, setConcerns] = useState<string[]>([]);
+  const [priceBand, setPriceBand] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [phase, setPhase] = useState<PublishPhase>("idle");
   const [progress, setProgress] = useState<number | null>(null);
@@ -187,6 +192,10 @@ export default function UploadPage() {
       fd.set("caption", caption.trim());
       fd.set("category", category);
       fd.set("disclosure", disclosure);
+      fd.set("contentType", contentType);
+      if (skinTypes.length > 0) fd.set("skinTypes", skinTypes.join(","));
+      if (concerns.length > 0) fd.set("concerns", concerns.join(","));
+      if (priceBand) fd.set("priceBand", priceBand);
       if (goodFor.trim()) fd.set("goodFor", goodFor.trim());
       if (skipIf.trim()) fd.set("skipIf", skipIf.trim());
       if (coverFile) fd.set("cover", coverFile);
@@ -486,12 +495,119 @@ export default function UploadPage() {
                 </div>
               </div>
             </Section>
+            <Divider />
+
+            <Section label="Who is this for?" hint="Helps shoppers filter by skin, concern, and budget.">
+              <div className="flex flex-col gap-4">
+                <div>
+                  <p className="mb-2 text-caption font-medium text-ink-2">Video type</p>
+                  <div className="flex flex-wrap gap-2">
+                    {VIDEO_CONTENT_TYPES.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setContentType(t.id)}
+                        aria-pressed={contentType === t.id}
+                        className={cn(
+                          "rounded-full px-4 py-2 text-caption font-medium transition-colors duration-state ease-calm",
+                          contentType === t.id
+                            ? "bg-white text-black"
+                            : "border border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink"
+                        )}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-caption font-medium text-ink-2">Skin type shown</p>
+                  <div className="flex flex-wrap gap-2">
+                    {SKIN_TYPES.map((s) => {
+                      const active = skinTypes.includes(s.id);
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() =>
+                            setSkinTypes((prev) =>
+                              active ? prev.filter((x) => x !== s.id) : [...prev, s.id].slice(0, 3)
+                            )
+                          }
+                          aria-pressed={active}
+                          className={cn(
+                            "rounded-full px-4 py-2 text-caption font-medium transition-colors duration-state ease-calm",
+                            active
+                              ? "bg-white text-black"
+                              : "border border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink"
+                          )}
+                        >
+                          {s.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-caption font-medium text-ink-2">Concerns addressed (up to 3)</p>
+                  <div className="flex flex-wrap gap-2">
+                    {BEAUTY_CONCERNS.map((c) => {
+                      const active = concerns.includes(c.id);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() =>
+                            setConcerns((prev) =>
+                              active ? prev.filter((x) => x !== c.id) : [...prev, c.id].slice(0, 3)
+                            )
+                          }
+                          aria-pressed={active}
+                          className={cn(
+                            "rounded-full px-4 py-2 text-caption font-medium transition-colors duration-state ease-calm",
+                            active
+                              ? "bg-white text-black"
+                              : "border border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink"
+                          )}
+                        >
+                          {c.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-caption font-medium text-ink-2">Price band</p>
+                  <div className="flex flex-wrap gap-2">
+                    {PRICE_BANDS.map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => setPriceBand((prev) => (prev === b.id ? null : b.id))}
+                        aria-pressed={priceBand === b.id}
+                        className={cn(
+                          "rounded-full px-4 py-2 text-caption font-medium transition-colors duration-state ease-calm",
+                          priceBand === b.id
+                            ? "bg-white text-black"
+                            : "border border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink"
+                        )}
+                      >
+                        {b.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </Section>
           </>
         )}
 
         <Divider />
 
-        <Section label="More options">
+        <Section label="Category & audience">
           <button
             type="button"
             onClick={() => setMoreOpen((v) => !v)}
@@ -499,7 +615,7 @@ export default function UploadPage() {
             className="flex w-full items-center justify-between rounded-rmd border border-line bg-surface p-3.5 text-left transition-colors duration-state ease-calm hover:border-line-strong"
           >
             <span className="text-body font-medium text-ink-2">
-              Category &amp; audience
+              {moreOpen ? "Hide options" : "Show options"}
             </span>
             <ChevronDown
               size={16}

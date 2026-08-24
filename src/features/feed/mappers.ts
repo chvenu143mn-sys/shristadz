@@ -161,6 +161,10 @@ export function apiVideo(raw: any): VideoPost {
     music: "Original audio",
     category: raw.category?.slug || "General",
     createdAt: raw.createdAt || "",
+    contentType: raw.contentType || "REVIEW",
+    skinTypes: Array.isArray(raw.skinTypes) ? raw.skinTypes : [],
+    concerns: Array.isArray(raw.concerns) ? raw.concerns : [],
+    priceBand: raw.priceBand ?? null,
   };
 }
 

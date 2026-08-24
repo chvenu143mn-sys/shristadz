@@ -5,7 +5,16 @@ import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, Check, ChevronRight, Flame, Heart, Search } from "lucide-react";
 import { TopBar } from "@/components/ui/TopBar";
-import { trendingSearches } from "@/lib/constants";
+import {
+  BEAUTY_CONCERNS,
+  BEAUTY_PROFILE_KEY,
+  PRICE_BANDS,
+  SKIN_TYPES,
+  defaultBeautyProfile,
+  trendingSearches,
+  type BeautyProfile,
+} from "@/lib/constants";
+import { storageService } from "@/services/storage";
 import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
@@ -17,6 +26,8 @@ import { useFollow } from "@/hooks/useFollow";
 import { EmptyState } from "@/components/states/EmptyState";
 import { DiscoveryPath } from "@/components/illustrations";
 import { cn } from "@/utils/cn";
+import { HINGLISH } from "@/lib/copy";
+import { WeeklyStrip } from "@/components/WeeklyStrip";
 
 type ProductWithVideo = Product & { videoId?: string };
 
@@ -180,6 +191,10 @@ export function DiscoverClient({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<SectionKey>("top10");
+  const [skinFilter, setSkinFilter] = useState<string | null>(null);
+  const [concernFilter, setConcernFilter] = useState<string | null>(null);
+  const [bandFilter, setBandFilter] = useState<string | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const sectionRefs = useRef<Partial<Record<SectionKey, HTMLElement | null>>>({});
   const programmatic = useRef(false);
@@ -187,12 +202,34 @@ export function DiscoverClient({
   const { toast } = useToast();
   const reduce = useReducedMotion();
 
-  const hero = videos[0];
-  const second = videos[1];
-  const third = videos[2];
-  const rail = videos.slice(1, 10);
-  const fresh = newest
-    .filter((v) => !videos.some((t) => t.id === v.id))
+  useEffect(() => {
+    queueMicrotask(() => {
+      const profile = storageService.get<BeautyProfile>(BEAUTY_PROFILE_KEY, defaultBeautyProfile);
+      setSkinFilter(profile.skinType ?? null);
+      setConcernFilter(profile.concerns[0] ?? null);
+      setBandFilter(profile.priceBand ?? null);
+      setProfileLoaded(true);
+    });
+  }, []);
+
+  const hasAnyFilter = !!(skinFilter || concernFilter || bandFilter);
+
+  const matchesFilters = (v: VideoPost) => {
+    if (skinFilter && !(v.skinTypes ?? []).includes(skinFilter)) return false;
+    if (concernFilter && !(v.concerns ?? []).includes(concernFilter)) return false;
+    if (bandFilter && v.priceBand !== bandFilter) return false;
+    return true;
+  };
+
+  const sourceVideos = hasAnyFilter ? videos.filter(matchesFilters) : videos;
+  const sourceNewest = hasAnyFilter ? newest.filter(matchesFilters) : newest;
+
+  const hero = sourceVideos[0];
+  const second = sourceVideos[1];
+  const third = sourceVideos[2];
+  const rail = sourceVideos.slice(1, 10);
+  const fresh = sourceNewest
+    .filter((v) => !sourceVideos.some((t) => t.id === v.id))
     .slice(0, 10);
 
   const wornById = new Map<string, VideoPost>();
@@ -203,7 +240,7 @@ export function DiscoverClient({
   const shopWornBy = (p: ProductWithVideo) =>
     wornById.get(p.id)?.creator.displayName ?? p.brand ?? "a creator";
 
-  const hasVideos = videos.length > 0;
+  const hasVideos = sourceVideos.length > 0;
   const hasFresh = fresh.length > 0;
   const hasShop = shopProducts.length > 0;
   const hasCreators = creators.length > 0;
@@ -362,6 +399,59 @@ export function DiscoverClient({
             </div>
           )}
 
+          {profileLoaded && (
+            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
+              {SKIN_TYPES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSkinFilter((f) => (f === s.id ? null : s.id))}
+                  aria-pressed={skinFilter === s.id}
+                  className={cn(
+                    "flex h-8 shrink-0 items-center rounded-full border px-3.5 text-label transition-colors duration-state ease-calm active:scale-95",
+                    skinFilter === s.id
+                      ? "border-transparent bg-ink text-bg"
+                      : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink"
+                  )}
+                >
+                  {s.label} skin
+                </button>
+              ))}
+              {BEAUTY_CONCERNS.slice(0, 6).map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setConcernFilter((f) => (f === c.id ? null : c.id))}
+                  aria-pressed={concernFilter === c.id}
+                  className={cn(
+                    "flex h-8 shrink-0 items-center rounded-full border px-3.5 text-label transition-colors duration-state ease-calm active:scale-95",
+                    concernFilter === c.id
+                      ? "border-transparent bg-ink text-bg"
+                      : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink"
+                  )}
+                >
+                  {c.label}
+                </button>
+              ))}
+              {PRICE_BANDS.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setBandFilter((f) => (f === b.id ? null : b.id))}
+                  aria-pressed={bandFilter === b.id}
+                  className={cn(
+                    "flex h-8 shrink-0 items-center rounded-full border px-3.5 text-label transition-colors duration-state ease-calm active:scale-95",
+                    bandFilter === b.id
+                      ? "border-transparent bg-ink text-bg"
+                      : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink"
+                  )}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {navItems.length > 1 && (
             <nav
               aria-label="Explore sections"
@@ -384,6 +474,28 @@ export function DiscoverClient({
             </nav>
           )}
 
+          {hasAnyFilter && !hasVideos && !hasFresh && (
+            <div className="mx-4 mt-4 rounded-rmd border border-line bg-surface p-4">
+              <p className="text-body font-semibold text-ink">No videos match those filters yet</p>
+              <p className="mt-1 text-caption text-ink-3">
+                Try clearing a filter, or search for the exact product you&apos;re doubting.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSkinFilter(null);
+                  setConcernFilter(null);
+                  setBandFilter(null);
+                }}
+                className="mt-3 flex h-9 items-center rounded-full bg-white px-4 text-caption font-semibold text-black transition-colors duration-state ease-calm active:scale-95"
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
+
+          <WeeklyStrip />
+
           {hasVideos && (
             <section
               ref={(el) => {
@@ -394,7 +506,7 @@ export function DiscoverClient({
               className="scroll-mt-28 pt-4"
             >
               <SectionHead
-                heading="Top 10 this week"
+                heading={HINGLISH.top10}
                 onSeeAll={() => router.push("/trending")}
                 icon={<Flame size={16} strokeWidth={2} className="text-ink" aria-hidden="true" />}
               />
@@ -527,7 +639,7 @@ export function DiscoverClient({
               aria-label="Shop the look"
               className="scroll-mt-28 pt-7"
             >
-              <SectionHead heading="Shop the look" onSeeAll={() => router.push("/trending")} />
+              <SectionHead heading={HINGLISH.shopTheLook} onSeeAll={() => router.push("/trending")} />
               <div className="grid grid-cols-2 gap-3 px-4">
                 {shopProducts.map((p, i) => (
                   <Reveal key={p.id} delay={reduce ? 0 : i * 0.04}>
@@ -563,7 +675,7 @@ export function DiscoverClient({
                           <span className="mt-1 block text-body font-bold tabular-nums text-ink">
                             {formatPrice(p.price)}
                           </span>
-                        ) : (
+      ) : (
                           <span className="mt-1 block text-body text-ink-3">See in video</span>
                         )}
                       </span>
@@ -615,7 +727,7 @@ export function DiscoverClient({
                 aria-label="Creators to follow"
                 className="scroll-mt-28 pt-3"
               >
-                <SectionHead heading="Creators to follow" />
+                <SectionHead heading={HINGLISH.creatorsToFollow} />
                 <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
                   {creators.map((c) => (
                     <CreatorStripItem key={c.id} creator={c} />
@@ -634,7 +746,7 @@ export function DiscoverClient({
               aria-label="Fresh drop"
               className="scroll-mt-28 pt-7"
             >
-              <SectionHead heading="Fresh drop" />
+              <SectionHead heading={HINGLISH.freshDrop} />
               <div className="grid grid-cols-2 gap-3 px-4">
                 {fresh.map((v) => (
                   <button
@@ -674,11 +786,11 @@ export function DiscoverClient({
         </div>
       ) : (
         <EmptyState
-          illustration={<DiscoveryPath size={120} animate={!reduce} className="mb-1" />}
-          title="Nothing to explore yet"
-          description="Be the first to share a product video and set what's trending."
-          actionLabel="Upload a video"
-          onAction={() => router.push("/upload")}
+        illustration={<DiscoveryPath size={120} animate={!reduce} className="mb-1" />}
+        title={HINGLISH.discoverEmptyTitle}
+        description={HINGLISH.discoverEmptySub}
+        actionLabel="Upload a video"
+        onAction={() => router.push("/upload")}
         />
       )}
     </main>

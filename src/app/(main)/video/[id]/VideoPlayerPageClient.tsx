@@ -10,7 +10,21 @@ import { apiVideo } from "@/features/feed/mappers";
 
 const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
 
-export function VideoPlayerPageClient({ id, initialVideo }: { id: string; initialVideo: VideoPost | null }) {
+export type SocialProof = {
+  weeklyViewers: number;
+  weeklyShares: number;
+  weeklyStoreClicks: number;
+};
+
+export function VideoPlayerPageClient({
+  id,
+  initialVideo,
+  socialProof,
+}: {
+  id: string;
+  initialVideo: VideoPost | null;
+  socialProof?: SocialProof | null;
+}) {
   const router = useRouter();
 
   const [video, setVideo] = useState<VideoPost | null | undefined>(initialVideo === null ? undefined : initialVideo);
@@ -64,7 +78,7 @@ export function VideoPlayerPageClient({ id, initialVideo }: { id: string; initia
 
   return (
     <>
-      <VideoPlayerClient post={video} />
+      <VideoPlayerClient post={video} socialProof={socialProof ?? null} />
       <ReportSheet videoId={reportFor} onOpenChange={() => setReportFor(null)} />
     </>
   );

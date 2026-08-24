@@ -109,16 +109,15 @@ Load via: `[skill]({"name": "design-taste-frontend"})`
 
 Before outputting any UI code, state your "Design Read" in one line: **"Reading this as: \<page kind> for \<audience>, with a \<vibe> language, leaning toward \<design system or aesthetic family>."**
 
-## Knowledge graph (graphify) — REQUIRED
+## Knowledge graph (graphify) — OPTIONAL
 
 - The repo knowledge graph lives at `graphify-out/graph.json` (scope: `src/` + `apps/admin/` only; `.graphifyignore` is authoritative for the corpus).
-- **Explore FIRST via graphify — mandatory for EVERY task, present and future**: before reading or searching app code, use one of:
+- **Graphify is a convenience, not a gate.** If the `graphify` CLI is available on PATH, you MAY use it to orient quickly:
   - `graphify query "<question>"` — scoped subgraph (BFS from matched nodes); add `--budget 4000` for more output
   - `graphify path "<Symbol A>" "<Symbol B>"` — how two nodes connect
   - `graphify explain "<concept>"` — focused concept breakdown
-  - Examples: `graphify query "how does login auth flow work"`, `graphify query "feed video loading pipeline"`, `graphify path "useFeedAuth" "requireAuth"`, `graphify explain "rateLimit"`
-  - Fall back to raw file reads only after graphify has oriented you (or to modify specific lines). This rule applies to subagents too — include it in every subagent prompt involving code exploration.
-- **New/changed files join automatically**: git hooks are installed (`graphify hook install`) — post-commit/post-checkout do an incremental AST rebuild after every commit (log: `~/.cache/graphify-rebuild.log`). After a real refactor run `graphify update .` manually (AST-only, no LLM cost).
+- **If graphify is NOT installed or fails, do NOT wait for it or try to install it.** Immediately fall back to standard exploration: `grep`, `glob`, `read`, and the `task` tool (explore subagent). Never block a task on graphify availability.
+- **New/changed files join automatically** (when graphify is installed): git hooks (`graphify hook install`) do an incremental AST rebuild after every commit (log: `~/.cache/graphify-rebuild.log`). After a real refactor run `graphify update .` manually (AST-only, no LLM cost).
 - Never index vendored/skill directories — if the corpus scope needs to change, edit `.graphifyignore`, never delete it.
 
 <!-- BEGIN:nextjs-agent-rules -->

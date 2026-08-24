@@ -12,7 +12,7 @@ import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { Sheet } from "@/components/ui/Sheet";
 import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
-import { userShareUrl } from "@/lib/share";
+import { referralShareUrl, userShareUrl } from "@/lib/share";
 
 export type Me = {
   id: string;
@@ -22,6 +22,8 @@ export type Me = {
   bio: string | null;
   email: string;
   followerCount: number;
+  referralCode?: string | null;
+  referralCount?: number;
 };
 
 const tabs = [
@@ -181,6 +183,55 @@ export function ProfileClient({
             <p className="text-caption text-ink-3">Curated collections</p>
           </button>
         </div>
+
+        {me.referralCode && (
+          <div className="mt-4 rounded-rmd border border-line bg-surface p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-body font-bold">Invite friends</p>
+                <p className="mt-0.5 text-caption text-ink-3">
+                  Share your code — they get your picks, you get credit.
+                </p>
+              </div>
+              {typeof me.referralCount === "number" && me.referralCount > 0 && (
+                <span className="shrink-0 rounded-full bg-accent/15 px-2.5 py-0.5 text-micro font-semibold text-accent">
+                  {me.referralCount} joined
+                </span>
+              )}
+            </div>
+            <div className="mt-3 flex items-center gap-2">
+              <span className="flex-1 rounded-rmd border border-line bg-surface-2 px-3 py-2.5 text-body font-semibold tracking-widest text-ink">
+                {me.referralCode}
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(me.referralCode ?? "");
+                    toast("Code copied");
+                  } catch {
+                    toast("Couldn't copy code");
+                  }
+                }}
+                className="flex h-11 items-center rounded-rmd border border-line px-4 text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:scale-95"
+              >
+                Copy
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  share({
+                    title: "Watch real product videos before you buy on Getnayi",
+                    url: referralShareUrl(me.referralCode ?? ""),
+                  })
+                }
+                className="flex h-11 items-center rounded-rmd bg-accent px-4 text-label font-semibold text-accent-ink transition-colors duration-state ease-calm hover:opacity-90 active:scale-95"
+              >
+                Share
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <nav className="mt-5 flex border-b border-line" aria-label="Profile tabs">
@@ -285,6 +336,7 @@ export function ProfileClient({
               { icon: <Globe size={18} strokeWidth={1.75} />, label: "Privacy", onClick: () => { setSettingsOpen(false); router.push("/settings/privacy"); } },
               { icon: <Flag size={18} strokeWidth={1.75} />, label: "Blocked accounts", onClick: () => { setSettingsOpen(false); router.push("/settings/blocked"); } },
               { icon: <Film size={18} strokeWidth={1.75} />, label: "Your videos", onClick: () => { setSettingsOpen(false); router.push("/settings/media"); } },
+              { icon: <Bell size={18} strokeWidth={1.75} />, label: "Price alerts", onClick: () => { setSettingsOpen(false); router.push("/alerts"); } },
             ]}
           />
           <SettingsGroup

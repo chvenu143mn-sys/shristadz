@@ -291,11 +291,19 @@ export const VideoCard = forwardRef<VideoCardHandle, VideoCardProps>(
           onProductTap={() => onProductTap?.(post.id)}
         />
 
+        <span className="pointer-events-none absolute bottom-3 right-14 z-chrome rounded-full bg-black/55 px-2 py-0.5 text-micro font-medium text-ink backdrop-blur-sm">
+          getnayi.com \u00B7 @{post.creator.username}
+        </span>
+
         <ShareSheet
           open={shareOpen}
           onOpenChange={() => setShareOpen(false)}
           title={`${post.product.title} via Getnayi`}
           url={feedVideoShareUrl(post.id)}
+          context={`Dekho iska real video before you buy \uD83D\uDC40\n${post.product.title} — ${formatPrice(post.product.price)}`}
+          creatorHandle={post.creator.username}
+          videoId={post.id}
+          playbackUrl={post.videoUrl}
           onReport={() => onReport?.(post.id)}
         />
       </article>

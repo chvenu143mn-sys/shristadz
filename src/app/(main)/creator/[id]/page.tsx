@@ -15,6 +15,30 @@ import { VerifiedBadge } from "@/components/ui/Badge";
 import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
 
+type EarningsSummary = {
+  totalClicks: number;
+  totalProductOpens: number;
+  totalViews: number;
+  earningsPaise: number;
+  paidPaise: number;
+  isCreator100: boolean;
+};
+
+function mapEarnings(raw: any): EarningsSummary {
+  return {
+    totalClicks: Number(raw?.totalClicks ?? 0),
+    totalProductOpens: Number(raw?.totalProductOpens ?? 0),
+    totalViews: Number(raw?.totalViews ?? 0),
+    earningsPaise: Number(raw?.earningsPaise ?? 0),
+    paidPaise: Number(raw?.paidPaise ?? 0),
+    isCreator100: !!raw?.isCreator100,
+  };
+}
+
+function formatRupees(paise: number) {
+  return `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+}
+
 export default function CreatorProfilePage(props: { params: Promise<{ id: string }> }) {
   const params = use(props.params);
   const { id } = params;
@@ -23,6 +47,7 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
   const { toast } = useToast();
   const [creator, setCreator] = useState<Creator | null | undefined>(undefined);
   const [videos, setVideos] = useState<VideoPost[]>([]);
+  const [earnings, setEarnings] = useState<EarningsSummary | null>(null);
   const { following, toggle, isOwn, busy } = useFollow(creator?.id);
 
   useEffect(() => {
@@ -33,6 +58,7 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
         if (cancelled || !json?.creator) return;
         setCreator(apiCreator(json.creator));
         setVideos((json.videos ?? []).map(apiVideo));
+        setEarnings(json.earnings ? mapEarnings(json.earnings) : null);
       })
       .catch(() => {});
     return () => {
@@ -108,6 +134,44 @@ export default function CreatorProfilePage(props: { params: Promise<{ id: string
             <div className="text-caption text-ink-3">Following</div>
           </div>
         </div>
+
+        {earnings && (
+          <div className="mt-4 rounded-rmd border border-line bg-surface p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-label font-semibold text-ink">Your impact</h2>
+              {earnings.isCreator100 && (
+                <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-micro font-semibold text-accent">
+                  Creator 100
+                </span>
+              )}
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              <div>
+                <div className="text-headline font-bold tabular-nums text-ink">
+                  {formatCount(earnings.totalViews)}
+                </div>
+                <div className="text-micro text-ink-3">Views</div>
+              </div>
+              <div>
+                <div className="text-headline font-bold tabular-nums text-ink">
+                  {formatCount(earnings.totalClicks)}
+                </div>
+                <div className="text-micro text-ink-3">Store clicks</div>
+              </div>
+              <div>
+                <div className="text-headline font-bold tabular-nums text-ink">
+                  {formatRupees(earnings.earningsPaise)}
+                </div>
+                <div className="text-micro text-ink-3">Earned</div>
+              </div>
+            </div>
+            {earnings.paidPaise > 0 && (
+              <p className="mt-3 text-micro text-ink-3">
+                <span className="tabular-nums">{formatRupees(earnings.paidPaise)}</span> paid out so far
+              </p>
+            )}
+          </div>
+        )}
 
         {!isOwn && (
           <button

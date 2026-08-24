@@ -56,6 +56,15 @@ const navGroups = [
       { href: "/creators", label: "Creators", icon: Sparkles },
       { href: "/promotions", label: "Promotions", icon: ShieldCheck },
       { href: "/brands", label: "Brands", icon: Store },
+      { href: "/pilots", label: "Brand Pilots", icon: Store },
+    ],
+  },
+  {
+    label: "Growth",
+    items: [
+      { href: "/cohorts", label: "Retention · D7", icon: Activity },
+      { href: "/brand-dashboard", label: "Brand Dashboard", icon: BarChart3 },
+      { href: "/landing-tests", label: "Landing A/B", icon: ToggleRight },
     ],
   },
   {

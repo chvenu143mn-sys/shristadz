@@ -3,7 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Package, Flag, Eye, Heart, MessageCircle, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { Package, Flag, Eye, Heart, MessageCircle, ArrowUpRight, ShieldCheck, Bell, BellRing, Scale } from "lucide-react";
 import type { ProductDetail } from "@/features/products/productDetail";
 import { checkedLabel, disclosureLabel } from "@/lib/product-url";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
@@ -12,6 +12,11 @@ import { VerifiedBadge } from "@/components/ui/Badge";
 import { useFollow } from "@/hooks/useFollow";
 import { formatCount, formatPrice } from "@/utils/format";
 import { cn } from "@/utils/cn";
+import { DupesSection } from "@/features/products/DupesSection";
+import { ProductQA } from "@/features/products/ProductQA";
+import { HINGLISH } from "@/lib/copy";
+import { useToast } from "@/components/ui/Toast";
+import { useCompare } from "@/features/products/compareStore";
 
 const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
 
@@ -25,6 +30,10 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
   const { product, video, creator, siblings } = detail;
   const { following, toggle, isOwn, busy } = useFollow(creator?.id);
   const [reportOpen, setReportOpen] = useState(false);
+  const [alertDone, setAlertDone] = useState(false);
+  const [alertBusy, setAlertBusy] = useState(false);
+  const { toast } = useToast();
+  const { has: inCompare, toggle: toggleCompare, count: compareCount } = useCompare();
 
   const imageSrc = product.imageUrl ?? video?.thumbnailUrl ?? null;
 
@@ -104,7 +113,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
       {product.url && product.store && storeApproved && (
         <div className="mx-4 mt-4">
           <a
-            href={product.url}
+            href={`/api/r/affiliate?to=${encodeURIComponent(product.url)}&productId=${encodeURIComponent(product.id)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="flex h-12 items-center justify-center gap-2 rounded-rmd bg-accent text-label font-semibold text-accent-ink transition-all duration-state ease-calm hover:bg-accent-hover active:scale-[0.98]"
@@ -121,6 +130,54 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
               </span>
             )}
           </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={alertDone || alertBusy}
+              onClick={async () => {
+                if (alertDone) return;
+                setAlertBusy(true);
+                try {
+                  const res = await fetch("/api/alerts", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ productId: product.id, targetPrice: product.price }),
+                  });
+                  if (res.status === 401) {
+                    toast("Login karke alert lagao");
+                    return;
+                  }
+                  if (res.ok) {
+                    setAlertDone(true);
+                    toast("Price alert set · Daam gire to batao");
+                  } else toast("Alert failed");
+                } finally {
+                  setAlertBusy(false);
+                }
+              }}
+              className={cn(
+                "flex h-9 items-center justify-center gap-1.5 rounded-rmd border text-micro font-semibold transition-colors active:scale-[0.98]",
+                alertDone ? "border-line bg-surface-2 text-ink-3" : "border-line bg-surface text-ink hover:bg-surface-2"
+              )}
+            >
+              {alertDone ? <BellRing size={14} /> : <Bell size={14} />}
+              {alertDone ? "Alert set" : alertBusy ? "..." : "Price drop · Daam gire to batao"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                toggleCompare(product.id);
+                toast(inCompare(product.id) ? "Compare se hata diya" : `Added to compare (${compareCount + (inCompare(product.id) ? -1 : 1)}/3)`);
+              }}
+              className={cn(
+                "flex h-9 items-center justify-center gap-1.5 rounded-rmd border text-micro font-semibold transition-colors active:scale-[0.98]",
+                inCompare(product.id) ? "border-ink bg-ink text-bg" : "border-line bg-surface text-ink hover:bg-surface-2"
+              )}
+            >
+              <Scale size={14} />
+              {inCompare(product.id) ? "In compare" : "Compare karo"}
+            </button>
+          </div>
         </div>
       )}
 
@@ -200,7 +257,8 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
 
       {siblings.length > 0 && (
         <div className="mt-6">
-          <h2 className="px-4 text-label font-semibold text-ink-2">More products</h2>
+          <h2 className="px-4 text-label font-semibold text-ink-2">{HINGLISH.moreProducts}</h2>
+          <p className="px-4 text-micro text-ink-3">{HINGLISH.moreProductsSub}</p>
           <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto px-4 pb-2">
             {siblings.map((s) => (
               <Link
@@ -228,6 +286,10 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
           </div>
         </div>
       )}
+
+      <DupesSection productId={product.id} currentPrice={product.price} />
+
+      <ProductQA productId={product.id} />
 
       <div className="mt-6 px-4 pb-4">
         <button

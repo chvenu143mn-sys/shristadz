@@ -20,6 +20,10 @@ export async function GET(request: NextRequest) {
     const q = (searchParams.get("q") || "").slice(0, 100);
     const type = searchParams.get("type") || "all";
     const categoryId = searchParams.get("categoryId");
+    const skinType = searchParams.get("skinType");
+    const concern = searchParams.get("concern");
+    const priceBand = searchParams.get("priceBand");
+    const contentType = searchParams.get("contentType");
     const limit = clampLimit(searchParams.get("limit"));
 
     const { data, error } = await supabase.rpc("search_all", {
@@ -27,11 +31,26 @@ export async function GET(request: NextRequest) {
       p_type: type,
       p_category_id: categoryId,
       p_limit: limit,
+      p_skin_type: skinType,
+      p_concern: concern,
+      p_price_band: priceBand,
+      p_content_type: contentType,
     });
 
     if (error) throw error;
 
-    return applyHeaders(NextResponse.json(data ?? {}), CACHE);
+    const result = (data ?? {}) as Record<string, unknown[]>;
+    const total = Object.values(result).reduce(
+      (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
+      0
+    );
+    if (q.trim().length >= 2 && total === 0) {
+      Promise.resolve(
+        supabase.rpc("record_search_miss", { p_query: q.trim(), p_result_count: 0 })
+      ).catch(() => {});
+    }
+
+    return applyHeaders(NextResponse.json(result), CACHE);
   } catch (error) {
     console.error("Search API error:", error);
     return NextResponse.json({ error: "Search failed" }, { status: 500 });

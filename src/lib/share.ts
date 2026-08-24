@@ -25,3 +25,18 @@ export function brandShareUrl(id: string): string {
 export function feedVideoShareUrl(id: string): string {
   return shareLink(`/feed?v=${encodeURIComponent(id)}`);
 }
+
+export function referralShareUrl(code: string): string {
+  return shareLink(`/?ref=${encodeURIComponent(code)}`);
+}
+
+export function withAttribution(url: string, source: string, creatorHandle?: string | null): string {
+  try {
+    const u = new URL(url);
+    u.searchParams.set("src", source);
+    if (creatorHandle) u.searchParams.set("via", creatorHandle.replace(/^@/, ""));
+    return u.toString();
+  } catch {
+    return url;
+  }
+}

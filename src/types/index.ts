@@ -64,6 +64,10 @@ export type VideoPost = {
   music: string;
   category: string;
   createdAt: string;
+  contentType?: string;
+  skinTypes?: string[];
+  concerns?: string[];
+  priceBand?: string | null;
 };
 
 export type Comment = {

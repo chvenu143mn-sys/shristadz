@@ -1,0 +1,16 @@
+export const HINGLISH = {
+  trendingNow: "Trending now \u00B7 Dekho kya chal raha hai",
+  moreProducts: "Aur bhi options",
+  moreProductsSub: "Similar picks \u00B7 thoda aur dekho",
+  askDoubt: "Ask your doubt \u00B7 Sawaal poocho",
+  askDoubtPlaceholder: "Iska shade oily skin pe kaisa lagega? Sawaal likho...",
+  askDoubtEmpty: "Koi sawaal nahi abhi \u2014 pehla sawaal poocho!",
+  categoryEmptyTitle: "Abhi kuch nahi hai",
+  categoryEmptySub: "Is category me abhi koi video nahi \u2014 jaldi wapas aao!",
+  discoverEmptyTitle: "Kuch nahi mila \u00B7 Nothing to explore yet",
+  discoverEmptySub: "Be the first to share a product video and set what's trending. \u00B7 Pehla video tum banao!",
+  shopTheLook: "Shop the look \u00B7 Look churao",
+  freshDrop: "Fresh drop \u00B7 Naya maal",
+  creatorsToFollow: "Creators to follow \u00B7 Inhe follow karo",
+  top10: "Top 10 this week \u00B7 Is hafte ke hits",
+} as const;

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { BEST_QUERIES } from "@/lib/bestQueries";
 
 export const dynamic = "force-dynamic";
 
@@ -55,8 +56,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
+  const bestRoutes: MetadataRoute.Sitemap = BEST_QUERIES.map((slug) => ({
+    url: `${SITE_URL}/best/${slug}`,
+    changeFrequency: "weekly",
+    priority: 0.7,
+  }));
+
   return [
     ...staticRoutes,
+    ...bestRoutes,
     ...videoRoutes,
     ...creatorRoutes,
     ...brandRoutes,

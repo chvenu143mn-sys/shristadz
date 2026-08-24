@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, SearchX } from "lucide-react";
+import { Check, SearchX, SlidersHorizontal } from "lucide-react";
 import type { Brand, Creator, Product, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
@@ -14,8 +14,27 @@ import { SearchRowsSkeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/utils/cn";
 import { apiCreatorCard } from "@/features/feed/mappers";
 import { detectAffiliate } from "@/lib/product-url";
+import {
+  BEAUTY_CONCERNS,
+  BEAUTY_PROFILE_KEY,
+  PRICE_BANDS,
+  SKIN_TYPES,
+  VIDEO_CONTENT_TYPES,
+  defaultBeautyProfile,
+  type BeautyProfile,
+} from "@/lib/constants";
+import { storageService } from "@/services/storage";
 
 type Tab = "all" | "videos" | "creators" | "brands" | "products";
+
+type Filters = {
+  skinType: string | null;
+  concern: string | null;
+  priceBand: string | null;
+  contentType: string | null;
+};
+
+const emptyFilters: Filters = { skinType: null, concern: null, priceBand: null, contentType: null };
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "All" },
@@ -64,6 +83,10 @@ function mapSearchVideo(raw: any): VideoPost {
     music: "Original audio",
     category: raw.category?.slug || "General",
     createdAt: raw.createdAt || "",
+    contentType: raw.contentType || "REVIEW",
+    skinTypes: Array.isArray(raw.skinTypes) ? raw.skinTypes : [],
+    concerns: Array.isArray(raw.concerns) ? raw.concerns : [],
+    priceBand: raw.priceBand ?? null,
   };
 }
 
@@ -112,6 +135,22 @@ function SearchResultsContent() {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [products, setProducts] = useState<ReturnType<typeof mapSearchProduct>[]>([]);
   const [loading, setLoading] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      const profile = storageService.get<BeautyProfile>(BEAUTY_PROFILE_KEY, defaultBeautyProfile);
+      setFilters((f) => ({
+        ...f,
+        skinType: f.skinType ?? profile.skinType ?? null,
+        concern: f.concern ?? profile.concerns[0] ?? null,
+        priceBand: f.priceBand ?? profile.priceBand ?? null,
+      }));
+      setProfileLoaded(true);
+    });
+  }, []);
 
   const [prevQ, setPrevQ] = useState(q);
   if (prevQ !== q) {
@@ -125,9 +164,14 @@ function SearchResultsContent() {
   }
 
   useEffect(() => {
-    if (!q) return;
+    if (!q || !profileLoaded) return;
     let cancelled = false;
-    fetch(`/api/search?q=${encodeURIComponent(q)}&type=all`)
+    const qs = new URLSearchParams({ q, type: "all" });
+    if (filters.skinType) qs.set("skinType", filters.skinType);
+    if (filters.concern) qs.set("concern", filters.concern);
+    if (filters.priceBand) qs.set("priceBand", filters.priceBand);
+    if (filters.contentType) qs.set("contentType", filters.contentType);
+    fetch(`/api/search?${qs.toString()}`)
       .then((r) => {
         if (!cancelled) setLoading(true);
         return r.ok ? r.json() : null;
@@ -148,7 +192,13 @@ function SearchResultsContent() {
     return () => {
       cancelled = true;
     };
-  }, [q]);
+  }, [q, filters, profileLoaded]);
+
+  const activeFilterCount = [filters.skinType, filters.concern, filters.priceBand, filters.contentType].filter(Boolean).length;
+
+  const toggleFilter = (key: keyof Filters, value: string) => {
+    setFilters((f) => ({ ...f, [key]: f[key] === value ? null : value }));
+  };
 
   const query = q.toLowerCase();
 
@@ -220,7 +270,61 @@ function SearchResultsContent() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((o) => !o)}
+            aria-expanded={filtersOpen}
+            className={cn(
+              "ml-auto flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-caption font-medium transition-colors duration-state ease-calm active:scale-95",
+              filtersOpen || activeFilterCount > 0
+                ? "bg-white text-black"
+                : "bg-surface-2 text-ink-2 hover:bg-surface-2 hover:text-ink"
+            )}
+          >
+            <SlidersHorizontal size={13} strokeWidth={2} aria-hidden />
+            Filters
+            {activeFilterCount > 0 && (
+              <span className="tabular-nums">{activeFilterCount}</span>
+            )}
+          </button>
         </div>
+        {filtersOpen && (
+          <div className="space-y-3 border-b border-line px-4 py-3">
+            <FilterRow
+              label="Skin type"
+              options={SKIN_TYPES}
+              selected={filters.skinType}
+              onSelect={(v) => toggleFilter("skinType", v)}
+            />
+            <FilterRow
+              label="Concern"
+              options={BEAUTY_CONCERNS}
+              selected={filters.concern}
+              onSelect={(v) => toggleFilter("concern", v)}
+            />
+            <FilterRow
+              label="Budget"
+              options={PRICE_BANDS}
+              selected={filters.priceBand}
+              onSelect={(v) => toggleFilter("priceBand", v)}
+            />
+            <FilterRow
+              label="Video type"
+              options={VIDEO_CONTENT_TYPES}
+              selected={filters.contentType}
+              onSelect={(v) => toggleFilter("contentType", v)}
+            />
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setFilters(emptyFilters)}
+                className="text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
+              >
+                Clear all filters
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {loading && q ? (
@@ -400,6 +504,45 @@ function SearchResultsContent() {
 
 function SectionHeader({ label }: { label: string }) {
   return <h2 className="mb-2 px-4 text-caption text-ink-3">{label}</h2>;
+}
+
+function FilterRow({
+  label,
+  options,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  options: readonly { id: string; label: string }[];
+  selected: string | null;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <div>
+      <p className="mb-1.5 text-micro text-ink-3">{label}</p>
+      <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
+        {options.map((o) => {
+          const isActive = selected === o.id;
+          return (
+            <button
+              key={o.id}
+              type="button"
+              onClick={() => onSelect(o.id)}
+              aria-pressed={isActive}
+              className={cn(
+                "shrink-0 rounded-full border px-3 py-1 text-caption font-medium transition-colors duration-state ease-calm active:scale-95",
+                isActive
+                  ? "border-transparent bg-white text-black"
+                  : "border-line bg-surface text-ink-2 hover:text-ink"
+              )}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function EmptyState({ query, tab }: { query: string; tab: Tab }) {

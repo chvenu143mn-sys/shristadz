@@ -9,12 +9,14 @@ import { formatCount, formatPrice } from "@/utils/format";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/utils/cn";
 import { videoShareUrl } from "@/lib/share";
+import type { SocialProof } from "./VideoPlayerPageClient";
 
 interface VideoPlayerClientProps {
   post: import("@/types").VideoPost;
+  socialProof?: SocialProof | null;
 }
 
-export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
+export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [isLiked, setIsLiked] = useState(false);
@@ -213,6 +215,15 @@ export function VideoPlayerClient({ post }: VideoPlayerClientProps) {
                   <span>•</span>
                   <span>{new Date(post.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
                 </div>
+                {socialProof && socialProof.weeklyViewers > 0 && (
+                  <p className="mt-1.5 text-caption text-white/70">
+                    <span className="tabular-nums">{formatCount(socialProof.weeklyViewers)}</span> people
+                    watched this week
+                    {socialProof.weeklyStoreClicks > 0 && (
+                      <> · <span className="tabular-nums">{formatCount(socialProof.weeklyStoreClicks)}</span> checked the price</>
+                    )}
+                  </p>
+                )}
               </div>
 
               {/* Creator Info Expandable */}

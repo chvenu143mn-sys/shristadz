@@ -10,6 +10,18 @@ import { useToast } from "@/components/ui/Toast";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
+import { createClient } from "@/lib/supabase/client";
+import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
+
+async function claimReferral() {
+  try {
+    const code = localStorage.getItem(REFERRAL_CODE_KEY);
+    if (!code || code.length < 4) return;
+    const supabase = createClient();
+    const { data } = await supabase.rpc("claim_referral", { p_ref_code: code });
+    if ((data as { ok?: boolean } | null)?.ok) localStorage.removeItem(REFERRAL_CODE_KEY);
+  } catch {}
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -68,6 +80,7 @@ function LoginForm() {
     }
     if (result?.success) {
       signIn(email.split("@")[0]);
+      void claimReferral();
       toast("Welcome back");
       router.replace(redirect);
     }

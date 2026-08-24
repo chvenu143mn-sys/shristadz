@@ -35,6 +35,18 @@ const loadVideo = cache(async function loadVideo(id: string) {
   return apiVideo(signDetailUrls(raw));
 });
 
+const loadSocialProof = cache(async function loadSocialProof(id: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("get_video_social_proof", { p_video_id: id });
+  const raw = data as Record<string, unknown> | null | undefined;
+  if (!raw) return null;
+  return {
+    weeklyViewers: Number(raw.weeklyViewers ?? 0),
+    weeklyShares: Number(raw.weeklyShares ?? 0),
+    weeklyStoreClicks: Number(raw.weeklyStoreClicks ?? 0),
+  };
+});
+
 export async function generateMetadata({
   params,
 }: {
@@ -74,6 +86,9 @@ export default async function VideoPlayerPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const initialVideo = await loadVideo(id).catch(() => null);
-  return <VideoPlayerPageClient key={id} id={id} initialVideo={initialVideo} />;
+  const [initialVideo, socialProof] = await Promise.all([
+    loadVideo(id).catch(() => null),
+    loadSocialProof(id).catch(() => null),
+  ]);
+  return <VideoPlayerPageClient key={id} id={id} initialVideo={initialVideo} socialProof={socialProof} />;
 }

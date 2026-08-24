@@ -1,0 +1,87 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminOrResponse } from "@/lib/session";
+import { logAdminAction } from "@/lib/audit";
+
+export async function GET(request: NextRequest) {
+  const auth = await requireAdminOrResponse(request);
+  if ("error" in auth) return auth.error;
+  const admin = createAdminClient();
+  const { searchParams } = new URL(request.url);
+  const q = searchParams.get("q")?.toLowerCase();
+  const status = searchParams.get("status");
+
+  let query = admin
+    .from("brand_pilots")
+    .select("id, brand_user_id, brand_name, status, notes, createdAt, updatedAt")
+    .order("createdAt", { ascending: false })
+    .limit(100);
+
+  if (status && status !== "all") query = query.eq("status", status.toUpperCase());
+
+  const { data: pilots, error } = await query;
+  if (error) {
+    console.error("pilots list error", error);
+    return NextResponse.json({ error: "Failed to fetch pilots" }, { status: 500 });
+  }
+
+  const ids = (pilots ?? []).map((p: any) => p.id);
+  let counts: Record<string, number> = {};
+  if (ids.length > 0) {
+    const { data: products } = await admin
+      .from("brand_pilot_products")
+      .select("pilot_id")
+      .in("pilot_id", ids);
+    for (const r of (products ?? []) as any[]) {
+      counts[r.pilot_id] = (counts[r.pilot_id] ?? 0) + 1;
+    }
+  }
+
+  const rows = (pilots ?? [])
+    .map((p: any) => ({
+      id: p.id,
+      brandName: p.brand_name,
+      brandUserId: p.brand_user_id,
+      status: p.status,
+      notes: p.notes,
+      productCount: counts[p.id] ?? 0,
+      createdAt: p.createdAt ? new Date(p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
+      createdAtRaw: p.createdAt,
+    }))
+    .filter((r: any) => !q || r.brandName.toLowerCase().includes(q) || r.id.toLowerCase().includes(q));
+
+  return NextResponse.json({ pilots: rows, total: rows.length });
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAdminOrResponse(request);
+  if ("error" in auth) return auth.error;
+  const admin = createAdminClient();
+  try {
+    const body = await request.json();
+    const brandUserId = String(body.brandUserId ?? body.brand_user_id ?? "").trim();
+    const brandName = String(body.brandName ?? body.brand_name ?? "").trim();
+    const notes = body.notes ? String(body.notes).trim().slice(0, 500) : null;
+    if (!brandUserId || !brandName) {
+      return NextResponse.json({ error: "brandUserId and brandName are required" }, { status: 400 });
+    }
+    const id = `pilot_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    const { data, error } = await admin
+      .from("brand_pilots")
+      .insert({ id, brand_user_id: brandUserId, brand_name: brandName, status: "APPLIED", notes })
+      .select("id")
+      .single();
+    if (error) throw error;
+    await logAdminAction({
+      action: "brand_pilot.create",
+      resourceType: "brand_pilots",
+      resourceId: data.id,
+      after: { brandName, brandUserId },
+      request,
+    });
+    return NextResponse.json({ id: data.id }, { status: 201 });
+  } catch (e) {
+    console.error("pilots create error", e);
+    return NextResponse.json({ error: "Failed to create pilot" }, { status: 500 });
+  }
+}

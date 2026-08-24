@@ -18,7 +18,11 @@ export default function AboutPage() {
     <main className="mx-auto w-full max-w-[640px] px-6 pb-[env(safe-area-inset-bottom)] pt-[max(env(safe-area-inset-top),24px)]">
       <h1 className="text-title font-semibold text-ink">About Getnayi</h1>
       <p className="mt-3 text-body text-ink-2">
-        Short-form video product discovery. Watch it, learn it, then shop it confidently.
+        Getnayi is a video-first social commerce platform built for Indian shoppers. Instead of
+        scrolling through staged product photos and unverifiable star ratings, you watch real people
+        use real products in short videos — reviews, tutorials, and demos — then shop the ones that
+        earn your trust. Every video is about one product, every product is linked to a store you
+        already use, and every commercial relationship is disclosed upfront.
       </p>
       <div className="mt-8 flex flex-col gap-4">
         {FACTS.map((f) => (
@@ -28,6 +32,11 @@ export default function AboutPage() {
           </section>
         ))}
       </div>
+      <p className="mt-8 text-body text-ink-3">
+        Creators publish product videos without a follower-count gate. Brands reach shoppers at the
+        exact moment of purchase intent. Viewers filter by skin type, budget, and concern to find
+        the answer to their specific doubt. Dekho, phir kharido — watch before you buy.
+      </p>
     </main>
   );
 }

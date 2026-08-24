@@ -9,6 +9,7 @@ import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { TopBar } from "@/components/ui/TopBar";
 import { cn } from "@/utils/cn";
+import { HINGLISH } from "@/lib/copy";
 
 type SortOption = "popular" | "latest" | "price-asc";
 
@@ -153,9 +154,9 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
       {sorted.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
           <SearchX size={24} strokeWidth={1.75} className="mb-4 text-ink-3" aria-hidden />
-          <p className="text-headline text-ink">No videos yet</p>
+          <p className="text-headline text-ink">{HINGLISH.categoryEmptyTitle}</p>
           <p className="mt-1.5 text-body text-ink-3">
-            Nothing in {category.label} yet. Check back soon.
+            {category.label} · {HINGLISH.categoryEmptySub}
           </p>
         </div>
       ) : (

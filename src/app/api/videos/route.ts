@@ -36,6 +36,18 @@ export async function POST(request: Request) {
     const goodFor = String(formData.get("goodFor") ?? "").trim().slice(0, 120);
     const skipIf = String(formData.get("skipIf") ?? "").trim().slice(0, 120);
     const urlChecked = String(formData.get("urlChecked") ?? "").trim() === "true";
+    const contentType = String(formData.get("contentType") ?? "").trim().toUpperCase();
+    const skinTypes = String(formData.get("skinTypes") ?? "")
+      .split(",")
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean)
+      .slice(0, 5);
+    const concerns = String(formData.get("concerns") ?? "")
+      .split(",")
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean)
+      .slice(0, 5);
+    const priceBand = String(formData.get("priceBand") ?? "").trim().toUpperCase();
 
     const legacyPaidPartnership = formData.get("paidPartnership") != null
       && String(formData.get("paidPartnership") ?? "").trim() === "true";
@@ -87,6 +99,16 @@ export async function POST(request: Request) {
       );
     }
 
+    const CONTENT_TYPES = ["REVIEW", "DUPE", "HAUL", "GRWM", "TUTORIAL", "DEMO"] as const;
+    const effectiveContentType = contentType && (CONTENT_TYPES as readonly string[]).includes(contentType)
+      ? contentType
+      : "REVIEW";
+
+    const PRICE_BANDS = ["UNDER_300", "UNDER_500", "UNDER_1000", "UNDER_2000", "ABOVE_2000"] as const;
+    const effectivePriceBand = priceBand && (PRICE_BANDS as readonly string[]).includes(priceBand)
+      ? priceBand
+      : null;
+
     const urls = streamUrls(guid);
 
     let thumbnailUrl: string | null = null;
@@ -134,6 +156,10 @@ export async function POST(request: Request) {
       p_skip_if: skipIf || null,
       p_store_name: cleanProductUrl ? (parseStore(cleanProductUrl)?.name ?? null) : null,
       p_url_checked: urlChecked && isKnownMarketplace(cleanProductUrl || "https://x.invalid/"),
+      p_content_type: effectiveContentType,
+      p_skin_types: skinTypes,
+      p_concerns: concerns,
+      p_price_band: effectivePriceBand,
     });
 
     if (error) {

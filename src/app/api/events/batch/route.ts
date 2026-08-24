@@ -59,46 +59,35 @@ export async function POST(request: NextRequest) {
     .filter((e) => e.type === "view" && typeof e.targetId === "string" && e.targetId.length > 0)
     .map((e) => e.targetId);
 
-  const progressRows = events
-    .filter((e) => e.type === "progress" && typeof e.targetId === "string" && typeof e.meta?.pct === "number")
-    .map((e) => ({ video_id: e.targetId, pct: Math.round(e.meta!.pct as number), at: e.at }));
+  const rpcEvents = events.map((e) => {
+    const base: Record<string, unknown> = { type: e.type };
+    if (e.meta) base.meta = e.meta;
+    switch (e.type) {
+      case "view":
+      case "progress":
+      case "like":
+      case "save":
+      case "share":
+      case "comment":
+        base.videoId = e.targetId;
+        break;
+      case "product_open":
+      case "store_click":
+        base.productLinkId = e.targetId;
+        break;
+      default:
+        base.targetId = e.targetId;
+    }
+    return base;
+  });
 
-  const interesting = events.filter((e) => e.type !== "progress" && e.type !== "view");
-
-  const needsViewer = progressRows.length > 0 || interesting.length > 0;
-  const { data: { user } } = needsViewer
-    ? await supabase.auth.getUser()
-    : { data: { user: null } };
-  const viewerId = user?.id ?? null;
-
-  const promises: Promise<unknown>[] = [];
+  const promises: Promise<unknown>[] = [
+    Promise.resolve(supabase.rpc("record_events_batch", { p_events: rpcEvents })).then(() => {}),
+  ];
 
   if (viewIds.length > 0) {
     promises.push(
       Promise.resolve(supabase.rpc("increment_views_batch", { p_ids: viewIds })).then(() => {})
-    );
-  }
-
-  if (progressRows.length > 0) {
-    console.log(
-      JSON.stringify({
-        scope: "batch-events",
-        kind: "progress",
-        viewerId,
-        rows: progressRows,
-      })
-    );
-  }
-
-  if (interesting.length > 0) {
-    console.log(
-      JSON.stringify({
-        scope: "batch-events",
-        kind: "interactions",
-        viewerId,
-        count: interesting.length,
-        events: interesting.map((e) => ({ type: e.type, targetId: e.targetId })),
-      })
     );
   }
 

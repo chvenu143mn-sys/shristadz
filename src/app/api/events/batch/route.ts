@@ -15,7 +15,9 @@ type InteractionEvent = {
     | "follow"
     | "progress"
     | "product_open"
-    | "store_click";
+    | "store_click"
+    | "weekly_click"
+    | "landing_view";
   targetId: string;
   meta?: Record<string, unknown>;
   at: number;

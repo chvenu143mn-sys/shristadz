@@ -37,11 +37,9 @@
   ],
   "exclude": [
     "node_modules",
-    "apps",
     "my-project",
     "startup-docs",
-    "playwright.config.ts",
-    "tests",
-    "supabase"
+    "apps/admin",
+    "supabase/functions"
   ]
 }

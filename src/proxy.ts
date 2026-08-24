@@ -154,8 +154,21 @@ export async function proxy(request: NextRequest) {
   }
 
   const response = NextResponse.next();
-  response.headers.append("Vary", "User-Agent");
-  response.headers.append("Vary", "Accept");
+  const existingVary = response.headers.get("Vary");
+  const varyParts = new Set(
+    (existingVary ? existingVary.split(",") : [])
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+  varyParts.add("User-Agent");
+  varyParts.add("Accept");
+  if (!existingVary) {
+    varyParts.add("rsc");
+    varyParts.add("next-router-state-tree");
+    varyParts.add("next-router-prefetch");
+    varyParts.add("next-router-segment-prefetch");
+  }
+  response.headers.set("Vary", Array.from(varyParts).join(", "));
   return response;
 }
 

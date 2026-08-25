@@ -40,6 +40,10 @@
     "my-project",
     "startup-docs",
     "apps/admin",
-    "supabase/functions"
+    "supabase/functions",
+    "playwright.config.ts",
+    "tests",
+    "vitest-setup.ts",
+    "vitest.config.ts"
   ]
 }

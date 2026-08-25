@@ -1,4 +1,5 @@
-const { withReticle } = require('@reticlehq/next');
+let withReticle = (c) => c;
+try { withReticle = require('@reticlehq/next').withReticle; } catch {}
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: __dirname,

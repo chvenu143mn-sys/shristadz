@@ -122,7 +122,7 @@ function FeedContent({
   // Loading state - show poster immediately, not global spinner
   if (controller.state.isLoading) {
     return (
-      <div className="relative h-[100dvh] bg-black">
+      <div className="relative h-[100dvh] bg-black -mb-[calc(64px+env(safe-area-inset-bottom)+16px)] md:mb-0">
         {mergedVideos[0]?.thumbnailUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -141,7 +141,7 @@ function FeedContent({
   // Error state
   if (controller.state.error) {
     return (
-      <div className="flex h-[100dvh] flex-col items-center justify-center bg-black px-6 text-center text-white">
+      <div className="flex h-[100dvh] -mb-[calc(64px+env(safe-area-inset-bottom)+16px)] md:mb-0 flex-col items-center justify-center bg-black px-6 text-center text-white">
         <p className="text-headline">Couldn&apos;t load videos</p>
         <p className="mt-2 text-body text-white/60">{controller.state.error}</p>
         <button
@@ -158,7 +158,7 @@ function FeedContent({
   // Empty state
   if (controller.state.videos.length === 0) {
     return (
-      <main className="relative h-[100dvh] overflow-hidden bg-black">
+      <main className="relative h-[100dvh] overflow-hidden bg-black -mb-[calc(64px+env(safe-area-inset-bottom)+16px)] md:mb-0">
         <FloatingTabs onTabChange={handleTabChange} />
         <div className="flex h-[100dvh] flex-col items-center justify-center bg-black px-6 text-center text-white">
           <p className="text-headline">No videos yet</p>
@@ -173,7 +173,7 @@ function FeedContent({
   }
 
   return (
-    <main className="relative h-[100dvh] overflow-hidden bg-black">
+    <main className="relative h-[100dvh] overflow-hidden bg-black -mb-[calc(64px+env(safe-area-inset-bottom)+16px)] md:mb-0">
       <FeedUI
         videos={controller.state.videos as FeedVideo[]}
         activeIndex={controller.state.activeIndex}

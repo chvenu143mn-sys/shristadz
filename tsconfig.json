@@ -44,6 +44,10 @@
     "playwright.config.ts",
     "tests",
     "vitest-setup.ts",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.spec.ts",
+    "**/*.spec.tsx"
   ]
 }

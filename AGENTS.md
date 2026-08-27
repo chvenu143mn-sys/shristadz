@@ -64,7 +64,7 @@
 - OneDrive `.next` EINVAL: build in a temp copy (`C:\Users\venug\AppData\Local\Temp\opencode\buildcheck`) — proven approach
 
 ## Design (locked — see DESIGN.md; tokens live in src/design-system/)
-- System fonts only: `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif`
+- **Font: Geist Sans premium** via `next/font/google` `var(--font-geist-sans)` `display:swap` — `src/design-system/typography.ts` + `src/app/layout.tsx` + `src/app/globals.css` + `src/features/feednext/feednext.css`. System stack is FALLBACK only: `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto` — never primary. FONT INVARIANT: `next/font/google` import + `html className geistSans.variable` + `typography.fontFamily.sans[0]==var(--font-geist-sans)` + `globals.css var(--font-geist-sans)` — break any → fix or update `DESIGN.md Typography invariant` + guards.
 - Pure black canvas: `#000000`; SOLID charcoal surfaces `#111318` / `#18191F` (no translucent white fills)
 - One accent: orange `#FF6A00` on the single primary CTA of a surface ONLY (Upload, Sign in, Post, Save changes)
 - Like `#FE2C55` pink, Verified `#D7D9DE` neutral gray (conventional; no blue anywhere)
@@ -72,7 +72,7 @@
 - Tokens only: `colors`, `spacing`, `typography`, `zIndex` from `src/design-system/` — no raw hex, no ad hoc utilities
 - Custom illustrations only: `src/components/illustrations/` (DiscoveryPath family) for empty/loading/state surfaces
 - Frosted glass overlays on video: `rgba(255,255,255,0.12)` + `backdrop-filter: blur(20px)`
-- No web fonts, no glassmorphism on solid bg, no uppercase labels, no colored CTAs on product cards
+- No glassmorphism on solid bg, no uppercase labels, no colored CTAs on product cards
 
 ## Conventions
 - Server components by default; `"use client"` only when needed

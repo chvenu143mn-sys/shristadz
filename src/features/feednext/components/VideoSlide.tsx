@@ -45,7 +45,7 @@ export function VideoSlide({
 }: VideoSlideProps) {
   const c = FEED_CONSTANTS;
   const hasProduct = video.products.length > 0;
-  const railWidth = 56;
+  const railWidth = 48;
   const contentRight = railWidth + c.railRightInset + 12;
 
   return (

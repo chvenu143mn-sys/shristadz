@@ -22,7 +22,7 @@ export function BottomNav({ safeBottom }: BottomNavProps) {
       </Link>
       <span className="fn-nav-create">
         <Link href="/upload" className="fn-nav-create-btn" aria-label="Upload video">
-          <Plus size={18} strokeWidth={2.2} />
+          <Plus size={16} strokeWidth={2.2} />
         </Link>
       </span>
       <Link href="/activity" className="fn-nav-item">

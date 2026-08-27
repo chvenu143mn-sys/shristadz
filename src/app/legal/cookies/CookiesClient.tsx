@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { HelpCircle, Download, Check } from "lucide-react";
+import "@/features/legal/legal.css";
 
 type CookieCategory = {
   id: string;
@@ -56,26 +57,8 @@ const INITIAL_CATEGORIES: CookieCategory[] = [
 
 function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: () => void; disabled?: boolean }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={onChange}
-      className={
-        "relative h-6 w-11 shrink-0 rounded-full transition-colors " +
-        (checked ? "bg-orange-500" : "bg-white/15") +
-        (disabled ? " cursor-not-allowed opacity-50" : "")
-      }
-    >
-      <span
-        className={
-          "absolute top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white transition-all " +
-          (checked ? "left-[22px]" : "left-0.5")
-        }
-      >
-        {checked && <Check size={12} strokeWidth={3} className="text-orange-500" />}
-      </span>
+    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={onChange} className={checked ? "lg-toggle on" : "lg-toggle off"} style={disabled ? { opacity: 0.5 } : undefined}>
+      <span className="lg-toggleKnob">{checked && <Check size={12} strokeWidth={3} />}</span>
     </button>
   );
 }
@@ -87,9 +70,7 @@ export default function CookiesClient() {
   const toggleCategory = (categoryId: string) => {
     if (categoryId === "essential") return;
     setSaved(false);
-    setCategories((prev) =>
-      prev.map((cat) => (cat.id === categoryId ? { ...cat, enabled: !cat.enabled } : cat))
-    );
+    setCategories((prev) => prev.map((cat) => (cat.id === categoryId ? { ...cat, enabled: !cat.enabled } : cat)));
   };
 
   const handleSavePreferences = () => {
@@ -110,25 +91,19 @@ export default function CookiesClient() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[640px] px-6 pb-16 pt-8">
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-orange-500">Legal</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">Cookie Policy</h1>
-        <p className="mt-2 text-sm text-white/60">
-          We use cookies to enhance your experience. Manage your preferences below.
-        </p>
-        <p className="mt-2 text-xs text-white/40">Last updated: August 2026</p>
-      </div>
+    <main className="lg-shell lg-narrow">
+      <p className="lg-eyebrow">Legal</p>
+      <h1 className="lg-h1">Cookie Policy</h1>
+      <p className="lg-sub">We use cookies to enhance your experience. Manage your preferences below.</p>
+      <p className="lg-caption">Last updated: August 2026</p>
 
-      <div className="mt-6 space-y-4">
+      <div className="lg-stack">
         {categories.map((category) => (
-          <div key={category.id} className="rounded-xl border border-white/10 bg-white/5 p-5">
-            <div className="mb-3 flex items-center justify-between">
+          <div key={category.id} className="lg-card">
+            <div className="lg-cardHead">
               <div>
-                <h2 className="text-sm font-semibold text-white">{category.name}</h2>
-                {!category.enabled && category.id !== "essential" && (
-                  <span className="text-xs text-white/40">Disabled</span>
-                )}
+                <h2 className="lg-cardTitle">{category.name}</h2>
+                {!category.enabled && category.id !== "essential" && <span style={{ fontSize: 12, color: "var(--lg-ink-3)" }}>Disabled</span>}
               </div>
               {category.id !== "essential" ? (
                 <Toggle checked={category.enabled} onChange={() => toggleCategory(category.id)} />
@@ -136,23 +111,22 @@ export default function CookiesClient() {
                 <Toggle checked disabled onChange={() => {}} />
               )}
             </div>
-            <p className="text-sm text-white/60">{category.description}</p>
-
-            <div className="mt-4 overflow-hidden rounded-lg border border-white/10">
-              <table className="w-full text-left">
-                <thead className="bg-white/5">
+            <p className="lg-cardDesc">{category.description}</p>
+            <div className="lg-tableWrap">
+              <table className="lg-table">
+                <thead>
                   <tr>
-                    <th className="px-4 py-2 text-xs font-semibold text-white">Name</th>
-                    <th className="px-4 py-2 text-xs font-semibold text-white">Purpose</th>
-                    <th className="hidden px-4 py-2 text-xs font-semibold text-white sm:table-cell">Expiration</th>
+                    <th>Name</th>
+                    <th>Purpose</th>
+                    <th>Expiration</th>
                   </tr>
                 </thead>
                 <tbody>
                   {category.cookies.map((cookie, idx) => (
-                    <tr key={idx} className="border-t border-white/10">
-                      <td className="px-4 py-2 text-sm font-medium text-white">{cookie.name}</td>
-                      <td className="px-4 py-2 text-sm text-white/60">{cookie.purpose}</td>
-                      <td className="hidden px-4 py-2 text-sm text-white/40 sm:table-cell">{cookie.expiration}</td>
+                    <tr key={idx}>
+                      <td>{cookie.name}</td>
+                      <td>{cookie.purpose}</td>
+                      <td>{cookie.expiration}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -162,70 +136,45 @@ export default function CookiesClient() {
         ))}
       </div>
 
-      <div className="mt-6 rounded-xl border border-white/10 bg-white/5 p-5">
-        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-white">
-          <HelpCircle className="h-5 w-5 text-orange-400" />
-          Third-Party Cookies
-        </h3>
-        <p className="text-sm text-white/60">
-          Our advertising partners may also set cookies when you interact with their ads. These are
-          separate from Getnayi&apos;s cookies and are governed by each partner&apos;s privacy policy. We do
-          not control these cookies.
-        </p>
+      <div className="lg-card" style={{ marginTop: 24, display: "flex", alignItems: "flex-start", gap: 12 }}>
+        <HelpCircle size={20} style={{ flex: "none", color: "var(--lg-accent)", marginTop: 2 }} />
+        <div>
+          <h3 className="lg-cardTitle" style={{ marginBottom: 6 }}>Third-Party Cookies</h3>
+          <p className="lg-cardDesc">Our advertising partners may also set cookies when you interact with their ads. These are separate from Getnayi&apos;s cookies and are governed by each partner&apos;s privacy policy. We do not control these cookies.</p>
+        </div>
       </div>
 
-      <div className="mt-6 flex flex-col gap-3">
-        <button
-          type="button"
-          onClick={handleSavePreferences}
-          className="flex h-12 w-full items-center justify-center rounded-full bg-orange-500 text-sm font-semibold text-white transition-colors hover:bg-orange-600"
-        >
+      <div className="lg-btnStack">
+        <button type="button" onClick={handleSavePreferences} className="lg-btn lg-btn--primary">
           {saved ? "Preferences saved" : "Save Preferences"}
         </button>
-        <button
-          type="button"
-          onClick={exportSettings}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
-        >
-          <Download className="h-4 w-4" />
-          Export Settings
+        <button type="button" onClick={exportSettings} className="lg-btn lg-btn--secondary">
+          <Download size={16} /> Export Settings
         </button>
       </div>
 
-      <div className="mt-8 rounded-xl border border-white/10 bg-white/5 p-5">
-        <h3 className="mb-3 text-sm font-semibold text-white">Frequently Asked Questions</h3>
-        <div className="space-y-4 text-sm text-white/60">
-          <div>
-            <h4 className="font-semibold text-white">What are cookies?</h4>
-            <p className="mt-1">
-              Small text files stored on your device that help websites remember your preferences.
-            </p>
+      <div className="lg-card" style={{ marginTop: 32 }}>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 12 }}>Frequently Asked Questions</h3>
+        <div className="lg-faq">
+          <div className="lg-faqItem">
+            <h4 className="lg-faqQ">What are cookies?</h4>
+            <p className="lg-faqA">Small text files stored on your device that help websites remember your preferences.</p>
           </div>
-          <div>
-            <h4 className="font-semibold text-white">Can I delete cookies manually?</h4>
-            <p className="mt-1">Yes, you can delete cookies through your browser settings at any time.</p>
+          <div className="lg-faqItem">
+            <h4 className="lg-faqQ">Can I delete cookies manually?</h4>
+            <p className="lg-faqA">Yes, you can delete cookies through your browser settings at any time.</p>
           </div>
-          <div>
-            <h4 className="font-semibold text-white">What happens if I disable analytics cookies?</h4>
-            <p className="mt-1">
-              We won&apos;t be able to gather statistics about how you use Getnayi, but core functionality
-              will remain unchanged.
-            </p>
+          <div className="lg-faqItem">
+            <h4 className="lg-faqQ">What happens if I disable analytics cookies?</h4>
+            <p className="lg-faqA">We won&apos;t be able to gather statistics about how you use Getnayi, but core functionality will remain unchanged.</p>
           </div>
         </div>
       </div>
 
-      <div className="mt-6 rounded-xl border border-white/10 bg-white/5 p-5">
-        <h3 className="mb-2 text-sm font-semibold text-white">Questions?</h3>
-        <p className="text-sm text-white/60">
-          Contact{" "}
-          <a
-            href="mailto:privacy@getnayi.com"
-            className="font-medium text-orange-400 transition-colors hover:text-orange-300"
-          >
-            privacy@getnayi.com
-          </a>{" "}
-          for cookie-related inquiries.
+      <div className="lg-card" style={{ marginTop: 24 }}>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>Questions?</h3>
+        <p className="lg-cardDesc">
+          Contact <a href="mailto:privacy@getnayi.com" className="lg-link">privacy@getnayi.com</a> for cookie-related inquiries.
         </p>
       </div>
     </main>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, Shield, Gavel, AlertTriangle } from "lucide-react";
+import "@/features/legal/legal.css";
 
 interface Section {
   id: string;
@@ -14,7 +15,7 @@ interface Section {
 const SECTIONS: Section[] = [
   {
     id: "acceptable-use",
-    icon: <Shield className="h-5 w-5 text-orange-400" />,
+    icon: <Shield size={18} />,
     heading: "Acceptable Use Policy",
     summary: "What you can and cannot do on Getnayi.",
     paragraphs: [
@@ -26,7 +27,7 @@ const SECTIONS: Section[] = [
   },
   {
     id: "ip-rights",
-    icon: <Gavel className="h-5 w-5 text-orange-400" />,
+    icon: <Gavel size={18} />,
     heading: "IP Rights & Copyright",
     summary: "How intellectual property is protected.",
     paragraphs: [
@@ -38,7 +39,7 @@ const SECTIONS: Section[] = [
   },
   {
     id: "privacy-commitment",
-    icon: <Shield className="h-5 w-5 text-orange-400" />,
+    icon: <Shield size={18} />,
     heading: "Privacy Commitment",
     summary: "Our promise to protect your data.",
     paragraphs: [
@@ -50,7 +51,7 @@ const SECTIONS: Section[] = [
   },
   {
     id: "termination",
-    icon: <AlertTriangle className="h-5 w-5 text-orange-400" />,
+    icon: <AlertTriangle size={18} />,
     heading: "Termination & Suspension",
     summary: "When accounts may be suspended.",
     paragraphs: [
@@ -64,32 +65,22 @@ const SECTIONS: Section[] = [
 
 function Accordion({ section, isOpen }: { section: Section; isOpen: boolean }) {
   const [localOpen, setLocalOpen] = useState(isOpen);
-
   return (
-    <section className="rounded-xl border border-white/10 bg-white/5">
-      <button
-        type="button"
-        onClick={() => setLocalOpen(!localOpen)}
-        aria-expanded={localOpen}
-        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-white/5"
-      >
-        <div className="flex items-center gap-3">
-          {section.icon}
-          <div>
-            <h2 className="text-sm font-semibold text-white">{section.heading}</h2>
-            <p className="mt-0.5 text-xs text-white/40">{section.summary}</p>
-          </div>
-        </div>
-        <ChevronDown
-          className={`h-5 w-5 shrink-0 text-white/40 transition-transform ${localOpen ? "rotate-180" : ""}`}
-        />
+    <section className="lg-accordion">
+      <button type="button" onClick={() => setLocalOpen(!localOpen)} aria-expanded={localOpen} className="lg-accordionBtn">
+        <span className="lg-meta">
+          <span className="lg-metaIcon">{section.icon}</span>
+          <span className="lg-metaText">
+            <span className="lg-metaTitle">{section.heading}</span>
+            <span className="lg-metaSummary">{section.summary}</span>
+          </span>
+        </span>
+        <ChevronDown className={localOpen ? "lg-accordionIcon open" : "lg-accordionIcon"} size={20} />
       </button>
       {localOpen && (
-        <div className="space-y-3 px-5 pb-5 pt-0">
+        <div className="lg-accordionBody">
           {section.paragraphs.map((para, idx) => (
-            <p key={idx} className="text-sm leading-relaxed text-white/60">
-              {para}
-            </p>
+            <p key={idx}>{para}</p>
           ))}
         </div>
       )}
@@ -99,48 +90,32 @@ function Accordion({ section, isOpen }: { section: Section; isOpen: boolean }) {
 
 export default function TermsClient() {
   const [openSection] = useState<string>("acceptable-use");
-
   return (
-    <main className="mx-auto w-full max-w-[640px] px-6 pb-16 pt-8">
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-orange-500">Legal</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">Terms of Service</h1>
-        <p className="mt-2 text-sm text-white/60">Plain language summaries.</p>
-        <p className="mt-2 text-xs text-white/40">Last updated: August 2026</p>
-      </div>
+    <main className="lg-shell lg-narrow">
+      <p className="lg-eyebrow">Legal</p>
+      <h1 className="lg-h1">Terms of Service</h1>
+      <p className="lg-sub">Plain language summaries.</p>
+      <p className="lg-caption">Last updated: August 2026</p>
 
-      <div className="mt-6 space-y-4">
+      <div className="lg-stack">
         {SECTIONS.map((section) => (
           <Accordion key={section.id} section={section} isOpen={openSection === section.id} />
         ))}
       </div>
 
-      <div className="mt-8 rounded-xl border border-white/10 bg-white/5 p-5">
-        <h3 className="mb-2 text-sm font-semibold text-white">Version History</h3>
-        <div className="space-y-2 text-xs text-white/60">
-          <p>
-            <strong className="text-white">August 2026:</strong> Current version — Updated copyright process
-          </p>
-          <p>
-            <strong className="text-white">March 2026:</strong> Initial public release
-          </p>
-          <p>
-            <strong className="text-white">January 2026:</strong> Beta testing period
-          </p>
+      <div className="lg-card" style={{ marginTop: 32 }}>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 12 }}>Version History</h3>
+        <div className="lg-versionRow">
+          <p><strong>August 2026:</strong> Current version — Updated copyright process</p>
+          <p><strong>March 2026:</strong> Initial public release</p>
+          <p><strong>January 2026:</strong> Beta testing period</p>
         </div>
       </div>
 
-      <div className="mt-6 rounded-xl border border-white/10 bg-white/5 p-5">
-        <h3 className="mb-2 text-sm font-semibold text-white">Questions?</h3>
-        <p className="text-sm text-white/60">
-          Contact{" "}
-          <a
-            href="mailto:legal@getnayi.com"
-            className="font-medium text-orange-400 transition-colors hover:text-orange-300"
-          >
-            legal@getnayi.com
-          </a>{" "}
-          within 5 business days.
+      <div className="lg-card" style={{ marginTop: 24 }}>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>Questions?</h3>
+        <p className="lg-cardDesc">
+          Contact <a href="mailto:legal@getnayi.com" className="lg-link">legal@getnayi.com</a> within 5 business days.
         </p>
       </div>
     </main>

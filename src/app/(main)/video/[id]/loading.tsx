@@ -2,17 +2,13 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 export default function VideoLoading() {
   return (
-    <div
-      role="status"
-      aria-label="Loading video"
-      className="relative h-[100dvh] w-full bg-bg"
-    >
+    <div role="status" aria-label="Loading video" style={{ position: "relative", height: "100dvh", width: "100%", background: "#0B0D10" }}>
       <Skeleton className="absolute inset-0" rounded="rsm" />
-      <div className="absolute inset-x-0 bottom-0 z-chrome flex items-end justify-between gap-3 p-4 pb-[calc(76px+env(safe-area-inset-bottom))]">
-        <div className="flex-1 space-y-3">
-          <div className="flex items-center gap-2.5">
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 30, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, padding: 16, paddingBottom: "calc(76px + env(safe-area-inset-bottom))" }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <Skeleton width="38px" height="38px" rounded="full" />
-            <div className="space-y-1.5">
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <Skeleton width="120px" height="14px" />
               <Skeleton width="80px" height="11px" />
             </div>
@@ -20,9 +16,9 @@ export default function VideoLoading() {
           <Skeleton width="240px" height="14px" />
           <Skeleton width="200px" height="44px" rounded="rlg" />
         </div>
-        <div className="flex flex-col items-center gap-5">
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
           {[30, 28, 26, 27].map((s, i) => (
-            <div key={i} className="flex flex-col items-center gap-1.5">
+            <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
               <Skeleton width={`${s}px`} height={`${s}px`} rounded="full" />
               <Skeleton width="32px" height="10px" />
             </div>

@@ -1,4 +1,5 @@
 "use client";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, TrendingUp } from "lucide-react";
 import "./trending.css";
@@ -19,9 +20,7 @@ export function TrendingNext({ videos, products, creators, brands }: any) {
 
       {!hasVideos ? (
         <div className="tr-empty">
-          <span className="tr-empty-icon">
-            <TrendingUp size={24} strokeWidth={1.75} />
-          </span>
+          <DiscoveryPath size={120} variant="path" />
           <p className="tr-empty-title">Nothing trending yet</p>
           <p className="tr-empty-sub">Videos with the most likes land here first.</p>
         </div>

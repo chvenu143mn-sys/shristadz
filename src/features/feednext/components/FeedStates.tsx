@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Compass, RotateCcw, Video } from "lucide-react";
+import { Compass, RotateCcw } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 
 export function FeedLoadingState({ poster }: { poster?: string | null }) {
   return (
@@ -35,7 +36,7 @@ export function FeedErrorState({ message, onRetry }: { message: string; onRetry:
 export function FeedEmptyState({ tab }: { tab: "for-you" | "following" }) {
   return (
     <div className="fn-state">
-      <Video size={28} strokeWidth={1.6} aria-hidden style={{ color: "var(--fn-ink-3)" }} />
+      <DiscoveryPath size={120} variant="profile" />
       <p className="fn-state-title" style={{ margin: 0 }}>
         No videos yet
       </p>

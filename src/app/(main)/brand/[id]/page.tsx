@@ -1,4 +1,5 @@
 "use client";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
@@ -141,6 +142,7 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
 
       {videos.length === 0 && (
         <div className="br-empty">
+          <DiscoveryPath size={100} variant="saved" />
           <p className="br-empty-title">No videos yet</p>
           <p className="br-empty-sub">Check back soon.</p>
         </div>

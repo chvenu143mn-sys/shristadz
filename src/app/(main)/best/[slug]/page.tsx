@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Package, Play, Eye, Heart, ChevronLeft } from "lucide-react";
@@ -289,6 +290,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
 
         {videos.length === 0 && products.length === 0 && (
           <div className="stc-empty">
+            <DiscoveryPath size={120} variant="search" />
             <p className="stc-emptyTitle">No results yet for {lowerLabel} under {priceLabel}</p>
             <p className="stc-emptySub">
               We’re still collecting creator videos for this budget. Try a broader search or check back — new dupes land as soon as a creator posts them.

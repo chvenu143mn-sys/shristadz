@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BellRing, Trash2, ArrowUpRight, Package } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { formatPrice } from "@/utils/format";
 import "@/features/operate/operate.css";
@@ -68,7 +69,8 @@ export default function AlertsClient() {
       {err && <p className="op-alert-error">{err}</p>}
 
       {alerts.length === 0 ? (
-        <div className="op-alert-empty">
+        <div className="op-alert-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+          <DiscoveryPath size={120} variant="saved" />
           <p className="op-alert-empty-title">Koi alert nahi hai</p>
           <p className="op-alert-empty-sub">Product page par &ldquo;Price drop&rdquo; dabao — jab daam girega, hum ping karenge.</p>
           <Link href="/discover" className="op-btn-accent">

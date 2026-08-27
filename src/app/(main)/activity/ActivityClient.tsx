@@ -2,6 +2,7 @@
 
 import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, Scale } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { Avatar } from "@/components/ui/Avatar";
 import "@/features/operate/operate.css";
 
@@ -41,9 +42,7 @@ export function ActivityClient({ notifications }: { notifications: NotificationI
 
       {notifications.length === 0 ? (
         <div className="op-empty">
-          <div className="op-empty-icon">
-            <Bell size={24} strokeWidth={1.75} />
-          </div>
+          <DiscoveryPath size={120} variant="inbox" />
           <p className="op-empty-title">No activity yet</p>
           <p className="op-empty-sub">Likes, comments, and follows will show up here.</p>
         </div>

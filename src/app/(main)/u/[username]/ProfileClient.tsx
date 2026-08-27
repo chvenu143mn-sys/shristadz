@@ -1,4 +1,5 @@
 "use client";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -158,6 +159,7 @@ export function PublicProfilePage({
 
       {videos.length === 0 && (
         <div className="pf-public-center">
+          <DiscoveryPath size={120} variant="profile" />
           <p className="pf-public-centerTitle">No videos yet</p>
           <p className="pf-public-centerSub">Check back soon.</p>
         </div>

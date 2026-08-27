@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { SearchX, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { apiCategory, apiVideo } from "@/features/feed/mappers";
 import type { Category, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
@@ -130,8 +131,8 @@ export default function CategoryPage(props: { params: Promise<{ id: string }> })
       </header>
 
       {sorted.length === 0 ? (
-        <div className="ct-empty">
-          <SearchX size={24} strokeWidth={1.75} className="ct-empty-icon" aria-hidden />
+        <div className="ct-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+          <DiscoveryPath size={120} variant="search" />
           <p className="ct-empty-title">{HINGLISH.categoryEmptyTitle}</p>
           <p className="ct-empty-sub">
             {category.label} · {HINGLISH.categoryEmptySub}

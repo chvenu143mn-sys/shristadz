@@ -1,4 +1,5 @@
 "use client";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -141,6 +142,7 @@ export default function FollowingPage() {
         </div>
       ) : (
         <div className="pf-empty">
+          <DiscoveryPath size={100} variant="inbox" />
           <p className="pf-emptyTitle">{query ? "No results" : "Not following anyone yet"}</p>
           <p className="pf-emptySub">
             {query ? `Nobody matching “${query}” in your following list.` : "When you follow creators, they'll show up here."}

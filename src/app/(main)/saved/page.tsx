@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, Bookmark } from "lucide-react";
+import { Heart } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { apiVideo } from "@/features/feed/mappers";
@@ -46,11 +47,9 @@ export default function SavedPage() {
         <SavedGridSkeleton />
       ) : saved.length === 0 ? (
         <div className="op-empty">
-          <div className="op-empty-icon">
-            <Bookmark size={24} strokeWidth={1.75} />
-          </div>
+          <DiscoveryPath size={120} variant="saved" />
           <p className="op-empty-title">No saved videos</p>
-          <p className="op-empty-sub">Videos you save will appear here.</p>
+          <p className="op-empty-sub">Tap Bookmark on any video — it will appear here.</p>
         </div>
       ) : (
         <div className="op-saved-grid">

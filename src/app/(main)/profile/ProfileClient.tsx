@@ -1,4 +1,5 @@
 "use client";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -271,6 +272,7 @@ export function ProfileClient({
 
       {videos.length === 0 && (
         <div className="pf-main-empty">
+          <DiscoveryPath size={120} variant="profile" />
           <p className="pf-main-emptyTitle">Nothing here yet</p>
           <p className="pf-main-emptySub">{emptyHints[tab]}</p>
         </div>

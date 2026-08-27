@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Search } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import "./search.css";
 
 export function SearchNext() {
@@ -60,9 +61,7 @@ export function SearchNext() {
         </div>
       ) : videos.length === 0 && creators.length === 0 ? (
         <div className="sr-empty">
-          <div className="sr-empty-icon">
-            <Search size={28} strokeWidth={1.75} />
-          </div>
+          <DiscoveryPath size={120} variant="search" />
           <h3 className="sr-empty-title">No results</h3>
           <p className="sr-empty-sub">Nothing matches “{q}”.</p>
         </div>

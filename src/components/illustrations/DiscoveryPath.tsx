@@ -2,7 +2,7 @@ type DiscoveryPathProps = {
   size?: number;
   animate?: boolean;
   progress?: number;
-  variant?: "path" | "upload";
+  variant?: "path" | "upload" | "compare" | "saved" | "search" | "inbox" | "profile";
   className?: string;
 };
 
@@ -17,6 +17,16 @@ export function pointOnPath(t: number): { x: number; y: number } {
   return { x, y };
 }
 
+const PATHS: Record<NonNullable<DiscoveryPathProps["variant"]>, { d: string; start: { x: number; y: number } }> = {
+  path: { d: "M20 95 C 38 78, 52 68, 60 60 S 82 38, 100 22", start: { x: 20, y: 95 } },
+  upload: { d: "M20 60 C 34 50, 46 46, 54 40 S 76 26, 92 18", start: { x: 20, y: 60 } },
+  compare: { d: "M16 88 C 30 74, 44 64, 58 58 S 84 36, 102 18", start: { x: 16, y: 88 } },
+  saved: { d: "M18 92 C 32 78, 48 66, 62 54 S 86 32, 104 20", start: { x: 18, y: 92 } },
+  search: { d: "M22 84 C 36 70, 50 60, 64 52 S 88 32, 106 18", start: { x: 22, y: 84 } },
+  inbox: { d: "M20 82 C 34 68, 50 58, 62 50 S 84 34, 102 20", start: { x: 20, y: 82 } },
+  profile: { d: "M20 90 C 36 76, 52 64, 64 52 S 84 30, 104 18", start: { x: 20, y: 90 } },
+};
+
 export function DiscoveryPath({
   size = 120,
   animate = true,
@@ -24,10 +34,7 @@ export function DiscoveryPath({
   variant = "path",
   className,
 }: DiscoveryPathProps) {
-  const d =
-    variant === "upload"
-      ? "M20 60 C 34 50, 46 46, 54 40 S 76 26, 92 18"
-      : "M20 95 C 38 78, 52 68, 60 60 S 82 38, 100 22";
+  const { d, start } = PATHS[variant] ?? PATHS.path;
   const base = d;
   const dot =
     progress != null
@@ -63,13 +70,7 @@ export function DiscoveryPath({
         strokeLinecap="round"
         className="text-accent"
       />
-      <circle
-        cx="20"
-        cy={variant === "upload" ? 60 : 95}
-        r="5"
-        fill="currentColor"
-        className="text-accent"
-      />
+      <circle cx={start.x} cy={start.y} r="5" fill="currentColor" className="text-accent" />
       {dot && !animate ? (
         <circle
           data-progress-dot

@@ -1,4 +1,5 @@
 "use client";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -142,6 +143,7 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
           </div>
         ) : (
           <div className="pf-empty">
+            <DiscoveryPath size={120} variant="profile" />
             <p className="pf-emptyTitle">Nothing here yet</p>
             <p className="pf-emptySub">
               {tab === "posts"

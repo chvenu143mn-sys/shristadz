@@ -1,3 +1,4 @@
+// FONT INVARIANT: Geist Sans premium — next/font/google Geist variable --font-geist-sans via src/app/layout.tsx → sans[0]==var(--font-geist-sans) → globals.css + feednext.css. Do NOT revert to system-primary; update DESIGN.md Typography invariant + guards + AGENTS.md if changing.
 type FontSizeConfig = [string, { lineHeight: string; fontWeight?: string }];
 
 export const typography = {

@@ -7,13 +7,13 @@
 
 - Load the `design-taste-frontend` skill and follow it. State the one-line Design Read first: **"Reading this as: \<page kind> for \<audience>, with a \<vibe> language, leaning toward \<design system or aesthetic family>."**
 - Dials baseline: DESIGN_VARIANCE 8 / MOTION_INTENSITY 6 / VISUAL_DENSITY 4.
-- **Precedence:** this document, `src/design-system/` tokens, and AGENTS.md design rules WIN over the skill's generic rules. The project deliberately locks pure `#000000` canvas, system fonts, and one orange accent — the skill's generic AI-tells (e.g. "no pure black", "no Inter default" family defaults) do not override brand.
+- **Precedence:** this document, `src/design-system/` tokens, and AGENTS.md design rules WIN over the skill's generic rules. The project deliberately locks pure `#000000` canvas, **Geist Sans premium** (`next/font/google` `var(--font-geist-sans)` `display:swap` via `src/app/layout.tsx` + `src/design-system/typography.ts`), and one orange accent — the skill's generic AI-tells (e.g. "no pure black", "no custom font") do not override brand.
 - Redesigns are audit-first: run the current surface through the taste skill's brief inference before touching code.
 
 ## Direction contract
 
 - **THESIS:** A video shop window the whole market already knows how to read. Zero learning chrome; the content is the interface; color appears only when something is worth an action.
-- **OWN-WORLD:** OLED-black canvas, charcoal solid surfaces, monochrome white-on-black hierarchy, one orange accent `#FF6A00` that exists only for primary action. One like pink `#FE2C55` because the world already knows it. One neutral verified `#D7D9DE` check — the modern gray check, not blue. System typeface. Hairline surfaces. Spring sheets. Custom-drawn state illustrations. Nothing decorated, nothing invented.
+- **OWN-WORLD:** OLED-black canvas, charcoal solid surfaces, monochrome white-on-black hierarchy, one orange accent `#FF6A00` that exists only for primary action. One like pink `#FE2C55` because the world already knows it. One neutral verified `#D7D9DE` check — the modern gray check, not blue. **Geist Sans premium** (`next/font/google` `var(--font-geist-sans)`). Hairline surfaces. Spring sheets. Custom-drawn state illustrations. Nothing decorated, nothing invented.
 - **STORY:** Open → video fills the screen → creator, product, price are findable in one glance without reading → one thumb action buys trust (like, save, follow, tap-to-shop) → leave knowing what the product costs and where it goes.
 - **FIRST VIEWPORT:** Full-bleed 100dvh video. Top: segmented Following/For You + search affordance, white text on scrim. Right edge: action rail (24px icons, counts below). Bottom-left: creator row, caption (2 lines), product tag on glass. Bottom: 5-slot nav, 49px bar + safe area.
 - **FORM:** Mobile-app grammar (this is a PWA that must feel native), category conventions played at full craft — the craft level is the differentiator, not novelty.
@@ -22,7 +22,7 @@
 
 1. **Shipped-product realism.** No decorative typography, no gimmicks, no uppercase tracked labels. If a top-10 consumer app wouldn't ship it, we don't.
 2. **Pure black canvas** `#000000`. Surfaces are SOLID charcoal, sitting *on* content, never beside it.
-3. **System fonts only.** `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif`. No web fonts — speed and native feel.
+3. **Geist Sans premium.** `next/font/google` `Geist` `variable: --font-geist-sans` `display:swap` via `src/app/layout.tsx` (`geistSans.variable` on `<html>`) + `src/design-system/typography.ts` `sans[0]=="var(--font-geist-sans)"` + `src/app/globals.css` + `src/features/feednext/feednext.css` `--fn-font`. Fallback stack `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto` — never primary. Self-hosted, no external request. **FONT INVARIANT:** break any of `next/font/google` import / `html className` / `typography.sans[0]` / `globals.css` → fix or update guards + this doc.
 4. **One accent. Total scarcity.** Orange `#FF6A00` appears only on the single primary CTA of a surface (Sign in / Upload / Post / Save changes). Nothing else, ever. Secondary actions are white or `ink-2`, never orange.
 5. **Frosted glass on video only.** Elements floating over video use `rgba(255,255,255,0.12)` + `blur(20px)`. Never on solid backgrounds — solid screens use flat charcoal surfaces.
 6. **Conventional signals.** Like = pink `#FE2C55` heart, Verified = neutral `#D7D9DE` check. Don't reinvent world-known conventions; the discipline is everything else staying monochrome.
@@ -80,7 +80,9 @@ No other hex values appear in components. Semantics only.
 | `z-toast` | 60 | Toasts |
 | `z-critical` | 100 | Offline veil, topmost states |
 
-### Typography — 8 sizes, 3 weights. Nothing else. (src/design-system/typography.ts)
+### Typography — Geist Sans + 8 sizes, 3 weights. Nothing else. (src/design-system/typography.ts)
+
+**Family:** `Geist Sans` via `next/font/google` `variable: --font-geist-sans` `display:swap` — `src/app/layout.tsx` `Geist({ variable: "--font-geist-sans" })` → `<html className={geistSans.variable}>` → `src/design-system/typography.ts` `sans[0]=="var(--font-geist-sans)"` → `tailwind.config.ts` `fontFamily` → `src/app/globals.css` `font-family: var(--font-geist-sans), ui-sans-serif, system-ui, ...` → `src/features/feednext/feednext.css` `--fn-font`. System stack is fallback only. Do NOT revert to system-primary without updating this doc + guards.
 
 | Token | Size / Weight / Line-height | Usage |
 |-------|---------------|-------|
@@ -94,6 +96,11 @@ No other hex values appear in components. Semantics only.
 | `micro` | 12px / 600 / 1.5 | Counts under icons, nav labels, timestamps |
 
 Prices always `tabular-nums`. If text isn't one of these, it's wrong.
+
+**Invariant & guards (regression-locked):**
+- `src/design-system/typography.ts` `// FONT INVARIANT: Geist Sans premium` — grep-checked.
+- `src/design-system/typography.scale.test.ts` — asserts `sans[0]==var(--font-geist-sans)`, `sans` includes fallback, no `Inter` default, `globals.css` contains `var(--font-geist-sans)`.
+- `src/app/layout.tsx` — `next/font/google` `Geist` import + `variable: --font-geist-sans` + `html className geistSans.variable`.
 
 ### Motion (src/design-system/spacing.ts → animations block)
 
@@ -190,7 +197,7 @@ Rules: animate **transform + opacity only** (hardware accelerated); everything i
 - ❌ Icon sizes/strokes outside the 4-size rule; emoji as icons; swapping a registered icon for a generic one (e.g. `AlertCircle` for error, `Wand2` for edit, `CloudUpload` for image-add) — see registry
 - ❌ Raw hex values or ad hoc Tailwind utilities (`bg-white/12`, `text-sm`, `rounded-xl`) in components — tokens only
 - ❌ Stock illustration libraries, emoji art, or div-based fake illustrations — custom family only
-- ❌ Serif typography, web fonts, spinners/gimmick loaders
+- ❌ Serif typography, spinners/gimmick loaders (Geist Sans via `next/font/google` is the ONLY web font — do not add a second family without updating Typography invariant + guards)
 - ❌ Desktop-first containers; `md:` changes that alter phone anatomy
 
 ## Non-feed surfaces

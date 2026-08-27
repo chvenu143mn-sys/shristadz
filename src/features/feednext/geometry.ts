@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export const FEED_CONSTANTS = {
-  safeAreaTop: 47,
-  safeAreaBottom: 34,
-  navHeightContent: 48,
-  dockHeight: 88,
-  dockGap: 8,
-  railGapToDock: 12,
-  topBarHeight: 44,
+  safeAreaTop: 44,
+  safeAreaBottom: 20,
+  navHeightContent: 42,
+  dockHeight: 80,
+  dockGap: 6,
+  railGapToDock: 8,
+  topBarHeight: 38,
   productImage: 64,
   hitMin: 44,
-  textOuterInset: 16,
+  textOuterInset: 14,
   dockOuterInset: 12,
-  railRightInset: 12,
-  contentGapToDock: 12,
-  contentGapToNav: 12,
-  topBarGap: 24,
+  railRightInset: 10,
+  contentGapToDock: 8,
+  contentGapToNav: 8,
+  topBarGap: 12,
   desktopMaxWidth: 440,
 } as const;
 

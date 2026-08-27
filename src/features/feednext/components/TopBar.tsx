@@ -17,7 +17,7 @@ export function TopBar({ tab, onTabChange, soundOn, onToggleSound, style }: TopB
     <header className="fn-topbar" style={style}>
       <div className="fn-topbar-side">
         <Link href="/search" className="fn-iconbtn" aria-label="Search">
-          <Search size={22} strokeWidth={2} />
+          <Search size={18} strokeWidth={2} />
         </Link>
       </div>
       <nav className="fn-tabs" aria-label="Feed tabs">
@@ -46,7 +46,7 @@ export function TopBar({ tab, onTabChange, soundOn, onToggleSound, style }: TopB
           aria-label={soundOn ? "Mute sound" : "Unmute sound"}
           aria-pressed={soundOn}
         >
-          {soundOn ? <Volume2 size={22} strokeWidth={2} /> : <VolumeX size={22} strokeWidth={2} />}
+          {soundOn ? <Volume2 size={18} strokeWidth={2} /> : <VolumeX size={18} strokeWidth={2} />}
         </button>
       </div>
     </header>

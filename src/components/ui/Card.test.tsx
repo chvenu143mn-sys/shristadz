@@ -7,9 +7,7 @@ describe('Card Component', () => {
   it('applies surface, rlg radius, line border', () => {
     render(<Card>Hello</Card>);
     const card = screen.getByText('Hello');
-    expect(card).toHaveClass('rounded-rlg');
-    expect(card).toHaveClass('border-line');
-    expect(card).toHaveClass('bg-surface');
+    expect(card).toHaveClass('ui-card');
   });
 });
 

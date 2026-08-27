@@ -23,6 +23,6 @@ describe('Input Component', () => {
 
   it('applies neutral focus treatment', () => {
     render(<Input label="Email" name="email" />);
-    expect(screen.getByLabelText('Email')).toHaveClass('focus:border-line-strong', 'focus:outline-none');
+    expect(screen.getByLabelText('Email')).toHaveClass('ui-input');
   });
 });

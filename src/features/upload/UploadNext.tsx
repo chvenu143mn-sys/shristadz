@@ -18,6 +18,7 @@ import {
   Link2,
   Handshake,
   Loader2,
+  Trash2,
 } from "lucide-react";
 import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useToast } from "@/components/ui/Toast";
@@ -61,12 +62,14 @@ type ProductData = {
   realImageUrl?: string;
   description?: string;
   storeName?: string;
+  goodFor?: string;
+  skipIf?: string;
+  variant?: string;
+  quantity?: string;
 };
 
 export function UploadNext() {
   const [caption, setCaption] = useState("");
-  const [goodFor, setGoodFor] = useState("");
-  const [skipIf, setSkipIf] = useState("");
   const [category, setCategory] = useState("tech");
   const [audience, setAudience] = useState<"public" | "followers">("public");
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -74,7 +77,8 @@ export function UploadNext() {
   const [videoDuration, setVideoDuration] = useState<string>("");
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
-  const [product, setProduct] = useState<ProductData | null>(null);
+  const [products, setProducts] = useState<ProductData[]>([]);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [productSheetOpen, setProductSheetOpen] = useState(false);
   const [disclosure, setDisclosure] = useState<Disclosure>("SELF_PURCHASED");
   const [contentType, setContentType] = useState("REVIEW");
@@ -92,10 +96,14 @@ export function UploadNext() {
 
   const publishing = phase !== "idle";
   const canPublish =
-    caption.trim().length > 0 && !!videoFile && !!product && !!product.realImageUrl && !publishing;
+    caption.trim().length > 0 &&
+    !!videoFile &&
+    products.length > 0 &&
+    products.every((p) => p.title.trim() && p.url.trim() && p.realImageUrl) &&
+    !publishing;
 
   const discard = () => {
-    if (caption.trim() || videoFile || coverFile) {
+    if (caption.trim() || videoFile || coverFile || products.length > 0) {
       if (!confirm("Discard this post?")) return;
     }
     router.back();
@@ -137,8 +145,22 @@ export function UploadNext() {
     });
   };
 
+  const openAddProduct = () => {
+    if (products.length >= 3) {
+      toast("Max 3 products — compare works best with 3");
+      return;
+    }
+    setEditingIndex(null);
+    setProductSheetOpen(true);
+  };
+
+  const openEditProduct = (idx: number) => {
+    setEditingIndex(idx);
+    setProductSheetOpen(true);
+  };
+
   const publish = async () => {
-    if (!canPublish || !videoFile || !product) return;
+    if (!canPublish || !videoFile) return;
     setPhase("uploading");
     setError(null);
     setProgress(0);
@@ -191,16 +213,19 @@ export function UploadNext() {
       if (skinTypes.length > 0) fd.set("skinTypes", skinTypes.join(","));
       if (concerns.length > 0) fd.set("concerns", concerns.join(","));
       if (priceBand) fd.set("priceBand", priceBand);
-      if (goodFor.trim()) fd.set("goodFor", goodFor.trim());
-      if (skipIf.trim()) fd.set("skipIf", skipIf.trim());
       if (coverFile) fd.set("cover", coverFile);
-      fd.set("productTitle", product.title.trim());
-      fd.set("productUrl", product.url.trim());
-      fd.set("urlChecked", "true");
-      if (product.price.trim()) fd.set("productPrice", product.price.trim());
-      if (product.imageUrl) fd.set("productImage", product.imageUrl);
-      if (product.realImageUrl) fd.set("productRealImage", product.realImageUrl);
-      if (product.description) fd.set("productDescription", product.description);
+      fd.set("products", JSON.stringify(products.map((p) => ({
+        title: p.title.trim(),
+        url: p.url.trim(),
+        price: p.price.trim(),
+        imageUrl: p.imageUrl || null,
+        realImageUrl: p.realImageUrl || null,
+        description: p.description || null,
+        goodFor: p.goodFor || null,
+        skipIf: p.skipIf || null,
+        variant: p.variant || null,
+        quantity: p.quantity || null,
+      }))));
       setPhase("submitting");
       const res = await fetch("/api/videos", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
@@ -228,6 +253,8 @@ export function UploadNext() {
         : phase === "submitting"
           ? "Sending for review…"
           : "Post review";
+
+  const editingProduct = editingIndex != null ? products[editingIndex] : null;
 
   return (
     <div className="up-root">
@@ -311,49 +338,77 @@ export function UploadNext() {
           <div className="up-divider" />
 
           <section className="up-section">
-            <h2 className="up-section-label">Link product</h2>
-            <p className="up-section-hint">Every review links the product so viewers can find it.</p>
-            {product ? (
-              <button type="button" onClick={() => setProductSheetOpen(true)} className="up-productLinked">
-                <span className="up-productThumb">
-                  {product.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={product.imageUrl} alt="" />
-                  ) : (
-                    <Tag size={16} strokeWidth={1.75} />
-                  )}
-                </span>
-                <span className="up-productMeta">
-                  <span className="up-productName">{product.title}</span>
-                  <span className="up-productPrice">
-                    {product.price ? formatPrice(product.price) : "Price in video"}
-                    {product.storeName ? ` · ${product.storeName}` : ""}
+            <h2 className="up-section-label">Link products · {products.length}/3</h2>
+            <p className="up-section-hint">Add up to 3 products so viewers can compare. Each product needs its own verdict and variant.</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {products.map((p, idx) => (
+                <button key={idx} type="button" onClick={() => openEditProduct(idx)} className="up-productLinked">
+                  <span className="up-productThumb">
+                    {p.imageUrl || p.realImageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.imageUrl || p.realImageUrl || ""} alt="" />
+                    ) : (
+                      <Tag size={16} strokeWidth={1.75} />
+                    )}
                   </span>
-                  <span className="up-productCheck">Link checked</span>
-                </span>
-                <span className="up-chevron">
-                  <Pencil size={12} strokeWidth={1.75} />
-                  <span style={{ fontSize: 12, marginLeft: 4 }}>Edit</span>
-                </span>
-              </button>
-            ) : (
-              <button type="button" onClick={() => setProductSheetOpen(true)} className="up-card up-card--dashed up-card--hover" style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "14px 14px", cursor: "pointer", textAlign: "left" }}>
-                <span className="up-iconCircle" style={{ width: 40, height: 40 }}>
-                  <Plus size={18} strokeWidth={1.75} />
-                </span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--up-ink)" }}>Link the product you reviewed</span>
-                  <span style={{ display: "block", fontSize: 11, color: "var(--up-ink-3)", marginTop: 2 }}>Approved stores only — link is checked before posting.</span>
-                </span>
-                <span className="up-chevron">
-                  <ChevronDown size={16} strokeWidth={1.75} style={{ transform: "rotate(-90deg)" }} />
-                </span>
-              </button>
-            )}
+                  <span className="up-productMeta">
+                    <span className="up-productName">{p.title}</span>
+                    <span className="up-productPrice">
+                      {p.price ? formatPrice(p.price) : "Price in video"}
+                      {p.variant ? ` · ${p.variant}` : ""}
+                      {p.quantity ? ` · ${p.quantity}` : ""}
+                      {p.storeName ? ` · ${p.storeName}` : ""}
+                    </span>
+                    <span className="up-productCheck">
+                      {p.goodFor ? `Good for: ${p.goodFor}` : "No verdict yet"} {p.skipIf ? `· Skip if: ${p.skipIf}` : ""}
+                    </span>
+                  </span>
+                  <span className="up-chevron">
+                    <Pencil size={12} strokeWidth={1.75} />
+                    <span style={{ fontSize: 12, marginLeft: 4 }}>Edit</span>
+                  </span>
+                </button>
+              ))}
+              {products.length < 3 && (
+                <button type="button" onClick={openAddProduct} className="up-card up-card--dashed up-card--hover" style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "14px 14px", cursor: "pointer", textAlign: "left" }}>
+                  <span className="up-iconCircle" style={{ width: 40, height: 40 }}>
+                    <Plus size={18} strokeWidth={1.75} />
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--up-ink)" }}>{products.length === 0 ? "Link the product you reviewed" : "Add another product to compare"}</span>
+                    <span style={{ display: "block", fontSize: 11, color: "var(--up-ink-3)", marginTop: 2 }}>Approved stores only — link is checked. Max 3 for clean compare.</span>
+                  </span>
+                  <span className="up-chevron">
+                    <ChevronDown size={16} strokeWidth={1.75} style={{ transform: "rotate(-90deg)" }} />
+                  </span>
+                </button>
+              )}
+            </div>
           </section>
 
-          {product && (
+          {products.length > 0 && (
             <>
+              <div className="up-divider" />
+              <section className="up-section">
+                <h2 className="up-section-label">Your verdict · Caption</h2>
+                <p className="up-section-hint">What is the video about? The per-product Good for / Skip if is inside each product.</p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div className="up-field">
+                    <label className="up-label">Caption — what is this video?</label>
+                    <textarea
+                      value={caption}
+                      onChange={(e) => setCaption(e.target.value)}
+                      placeholder="Name it plainly — what did you test, and what should viewers know?"
+                      maxLength={280}
+                      rows={3}
+                      aria-label="Caption"
+                      className="up-textarea"
+                    />
+                    <div className="up-counter">{caption.length}/280</div>
+                  </div>
+                </div>
+              </section>
+
               <div className="up-divider" />
               <section className="up-section">
                 <h2 className="up-section-label">How did you get it?</h2>
@@ -386,70 +441,6 @@ export function UploadNext() {
                       </button>
                     );
                   })}
-                </div>
-              </section>
-
-              <div className="up-divider" />
-              <section className="up-section">
-                <h2 className="up-section-label">Your verdict</h2>
-                <p className="up-section-hint">Short answers viewers can act on.</p>
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <div className="up-field">
-                    <label className="up-label">What is the product?</label>
-                    <textarea
-                      value={caption}
-                      onChange={(e) => setCaption(e.target.value)}
-                      placeholder="Name it plainly — what is it, and what did you use it for?"
-                      maxLength={280}
-                      rows={3}
-                      aria-label="What is the product"
-                      className="up-textarea"
-                    />
-                    <div className="up-counter">{caption.length}/280</div>
-                  </div>
-                  <div className="up-field">
-                    <label className="up-label">What did you like?</label>
-                    <input
-                      type="text"
-                      value={goodFor}
-                      onChange={(e) => setGoodFor(e.target.value)}
-                      placeholder="Good for…"
-                      maxLength={120}
-                      autoComplete="off"
-                      aria-label="What did you like"
-                      className="up-input"
-                    />
-                  </div>
-                  <div className="up-field">
-                    <label className="up-label">Who should skip it?</label>
-                    <input
-                      type="text"
-                      value={skipIf}
-                      onChange={(e) => setSkipIf(e.target.value)}
-                      placeholder="Skip if…"
-                      maxLength={120}
-                      autoComplete="off"
-                      aria-label="Who should skip it"
-                      className="up-input"
-                    />
-                  </div>
-                  <div className="up-field">
-                    <label className="up-label">Price shown in video</label>
-                    <div className="up-priceRow">
-                      <span className="up-pricePrefix">₹</span>
-                      <input
-                        type="text"
-                        value={product.price}
-                        readOnly
-                        aria-label="Price shown in video"
-                        className="up-input up-input--readonly"
-                        style={{ flex: 1 }}
-                      />
-                      <button type="button" onClick={() => setProductSheetOpen(true)} className="up-inlineEdit">
-                        Edit
-                      </button>
-                    </div>
-                  </div>
                 </div>
               </section>
 
@@ -616,6 +607,7 @@ export function UploadNext() {
               {ctaLabel}
             </button>
             {publishing && <p className="up-hint">Reviews are checked before they go live in the feed.</p>}
+            {products.length === 0 && <p className="up-hint">Add at least one product with your photo to post.</p>}
             {phase === "uploading" && progress != null && (
               <div className="up-progress" aria-label={`Upload ${progress}%`}>
                 <div className="up-progressFill" style={{ width: `${progress}%` }} />
@@ -629,14 +621,23 @@ export function UploadNext() {
         <ProductSheet
           open={productSheetOpen}
           onClose={() => setProductSheetOpen(false)}
-          initial={product}
+          initial={editingProduct}
+          isEdit={editingIndex != null}
           onSave={(p) => {
-            setProduct(p);
+            if (editingIndex != null) {
+              setProducts((prev) => prev.map((x, i) => (i === editingIndex ? p : x)));
+            } else {
+              setProducts((prev) => [...prev, p].slice(0, 3));
+            }
             setProductSheetOpen(false);
+            setEditingIndex(null);
           }}
           onRemove={() => {
-            setProduct(null);
+            if (editingIndex != null) {
+              setProducts((prev) => prev.filter((_, i) => i !== editingIndex));
+            }
             setProductSheetOpen(false);
+            setEditingIndex(null);
           }}
         />
       )}
@@ -656,12 +657,14 @@ function ProductSheet({
   open,
   onClose,
   initial,
+  isEdit,
   onSave,
   onRemove,
 }: {
   open: boolean;
   onClose: () => void;
   initial: ProductData | null;
+  isEdit: boolean;
   onSave: (p: ProductData) => void;
   onRemove: () => void;
 }) {
@@ -671,6 +674,10 @@ function ProductSheet({
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "");
   const [realImageUrl, setRealImageUrl] = useState(initial?.realImageUrl ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [goodFor, setGoodFor] = useState(initial?.goodFor ?? "");
+  const [skipIf, setSkipIf] = useState(initial?.skipIf ?? "");
+  const [variant, setVariant] = useState(initial?.variant ?? "");
+  const [quantity, setQuantity] = useState(initial?.quantity ?? "");
   const [check, setCheck] = useState<LinkCheckResult | null>(null);
   const [checking, setChecking] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
@@ -687,6 +694,10 @@ function ProductSheet({
     setImageUrl(initial?.imageUrl ?? "");
     setRealImageUrl(initial?.realImageUrl ?? "");
     setDescription(initial?.description ?? "");
+    setGoodFor(initial?.goodFor ?? "");
+    setSkipIf(initial?.skipIf ?? "");
+    setVariant(initial?.variant ?? "");
+    setQuantity(initial?.quantity ?? "");
     setCheck(null);
     setChecking(false);
     setImageUploading(false);
@@ -736,7 +747,7 @@ function ProductSheet({
     }
   };
 
-  const saveDisabled = !title.trim() || !check?.ok || urlChangedSinceCheck || !realImageUrl.trim() || imageUploading || checking;
+  const saveDisabled = !title.trim() || !check?.ok || urlChangedSinceCheck || !realImageUrl.trim() || imageUploading || checking || !goodFor.trim() || !skipIf.trim();
 
   if (!open) return null;
 
@@ -747,7 +758,7 @@ function ProductSheet({
           <button type="button" onClick={onClose} aria-label="Close" className="up-backbtn">
             <ChevronLeft size={18} strokeWidth={1.75} />
           </button>
-          <span className="up-sheetTitle">{initial ? "Edit product" : "Link product"}</span>
+          <span className="up-sheetTitle">{isEdit ? "Edit product" : "Link product"}</span>
           <button type="button" onClick={onClose} aria-label="Close" className="up-backbtn">
             <X size={18} strokeWidth={1.75} />
           </button>
@@ -763,7 +774,7 @@ function ProductSheet({
           />
 
           <div className="up-field">
-            <label className="up-label">Product URL</label>
+            <label className="up-label">Product URL *</label>
             <div className="up-urlRow">
               <input
                 type="url"
@@ -812,38 +823,66 @@ function ProductSheet({
           {!check && <p className="up-section-hint" style={{ margin: 0 }}>Only approved marketplaces (Amazon, Flipkart, Nykaa, Myntra…) are allowed.</p>}
 
           <div className="up-field">
-            <label className="up-label">Product name</label>
+            <label className="up-label">Product name *</label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. CeraVe Cleanser"
+              placeholder="e.g. CeraVe Cleanser — Hydrating"
               autoComplete="off"
               aria-label="Product name"
               className="up-input"
             />
           </div>
 
-          <div className="up-field">
-            <label className="up-label">Price shown in video</label>
-            <div className="up-priceRow">
-              <span className="up-pricePrefix">₹</span>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div className="up-field">
+              <label className="up-label">Price shown *</label>
+              <div className="up-priceRow">
+                <span className="up-pricePrefix">₹</span>
+                <input
+                  type="text"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="999"
+                  autoComplete="off"
+                  inputMode="decimal"
+                  aria-label="Price"
+                  className="up-input"
+                  style={{ flex: 1 }}
+                />
+              </div>
+            </div>
+            <div className="up-field">
+              <label className="up-label">Quantity / Size</label>
               <input
                 type="text"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="999"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                placeholder="e.g. 50ml, 100g"
                 autoComplete="off"
-                inputMode="decimal"
-                aria-label="Price shown in video"
+                aria-label="Quantity"
                 className="up-input"
-                style={{ flex: 1 }}
               />
             </div>
           </div>
 
           <div className="up-field">
-            <label className="up-label">Photos</label>
+            <label className="up-label">Variant · Shade / Color / Finish</label>
+            <input
+              type="text"
+              value={variant}
+              onChange={(e) => setVariant(e.target.value)}
+              placeholder="e.g. Shade 205 Rose, Matte finish, Pack of 2"
+              autoComplete="off"
+              aria-label="Variant"
+              className="up-input"
+            />
+            <p className="up-section-hint" style={{ margin: "4px 0 0" }}>Shows in compare so viewers see difference between your 2-3 products.</p>
+          </div>
+
+          <div className="up-field">
+            <label className="up-label">Photos *</label>
             <div className="up-photoGrid">
               {(
                 [
@@ -893,11 +932,39 @@ function ProductSheet({
           </div>
 
           <div className="up-field">
+            <label className="up-label">Good for *</label>
+            <input
+              type="text"
+              value={goodFor}
+              onChange={(e) => setGoodFor(e.target.value)}
+              placeholder="Good for… e.g. oily skin, daily use"
+              maxLength={120}
+              autoComplete="off"
+              aria-label="Good for"
+              className="up-input"
+            />
+          </div>
+          <div className="up-field">
+            <label className="up-label">Skip if *</label>
+            <input
+              type="text"
+              value={skipIf}
+              onChange={(e) => setSkipIf(e.target.value)}
+              placeholder="Skip if… e.g. sensitive skin, needs matte"
+              maxLength={120}
+              autoComplete="off"
+              aria-label="Skip if"
+              className="up-input"
+            />
+          </div>
+          <p className="up-section-hint" style={{ margin: 0 }}>Per-product verdict — compare shows this side-by-side. Both required for useful compare.</p>
+
+          <div className="up-field">
             <label className="up-label">Description</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the product (optional)"
+              placeholder="Describe the product (optional) — ingredients, texture, how it performed"
               maxLength={500}
               rows={3}
               autoComplete="off"
@@ -919,16 +986,21 @@ function ProductSheet({
                 imageUrl: imageUrl.trim() || undefined,
                 realImageUrl: realImageUrl.trim() || undefined,
                 description: description.trim() || undefined,
+                goodFor: goodFor.trim() || undefined,
+                skipIf: skipIf.trim() || undefined,
+                variant: variant.trim() || undefined,
+                quantity: quantity.trim() || undefined,
                 storeName: check.store?.name ?? undefined,
               });
             }}
             className="up-btn up-btn--primary up-btn--full"
           >
-            {initial ? "Save Changes" : "Add Product"}
+            {isEdit ? "Save Changes" : "Add Product"}
           </button>
 
-          {initial && (
+          {isEdit && (
             <button type="button" onClick={onRemove} className="up-btn up-btn--ghost up-btn--full" style={{ color: "#E5484D" }}>
+              <Trash2 size={16} strokeWidth={1.75} />
               Remove product
             </button>
           )}

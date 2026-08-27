@@ -177,6 +177,8 @@ model ProductLink {
   skipIf      String?
   storeName   String?
   urlCheckedAt DateTime?
+  variant     String?
+  quantity    String?
   productId   String?
   isDupeOf    String?
   createdAt   DateTime @default(now())

@@ -13,24 +13,24 @@ export function BottomNav({ safeBottom }: BottomNavProps) {
   return (
     <nav className="fn-nav" style={{ height, paddingBottom: safeBottom }} aria-label="Primary">
       <Link href="/feed" className="fn-nav-item active" aria-current="page">
-        <Home size={22} strokeWidth={2} />
+        <Home size={19} strokeWidth={2} />
         <span className="fn-nav-label">Home</span>
       </Link>
       <Link href="/discover" className="fn-nav-item">
-        <Compass size={22} strokeWidth={2} />
+        <Compass size={19} strokeWidth={2} />
         <span className="fn-nav-label">Discover</span>
       </Link>
       <span className="fn-nav-create">
         <Link href="/upload" className="fn-nav-create-btn" aria-label="Upload video">
-          <Plus size={20} strokeWidth={2.2} />
+          <Plus size={18} strokeWidth={2.2} />
         </Link>
       </span>
       <Link href="/activity" className="fn-nav-item">
-        <Bell size={22} strokeWidth={2} />
+        <Bell size={19} strokeWidth={2} />
         <span className="fn-nav-label">Activity</span>
       </Link>
       <Link href="/profile" className="fn-nav-item">
-        <User size={22} strokeWidth={2} />
+        <User size={19} strokeWidth={2} />
         <span className="fn-nav-label">Profile</span>
       </Link>
     </nav>

@@ -28,14 +28,10 @@ export async function POST(request: Request) {
     const guid = String(formData.get("guid") ?? "").trim();
     const caption = String(formData.get("caption") ?? "").trim();
     const categorySlug = String(formData.get("category") ?? "").trim();
-    const productTitle = String(formData.get("productTitle") ?? "").trim().slice(0, 120);
-    const productUrl = String(formData.get("productUrl") ?? "").trim().slice(0, 2048);
-    const productPrice = String(formData.get("productPrice") ?? "").trim().slice(0, 40);
     const cover = formData.get("cover") as File | null;
     const disclosure = String(formData.get("disclosure") ?? "").trim().toUpperCase();
     const goodFor = String(formData.get("goodFor") ?? "").trim().slice(0, 120);
     const skipIf = String(formData.get("skipIf") ?? "").trim().slice(0, 120);
-    const urlChecked = String(formData.get("urlChecked") ?? "").trim() === "true";
     const contentType = String(formData.get("contentType") ?? "").trim().toUpperCase();
     const skinTypes = String(formData.get("skinTypes") ?? "")
       .split(",")
@@ -58,34 +54,9 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (!productTitle || !productUrl) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "Every review needs a linked product" } },
-        { status: 400 }
-      );
-    }
     if (!isValidGuid(guid) || caption.length > 200) {
       return NextResponse.json(
         { error: { code: "VALIDATION_ERROR", message: "Upload id or caption is too long" } },
-        { status: 400 }
-      );
-    }
-    const cleanProductUrl = productUrl ? sanitizeProductUrl(productUrl) : "";
-    if (cleanProductUrl && !isAllowedProductUrl(cleanProductUrl)) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "VALIDATION_ERROR",
-            message:
-              "Product links must be secure (https) and point to an approved marketplace such as Amazon, Flipkart, Myntra, or Meesho",
-          },
-        },
-        { status: 400 }
-      );
-    }
-    if (productPrice && !/^[0-9]+(\.[0-9]{1,2})?$/.test(productPrice)) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "Product price is not valid" } },
         { status: 400 }
       );
     }
@@ -108,6 +79,107 @@ export async function POST(request: Request) {
     const effectivePriceBand = priceBand && (PRICE_BANDS as readonly string[]).includes(priceBand)
       ? priceBand
       : null;
+
+    // Multi-product handling: new uploader sends `products` JSON array (up to 3). Fallback to legacy single fields.
+    let pProducts: Array<Record<string, unknown>> | null = null;
+    const rawProducts = formData.get("products");
+    if (rawProducts && typeof rawProducts === "string" && rawProducts.trim().length > 0) {
+      try {
+        const parsed = JSON.parse(rawProducts);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const cleaned: Array<Record<string, unknown>> = [];
+          for (const r of parsed.slice(0, 3)) {
+            const title = String(r?.title ?? "").trim().slice(0, 120);
+            const rawUrl = String(r?.url ?? "").trim().slice(0, 2048);
+            const price = String(r?.price ?? "").trim().slice(0, 40);
+            const description = String(r?.description ?? "").trim().slice(0, 500);
+            const imageUrl = String(r?.imageUrl ?? "").trim().slice(0, 2048);
+            const realImageUrl = String(r?.realImageUrl ?? "").trim().slice(0, 2048);
+            const gFor = String(r?.goodFor ?? "").trim().slice(0, 120);
+            const sIf = String(r?.skipIf ?? "").trim().slice(0, 120);
+            const variant = String(r?.variant ?? "").trim().slice(0, 80);
+            const quantity = String(r?.quantity ?? "").trim().slice(0, 40);
+            if (!title || !rawUrl) continue;
+            const cleanUrl = sanitizeProductUrl(rawUrl);
+            if (!cleanUrl || !isAllowedProductUrl(cleanUrl)) {
+              return NextResponse.json(
+                { error: { code: "VALIDATION_ERROR", message: `Product link not allowed: ${title}` } },
+                { status: 400 }
+              );
+            }
+            if (price && !/^[0-9]+(\.[0-9]{1,2})?$/.test(price)) {
+              return NextResponse.json(
+                { error: { code: "VALIDATION_ERROR", message: `Product price not valid: ${title}` } },
+                { status: 400 }
+              );
+            }
+            cleaned.push({
+              title,
+              url: cleanUrl,
+              price: price || null,
+              description: description || null,
+              imageUrl: imageUrl || null,
+              realImageUrl: realImageUrl || null,
+              goodFor: gFor || null,
+              skipIf: sIf || null,
+              variant: variant || null,
+              quantity: quantity || null,
+              storeName: parseStore(cleanUrl)?.name ?? null,
+              isAffiliate: detectAffiliate(rawUrl),
+              urlChecked: isKnownMarketplace(cleanUrl),
+            });
+          }
+          if (cleaned.length === 0) {
+            return NextResponse.json(
+              { error: { code: "VALIDATION_ERROR", message: "Every review needs at least one valid product" } },
+              { status: 400 }
+            );
+          }
+          pProducts = cleaned;
+        }
+      } catch {
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Products data is not valid" } },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Legacy single-product fallback validation
+    let legacyTitle = "";
+    let legacyUrl = "";
+    let legacyPrice = "";
+    let legacyCleanUrl = "";
+    if (!pProducts) {
+      legacyTitle = String(formData.get("productTitle") ?? "").trim().slice(0, 120);
+      legacyUrl = String(formData.get("productUrl") ?? "").trim().slice(0, 2048);
+      legacyPrice = String(formData.get("productPrice") ?? "").trim().slice(0, 40);
+      if (!legacyTitle || !legacyUrl) {
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Every review needs a linked product" } },
+          { status: 400 }
+        );
+      }
+      legacyCleanUrl = legacyUrl ? sanitizeProductUrl(legacyUrl) : "";
+      if (legacyCleanUrl && !isAllowedProductUrl(legacyCleanUrl)) {
+        return NextResponse.json(
+          {
+            error: {
+              code: "VALIDATION_ERROR",
+              message:
+                "Product links must be secure (https) and point to an approved marketplace such as Amazon, Flipkart, Myntra, or Meesho",
+            },
+          },
+          { status: 400 }
+        );
+      }
+      if (legacyPrice && !/^[0-9]+(\.[0-9]{1,2})?$/.test(legacyPrice)) {
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Product price is not valid" } },
+          { status: 400 }
+        );
+      }
+    }
 
     const urls = streamUrls(guid);
 
@@ -134,9 +206,7 @@ export async function POST(request: Request) {
       }
     }
 
-    // Moderation contract: publish_video (security definer) inserts the row with
-    // status 'PENDING' / contentType 'REVIEW'. Only admin moderation promotes it to 'PUBLISHED'.
-    // New commerce params require migration 202608200001 to be applied first.
+    const urlCheckedLegacy = String(formData.get("urlChecked") ?? "").trim() === "true";
     const { data, error } = await supabase.rpc("publish_video", {
       p_guid: guid,
       p_title: caption,
@@ -144,22 +214,24 @@ export async function POST(request: Request) {
       p_video_url: urls.hls,
       p_thumbnail_url: thumbnailUrl ?? urls.thumbnail,
       p_category_slug: categorySlug,
-      p_product_title: productTitle || null,
-      p_product_url: cleanProductUrl || null,
-      p_product_price: productPrice || null,
-      p_product_description: (formData.get("productDescription") as string) ?? null,
-      p_product_image_url: (formData.get("productImage") as string) ?? null,
-      p_product_real_image_url: (formData.get("productRealImage") as string) ?? null,
-      p_is_affiliate: detectAffiliate((formData.get("productUrl") as string) ?? ""),
+      // legacy single-product params (ignored when p_products supplied)
+      p_product_title: pProducts ? null : legacyTitle || null,
+      p_product_url: pProducts ? null : legacyCleanUrl || null,
+      p_product_price: pProducts ? null : legacyPrice || null,
+      p_product_description: pProducts ? null : ((formData.get("productDescription") as string) ?? null),
+      p_product_image_url: pProducts ? null : ((formData.get("productImage") as string) ?? null),
+      p_product_real_image_url: pProducts ? null : ((formData.get("productRealImage") as string) ?? null),
+      p_is_affiliate: pProducts ? false : detectAffiliate(String(formData.get("productUrl") ?? "") ?? ""),
       p_disclosure: effectiveDisclosure || null,
-      p_good_for: goodFor || null,
-      p_skip_if: skipIf || null,
-      p_store_name: cleanProductUrl ? (parseStore(cleanProductUrl)?.name ?? null) : null,
-      p_url_checked: urlChecked && isKnownMarketplace(cleanProductUrl || "https://x.invalid/"),
+      p_good_for: pProducts ? null : goodFor || null,
+      p_skip_if: pProducts ? null : skipIf || null,
+      p_store_name: pProducts ? null : (legacyCleanUrl ? (parseStore(legacyCleanUrl)?.name ?? null) : null),
+      p_url_checked: pProducts ? false : (urlCheckedLegacy && isKnownMarketplace(legacyCleanUrl || "https://x.invalid/")),
       p_content_type: effectiveContentType,
       p_skin_types: skinTypes,
       p_concerns: concerns,
       p_price_band: effectivePriceBand,
+      p_products: pProducts,
     });
 
     if (error) {
@@ -179,9 +251,6 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    // Commercial-content disclosure (commercial-content-policy): record AFTER the
-    // video is created so the disclosure row references a real video id. Best-effort —
-    // a disclosure failure must not fail the publish, but it is logged for compliance.
     if (
       (effectiveDisclosure === "PAID_PARTNERSHIP" || effectiveDisclosure === "AFFILIATE") &&
       data?.id

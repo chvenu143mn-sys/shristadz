@@ -22,7 +22,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const supabase = await createClient();
   const { data } = await supabase
     .from("ProductLink")
-    .select("id, title, price, imageUrl, description, goodFor, skipIf, storeName, url, Video!inner(status)")
+    .select("id, title, price, imageUrl, realImageUrl, variant, quantity, description, goodFor, skipIf, storeName, url, Video!inner(status)")
     .in("id", ids)
     .eq("Video.status", "PUBLISHED");
 

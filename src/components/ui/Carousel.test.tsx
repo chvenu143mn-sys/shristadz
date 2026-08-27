@@ -25,14 +25,26 @@ describe("Carousel Component", () => {
   });
 
   it("keyboard arrows scroll one card", () => {
-    const scroller = document.createElement("div");
-    scroller.scrollBy = vi.fn();
-    const scrollBySpy = vi.spyOn(HTMLElement.prototype, "scrollBy").mockImplementation(() => {});
+    const scrollBySpy = vi.fn();
+    const original = HTMLElement.prototype.scrollBy;
+    Object.defineProperty(HTMLElement.prototype, "scrollBy", {
+      value: scrollBySpy,
+      configurable: true,
+      writable: true,
+    });
     render(
       <Carousel items={items} ariaLabel="Products" renderItem={(it) => <span key={it}>{it}</span>} />
     );
     fireEvent.keyDown(screen.getByRole("list"), { key: "ArrowRight" });
     expect(scrollBySpy).toHaveBeenCalled();
-    scrollBySpy.mockRestore();
+    if (original) {
+      Object.defineProperty(HTMLElement.prototype, "scrollBy", {
+        value: original,
+        configurable: true,
+        writable: true,
+      });
+    } else {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollBy;
+    }
   });
 });

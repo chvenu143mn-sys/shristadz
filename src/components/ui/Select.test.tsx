@@ -13,7 +13,7 @@ describe('Select Component', () => {
       </Select>
     );
     const select = screen.getByLabelText('Country');
-    expect(select).toHaveClass('focus:border-line-strong');
+    expect(select).toHaveClass('ui-input');
     expect(screen.getByRole('option', { name: 'India' })).toBeInTheDocument();
   });
 });
@@ -22,7 +22,7 @@ describe('Switch Component', () => {
   it('uses white track when on', () => {
     render(<Switch checked onCheckedChange={() => {}} label="Dark mode" />);
     const sw = screen.getByRole('switch');
-    expect(sw).toHaveClass('bg-white');
+    expect(sw).toHaveClass('ui-switch--on');
     expect(sw).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -39,6 +39,6 @@ describe('Checkbox Component', () => {
     render(<Checkbox checked onCheckedChange={() => {}} label="I agree" />);
     const cb = screen.getByRole('checkbox');
     expect(cb).toHaveAttribute('aria-checked', 'true');
-    expect(cb.querySelector('[class*="bg-ink"]')).toBeInTheDocument();
+    expect(cb.querySelector('.ui-checkbox--on')).toBeInTheDocument();
   });
 });

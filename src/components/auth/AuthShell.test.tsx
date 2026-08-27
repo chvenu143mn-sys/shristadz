@@ -5,12 +5,13 @@ import { AuthShell } from "./AuthShell";
 /**
  * Permanent regression guard for login/auth alignment.
  * Bug: title/subhead were left-aligned while logo + form were centered → disjointed.
- * This suite fails if anyone removes text-center / items-center / max-w-md wrapper.
- * See src/components/auth/AuthShell.tsx LAYOUT INVARIANT comment.
+ * Centering/grouping now lives in the isolated au-* CSS classes (auth.css):
+ * au-header/au-title/au-sub are text-align:center, au-shell is the 400px constrained
+ * wrapper, au-outer centers its children. This suite fails if those hooks are removed.
  */
 
 describe("AuthShell layout invariant", () => {
-  it("centers title and subhead, groups them with form in same max-w-md wrapper", () => {
+  it("centers title and subhead, groups them with form in same constrained shell", () => {
     render(
       <AuthShell title="Welcome back" subhead="Sign in to save videos, follow creators, and shop.">
         <form data-testid="auth-form">
@@ -25,43 +26,31 @@ describe("AuthShell layout invariant", () => {
     const outer = screen.getByTestId("auth-shell-outer");
     const inner = screen.getByTestId("auth-shell-inner");
 
-    // 1. Text must be center-aligned (matches logo + form)
-    expect(header.className).toContain("text-center");
-    expect(title.className).toContain("text-center");
-    expect(subhead.className).toContain("text-center");
+    // 1. Centering + spacing now come from the au-* CSS classes
+    expect(header.className).toContain("au-header");
+    expect(title.className).toContain("au-title");
+    expect(subhead.className).toContain("au-sub");
 
-    // Must NOT be left-aligned — catches `text-left` or missing `text-center`
-    expect(title.className).not.toContain("text-left");
-    expect(subhead.className).not.toContain("text-left");
+    // 2. Container constraints: logo + text + form share the same constrained shell
+    expect(inner.className).toContain("au-shell");
+    expect(outer.className).toContain("au-outer");
 
-    // 2. Container constraints: logo + text + form share same max-w-md wrapper
-    expect(inner.className).toContain("max-w-md");
-    expect(inner.className).toContain("mx-auto");
-    expect(inner.className).toContain("w-full");
-    expect(outer.className).toContain("items-center");
-
-    // 3. Spacing rhythm: header has mb-8 (32px) to form, not mb-6 or absent
-    expect(header.className).toContain("mb-8");
-
-    // 4. Inner wrapper must contain both header and form (unified grouping)
+    // 3. Inner wrapper must contain both header and form (unified grouping)
     expect(inner).toContainElement(header);
     expect(inner).toContainElement(screen.getByTestId("auth-form"));
-
-    // 5. Subhead spacing to title
-    expect(subhead.className).toContain("mt-2");
   });
 
-  it("renders eyebrow centered when provided", () => {
+  it("renders eyebrow with centered au-eyebrow class when provided", () => {
     render(<AuthShell title="Welcome back" subhead="sub" eyebrow="Getnayi" />);
     const eyebrow = screen.getByTestId("auth-eyebrow");
-    expect(eyebrow.className).toContain("text-center");
+    expect(eyebrow.className).toContain("au-eyebrow");
   });
 
-  it("outer shell constrains content with items-center + px-6", () => {
+  it("root uses au-root and outer uses au-outer", () => {
     render(<AuthShell title="Test" subhead="test subhead" />);
     const outer = screen.getByTestId("auth-shell-outer");
     const shell = screen.getByTestId("auth-shell");
-    expect(shell.className).toContain("bg-bg");
-    expect(outer.className).toContain("px-6");
+    expect(shell.className).toContain("au-root");
+    expect(outer.className).toContain("au-outer");
   });
 });

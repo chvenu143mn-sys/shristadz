@@ -22,7 +22,7 @@ describe('Sheet Component', () => {
         <p>Content</p>
       </Sheet>
     );
-    const backdrop = document.querySelector('.fixed.inset-0');
+    const backdrop = document.querySelector('.ui-sheet-overlay');
     expect(backdrop).not.toBeNull();
     fireEvent.click(backdrop!);
     expect(open).toBe(false);
@@ -39,16 +39,16 @@ describe('Sheet Component', () => {
     });
   });
 
-  it('backdrop uses z-sheet so it covers nav', () => {
+  it('backdrop uses ui-sheet-overlay so it covers nav', () => {
     render(<Sheet open onOpenChange={() => {}}><div>Body</div></Sheet>);
-    const backdrop = document.querySelector('.fixed.inset-0');
-    expect(backdrop?.className).toContain('z-sheet');
+    const backdrop = document.querySelector('.ui-sheet-overlay');
+    expect(backdrop?.className).toContain('ui-sheet-overlay');
   });
 
-  it('handle is surface-3 40x4', () => {
+  it('handle uses ui-sheet-handle class', () => {
     render(<Sheet open onOpenChange={() => {}}><div>Body</div></Sheet>);
     const handle = document.querySelector('[data-handle]');
-    expect(handle?.className).toContain('bg-surface-3');
+    expect(handle?.className).toContain('ui-sheet-handle');
   });
 
   it('drag on handle beyond threshold closes', () => {

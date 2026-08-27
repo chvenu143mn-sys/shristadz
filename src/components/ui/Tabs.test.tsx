@@ -23,6 +23,6 @@ describe('Tabs Component', () => {
 
   it('pill variant uses neutral surface for active', () => {
     render(<Tabs tabs={tabs} value="for-you" onChange={() => {}} variant="pill" />);
-    expect(screen.getByRole('tab', { name: 'For You' })).toHaveClass('bg-surface-2', 'text-ink');
+    expect(screen.getByRole('tab', { name: 'For You' })).toHaveClass('ui-tab--pillOn');
   });
 });

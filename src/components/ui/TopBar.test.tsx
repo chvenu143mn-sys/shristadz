@@ -55,12 +55,10 @@ describe("TopBar Component", () => {
     expect(screen.getByRole("searchbox")).toHaveValue("shoes");
   });
 
-  it("uses z-header and h-14 bar with bottom border", () => {
+  it("uses ui-topbar bar class", () => {
     render(<TopBar title="Settings" showBack />);
     const bar = screen.getByText("Settings").closest("header")!;
-    expect(bar.className).toContain("z-header");
-    expect(bar.className).toContain("h-14");
-    expect(bar.className).toContain("border-b");
+    expect(bar.className).toContain("ui-topbar");
   });
 
   it("combines back, title and right slot together", () => {

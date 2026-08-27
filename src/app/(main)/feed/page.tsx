@@ -1,10 +1,11 @@
 ﻿import { loadFeed } from "@/features/feed/loadFeed";
-import { FeedClient } from "./FeedClient";
+import { FeedNextClient } from "@/features/feednext/FeedNextClient";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { transformApiVideo } from "@/features/feed/mappers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
+import "@/features/feednext/feednext.css";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,7 @@ export default async function FeedPage({
 
   return (
     <>
-      <div className="sr-only">
+      <div className="fn-sr">
         <h1>Getnayi — short-form video product discovery</h1>
         <p>
           Watch product reviews, tutorials, and demos from creators and brands. Find products through
@@ -66,7 +67,7 @@ export default async function FeedPage({
           self-purchased, affiliate, or paid partnership.
         </p>
       </div>
-      <FeedClient
+      <FeedNextClient
         initialVideos={videos.map(transformApiVideo) as FeedVideo[]}
         initialCursor={nextCursor}
         viewerId={viewerId}

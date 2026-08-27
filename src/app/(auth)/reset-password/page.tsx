@@ -3,30 +3,38 @@
 import { useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Eye, EyeOff } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { AuthShell } from "@/components/auth/AuthShell";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { updatePassword } from "@/lib/supabase/actions";
+import "@/features/auth/auth.css";
 
 const COMMON = new Set([
-  "password", "password123", "12345678", "123456789", "12345678910", "qwerty123",
-  "letmein2024", "iloveyou1", "admin12345", "welcome123",
+  "password",
+  "password123",
+  "12345678",
+  "123456789",
+  "12345678910",
+  "qwerty123",
+  "letmein2024",
+  "iloveyou1",
+  "admin12345",
+  "welcome123",
 ]);
 
 type Strength = { score: 0 | 1 | 2 | 3 | 4; label: string; color: string };
 
 function assess(pw: string): Strength {
-  if (!pw) return { score: 0, label: "", color: "bg-surface-3" };
-  if (COMMON.has(pw.toLowerCase())) return { score: 1, label: "Too common", color: "bg-like" };
+  if (!pw) return { score: 0, label: "", color: "var(--au-surface-3)" };
+  if (COMMON.has(pw.toLowerCase())) return { score: 1, label: "Too common", color: "var(--au-danger)" };
   let pts = 0;
   if (pw.length >= 12) pts++;
   if (pw.length >= 16) pts++;
   if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) pts++;
   if (/\d/.test(pw)) pts++;
   if (/[^A-Za-z0-9]/.test(pw)) pts++;
-  if (pts <= 1) return { score: 1, label: "Weak", color: "bg-like" };
-  if (pts === 2) return { score: 2, label: "Fair", color: "bg-ink-3" };
-  if (pts === 3 || pts === 4) return { score: 3, label: "Good", color: "bg-ink-2" };
-  return { score: 4, label: "Strong", color: "bg-ink" };
+  if (pts <= 1) return { score: 1, label: "Weak", color: "var(--au-danger)" };
+  if (pts === 2) return { score: 2, label: "Fair", color: "var(--au-ink-3)" };
+  if (pts === 3 || pts === 4) return { score: 3, label: "Good", color: "var(--au-ink-2)" };
+  return { score: 4, label: "Strong", color: "var(--au-ink)" };
 }
 
 function ResetPasswordForm() {
@@ -74,85 +82,100 @@ function ResetPasswordForm() {
 
   if (done) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-bg px-6 text-center">
-        <div>
-          <h1 className="text-display text-ink">Password updated</h1>
-          <p className="mt-2 text-body text-ink-2">Taking you back to the feed...</p>
+      <main className="au-root">
+        <div className="au-centerStack">
+          <h1 className="au-centerTitle">Password updated</h1>
+          <p className="au-centerSub">Taking you back to the feed...</p>
         </div>
       </main>
     );
   }
 
   return (
-    <AuthShell
-      title="New password"
-      subhead="At least 12 characters. Longer is stronger."
-    >
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <div className="flex items-center gap-2.5 rounded-rmd border border-line bg-surface px-3.5 focus-within:border-line-strong">
-          <Lock size={20} strokeWidth={1.75} className="text-ink-3" />
-          <input
-            type={showPw ? "text" : "password"}
-            placeholder="New password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (error) setError(null);
-            }}
-            className="flex-1 bg-transparent py-3 text-body text-ink placeholder:text-ink-3 focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={() => setShowPw((v) => !v)}
-            aria-label={showPw ? "Hide password" : "Show password"}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 hover:bg-white/8 hover:text-ink"
-          >
-            {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
-          </button>
-        </div>
-        {password && (
-          <div className="px-1">
-            <div className="flex gap-1">
-              {[0, 1, 2, 3].map((i) => (
-                <span
-                  key={i}
-                  className={`h-1 flex-1 rounded-full transition-colors duration-state ease-calm ${
-                    strength.score > i ? strength.color : "bg-surface-3"
-                  }`}
-                />
-              ))}
-            </div>
-            <p className="mt-1.5 text-micro text-ink-3">
-              {strength.label && (
-                <>
-                  <span className="text-ink-2">{strength.label}</span>
-                  {strength.score < 4 && " — use upper, lower, numbers and symbols."}
-                </>
-              )}
-            </p>
+    <main className="au-root">
+      <div className="au-outer">
+        <div className="au-shell">
+          <div className="au-hero">
+            <DiscoveryPath size={240} animate={false} />
           </div>
-        )}
-        <div className="flex items-center gap-2.5 rounded-rmd border border-line bg-surface px-3.5 focus-within:border-line-strong">
-          <Lock size={20} strokeWidth={1.75} className="text-ink-3" />
-          <input
-            type={showPw ? "text" : "password"}
-            placeholder="Confirm password"
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(e) => {
-              setConfirm(e.target.value);
-              if (error) setError(null);
-            }}
-            className="flex-1 bg-transparent py-3 text-body text-ink placeholder:text-ink-3 focus:outline-none"
-          />
+          <div className="au-header">
+            <h1 className="au-title">New password</h1>
+            <p className="au-sub">At least 12 characters. Longer is stronger.</p>
+          </div>
+          <form onSubmit={submit} noValidate className="au-form">
+            <div className="au-field">
+              <div className="au-fieldBox">
+                <span className="au-fieldIcon">
+                  <Lock size={20} strokeWidth={1.75} />
+                </span>
+                <input
+                  type={showPw ? "text" : "password"}
+                  placeholder="New password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className="au-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  aria-label={showPw ? "Hide password" : "Show password"}
+                  className="au-iconBtn"
+                >
+                  {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
+                </button>
+              </div>
+            </div>
+            {password && (
+              <div className="au-strength">
+                <div className="au-strengthBar">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span
+                      key={i}
+                      className="au-strengthSeg"
+                      style={{ background: strength.score > i ? strength.color : "var(--au-surface-3)" }}
+                    />
+                  ))}
+                </div>
+                <p className="au-strengthLabel">
+                  {strength.label && (
+                    <>
+                      <strong>{strength.label}</strong>
+                      {strength.score < 4 && " — use upper, lower, numbers and symbols."}
+                    </>
+                  )}
+                </p>
+              </div>
+            )}
+            <div className="au-field">
+              <div className="au-fieldBox">
+                <span className="au-fieldIcon">
+                  <Lock size={20} strokeWidth={1.75} />
+                </span>
+                <input
+                  type={showPw ? "text" : "password"}
+                  placeholder="Confirm password"
+                  autoComplete="new-password"
+                  value={confirm}
+                  onChange={(e) => {
+                    setConfirm(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className="au-input"
+                />
+              </div>
+            </div>
+            {error && <p className="au-error">{error}</p>}
+            <button type="submit" disabled={loading} className="au-btn au-btn--primary">
+              {loading ? "Updating..." : "Update password"}
+            </button>
+          </form>
         </div>
-        {error && <p className="px-1 text-caption text-like">{error}</p>}
-        <Button type="submit" fullWidth size="lg" disabled={loading}>
-          {loading ? "Updating..." : "Update password"}
-        </Button>
-      </form>
-    </AuthShell>
+      </div>
+    </main>
   );
 }
 

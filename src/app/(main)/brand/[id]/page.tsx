@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
@@ -10,8 +10,7 @@ import { useFollow } from "@/hooks/useFollow";
 import { brandShareUrl } from "@/lib/share";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
-import { TopBar } from "@/components/ui/TopBar";
-import { cn } from "@/utils/cn";
+import "@/features/brand/brand.css";
 
 export default function BrandProfilePage(props: { params: Promise<{ id: string }> }) {
   const params = use(props.params);
@@ -39,116 +38,113 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
 
   if (brand === undefined) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-bg">
-        <p className="text-caption text-ink-3">Loading…</p>
-      </main>
+      <div className="br-root">
+        <div className="br-loading">Loading…</div>
+      </div>
     );
   }
 
   if (!brand) {
     return (
-      <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-bg px-6 text-center">
-        <p className="text-headline text-ink">Brand not found</p>
-        <button onClick={() => router.back()} className="mt-4 text-caption font-semibold text-ink">
-          Go back
-        </button>
-      </main>
+      <div className="br-root">
+        <div className="br-notfound">
+          <p className="br-notfound-title">Brand not found</p>
+          <button type="button" onClick={() => router.back()} className="br-notfound-btn">
+            Go back
+          </button>
+        </div>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar
-        title={brand.name}
-        showBack
-        onBack={() => router.back()}
-        right={
-          <button
-            type="button"
-            aria-label="Share"
-            onClick={() =>
-              share({ title: `${brand.name} on Getnayi`, url: brandShareUrl(brand.id) })
-            }
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-          >
-            <Share2 size={20} strokeWidth={1.75} />
+    <div className="br-root">
+      <header className="br-topbar">
+        <div className="br-topbar-left">
+          <button type="button" onClick={() => router.back()} className="br-backbtn" aria-label="Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
-        }
-      />
+          <span className="br-topbar-title">{brand.name}</span>
+        </div>
+        <button
+          type="button"
+          aria-label="Share"
+          onClick={() => share({ title: `${brand.name} on Getnayi`, url: brandShareUrl(brand.id) })}
+          className="br-iconbtn"
+        >
+          <Share2 size={20} strokeWidth={1.75} />
+        </button>
+      </header>
 
-      <div className="flex flex-col items-center px-4 pb-2">
-        <div className="relative">
-          <Avatar src={brand.logoUrl} alt={brand.name} size={84} className="border-2 border-bg shadow-sheet" />
+      <div className="br-center">
+        <div className="br-avatar-wrap">
+          {brand.logoUrl ? (
+            <Avatar src={brand.logoUrl} alt={brand.name} size={84} className="br-avatar" />
+          ) : (
+            <span className="br-avatar-fallback">{brand.name.slice(0, 1).toUpperCase()}</span>
+          )}
           {brand.verified && (
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-bg bg-verified text-ink">
+            <span className="br-verified-badge" aria-hidden>
               <VerifiedBadge size={14} />
             </span>
           )}
         </div>
-        <h1 className="mt-3 flex items-center gap-2 text-title font-bold tracking-tight">
+        <h1 className="br-name">
           {brand.name}
           {brand.verified && <VerifiedBadge size={15} />}
         </h1>
-        {brand.verified && <p className="mt-1 text-caption font-semibold text-ink">Verified Official Partner</p>}
-        <p className="mt-2 max-w-md text-center text-body leading-snug text-ink-2">{brand.description}</p>
+        {brand.verified && <span className="br-verified-line">Verified Official Partner</span>}
+        <p className="br-desc">{brand.description}</p>
 
-        <div className="mt-4 flex w-full max-w-sm gap-2">
-        {!isOwn && (
-          <button
-            type="button"
-            onClick={() => toggle(brand.name)}
-            aria-pressed={following}
-            disabled={busy}
-            className={cn(
-              "flex-1 rounded-full py-2.5 text-label font-semibold transition-colors duration-state ease-calm active:scale-[0.98]",
-              following ? "border border-line text-ink" : "bg-ink text-bg"
-            )}
-          >
-            {following ? "Following" : "Follow"}
-          </button>
-        )}
+        <div className="br-follow-row">
+          {!isOwn && (
+            <button
+              type="button"
+              onClick={() => toggle(brand.name)}
+              aria-pressed={following}
+              disabled={busy}
+              className={`br-btn-follow ${following ? "br-btn-follow--following" : "br-btn-follow--primary"}`}
+            >
+              {following ? "Following" : "Follow"}
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="mx-4 mt-4 grid grid-cols-2 gap-2">
-        <div className="rounded-rmd border border-line bg-surface p-3 text-center">
-          <div className="text-headline font-bold tabular-nums text-ink">{brand.followers}</div>
-          <div className="text-caption text-ink-3">Followers</div>
+      <div className="br-stats">
+        <div className="br-stat">
+          <strong>{brand.followers}</strong>
+          <span>Followers</span>
         </div>
-        <div className="rounded-rmd border border-line bg-surface p-3 text-center">
-          <div className="text-headline font-bold tabular-nums text-ink">{videos.length}+</div>
-          <div className="text-caption text-ink-3">Videos</div>
+        <div className="br-stat">
+          <strong>{videos.length}+</strong>
+          <span>Videos</span>
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-1.5 border-b border-line px-4 pb-2">
-        <Heart size={16} strokeWidth={1.75} className="text-ink-2" />
-        <span className="text-caption font-medium text-ink-2">Product videos</span>
+      <div className="br-tabbar">
+        <Heart size={16} strokeWidth={1.75} style={{ color: "rgba(244,245,247,.46)" }} />
+        <span className="br-tabbar-label">Product videos</span>
       </div>
 
-      <div className="grid grid-cols-3 gap-0.5 pt-0.5">
+      <div className="br-grid">
         {videos.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            onClick={() => router.push(`/feed?v=${v.id}`)}
-            className="group relative aspect-[3/4] overflow-hidden bg-surface-2"
-          >
+          <button key={v.id} type="button" onClick={() => router.push(`/feed?v=${v.id}`)} className="br-tile">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v.posterUrl} alt="" className="h-full w-full object-cover transition-transform duration-state ease-calm group-active:scale-[0.98]" />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-1.5">
-              <p className="truncate text-micro text-ink">{v.product.title}</p>
-            </div>
+            <img src={v.posterUrl} alt="" />
+            <span className="br-tile-scrim">
+              <span className="br-tile-title">{v.product.title}</span>
+            </span>
           </button>
         ))}
       </div>
 
       {videos.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <p className="text-headline">No videos yet</p>
-          <p className="mt-1 text-body text-ink-3">Check back soon.</p>
+        <div className="br-empty">
+          <p className="br-empty-title">No videos yet</p>
+          <p className="br-empty-sub">Check back soon.</p>
         </div>
       )}
-    </main>
+    </div>
   );
 }

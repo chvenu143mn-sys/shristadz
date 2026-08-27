@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@/features/legal/legal.css";
 
 export const metadata: Metadata = {
   title: {
@@ -12,9 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-[100dvh] bg-bg text-ink">
-      <div className="mx-auto w-full max-w-[720px]">{children}</div>
-    </div>
-  );
+  return <div className="lg-root">{children}</div>;
 }

@@ -1,4 +1,5 @@
 import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
 
 type SwitchProps = {
   checked: boolean;
@@ -15,18 +16,9 @@ export function Switch({ checked, onCheckedChange, label, className }: SwitchPro
       aria-checked={checked}
       aria-label={label}
       onClick={() => onCheckedChange(!checked)}
-      className={cn(
-        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-state ease-calm",
-        checked ? "bg-white" : "bg-surface-2",
-        className
-      )}
+      className={cn("ui-switch", checked ? "ui-switch--on" : "ui-switch--off", className)}
     >
-      <span
-        className={cn(
-          "absolute h-5 w-5 rounded-full transition-transform duration-state ease-calm",
-          checked ? "translate-x-6 bg-black" : "translate-x-1 bg-ink-2"
-        )}
-      />
+      <span className="ui-switch-knob" />
     </button>
   );
 }

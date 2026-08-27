@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
 import { useApp } from "@/store";
-import { Button } from "@/components/ui/Button";
 import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { storageService } from "@/services/storage";
 import {
@@ -15,7 +14,7 @@ import {
   defaultBeautyProfile,
   type BeautyProfile,
 } from "@/lib/constants";
-import { cn } from "@/utils/cn";
+import "@/features/auth/auth.css";
 
 const slides = [
   {
@@ -50,12 +49,7 @@ function ChipToggle({
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        "rounded-full border px-3.5 py-2 text-caption transition-colors duration-state ease-calm",
-        active
-          ? "border-accent bg-accent-soft text-ink"
-          : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink"
-      )}
+      className={active ? "au-chip au-chip--active" : "au-chip"}
     >
       {label}
     </button>
@@ -101,45 +95,37 @@ export default function OnboardingPage() {
   const slide = isPicker ? null : slides[step];
 
   return (
-    <main className="relative flex min-h-[100dvh] flex-col bg-bg">
-      <button
-        type="button"
-        onClick={skip}
-        className="absolute right-4 z-10 rounded-full bg-surface-2 px-3.5 py-1.5 text-caption font-medium text-ink-2 transition-colors duration-state ease-calm hover:text-ink active:bg-surface"
-        style={{
-          top: "calc(16px + env(safe-area-inset-top))",
-          right: "calc(16px + env(safe-area-inset-right))",
-        }}
-      >
+    <main className="au-onboardingMain">
+      <button type="button" onClick={skip} className="au-skipBtn">
         Skip
       </button>
 
-      <div className="flex h-[240px] items-center justify-center">
+      <div className="au-onboardingHero">
         <DiscoveryPath size={240} animate={false} progress={step / PICKER_STEP} />
       </div>
 
-      <div className="flex flex-1 flex-col px-6 pt-6">
+      <div className="au-onboardingBody">
         {slide ? (
-          <div key={step} className="animate-fade-in">
-            <div className="flex h-12 w-12 items-center justify-center rounded-rlg bg-surface-2 text-ink">
+          <div key={step}>
+            <div className="au-onboardingIcon">
               <slide.icon size={24} strokeWidth={1.75} />
             </div>
-            <h1 className="mt-5 text-display tracking-tight text-ink">{slide.title}</h1>
-            <p className="mt-3 text-body leading-relaxed text-ink-2">{slide.body}</p>
+            <h1 className="au-onboardingTitle">{slide.title}</h1>
+            <p className="au-onboardingBodyText">{slide.body}</p>
           </div>
         ) : (
-          <div className="animate-fade-in">
-            <div className="flex h-12 w-12 items-center justify-center rounded-rlg bg-surface-2 text-ink">
+          <div>
+            <div className="au-onboardingIcon">
               <Sparkles size={24} strokeWidth={1.75} />
             </div>
-            <h1 className="mt-5 text-display tracking-tight text-ink">Tell us about you</h1>
-            <p className="mt-3 text-body leading-relaxed text-ink-2">
+            <h1 className="au-onboardingTitle">Tell us about you</h1>
+            <p className="au-onboardingBodyText">
               We&apos;ll show videos for skin like yours, in your budget. You can change this anytime.
             </p>
 
-            <div className="mt-6">
-              <p className="text-label text-ink-2">Skin type</p>
-              <div className="mt-2 flex flex-wrap gap-2">
+            <div className="au-onboardingSection">
+              <p className="au-onboardingLabel">Skin type</p>
+              <div className="au-chipRow">
                 {SKIN_TYPES.map((s) => (
                   <ChipToggle
                     key={s.id}
@@ -153,9 +139,9 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="mt-5">
-              <p className="text-label text-ink-2">What are you dealing with? (up to 5)</p>
-              <div className="mt-2 flex flex-wrap gap-2">
+            <div className="au-onboardingSection">
+              <p className="au-onboardingLabel">What are you dealing with? (up to 5)</p>
+              <div className="au-chipRow">
                 {BEAUTY_CONCERNS.map((c) => (
                   <ChipToggle
                     key={c.id}
@@ -167,9 +153,9 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="mt-5">
-              <p className="text-label text-ink-2">Usual budget</p>
-              <div className="mt-2 flex flex-wrap gap-2">
+            <div className="au-onboardingSection">
+              <p className="au-onboardingLabel">Usual budget</p>
+              <div className="au-chipRow">
                 {PRICE_BANDS.map((b) => (
                   <ChipToggle
                     key={b.id}
@@ -185,24 +171,17 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        <div className="mt-auto flex flex-col gap-5 pb-[calc(32px+env(safe-area-inset-bottom))]">
-          <div className="flex items-center justify-center gap-1.5">
+        <div className="au-onboardingFooter">
+          <div className="au-dots">
             {Array.from({ length: PICKER_STEP + 1 }).map((_, i) => (
-              <span
-                key={i}
-                className={cn(
-                  "h-1.5 rounded-full transition-all duration-state ease-calm",
-                  i === step ? "w-6 bg-ink" : "w-1.5 bg-ink-3"
-                )}
-              />
+              <span key={i} className={i === step ? "au-dot au-dot--active" : "au-dot"} />
             ))}
           </div>
-          <Button fullWidth size="lg" onClick={next}>
+          <button type="button" onClick={next} className="au-btn au-btn--primary">
             {isPicker ? "Done" : "Continue"}
-          </Button>
+          </button>
         </div>
       </div>
     </main>
   );
 }
-

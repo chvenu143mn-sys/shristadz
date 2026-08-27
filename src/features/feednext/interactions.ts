@@ -1,0 +1,297 @@
+import { useCallback, useState } from "react";
+import type { FeedVideo } from "@/features/feed/FeedDataSource";
+
+export type FeedAuthState = "LOADING" | "ANONYMOUS" | "AUTHENTICATED";
+
+export type FeedIntent = "like" | "save" | "follow" | "comment" | "share" | "upload";
+
+export type FeedEventType =
+  | "view"
+  | "like"
+  | "save"
+  | "share"
+  | "comment"
+  | "follow"
+  | "progress"
+  | "product_open"
+  | "store_click";
+
+export function sendFeedEvents(
+  events: Array<{ type: FeedEventType; targetId: string; meta?: Record<string, unknown> }>
+) {
+  if (typeof fetch === "undefined") return;
+  fetch("/api/events/batch", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      events: events.map((event) => ({
+        type: event.type,
+        targetId: event.targetId,
+        meta: event.meta,
+        at: Date.now(),
+      })),
+    }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+export type VideoInteractionState = {
+  liked: boolean;
+  likeCount: number;
+  saved: boolean;
+  saveCount: number;
+  commentCount: number;
+};
+
+export type CreatorInteractionState = {
+  following: boolean;
+  followerCount: number;
+};
+
+type VideoOverride = Partial<VideoInteractionState>;
+type CreatorOverride = Partial<CreatorInteractionState>;
+
+export type FeedInteractions = {
+  getVideoState: (video: FeedVideo) => VideoInteractionState;
+  getCreatorState: (video: FeedVideo) => CreatorInteractionState;
+  toggleLike: (video: FeedVideo) => void;
+  toggleSave: (video: FeedVideo) => void;
+  toggleFollow: (video: FeedVideo) => void;
+  shareVideo: (video: FeedVideo) => void;
+  registerComment: (videoId: string) => void;
+};
+
+export function useFeedInteractions(options: {
+  authState: FeedAuthState;
+  onRequireAuth: (intent: FeedIntent, videoId?: string) => void;
+}): FeedInteractions {
+  const { authState, onRequireAuth } = options;
+  const [videoOverrides, setVideoOverrides] = useState<Record<string, VideoOverride>>({});
+  const [creatorOverrides, setCreatorOverrides] = useState<Record<string, CreatorOverride>>({});
+
+  const getVideoState = useCallback(
+    (video: FeedVideo): VideoInteractionState => {
+      const override = videoOverrides[video.id];
+      return {
+        liked: override?.liked ?? video.isLiked,
+        likeCount: override?.likeCount ?? video.likeCount,
+        saved: override?.saved ?? video.isSaved,
+        saveCount: override?.saveCount ?? video.saveCount,
+        commentCount: override?.commentCount ?? video.commentCount,
+      };
+    },
+    [videoOverrides]
+  );
+
+  const getCreatorState = useCallback(
+    (video: FeedVideo): CreatorInteractionState => {
+      const override = creatorOverrides[video.creator.id];
+      return {
+        following: override?.following ?? video.creator.isFollowing,
+        followerCount: override?.followerCount ?? video.creator.followerCount,
+      };
+    },
+    [creatorOverrides]
+  );
+
+  const toggleLike = useCallback(
+    (video: FeedVideo) => {
+      const current = getVideoState(video);
+      if (authState !== "AUTHENTICATED") {
+        onRequireAuth("like", video.id);
+        return;
+      }
+      const next = !current.liked;
+      setVideoOverrides((prev) => ({
+        ...prev,
+        [video.id]: {
+          ...prev[video.id],
+          liked: next,
+          likeCount: Math.max(0, current.likeCount + (next ? 1 : -1)),
+        },
+      }));
+      sendFeedEvents([{ type: "like", targetId: video.id, meta: { liked: next } }]);
+      fetch(`/api/videos/${video.id}/like`, { method: "POST" })
+        .then(async (res) => {
+          if (res.status === 401) {
+            onRequireAuth("like", video.id);
+            throw new Error("Unauthorized");
+          }
+          if (!res.ok) throw new Error("Failed");
+          return res.json();
+        })
+        .then((data: { liked?: boolean }) => {
+          if (typeof data.liked === "boolean" && data.liked !== next) {
+            setVideoOverrides((prev) => ({
+              ...prev,
+              [video.id]: {
+                ...prev[video.id],
+                liked: data.liked,
+                likeCount: Math.max(0, current.likeCount + (data.liked ? 1 : -1)),
+              },
+            }));
+          }
+        })
+        .catch(() => {
+          setVideoOverrides((prev) => ({
+            ...prev,
+            [video.id]: {
+              ...prev[video.id],
+              liked: current.liked,
+              likeCount: current.likeCount,
+            },
+          }));
+        });
+    },
+    [authState, getVideoState, onRequireAuth]
+  );
+
+  const toggleSave = useCallback(
+    (video: FeedVideo) => {
+      const current = getVideoState(video);
+      if (authState !== "AUTHENTICATED") {
+        onRequireAuth("save", video.id);
+        return;
+      }
+      const next = !current.saved;
+      setVideoOverrides((prev) => ({
+        ...prev,
+        [video.id]: {
+          ...prev[video.id],
+          saved: next,
+          saveCount: Math.max(0, current.saveCount + (next ? 1 : -1)),
+        },
+      }));
+      sendFeedEvents([{ type: "save", targetId: video.id, meta: { saved: next } }]);
+      fetch(`/api/videos/${video.id}/save`, { method: "POST" })
+        .then(async (res) => {
+          if (res.status === 401) {
+            onRequireAuth("save", video.id);
+            throw new Error("Unauthorized");
+          }
+          if (!res.ok) throw new Error("Failed");
+          return res.json();
+        })
+        .then((data: { saved?: boolean }) => {
+          if (typeof data.saved === "boolean" && data.saved !== next) {
+            setVideoOverrides((prev) => ({
+              ...prev,
+              [video.id]: {
+                ...prev[video.id],
+                saved: data.saved,
+                saveCount: Math.max(0, current.saveCount + (data.saved ? 1 : -1)),
+              },
+            }));
+          }
+        })
+        .catch(() => {
+          setVideoOverrides((prev) => ({
+            ...prev,
+            [video.id]: {
+              ...prev[video.id],
+              saved: current.saved,
+              saveCount: current.saveCount,
+            },
+          }));
+        });
+    },
+    [authState, getVideoState, onRequireAuth]
+  );
+
+  const toggleFollow = useCallback(
+    (video: FeedVideo) => {
+      const creator = video.creator;
+      const current = getCreatorState(video);
+      if (authState !== "AUTHENTICATED") {
+        onRequireAuth("follow", video.id);
+        return;
+      }
+      const next = !current.following;
+      setCreatorOverrides((prev) => ({
+        ...prev,
+        [creator.id]: {
+          ...prev[creator.id],
+          following: next,
+          followerCount: Math.max(0, current.followerCount + (next ? 1 : -1)),
+        },
+      }));
+      sendFeedEvents([{ type: "follow", targetId: creator.id, meta: { following: next } }]);
+      fetch(`/api/users/${creator.id}/follow`, { method: "POST" })
+        .then(async (res) => {
+          if (res.status === 401) {
+            onRequireAuth("follow", video.id);
+            throw new Error("Unauthorized");
+          }
+          if (!res.ok) throw new Error("Failed");
+          return res.json();
+        })
+        .then((data: { following?: boolean }) => {
+          if (typeof data.following === "boolean" && data.following !== next) {
+            setCreatorOverrides((prev) => ({
+              ...prev,
+              [creator.id]: {
+                ...prev[creator.id],
+                following: data.following,
+                followerCount: Math.max(0, current.followerCount + (data.following ? 1 : -1)),
+              },
+            }));
+          }
+        })
+        .catch(() => {
+          setCreatorOverrides((prev) => ({
+            ...prev,
+            [creator.id]: {
+              ...prev[creator.id],
+              following: current.following,
+              followerCount: current.followerCount,
+            },
+          }));
+        });
+    },
+    [authState, getCreatorState, onRequireAuth]
+  );
+
+  const shareVideo = useCallback(
+    (video: FeedVideo) => {
+      if (authState !== "AUTHENTICATED") {
+        onRequireAuth("share", video.id);
+        return;
+      }
+      const url = `${window.location.origin}/feed?v=${video.id}`;
+      sendFeedEvents([{ type: "share", targetId: video.id }]);
+      const nav = typeof navigator !== "undefined" ? navigator : undefined;
+      const share = nav && typeof nav.share === "function" ? nav.share.bind(nav) : undefined;
+      const copy = () => nav?.clipboard?.writeText(url).catch(() => {});
+      if (share) {
+        share({ title: video.title || "Getnayi video", url }).catch(copy);
+        return;
+      }
+      copy();
+    },
+    [authState, onRequireAuth]
+  );
+
+  const registerComment = useCallback((videoId: string) => {
+    setVideoOverrides((prev) => {
+      const override = prev[videoId] ?? {};
+      return {
+        ...prev,
+        [videoId]: {
+          ...override,
+          commentCount: (override.commentCount ?? 0) + 1,
+        },
+      };
+    });
+    sendFeedEvents([{ type: "comment", targetId: videoId }]);
+  }, []);
+
+  return {
+    getVideoState,
+    getCreatorState,
+    toggleLike,
+    toggleSave,
+    toggleFollow,
+    shareVideo,
+    registerComment,
+  };
+}

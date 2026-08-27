@@ -1,6 +1,7 @@
 import { cn } from "@/utils/cn";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
+import "@/features/ui/ui.css";
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
   label?: string;
@@ -15,23 +16,17 @@ export function Input({ label, helper, error, type, className, id, ...rest }: In
   const fieldId = id || rest.name;
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="ui-input-wrap">
       {label && (
-        <label htmlFor={fieldId} className="text-label text-ink-2">
+        <label htmlFor={fieldId} className="ui-label">
           {label}
         </label>
       )}
-      <div className="relative">
+      <div style={{ position: "relative" }}>
         <input
           id={fieldId}
           type={resolvedType}
-          className={cn(
-            "h-11 w-full rounded-rmd border border-line bg-surface px-4 text-body text-ink placeholder:text-ink-3",
-            "focus:border-line-strong focus:outline-none",
-            error && "border-error focus:border-error focus:ring-2 focus:ring-error/20",
-            isPassword && "pr-12",
-            className
-          )}
+          className={cn("ui-input", error && "ui-input--error", isPassword && "ui-input--withIcon", className)}
           {...rest}
         />
         {isPassword && (
@@ -39,16 +34,16 @@ export function Input({ label, helper, error, type, className, id, ...rest }: In
             type="button"
             aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword(v => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink"
+            className="ui-eye"
           >
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
         )}
       </div>
       {error ? (
-        <p className="text-micro text-error">{error}</p>
+        <p className="ui-error">{error}</p>
       ) : helper ? (
-        <p className="text-micro text-ink-3">{helper}</p>
+        <p className="ui-helper">{helper}</p>
       ) : null}
     </div>
   );

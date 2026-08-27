@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 export type FeedDisclosure = "SELF_PURCHASED" | "AFFILIATE" | "PAID_PARTNERSHIP";
 
@@ -99,5 +99,5 @@ export function useFeedDataSource() {
     [fetchFeed]
   );
 
-  return { fetchFeed, ensureVideoInFeed };
+  return useMemo(() => ({ fetchFeed, ensureVideoInFeed }), [fetchFeed, ensureVideoInFeed]);
 }

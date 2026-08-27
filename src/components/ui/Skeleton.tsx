@@ -1,4 +1,5 @@
 import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
 
 type SkeletonProps = {
   className?: string;
@@ -8,14 +9,8 @@ type SkeletonProps = {
 };
 
 export function Skeleton({ className, width, height, rounded = "rsm" }: SkeletonProps) {
-  const roundedClass = { rsm: "rounded-rsm", rmd: "rounded-rmd", rlg: "rounded-rlg", full: "rounded-full" }[rounded];
-  return (
-    <div
-      className={cn("skeleton", roundedClass, className)}
-      style={{ width, height }}
-      aria-hidden="true"
-    />
-  );
+  const r = { rsm: "8px", rmd: "12px", rlg: "16px", full: "999px" }[rounded];
+  return <div className={cn("ui-skeleton", className)} style={{ width, height, borderRadius: r }} aria-hidden="true" />;
 }
 
 export function VideoGridSkeleton({ count = 6 }: { count?: number }) {

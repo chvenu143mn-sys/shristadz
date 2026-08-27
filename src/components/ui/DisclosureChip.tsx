@@ -1,5 +1,6 @@
 import { Handshake, Link2, ShoppingBag } from "lucide-react";
 import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
 
 const META = {
   PAID_PARTNERSHIP: { short: "Paid", full: "Paid partnership", Icon: Handshake },
@@ -29,15 +30,7 @@ export function DisclosureChip({
   if (!isDisclosure(value)) return null;
   const { short: s, full, Icon } = META[value];
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-medium backdrop-blur-md",
-        variant === "overlay"
-          ? "border border-white/20 bg-black/40 text-white"
-          : "border border-line bg-surface-2 text-ink-2",
-        className
-      )}
-    >
+    <span className={cn("ui-disclosure", variant === "overlay" ? "ui-disclosure--overlay" : "ui-disclosure--surface", className)}>
       {withIcon && <Icon size={10} strokeWidth={1.75} />}
       {short ? s : full}
     </span>

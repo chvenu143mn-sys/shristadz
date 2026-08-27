@@ -1,11 +1,9 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Switch } from "@/components/ui/Switch";
-import { TopBar } from "@/components/ui/TopBar";
-import { cn } from "@/utils/cn";
+import "@/features/settings/settings.css";
 
 export type PrivacySettings = {
   isPrivateAccount: boolean;
@@ -22,14 +20,23 @@ type ToggleRowProps = {
   onChange: (next: boolean) => void;
 };
 
-function ToggleRow({ label, description, checked, disabled, onChange }: ToggleRowProps) {
+function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
   return (
-    <div className="flex items-center gap-4 px-4 py-3.5">
-      <div className="min-w-0 flex-1">
-        <p className="text-body text-ink">{label}</p>
-        <p className="mt-0.5 text-caption text-ink-3">{description}</p>
+    <div className="st-toggleRow">
+      <div className="st-toggleMeta">
+        <p className="st-toggleLabel">{label}</p>
+        <p className="st-toggleSub">{description}</p>
       </div>
-      <Switch checked={checked} onCheckedChange={onChange} label={label} />
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => onChange(!checked)}
+        className={`st-toggle ${checked ? "st-toggle--on" : ""}`}
+      >
+        <span className="st-toggle-knob" />
+      </button>
     </div>
   );
 }
@@ -74,51 +81,48 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
   };
 
   return (
-    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar
-        title="Privacy"
-        showBack
-        onBack={() => router.back()}
-        loading={saving}
-      />
+    <div className="st-root">
+      <header className="st-topbar">
+        <div className="st-topbar-left">
+          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+            <ChevronLeft size={20} strokeWidth={2} />
+          </button>
+          <h1 className="st-topbar-title">Privacy</h1>
+        </div>
+        {saving && <span className="st-topbar-count">Saving…</span>}
+      </header>
 
-      <div className="pb-8">
-        <section className="pt-6">
-          <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">Who can see your videos</h2>
-          <ul className="divide-y divide-line border-y border-line bg-surface">
+      <div className="st-shell" style={{ padding: 0 }}>
+        <section className="st-section" style={{ marginTop: 24 }}>
+          <h2 className="st-section-head">Who can see your videos</h2>
+          <div className="st-list">
             {VISIBILITY_OPTIONS.map((opt) => {
               const active = privacy.videoVisibility === opt.id;
               return (
-                <li key={opt.id}>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => !active && save({ videoVisibility: opt.id }, privacy)}
-                    className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-surface active:bg-surface-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-body text-ink">{opt.label}</p>
-                      <p className="mt-0.5 text-caption text-ink-3">{opt.description}</p>
-                    </div>
-                    <span
-                      className={cn(
-                        "flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border transition-colors duration-state ease-calm",
-                        active ? "border-ink bg-ink" : "border-line-strong bg-transparent"
-                      )}
-                    >
-                      {active && <Check size={16} strokeWidth={2} className="text-bg" />}
-                    </span>
-                  </button>
-                </li>
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => !active && save({ videoVisibility: opt.id }, privacy)}
+                  className="st-radioRow"
+                >
+                  <span className="st-radioBody">
+                    <span className="st-radioLabel">{opt.label}</span>
+                    <span className="st-radioSub">{opt.description}</span>
+                  </span>
+                  <span className={`st-radioCircle ${active ? "st-radioCircle--on" : ""}`}>
+                    {active && <Check size={16} strokeWidth={2} className="st-radioCheck" />}
+                  </span>
+                </button>
               );
             })}
-          </ul>
+          </div>
         </section>
 
-        <section className="pt-6">
-          <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">Account</h2>
-          <div className="divide-y divide-line border-y border-line bg-surface">
+        <section className="st-section">
+          <h2 className="st-section-head">Account</h2>
+          <div className="st-card">
             <ToggleRow
               label="Private account"
               description="Only followers can see your profile and videos"
@@ -128,15 +132,16 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
           </div>
         </section>
 
-        <section className="pt-6">
-          <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">Interactions</h2>
-          <div className="divide-y divide-line border-y border-line bg-surface">
+        <section className="st-section">
+          <h2 className="st-section-head">Interactions</h2>
+          <div className="st-card">
             <ToggleRow
               label="Show liked videos on profile"
               description="Others can see videos you've liked"
               checked={privacy.showLikedVideos}
               onChange={(v) => toggle("showLikedVideos", v)}
             />
+            <div className="st-divider" />
             <ToggleRow
               label="Allow comments on your videos"
               description="People can comment on your videos"
@@ -147,11 +152,11 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
         </section>
 
         {error && (
-          <p className="mt-6 px-4 text-center text-caption text-like" role="status">
+          <p className="st-error" style={{ textAlign: "center", padding: "16px 16px 0" }} role="status">
             {error}
           </p>
         )}
       </div>
-    </main>
+    </div>
   );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronLeft, Search, X, Loader2 } from "lucide-react";
 import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
 
 type TopBarProps = {
   title?: string;
@@ -48,37 +49,21 @@ export function TopBar({
   } = search ?? {};
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-header flex h-14 items-center gap-1 border-b bg-bg px-2",
-        variant === "search" ? "border-transparent" : "border-line",
-        className
-      )}
-      style={{ paddingTop: "env(safe-area-inset-top)" }}
-    >
+    <header className={cn(variant === "search" ? "ui-topbar ui-topbar--search" : "ui-topbar", className)}>
       {showBack &&
         (backHref ? (
-          <Link
-            href={backHref}
-            aria-label={backLabel}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
-          >
+          <Link href={backHref} aria-label={backLabel} className="ui-topbar-back">
             <ChevronLeft size={24} strokeWidth={2} />
           </Link>
         ) : (
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={backLabel}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
-          >
+          <button type="button" onClick={onBack} aria-label={backLabel} className="ui-topbar-back">
             <ChevronLeft size={24} strokeWidth={2} />
           </button>
         ))}
 
       {variant === "search" && search ? (
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-rsm bg-surface-2 px-3.5">
-          <Search size={18} strokeWidth={1.75} className="shrink-0 text-ink-3" />
+        <div className="ui-topbar-searchWrap">
+          <Search size={18} strokeWidth={1.75} style={{ flexShrink: 0, color: "rgba(244,245,247,.46)" } as React.CSSProperties} />
           <input
             ref={inputRef}
             value={searchValue}
@@ -87,7 +72,7 @@ export function TopBar({
               if (e.key === "Enter") onSubmit?.(searchValue ?? "");
             }}
             placeholder={placeholder ?? "Search"}
-            className="h-9 flex-1 bg-transparent text-body text-ink placeholder:text-ink-3 focus:outline-none"
+            className="ui-topbar-input"
             aria-label="Search"
             type="search"
             autoComplete="off"
@@ -96,12 +81,7 @@ export function TopBar({
             spellCheck={false}
           />
           {searchValue && (
-            <button
-              type="button"
-              onClick={onClear}
-              aria-label="Clear"
-              className="shrink-0 text-ink-3 hover:text-ink"
-            >
+            <button type="button" onClick={onClear} aria-label="Clear" style={{ flexShrink: 0, color: "rgba(244,245,247,.46)", background: "transparent", border: 0, cursor: "pointer" }}>
               <X size={16} strokeWidth={1.75} />
             </button>
           )}
@@ -111,17 +91,17 @@ export function TopBar({
           <>
             {titleImage && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={titleImage} alt="" className="ml-1 h-7 w-7 shrink-0 rounded-full object-cover" />
+              <img src={titleImage} alt="" style={{ marginLeft: 4, height: 28, width: 28, flexShrink: 0, borderRadius: 999, objectFit: "cover" } as React.CSSProperties} />
             )}
-            <h1 className="min-w-0 flex-1 truncate px-2 text-title text-ink">{title}</h1>
+            <h1 style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 8px", fontSize: 17, fontWeight: 600, color: "#F4F5F7" }}>{title}</h1>
           </>
         )
       )}
 
-      <div className="flex shrink-0 items-center gap-1">
+      <div style={{ display: "flex", flexShrink: 0, alignItems: "center", gap: 4 }}>
         {loading ? (
-          <span className="flex h-11 w-11 items-center justify-center">
-            <Loader2 size={20} className="animate-spin text-ink-3" />
+          <span className="ui-topbar-back" style={{ cursor: "default" }}>
+            <Loader2 size={20} className="animate-spin" style={{ color: "rgba(244,245,247,.46)" } as React.CSSProperties} />
           </span>
         ) : (
           right

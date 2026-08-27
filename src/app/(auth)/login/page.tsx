@@ -3,15 +3,15 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
-import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { AuthShell } from "@/components/auth/AuthShell";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 import { createClient } from "@/lib/supabase/client";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
+import "@/features/auth/auth.css";
 
 async function claimReferral() {
   try {
@@ -27,18 +27,27 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<LoginShell />}>
+    <Suspense fallback={<LoginFallback />}>
       <LoginForm />
     </Suspense>
   );
 }
 
-function LoginShell() {
+function LoginFallback() {
   return (
-    <AuthShell
-      title="Welcome back"
-      subhead="Sign in to save videos, follow creators, and shop."
-    />
+    <main className="au-root">
+      <div className="au-outer">
+        <div className="au-shell">
+          <div className="au-hero">
+            <DiscoveryPath size={240} animate={false} />
+          </div>
+          <div className="au-header">
+            <h1 className="au-title">Welcome back</h1>
+            <p className="au-sub">Sign in to save videos, follow creators, and shop.</p>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
 
@@ -55,7 +64,6 @@ function LoginForm() {
   const { signIn, continueAsGuest } = useApp();
   const { toast } = useToast();
 
-  // Where to go after a successful sign-in. Only allow same-origin paths.
   const rawRedirect = searchParams.get("redirect") ?? "/feed";
   const redirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : "/feed";
 
@@ -106,116 +114,125 @@ function LoginForm() {
   };
 
   return (
-    <AuthShell
-      title="Welcome back"
-      subhead="Sign in to save videos, follow creators, and shop."
-      showBack
-      onBack={back}
-      footer={
-        <>
-          <p className="text-caption text-ink-3">
-            New to Getnayi?{" "}
-            <Link
-              href="/signup"
-              className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-            >
-              Create an account
-            </Link>
-          </p>
-          <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-micro text-ink-3">
-            <Link href="/legal/terms-of-service" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
-              Terms
-            </Link>
-            <span aria-hidden="true">·</span>
-            <Link href="/legal/privacy-policy" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
-              Privacy
-            </Link>
-            <span aria-hidden="true">·</span>
-            <Link href="/legal/community-guidelines" className="rounded-rsm px-1 py-0.5 transition-colors duration-state ease-calm hover:text-ink">
-              Community Guidelines
-            </Link>
-          </p>
-        </>
-      }
-    >
-      <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-md flex-col gap-3">
-          <Field
-            icon={<Mail size={20} strokeWidth={1.75} className="text-ink-3" />}
-            type="email"
-            placeholder="Email"
-            autoComplete="email"
-            value={email}
-            onChange={(v) => {
-              setEmail(v);
-              if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
-            }}
-            error={errors.email}
-          />
-          <Field
-            icon={<Lock size={20} strokeWidth={1.75} className="text-ink-3" />}
-            type={showPw ? "text" : "password"}
-            placeholder="Password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(v) => {
-              setPassword(v);
-              if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
-            }}
-            error={errors.password}
-            trailing={
-              <button
-                type="button"
-                onClick={() => setShowPw((v) => !v)}
-                aria-label={showPw ? "Hide password" : "Show password"}
-                className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
-              >
-                {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
-              </button>
-            }
-          />
-
-          <div className="flex justify-end">
-            <Link
-              href="/forgot-password"
-              className="rounded-rsm px-1 py-0.5 text-caption font-semibold text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
-            >
-              Forgot password?
-            </Link>
+    <main className="au-root">
+      <div className="au-backRow">
+        <button type="button" onClick={back} aria-label="Back" className="au-backBtn">
+          <ChevronLeft size={24} strokeWidth={2} />
+        </button>
+      </div>
+      <div className="au-outer">
+        <div className="au-shell">
+          <div className="au-hero">
+            <DiscoveryPath size={240} animate={false} />
+          </div>
+          <div className="au-header">
+            <h1 className="au-title">Welcome back</h1>
+            <p className="au-sub">Sign in to save videos, follow creators, and shop.</p>
           </div>
 
-          {errors.form && <p className="px-1 text-caption text-like">{errors.form}</p>}
+          <form onSubmit={submit} noValidate className="au-form">
+            <Field
+              icon={<Mail size={20} strokeWidth={1.75} />}
+              type="email"
+              placeholder="Email"
+              autoComplete="email"
+              value={email}
+              onChange={(v) => {
+                setEmail(v);
+                if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
+              }}
+              error={errors.email}
+            />
+            <Field
+              icon={<Lock size={20} strokeWidth={1.75} />}
+              type={showPw ? "text" : "password"}
+              placeholder="Password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(v) => {
+                setPassword(v);
+                if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
+              }}
+              error={errors.password}
+              trailing={
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  aria-label={showPw ? "Hide password" : "Show password"}
+                  className="au-iconBtn"
+                >
+                  {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
+                </button>
+              }
+            />
 
-          <Turnstile onToken={setTurnstileToken} />
+            <div className="au-linkRow">
+              <Link href="/forgot-password" className="au-link au-linkMuted">
+                Forgot password?
+              </Link>
+            </div>
 
-          <Button type="submit" size="lg" disabled={loading || googleLoading} className="mx-auto w-72">
-            {loading ? "Signing in..." : "Sign in"}
-          </Button>
-        </form>
+            {errors.form && <p className="au-error">{errors.form}</p>}
 
-        <div className="my-6 flex items-center gap-3">
-          <span className="h-px flex-1 bg-line" />
-          <span className="text-micro text-ink-3">OR</span>
-          <span className="h-px flex-1 bg-line" />
+            <Turnstile onToken={setTurnstileToken} />
+
+            <button
+              type="submit"
+              disabled={loading || googleLoading}
+              className="au-btn au-btn--primary au-btnCenter"
+            >
+              {loading ? "Signing in..." : "Sign in"}
+            </button>
+          </form>
+
+          <div className="au-divider">
+            <span className="au-dividerLine" />
+            <span className="au-dividerText">OR</span>
+            <span className="au-dividerLine" />
+          </div>
+
+          <button
+            type="button"
+            onClick={google}
+            disabled={googleLoading || loading}
+            className="au-btn au-btn--secondary au-btnCenter"
+            style={{ borderRadius: "999px", gap: "10px" }}
+          >
+            <GoogleIcon />
+            {googleLoading ? "Connecting..." : "Continue with Google"}
+          </button>
+
+          <button
+            type="button"
+            onClick={guest}
+            className="au-btn au-btn--secondary au-btnCenter"
+            style={{ marginTop: "12px", borderRadius: "999px" }}
+          >
+            Continue as guest
+          </button>
+
+          <div className="au-footer">
+            <p className="au-footerText">
+              New to Getnayi?{" "}
+              <Link href="/signup" className="au-link">
+                Create an account
+              </Link>
+            </p>
+            <p className="au-legalRow">
+              <Link href="/legal/terms-of-service">Terms</Link>
+              <span className="au-legalDot" aria-hidden="true">
+                ·
+              </span>
+              <Link href="/legal/privacy-policy">Privacy</Link>
+              <span className="au-legalDot" aria-hidden="true">
+                ·
+              </span>
+              <Link href="/legal/community-guidelines">Community Guidelines</Link>
+            </p>
+          </div>
         </div>
-
-        <button
-          type="button"
-          onClick={google}
-          disabled={googleLoading || loading}
-          className="mx-auto flex h-12 w-72 items-center justify-center gap-2.5 rounded-full border border-line bg-surface text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface disabled:opacity-40"
-        >
-          <GoogleIcon />
-          {googleLoading ? "Connecting..." : "Continue with Google"}
-        </button>
-
-        <button
-          type="button"
-          onClick={guest}
-          className="mx-auto mt-3 flex h-12 w-72 items-center justify-center rounded-full border border-line bg-surface text-label text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface"
-        >
-          Continue as guest
-        </button>
-    </AuthShell>
+      </div>
+    </main>
   );
 }
 
@@ -239,14 +256,9 @@ function Field({
   trailing?: React.ReactNode;
 }) {
   return (
-    <div>
-      <div
-        className={
-          "flex items-center gap-2.5 rounded-rmd border bg-surface px-3.5 transition-colors duration-state ease-calm " +
-          (error ? "border-like" : "border-line focus-within:border-line-strong")
-        }
-      >
-        {icon}
+    <div className="au-field">
+      <div className={error ? "au-fieldBox au-fieldBox--error" : "au-fieldBox"}>
+        <span className="au-fieldIcon">{icon}</span>
         <input
           type={type}
           placeholder={placeholder}
@@ -255,11 +267,11 @@ function Field({
           aria-invalid={!!error}
           spellCheck={false}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 bg-transparent py-3 text-body text-ink placeholder:text-ink-3 focus:outline-none"
+          className="au-input"
         />
         {trailing}
       </div>
-      {error && <p className="mt-1.5 px-1 text-caption text-like">{error}</p>}
+      {error && <p className="au-fieldError">{error}</p>}
     </div>
   );
 }

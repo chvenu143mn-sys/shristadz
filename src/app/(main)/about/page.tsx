@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
+import "@/features/static/static.css";
 
 export const metadata: Metadata = {
   title: "About",
@@ -15,28 +18,39 @@ const FACTS: { label: string; body: string }[] = [
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto w-full max-w-[640px] px-6 pb-[env(safe-area-inset-bottom)] pt-[max(env(safe-area-inset-top),24px)]">
-      <h1 className="text-title font-semibold text-ink">About Getnayi</h1>
-      <p className="mt-3 text-body text-ink-2">
-        Getnayi is a video-first social commerce platform built for Indian shoppers. Instead of
-        scrolling through staged product photos and unverifiable star ratings, you watch real people
-        use real products in short videos — reviews, tutorials, and demos — then shop the ones that
-        earn your trust. Every video is about one product, every product is linked to a store you
-        already use, and every commercial relationship is disclosed upfront.
-      </p>
-      <div className="mt-8 flex flex-col gap-4">
-        {FACTS.map((f) => (
-          <section key={f.label} className="rounded-rmd border border-line bg-surface p-5">
-            <h2 className="text-body font-semibold text-ink">{f.label}</h2>
-            <p className="mt-2 text-body text-ink-3">{f.body}</p>
-          </section>
-        ))}
+    <div className="stc-root">
+      <header className="stc-topbar">
+        <div className="stc-topbar-left">
+          <Link href="/" aria-label="Back" className="stc-backbtn">
+            <ChevronLeft size={22} strokeWidth={2} />
+          </Link>
+          <span className="stc-topbar-title">About</span>
+        </div>
+      </header>
+      <div className="stc-shell">
+        <div className="stc-pagePad">
+          <h1 className="stc-h1">About Getnayi</h1>
+          <p className="stc-lead">
+            Getnayi is a video-first social commerce platform built for Indian shoppers. Instead of scrolling through staged product photos and unverifiable star
+            ratings, you watch real people use real products in short videos — reviews, tutorials, and demos — then shop the ones that earn your trust. Every
+            video is about one product, every product is linked to a store you already use, and every commercial relationship is disclosed upfront.
+          </p>
+          <div className="stc-stack">
+            {FACTS.map((f) => (
+              <section key={f.label} className="stc-card">
+                <div className="stc-cardPad">
+                  <h2 className="stc-cardTitle">{f.label}</h2>
+                  <p className="stc-cardBody">{f.body}</p>
+                </div>
+              </section>
+            ))}
+          </div>
+          <p className="stc-footnote">
+            Creators publish product videos without a follower-count gate. Brands reach shoppers at the exact moment of purchase intent. Viewers filter by skin
+            type, budget, and concern to find the answer to their specific doubt. Dekho, phir kharido — watch before you buy.
+          </p>
+        </div>
       </div>
-      <p className="mt-8 text-body text-ink-3">
-        Creators publish product videos without a follower-count gate. Brands reach shoppers at the
-        exact moment of purchase intent. Viewers filter by skin type, budget, and concern to find
-        the answer to their specific doubt. Dekho, phir kharido — watch before you buy.
-      </p>
-    </main>
+    </div>
   );
 }

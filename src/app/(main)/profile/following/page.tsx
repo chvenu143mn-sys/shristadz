@@ -1,28 +1,27 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { Search, X, ChevronLeft } from "lucide-react";
 import type { Creator } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { VirtualList } from "@/components/ui/VirtualList";
 import { VerifiedBadge } from "@/components/ui/Badge";
-import { cn } from "@/utils/cn";
-import { TopBar } from "@/components/ui/TopBar";
 import { apiCreatorCard } from "@/features/feed/mappers";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import "@/features/profile/profile.css";
 
 function FollowingRow({ creator }: { creator: Creator }) {
   const router = useRouter();
   const [following, setFollowing] = useState(true);
 
   return (
-    <div className="flex items-center gap-3 px-4 py-2.5">
+    <div className="pf-row">
       <button
         type="button"
         onClick={() => router.push(`/creator/${creator.id}`)}
         aria-label={`View ${creator.displayName}'s profile`}
-        className="shrink-0 rounded-full transition-transform duration-state ease-calm active:scale-95"
+        className="pf-rowAvatarBtn"
       >
         <Avatar src={creator.avatarUrl} alt={creator.displayName} size={44} />
       </button>
@@ -30,15 +29,13 @@ function FollowingRow({ creator }: { creator: Creator }) {
       <button
         type="button"
         onClick={() => router.push(`/creator/${creator.id}`)}
-        className="min-w-0 flex-1 text-left"
+        className="pf-rowBody"
       >
-        <span className="flex items-center gap-1">
-          <span className="truncate text-label font-semibold text-ink">
-            {creator.displayName}
-          </span>
+        <span className="pf-rowNameRow">
+          <span className="pf-rowName">{creator.displayName}</span>
           {creator.verified && <VerifiedBadge size={13} />}
         </span>
-        <span className="mt-0.5 block truncate text-caption text-ink-3">
+        <span className="pf-rowMeta">
           @{creator.username} · {creator.followers} followers
         </span>
       </button>
@@ -47,12 +44,7 @@ function FollowingRow({ creator }: { creator: Creator }) {
         type="button"
         onClick={() => setFollowing((f) => !f)}
         aria-pressed={following}
-        className={cn(
-          "h-9 shrink-0 rounded-full px-4 text-label font-semibold transition-all duration-state ease-calm active:scale-[0.97]",
-          following
-            ? "border border-line text-ink hover:bg-surface-2"
-            : "bg-ink text-bg hover:opacity-90 active:opacity-80"
-        )}
+        className={following ? "pf-followBtn pf-followBtn--active" : "pf-followBtn pf-followBtn--idle"}
       >
         {following ? "Following" : "Follow"}
       </button>
@@ -90,44 +82,43 @@ export default function FollowingPage() {
     const q = debouncedQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter(
-      (c) =>
-        c.displayName.toLowerCase().includes(q) ||
-        c.username.toLowerCase().includes(q)
+      (c) => c.displayName.toLowerCase().includes(q) || c.username.toLowerCase().includes(q)
     );
   }, [debouncedQuery, list]);
 
   return (
-    <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar
-        title="Following"
-        showBack
-        onBack={() => router.back()}
-        right={
-          <span className="pr-1 text-caption text-ink-3 tabular-nums">{list.length}</span>
-        }
-      />
+    <main className="pf-list-root">
+      <div className="pf-topbar">
+        <div className="pf-topbar-left">
+          <button type="button" aria-label="Back" onClick={() => router.back()} className="pf-backbtn">
+            <ChevronLeft size={22} strokeWidth={2} />
+          </button>
+          <span className="pf-topbar-title">Following</span>
+        </div>
+        <div className="pf-topbar-right">
+          <span className="pf-topbar-count">{list.length}</span>
+        </div>
+      </div>
 
-      <div className="shrink-0 px-4 pt-2">
-        <div className="relative">
-          <Search
-            size={16}
-            strokeWidth={1.75}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3"
-          />
+      <div className="pf-searchWrap">
+        <div className="pf-searchField">
+          <span className="pf-searchIcon">
+            <Search size={16} strokeWidth={1.75} />
+          </span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search following"
             aria-label="Search following"
-            className="w-full rounded-full border border-line bg-surface py-2.5 pl-9 pr-9 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none transition-colors duration-state ease-calm [&::-webkit-search-cancel-button]:hidden"
+            className="pf-searchInput"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-ink"
+              className="pf-searchClear"
             >
               <X size={15} strokeWidth={2} />
             </button>
@@ -136,29 +127,23 @@ export default function FollowingPage() {
       </div>
 
       {loading ? (
-        <div className="flex flex-1 items-center justify-center py-24 text-caption text-ink-3">
-          Loading…
-        </div>
+        <div className="pf-listLoading">Loading…</div>
       ) : results.length > 0 ? (
-        <div className="min-h-0 flex-1">
+        <div className="pf-listBody">
           <VirtualList
             items={results}
             rowKey={(c) => c.id}
             estimateSize={72}
             height="100%"
-            rowClassName="border-b border-line/50"
+            rowClassName=""
             renderItem={(c) => <FollowingRow creator={c} />}
           />
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center px-6 py-20 text-center">
-          <p className="text-headline">
-            {query ? "No results" : "Not following anyone yet"}
-          </p>
-          <p className="mt-1 text-body text-ink-3">
-            {query
-              ? `Nobody matching “${query}” in your following list.`
-              : "When you follow creators, they'll show up here."}
+        <div className="pf-empty">
+          <p className="pf-emptyTitle">{query ? "No results" : "Not following anyone yet"}</p>
+          <p className="pf-emptySub">
+            {query ? `Nobody matching “${query}” in your following list.` : "When you follow creators, they'll show up here."}
           </p>
         </div>
       )}

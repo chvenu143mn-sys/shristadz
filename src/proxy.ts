@@ -112,6 +112,10 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
+  if (pathname === "/") {
+    return NextResponse.redirect(new URL("/feed", request.url), 307);
+  }
+
   if (pathname.startsWith("/api/")) {
     if (!allowedOrigin(request)) {
       return NextResponse.json(

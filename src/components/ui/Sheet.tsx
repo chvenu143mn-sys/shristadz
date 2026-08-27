@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
 
 type SheetProps = React.ComponentPropsWithoutRef<typeof SheetPrimitive.Root> & {
   showHandle?: boolean;
@@ -57,21 +58,14 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
       <SheetPrimitive.Root open={open} onOpenChange={onOpenChange} {...props}>
         {open ? (
           <SheetPrimitive.Portal>
-            <div
-              className="fixed inset-0 z-sheet bg-black/60 animate-fade-in"
-              onClick={() => onOpenChange?.(false)}
-              aria-hidden
-            />
+            <div className="ui-sheet-overlay" onClick={() => onOpenChange?.(false)} aria-hidden />
             <div
               ref={(node) => {
                 panelRef.current = node;
                 if (typeof ref === "function") ref(node);
                 else if (ref) ref.current = node;
               }}
-              className={cn(
-                "fixed inset-x-0 bottom-0 z-sheet flex max-h-[85dvh] flex-col overflow-y-auto no-scrollbar rounded-t-rlg border-t border-line bg-surface shadow-sheet pb-[env(safe-area-inset-bottom)]",
-                dragY > 0 ? "" : "animate-slide-up"
-              )}
+              className={cn("ui-sheet-panel no-scrollbar", dragY > 0 ? "" : "animate-slide-up")}
               style={{ transform: dragY > 0 ? `translateY(${dragY}px)` : undefined }}
             >
               {showHandle && (
@@ -81,7 +75,7 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
                   onPointerMove={onHandlePointerMove}
                   onPointerUp={onHandlePointerUp}
                   onPointerLeave={onHandlePointerUp}
-                  className="mx-auto mt-2.5 mb-1 h-1 w-10 shrink-0 cursor-grab touch-none rounded-full bg-surface-3"
+                  className="ui-sheet-handle"
                   aria-hidden
                 />
               )}

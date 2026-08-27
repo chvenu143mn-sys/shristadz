@@ -20,7 +20,7 @@ export function useFeedController(
   initialVideos: FeedVideo[] = [],
   initialCursor?: string
 ) {
-  const dataSource = useFeedDataSource();
+  const { fetchFeed, ensureVideoInFeed } = useFeedDataSource();
   const [state, setState] = useState<FeedState>({
     videos: initialVideos,
     activeIndex: 0,
@@ -31,6 +31,8 @@ export function useFeedController(
   });
 
   const cursorRef = useRef<string | undefined>(initialCursor);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const buildParams = useCallback((tab: FeedTab, cursor?: string) => {
     const params = new URLSearchParams({ viewerRequired: "1" });
@@ -40,13 +42,14 @@ export function useFeedController(
   }, []);
 
   const loadInitialFeed = useCallback(async () => {
+    const tab = stateRef.current.tab;
     try {
-      const result = await dataSource.fetchFeed(buildParams(state.tab));
+      const result = await fetchFeed(buildParams(tab));
 
       cursorRef.current = result.nextCursor;
 
       let merged = result.videos;
-      if (state.tab === "for-you") {
+      if (tab === "for-you") {
         try {
           const cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]");
           if (Array.isArray(cached) && cached.length > 0) {
@@ -63,7 +66,7 @@ export function useFeedController(
         isLoading: false,
         error: null,
         hasMore: !!result.nextCursor,
-        tab: state.tab,
+        tab,
       });
     } catch (err) {
       setState((prev) => ({
@@ -72,17 +75,18 @@ export function useFeedController(
         error: err instanceof Error ? err.message : "Failed to load feed",
       }));
     }
-  }, [dataSource, buildParams, state.tab]);
+  }, [fetchFeed, buildParams]);
 
   const loadMore = useCallback(async () => {
-    if (state.isLoading || !state.hasMore) return;
+    if (stateRef.current.isLoading || !stateRef.current.hasMore) return;
     const cursor = cursorRef.current;
     if (!cursor) return;
+    const tab = stateRef.current.tab;
 
     setState((prev) => ({ ...prev, isLoading: true }));
 
     try {
-      const result = await dataSource.fetchFeed(buildParams(state.tab, cursor));
+      const result = await fetchFeed(buildParams(tab, cursor));
       cursorRef.current = result.nextCursor;
 
       setState((prev) => {
@@ -98,7 +102,7 @@ export function useFeedController(
     } catch {
       setState((prev) => ({ ...prev, isLoading: false }));
     }
-  }, [dataSource, buildParams, state.isLoading, state.hasMore, state.tab]);
+  }, [fetchFeed, buildParams]);
 
   const retry = useCallback(() => {
     setState((prev) => ({ ...prev, isLoading: true, error: null }));
@@ -106,10 +110,11 @@ export function useFeedController(
   }, [loadInitialFeed]);
 
   const setActiveIndex = useCallback((index: number) => {
-    setState((prev) => ({
-      ...prev,
-      activeIndex: Math.max(0, Math.min(index, prev.videos.length - 1)),
-    }));
+    setState((prev) => {
+      const next = Math.max(0, Math.min(index, prev.videos.length - 1));
+      if (prev.activeIndex === next) return prev;
+      return { ...prev, activeIndex: next };
+    });
   }, []);
 
   return {
@@ -118,6 +123,6 @@ export function useFeedController(
     loadMore,
     retry,
     setActiveIndex,
-    ensureDeepLinkVideo: dataSource.ensureVideoInFeed,
+    ensureDeepLinkVideo: ensureVideoInFeed,
   };
 }

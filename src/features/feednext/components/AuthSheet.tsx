@@ -1,0 +1,72 @@
+"use client";
+
+import Link from "next/link";
+import { X } from "lucide-react";
+import type { FeedIntent } from "../interactions";
+
+type AuthSheetProps = {
+  intent: FeedIntent;
+  videoId?: string;
+  onClose: () => void;
+};
+
+const COPY: Record<FeedIntent, { title: string; sub: string }> = {
+  like: {
+    title: "Like this video",
+    sub: "Sign in to like videos and build your saved feed.",
+  },
+  save: {
+    title: "Save for later",
+    sub: "Sign in to save product videos and come back to them anytime.",
+  },
+  follow: {
+    title: "Follow this creator",
+    sub: "Sign in to follow creators and see their new videos in Following.",
+  },
+  comment: {
+    title: "Join the conversation",
+    sub: "Sign in to comment on videos and talk with creators.",
+  },
+  share: {
+    title: "Share this video",
+    sub: "Sign in to share product videos with friends.",
+  },
+  upload: {
+    title: "Upload your first video",
+    sub: "Sign in to upload product videos and start earning trust.",
+  },
+};
+
+export function AuthSheet({ intent, videoId, onClose }: AuthSheetProps) {
+  const copy = COPY[intent] ?? COPY.like;
+  const redirect = videoId ? `/feed?v=${videoId}` : "/feed";
+  const href = `/login?redirect=${encodeURIComponent(redirect)}`;
+
+  return (
+    <>
+      <div className="fn-sheet-scrim" onClick={onClose} aria-hidden />
+      <div className="fn-sheet" role="dialog" aria-modal="true" aria-label="Sign in">
+        <div className="fn-sheet-panel">
+          <div className="fn-sheet-header">
+            <span className="fn-sheet-title">Sign in to Getnayi</span>
+            <button type="button" className="fn-sheet-close" onClick={onClose} aria-label="Close">
+              <X size={16} strokeWidth={2.2} />
+            </button>
+          </div>
+          <div className="fn-auth-body">
+            <span className="fn-auth-title">{copy.title}</span>
+            <p className="fn-auth-sub" style={{ margin: 0 }}>
+              {copy.sub}
+            </p>
+          </div>
+          <Link href={href} className="fn-sheet-cta" style={{ textDecoration: "none" }}>
+            Sign in
+          </Link>
+          <button type="button" className="fn-auth-later" onClick={onClose}>
+            Maybe later
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}

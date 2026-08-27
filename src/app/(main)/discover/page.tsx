@@ -1,6 +1,7 @@
 import { loadDiscover } from "@/features/discover/loadDiscover";
 import { apiVideo, apiCreatorCard, apiBrandCard, apiProduct } from "@/features/feed/mappers";
-import { DiscoverClient } from "./DiscoverClient";
+import { DiscoverNext } from "@/features/discover/DiscoverNext";
+import "@/features/discover/discover.css";
 
 export default async function DiscoverPage() {
   const data = await loadDiscover();
@@ -12,7 +13,7 @@ export default async function DiscoverPage() {
     return { ...mapped, brand: p.brand, videoId: p.videoId };
   };
   return (
-    <DiscoverClient
+    <DiscoverNext
       videos={data.videos.map(apiVideo)}
       newest={data.newest.map(apiVideo)}
       products={data.products.map(mapProduct)}

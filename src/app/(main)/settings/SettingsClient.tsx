@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
+  ChevronLeft,
   Shield,
   Flag,
   Bell,
@@ -11,13 +11,12 @@ import {
   LogOut,
   Film,
   FileText,
+  ChevronRight,
 } from "lucide-react";
-import { cn } from "@/utils/cn";
-import { TopBar } from "@/components/ui/TopBar";
 import { Avatar } from "@/components/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
 import { Sheet } from "@/components/ui/Sheet";
-import { Button } from "@/components/ui/Button";
+import "@/features/settings/settings.css";
 
 interface SettingItem {
   id: string;
@@ -94,81 +93,95 @@ export function SettingsClient({ me, blockedCount }: Props) {
   };
 
   return (
-    <main className="min-h-[100dvh] bg-bg">
-      <TopBar title="Settings" showBack onBack={() => router.back()} />
+    <div className="st-root">
+      <header className="st-topbar">
+        <div className="st-topbar-left">
+          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+            <ChevronLeft size={20} strokeWidth={2} />
+          </button>
+          <h1 className="st-topbar-title">Settings</h1>
+        </div>
+      </header>
 
-      <div className="p-4 pb-24 pt-3">
-        <section className="mb-6">
-          <div className="flex items-center gap-3 rounded-rmd bg-surface-2 p-3">
+      <div className="st-shell" style={{ paddingTop: 16, paddingBottom: 24 }}>
+        <section>
+          <div className="st-profileHead">
             <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={48} />
-            <div className="flex-1 min-w-0">
-              <p className="text-body font-semibold text-ink truncate">{me.name ?? me.username}</p>
-              <p className="text-caption text-ink-3 truncate">@{me.username}</p>
+            <div className="st-profileHeadBody">
+              <p className="st-profileName">{me.name ?? me.username}</p>
+              <p className="st-profileHandle">@{me.username}</p>
             </div>
-            <button
-              onClick={() => router.push("/profile/edit")}
-              className="text-caption font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-            >
+            <button type="button" onClick={() => router.push("/profile/edit")} className="st-linkBtn">
               Edit profile
             </button>
           </div>
         </section>
 
-        <section className="rounded-rmd bg-surface-2">
-          {SETTINGS.map((setting, index) => (
-            <button
-              key={setting.id}
-              onClick={() => setting.href && router.push(setting.href)}
-              className={cn(
-                "flex w-full items-center justify-between p-4 text-left",
-                index !== SETTINGS.length - 1 && "border-b border-line"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <div className="shrink-0 text-ink-3">{setting.icon}</div>
-                <span className="text-body text-ink">{setting.label}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                {setting.value && (
-                  <span className="text-caption text-ink-3">{setting.value}</span>
-                )}
-                <ArrowLeft
-                  size={16}
-                  className="text-ink-3"
-                  style={{ transform: "rotate(90deg)" }}
-                />
-              </div>
-            </button>
-          ))}
+        <section className="st-section">
+          <div className="st-card">
+            {SETTINGS.map((setting) => (
+              <button
+                key={setting.id}
+                onClick={() => setting.href && router.push(setting.href)}
+                className="st-row"
+              >
+                <span className="st-row-left">
+                  <span className="st-icon-circle">
+                    <span style={{ display: "flex", color: "var(--st-ink-3)" }}>{setting.icon}</span>
+                  </span>
+                  <span className="st-row-title">{setting.label}</span>
+                </span>
+                <span className="st-row-right">
+                  {setting.value && <span className="st-row-value">{setting.value}</span>}
+                  <span className="st-chevron">
+                    <ChevronRight size={18} strokeWidth={1.75} />
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
         </section>
 
-        <section className="mt-6 rounded-rmd bg-surface-2">
-          <button
-            onClick={() => setConfirmingLogout(true)}
-            className="flex w-full items-center gap-3 px-4 py-4 text-left"
-          >
-            <LogOut size={20} strokeWidth={1.75} className="text-like" />
-            <span className="text-body text-like">Sign out</span>
-          </button>
+        <section className="st-section">
+          <div className="st-card">
+            <button type="button" onClick={() => setConfirmingLogout(true)} className="st-row">
+              <span className="st-row-left">
+                <span className="st-icon-circle" style={{ color: "var(--st-error)", background: "rgba(229,72,77,.12)" }}>
+                  <LogOut size={20} strokeWidth={1.75} />
+                </span>
+                <span className="st-row-title" style={{ color: "var(--st-error)" }}>
+                  Sign out
+                </span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </button>
+          </div>
         </section>
       </div>
 
       <Sheet open={confirmingLogout} onOpenChange={() => setConfirmingLogout(false)}>
-        <div className="px-6 pb-8 pt-2">
-          <div className="flex flex-col items-center text-center">
-            <h3 className="text-headline text-ink">Sign out?</h3>
-            <p className="mt-2 text-body text-ink-2">You&rsquo;ll need to sign back in to use Getnayi.</p>
+        <div className="st-sheetBody">
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+            <h3 className="st-sheetTitle">Sign out?</h3>
+            <p className="st-sheetText">You&rsquo;ll need to sign back in to use Getnayi.</p>
           </div>
-          <div className="mt-6 flex gap-3">
-            <Button variant="secondary" fullWidth onClick={() => setConfirmingLogout(false)}>
+          <div className="st-sheetActions">
+            <button type="button" className="st-btn st-btn--secondary st-btn--full" onClick={() => setConfirmingLogout(false)}>
               Cancel
-            </Button>
-            <Button variant="destructive" fullWidth loading={loggingOut} onClick={handleLogout}>
-              Sign out
-            </Button>
+            </button>
+            <button
+              type="button"
+              className="st-btn st-btn--destructive st-btn--full"
+              disabled={loggingOut}
+              onClick={handleLogout}
+            >
+              {loggingOut ? "Signing out…" : "Sign out"}
+            </button>
           </div>
         </div>
       </Sheet>
-    </main>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ import { SearchX } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { VideoPlayerClient } from "./VideoPlayerClient";
 import { apiVideo } from "@/features/feed/mappers";
+import "@/features/video/video.css";
 
 const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
 
@@ -26,7 +27,6 @@ export function VideoPlayerPageClient({
   socialProof?: SocialProof | null;
 }) {
   const router = useRouter();
-
   const [video, setVideo] = useState<VideoPost | null | undefined>(initialVideo === null ? undefined : initialVideo);
   const [reportFor, setReportFor] = useState<string | null>(null);
 
@@ -49,30 +49,26 @@ export function VideoPlayerPageClient({
 
   if (video === undefined) {
     return (
-      <main className="relative flex min-h-[100dvh] flex-col bg-bg">
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <p className="text-caption text-ink-3">Loading…</p>
+      <div className="vp-page">
+        <div className="vp-page-loading">
+          <p style={{ fontSize: 12, color: "rgba(244,245,247,.46)" }}>Loading…</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (video === null) {
     return (
-      <main className="relative flex min-h-[100dvh] flex-col bg-bg">
-        <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-          <SearchX size={24} strokeWidth={1.75} className="mb-4 text-ink-3" aria-hidden />
-          <p className="text-headline text-ink">Video not found</p>
-          <p className="mt-1.5 text-body text-ink-3">It may have been removed or the link is broken.</p>
-          <button
-            type="button"
-            onClick={() => router.push("/feed")}
-            className="mt-6 rounded-full bg-white px-5 py-2.5 text-label font-semibold text-black transition-colors duration-state ease-calm hover:bg-white/90 active:scale-[0.98]"
-          >
+      <div className="vp-page">
+        <div className="vp-page-error">
+          <SearchX size={24} strokeWidth={1.75} style={{ marginBottom: 16, color: "rgba(244,245,247,.46)" }} aria-hidden />
+          <p className="vp-page-error-title">Video not found</p>
+          <p className="vp-page-error-sub">It may have been removed or the link is broken.</p>
+          <button type="button" onClick={() => router.push("/feed")} className="vp-btn-back">
             Back to feed
           </button>
         </div>
-      </main>
+      </div>
     );
   }
 

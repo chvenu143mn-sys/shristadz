@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -8,9 +8,8 @@ import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { VirtualList } from "@/components/ui/VirtualList";
 import { useToast } from "@/components/ui/Toast";
-import { TopBar } from "@/components/ui/TopBar";
-import { cn } from "@/utils/cn";
 import { apiComment, apiVideo } from "@/features/feed/mappers";
+import "@/features/video/video.css";
 
 type Sort = "top" | "newest";
 
@@ -102,9 +101,7 @@ export default function CommentsPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: body }),
         });
-      } catch {
-        // optimistic entry already shown
-      }
+      } catch {}
     }
     toast("Comment posted");
   };
@@ -129,66 +126,78 @@ export default function CommentsPage() {
   };
 
   return (
-    <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar
-        title={`Comments ${total}`}
-        showBack
-        onBack={() => router.back()}
-        right={
-          <div className="flex items-center gap-1 rounded-full bg-surface-2 p-1">
-            {(
-              [
-                { id: "top", label: "Top" },
-                { id: "newest", label: "Newest" },
-              ] as const
-            ).map((o) => {
-              const active = sort === o.id;
-              return (
-                <button
-                  key={o.id}
-                  type="button"
-                  onClick={() => setSort(o.id)}
-                  aria-pressed={active}
-                  className={cn(
-                    "rounded-full px-3 py-1 text-caption transition-colors duration-state ease-calm",
-                    active ? "bg-white font-semibold text-black" : "text-ink-3 hover:text-ink-2"
-                  )}
-                >
-                  {o.label}
-                </button>
-              );
-            })}
-          </div>
-        }
-      />
+    <div className="vp-cm-root">
+      <header className="vp-cm-topbar">
+        <span className="vp-cm-topbar-left">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            aria-label="Back"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 44,
+              height: 44,
+              border: 0,
+              borderRadius: 999,
+              background: "transparent",
+              color: "rgba(244,245,247,.72)",
+              cursor: "pointer",
+            }}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
+          </button>
+          <span className="vp-cm-title">Comments {total}</span>
+        </span>
+        <span className="vp-cm-sort">
+          {(
+            [
+              { id: "top", label: "Top" },
+              { id: "newest", label: "Newest" },
+            ] as const
+          ).map((o) => {
+            const active = sort === o.id;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => setSort(o.id)}
+                aria-pressed={active}
+                className={`vp-cm-sortbtn ${active ? "vp-cm-sortbtn--active" : ""}`}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </span>
+      </header>
 
-      <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
+      <div className="vp-cm-body">
         {loading ? (
-          <div className="flex items-center justify-center py-24 text-caption text-ink-3">
-            Loading…
-          </div>
+          <div className="vp-cm-loading">Loading…</div>
         ) : total === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-ink-3">
+          <div className="vp-cm-empty">
+            <span className="vp-cm-empty-icon">
               <MessageCircle size={24} strokeWidth={1.75} />
-            </div>
-            <p className="mt-4 text-headline">No comments yet</p>
-            <p className="mt-1 text-body text-ink-3">Be the first to share your thoughts.</p>
+            </span>
+            <p className="vp-cm-empty-title">No comments yet</p>
+            <p className="vp-cm-empty-sub">Be the first to share your thoughts.</p>
           </div>
         ) : (
           <>
             {pinned && (
               <section aria-label="Pinned comment">
-                <div className="mb-2 flex items-center gap-1.5 text-micro text-ink-3">
+                <span className="vp-cm-pinned-label">
                   <Pin size={11} strokeWidth={2} />
                   Pinned by creator
-                </div>
-                <div className="rounded-rlg border border-line bg-surface p-3">
+                </span>
+                <div className="vp-cm-pinned">
                   <CommentRow comment={pinned} creatorName={creatorName} onReply={startReply} currentUserId={currentUserId} onDelete={deleteComment} />
                 </div>
               </section>
             )}
-            <div className="min-h-0 flex-1">
+            <div className="vp-cm-list">
               <VirtualList
                 items={rest}
                 rowKey={(c) => c.id}
@@ -204,26 +213,19 @@ export default function CommentsPage() {
         )}
       </div>
 
-      <div
-        className="fixed inset-x-0 bottom-0 z-header border-t border-line bg-bg px-3 pt-2.5"
-        style={{ paddingBottom: "calc(10px + env(safe-area-inset-bottom) + 76px)" }}
-      >
-        <div className="mx-auto max-w-[480px]">
+      <div className="vp-cm-composer-wrap">
+        <div className="vp-cm-composer-inner">
           {replyTo && (
-            <div className="mb-2 flex items-center justify-between rounded-rmd bg-surface-2 px-3 py-1.5">
-              <span className="text-caption text-ink-2">
-                Replying to <span className="font-semibold text-ink">@{replyTo}</span>
+            <div className="vp-cm-replybar">
+              <span>
+                Replying to <strong>@{replyTo}</strong>
               </span>
-              <button
-                type="button"
-                onClick={() => setReplyTo(null)}
-                className="text-caption text-ink-3 hover:text-ink"
-              >
+              <button type="button" onClick={() => setReplyTo(null)}>
                 Cancel
               </button>
             </div>
           )}
-          <div className="flex items-center gap-2 rounded-full bg-surface-2 px-3.5">
+          <div className="vp-cm-composer">
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -231,7 +233,7 @@ export default function CommentsPage() {
                 if (e.key === "Enter") submit();
               }}
               placeholder="Add a comment..."
-              className="flex-1 bg-transparent py-2.5 text-body text-ink placeholder:text-ink-3 focus:outline-none"
+              className="vp-cm-input"
               aria-label="Comment input"
             />
             <button
@@ -239,17 +241,14 @@ export default function CommentsPage() {
               onClick={submit}
               disabled={!draft.trim()}
               aria-label="Post comment"
-              className={cn(
-                "flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-state ease-calm disabled:opacity-30",
-                draft.trim() ? "text-ink hover:bg-surface-2" : "text-ink-3"
-              )}
+              className="vp-cm-send"
             >
               <Send size={17} strokeWidth={1.75} />
             </button>
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -280,54 +279,36 @@ function CommentRow({
   const isCreator = comment.isCreator || comment.author.name === creatorName;
   const isMine = !!currentUserId && comment.authorId === currentUserId;
   return (
-    <div className="flex gap-3">
+    <div className="vp-comment-row">
       <Avatar src={comment.author.avatarUrl} alt={comment.author.name} size={32} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1">
-          <span className="text-caption font-medium text-ink">{comment.author.name}</span>
-          {isCreator && (
-            <span className="rounded-rsm bg-surface-2 px-1.5 py-0.5 text-micro font-semibold text-ink">
-              Creator
-            </span>
-          )}
-          <span className="text-caption text-ink-3">· {comment.createdAt}</span>
-        </div>
-        <p className="mt-0.5 text-body leading-snug text-ink">{comment.body}</p>
-        <div className="mt-1 flex items-center gap-4">
+      <div className="vp-comment-body">
+        <span className="vp-comment-head">
+          <span className="vp-comment-name">{comment.author.name}</span>
+          {isCreator && <span className="vp-comment-creator">Creator</span>}
+          <span className="vp-comment-time">· {comment.createdAt}</span>
+        </span>
+        <p className="vp-comment-text">{comment.body}</p>
+        <span className="vp-comment-actions">
           <button
             type="button"
             onClick={() => setLiked((v) => !v)}
             aria-pressed={liked}
             aria-label={`Like comment, ${formatCount(comment.likes)} likes`}
-            className="flex items-center gap-1 text-caption text-ink-3 transition-colors duration-state ease-calm hover:text-ink-2"
+            className={`vp-comment-like ${liked ? "vp-comment-like--liked" : ""}`}
           >
-            <Heart
-              size={12}
-              strokeWidth={1.75}
-              fill={liked ? "currentColor" : "none"}
-              className={liked ? "text-like" : ""}
-            />
-            <span className="tabular-nums">{formatCount(comment.likes + (liked ? 1 : 0))}</span>
+            <Heart size={12} strokeWidth={1.75} fill={liked ? "currentColor" : "none"} />
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(comment.likes + (liked ? 1 : 0))}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onReply(comment.author.handle)}
-            className="text-caption text-ink-3 transition-colors duration-state ease-calm hover:text-ink-2"
-          >
+          <button type="button" onClick={() => onReply(comment.author.handle)} className="vp-comment-reply">
             Reply
           </button>
           {isMine && (
-            <button
-              type="button"
-              onClick={() => onDelete(comment.id)}
-              aria-label="Delete comment"
-              className="ml-auto flex items-center gap-1 text-caption text-ink-3 transition-colors duration-state ease-calm hover:text-like"
-            >
+            <button type="button" onClick={() => onDelete(comment.id)} aria-label="Delete comment" className="vp-comment-delete">
               <Trash2 size={12} strokeWidth={1.75} />
               Delete
             </button>
           )}
-        </div>
+        </span>
       </div>
     </div>
   );

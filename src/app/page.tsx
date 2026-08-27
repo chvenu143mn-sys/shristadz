@@ -1,33 +1,22 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Play, ShieldCheck, Tag, Wallet, Sparkles } from "lucide-react";
-import { WaitlistForm } from "@/components/landing/WaitlistForm";
 import { ReferralCapture } from "@/components/landing/ReferralCapture";
 import { ABGate } from "@/components/landing/ABGate";
+import { LandingForm } from "@/features/landing/LandingForm";
+import "@/features/landing/landing.css";
 
 export const metadata: Metadata = {
   title: "Dekho, phir kharido — watch before you buy",
-  description:
-    "Real people. Real products. Watch honest videos before you spend a rupee. Getnayi kills pre-purchase doubt — searchable by your skin type, budget, and concern.",
+  description: "Real people. Real products. Watch honest videos before you spend a rupee. Getnayi kills pre-purchase doubt — searchable by your skin type, budget, and concern.",
   alternates: { canonical: "/" },
-  openGraph: {
-    title: "Dekho, phir kharido — Getnayi",
-    description:
-      "Real people. Real products. Watch honest videos before you spend a rupee.",
-    type: "website",
-  },
+  openGraph: { title: "Dekho, phir kharido — Getnayi", description: "Real people. Real products. Watch honest videos before you spend a rupee.", type: "website" },
 };
 
 const HEADLINES: Record<string, { headline: string; sub: string }> = {
-  a: {
-    headline: "Dekho. Phir kharido.",
-    sub: "Real people. Real products. Watch honest videos before you spend a rupee.",
-  },
-  b: {
-    headline: "Har doubt ka video jawab.",
-    sub: "Every purchase doubt, answered by a real video. Skin type, budget, concern — filter and decide.",
-  },
+  a: { headline: "Dekho. Phir kharido.", sub: "Real people. Real products. Watch honest videos before you spend a rupee." },
+  b: { headline: "Har doubt ka video jawab.", sub: "Every purchase doubt, answered by a real video. Skin type, budget, concern — filter and decide." },
 };
 
 const DEMO_VIDEOS = [
@@ -40,155 +29,89 @@ const DEMO_VIDEOS = [
 ];
 
 const DOUBTS = [
-  {
-    icon: Sparkles,
-    title: "Skin like yours",
-    body: "Filter reviews by skin type — oily, dry, combination. See the product on skin that actually matches yours.",
-  },
-  {
-    icon: Wallet,
-    title: "Budget like yours",
-    body: "Under ₹300, under ₹500, under ₹1000. Every video is tagged with what it really costs.",
-  },
-  {
-    icon: Tag,
-    title: "Your exact doubt",
-    body: "Will it suit me? Is it worth it? Is there a cheaper dupe? Search the doubt, get a video answer.",
-  },
+  { icon: Sparkles, title: "Skin like yours", body: "Filter reviews by skin type — oily, dry, combination. See the product on skin that actually matches yours." },
+  { icon: Wallet, title: "Budget like yours", body: "Under ₹300, under ₹500, under ₹1000. Every video is tagged with what it really costs." },
+  { icon: Tag, title: "Your exact doubt", body: "Will it suit me? Is it worth it? Is there a cheaper dupe? Search the doubt, get a video answer." },
 ];
 
-export default async function LandingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ v?: string; ref?: string }>;
-}) {
+export default async function LandingPage({ searchParams }: { searchParams: Promise<{ v?: string; ref?: string }> }) {
   const { v, ref } = await searchParams;
   const variant = v === "b" ? "b" : "a";
   const { headline, sub } = HEADLINES[variant];
   const signupHref = ref ? `/signup?ref=${encodeURIComponent(ref)}` : "/signup";
-
   return (
-    <main className="min-h-[100dvh] bg-bg">
-      <Suspense fallback={null}>
-        <ReferralCapture />
-        <ABGate />
-      </Suspense>
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5">
-        <span className="text-title text-ink">Getnayi</span>
-        <Link href="/feed" className="text-label text-ink-2 hover:text-ink">
-          Open app
-        </Link>
-      </header>
-
-      <section className="mx-auto w-full max-w-3xl px-5 pb-14 pt-10 sm:pt-16">
-        <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-micro text-ink-2">
-          <ShieldCheck size={14} className="text-accent" />
-          Every partnership disclosed. Every video product-tagged.
-        </p>
-        <h1 className="text-displayLg text-ink sm:text-[40px] sm:leading-[1.1]">{headline}</h1>
-        <p className="mt-4 max-w-xl text-body text-ink-2 sm:text-headline sm:font-normal sm:leading-relaxed">
-          {sub}
-        </p>
-        <div className="mt-8">
-          <WaitlistForm variant={variant} />
-        </div>
-      </section>
-
-      <section className="border-t border-line bg-surface">
-        <div className="mx-auto w-full max-w-5xl px-5 py-12">
-          <h2 className="text-headline text-ink">The 30 seconds before you spend money</h2>
-          <p className="mt-2 max-w-2xl text-caption text-ink-2">
-            The photo looks great. The reviews look fake. You still don&apos;t know if it&apos;ll work
-            for you. Getnayi is a feed where every video is about one product — made by real users,
-            organized around your doubt.
-          </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+    <main className="ln-root">
+      <Suspense fallback={null}><ReferralCapture /><ABGate /></Suspense>
+      <div className="ln-shell">
+        <header className="ln-header">
+          <span className="ln-brand">Getnayi</span>
+          <Link href="/feed" className="ln-nav-link">Open app</Link>
+        </header>
+      </div>
+      <div className="ln-shell">
+        <section className="ln-hero">
+          <span className="ln-kicker"><ShieldCheck size={14} /> Every partnership disclosed. Every video product-tagged.</span>
+          <h1 className="ln-h1">{headline}</h1>
+          <p className="ln-sub">{sub}</p>
+          <div className="ln-hero-cta"><LandingForm variant={variant} /></div>
+        </section>
+      </div>
+      <section className="ln-section muted">
+        <div className="ln-shell">
+          <h2 className="ln-h2">The 30 seconds before you spend money</h2>
+          <p className="ln-p">The photo looks great. The reviews look fake. You still don&apos;t know if it&apos;ll work for you. Getnayi is a feed where every video is about one product — made by real users, organized around your doubt.</p>
+          <div className="ln-grid-3">
             {DOUBTS.map((d) => (
-              <div key={d.title} className="rounded-rmd border border-line bg-surface-2 p-5">
-                <d.icon size={20} className="text-ink-2" />
-                <h3 className="mt-3 text-headline text-ink">{d.title}</h3>
-                <p className="mt-1.5 text-caption text-ink-2">{d.body}</p>
+              <div key={d.title} className="ln-card">
+                <d.icon size={20} className="ln-card-icon" />
+                <h3>{d.title}</h3>
+                <p>{d.body}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
-
-      <section className="mx-auto w-full max-w-5xl px-5 py-12">
-        <h2 className="text-headline text-ink">What a doubt-answering feed looks like</h2>
-        <p className="mt-2 text-caption text-ink-3">Demo previews — real creator videos at launch.</p>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {DEMO_VIDEOS.map((demo) => (
-            <div
-              key={demo.title}
-              className="group relative aspect-[9/14] overflow-hidden rounded-rmd border border-line bg-surface-2"
-            >
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-glass-fill backdrop-blur-[20px]">
-                  <Play size={18} className="ml-0.5 text-ink" fill="currentColor" />
-                </span>
+      <div className="ln-shell">
+        <section className="ln-section" style={{ borderTop: 0 }}>
+          <h2 className="ln-h2">What a doubt-answering feed looks like</h2>
+          <p className="ln-p" style={{ color: "var(--ln-ink-3)" }}>Demo previews — real creator videos at launch.</p>
+          <div className="ln-demo-grid">
+            {DEMO_VIDEOS.map((demo) => (
+              <div key={demo.title} className="ln-demo">
+                <div className="ln-demo-play"><span><Play size={18} style={{ marginLeft: 2, color: "var(--ln-ink)", fill: "currentColor" }} /></span></div>
+                <span className="ln-demo-badge">Demo</span>
+                <span className="ln-demo-badge right">{demo.duration}</span>
+                <div className="ln-demo-meta"><p className="ln-demo-title">{demo.title}</p><p className="ln-demo-sub">{demo.tag} · {demo.budget}</p></div>
               </div>
-              <span className="absolute left-2 top-2 rounded-full bg-glass-fill px-2 py-0.5 text-micro text-ink backdrop-blur-[20px]">
-                Demo
-              </span>
-              <span className="absolute right-2 top-2 rounded-full bg-glass-fill px-2 py-0.5 text-micro text-ink backdrop-blur-[20px]">
-                {demo.duration}
-              </span>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-8">
-                <p className="text-label text-ink">{demo.title}</p>
-                <p className="mt-0.5 text-micro text-ink-3">
-                  {demo.tag} · {demo.budget}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-t border-line bg-surface">
-        <div className="mx-auto grid w-full max-w-5xl gap-4 px-5 py-12 sm:grid-cols-2">
-          <div className="rounded-rmd border border-line bg-surface-2 p-6">
-            <h2 className="text-headline text-ink">For creators</h2>
-            <p className="mt-2 text-caption text-ink-2">
-              Your reviews deserve to earn. Every video becomes a permanent shoppable card — viewers
-              watch, tap, buy, you earn. No follower-count gate.
-            </p>
-            <Link href={signupHref} className="mt-4 inline-block text-label text-accent hover:opacity-90">
-              Become a creator
-            </Link>
+            ))}
           </div>
-          <div className="rounded-rmd border border-line bg-surface-2 p-6">
-            <h2 className="text-headline text-ink">For brands</h2>
-            <p className="mt-2 text-caption text-ink-2">
-              Reach shoppers at the exact moment they&apos;re deciding — real-usage video, disclosed
-              placement, measurable click-through to your listing.
-            </p>
-            <Link href={signupHref} className="mt-4 inline-block text-label text-accent hover:opacity-90">
-              Start a pilot
-            </Link>
+        </section>
+      </div>
+      <section className="ln-section muted">
+        <div className="ln-shell" style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))" }}>
+          <div className="ln-card" style={{ padding: 20 }}>
+            <h2 className="ln-h2">For creators</h2>
+            <p className="ln-p">Your reviews deserve to earn. Every video becomes a permanent shoppable card — viewers watch, tap, buy, you earn. No follower-count gate.</p>
+            <Link href={signupHref} style={{ display: "inline-block", marginTop: 12, fontSize: 13, fontWeight: 700, color: "var(--ln-accent)" }}>Become a creator →</Link>
+          </div>
+          <div className="ln-card" style={{ padding: 20 }}>
+            <h2 className="ln-h2">For brands</h2>
+            <p className="ln-p">Reach shoppers at the exact moment they&apos;re deciding — real-usage video, disclosed placement, measurable click-through to your listing.</p>
+            <Link href={signupHref} style={{ display: "inline-block", marginTop: 12, fontSize: 13, fontWeight: 700, color: "var(--ln-accent)" }}>Start a pilot →</Link>
           </div>
         </div>
       </section>
-
-      <section className="mx-auto w-full max-w-3xl px-5 py-14 text-center">
-        <h2 className="text-display text-ink">Buy without doubt.</h2>
-        <p className="mx-auto mt-3 max-w-md text-caption text-ink-2">
-          Join the waitlist and be first in when Getnayi opens. Dekho, phir kharido.
-        </p>
-        <div className="mx-auto mt-6 max-w-md text-left">
-          <WaitlistForm variant={variant} />
-        </div>
-      </section>
-
-      <footer className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-3 px-5 py-6 sm:flex-row">
-          <span className="text-micro text-ink-3">Getnayi — India&apos;s pre-shopping stop.</span>
-          <div className="flex gap-5 text-micro text-ink-3">
-            <Link href="/login" className="hover:text-ink-2">Log in</Link>
-            <Link href={signupHref} className="hover:text-ink-2">Sign up</Link>
-          </div>
-        </div>
-      </footer>
+      <div className="ln-shell">
+        <section className="ln-cta">
+          <h2>Buy without doubt.</h2>
+          <p>Join the waitlist and be first in when Getnayi opens. Dekho, phir kharido.</p>
+          <div className="ln-cta-form"><LandingForm variant={variant} /></div>
+        </section>
+        <footer className="ln-footer">
+          <span>Getnayi — India&apos;s pre-shopping stop.</span>
+          <div style={{ display: "flex", gap: 16 }}><Link href="/login">Log in</Link><Link href={signupHref}>Sign up</Link></div>
+        </footer>
+      </div>
     </main>
   );
 }

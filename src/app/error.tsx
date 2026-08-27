@@ -3,46 +3,26 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import "@/features/legal/legal.css";
 
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const router = useRouter();
-
   useEffect(() => {
-    // Log for debugging; never rendered to the user
     console.error("[global-error]", error);
   }, [error]);
-
   return (
     <html>
       <body>
-        <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-black px-6 text-center">
-          <p className="text-display text-ink" aria-hidden="true">
+        <main className="lg-root" style={{ display: "flex", minHeight: "100dvh", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: 24, textAlign: "center" }}>
+          <p aria-hidden="true" style={{ margin: 0, fontSize: 48, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.03em", color: "var(--lg-ink)" }}>
             500
           </p>
-          <h1 className="text-title text-ink">Something went wrong</h1>
-          <p className="max-w-[300px] text-body text-ink-2">
-            An unexpected error occurred. Please try again.
-          </p>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => reset()}
-            aria-label="Try again"
-            className="mt-3"
-          >
+          <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "var(--lg-ink)" }}>Something went wrong</h1>
+          <p style={{ margin: 0, maxWidth: 300, fontSize: 14, lineHeight: "20px", color: "var(--lg-ink-2)" }}>An unexpected error occurred. Please try again.</p>
+          <Button variant="primary" size="md" onClick={() => reset()} aria-label="Try again" style={{ marginTop: 12 }}>
             Try again
           </Button>
-          <button
-            type="button"
-            onClick={() => router.push("/")}
-            className="mt-1 text-body text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
-          >
+          <button type="button" onClick={() => router.push("/")} style={{ marginTop: 4, border: 0, background: "transparent", fontSize: 14, color: "var(--lg-ink-2)", cursor: "pointer" }}>
             Go home
           </button>
         </main>

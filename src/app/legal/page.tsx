@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { listPublishedLegalDocuments } from "@/lib/legal";
+import "@/features/static/static.css";
 
 export const metadata: Metadata = {
   title: "Legal & Policies",
@@ -24,50 +25,42 @@ export default async function LegalIndexPage() {
   const documents = await listPublishedLegalDocuments(supabase);
 
   return (
-    <main className="min-h-[100dvh]">
-      <header className="sticky top-0 z-header border-b border-line bg-bg">
-        <div className="px-4 pb-4 pt-6" style={{ paddingTop: "calc(env(safe-area-inset-top) + 24px)" }}>
-          <h1 className="text-title font-bold tracking-tight">Legal &amp; Policies</h1>
-          <p className="mt-1 text-body text-ink-2">
-            The documents that govern your use of Getnayi.
-          </p>
+    <div className="stc-root">
+      <header className="stc-topbar">
+        <div className="stc-topbar-left">
+          <span className="stc-topbar-title">Legal &amp; Policies</span>
         </div>
       </header>
-
-      <div className="pb-12">
-        {documents.length === 0 ? (
-          <p className="px-4 pt-8 text-body text-ink-3">
-            No legal documents are available right now.
-          </p>
-        ) : (
-          <ul className="divide-y divide-line border-y border-line bg-surface">
-            {documents.map((doc) => (
-              <li key={doc.id}>
-                <Link
-                  href={`/legal/${doc.slug}`}
-                  className="flex w-full items-center gap-4 px-4 py-4 text-left transition-colors duration-state ease-calm hover:bg-surface active:bg-surface-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-body font-medium text-ink">{doc.title}</p>
-                    <p className="mt-0.5 text-caption text-ink-3">
-                      {AUDIENCE_LABELS[doc.audience] ?? "Everyone"} · v{doc.latestVersion.replace("v", "")}
-                    </p>
-                  </div>
-                  <ChevronRightGlyph />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="stc-shell">
+        <div style={{ padding: "16px 0 48px" }}>
+          <p className="stc-lead" style={{ marginTop: 8 }}>The documents that govern your use of Getnayi.</p>
+          {documents.length === 0 ? (
+            <p className="stc-lead" style={{ marginTop: 32 }}>No legal documents are available right now.</p>
+          ) : (
+            <div style={{ marginTop: 24, borderTop: "1px solid var(--stc-line)", borderBottom: "1px solid var(--stc-line)", background: "var(--stc-surface)" }}>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                {documents.map((doc) => (
+                  <li key={doc.id} style={{ borderBottom: "1px solid var(--stc-line)" }}>
+                    <Link
+                      href={`/legal/${doc.slug}`}
+                      style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px", textDecoration: "none", color: "var(--stc-ink)" }}
+                      className="stc-legalRow"
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ margin: 0, fontSize: 15, fontWeight: 500, color: "var(--stc-ink)" }}>{doc.title}</p>
+                        <p style={{ margin: "2px 0 0", fontSize: 12, color: "var(--stc-ink-3)" }}>
+                          {AUDIENCE_LABELS[doc.audience] ?? "Everyone"} · v{doc.latestVersion.replace("v", "")}
+                        </p>
+                      </div>
+                      <span aria-hidden style={{ color: "var(--stc-ink-3)" }}>›</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
-    </main>
-  );
-}
-
-function ChevronRightGlyph() {
-  return (
-    <span aria-hidden className="text-ink-3">
-      ›
-    </span>
+    </div>
   );
 }

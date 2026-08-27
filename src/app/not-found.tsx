@@ -3,45 +3,29 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import "@/features/legal/legal.css";
 
 export default function NotFound() {
   const router = useRouter();
-
   return (
-    <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-bg px-6 pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-center">
-      <p className="text-display text-ink" aria-hidden="true">
+    <main className="lg-root" style={{ display: "flex", minHeight: "100dvh", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: "24px 24px calc(24px + env(safe-area-inset-bottom))", textAlign: "center" }}>
+      <p aria-hidden="true" style={{ margin: 0, fontSize: 48, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.03em", color: "var(--lg-ink)" }}>
         404
       </p>
-      <h1 className="text-title text-ink">Page not found</h1>
-      <p className="max-w-[280px] text-body text-ink-3">
+      <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "var(--lg-ink)" }}>Page not found</h1>
+      <p style={{ margin: 0, maxWidth: 280, fontSize: 14, lineHeight: "20px", color: "var(--lg-ink-3)" }}>
         The page you&apos;re looking for doesn&apos;t exist or has been moved
       </p>
-      <Button
-        variant="primary"
-        size="md"
-        onClick={() => router.push("/")}
-        aria-label="Go to home page"
-        className="mt-3"
-      >
+      <Button variant="primary" size="md" onClick={() => router.push("/")} aria-label="Go to home page" style={{ marginTop: 12 }}>
         Go home
       </Button>
-      <button
-        type="button"
-        onClick={() => router.back()}
-        className="mt-1 text-body text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
-      >
+      <button type="button" onClick={() => router.back()} style={{ marginTop: 4, border: 0, background: "transparent", fontSize: 14, color: "var(--lg-ink-2)", cursor: "pointer" }}>
         Go back
       </button>
-      <nav aria-label="Footer" className="mt-6 flex items-center gap-5 text-micro text-ink-3">
-        <Link href="/about" className="transition-colors duration-state ease-calm hover:text-ink">
-          About
-        </Link>
-        <Link href="/contact" className="transition-colors duration-state ease-calm hover:text-ink">
-          Contact
-        </Link>
-        <Link href="/privacy" className="transition-colors duration-state ease-calm hover:text-ink">
-          Privacy
-        </Link>
+      <nav aria-label="Footer" style={{ marginTop: 24, display: "flex", alignItems: "center", gap: 20, fontSize: 12, color: "var(--lg-ink-3)" }}>
+        <Link href="/about" style={{ color: "inherit", textDecoration: "none" }}>About</Link>
+        <Link href="/contact" style={{ color: "inherit", textDecoration: "none" }}>Contact</Link>
+        <Link href="/privacy" style={{ color: "inherit", textDecoration: "none" }}>Privacy</Link>
       </nav>
     </main>
   );

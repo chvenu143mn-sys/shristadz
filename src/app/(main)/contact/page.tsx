@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
+import "@/features/static/static.css";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -14,32 +17,41 @@ const CHANNELS: { label: string; email: string; note: string }[] = [
 
 export default function ContactPage() {
   return (
-    <main className="mx-auto w-full max-w-[640px] px-6 pb-[env(safe-area-inset-bottom)] pt-[max(env(safe-area-inset-top),24px)]">
-      <h1 className="text-title font-semibold text-ink">Contact us</h1>
-      <p className="mt-3 text-body text-ink-2">
-        Real humans, usually within two working days. Whether you need help with your account, want
-        to report a video, have a brand partnership proposal, or need to exercise your data rights,
-        reach out through the right channel below and we will get back to you.
-      </p>
-      <div className="mt-8 flex flex-col gap-4">
-        {CHANNELS.map((c) => (
-          <section key={c.email} className="rounded-rmd border border-line bg-surface p-5">
-            <h2 className="text-body font-semibold text-ink">{c.label}</h2>
-            <a
-              href={`mailto:${c.email}`}
-              className="mt-1 block text-body font-medium text-accent transition-opacity hover:opacity-80"
-            >
-              {c.email}
-            </a>
-            <p className="mt-2 text-body text-ink-3">{c.note}</p>
-          </section>
-        ))}
+    <div className="stc-root">
+      <header className="stc-topbar">
+        <div className="stc-topbar-left">
+          <Link href="/" aria-label="Back" className="stc-backbtn">
+            <ChevronLeft size={22} strokeWidth={2} />
+          </Link>
+          <span className="stc-topbar-title">Contact</span>
+        </div>
+      </header>
+      <div className="stc-shell">
+        <div className="stc-pagePad">
+          <h1 className="stc-h1">Contact us</h1>
+          <p className="stc-lead">
+            Real humans, usually within two working days. Whether you need help with your account, want to report a video, have a brand partnership proposal, or
+            need to exercise your data rights, reach out through the right channel below and we will get back to you.
+          </p>
+          <div className="stc-stack">
+            {CHANNELS.map((c) => (
+              <section key={c.email} className="stc-card">
+                <div className="stc-cardPad">
+                  <h2 className="stc-cardTitle">{c.label}</h2>
+                  <a href={`mailto:${c.email}`} className="stc-email">
+                    {c.email}
+                  </a>
+                  <p className="stc-cardBody">{c.note}</p>
+                </div>
+              </section>
+            ))}
+          </div>
+          <p className="stc-footnote">
+            For content moderation concerns, include the video link and a short description of the issue. For data export or erasure requests under applicable
+            privacy law, email us from the address associated with your account so we can verify your identity quickly.
+          </p>
+        </div>
       </div>
-      <p className="mt-8 text-body text-ink-3">
-        For content moderation concerns, include the video link and a short description of the
-        issue. For data export or erasure requests under applicable privacy law, email us from the
-        address associated with your account so we can verify your identity quickly.
-      </p>
-    </main>
+    </div>
   );
 }

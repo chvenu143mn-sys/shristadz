@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Mail } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { AuthShell } from "@/components/auth/AuthShell";
+import { Mail, ChevronLeft } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { resetPassword } from "@/lib/supabase/actions";
+import "@/features/auth/auth.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,46 +39,74 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <main className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-bg px-6 text-center">
-        <h1 className="text-display text-ink">Check your email</h1>
-        <p className="text-body text-ink-2">
-          If an account exists for <span className="text-ink">{email}</span>, {"we've"} sent password reset instructions. Please check your inbox.
-        </p>
-        <p className="text-caption text-ink-3">The link expires in 1 hour.</p>
-        <Link href="/login" className="mt-4 text-caption font-semibold text-ink">
-          Back to sign in
-        </Link>
+      <main className="au-root">
+        <div className="au-centerStack">
+          <h1 className="au-centerTitle">Check your email</h1>
+          <p className="au-centerSub">
+            If an account exists for <span style={{ color: "var(--au-ink)", fontWeight: 600 }}>{email}</span>,
+            we&apos;ve sent password reset instructions. Please check your inbox.
+          </p>
+          <p className="au-caption">The link expires in 1 hour.</p>
+          <Link href="/login" className="au-link" style={{ marginTop: "16px" }}>
+            Back to sign in
+          </Link>
+        </div>
       </main>
     );
   }
 
   return (
-    <AuthShell
-      title="Reset password"
-      subhead="Enter the email tied to your account."
-      showBack
-      onBack={() => router.back()}
-    >
-      <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-        <div className="flex items-center gap-2.5 rounded-rmd border border-line bg-surface px-3.5 focus-within:border-line-strong">
-          <Mail size={20} strokeWidth={1.75} className="text-ink-3" />
-          <input
-            type="email"
-            placeholder="Email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (error) setError(null);
-            }}
-            className="flex-1 bg-transparent py-3 text-body text-ink placeholder:text-ink-3 focus:outline-none"
-          />
+    <main className="au-root">
+      <div className="au-backRow">
+        <button type="button" onClick={() => router.back()} aria-label="Back" className="au-backBtn">
+          <ChevronLeft size={24} strokeWidth={2} />
+        </button>
+      </div>
+      <div className="au-outer">
+        <div className="au-shell">
+          <div className="au-hero">
+            <DiscoveryPath size={240} animate={false} />
+          </div>
+          <div className="au-header">
+            <h1 className="au-title">Reset password</h1>
+            <p className="au-sub">Enter the email tied to your account.</p>
+          </div>
+          <form onSubmit={submit} noValidate className="au-form">
+            <div className="au-field">
+              <div className={error ? "au-fieldBox au-fieldBox--error" : "au-fieldBox"}>
+                <span className="au-fieldIcon">
+                  <Mail size={20} strokeWidth={1.75} />
+                </span>
+                <input
+                  type="email"
+                  placeholder="Email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  aria-invalid={!!error}
+                  spellCheck={false}
+                  className="au-input"
+                />
+              </div>
+              {error && <p className="au-fieldError">{error}</p>}
+            </div>
+            <button type="submit" disabled={loading} className="au-btn au-btn--primary">
+              {loading ? "Sending..." : "Send reset link"}
+            </button>
+          </form>
+          <div className="au-footer">
+            <p className="au-footerText">
+              Remembered it?{" "}
+              <Link href="/login" className="au-link">
+                Sign in
+              </Link>
+            </p>
+          </div>
         </div>
-        {error && <p className="px-1 text-caption text-like">{error}</p>}
-        <Button type="submit" fullWidth size="lg" disabled={loading}>
-          {loading ? "Sending..." : "Send reset link"}
-        </Button>
-      </form>
-    </AuthShell>
+      </div>
+    </main>
   );
 }

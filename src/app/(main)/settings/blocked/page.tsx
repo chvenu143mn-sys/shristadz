@@ -1,14 +1,13 @@
-﻿"use client";
+"use client";
 
-import { Search, X, UserX } from "lucide-react";
+import { Search, X, UserX, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
-import { TopBar } from "@/components/ui/TopBar";
 import { useToast } from "@/components/ui/Toast";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import "@/features/settings/settings.css";
 
 type BlockedUser = {
   id: string;
@@ -87,26 +86,30 @@ export default function BlockedUsersPage() {
   };
 
   return (
-    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar title="Blocked users" showBack onBack={() => router.back()} />
+    <div className="st-root">
+      <header className="st-topbar">
+        <div className="st-topbar-left">
+          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+            <ChevronLeft size={20} strokeWidth={2} />
+          </button>
+          <h1 className="st-topbar-title">Blocked users</h1>
+        </div>
+      </header>
 
-      <div className="px-4 pb-3 pt-3">
-        <div className="flex h-10 items-center gap-2.5 rounded-full bg-surface-2 px-3.5 transition-colors duration-state ease-calm focus-within:bg-surface-2 focus-within:ring-1 focus-within:ring-line-strong">
-          <Search size={17} strokeWidth={2} className="shrink-0 text-ink-3" />
+      <div className="st-searchWrap">
+        <div className="st-searchField">
+          <span className="st-searchIcon">
+            <Search size={17} strokeWidth={2} />
+          </span>
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search blocked users"
-            className="min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-ink-3 focus:outline-none"
+            className="st-searchInput"
           />
           {query.length > 0 && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => setQuery("")}
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
-            >
+            <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className="st-searchClear">
               <X size={16} strokeWidth={2} />
             </button>
           )}
@@ -114,69 +117,75 @@ export default function BlockedUsersPage() {
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center px-6 pb-16 pt-24 text-center">
-          <h2 className="text-headline text-ink">Loading…</h2>
+        <div className="st-empty">
+          <p className="st-emptyTitle">Loading…</p>
         </div>
       ) : blocked.length === 0 ? (
-        <div className="flex flex-col items-center justify-center px-6 pb-16 pt-24 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2">
-            <UserX size={28} strokeWidth={1.75} className="text-ink-3" />
+        <div className="st-empty">
+          <span className="st-emptyIcon">
+            <UserX size={28} strokeWidth={1.75} />
           </span>
-          <h2 className="mt-5 text-headline text-ink">No blocked users</h2>
-          <p className="mt-2 max-w-[260px] text-body text-ink-3">
-            Users you block will appear here. They won&rsquo;t be able to message you or see your
-            videos.
+          <h2 className="st-emptyTitle">No blocked users</h2>
+          <p className="st-emptySub st-emptySub--narrow">
+            Users you block will appear here. They won&rsquo;t be able to message you or see your videos.
           </p>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="px-6 pb-16 pt-16 text-center">
-          <p className="text-body text-ink-2">No results for &ldquo;{query}&rdquo;</p>
-          <p className="mt-1 text-caption text-ink-3">Try a different name or username</p>
+        <div className="st-empty" style={{ paddingTop: 48 }}>
+          <p className="st-row-title" style={{ textAlign: "center" }}>
+            No results for &ldquo;{query}&rdquo;
+          </p>
+          <p className="st-help" style={{ marginTop: 6 }}>
+            Try a different name or username
+          </p>
         </div>
       ) : (
-        <ul className="divide-y divide-line">
-          {filtered.map((user) => (
-            <li key={user.id} className="flex items-center gap-3 px-4 py-3">
-              <Avatar src={user.avatarUrl} alt={user.name} size={44} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body font-semibold text-ink">{user.name}</p>
-                <p className="truncate text-caption text-ink-3">
-                  @{user.username} · Blocked {timeAgo(user.blockedAt)}
-                </p>
+        <div className="st-shell" style={{ padding: 0, marginTop: 12 }}>
+          <div className="st-list">
+            {filtered.map((user) => (
+              <div key={user.id} className="st-mediaRow">
+                <Avatar src={user.avatarUrl} alt={user.name} size={44} />
+                <div className="st-mediaBody">
+                  <p className="st-mediaTitle">{user.name}</p>
+                  <p className="st-row-sub">
+                    @{user.username} · Blocked {timeAgo(user.blockedAt)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPending(user)}
+                  className="st-btn st-btn--secondary st-btn--pill"
+                  style={{ padding: "0 16px" }}
+                >
+                  Unblock
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setPending(user)}
-                className="h-9 shrink-0 rounded-full border border-line px-4 text-label text-ink transition-colors duration-state ease-calm hover:bg-white/8 active:scale-[0.98] active:bg-white/12"
-              >
-                Unblock
-              </button>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </div>
+        </div>
       )}
 
       <Sheet open={pending !== null} onOpenChange={() => setPending(null)}>
         {pending && (
-          <div className="px-6 pb-8 pt-2">
-            <div className="flex flex-col items-center text-center">
+          <div className="st-sheetBody">
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
               <Avatar src={pending.avatarUrl} alt={pending.name} size={64} />
-              <h3 className="mt-4 text-headline text-ink">Unblock @{pending.username}?</h3>
-              <p className="mt-2 text-body text-ink-2">
-                They&rsquo;ll be able to message you and see your videos again.
-              </p>
+              <h3 className="st-sheetTitle" style={{ marginTop: 12 }}>
+                Unblock @{pending.username}?
+              </h3>
+              <p className="st-sheetText">They&rsquo;ll be able to message you and see your videos again.</p>
             </div>
-            <div className="mt-6 flex gap-3">
-              <Button variant="secondary" fullWidth onClick={() => setPending(null)}>
+            <div className="st-sheetActions">
+              <button type="button" className="st-btn st-btn--secondary st-btn--full" onClick={() => setPending(null)}>
                 Cancel
-              </Button>
-              <Button variant="primary" fullWidth onClick={confirmUnblock}>
+              </button>
+              <button type="button" className="st-btn st-btn--primary st-btn--full" onClick={confirmUnblock}>
                 Unblock
-              </Button>
+              </button>
             </div>
           </div>
         )}
       </Sheet>
-    </main>
+    </div>
   );
 }

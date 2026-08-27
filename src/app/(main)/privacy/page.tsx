@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
+import "@/features/static/static.css";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description:
-    "How Getnayi collects, uses, and protects your data — written in plain language.",
+  description: "How Getnayi collects, uses, and protects your data — written in plain language.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -41,25 +43,37 @@ const SECTIONS: { heading: string; paragraphs: string[] }[] = [
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-[640px] px-6 pb-[env(safe-area-inset-bottom)] pt-[max(env(safe-area-inset-top),24px)]">
-      <h1 className="text-title font-semibold text-ink">Privacy policy</h1>
-      <p className="mt-3 text-body text-ink-2">
-        Plain language, no dark patterns. Last updated August 2026.
-      </p>
-      <div className="mt-8 flex flex-col gap-4">
-        {SECTIONS.map((s) => (
-          <section key={s.heading} className="rounded-rmd border border-line bg-surface p-5">
-            <h2 className="text-body font-semibold text-ink">{s.heading}</h2>
-            <div className="mt-2 flex flex-col gap-2">
-              {s.paragraphs.map((p) => (
-                <p key={p.slice(0, 24)} className="text-body text-ink-3">
-                  {p}
-                </p>
-              ))}
-            </div>
-          </section>
-        ))}
+    <div className="stc-root">
+      <header className="stc-topbar">
+        <div className="stc-topbar-left">
+          <Link href="/" aria-label="Back" className="stc-backbtn">
+            <ChevronLeft size={22} strokeWidth={2} />
+          </Link>
+          <span className="stc-topbar-title">Privacy</span>
+        </div>
+      </header>
+      <div className="stc-shell">
+        <div className="stc-pagePad">
+          <h1 className="stc-h1">Privacy policy</h1>
+          <p className="stc-lead">Plain language, no dark patterns. Last updated August 2026.</p>
+          <div className="stc-stack">
+            {SECTIONS.map((s) => (
+              <section key={s.heading} className="stc-card">
+                <div className="stc-cardPad">
+                  <h2 className="stc-cardTitle">{s.heading}</h2>
+                  <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8 }}>
+                    {s.paragraphs.map((p) => (
+                      <p key={p.slice(0, 24)} className="stc-prose">
+                        {p}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
       </div>
-    </main>
+    </div>
   );
 }

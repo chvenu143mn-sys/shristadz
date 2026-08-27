@@ -1,5 +1,6 @@
 import { cn } from "@/utils/cn";
 import { Loader2 } from "lucide-react";
+import "@/features/ui/ui.css";
 
 type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   label: string;
@@ -45,29 +46,19 @@ export function Button({
   disabled,
   ...rest
 }: ButtonProps) {
-  const sizes = {
-    sm: "h-9 px-4 text-label",
-    md: "h-11 px-5 text-label",
-    lg: "h-12 px-6 text-body",
-  };
-  const variants = {
-    primary: "bg-accent text-accent-ink hover:bg-accent-hover active:brightness-95 rounded-rmd font-semibold",
-    secondary: "bg-surface text-ink hover:bg-surface-2 border border-line rounded-rmd font-semibold",
-    ghost: "text-ink-2 hover:text-ink hover:bg-surface-2 rounded-rmd font-semibold",
-    destructive: "bg-error text-white hover:opacity-90 rounded-rmd font-semibold",
-  };
+  const sizeCls = { sm: "ui-btn--sm", md: "ui-btn--md", lg: "ui-btn--lg" }[size];
+  const variantCls = {
+    primary: "ui-btn--primary",
+    secondary: "ui-btn--secondary",
+    ghost: "ui-btn--ghost",
+    destructive: "ui-btn--destructive",
+  }[variant];
   return (
     <button
       type="button"
       disabled={disabled || loading}
       data-loading={loading ? "" : undefined}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 transition-all duration-state ease-calm active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none",
-        sizes[size],
-        variants[variant],
-        fullWidth && "w-full",
-        className
-      )}
+      className={cn("ui-btn", sizeCls, variantCls, fullWidth && "ui-btn--full", className)}
       {...rest}
     >
       {loading && <Loader2 size={16} strokeWidth={2} className="animate-spin" />}

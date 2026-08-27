@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
 
 type Toast = { id: number; message: string };
 
@@ -33,17 +33,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-toast flex flex-col items-center gap-2 px-4 pb-[calc(88px+env(safe-area-inset-bottom))]">
+      <div className="ui-toast-wrap">
         {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={cn(
-              "pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 shadow-sheet",
-              "animate-slide-up"
-            )}
-          >
-            <Check size={16} strokeWidth={2} className="text-success" />
-            <span className="text-label text-ink">{t.message}</span>
+          <div key={t.id} className="ui-toast animate-slide-up">
+            <Check size={16} strokeWidth={2} style={{ color: "#22C55E" } as React.CSSProperties} />
+            <span style={{ fontSize: 13, color: "#F4F5F7" }}>{t.message}</span>
           </div>
         ))}
       </div>

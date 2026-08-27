@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { FileText, ChevronRight } from "lucide-react";
-import { TopBar } from "@/components/ui/TopBar";
+import { FileText, ChevronRight, ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { listPublishedLegalDocuments } from "@/lib/legal";
+import "@/features/settings/settings.css";
 
 export const dynamic = "force-dynamic";
 
@@ -21,64 +21,69 @@ export default async function SettingsLegalPage() {
   const documents = await listPublishedLegalDocuments(supabase);
 
   return (
-    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar title="Legal & Policies" showBack backHref="/settings" />
+    <div className="st-root">
+      <header className="st-topbar">
+        <div className="st-topbar-left">
+          <Link href="/settings" aria-label="Back" className="st-backbtn" style={{ display: "flex" }}>
+            <ChevronLeft size={20} strokeWidth={2} />
+          </Link>
+          <h1 className="st-topbar-title">Legal &amp; Policies</h1>
+        </div>
+      </header>
 
-      <div className="pb-8">
-        <section className="pt-6">
-          <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">Current policies</h2>
+      <div className="st-shell" style={{ padding: 0 }}>
+        <section className="st-section" style={{ marginTop: 24 }}>
+          <h2 className="st-section-head">Current policies</h2>
           {documents.length === 0 ? (
-            <p className="px-4 py-3 text-caption text-ink-3">No published policies yet.</p>
+            <p className="st-help" style={{ padding: "12px 16px" }}>
+              No published policies yet.
+            </p>
           ) : (
-            <ul className="divide-y divide-line border-y border-line bg-surface">
+            <div className="st-list">
               {documents.map((doc) => (
-                <li key={doc.id}>
-                  <Link
-                    href={`/legal/${doc.slug}`}
-                    className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-surface active:bg-surface-2"
-                  >
-                    <FileText size={20} strokeWidth={1.75} className="shrink-0 text-ink-3" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-body text-ink">{doc.title}</p>
-                      <p className="mt-0.5 text-caption text-ink-3">
-                        {AUDIENCE_LABELS[doc.audience] ?? doc.audience}
-                        {doc.effectiveAt ? ` · ${doc.effectiveAt}` : ""}
-                      </p>
-                    </div>
-                    <ChevronRight size={18} strokeWidth={1.75} className="shrink-0 text-ink-3" />
-                  </Link>
-                </li>
+                <Link key={doc.id} href={`/legal/${doc.slug}`} className="st-row">
+                  <span className="st-icon-circle">
+                    <FileText size={20} strokeWidth={1.75} />
+                  </span>
+                  <span className="st-row-body">
+                    <span className="st-row-title">{doc.title}</span>
+                    <span className="st-legalMeta">
+                      {AUDIENCE_LABELS[doc.audience] ?? doc.audience}
+                      {doc.effectiveAt ? ` · ${doc.effectiveAt}` : ""}
+                    </span>
+                  </span>
+                  <span className="st-chevron">
+                    <ChevronRight size={18} strokeWidth={1.75} />
+                  </span>
+                </Link>
               ))}
-            </ul>
+            </div>
           )}
         </section>
 
-        <section className="pt-6">
-          <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">Data &amp; consent</h2>
-          <ul className="divide-y divide-line border-y border-line bg-surface">
-            <li>
-              <Link
-                href="/settings/legal/consent"
-                className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-surface active:bg-surface-2"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-body text-ink">Privacy &amp; consent</p>
-                  <p className="mt-0.5 text-caption text-ink-3">Marketing preferences and withdrawn consent</p>
-                </div>
-                <ChevronRight size={18} strokeWidth={1.75} className="shrink-0 text-ink-3" />
-              </Link>
-            </li>
-          </ul>
+        <section className="st-section">
+          <h2 className="st-section-head">Data &amp; consent</h2>
+          <div className="st-list">
+            <Link href="/settings/legal/consent" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Privacy &amp; consent</span>
+                <span className="st-row-sub">Marketing preferences and withdrawn consent</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+          </div>
         </section>
 
-        <p className="px-4 pt-6 text-caption text-ink-3">
+        <p className="st-footnote">
           Questions about these policies? Reach us at{" "}
-          <Link href="mailto:legal@getnayi.com" className="font-semibold text-ink">
+          <Link href="mailto:legal@getnayi.com" className="st-inlineLink">
             legal@getnayi.com
           </Link>
           .
         </p>
       </div>
-    </main>
+    </div>
   );
 }

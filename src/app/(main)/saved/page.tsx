@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -6,8 +6,8 @@ import { Heart, Bookmark } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { apiVideo } from "@/features/feed/mappers";
-import { TopBar } from "@/components/ui/TopBar";
 import { SavedGridSkeleton } from "@/components/ui/Skeleton";
+import "@/features/operate/operate.css";
 
 export default function SavedPage() {
   const router = useRouter();
@@ -32,50 +32,46 @@ export default function SavedPage() {
   }, []);
 
   return (
-    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar
-        title="Saved"
-        right={<span className="pr-1 text-caption text-ink-3 tabular-nums">{saved.length}</span>}
-      />
+    <div className="op-root">
+      <header className="op-topbar">
+        <div className="op-topbar-left">
+          <h1 className="op-topbar-title">Saved</h1>
+        </div>
+        <div className="op-topbar-right">
+          <span className="op-topbar-count">{saved.length}</span>
+        </div>
+      </header>
 
       {loading ? (
         <SavedGridSkeleton />
       ) : saved.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-28 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-ink-3">
+        <div className="op-empty">
+          <div className="op-empty-icon">
             <Bookmark size={24} strokeWidth={1.75} />
           </div>
-          <p className="mt-4 text-headline">No saved videos</p>
-          <p className="mt-1 max-w-[240px] text-body text-ink-3">
-            Videos you save will appear here.
-          </p>
+          <p className="op-empty-title">No saved videos</p>
+          <p className="op-empty-sub">Videos you save will appear here.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-3 gap-0.5 pt-0.5">
+        <div className="op-saved-grid">
           {saved.map((v) => (
             <button
               key={v.id}
               type="button"
               onClick={() => router.push(`/feed?v=${v.id}`)}
-              className="group relative aspect-[3/4] overflow-hidden bg-surface-2"
+              className="op-saved-tile"
               aria-label={`${v.product.title}, ${formatCount(v.likes)} likes`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={v.posterUrl}
-                alt=""
-                className="h-full w-full object-cover transition-transform duration-state ease-calm group-active:scale-[0.98]"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-1.5">
-                <div className="flex items-center gap-1 text-micro text-ink">
-                  <Heart size={10} strokeWidth={2} fill="currentColor" className="text-like" />
-                  <span className="tabular-nums">{formatCount(v.likes)}</span>
-                </div>
-              </div>
+              <img src={v.posterUrl} alt="" />
+              <span className="op-saved-scrim">
+                <Heart size={10} strokeWidth={2} fill="currentColor" className="op-saved-like" />
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>
+              </span>
             </button>
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 }

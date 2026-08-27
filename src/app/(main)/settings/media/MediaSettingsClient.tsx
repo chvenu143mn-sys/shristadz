@@ -1,14 +1,12 @@
 "use client";
 
-import { Eye, Heart, MessageCircle, Plus, Trash2 } from "lucide-react";
+import { Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
-import { TopBar } from "@/components/ui/TopBar";
 import { DiscoveryPath } from "@/components/illustrations";
-import { cn } from "@/utils/cn";
+import "@/features/settings/settings.css";
 
 export type MediaVideo = {
   id: string;
@@ -44,14 +42,14 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function StatusChip({ status }: { status: string }) {
-  const tone =
+  const color =
     status === "PUBLISHED"
-      ? "text-success"
+      ? "var(--st-success)"
       : status === "FAILED"
-        ? "text-like"
-        : "text-ink-3";
+        ? "var(--st-error)"
+        : "var(--st-ink-3)";
   return (
-    <span className={cn("text-caption font-medium", tone)}>
+    <span style={{ fontSize: 12, fontWeight: 500, color }}>
       {STATUS_LABELS[status] ?? status}
     </span>
   );
@@ -82,60 +80,59 @@ export function MediaSettingsClient({ videos: initial }: Props) {
   };
 
   return (
-    <main className="min-h-[100dvh] bg-bg pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar title="Your videos" showBack onBack={() => router.back()} loading={deleting} />
+    <div className="st-root">
+      <header className="st-topbar">
+        <div className="st-topbar-left">
+          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+            <ChevronLeft size={20} strokeWidth={2} />
+          </button>
+          <h1 className="st-topbar-title">Your videos</h1>
+        </div>
+        {deleting && <span className="st-topbar-count">Deleting…</span>}
+      </header>
 
       {videos.length === 0 ? (
-        <div className="flex flex-col items-center px-8 pt-20 text-center">
+        <div className="st-empty" style={{ paddingTop: 80 }}>
           <DiscoveryPath variant="upload" size={112} />
-          <h2 className="mt-6 text-headline text-ink">No videos yet</h2>
-          <p className="mt-2 max-w-[260px] text-body text-ink-2">
-            Videos you upload will show up here.
-          </p>
-          <Button className="mt-6" onClick={() => router.push("/upload")}>
+          <h2 className="st-emptyTitle" style={{ marginTop: 24 }}>
+            No videos yet
+          </h2>
+          <p className="st-emptySub">Videos you upload will show up here.</p>
+          <button type="button" className="st-btn st-btn--primary" style={{ marginTop: 24 }} onClick={() => router.push("/upload")}>
             <Plus size={16} strokeWidth={2} />
             Upload a video
-          </Button>
+          </button>
         </div>
       ) : (
-        <div className="pt-3">
-          <p className="px-4 pb-2 text-caption font-medium text-ink-3">
+        <div className="st-shell" style={{ padding: 0, paddingTop: 12 }}>
+          <p className="st-section-head">
             {videos.length} {videos.length === 1 ? "video" : "videos"}
           </p>
-          <ul className="divide-y divide-line border-y border-line bg-surface">
+          <div className="st-list" style={{ marginTop: 6 }}>
             {videos.map((video) => (
-              <li key={video.id} className="flex items-center gap-3 px-4 py-3">
-                <div className="relative h-[84px] w-[47px] shrink-0 overflow-hidden rounded-[8px] bg-surface-3">
+              <div key={video.id} className="st-mediaRow">
+                <div className="st-mediaThumb">
                   {video.thumbnailUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={video.thumbnailUrl}
-                      alt=""
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                    />
+                    <img src={video.thumbnailUrl} alt="" loading="lazy" />
                   ) : null}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-body text-ink">
-                    {video.title || "Untitled video"}
-                  </p>
-                  <div className="mt-1 flex items-center gap-2">
+                <div className="st-mediaBody">
+                  <p className="st-mediaTitle">{video.title || "Untitled video"}</p>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
                     <StatusChip status={video.status} />
-                    {video.createdAt && (
-                      <span className="text-caption text-ink-3">{formatDate(video.createdAt)}</span>
-                    )}
+                    {video.createdAt && <span className="st-help" style={{ fontSize: 12 }}>{formatDate(video.createdAt)}</span>}
                   </div>
-                  <div className="mt-1.5 flex items-center gap-3 text-ink-3">
-                    <span className="flex items-center gap-1 text-caption">
+                  <div className="st-mediaStats">
+                    <span className="st-mediaStat">
                       <Eye size={13} strokeWidth={2} />
                       {countFormat.format(video.viewCount)}
                     </span>
-                    <span className="flex items-center gap-1 text-caption">
+                    <span className="st-mediaStat">
                       <Heart size={13} strokeWidth={2} />
                       {countFormat.format(video.likeCount)}
                     </span>
-                    <span className="flex items-center gap-1 text-caption">
+                    <span className="st-mediaStat">
                       <MessageCircle size={13} strokeWidth={2} />
                       {countFormat.format(video.commentCount)}
                     </span>
@@ -145,42 +142,37 @@ export function MediaSettingsClient({ videos: initial }: Props) {
                   type="button"
                   aria-label={`Delete ${video.title || "video"}`}
                   onClick={() => setPendingDelete(video)}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-surface-2 hover:text-like active:scale-95"
+                  className="st-iconBtn st-iconBtn--danger"
                 >
                   <Trash2 size={18} strokeWidth={1.75} />
                 </button>
-              </li>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       )}
 
-      <Sheet
-        open={pendingDelete !== null}
-        onOpenChange={(open) => !open && !deleting && setPendingDelete(null)}
-      >
-        <div className="px-6 pb-8 pt-2">
-          <div className="flex flex-col items-center text-center">
-            <h3 className="text-headline text-ink">Delete this video?</h3>
-            <p className="mt-2 text-body text-ink-2">
-              This can&rsquo;t be undone. Views, likes, and comments will be gone.
-            </p>
+      <Sheet open={pendingDelete !== null} onOpenChange={(open) => !open && !deleting && setPendingDelete(null)}>
+        <div className="st-sheetBody">
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+            <h3 className="st-sheetTitle">Delete this video?</h3>
+            <p className="st-sheetText">This can&rsquo;t be undone. Views, likes, and comments will be gone.</p>
           </div>
-          <div className="mt-6 flex gap-3">
-            <Button
-              variant="secondary"
-              fullWidth
+          <div className="st-sheetActions">
+            <button
+              type="button"
+              className="st-btn st-btn--secondary st-btn--full"
               disabled={deleting}
               onClick={() => setPendingDelete(null)}
             >
               Cancel
-            </Button>
-            <Button variant="destructive" fullWidth loading={deleting} onClick={confirmDelete}>
-              Delete
-            </Button>
+            </button>
+            <button type="button" className="st-btn st-btn--destructive st-btn--full" disabled={deleting} onClick={confirmDelete}>
+              {deleting ? "Deleting…" : "Delete"}
+            </button>
           </div>
         </div>
       </Sheet>
-    </main>
+    </div>
   );
 }

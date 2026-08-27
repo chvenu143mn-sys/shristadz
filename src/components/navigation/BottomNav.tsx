@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Search, Plus, Bell, User } from "lucide-react";
-import { cn } from "@/utils/cn";
 import { useUnreadCount } from "@/hooks";
+import "@/features/shell/shell.css";
 
 const items = [
   { href: "/feed", label: "Home", icon: Home },
@@ -19,54 +19,32 @@ export function BottomNav() {
   const { count: unreadCount } = useUnreadCount();
 
   return (
-    <nav
-      className="fixed inset-x-0 bottom-0 z-nav flex justify-center border-t border-line bg-bg md:border-t-0 md:bg-transparent"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-      aria-label="Primary"
-    >
-      <ul className="flex w-full max-w-[480px] items-stretch justify-between px-2 md:h-14 md:items-center md:rounded-full md:border md:border-line md:bg-bg md:mb-3 md:px-4">
+    <nav className="sh-nav" aria-label="Primary">
+      <ul className="sh-nav-list">
         {items.map(({ href, label, icon: Icon, primary }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
           if (primary) {
             return (
-              <li key={href} className="flex-1 flex justify-center py-2">
-                <Link
-                  href={href}
-                   className="flex h-[46px] w-[46px] items-center justify-center rounded-rmd bg-accent text-accent-ink transition-transform duration-micro ease-calm active:scale-95"
-                  aria-label={label}
-                >
+              <li key={href} className="sh-nav-li sh-nav-li--primary">
+                <Link href={href} className="sh-nav-create" aria-label={label}>
                   <Icon size={24} strokeWidth={2} />
                 </Link>
               </li>
             );
           }
           return (
-            <li key={href} className="flex-1 flex justify-center">
+            <li key={href} className="sh-nav-li">
               <Link
                 href={href}
                 prefetch={!active}
-                className="relative flex w-full flex-col items-center gap-1 py-2.5 transition-colors duration-state ease-calm"
+                className={active ? "sh-nav-link active" : "sh-nav-link"}
                 aria-current={active ? "page" : undefined}
               >
-                <Icon
-                  size={22}
-                  strokeWidth={active ? 2 : 1.75}
-                  className={cn(
-                    "transition-colors duration-state ease-calm",
-                    active ? "text-ink" : "text-ink-2"
-                  )}
-                />
+                <Icon size={22} strokeWidth={active ? 2 : 1.75} style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }} />
                 {label === "Activity" && unreadCount > 0 && (
-                  <span className="absolute -top-0.5 right-1/2 translate-x-3 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-white text-[10px] font-bold text-black px-1">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
+                  <span className="sh-nav-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
                 )}
-                <span
-                  className={cn(
-                    "text-[10px] font-semibold leading-none",
-                    active ? "text-ink" : "text-ink-2"
-                  )}
-                >
+                <span className="sh-nav-label" style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }}>
                   {label}
                 </span>
               </Link>

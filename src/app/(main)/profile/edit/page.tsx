@@ -1,14 +1,12 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera } from "lucide-react";
+import { Camera, ChevronLeft } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
 import { resizeAvatarFile } from "@/lib/image";
-import { TopBar } from "@/components/ui/TopBar";
-import { cn } from "@/utils/cn";
+import "@/features/profile/profile.css";
 
 const BIO_MAX = 150;
 
@@ -134,51 +132,49 @@ export default function EditProfilePage() {
     }
   };
 
-  const fieldClass = cn(
-    "mt-1.5 w-full rounded-rmd border border-line bg-surface px-3 py-2.5 text-body text-ink",
-    "placeholder:text-ink-3 focus:border-line-strong focus:outline-none transition-colors duration-state ease-calm"
-  );
-
-  if (me === undefined) return <main className="min-h-[100dvh] bg-bg" />;
+  if (me === undefined) return <main className="pf-edit-root" />;
   if (me === null) {
     if (typeof window !== "undefined") router.replace("/login");
     return null;
   }
 
   return (
-    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar
-        title="Edit Profile"
-        showBack
-        onBack={requestClose}
-        right={
-          <Button size="sm" onClick={save} disabled={!dirty || saving}>
+    <main className="pf-edit-root">
+      <div className="pf-topbar">
+        <div className="pf-topbar-left">
+          <button type="button" aria-label="Back" onClick={requestClose} className="pf-backbtn">
+            <ChevronLeft size={22} strokeWidth={2} />
+          </button>
+          <span className="pf-topbar-title">Edit Profile</span>
+        </div>
+        <div className="pf-topbar-right">
+          <button type="button" onClick={save} disabled={!dirty || saving} className="pf-edit-saveBtn">
             Save
-          </Button>
-        }
-      />
+          </button>
+        </div>
+      </div>
 
-      <div className="px-4 pt-4">
+      <div className="pf-edit-body">
         <input
           ref={photoInputRef}
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          className="hidden"
+          style={{ display: "none" }}
           aria-label="Choose profile photo"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) changePhoto(file);
           }}
         />
-        <div className="flex items-center gap-4">
-          <div className="relative">
+        <div className="pf-edit-avatarRow">
+          <div className="pf-edit-avatarWrap">
             <Avatar src={me.image ?? undefined} alt={me.name ?? me.username} size={72} />
             <button
               type="button"
               aria-label="Change photo"
               disabled={photoUploading}
               onClick={() => photoInputRef.current?.click()}
-              className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-surface-2 ring-2 ring-bg text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:scale-95 disabled:opacity-50"
+              className="pf-edit-avatarBtn"
             >
               <Camera size={14} strokeWidth={2} />
             </button>
@@ -187,21 +183,21 @@ export default function EditProfilePage() {
             type="button"
             disabled={photoUploading}
             onClick={() => photoInputRef.current?.click()}
-            className="text-caption font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-80 active:opacity-60 disabled:opacity-50"
+            className="pf-edit-changeBtn"
           >
             {photoUploading ? "Uploading…" : "Change photo"}
           </button>
         </div>
 
         <form
-          className="mt-6 space-y-4"
+          className="pf-edit-form"
           onSubmit={(e) => {
             e.preventDefault();
             if (dirty) save();
           }}
         >
-          <div>
-            <label htmlFor="edit-name" className="text-caption font-medium text-ink-2">
+          <div className="pf-edit-field">
+            <label htmlFor="edit-name" className="pf-edit-label">
               Name
             </label>
             <input
@@ -210,12 +206,12 @@ export default function EditProfilePage() {
               onChange={(e) => set("name", e.target.value)}
               maxLength={50}
               autoComplete="name"
-              className={fieldClass}
+              className="pf-edit-input"
             />
           </div>
 
-          <div>
-            <label htmlFor="edit-username" className="text-caption font-medium text-ink-2">
+          <div className="pf-edit-field">
+            <label htmlFor="edit-username" className="pf-edit-label">
               Username
             </label>
             <input
@@ -225,12 +221,12 @@ export default function EditProfilePage() {
               maxLength={24}
               autoComplete="username"
               spellCheck={false}
-              className={fieldClass}
+              className="pf-edit-input"
             />
           </div>
 
-          <div>
-            <label htmlFor="edit-bio" className="text-caption font-medium text-ink-2">
+          <div className="pf-edit-field">
+            <label htmlFor="edit-bio" className="pf-edit-label">
               Bio
             </label>
             <textarea
@@ -239,21 +235,18 @@ export default function EditProfilePage() {
               onChange={(e) => set("bio", e.target.value.slice(0, BIO_MAX))}
               rows={4}
               maxLength={BIO_MAX}
-              className={cn(fieldClass, "resize-none")}
+              className="pf-edit-textarea"
             />
             <div
-              className={cn(
-                "mt-1 text-right text-micro tabular-nums",
-                draft.bio.length >= BIO_MAX ? "text-like" : "text-ink-3"
-              )}
+              className={draft.bio.length >= BIO_MAX ? "pf-edit-counter pf-edit-counter--warn" : "pf-edit-counter"}
               aria-live="polite"
             >
               {draft.bio.length}/{BIO_MAX}
             </div>
           </div>
 
-          <div>
-            <label htmlFor="edit-website" className="text-caption font-medium text-ink-2">
+          <div className="pf-edit-field">
+            <label htmlFor="edit-website" className="pf-edit-label">
               Website
             </label>
             <input
@@ -265,7 +258,7 @@ export default function EditProfilePage() {
               placeholder="https://"
               autoComplete="url"
               spellCheck={false}
-              className={fieldClass}
+              className="pf-edit-input"
             />
           </div>
         </form>
@@ -276,32 +269,30 @@ export default function EditProfilePage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="discard-title"
-          className="fixed inset-0 z-sheet flex items-end justify-center bg-black/60 sm:items-center"
+          className="pf-edit-discardBackdrop"
           onClick={() => setConfirmDiscard(false)}
         >
-          <div
-            className="w-full max-w-sm rounded-t-rlg bg-surface p-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-rlg sm:pb-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="discard-title" className="text-headline">
+          <div className="pf-edit-discardSheet" onClick={(e) => e.stopPropagation()}>
+            <h2 id="discard-title" className="pf-edit-discardTitle">
               Discard changes?
             </h2>
-            <p className="mt-1 text-body text-ink-2">
+            <p className="pf-edit-discardText">
               Your edits haven’t been saved. If you leave now, they’ll be lost.
             </p>
-            <div className="mt-5 flex gap-2">
-              <Button variant="secondary" fullWidth onClick={() => setConfirmDiscard(false)}>
+            <div className="pf-edit-discardActions">
+              <button type="button" onClick={() => setConfirmDiscard(false)} className="pf-edit-secondaryBtn">
                 Keep editing
-              </Button>
-              <Button
-                fullWidth
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setConfirmDiscard(false);
                   router.back();
                 }}
+                className="pf-edit-primaryBtn"
               >
                 Discard
-              </Button>
+              </button>
             </div>
           </div>
         </div>

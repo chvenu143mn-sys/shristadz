@@ -1,21 +1,12 @@
-﻿"use client";
+"use client";
 
-import { Check, CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { cn } from "@/utils/cn";
-import { TopBar } from "@/components/ui/TopBar";
+import "@/features/settings/settings.css";
 
 type ReportType = "video" | "comment" | "user" | "brand" | "other";
-type Reason =
-  | "spam"
-  | "harassment"
-  | "hate-speech"
-  | "violence"
-  | "misinformation"
-  | "ip"
-  | "other";
+type Reason = "spam" | "harassment" | "hate-speech" | "violence" | "misinformation" | "ip" | "other";
 
 const reportTypes: { id: ReportType; label: string }[] = [
   { id: "video", label: "Video" },
@@ -45,21 +36,12 @@ function RadioRow({
   onSelect: () => void;
 }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onSelect}
-      className="flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors duration-state ease-calm hover:bg-surface active:bg-surface-2"
-    >
-      <span className="flex-1 text-body text-ink">{label}</span>
-      <span
-        className={cn(
-          "flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border transition-colors duration-state ease-calm",
-          active ? "border-ink bg-ink" : "border-line-strong bg-transparent"
-        )}
-      >
-        {active && <Check size={16} strokeWidth={2} className="text-bg" />}
+    <button type="button" role="radio" aria-checked={active} onClick={onSelect} className="st-radioRow">
+      <span className="st-radioLabel" style={{ flex: 1 }}>
+        {label}
+      </span>
+      <span className={`st-radioCircle ${active ? "st-radioCircle--on" : ""}`}>
+        {active && <Check size={16} strokeWidth={2} className="st-radioCheck" />}
       </span>
     </button>
   );
@@ -81,112 +63,99 @@ export default function ReportPage() {
 
   if (submitted) {
     return (
-      <main className="flex min-h-[100dvh] flex-col pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar title="Report" showBack onBack={() => router.back()} />
+      <div className="st-root" style={{ display: "flex", flexDirection: "column" }}>
+        <header className="st-topbar">
+          <div className="st-topbar-left">
+            <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+              <ChevronLeft size={20} strokeWidth={2} />
+            </button>
+            <h1 className="st-topbar-title">Report</h1>
+          </div>
+        </header>
 
-        <div className="flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-2">
-            <CheckCircle2 size={28} strokeWidth={1.75} className="text-ink" />
+        <div className="st-empty" style={{ flex: 1 }}>
+          <span className="st-emptyIcon">
+            <CheckCircle2 size={28} strokeWidth={1.75} />
           </span>
-          <h2 className="mt-5 text-title font-bold tracking-tight text-ink">Report submitted</h2>
-          <p className="mt-2 max-w-[280px] text-body text-ink-2">
-            Thanks for letting us know. We&rsquo;ll review within 24 hours.
-          </p>
-          <Button
-            variant="secondary"
-            size="md"
-            className="mt-8"
-            onClick={() => router.back()}
-          >
+          <h2 className="st-emptyTitle" style={{ fontSize: 20, letterSpacing: "-0.02em" }}>
+            Report submitted
+          </h2>
+          <p className="st-emptySub">Thanks for letting us know. We&rsquo;ll review within 24 hours.</p>
+          <button type="button" className="st-btn st-btn--secondary" style={{ marginTop: 24 }} onClick={() => router.back()}>
             Done
-          </Button>
+          </button>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar title="Report" showBack onBack={() => router.back()} />
+    <div className="st-root">
+      <header className="st-topbar">
+        <div className="st-topbar-left">
+          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+            <ChevronLeft size={20} strokeWidth={2} />
+          </button>
+          <h1 className="st-topbar-title">Report</h1>
+        </div>
+      </header>
 
-      <div className="pb-8">
-        <section className="pt-6">
-          <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">What are you reporting?</h2>
-          <div
-            role="radiogroup"
-            aria-label="Report type"
-            className="divide-y divide-line border-y border-line bg-surface"
-          >
+      <div className="st-shell" style={{ padding: 0 }}>
+        <section className="st-section" style={{ marginTop: 24 }}>
+          <h2 className="st-section-head">What are you reporting?</h2>
+          <div className="st-list" role="radiogroup" aria-label="Report type">
             {reportTypes.map((t) => (
-              <RadioRow
-                key={t.id}
-                label={t.label}
-                active={type === t.id}
-                onSelect={() => {
-                  setType(t.id);
-                  setReason(null);
-                }}
-              />
+              <RadioRow key={t.id} label={t.label} active={type === t.id} onSelect={() => { setType(t.id); setReason(null); }} />
             ))}
           </div>
         </section>
 
         {type !== null && (
-          <section className="pt-6">
-            <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">
-              Why are you reporting this?
-            </h2>
-            <div
-              role="radiogroup"
-              aria-label="Report reason"
-              className="divide-y divide-line border-y border-line bg-surface"
-            >
+          <section className="st-section">
+            <h2 className="st-section-head">Why are you reporting this?</h2>
+            <div className="st-list" role="radiogroup" aria-label="Report reason">
               {reasons.map((r) => (
-                <RadioRow
-                  key={r.id}
-                  label={r.label}
-                  active={reason === r.id}
-                  onSelect={() => setReason(r.id)}
-                />
+                <RadioRow key={r.id} label={r.label} active={reason === r.id} onSelect={() => setReason(r.id)} />
               ))}
             </div>
           </section>
         )}
 
         {type !== null && reason !== null && (
-          <section className="pt-6">
-            <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">
-              Tell us more <span className="text-ink-3">(optional)</span>
+          <section className="st-section">
+            <h2 className="st-section-head">
+              Tell us more <span style={{ color: "var(--st-ink-3)" }}>(optional)</span>
             </h2>
-            <div className="border-y border-line bg-surface px-4 py-3">
+            <div className="st-reportTextWrap">
               <textarea
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 placeholder="Add any details that will help our review team"
                 rows={4}
                 maxLength={500}
-                className="w-full resize-none bg-transparent text-body text-ink placeholder:text-ink-3 focus:outline-none"
+                className="st-textarea"
+                style={{ border: 0, background: "transparent", padding: 0, borderRadius: 0, minHeight: 88 }}
               />
-              <p className="mt-1 text-right text-micro text-ink-3">{details.length}/500</p>
+              <p className="st-counter">{details.length}/500</p>
             </div>
           </section>
         )}
 
-        <div className="mt-8 px-4">
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
+        <div style={{ marginTop: 24, padding: "0 16px" }}>
+          <button
+            type="button"
+            className="st-btn st-btn--primary st-btn--full"
             disabled={!canSubmit}
             onClick={handleSubmit}
+            style={{ opacity: !canSubmit ? 0.45 : 1 }}
           >
             Submit report
-          </Button>
-          <p className="mt-4 text-center text-caption text-ink-3">
+          </button>
+          <p className="st-help" style={{ textAlign: "center", marginTop: 12 }}>
             Reports are reviewed by our moderation team. False reports may affect your account.
           </p>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { destinationDomain, isAllowedProductUrl } from "@/lib/product-url";
 import { cn } from "@/utils/cn";
 import { OptimizedImage } from "./OptimizedImage";
 import { Card } from "./Card";
+import "@/features/ui/ui.css";
 
 type ProductCardProps = {
   image: string;
@@ -16,22 +17,17 @@ export function ProductCard({ image, name, price, href, className }: ProductCard
   return (
     <Card className={cn("overflow-hidden", className)}>
       <OptimizedImage src={image} alt={name} aspectRatio="1 / 1" />
-      <div className="flex flex-col gap-2 p-4">
-        <h3 className="line-clamp-2 text-title text-ink">{name}</h3>
-        <p className="text-body font-semibold text-ink">{price}</p>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 16 }}>
+        <h3 style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 17, fontWeight: 600, color: "#F4F5F7" }}>{name}</h3>
+        <p style={{ fontSize: 15, fontWeight: 600, color: "#F4F5F7" }}>{price}</p>
         {destination && href && (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-9 items-center justify-center rounded-rmd border border-line bg-surface px-4 text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:scale-[0.98]"
-          >
+          <a href={href} target="_blank" rel="noopener noreferrer" className="ui-product-cta">
             Shop now
           </a>
         )}
         {destination && (
-          <p className="text-micro text-ink-3">
-            You&rsquo;ll complete your order on <span className="text-ink-2">{destination}</span>
+          <p style={{ fontSize: 11, color: "rgba(244,245,247,.46)" }}>
+            You&rsquo;ll complete your order on <span style={{ color: "rgba(244,245,247,.72)" }}>{destination}</span>
           </p>
         )}
       </div>

@@ -2,15 +2,17 @@ type FontSizeConfig = [string, { lineHeight: string; fontWeight?: string }];
 
 export const typography = {
   fontFamily: {
-    // SYSTEM FONTS ONLY (S1 Premium): no web fonts
     sans: [
-      "-apple-system",           // macOS/iOS system font
-      "BlinkMacSystemFont",      // Chrome on macOS
-      "\"SF Pro Text\"",         // Apple SF Pro fallback
-      "\"Segoe UI\"",            // Windows 10+
-      "\"Helvetica Neue\"",      // macOS
-      "Arial",                   // Fallback
-      "sans-serif",              // Generic fallback
+      "var(--font-geist-sans)",
+      "ui-sans-serif",
+      "system-ui",
+      "-apple-system",
+      "BlinkMacSystemFont",
+      "\"Segoe UI\"",
+      "Roboto",
+      "Helvetica",
+      "Arial",
+      "sans-serif",
     ],
   },
   fontSize: {

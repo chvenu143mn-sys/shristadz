@@ -22,7 +22,7 @@
   --fn-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
   --fn-rmd: 12px;
   --fn-r-lg: 16px;
-  --fn-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --fn-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   position: fixed;
   inset: 0;
   z-index: 0;

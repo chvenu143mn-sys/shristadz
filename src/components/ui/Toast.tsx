@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="ui-toast-wrap">
+      <div className="ui-toast-wrap" suppressHydrationWarning>
         {toasts.map((t) => (
           <div key={t.id} className="ui-toast animate-slide-up">
             <Check size={16} strokeWidth={2} style={{ color: "#22C55E" } as React.CSSProperties} />

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Home, Search, Plus, Bell, User } from "lucide-react";
 import { useUnreadCount } from "@/hooks";
@@ -18,14 +17,12 @@ const items = [
 export function BottomNav() {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
 
   return (
-    <nav className="sh-nav" aria-label="Primary" suppressHydrationWarning>
+    <nav className="sh-nav" aria-label="Primary">
       <ul className="sh-nav-list">
         {items.map(({ href, label, icon: Icon, primary }) => {
-          const active = mounted && (pathname === href || pathname.startsWith(href + "/"));
+          const active = pathname === href || pathname.startsWith(href + "/");
           if (primary) {
             return (
               <li key={href} className="sh-nav-li sh-nav-li--primary">
@@ -44,7 +41,7 @@ export function BottomNav() {
                 aria-current={active ? "page" : undefined}
               >
                 <Icon size={22} strokeWidth={active ? 2 : 1.75} style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }} />
-                {label === "Activity" && mounted && unreadCount > 0 && (
+                {label === "Activity" && unreadCount > 0 && (
                   <span className="sh-nav-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
                 )}
                 <span className="sh-nav-label" style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }}>

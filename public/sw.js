@@ -1,7 +1,9 @@
-const CACHE_VERSION = "v5";
+const CACHE_VERSION = "v6";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
+const STATIC_CACHE = `getnayi-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
 const API_CACHE = `getnayi-api-${CACHE_VERSION}`;
+const CURRENT_CACHES = [SHELL_CACHE, STATIC_CACHE, IMAGE_CACHE, API_CACHE];
 
 const PRECACHE_URLS = [
   "/offline",
@@ -74,6 +76,11 @@ function isStaticAsset(url) {
   );
 }
 
+function isContentHashedAsset(url) {
+  if (url.searchParams.has("v")) return false;
+  return /-[0-9a-f]{8,}\.(?:js|css)$/.test(url.pathname) || url.pathname.startsWith("/_next/static/media/");
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -104,7 +111,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((k) => ![SHELL_CACHE, IMAGE_CACHE, API_CACHE].includes(k))
+          .filter((k) => !CURRENT_CACHES.includes(k))
           .filter((k) => k.startsWith("getnayi-"))
           .map((k) => caches.delete(k))
       );
@@ -133,13 +140,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (request.mode === "navigate") {
+  if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(networkFirstWithOfflineFallback(event));
     return;
   }
 
   if (isStaticAsset(url)) {
-    event.respondWith(cacheFirst(request, SHELL_CACHE));
+    if (isContentHashedAsset(url)) {
+      event.respondWith(cacheFirst(request, STATIC_CACHE));
+    } else {
+      event.respondWith(networkFirst(request, STATIC_CACHE, 200));
+    }
     return;
   }
 

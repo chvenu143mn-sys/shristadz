@@ -8,7 +8,7 @@
   --ct-line: rgba(255,255,255,.08);
   --ct-line-strong: rgba(255,255,255,.12);
   --ct-radius: 12px;
-  --ct-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --ct-font: var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
   background: var(--ct-bg);
   color: var(--ct-ink);
   font-family: var(--ct-font);

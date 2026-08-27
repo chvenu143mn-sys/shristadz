@@ -13,7 +13,7 @@
   --sr-accent-press: #B23511;
   --sr-radius: 12px;
   --sr-radius-pill: 999px;
-  --sr-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+  --sr-font: var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
   background: var(--sr-bg);
   color: var(--sr-ink);
   font-family: var(--sr-font);

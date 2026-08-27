@@ -13,7 +13,7 @@
   --br-accent-press: #B23511;
   --br-radius: 12px;
   --br-radius-lg: 16px;
-  --br-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --br-font: var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
   background: var(--br-bg);
   color: var(--br-ink);
   font-family: var(--br-font);

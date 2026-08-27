@@ -13,7 +13,7 @@
   --stc-accent-press:#B23511;
   --stc-radius:12px;
   --stc-radius-pill:999px;
-  --stc-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
+  --stc-font:var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
   background:var(--stc-bg);
   color:var(--stc-ink);
   font-family:var(--stc-font);

@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, ChevronRight, Scale } from "lucide-react";
+import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, Scale } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/ui/Avatar";
 import "@/features/operate/operate.css";
@@ -38,25 +38,6 @@ export function ActivityClient({ notifications }: { notifications: NotificationI
           <h1 className="op-topbar-title">Activity</h1>
         </div>
       </header>
-
-      <div style={{ padding: "16px 16px 0" }}>
-        <button
-          type="button"
-          onClick={() => router.push("/settings")}
-          className="op-row-alerts-cta"
-        >
-          <span className="op-row-alerts-left">
-            <span className="op-icon-circle" aria-hidden>
-              <Bell size={20} strokeWidth={1.75} fill="currentColor" />
-            </span>
-            <span style={{ textAlign: "left" }}>
-              <span className="op-cta-title">Customize Alerts</span>
-              <span className="op-cta-sub">Manage your notification preferences</span>
-            </span>
-          </span>
-          <ChevronRight size={18} strokeWidth={1.75} className="op-chevron" />
-        </button>
-      </div>
 
       {notifications.length === 0 ? (
         <div className="op-empty">

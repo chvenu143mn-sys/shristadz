@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
-import { Button } from "@/components/ui/Button";
-import { TopBar } from "@/components/ui/TopBar";
+import "@/features/settings/settings.css";
 
 type ConsentRow = {
   purpose: string;
@@ -116,71 +117,82 @@ export default function ConsentPage() {
   };
 
   return (
-    <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-      <TopBar title="Privacy & consent" showBack backHref="/settings/legal" />
+    <div className="st-root">
+      <header className="st-topbar">
+        <div className="st-topbar-left">
+          <Link href="/settings/legal" aria-label="Back" className="st-backbtn" style={{ display: "flex" }}>
+            <ChevronLeft size={20} strokeWidth={2} />
+          </Link>
+          <h1 className="st-topbar-title">Privacy &amp; consent</h1>
+        </div>
+      </header>
 
-      <div className="pb-8">
-        <section className="pt-6">
-          <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">Active consent</h2>
+      <div className="st-shell" style={{ padding: 0 }}>
+        <section className="st-section" style={{ marginTop: 24 }}>
+          <h2 className="st-section-head">Active consent</h2>
           {loading ? (
-            <p className="px-4 py-3 text-caption text-ink-3">Loading…</p>
+            <p className="st-help" style={{ padding: "12px 16px" }}>
+              Loading…
+            </p>
           ) : granted.length === 0 ? (
-            <div className="mx-4 rounded-rmd border border-line bg-surface px-4 py-5">
-              <p className="text-body text-ink">No active consents</p>
-              <p className="mt-1 text-caption text-ink-3">
-                You have not granted any optional data uses. Core features and required legal
-                agreements are unaffected.
+            <div className="st-card" style={{ margin: "0 16px", padding: "20px 16px" }}>
+              <p className="st-row-title">No active consents</p>
+              <p className="st-help" style={{ marginTop: 6 }}>
+                You have not granted any optional data uses. Core features and required legal agreements are unaffected.
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-line border-y border-line bg-surface">
+            <div className="st-list">
               {granted.map((c) => {
                 const meta = CONSENT_LABELS[c.purpose] ?? {
                   label: c.purpose,
                   description: "Consent for " + c.purpose,
                 };
                 return (
-                  <li key={c.purpose} className="flex items-start gap-4 px-4 py-3.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-body text-ink">{meta.label}</p>
-                      <p className="mt-0.5 text-caption text-ink-3">{meta.description}</p>
+                  <div key={c.purpose} className="st-consentRow">
+                    <div className="st-consentBody">
+                      <p className="st-consentTitle">{meta.label}</p>
+                      <p className="st-consentSub">{meta.description}</p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={withdrawing === c.purpose}
-                      onClick={() => withdraw(c.purpose)}
-                    >
-                      {withdrawing === c.purpose ? "Withdrawing…" : "Withdraw"}
-                    </Button>
-                  </li>
+                    <div className="st-consentAction">
+                      <button
+                        type="button"
+                        disabled={withdrawing === c.purpose}
+                        onClick={() => withdraw(c.purpose)}
+                        className="st-btn st-btn--ghost st-btn--sm"
+                        style={{ border: "1px solid var(--st-line)", background: "transparent" }}
+                      >
+                        {withdrawing === c.purpose ? "Withdrawing…" : "Withdraw"}
+                      </button>
+                    </div>
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           )}
         </section>
 
         {withdrawn.length > 0 && (
-          <section className="pt-6">
-            <h2 className="px-4 pb-2 text-caption font-medium text-ink-3">Withdrawn</h2>
-            <ul className="divide-y divide-line border-y border-line bg-surface">
+          <section className="st-section">
+            <h2 className="st-section-head">Withdrawn</h2>
+            <div className="st-list">
               {withdrawn.map((c) => (
-                <li key={c.purpose} className="flex items-center justify-between gap-4 px-4 py-3">
-                  <span className="text-body text-ink-3">
+                <div key={c.purpose} className="st-row st-row--static" style={{ justifyContent: "space-between" }}>
+                  <span className="st-row-sub" style={{ color: "var(--st-ink-3)", fontSize: 14 }}>
                     {CONSENT_LABELS[c.purpose]?.label ?? c.purpose}
                   </span>
-                  <span className="text-micro text-ink-3">Withdrawn</span>
-                </li>
+                  <span className="st-statusPill">Withdrawn</span>
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
         )}
 
-        <p className="px-4 pt-6 text-caption text-ink-3">
-          Withdrawing consent stops the related data use going forward. It does not affect how
-          Getnayi processes data before your withdrawal.
+        <p className="st-footnote">
+          Withdrawing consent stops the related data use going forward. It does not affect how Getnayi processes data before
+          your withdrawal.
         </p>
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { cn } from "@/utils/cn";
 import { Search, X } from "lucide-react";
+import "@/features/ui/ui.css";
 
 type SearchBarProps = {
   value: string;
@@ -10,25 +11,17 @@ type SearchBarProps = {
 
 export function SearchBar({ value, onChange, placeholder = "Search", className }: SearchBarProps) {
   return (
-    <div className={cn("relative", className)}>
-      <Search
-        size={18}
-        className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-3"
-      />
+    <div className={cn("ui-root", className)} style={{ position: "relative" }}>
+      <Search size={18} style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)", color: "var(--ui-ink3)", pointerEvents: "none" }} />
       <input
         type="search"
         value={value}
         placeholder={placeholder}
         onChange={e => onChange(e.target.value)}
-        className="h-11 w-full rounded-rmd border border-line bg-surface pl-11 pr-10 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none"
+        className="ui-searchbar"
       />
       {value && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => onChange("")}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink"
-        >
+        <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="ui-eye" style={{ right: 6 }}>
           <X size={18} />
         </button>
       )}

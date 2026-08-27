@@ -1,5 +1,6 @@
 import { cn } from "@/utils/cn";
 import { Check } from "lucide-react";
+import "@/features/ui/ui.css";
 
 type CheckboxProps = {
   checked: boolean;
@@ -10,25 +11,11 @@ type CheckboxProps = {
 
 export function Checkbox({ checked, onCheckedChange, label, className }: CheckboxProps) {
   return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onCheckedChange(!checked)}
-      className={cn("inline-flex items-center gap-2.5", className)}
-    >
-      <span
-        className={cn(
-          "flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors duration-state ease-calm",
-          checked
-            ? "border-ink bg-ink text-bg"
-            : "border-line-strong bg-surface text-transparent hover:border-ink"
-        )}
-      >
+    <button type="button" role="checkbox" aria-checked={checked} aria-label={label} onClick={() => onCheckedChange(!checked)} className={cn("inline-flex items-center gap-2.5", className)} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+      <span className={cn("ui-checkbox", checked ? "ui-checkbox--on" : "ui-checkbox--off")}>
         <Check size={13} strokeWidth={3} />
       </span>
-      {label && <span className="text-body text-ink">{label}</span>}
+      {label && <span style={{ fontSize: 15, color: "#F4F5F7" }}>{label}</span>}
     </button>
   );
 }

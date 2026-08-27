@@ -1,7 +1,8 @@
 import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
 
 export function Divider({ className }: { className?: string }) {
-  return <div className={cn("h-px w-full bg-line", className)} />;
+  return <div className={cn("ui-root", className)} style={{ height: 1, background: "rgba(255,255,255,.08)", width: "100%" }} />;
 }
 
 type BadgeProps = {
@@ -11,18 +12,8 @@ type BadgeProps = {
 };
 
 export function Badge({ children, variant = "default", className }: BadgeProps) {
-  const variants = {
-    default: "bg-surface-2 text-ink border-line",
-    muted: "bg-transparent text-ink-2 border-line",
-  };
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-rsm border px-2 py-0.5 text-micro leading-5",
-        variants[variant],
-        className
-      )}
-    >
+    <span className={cn("ui-badge", variant === "muted" && "ui-badge--muted", className)}>
       {children}
     </span>
   );

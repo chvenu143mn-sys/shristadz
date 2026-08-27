@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { TopBar } from "@/components/ui/TopBar";
-import { cn } from "@/utils/cn";
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import {
   isPushSupported,
   getPermissionState,
@@ -10,6 +10,7 @@ import {
   unsubscribeFromPush,
   sendSubscriptionToBackend,
 } from "@/lib/push";
+import "@/features/settings/settings.css";
 
 type NotificationPreferences = {
   likes: boolean;
@@ -80,18 +81,10 @@ function Toggle({
       aria-checked={checked}
       onClick={onChange}
       disabled={disabled}
-      className={cn(
-        "relative h-[28px] w-[48px] shrink-0 cursor-pointer rounded-full transition-colors duration-state ease-calm",
-        checked ? "bg-white" : "bg-surface-2",
-        disabled && "cursor-not-allowed opacity-50"
-      )}
+      className={`st-toggle ${checked ? "st-toggle--on" : ""}`}
+      style={{ opacity: disabled ? 0.5 : 1 }}
     >
-      <span
-        className={cn(
-          "absolute top-[3px] h-[22px] w-[22px] rounded-full transition-transform duration-state ease-calm",
-          checked ? "translate-x-[23px] bg-black" : "translate-x-[3px] bg-ink-2"
-        )}
-      />
+      <span className="st-toggle-knob" />
     </button>
   );
 }
@@ -102,10 +95,8 @@ export function NotificationsSettingsClient({
   subscriptionCount: initialSubCount,
 }: Props) {
   const [prefs, setPrefs] = useState(initialPrefs);
-  const [pushSupported, setPushSupported] = useState(isPushSupported);
-  const [pushPermission, setPushPermission] = useState<
-    NotificationPermission | "unsupported"
-  >(getPermissionState);
+  const [pushSupported] = useState(isPushSupported);
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | "unsupported">(getPermissionState);
   const [subscriptionCount, setSubscriptionCount] = useState(initialSubCount);
   const [saving, setSaving] = useState(false);
   const [pushSaving, setPushSaving] = useState(false);
@@ -184,35 +175,36 @@ export function NotificationsSettingsClient({
 
   const permissionColor =
     pushPermission === "granted"
-      ? "text-success"
+      ? "var(--st-success)"
       : pushPermission === "denied"
-        ? "text-error"
-        : "text-ink-3";
+        ? "var(--st-error)"
+        : "var(--st-ink-3)";
 
   return (
-    <div className="min-h-dvh bg-bg">
-      <TopBar title="Notifications" showBack backHref="/settings" />
-      <div className="max-w-lg mx-auto px-4 py-6 pb-28 space-y-8">
-        <p className="text-caption text-ink-3">Choose what you get notified about.</p>
+    <div className="st-root">
+      <header className="st-topbar">
+        <div className="st-topbar-left">
+          <Link href="/settings" aria-label="Back" className="st-backbtn" style={{ display: "flex" }}>
+            <ChevronLeft size={20} strokeWidth={2} />
+          </Link>
+          <h1 className="st-topbar-title">Notifications</h1>
+        </div>
+      </header>
 
-        {error && (
-          <div className="rounded-rmd bg-error/10 border border-error/20 px-4 py-3 text-error text-caption">
-            {error}
-          </div>
-        )}
+      <div className="st-shell" style={{ paddingTop: 16, paddingBottom: 24, display: "flex", flexDirection: "column", gap: 24 }}>
+        <p className="st-help">Choose what you get notified about.</p>
+
+        {error && <div className="st-errorBox">{error}</div>}
 
         {SECTIONS.map((section) => (
-          <div key={section.label}>
-            <h2 className="text-micro font-medium text-ink-3 uppercase tracking-wider mb-3">
-              {section.label}
-            </h2>
-            <div className="space-y-1">
+          <div key={section.label} className="st-section" style={{ marginTop: 0 }}>
+            <h2 className="st-section-head st-section-head--upper">{section.label}</h2>
+            <div className="st-card" style={{ display: "flex", flexDirection: "column" }}>
               {section.fields.map((field) => (
-                <div
-                  key={field.key}
-                  className="flex items-center justify-between py-3 px-4 rounded-rmd bg-surface"
-                >
-                  <span className="text-ink text-body">{field.label}</span>
+                <div key={field.key} className="st-toggleRow">
+                  <span className="st-toggleLabel" style={{ flex: 1 }}>
+                    {field.label}
+                  </span>
                   <Toggle
                     checked={prefs?.[field.key] ?? true}
                     onChange={() => updatePref(field.key, !(prefs?.[field.key] ?? true))}
@@ -224,46 +216,38 @@ export function NotificationsSettingsClient({
           </div>
         ))}
 
-        <div>
-          <h2 className="text-micro font-medium text-ink-3 uppercase tracking-wider mb-3">
-            Push Notifications
-          </h2>
-          <div className="bg-surface rounded-rmd p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-ink text-body">Browser push</p>
-                <p className={`text-micro ${permissionColor}`}>{permissionLabel}</p>
+        <div className="st-section" style={{ marginTop: 0 }}>
+          <h2 className="st-section-head st-section-head--upper">Push Notifications</h2>
+          <div className="st-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <p className="st-row-title">Browser push</p>
+                <p style={{ fontSize: 12, color: permissionColor }}>{permissionLabel}</p>
               </div>
               {!pushSupported ? (
-                <span className="text-micro text-ink-3">Unsupported</span>
+                <span className="st-help">Unsupported</span>
               ) : pushPermission === "denied" ? (
-                <span className="text-micro text-error">Blocked by browser</span>
+                <span style={{ fontSize: 12, color: "var(--st-error)" }}>Blocked by browser</span>
               ) : subscriptionCount > 0 ? (
-                <button
-                  onClick={handleDisablePush}
-                  disabled={pushSaving}
-                  className="rounded-full border border-line px-4 py-2 text-label text-ink hover:border-line-strong transition-colors min-h-[44px]"
-                >
-                  {pushSaving ? "Disabling..." : "Disable"}
+                <button type="button" onClick={handleDisablePush} disabled={pushSaving} className="st-btn st-btn--secondary st-btn--pill">
+                  {pushSaving ? "Disabling…" : "Disable"}
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={handleEnablePush}
                   disabled={pushSaving}
-                  className="rounded-full bg-accent px-4 py-2 text-label text-accent-ink font-medium hover:bg-accent-hover transition-colors min-h-[44px]"
+                  className="st-btn st-btn--primary st-btn--pill"
                 >
-                  {pushSaving ? "Enabling..." : "Enable"}
+                  {pushSaving ? "Enabling…" : "Enable"}
                 </button>
               )}
             </div>
             {pushPermission === "denied" && (
-              <p className="text-micro text-ink-3">
-                Notifications are blocked by your browser. Open browser settings
-                to enable them.
-              </p>
+              <p className="st-help">Notifications are blocked by your browser. Open browser settings to enable them.</p>
             )}
             {subscriptionCount > 0 && (
-              <p className="text-micro text-ink-3">
+              <p className="st-help">
                 {subscriptionCount} active device{subscriptionCount !== 1 ? "s" : ""}
               </p>
             )}

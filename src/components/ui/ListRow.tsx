@@ -1,6 +1,7 @@
 import { cn } from "@/utils/cn";
 import { ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import "@/features/ui/ui.css";
 
 type ListRowProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: LucideIcon;
@@ -11,22 +12,15 @@ type ListRowProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function ListRow({ icon: Icon, label, value, chevron = true, className, ...rest }: ListRowProps) {
   return (
-    <button
-      type="button"
-      className={cn(
-        "flex h-14 w-full items-center gap-3 rounded-rmd px-3 text-left transition-colors duration-state ease-calm hover:bg-surface-2",
-        className
-      )}
-      {...rest}
-    >
+    <button type="button" className={cn("ui-listrow", className)} {...rest}>
       {Icon && (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-ink-2">
+        <span className="ui-listrow-icon">
           <Icon size={18} />
         </span>
       )}
-      <span className="flex-1 truncate text-body text-ink">{label}</span>
-      {value && <span className="shrink-0 text-caption text-ink-3">{value}</span>}
-      {chevron && <ChevronRight size={18} className="shrink-0 text-ink-3" />}
+      <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 15, color: "#F4F5F7" }}>{label}</span>
+      {value && <span style={{ flexShrink: 0, fontSize: 12, color: "rgba(244,245,247,.46)" }}>{value}</span>}
+      {chevron && <ChevronRight size={18} style={{ flexShrink: 0, color: "rgba(244,245,247,.46)" } as React.CSSProperties} />}
     </button>
   );
 }

@@ -1,4 +1,5 @@
 import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
 
 type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
   label?: string;
@@ -8,23 +9,18 @@ type TextareaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
 export function Textarea({ label, error, className, id, ...rest }: TextareaProps) {
   const fieldId = id || rest.name;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="ui-input-wrap">
       {label && (
-        <label htmlFor={fieldId} className="text-label text-ink-2">
+        <label htmlFor={fieldId} className="ui-label">
           {label}
         </label>
       )}
       <textarea
         id={fieldId}
-        className={cn(
-          "min-h-[96px] w-full resize-y rounded-rmd border border-line bg-surface p-4 text-body text-ink placeholder:text-ink-3",
-          "focus:border-line-strong focus:outline-none",
-          error && "border-error focus:border-error focus:ring-2 focus:ring-error/20",
-          className
-        )}
+        className={cn("ui-textarea", error && "ui-input--error", className)}
         {...rest}
       />
-      {error && <p className="text-micro text-error">{error}</p>}
+      {error && <p className="ui-error">{error}</p>}
     </div>
   );
 }

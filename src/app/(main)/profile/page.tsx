@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { formatFeedVideos } from "@/features/feed/loadFeed";
 import { apiVideo } from "@/features/feed/mappers";
+import { ProfileNext } from "@/features/profile/ProfileNext";
+import "@/features/profile/profile.css";
 import { ProfileClient, type Me } from "./ProfileClient";
 
 export default async function ProfilePage() {
@@ -47,6 +49,6 @@ export default async function ProfilePage() {
   const savedVideos = extractItems(savedResult.data).map(apiVideo);
 
   return (
-    <ProfileClient me={me} postVideos={postVideos} likedVideos={likedVideos} savedVideos={savedVideos} />
+    <ProfileNext me={me} postVideos={postVideos} likedVideos={likedVideos} savedVideos={savedVideos} />
   );
 }

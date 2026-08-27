@@ -1,0 +1,102 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, TrendingUp } from "lucide-react";
+import "./trending.css";
+
+export function TrendingNext({ videos, products, creators, brands }: any) {
+  const router = useRouter();
+  const hasVideos = (videos || []).length > 0;
+  const hasProducts = (products || []).length > 0;
+
+  return (
+    <div className="tr-root">
+      <div className="tr-topbar">
+        <button type="button" onClick={() => router.push("/discover")} className="tr-backbtn" aria-label="Back">
+          <ChevronLeft size={22} strokeWidth={2} />
+        </button>
+        <div className="tr-topbar-title">Trending</div>
+      </div>
+
+      {!hasVideos ? (
+        <div className="tr-empty">
+          <span className="tr-empty-icon">
+            <TrendingUp size={24} strokeWidth={1.75} />
+          </span>
+          <p className="tr-empty-title">Nothing trending yet</p>
+          <p className="tr-empty-sub">Videos with the most likes land here first.</p>
+        </div>
+      ) : (
+        <>
+          <section className="tr-section">
+            <h2 className="tr-h2">Trending now</h2>
+            <div className="tr-grid">
+              {(videos || []).slice(0, 6).map((v: any) => (
+                <button key={v.id} className="tr-card" onClick={() => router.push(`/feed?v=${v.id}`)}>
+                  <img src={v.posterUrl || v.thumbnailUrl} alt="" />
+                  <span className="tr-scrim" />
+                  <span className="tr-meta">
+                    <span className="tr-card-creator">
+                      <span>{v.creator?.displayName ?? v.creator?.username ?? ""}</span>
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {hasProducts && (
+            <section className="tr-section">
+              <h2 className="tr-h2">Trending products</h2>
+              <div className="tr-product-grid">
+                {products.slice(0, 4).map((p: any) => (
+                  <button key={p.id} className="tr-product-card" onClick={() => router.push(`/product/${p.id}`)}>
+                    <span className="tr-product-img">
+                      <img src={p.imageUrl} alt="" />
+                    </span>
+                    <span className="tr-product-meta">
+                      <span className="tr-product-title">{p.title}</span>
+                      {p.brand && <span className="tr-product-brand">{p.brand}</span>}
+                      {p.price && <span className="tr-product-price">₹{p.price}</span>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {creators?.length > 0 && (
+            <section className="tr-section">
+              <h2 className="tr-h2">Top creators</h2>
+              <div className="tr-rail">
+                {creators.slice(0, 8).map((c: any) => (
+                  <button key={c.id} className="tr-rail-item" onClick={() => router.push(`/creator/${c.id}`)}>
+                    <span className="tr-rail-avatar">
+                      <img src={c.avatarUrl} alt={c.displayName} />
+                    </span>
+                    <span className="tr-rail-name">{c.displayName}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {brands?.length > 0 && (
+            <section className="tr-section">
+              <h2 className="tr-h2">Top brands</h2>
+              <div className="tr-rail">
+                {brands.slice(0, 8).map((b: any) => (
+                  <button key={b.id} className="tr-rail-item" onClick={() => router.push(`/brand/${b.id}`)}>
+                    <span className="tr-rail-avatar">
+                      <img src={b.logoUrl} alt={b.name} />
+                    </span>
+                    <span className="tr-rail-name">{b.name}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

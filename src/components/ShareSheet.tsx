@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link2, MessageCircle, Send, AtSign, Mail, Share2, X, Bookmark, EyeOff, Flag, Download } from "lucide-react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
-import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
 import { withAttribution as withAttributionLib } from "@/lib/share";
 
 type ShareSheetProps = {
@@ -179,59 +179,35 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <div className="px-5 pb-6 pt-1">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-headline">Share</h2>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => onOpenChange(false)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink"
-          >
+      <div style={{ padding: "4px 20px 24px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+          <h2 style={{ fontSize: 17, fontWeight: 600, color: "#F4F5F7" }}>Share</h2>
+          <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="ui-sheet-close">
             <X size={17} strokeWidth={1.75} />
           </button>
         </div>
 
         {context && (
-          <div className="mb-4 rounded-rmd border border-line bg-surface p-3.5">
-            <p className="text-micro text-ink-3">Message preview</p>
-            <p className="mt-1 text-caption text-ink">{context}</p>
-            <p className="mt-0.5 truncate text-micro text-ink-3">{title}</p>
+          <div style={{ marginBottom: 16, borderRadius: 12, border: "1px solid rgba(255,255,255,.08)", background: "#14171C", padding: 14 }}>
+            <p style={{ fontSize: 11, color: "rgba(244,245,247,.46)" }}>Message preview</p>
+            <p style={{ marginTop: 4, fontSize: 12, color: "#F4F5F7" }}>{context}</p>
+            <p style={{ marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11, color: "rgba(244,245,247,.46)" }}>{title}</p>
           </div>
         )}
 
-        <div className="grid grid-cols-4 gap-x-2 gap-y-5">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", columnGap: 8, rowGap: 20 }}>
           {shareTargets.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => onPick(t)}
-              className="group flex flex-col items-center gap-1.5"
-            >
-              <span
-                className={cn(
-                  "flex h-14 w-14 items-center justify-center rounded-full bg-surface-2 text-ink-2",
-                  "transition-colors duration-state ease-calm group-hover:bg-white/12 group-hover:text-ink group-active:scale-90"
-                )}
-              >
-                {t.icon}
-              </span>
-              <span className="text-micro text-ink-3 transition-colors duration-state ease-calm group-hover:text-ink-2">
-                {t.label}
-              </span>
+            <button key={t.id} type="button" onClick={() => onPick(t)} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, background: "transparent", border: 0, cursor: "pointer" }}>
+              <span className="ui-share-icon">{t.icon}</span>
+              <span style={{ fontSize: 11, color: "rgba(244,245,247,.46)" }}>{t.label}</span>
             </button>
           ))}
         </div>
 
-        <div className="mt-5 border-t border-line pt-2">
+        <div style={{ marginTop: 20, borderTop: "1px solid rgba(255,255,255,.08)", paddingTop: 8 }}>
           {videoId && playbackUrl && (
-            <button
-              type="button"
-              onClick={handleWatermarkDownload}
-              disabled={downloading}
-              className="flex w-full items-center gap-3 rounded-rmd px-2 py-3 text-left text-body text-ink transition-colors duration-state ease-calm hover:bg-white/5 disabled:opacity-50"
-            >
-              <Download size={18} strokeWidth={1.75} className="text-ink-2" />
+            <button type="button" onClick={handleWatermarkDownload} disabled={downloading} className="ui-share-btn" style={{ opacity: downloading ? 0.5 : 1 }}>
+              <Download size={18} strokeWidth={1.75} style={{ color: "rgba(244,245,247,.72)" } as React.CSSProperties} />
               {downloading ? "Preparing..." : "Save with watermark \u00B7 Download \u00B7 Getnayi par dekha"}
             </button>
           )}
@@ -241,9 +217,9 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
               toast("Video saved");
               onOpenChange(false);
             }}
-            className="flex w-full items-center gap-3 rounded-rmd px-2 py-3 text-left text-body text-ink transition-colors duration-state ease-calm hover:bg-white/5"
+            className="ui-share-btn"
           >
-            <Bookmark size={18} strokeWidth={1.75} className="text-ink-2" />
+            <Bookmark size={18} strokeWidth={1.75} style={{ color: "rgba(244,245,247,.72)" } as React.CSSProperties} />
             Save Video
           </button>
           <button
@@ -252,9 +228,9 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
               toast("We'll show fewer videos like this");
               onOpenChange(false);
             }}
-            className="flex w-full items-center gap-3 rounded-rmd px-2 py-3 text-left text-body text-ink transition-colors duration-state ease-calm hover:bg-white/5"
+            className="ui-share-btn"
           >
-            <EyeOff size={18} strokeWidth={1.75} className="text-ink-2" />
+            <EyeOff size={18} strokeWidth={1.75} style={{ color: "rgba(244,245,247,.72)" } as React.CSSProperties} />
             Not Interested
           </button>
           <button
@@ -263,18 +239,14 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
               onOpenChange(false);
               onReport?.();
             }}
-            className="flex w-full items-center gap-3 rounded-rmd px-2 py-3 text-left text-body transition-colors duration-state ease-calm hover:bg-white/5"
+            className="ui-share-btn"
           >
-            <Flag size={18} strokeWidth={1.75} className="text-like" />
-            <span className="text-like">Report</span>
+            <Flag size={18} strokeWidth={1.75} style={{ color: "#FE2C55" }} />
+            <span style={{ color: "#FE2C55" }}>Report</span>
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onOpenChange(false)}
-          className="mt-4 w-full rounded-full bg-surface-2 py-3 text-label text-ink transition-colors duration-state ease-calm hover:bg-white/12 active:scale-[0.98]"
-        >
+        <button type="button" onClick={() => onOpenChange(false)} style={{ marginTop: 16, width: "100%", height: 44, borderRadius: 999, border: 0, background: "#1B1F26", color: "#F4F5F7", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
           Cancel
         </button>
       </div>

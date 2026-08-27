@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
 import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import "@/features/static/static.css";
 
 export const metadata: Metadata = {
   title: "Offline — Getnayi",
@@ -10,32 +11,26 @@ export const metadata: Metadata = {
 
 export default function OfflinePage() {
   return (
-    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-bg px-6 py-16 text-center">
+    <div className="stc-root" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100dvh", padding: "64px 24px", textAlign: "center" }}>
       <DiscoveryPath size={120} animate={false} />
-      <div className="mt-8 flex flex-col items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface border border-line">
-          <WifiOff size={20} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
+      <div style={{ marginTop: 32, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <span style={{ display: "flex", width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 999, background: "#14171C", border: "1px solid rgba(255,255,255,.08)", color: "rgba(244,245,247,.46)" }}>
+          <WifiOff size={20} strokeWidth={1.75} aria-hidden="true" />
         </span>
-        <h1 className="text-title text-ink">You are offline</h1>
-        <p className="max-w-[320px] text-body text-ink-2">
+        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#F4F5F7", letterSpacing: "-0.02em" }}>You are offline</h1>
+        <p style={{ margin: 0, maxWidth: 320, fontSize: 15, lineHeight: 1.6, color: "rgba(244,245,247,.72)" }}>
           Videos need a connection. Check your network and your feed will continue where you left off.
         </p>
       </div>
-      <div className="mt-8 flex flex-col gap-3 w-full max-w-md">
-        <Link
-          href="/feed"
-          className="inline-flex h-12 w-full items-center justify-center rounded-rmd bg-accent px-6 text-label text-accent-ink transition-opacity hover:opacity-90"
-        >
+      <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 448 }}>
+        <Link href="/feed" className="stc-btn stc-btn--accent" style={{ width: "100%" }}>
           Try again
         </Link>
-        <Link
-          href="/"
-          className="inline-flex h-12 w-full items-center justify-center rounded-rmd bg-surface border border-line px-6 text-label text-ink transition-colors hover:bg-surface-2"
-        >
+        <Link href="/" className="stc-btn" style={{ width: "100%", background: "#14171C", color: "#F4F5F7", border: "1px solid rgba(255,255,255,.08)" }}>
           Go home
         </Link>
       </div>
-      <p className="mt-10 text-micro text-ink-3">Getnayi keeps your place — saved and liked videos will sync when you reconnect.</p>
-    </main>
+      <p style={{ marginTop: 40, fontSize: 11, color: "rgba(244,245,247,.46)" }}>Getnayi keeps your place — saved and liked videos will sync when you reconnect.</p>
+    </div>
   );
 }

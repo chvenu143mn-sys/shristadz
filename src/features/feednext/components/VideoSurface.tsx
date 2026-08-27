@@ -1,0 +1,212 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Hls from "hls.js";
+import { Pause, Play } from "lucide-react";
+import { sendFeedEvents } from "../interactions";
+
+type VideoSurfaceProps = {
+  videoId: string;
+  src: string | null;
+  poster: string | null;
+  active: boolean;
+  soundOn: boolean;
+  onAutoplayBlocked: () => void;
+};
+
+export function VideoSurface({ videoId, src, poster, active, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const hlsRef = useRef<Hls | null>(null);
+  const startedRef = useRef(false);
+  const pausedByUserRef = useRef(false);
+  const blockedRef = useRef(false);
+  const pctRef = useRef(0);
+  const progressSentRef = useRef(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [flash, setFlash] = useState<{ kind: "play" | "pause"; id: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const isHls = src?.includes(".m3u8") ?? false;
+  const effectiveSoundOn = soundOn && !blockedRef.current;
+
+  useEffect(() => {
+    if (active) {
+      pausedByUserRef.current = false;
+      blockedRef.current = false;
+      pctRef.current = 0;
+      progressSentRef.current = false;
+      setFailed(false);
+    } else {
+      startedRef.current = false;
+      if (!progressSentRef.current && pctRef.current > 0.02) {
+        progressSentRef.current = true;
+        sendFeedEvents([
+          {
+            type: "progress",
+            targetId: videoId,
+            meta: { pct: Math.round(pctRef.current * 100) },
+          },
+        ]);
+      }
+    }
+  }, [active, videoId]);
+
+  useEffect(() => () => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+  }, []);
+
+  const attachHls = useCallback(
+    (video: HTMLVideoElement, url: string) => {
+      if (!Hls.isSupported()) {
+        setFailed(true);
+        return;
+      }
+      const hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (!data.fatal) return;
+        switch (data.type) {
+          case Hls.ErrorTypes.NETWORK_ERROR:
+            hls.startLoad();
+            break;
+          case Hls.ErrorTypes.MEDIA_ERROR:
+            hls.recoverMediaError();
+            break;
+          default:
+            hls.destroy();
+            hlsRef.current = null;
+            setFailed(true);
+            break;
+        }
+      });
+      hlsRef.current = hls;
+    },
+    []
+  );
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !src) return;
+
+    const cleanup = () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
+
+    if (!active) {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      cleanup();
+      return cleanup;
+    }
+
+    video.muted = !effectiveSoundOn;
+    video.playsInline = true;
+    video.preload = "auto";
+
+    if (isHls && Hls.isSupported()) {
+      attachHls(video, src);
+    } else {
+      video.src = src;
+    }
+
+    const tryPlay = async () => {
+      if (startedRef.current || pausedByUserRef.current) return;
+      startedRef.current = true;
+      try {
+        await video.play();
+      } catch {
+        if (!blockedRef.current && effectiveSoundOn) {
+          blockedRef.current = true;
+          video.muted = true;
+          try {
+            await video.play();
+            onAutoplayBlocked();
+          } catch {}
+        }
+      }
+    };
+
+    if (video.readyState >= 2) {
+      tryPlay();
+    } else {
+      video.addEventListener("loadeddata", tryPlay, { once: true });
+      video.addEventListener("canplay", tryPlay, { once: true });
+    }
+
+    const onTimeUpdate = () => {
+      if (video.duration > 0) pctRef.current = video.currentTime / video.duration;
+    };
+    video.addEventListener("timeupdate", onTimeUpdate);
+    video.addEventListener("error", () => setFailed(true));
+
+    return () => {
+      video.removeEventListener("timeupdate", onTimeUpdate);
+      cleanup();
+    };
+  }, [active, src, isHls, effectiveSoundOn, attachHls, onAutoplayBlocked]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !active) return;
+    video.muted = !effectiveSoundOn;
+    if (effectiveSoundOn && video.paused && !pausedByUserRef.current) {
+      video.play().catch(() => {});
+    }
+  }, [effectiveSoundOn, active]);
+
+  const togglePlay = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const wasPaused = video.paused;
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(null), 620);
+    setFlash({ kind: wasPaused ? "play" : "pause", id: Date.now() });
+    if (wasPaused) {
+      pausedByUserRef.current = false;
+      video.play().catch(() => {});
+    } else {
+      pausedByUserRef.current = true;
+      video.pause();
+    }
+  }, []);
+
+  return (
+    <>
+      <video
+        ref={videoRef}
+        className="fn-video"
+        playsInline
+        loop
+        muted
+        poster={poster ?? undefined}
+        onClick={togglePlay}
+        aria-hidden
+      />
+      {failed && (
+        <div className="fn-video-fallback">
+          {poster && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={poster} alt="" className="fn-loading-poster" />
+          )}
+          <span>Video unavailable</span>
+        </div>
+      )}
+      {flash && (
+        <div key={flash.id} className="fn-flash">
+          <span className="fn-flash-badge">
+            {flash.kind === "play" ? (
+              <Play size={28} strokeWidth={1.5} fill="currentColor" />
+            ) : (
+              <Pause size={28} strokeWidth={1.5} fill="currentColor" />
+            )}
+          </span>
+        </div>
+      )}
+    </>
+  );
+}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Download, X } from "lucide-react";
+import "@/features/ui/ui.css";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -115,51 +116,38 @@ export function InstallPrompt() {
             aria-modal="true"
             aria-label="Install Getnayi"
           >
-            <div className="w-full max-w-md overflow-hidden rounded-rlg border border-line bg-surface-2 shadow-sheet">
-              <div className="flex justify-center pt-3">
-                <span className="h-1 w-9 rounded-full bg-white/20" aria-hidden="true" />
+            <div className="ui-install-card">
+              <div style={{ display: "flex", justifyContent: "center", paddingTop: 12 }}>
+                <span style={{ height: 4, width: 36, borderRadius: 999, background: "rgba(255,255,255,.2)" }} aria-hidden="true" />
               </div>
-              <div className="flex gap-4 p-5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-rmd bg-bg border border-line">
-                  <span className="text-title font-bold tracking-tight text-ink">
-                    G<span className="text-accent">.</span>
+              <div style={{ display: "flex", gap: 16, padding: 20 }}>
+                <div className="ui-install-logo">
+                  <span style={{ fontSize: 17, fontWeight: 700, color: "#F4F5F7" }}>
+                    G<span style={{ color: "#E8491D" }}>.</span>
                   </span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-headline text-ink">Install Getnayi</h2>
-                  <p className="mt-1 text-body leading-snug text-ink-2">
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <h2 style={{ fontSize: 17, fontWeight: 600, color: "#F4F5F7" }}>Install Getnayi</h2>
+                  <p style={{ marginTop: 4, fontSize: 15, lineHeight: 1.4, color: "rgba(244,245,247,.72)" }}>
                     {isIOSFallback
                       ? "Add to Home Screen for full-screen video and faster access."
                       : "Add to Home Screen for full-screen video and instant access."}
                   </p>
                   {isIOSFallback && (
-                    <p className="mt-2 text-micro text-ink-3">
-                      Tap <span className="text-ink-2">Share</span> → <span className="text-ink-2">Add to Home Screen</span>
+                    <p style={{ marginTop: 8, fontSize: 11, color: "rgba(244,245,247,.46)" }}>
+                      Tap <span style={{ color: "rgba(244,245,247,.72)" }}>Share</span> → <span style={{ color: "rgba(244,245,247,.72)" }}>Add to Home Screen</span>
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  aria-label="Dismiss"
-                  onClick={dismiss}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-surface-3 hover:text-ink"
-                >
+                <button type="button" aria-label="Dismiss" onClick={dismiss} style={{ width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 999, border: 0, background: "transparent", color: "rgba(244,245,247,.46)", cursor: "pointer", flexShrink: 0 }}>
                   <X size={16} strokeWidth={2} />
                 </button>
               </div>
-              <div className="flex gap-3 p-4 pt-0">
-                <button
-                  type="button"
-                  onClick={dismiss}
-                  className="flex h-11 flex-1 items-center justify-center rounded-rmd border border-line bg-surface px-4 text-label text-ink"
-                >
+              <div style={{ display: "flex", gap: 12, padding: "0 16px 16px" }}>
+                <button type="button" onClick={dismiss} className="ui-install-cta ui-install-cta--ghost">
                   Not now
                 </button>
-                <button
-                  type="button"
-                  onClick={install}
-                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-rmd bg-accent px-4 text-label text-accent-ink"
-                >
+                <button type="button" onClick={install} className="ui-install-cta ui-install-cta--accent">
                   <Download size={16} strokeWidth={2} aria-hidden="true" />
                   {isIOSFallback ? "Got it" : "Install"}
                 </button>

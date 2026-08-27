@@ -1,0 +1,67 @@
+"use client";
+
+import { useState } from "react";
+import { Bookmark, Heart, MessageCircle, Share2 } from "lucide-react";
+import { formatCount } from "@/utils/format";
+import type { VideoInteractionState } from "../interactions";
+
+type ActionRailProps = {
+  state: VideoInteractionState;
+  onLike: () => void;
+  onOpenComments: () => void;
+  onSave: () => void;
+  onShare: () => void;
+  style?: React.CSSProperties;
+};
+
+export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, style }: ActionRailProps) {
+  const [likePop, setLikePop] = useState(0);
+  const [savePop, setSavePop] = useState(0);
+
+  return (
+    <div className="fn-rail" style={style}>
+      <button
+        type="button"
+        className="fn-rail-btn"
+        onClick={() => {
+          if (!state.liked) setLikePop(Date.now());
+          onLike();
+        }}
+        aria-pressed={state.liked}
+        aria-label={state.liked ? "Unlike" : "Like"}
+      >
+        <span key={likePop} className={state.liked ? "fn-rail-icon liked pop" : "fn-rail-icon"}>
+          <Heart size={30} strokeWidth={1.8} fill={state.liked ? "currentColor" : "none"} />
+        </span>
+        <span className="fn-rail-count">{formatCount(state.likeCount)}</span>
+      </button>
+      <button type="button" className="fn-rail-btn" onClick={onOpenComments} aria-label="Comments">
+        <span className="fn-rail-icon">
+          <MessageCircle size={29} strokeWidth={1.8} fill="currentColor" fillOpacity={0.92} />
+        </span>
+        <span className="fn-rail-count">{formatCount(state.commentCount)}</span>
+      </button>
+      <button
+        type="button"
+        className="fn-rail-btn"
+        onClick={() => {
+          if (!state.saved) setSavePop(Date.now());
+          onSave();
+        }}
+        aria-pressed={state.saved}
+        aria-label={state.saved ? "Remove from saved" : "Save"}
+      >
+        <span key={savePop} className={state.saved ? "fn-rail-icon saved pop" : "fn-rail-icon"}>
+          <Bookmark size={29} strokeWidth={1.8} fill={state.saved ? "currentColor" : "none"} />
+        </span>
+        <span className="fn-rail-count">{formatCount(state.saveCount)}</span>
+      </button>
+      <button type="button" className="fn-rail-btn" onClick={onShare} aria-label="Share">
+        <span className="fn-rail-icon">
+          <Share2 size={28} strokeWidth={1.8} />
+        </span>
+        <span className="fn-rail-count">Share</span>
+      </button>
+    </div>
+  );
+}

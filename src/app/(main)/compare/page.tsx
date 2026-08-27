@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import CompareClient from "./CompareClient";
+import "@/features/operate/operate.css";
 
 export const dynamic = "force-dynamic";
 
@@ -9,12 +10,12 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
 
   if (ids.length === 0) {
     return (
-      <main className="min-h-[100dvh] pb-[calc(76px+env(safe-area-inset-bottom))]">
-        <div className="px-4 pt-6">
-          <h1 className="text-title font-bold text-ink">Compare karo · Side-by-side</h1>
-          <p className="mt-2 text-body text-ink-3">Koi product compare me nahi hai. Discover se “Compare karo” dabao.</p>
+      <div className="op-root">
+        <div className="op-page-pad">
+          <h1 className="op-h1">Compare karo · Side-by-side</h1>
+          <p className="op-sub">Koi product compare me nahi hai. Discover se &ldquo;Compare karo&rdquo; dabao.</p>
         </div>
-      </main>
+      </div>
     );
   }
 

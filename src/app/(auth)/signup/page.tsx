@@ -3,15 +3,15 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { User, Mail, Lock, Eye, EyeOff, Check } from "lucide-react";
+import { User, Mail, Lock, Eye, EyeOff, Check, ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
-import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { AuthShell } from "@/components/auth/AuthShell";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { signUpWithPassword, resetPassword, signInWithGoogle } from "@/lib/supabase/actions";
 import { createClient } from "@/lib/supabase/client";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
+import "@/features/auth/auth.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -141,169 +141,185 @@ function CreateAccount({ onForgot }: { onForgot: () => void }) {
   };
 
   return (
-    <AuthShell
-      title="Create account"
-      subhead="Join Getnayi to discover products worth your money."
-      showBack
-      onBack={back}
-      footer={
-        <p className="text-caption text-ink-3">
-          Already have an account?{" "}
-          <Link
-            href="/login"
-            className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-          >
-            Sign in
-          </Link>
-        </p>
-      }
-    >
-      <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-md flex-col gap-3">
-          <Field
-            icon={<User size={20} strokeWidth={1.75} className="text-ink-3" />}
-            type="text"
-            placeholder="Name"
-            autoComplete="name"
-            value={name}
-            onChange={(v) => {
-              setName(v);
-              clearError("name");
-            }}
-            error={errors.name}
-          />
-          <Field
-            icon={<Mail size={20} strokeWidth={1.75} className="text-ink-3" />}
-            type="email"
-            placeholder="Email"
-            autoComplete="email"
-            value={email}
-            onChange={(v) => {
-              setEmail(v);
-              clearError("email");
-            }}
-            error={errors.email}
-          />
-          <Field
-            icon={<Lock size={20} strokeWidth={1.75} className="text-ink-3" />}
-            type={showPw ? "text" : "password"}
-            placeholder="Password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(v) => {
-              setPassword(v);
-              clearError("password");
-              if (errors.confirm && v === confirm) clearError("confirm");
-            }}
-            error={errors.password}
-            trailing={
-              <button
-                type="button"
-                onClick={() => setShowPw((v) => !v)}
-                aria-label={showPw ? "Hide password" : "Show password"}
-                className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
-              >
-                {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
-              </button>
-            }
-          />
-          <Field
-            icon={<Lock size={20} strokeWidth={1.75} className="text-ink-3" />}
-            type={showConfirm ? "text" : "password"}
-            placeholder="Confirm password"
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(v) => {
-              setConfirm(v);
-              clearError("confirm");
-            }}
-            error={errors.confirm}
-            trailing={
-              <button
-                type="button"
-                onClick={() => setShowConfirm((v) => !v)}
-                aria-label={showConfirm ? "Hide password" : "Show password"}
-                className="flex h-11 w-11 items-center justify-center rounded-full text-ink-3 transition-colors duration-state ease-calm hover:bg-white/8 hover:text-ink active:bg-white/12"
-              >
-                {showConfirm ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
-              </button>
-            }
-          />
-
-          <div className="mt-1">
-            <label className="flex cursor-pointer items-start gap-3 rounded-rsm px-1 py-1">
-              <input
-                type="checkbox"
-                checked={terms}
-                onChange={(e) => {
-                  setTerms(e.target.checked);
-                  if (e.target.checked) clearError("terms");
-                }}
-                className="sr-only"
-              />
-              <span
-                aria-hidden="true"
-                className={
-                  "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-rsm border transition-colors duration-state ease-calm " +
-                  (terms ? "border-ink bg-ink" : errors.terms ? "border-like" : "border-line-strong")
-                }
-              >
-                {terms && <Check size={16} strokeWidth={2} className="text-bg" />}
-              </span>
-              <span className="text-caption text-ink-2">
-                I agree to the{" "}
-                <Link
-                  href="/legal/terms-of-service"
-                  onClick={(e) => e.stopPropagation()}
-                  className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-                >
-                  Terms of Service
-                </Link>{" "}
-                and{" "}
-                <Link
-                  href="/legal/privacy-policy"
-                  onClick={(e) => e.stopPropagation()}
-                  className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-                >
-                  Privacy Policy
-                </Link>
-              </span>
-            </label>
-            {errors.terms && <p className="mt-1.5 px-1 text-caption text-like">{errors.terms}</p>}
+    <main className="au-root">
+      <div className="au-backRow">
+        <button type="button" onClick={back} aria-label="Back" className="au-backBtn">
+          <ChevronLeft size={24} strokeWidth={2} />
+        </button>
+      </div>
+      <div className="au-outer">
+        <div className="au-shell">
+          <div className="au-hero">
+            <DiscoveryPath size={240} animate={false} />
+          </div>
+          <div className="au-header">
+            <h1 className="au-title">Create account</h1>
+            <p className="au-sub">Join Getnayi to discover products worth your money.</p>
           </div>
 
-          {errors.form && <p className="px-1 text-caption text-like">{errors.form}</p>}
+          <form onSubmit={submit} noValidate className="au-form">
+            <Field
+              icon={<User size={20} strokeWidth={1.75} />}
+              type="text"
+              placeholder="Name"
+              autoComplete="name"
+              value={name}
+              onChange={(v) => {
+                setName(v);
+                clearError("name");
+              }}
+              error={errors.name}
+            />
+            <Field
+              icon={<Mail size={20} strokeWidth={1.75} />}
+              type="email"
+              placeholder="Email"
+              autoComplete="email"
+              value={email}
+              onChange={(v) => {
+                setEmail(v);
+                clearError("email");
+              }}
+              error={errors.email}
+            />
+            <Field
+              icon={<Lock size={20} strokeWidth={1.75} />}
+              type={showPw ? "text" : "password"}
+              placeholder="Password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(v) => {
+                setPassword(v);
+                clearError("password");
+                if (errors.confirm && v === confirm) clearError("confirm");
+              }}
+              error={errors.password}
+              trailing={
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  aria-label={showPw ? "Hide password" : "Show password"}
+                  className="au-iconBtn"
+                >
+                  {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
+                </button>
+              }
+            />
+            <Field
+              icon={<Lock size={20} strokeWidth={1.75} />}
+              type={showConfirm ? "text" : "password"}
+              placeholder="Confirm password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(v) => {
+                setConfirm(v);
+                clearError("confirm");
+              }}
+              error={errors.confirm}
+              trailing={
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm((v) => !v)}
+                  aria-label={showConfirm ? "Hide password" : "Show password"}
+                  className="au-iconBtn"
+                >
+                  {showConfirm ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
+                </button>
+              }
+            />
 
-          <Turnstile onToken={setTurnstileToken} />
+            <div style={{ marginTop: "4px" }}>
+              <label className="au-checkboxRow">
+                <input
+                  type="checkbox"
+                  checked={terms}
+                  onChange={(e) => {
+                    setTerms(e.target.checked);
+                    if (e.target.checked) clearError("terms");
+                  }}
+                  style={{
+                    position: "absolute",
+                    width: "1px",
+                    height: "1px",
+                    margin: "-1px",
+                    overflow: "hidden",
+                    clip: "rect(0,0,0,0)",
+                    border: 0,
+                    padding: 0,
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  className={
+                    terms
+                      ? "au-checkboxBox au-checkboxBox--checked"
+                      : errors.terms
+                        ? "au-checkboxBox au-checkboxBox--error"
+                        : "au-checkboxBox"
+                  }
+                >
+                  {terms && <Check size={16} strokeWidth={2} />}
+                </span>
+                <span className="au-checkboxText">
+                  I agree to the{" "}
+                  <Link href="/legal/terms-of-service" onClick={(e) => e.stopPropagation()}>
+                    Terms of Service
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/legal/privacy-policy" onClick={(e) => e.stopPropagation()}>
+                    Privacy Policy
+                  </Link>
+                </span>
+              </label>
+              {errors.terms && <p className="au-fieldError">{errors.terms}</p>}
+            </div>
 
-          <Button type="submit" size="lg" disabled={loading || googleLoading} className="mx-auto mt-2 w-72">
-            {loading ? "Creating account..." : "Create account"}
-          </Button>
-        </form>
+            {errors.form && <p className="au-error">{errors.form}</p>}
 
-        <div className="my-5 flex items-center gap-3">
-          <span className="h-px flex-1 bg-line" />
-          <span className="text-micro text-ink-3">OR</span>
-          <span className="h-px flex-1 bg-line" />
+            <Turnstile onToken={setTurnstileToken} />
+
+            <button
+              type="submit"
+              disabled={loading || googleLoading}
+              className="au-btn au-btn--primary au-btnCenter"
+              style={{ marginTop: "8px" }}
+            >
+              {loading ? "Creating account..." : "Create account"}
+            </button>
+          </form>
+
+          <div className="au-divider">
+            <span className="au-dividerLine" />
+            <span className="au-dividerText">OR</span>
+            <span className="au-dividerLine" />
+          </div>
+
+          <button
+            type="button"
+            onClick={google}
+            disabled={googleLoading || loading}
+            className="au-btn au-btn--secondary au-btnCenter"
+            style={{ borderRadius: "999px", gap: "10px" }}
+          >
+            <GoogleIcon />
+            {googleLoading ? "Connecting..." : "Continue with Google"}
+          </button>
+
+          <button type="button" onClick={onForgot} className="au-link" style={{ marginTop: "16px" }}>
+            Forgot password?
+          </button>
+
+          <div className="au-footer">
+            <p className="au-footerText">
+              Already have an account?{" "}
+              <Link href="/login" className="au-link">
+                Sign in
+              </Link>
+            </p>
+          </div>
         </div>
-
-        <button
-          type="button"
-          onClick={google}
-          disabled={googleLoading || loading}
-          className="mx-auto flex h-12 w-72 items-center justify-center gap-2.5 rounded-full border border-line bg-surface text-label font-semibold text-ink transition-colors duration-state ease-calm hover:bg-surface-2 active:bg-surface disabled:opacity-40"
-        >
-          <GoogleIcon />
-          {googleLoading ? "Connecting..." : "Continue with Google"}
-        </button>
-
-        <button
-          type="button"
-          onClick={onForgot}
-          className="mt-4 self-center rounded-rsm px-1 py-0.5 text-caption font-semibold text-ink-2 transition-colors duration-state ease-calm hover:text-ink"
-        >
-          Forgot password?
-        </button>
-    </AuthShell>
+      </div>
+    </main>
   );
 }
 
@@ -337,64 +353,65 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <AuthShell
-      title={sent ? "Check your email" : "Forgot password"}
-      subhead={
-        sent
-          ? undefined
-          : "Enter the email on your account and we\u2019ll send you a reset link."
-      }
-      showBack
-      onBack={onBack}
-      footer={
-        <p className="text-caption text-ink-3">
-          {sent ? "Remembered it? " : "Already have an account? "}
-          <Link
-            href="/login"
-            className="rounded-rsm px-1 py-0.5 font-semibold text-ink transition-opacity duration-state ease-calm hover:opacity-70"
-          >
-            Sign in
-          </Link>
-        </p>
-      }
-    >
-      {sent ? (
-        <div className="mx-auto w-full max-w-md animate-fade-in">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink">
-            <Check size={24} strokeWidth={2} />
+    <main className="au-root">
+      <div className="au-backRow">
+        <button type="button" onClick={onBack} aria-label="Back" className="au-backBtn">
+          <ChevronLeft size={24} strokeWidth={2} />
+        </button>
+      </div>
+      <div className="au-outer">
+        <div className="au-shell">
+          <div className="au-hero">
+            <DiscoveryPath size={240} animate={false} />
           </div>
-          <p className="mt-5 text-body text-ink-2">
-            We sent a password reset link to{" "}
-            <span className="font-semibold text-ink">{email.trim()}</span>. Follow the link to
-            set a new password.
-          </p>
-          <p className="mt-4 text-caption text-ink-3">
-            No email yet? Check your spam folder.
-          </p>
-          <Button size="lg" onClick={onBack} className="mx-auto mt-6 w-72">
-            Back to create account
-          </Button>
+          <div className="au-header">
+            <h1 className="au-title">{sent ? "Check your email" : "Forgot password"}</h1>
+            {!sent && <p className="au-sub">Enter the email on your account and we&apos;ll send you a reset link.</p>}
+          </div>
+          {sent ? (
+            <div style={{ width: "100%" }}>
+              <div className="au-sentIcon">
+                <Check size={24} strokeWidth={2} />
+              </div>
+              <p className="au-sentText">
+                We sent a password reset link to <strong>{email.trim()}</strong>. Follow the link to set a new
+                password.
+              </p>
+              <p className="au-caption">No email yet? Check your spam folder.</p>
+              <button type="button" onClick={onBack} className="au-btn au-btn--primary" style={{ marginTop: "24px" }}>
+                Back to create account
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={submit} noValidate className="au-form">
+              <Field
+                icon={<Mail size={20} strokeWidth={1.75} />}
+                type="email"
+                placeholder="Email"
+                autoComplete="email"
+                value={email}
+                onChange={(v) => {
+                  setEmail(v);
+                  if (error) setError(undefined);
+                }}
+                error={error}
+              />
+              <button type="submit" disabled={loading} className="au-btn au-btn--primary au-btnCenter" style={{ marginTop: "8px" }}>
+                {loading ? "Sending link..." : "Send reset link"}
+              </button>
+            </form>
+          )}
+          <div className="au-footer">
+            <p className="au-footerText">
+              {sent ? "Remembered it? " : "Already have an account? "}
+              <Link href="/login" className="au-link">
+                Sign in
+              </Link>
+            </p>
+          </div>
         </div>
-      ) : (
-        <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-md flex-col gap-3">
-          <Field
-            icon={<Mail size={20} strokeWidth={1.75} className="text-ink-3" />}
-            type="email"
-            placeholder="Email"
-            autoComplete="email"
-            value={email}
-            onChange={(v) => {
-              setEmail(v);
-              if (error) setError(undefined);
-            }}
-            error={error}
-          />
-          <Button type="submit" size="lg" disabled={loading} className="mx-auto mt-2 w-72">
-            {loading ? "Sending link..." : "Send reset link"}
-          </Button>
-        </form>
-      )}
-    </AuthShell>
+      </div>
+    </main>
   );
 }
 
@@ -418,14 +435,9 @@ function Field({
   trailing?: React.ReactNode;
 }) {
   return (
-    <div>
-      <div
-        className={
-          "flex items-center gap-2.5 rounded-rmd border bg-surface px-3.5 transition-colors duration-state ease-calm " +
-          (error ? "border-like" : "border-line focus-within:border-line-strong")
-        }
-      >
-        {icon}
+    <div className="au-field">
+      <div className={error ? "au-fieldBox au-fieldBox--error" : "au-fieldBox"}>
+        <span className="au-fieldIcon">{icon}</span>
         <input
           type={type}
           placeholder={placeholder}
@@ -434,11 +446,11 @@ function Field({
           aria-invalid={!!error}
           spellCheck={false}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 bg-transparent py-3 text-body text-ink placeholder:text-ink-3 focus:outline-none"
+          className="au-input"
         />
         {trailing}
       </div>
-      {error && <p className="mt-1.5 px-1 text-caption text-like">{error}</p>}
+      {error && <p className="au-fieldError">{error}</p>}
     </div>
   );
 }

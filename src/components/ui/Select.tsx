@@ -1,5 +1,6 @@
 import { cn } from "@/utils/cn";
 import { ChevronDown } from "lucide-react";
+import "@/features/ui/ui.css";
 
 type SelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & {
   label?: string;
@@ -9,31 +10,24 @@ type SelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & {
 export function Select({ label, error, className, id, children, ...rest }: SelectProps) {
   const fieldId = id || rest.name;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="ui-input-wrap">
       {label && (
-        <label htmlFor={fieldId} className="text-label text-ink-2">
+        <label htmlFor={fieldId} className="ui-label">
           {label}
         </label>
       )}
-      <div className="relative">
+      <div style={{ position: "relative" }}>
         <select
           id={fieldId}
-          className={cn(
-            "h-11 w-full appearance-none rounded-rmd border border-line bg-surface px-4 pr-10 text-body text-ink",
-            "focus:border-line-strong focus:outline-none",
-            error && "border-error",
-            className
-          )}
+          className={cn("ui-input", error && "ui-input--error", className)}
+          style={{ appearance: "none", paddingRight: 40 } as React.CSSProperties}
           {...rest}
         >
           {children}
         </select>
-        <ChevronDown
-          size={18}
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-3"
-        />
+        <ChevronDown size={18} style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", color: "var(--ui-ink3)", pointerEvents: "none" }} />
       </div>
-      {error && <p className="text-micro text-error">{error}</p>}
+      {error && <p className="ui-error">{error}</p>}
     </div>
   );
 }

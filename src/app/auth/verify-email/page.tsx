@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Mail, ShieldCheck, HelpCircle } from "lucide-react";
+import "@/features/auth/auth.css";
+
+export const metadata: Metadata = {
+  title: "Verify Email",
+  description: "Verify your email address to activate your Getnayi account.",
+};
+
+export default function VerifyEmailPage() {
+  return (
+    <main className="au-verifyRoot">
+      <div className="au-verifyShell">
+        <div className="au-verifyBadge">
+          <Mail size={30} strokeWidth={1.75} />
+        </div>
+        <h1 className="au-verifyTitle">Check your email</h1>
+        <p className="au-verifySub">
+          We sent a confirmation link to your email address. Open it to verify your account and finish
+          setting up your profile.
+        </p>
+
+        <div className="au-verifyCard">
+          <h2 className="au-verifyCardHead">
+            <ShieldCheck size={17} strokeWidth={1.75} />
+            Didn&apos;t get the link?
+          </h2>
+          <ul className="au-verifyList">
+            <li>· Check your spam or junk folder.</li>
+            <li>· Make sure you used the email you signed up with.</li>
+            <li>· Confirmation links expire, so use the most recent one.</li>
+          </ul>
+        </div>
+
+        <div className="au-verifyActions">
+          <Link href="/login" className="au-btn au-btn--primary">
+            Back to sign in
+          </Link>
+          <Link href="/contact" className="au-btn au-btn--secondary">
+            Contact support
+          </Link>
+        </div>
+
+        <div className="au-verifySupport">
+          <h3 className="au-verifySupportHead">
+            <HelpCircle size={16} strokeWidth={1.75} />
+            Still having trouble?
+          </h3>
+          <p className="au-verifySupportText">
+            Email{" "}
+            <a href="mailto:support@getnayi.com">support@getnayi.com</a> and we&apos;ll help you verify
+            your account.
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}

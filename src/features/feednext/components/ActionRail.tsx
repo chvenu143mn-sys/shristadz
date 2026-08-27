@@ -31,13 +31,13 @@ export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, sty
         aria-label={state.liked ? "Unlike" : "Like"}
       >
         <span key={likePop} className={state.liked ? "fn-rail-icon liked pop" : "fn-rail-icon"}>
-          <Heart size={30} strokeWidth={1.8} fill={state.liked ? "currentColor" : "none"} />
+          <Heart size={22} strokeWidth={1.9} fill={state.liked ? "currentColor" : "none"} />
         </span>
         <span className="fn-rail-count">{formatCount(state.likeCount)}</span>
       </button>
       <button type="button" className="fn-rail-btn" onClick={onOpenComments} aria-label="Comments">
         <span className="fn-rail-icon">
-          <MessageCircle size={29} strokeWidth={1.8} fill="currentColor" fillOpacity={0.92} />
+          <MessageCircle size={22} strokeWidth={1.9} />
         </span>
         <span className="fn-rail-count">{formatCount(state.commentCount)}</span>
       </button>
@@ -52,13 +52,13 @@ export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, sty
         aria-label={state.saved ? "Remove from saved" : "Save"}
       >
         <span key={savePop} className={state.saved ? "fn-rail-icon saved pop" : "fn-rail-icon"}>
-          <Bookmark size={29} strokeWidth={1.8} fill={state.saved ? "currentColor" : "none"} />
+          <Bookmark size={22} strokeWidth={1.9} fill={state.saved ? "currentColor" : "none"} />
         </span>
         <span className="fn-rail-count">{formatCount(state.saveCount)}</span>
       </button>
       <button type="button" className="fn-rail-btn" onClick={onShare} aria-label="Share">
         <span className="fn-rail-icon">
-          <Share2 size={28} strokeWidth={1.8} />
+          <Share2 size={22} strokeWidth={1.9} />
         </span>
         <span className="fn-rail-count">Share</span>
       </button>

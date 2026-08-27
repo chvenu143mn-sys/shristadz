@@ -37,9 +37,9 @@ export function CreatorBlock({
         >
           {creator.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={creator.image} alt="" className="fn-avatar" width={40} height={40} />
+            <img src={creator.image} alt="" className="fn-avatar" width={36} height={36} />
           ) : (
-            <span className="fn-avatar fn-avatar-fallback" style={{ width: 40, height: 40, fontSize: 16 }}>
+            <span className="fn-avatar fn-avatar-fallback" style={{ width: 36, height: 36, fontSize: 14 }}>
               {name.charAt(0).toUpperCase()}
             </span>
           )}
@@ -47,7 +47,7 @@ export function CreatorBlock({
         <Link href={`/u/${creator.username}`} className="fn-creator-link" style={{ minWidth: 0 }}>
           <span className="fn-creator-name">{name}</span>
           {creator.isVerified && (
-            <BadgeCheck size={16} strokeWidth={2} className="fn-verified" aria-label="Verified" />
+            <BadgeCheck size={14} strokeWidth={2} className="fn-verified" aria-label="Verified" />
           )}
         </Link>
         {!isOwn && (

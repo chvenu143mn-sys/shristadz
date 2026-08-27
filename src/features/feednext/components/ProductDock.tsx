@@ -30,7 +30,7 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
       >
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="fn-product-img" width={64} height={64} loading="lazy" />
+          <img src={image} alt="" className="fn-product-img" width={52} height={52} loading="lazy" />
         ) : (
           <span className="fn-product-img" aria-hidden />
         )}
@@ -48,7 +48,7 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
         </span>
         <span className="fn-product-cta">
           View
-          <ExternalLink size={14} strokeWidth={2.2} aria-hidden />
+          <ExternalLink size={12} strokeWidth={2.2} aria-hidden />
         </span>
       </button>
       {extra > 0 && (

@@ -10,7 +10,7 @@
   --cr-accent: #E8491D;
   --cr-accent-cta: #C93E17;
   --cr-radius: 12px;
-  --cr-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --cr-font: var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
   background: var(--cr-bg);
   color: var(--cr-ink);
   font-family: var(--cr-font);

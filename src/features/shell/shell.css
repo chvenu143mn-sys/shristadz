@@ -9,7 +9,7 @@
   --sh-accent-press:#B23511;
   --sh-radius:12px;
   --sh-radius-pill:999px;
-  --sh-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --sh-font:var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
   background:var(--sh-bg);
   color:var(--sh-ink);
   font-family:var(--sh-font);

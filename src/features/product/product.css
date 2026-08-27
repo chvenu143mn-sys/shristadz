@@ -14,7 +14,7 @@
   --pd-accent-soft: rgba(232,73,29,.16);
   --pd-radius: 12px;
   --pd-radius-lg: 16px;
-  --pd-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --pd-font: var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
   background: var(--pd-bg);
   color: var(--pd-ink);
   font-family: var(--pd-font);

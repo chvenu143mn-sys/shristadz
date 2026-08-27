@@ -13,7 +13,7 @@
   --ui-error:#E5484D;
   --ui-radius:12px;
   --ui-radius-pill:999px;
-  --ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --ui-font:var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 .ui-iconbtn{
   display:inline-flex;align-items:center;justify-content:center;

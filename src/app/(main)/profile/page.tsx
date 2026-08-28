@@ -5,7 +5,18 @@ import { formatFeedVideos } from "@/features/feed/loadFeed";
 import { apiVideo } from "@/features/feed/mappers";
 import { ProfileNext } from "@/features/profile/ProfileNext";
 import "@/features/profile/profile.css";
-import { ProfileClient, type Me } from "./ProfileClient";
+
+type Me = {
+  id: string;
+  username: string;
+  name: string | null;
+  image: string | null;
+  bio: string | null;
+  email: string;
+  followerCount: number;
+  referralCode?: string | null;
+  referralCount?: number;
+};
 
 export default async function ProfilePage() {
   const supabase = await createClient();

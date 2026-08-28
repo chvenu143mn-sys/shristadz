@@ -1,0 +1,124 @@
+"use client";
+
+import { Heart, MessageCircle, Share2, Bookmark } from "lucide-react";
+import { Avatar } from "@/components/ui/Avatar";
+import { VerifiedBadge } from "@/components/ui/Badge";
+import { formatCount, formatPrice } from "@/utils/format";
+import type { SocialProof } from "../../VideoPlayerPageClient";
+import type { VideoPost } from "@/types";
+
+type PlayerContentProps = {
+  post: VideoPost;
+  socialProof?: SocialProof | null;
+  likeCount: number;
+  progress: number;
+  showCreatorInfo: boolean;
+  isLiked: boolean;
+  isSaved: boolean;
+  onCreatorProfile: () => void;
+  onProductTag: () => void;
+  onLike: () => void;
+  onComments: () => void;
+  onShare: () => void;
+  onSave: () => void;
+};
+
+export function PlayerContent({
+  post,
+  socialProof,
+  likeCount,
+  progress,
+  showCreatorInfo,
+  isLiked,
+  isSaved,
+  onCreatorProfile,
+  onProductTag,
+  onLike,
+  onComments,
+  onShare,
+  onSave,
+}: PlayerContentProps) {
+  return (
+    <div className="vp-bottom">
+      <div className="vp-progress" aria-hidden>
+        <div className="vp-progress-fill" style={{ width: `${progress}%` }} />
+      </div>
+
+      <div className="vp-content">
+        <p className="vp-caption">{post.caption}</p>
+        <span className="vp-meta">
+          <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(likeCount)} likes</span>
+          <span className="vp-meta-dot">•</span>
+          <span>{new Date(post.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
+        </span>
+        {socialProof && socialProof.weeklyViewers > 0 && (
+          <p className="vp-socialproof">
+            <strong>{formatCount(socialProof.weeklyViewers)}</strong> people watched this week
+            {socialProof.weeklyStoreClicks > 0 && (
+              <>
+                {" "}
+                · <strong>{formatCount(socialProof.weeklyStoreClicks)}</strong> checked the price
+              </>
+            )}
+          </p>
+        )}
+
+        <div className={`vp-creator-panel ${showCreatorInfo ? "vp-creator-panel--open" : "vp-creator-panel--collapsed"}`}>
+          <div className="vp-creator-row">
+            <span className="vp-creator-left">
+              <Avatar src={post.creator.avatarUrl} alt={post.creator.displayName} size={44} />
+              <span>
+                <span className="vp-creator-name">
+                  {post.creator.displayName}
+                  {post.creator.verified && <VerifiedBadge size={13} />}
+                </span>
+                <span className="vp-creator-handle">@{post.creator.username}</span>
+              </span>
+            </span>
+            <button type="button" onClick={onCreatorProfile} className="vp-creator-link">
+              View profile
+            </button>
+          </div>
+
+          {post.product.id && (
+            <div onClick={onProductTag} className="vp-product-tag">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={post.product.imageUrl} alt="" className="vp-product-thumb" />
+              <span className="vp-product-meta">
+                <span className="vp-product-title">{post.product.title}</span>
+                <span className="vp-product-price">{formatPrice(post.product.price)}</span>
+              </span>
+              <button type="button" className="vp-product-cta">
+                Shop
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="vp-actions">
+          <span className="vp-actions-left">
+            <button type="button" onClick={onLike} className={`vp-action ${isLiked ? "vp-action--liked" : ""}`}>
+              <Heart size={28} fill={isLiked ? "currentColor" : "none"} />
+              <span className="vp-action-count">{formatCount(likeCount)}</span>
+            </button>
+
+            <button type="button" onClick={onComments} className="vp-action">
+              <MessageCircle size={28} />
+              <span className="vp-action-count">{formatCount(post.comments)}</span>
+            </button>
+
+            <button type="button" onClick={onShare} className="vp-action">
+              <Share2 size={28} />
+              <span className="vp-action-count">{formatCount(post.shares)}</span>
+            </button>
+          </span>
+
+          <button type="button" onClick={onSave} className="vp-action vp-action--saved" data-saved={isSaved ? "true" : "false"}>
+            <Bookmark size={28} fill={isSaved ? "currentColor" : "none"} />
+            <span className="vp-action-count">{formatCount(post.saves)}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,13 @@
+import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
+import { Skeleton } from "./Skeleton";
+
+export function DiscoverGridSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-2 gap-1.5 px-4 pt-2">
+      {Array.from({ length: count }).map((_, i) => (
+        <Skeleton key={i} className="aspect-[9/14]" rounded="rmd" />
+      ))}
+    </div>
+  );
+}

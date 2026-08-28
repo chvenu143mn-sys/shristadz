@@ -7,18 +7,14 @@ import { useFeedController, type FeedTab } from "@/features/feed/FeedController"
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { getSoundPref, setSoundPref } from "@/features/feed/soundPref";
 import { isAllowedProductUrl } from "@/lib/product-url";
-import { deriveFeedGeometry, FEED_CONSTANTS, useFeedStage } from "./geometry";
-import { sendFeedEvents, useFeedInteractions, type FeedIntent } from "./interactions";
-import { VideoSlide } from "./components/VideoSlide";
-import { TopBar } from "./components/TopBar";
-import { BottomNav } from "./components/BottomNav";
-import { ProductSheet } from "./components/ProductSheet";
-import { CommentsSheet } from "./components/CommentsSheet";
-import { AuthSheet } from "./components/AuthSheet";
-import { EndCard } from "./components/EndCard";
-import { FeedEmptyState, FeedErrorState, FeedLoadingState } from "./components/FeedStates";
+import { deriveFeedGeometry, useFeedStage } from "../geometry";
+import { sendFeedEvents, useFeedInteractions, type FeedIntent } from "../interactions";
+import { FeedEmptyState, FeedErrorState, FeedLoadingState } from "../components/FeedStates";
+import { FeedSnap } from "./parts/FeedSnap";
+import { FeedChrome } from "./parts/FeedChrome";
+import { FeedSheets } from "./parts/FeedSheets";
 
-type SheetState =
+export type SheetState =
   | { kind: "comments"; videoId: string }
   | { kind: "product"; videoId: string; productId?: string }
   | { kind: "auth"; intent: FeedIntent; videoId?: string }
@@ -245,60 +241,39 @@ function FeedContent({
         ) : videos.length === 0 ? (
           <FeedEmptyState tab={initialTab} />
         ) : (
-          <div className="fn-snap" ref={snapRef} inert={sheet ? true : undefined}>
-            {videos.map((video, index) => (
-              <VideoSlide
-                key={video.id}
-                video={video}
-                index={index}
-                active={index === liveIndex}
-                geometry={video.products.length > 0 ? geomWithProduct : geomNoProduct}
-                soundOn={soundOn}
-                viewerId={userId ?? viewerId}
-                videoState={interactions.getVideoState(video)}
-                creatorState={interactions.getCreatorState(video)}
-                onLike={() => interactions.toggleLike(video)}
-                onSave={() => interactions.toggleSave(video)}
-                onShare={() => interactions.shareVideo(video)}
-                onToggleFollow={() => interactions.toggleFollow(video)}
-                onOpenComments={() => setSheet({ kind: "comments", videoId: video.id })}
-                onOpenProduct={() => setSheet({ kind: "product", videoId: video.id })}
-                onAutoplayBlocked={handleAutoplayBlocked}
-              />
-            ))}
-            {showEndCard && (
-              <section className="fn-slide" data-index={videos.length} aria-label="End of feed">
-                <EndCard onRefresh={handleWatchAgain} />
-              </section>
-            )}
-          </div>
+          <FeedSnap
+            videos={videos}
+            liveIndex={liveIndex}
+            geomWithProduct={geomWithProduct}
+            geomNoProduct={geomNoProduct}
+            soundOn={soundOn}
+            viewerId={userId ?? viewerId}
+            interactions={interactions}
+            showEndCard={showEndCard}
+            sheetOpen={!!sheet}
+            snapRef={snapRef}
+            onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
+            onOpenProduct={(videoId) => setSheet({ kind: "product", videoId })}
+            onWatchAgain={handleWatchAgain}
+            onAutoplayBlocked={handleAutoplayBlocked}
+          />
         )}
-        <TopBar
+        <FeedChrome
           tab={initialTab}
           onTabChange={handleTabChange}
           soundOn={soundOn}
           onToggleSound={toggleSound}
-          style={{ top: chromeGeom.topBarTop, height: FEED_CONSTANTS.topBarHeight }}
+          chromeGeom={chromeGeom}
+          safeBottom={stage.safeBottom}
         />
-        <BottomNav safeBottom={stage.safeBottom} />
-        {sheet?.kind === "auth" && (
-          <AuthSheet intent={sheet.intent} videoId={sheet.videoId} onClose={closeSheet} />
-        )}
-        {sheet?.kind === "comments" && sheetVideo && (
-          <CommentsSheet
-            videoId={sheet.videoId}
-            commentCount={interactions.getVideoState(sheetVideo).commentCount}
-            authState={authState}
-            onClose={closeSheet}
-            onCommented={interactions.registerComment}
-            onRequireAuth={() =>
-              setSheet({ kind: "auth", intent: "comment", videoId: sheet.videoId })
-            }
-          />
-        )}
-        {sheet?.kind === "product" && sheetVideo && (
-          <ProductSheet video={sheetVideo} initialProductId={sheet.productId} onClose={closeSheet} />
-        )}
+        <FeedSheets
+          sheet={sheet}
+          sheetVideo={sheetVideo}
+          authState={authState}
+          interactions={interactions}
+          onClose={closeSheet}
+          onRequireAuthForComments={(videoId) => setSheet({ kind: "auth", intent: "comment", videoId })}
+        />
       </div>
     </div>
   );

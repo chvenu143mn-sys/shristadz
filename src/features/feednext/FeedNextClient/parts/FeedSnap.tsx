@@ -1,0 +1,72 @@
+"use client";
+
+import type { RefObject } from "react";
+import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedGeometry } from "../../geometry";
+import type { FeedInteractions } from "../../interactions";
+import { VideoSlide } from "../../components/VideoSlide";
+import { EndCard } from "../../components/EndCard";
+
+type FeedSnapProps = {
+  videos: FeedVideo[];
+  liveIndex: number;
+  geomWithProduct: FeedGeometry;
+  geomNoProduct: FeedGeometry;
+  soundOn: boolean;
+  viewerId: string | null;
+  interactions: FeedInteractions;
+  showEndCard: boolean;
+  sheetOpen: boolean;
+  snapRef: RefObject<HTMLDivElement | null>;
+  onOpenComments: (videoId: string) => void;
+  onOpenProduct: (videoId: string) => void;
+  onWatchAgain: () => void;
+  onAutoplayBlocked: () => void;
+};
+
+export function FeedSnap({
+  videos,
+  liveIndex,
+  geomWithProduct,
+  geomNoProduct,
+  soundOn,
+  viewerId,
+  interactions,
+  showEndCard,
+  sheetOpen,
+  snapRef,
+  onOpenComments,
+  onOpenProduct,
+  onWatchAgain,
+  onAutoplayBlocked,
+}: FeedSnapProps) {
+  return (
+    <div className="fn-snap" ref={snapRef} inert={sheetOpen ? true : undefined}>
+      {videos.map((video, index) => (
+        <VideoSlide
+          key={video.id}
+          video={video}
+          index={index}
+          active={index === liveIndex}
+          geometry={video.products.length > 0 ? geomWithProduct : geomNoProduct}
+          soundOn={soundOn}
+          viewerId={viewerId}
+          videoState={interactions.getVideoState(video)}
+          creatorState={interactions.getCreatorState(video)}
+          onLike={() => interactions.toggleLike(video)}
+          onSave={() => interactions.toggleSave(video)}
+          onShare={() => interactions.shareVideo(video)}
+          onToggleFollow={() => interactions.toggleFollow(video)}
+          onOpenComments={() => onOpenComments(video.id)}
+          onOpenProduct={() => onOpenProduct(video.id)}
+          onAutoplayBlocked={onAutoplayBlocked}
+        />
+      ))}
+      {showEndCard && (
+        <section className="fn-slide" data-index={videos.length} aria-label="End of feed">
+          <EndCard onRefresh={onWatchAgain} />
+        </section>
+      )}
+    </div>
+  );
+}

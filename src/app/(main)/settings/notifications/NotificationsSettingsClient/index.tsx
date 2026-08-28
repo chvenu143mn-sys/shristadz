@@ -10,22 +10,9 @@ import {
   unsubscribeFromPush,
   sendSubscriptionToBackend,
 } from "@/lib/push";
+import { ToggleGroup } from "./parts/ToggleGroup";
+import type { NotificationPreferences } from "./parts/ToggleGroup";
 import "@/features/settings/settings.css";
-
-type NotificationPreferences = {
-  likes: boolean;
-  comments: boolean;
-  followers: boolean;
-  mentions: boolean;
-  product_updates: boolean;
-  price_drops: boolean;
-  creator_updates: boolean;
-  brand_opportunities: boolean;
-  platform_updates: boolean;
-  security_alerts: boolean;
-  legal_updates_push: boolean;
-  marketing_email: boolean;
-} | null;
 
 type Props = {
   user: { id: string; email?: string | null };
@@ -65,29 +52,6 @@ const SECTIONS = [
     ],
   },
 ];
-
-function Toggle({
-  checked,
-  onChange,
-  disabled,
-}: {
-  checked: boolean;
-  onChange: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      role="switch"
-      aria-checked={checked}
-      onClick={onChange}
-      disabled={disabled}
-      className={`st-toggle ${checked ? "st-toggle--on" : ""}`}
-      style={{ opacity: disabled ? 0.5 : 1 }}
-    >
-      <span className="st-toggle-knob" />
-    </button>
-  );
-}
 
 export function NotificationsSettingsClient({
   user,
@@ -197,23 +161,13 @@ export function NotificationsSettingsClient({
         {error && <div className="st-errorBox">{error}</div>}
 
         {SECTIONS.map((section) => (
-          <div key={section.label} className="st-section" style={{ marginTop: 0 }}>
-            <h2 className="st-section-head st-section-head--upper">{section.label}</h2>
-            <div className="st-card" style={{ display: "flex", flexDirection: "column" }}>
-              {section.fields.map((field) => (
-                <div key={field.key} className="st-toggleRow">
-                  <span className="st-toggleLabel" style={{ flex: 1 }}>
-                    {field.label}
-                  </span>
-                  <Toggle
-                    checked={prefs?.[field.key] ?? true}
-                    onChange={() => updatePref(field.key, !(prefs?.[field.key] ?? true))}
-                    disabled={saving}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+          <ToggleGroup
+            key={section.label}
+            section={section}
+            prefs={prefs}
+            updatePref={updatePref}
+            saving={saving}
+          />
         ))}
 
         <div className="st-section" style={{ marginTop: 0 }}>

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signedStreamUrl } from "@/lib/bunny";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
 const LIST = { limit: 30, windowMs: 60_000 } as const;
 
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
         : thumbnailUrl,
     }));
 
-    return NextResponse.json({ user: user.id, videos, count });
+    return applyHeaders(NextResponse.json({ user: user.id, videos, count }), noStoreHeaders());
   } catch (err) {
     console.error("[/api/me/videos GET]", err);
     return NextResponse.json({ error: "Failed to load your videos" }, { status: 500 });

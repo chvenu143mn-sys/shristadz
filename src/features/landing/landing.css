@@ -1,21 +1,21 @@
 .ln-root {
-  --ln-bg: #0B0D10;
-  --ln-surface: #14171C;
-  --ln-surface-2: #1B1F26;
-  --ln-surface-3: #242934;
-  --ln-ink: #F4F5F7;
-  --ln-ink-2: rgba(244,245,247,.72);
-  --ln-ink-3: rgba(244,245,247,.46);
+  --ln-bg: #000000;
+  --ln-surface: #111318;
+  --ln-surface-2: #18191F;
+  --ln-surface-3: #1E1F26;
+  --ln-ink: #FFFFFF;
+  --ln-ink-2: rgba(255,255,255,.72);
+  --ln-ink-3: rgba(255,255,255,.48);
   --ln-line: rgba(255,255,255,.08);
   --ln-line-strong: rgba(255,255,255,.12);
-  --ln-accent: #E8491D;
-  --ln-accent-cta: #C93E17;
-  --ln-accent-press: #B23511;
-  --ln-accent-soft: rgba(232,73,29,.16);
+  --ln-accent: #FF6A00;
+  --ln-accent-cta: #FF6A00;
+  --ln-accent-press: #CC5500;
+  --ln-accent-soft: rgba(255,106,0,.16);
   --ln-success: #34C77B;
   --ln-radius: 12px;
   --ln-radius-lg: 16px;
-  --ln-font: var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+  --ln-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
   --ln-max: 1120px;
   --ln-pad: 20px;
   background: var(--ln-bg);
@@ -26,7 +26,7 @@
 }
 .ln-root * { box-sizing: border-box; }
 .ln-root a { color: inherit; text-decoration: none; }
-.ln-root :focus-visible { outline: 2px solid rgba(244,245,247,.28); outline-offset: 2px; }
+.ln-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
 
 .ln-shell { width: 100%; max-width: var(--ln-max); margin: 0 auto; padding-left: var(--ln-pad); padding-right: var(--ln-pad); }
 
@@ -74,7 +74,7 @@
 .ln-demo-badge.right { left: auto; right: 8px; }
 .ln-demo-meta { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 10px 10px; background: linear-gradient(to top, rgba(0,0,0,.72), transparent); }
 .ln-demo-title { font-size: 12px; font-weight: 600; line-height: 1.3; color: var(--ln-ink); }
-.ln-demo-sub { margin-top: 2px; font-size: 10px; color: rgba(244,245,247,.64); }
+.ln-demo-sub { margin-top: 2px; font-size: 10px; color: rgba(255,255,255,.64); }
 
 .ln-cta { padding: 40px 0; text-align: center; border-top: 1px solid var(--ln-line); }
 .ln-cta h2 { font-size: 24px; font-weight: 700; }

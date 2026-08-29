@@ -1,22 +1,22 @@
 .op-root {
-  --op-bg: #0B0D10;
-  --op-surface: #14171C;
-  --op-surface-2: #1B1F26;
-  --op-surface-3: #242934;
-  --op-ink: #F4F5F7;
-  --op-ink-2: rgba(244,245,247,.72);
-  --op-ink-3: rgba(244,245,247,.46);
+  --op-bg: #000000;
+  --op-surface: #111318;
+  --op-surface-2: #18191F;
+  --op-surface-3: #1E1F26;
+  --op-ink: #FFFFFF;
+  --op-ink-2: rgba(255,255,255,.72);
+  --op-ink-3: rgba(255,255,255,.48);
   --op-line: rgba(255,255,255,.08);
   --op-line-strong: rgba(255,255,255,.12);
-  --op-accent: #E8491D;
-  --op-accent-cta: #C93E17;
-  --op-accent-press: #B23511;
-  --op-accent-soft: rgba(232,73,29,.16);
+  --op-accent: #FF6A00;
+  --op-accent-cta: #FF6A00;
+  --op-accent-press: #CC5500;
+  --op-accent-soft: rgba(255,106,0,.16);
   --op-like: #FE2C55;
   --op-radius: 12px;
   --op-radius-lg: 16px;
   --op-radius-pill: 999px;
-  --op-font: var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+  --op-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
   background: var(--op-bg);
   color: var(--op-ink);
   font-family: var(--op-font);
@@ -27,7 +27,7 @@
 .op-root * { box-sizing: border-box; }
 .op-root button { font-family: inherit; }
 .op-root a { color: inherit; text-decoration: none; }
-.op-root :focus-visible { outline: 2px solid rgba(244,245,247,.28); outline-offset: 2px; }
+.op-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
 
 .op-topbar {
   position: sticky;
@@ -39,7 +39,7 @@
   gap: 12px;
   height: 56px;
   padding: 0 12px 0 8px;
-  background: rgba(11,13,16,.88);
+  background: rgba(0,0,0,.88);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--op-line);

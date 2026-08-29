@@ -124,7 +124,7 @@ export default function BrandProfilePage(props: { params: Promise<{ id: string }
       </div>
 
       <div className="br-tabbar">
-        <Heart size={16} strokeWidth={1.75} style={{ color: "rgba(244,245,247,.46)" }} />
+        <Heart size={16} strokeWidth={1.75} style={{ color: "rgba(255,255,255,.48)" }} />
         <span className="br-tabbar-label">Product videos</span>
       </div>
 

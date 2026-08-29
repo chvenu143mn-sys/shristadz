@@ -47,7 +47,7 @@ export default function AlertsClient() {
     return (
       <div className="op-root">
         <div className="op-page-pad">
-          <p style={{ fontSize: 12, color: "rgba(244,245,247,.46)" }}>Loading · Alerts la rahe hain…</p>
+          <p style={{ fontSize: 12, color: "rgba(255,255,255,.48)" }}>Loading · Alerts la rahe hain…</p>
         </div>
       </div>
     );
@@ -87,7 +87,7 @@ export default function AlertsClient() {
                   {p?.imageUrl ? (
                     <OptimizedImage src={p.imageUrl} alt={p.title ?? ""} />
                   ) : (
-                    <Package size={18} style={{ color: "rgba(244,245,247,.46)" }} />
+                    <Package size={18} style={{ color: "rgba(255,255,255,.48)" }} />
                   )}
                 </div>
                 <div className="op-alert-meta">

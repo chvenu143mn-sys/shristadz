@@ -1,19 +1,19 @@
 .stc-root{
-  --stc-bg:#0B0D10;
-  --stc-surface:#14171C;
-  --stc-surface-2:#1B1F26;
-  --stc-surface-3:#242934;
-  --stc-ink:#F4F5F7;
-  --stc-ink-2:rgba(244,245,247,.72);
-  --stc-ink-3:rgba(244,245,247,.46);
+  --stc-bg:#000000;
+  --stc-surface:#111318;
+  --stc-surface-2:#18191F;
+  --stc-surface-3:#1E1F26;
+  --stc-ink:#FFFFFF;
+  --stc-ink-2:rgba(255,255,255,.72);
+  --stc-ink-3:rgba(255,255,255,.48);
   --stc-line:rgba(255,255,255,.08);
   --stc-line-strong:rgba(255,255,255,.12);
-  --stc-accent:#E8491D;
-  --stc-accent-cta:#C93E17;
-  --stc-accent-press:#B23511;
+  --stc-accent:#FF6A00;
+  --stc-accent-cta:#FF6A00;
+  --stc-accent-press:#CC5500;
   --stc-radius:12px;
   --stc-radius-pill:999px;
-  --stc-font:var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
+  --stc-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
   background:var(--stc-bg);
   color:var(--stc-ink);
   font-family:var(--stc-font);
@@ -24,14 +24,14 @@
 .stc-root *{box-sizing:border-box}
 .stc-root button{font-family:inherit}
 .stc-root a{color:inherit;text-decoration:none}
-.stc-root :focus-visible{outline:2px solid rgba(244,245,247,.28);outline-offset:2px}
+.stc-root :focus-visible{outline:2px solid rgba(255,255,255,.28);outline-offset:2px}
 
 .stc-topbar{
   position:sticky;top:0;z-index:20;
   display:flex;align-items:center;gap:8px;
   height:56px;
   padding:0 8px 0 8px;
-  background:rgba(11,13,16,.88);
+  background:rgba(0,0,0,.88);
   backdrop-filter:blur(12px);
   -webkit-backdrop-filter:blur(12px);
   border-bottom:1px solid var(--stc-line);

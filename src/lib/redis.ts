@@ -86,6 +86,8 @@ class RedisREST {
 
 export const redis = new RedisREST();
 
+const inflight = new Map<string, Promise<unknown>>();
+
 export async function cachedJson<T>(
   key: string,
   ttlSeconds: number,
@@ -98,10 +100,20 @@ export async function cachedJson<T>(
       return JSON.parse(hit) as T;
     } catch {}
   }
-  const fresh = await fn();
-  // fire-and-forget set
-  redis.set(key, JSON.stringify(fresh), ttlSeconds).catch(() => {});
-  return fresh;
+  // Single-flight: concurrent misses for the same key share one DB fetch
+  // (prevents cache-stampede dogpiles on hot keys at expiry).
+  let pending = inflight.get(key) as Promise<T> | undefined;
+  if (!pending) {
+    pending = (async () => {
+      const fresh = await fn();
+      // fire-and-forget set
+      redis.set(key, JSON.stringify(fresh), ttlSeconds).catch(() => {});
+      return fresh;
+    })();
+    inflight.set(key, pending);
+    pending.finally(() => inflight.delete(key)).catch(() => {});
+  }
+  return pending;
 }
 
 export function cacheKey(prefix: string, parts: Record<string, unknown>): string {

@@ -21,16 +21,19 @@ export default async function FeedPage({
   const shareSource = typeof params.src === "string" ? params.src.slice(0, 20) : undefined;
   if (shareSource) {
     const supabase = await createClient();
-    await supabase.rpc("record_events_batch", {
-      p_events: [
-        {
-          type: "referral_visit",
-          refCode: shareSource,
-          videoId: targetVideoId ?? null,
-          meta: { channel: shareSource },
-        },
-      ],
-    });
+    // Fire-and-forget analytics: never block the feed render on this write.
+    Promise.resolve(
+      supabase.rpc("record_events_batch", {
+        p_events: [
+          {
+            type: "referral_visit",
+            refCode: shareSource,
+            videoId: targetVideoId ?? null,
+            meta: { channel: shareSource },
+          },
+        ],
+      })
+    ).catch(() => {});
   }
 
   // Following tab is auth-gated: anonymous users are sent to the login/signup gate.

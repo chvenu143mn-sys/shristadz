@@ -3,6 +3,7 @@ import { getCurrentUser, requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isHttpUrl, isReservedUsername, normalizeText } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { cachedJson, redis } from "@/lib/redis";
 
 const ALLOWED_AVATAR_HOSTS = new Set(
   [
@@ -31,10 +32,13 @@ export async function GET() {
       return NextResponse.json(null, { status: 200 });
     }
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("get_me_data", {
-      p_user_id: user.id,
+    const data = await cachedJson(`me:v1:${user.id}`, 15, async () => {
+      const { data, error } = await supabase.rpc("get_me_data", {
+        p_user_id: user.id,
+      });
+      if (error) throw error;
+      return data;
     });
-    if (error) throw error;
     if (!data) {
       return NextResponse.json({
         id: user.id,
@@ -105,6 +109,7 @@ export async function PATCH(request: Request) {
     }
     if (!data) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
+    await redis.del(`me:v1:${user.id}`);
     return NextResponse.json({ user: data });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {

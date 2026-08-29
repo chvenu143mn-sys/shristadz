@@ -1,0 +1,163 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { DataTable, type Column } from "@/components/admin/DataTable";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Search, Download } from "lucide-react";
+
+type WaitlistRow = {
+  id: string;
+  email: string;
+  source: string | null;
+  variant: string | null;
+  follow_up_answer: boolean | null;
+  followUpAnswer: boolean | null;
+  created_at: string;
+  createdAt: string;
+  createdAtLabel: string;
+};
+
+export default function WaitlistPage() {
+  const [rows, setRows] = useState<WaitlistRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set("q", query.trim());
+      params.set("page", String(page));
+      params.set("limit", "50");
+      const res = await fetch(`/api/waitlist?${params}`, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        const list: WaitlistRow[] = data.waitlist ?? [];
+        setRows(list);
+        setTotal(data.total ?? list.length);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [query, page]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const exportCsv = useCallback(() => {
+    if (rows.length === 0) return;
+    const header = ["email", "source", "variant", "follow_up_answer", "created_at"];
+    const lines = rows.map((r) =>
+      [r.email, r.source ?? "", r.variant ?? "", r.follow_up_answer === null ? "" : String(r.follow_up_answer), r.created_at ?? ""]
+        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .join(",")
+    );
+    const csv = [header.join(","), ...lines].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, [rows]);
+
+  const columns: Column<WaitlistRow>[] = [
+    {
+      key: "email",
+      header: "Email",
+      width: 260,
+      render: (r) => <span className="font-medium text-ink">{r.email}</span>,
+    },
+    {
+      key: "source",
+      header: "Source",
+      width: 140,
+      render: (r) => (r.source ? <Badge variant="muted">{r.source}</Badge> : <span className="text-ink-3">—</span>),
+    },
+    {
+      key: "variant",
+      header: "Variant",
+      width: 110,
+      render: (r) => (r.variant ? <Badge variant="muted">{r.variant}</Badge> : <span className="text-ink-3">—</span>),
+    },
+    {
+      key: "follow_up",
+      header: "Follow-up",
+      width: 120,
+      render: (r) =>
+        r.follow_up_answer === null || r.follow_up_answer === undefined ? (
+          <span className="text-ink-3">—</span>
+        ) : r.follow_up_answer ? (
+          <Badge variant="accent">yes</Badge>
+        ) : (
+          <Badge variant="muted">no</Badge>
+        ),
+    },
+    {
+      key: "created",
+      header: "Joined",
+      width: 170,
+      render: (r) => <span className="text-ink-3">{r.createdAtLabel}</span>,
+    },
+  ];
+
+  return (
+    <>
+      <PageHeader title="Waitlist" description={`${total} signups — via join_waitlist()`}>
+        <Button variant="secondary" size="sm" onClick={exportCsv} disabled={rows.length === 0}>
+          <Download size={15} />
+          Export CSV
+        </Button>
+      </PageHeader>
+
+      <div className="flex flex-wrap items-center gap-3 pb-4">
+        <div className="relative w-full max-w-xs">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search email, source, variant"
+            className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {loading && rows.length === 0 ? (
+        <p className="py-12 text-center text-micro text-ink-3">Loading waitlist…</p>
+      ) : (
+        <>
+          <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual empty="No waitlist entries" />
+          <div className="flex items-center justify-between pt-3">
+            <p className="text-micro text-ink-3">
+              Showing {rows.length} of {total} signups
+            </p>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </Button>
+              <span className="text-micro text-ink-3">Page {page}</span>
+              <Button variant="secondary" size="sm" disabled={rows.length < 50} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

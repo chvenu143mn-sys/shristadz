@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
+// get_user_profile_by_username embeds viewer state (isFollowing) via auth.uid()
+// — not a shared-cache payload.
+const CACHE = noStoreHeaders();
 
 export async function GET(
   request: NextRequest,

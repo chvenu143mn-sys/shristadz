@@ -4,10 +4,15 @@ import { requireAuth } from "@/lib/session";
 import { clampLimit, isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, COMMENTS } from "@/lib/rate-limit";
 import { bumpSpamCounter, isCommentCooldown, isShadowBanned, isSpamText, setShadowBanned } from "@/lib/moderation";
-import { apiError } from "@/lib/http";
+import { apiError, applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, redis } from "@/lib/redis";
 
 const COMMENT_GET = { limit: 120, windowMs: 60_000 } as const;
+
+// Anonymous comment lists are viewer-independent — safe to share.
+const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
+// Logged-in lists hide blocked users via auth.uid() — never shared.
+const USER_CACHE = noStoreHeaders();
 
 function fakeShadowComment(videoId: string, text: string, user: { id: string; name: string | null; username: string | null; image?: string | null }) {
   return {
@@ -33,6 +38,14 @@ export async function GET(
     const supabase = await createClient();
     const { id: videoId } = await params;
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    // get_public_video_comments hides comments from users the viewer has blocked
+    // (auth.uid() inside the RPC) — result is viewer-dependent, so the Redis key
+    // must be scoped per viewer, never shared.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const viewerKey = user?.id ?? "anon";
 
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
@@ -69,9 +82,20 @@ export async function GET(
       };
     };
 
-    const cached = await cachedJson(`video:comments:v1:${videoId}:${cursor ?? "first"}:${limit}`, 60, fetchComments);
+    // Epoch is bumped on any comment mutation; embedding it in the key makes
+    // every viewer-scoped variant miss after a POST/DELETE without needing KEYS.
+    const epoch = (await redis.get(`video:comments:epoch:v1:${videoId}`)) ?? "0";
+    const cached = await cachedJson(
+      `video:comments:v1:${viewerKey}:${epoch}:${videoId}:${cursor ?? "first"}:${limit}`,
+      60,
+      fetchComments
+    );
     if (!cached) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    return NextResponse.json(cached);
+    // Anonymous comment lists are viewer-independent — safe to share.
+    return applyHeaders(
+      NextResponse.json(cached),
+      viewerKey === "anon" ? ANON_CACHE : USER_CACHE
+    );
   } catch (error) {
     console.error("Comments GET error:", error);
     return apiError(request, "Failed to fetch comments", 500, "INTERNAL");
@@ -158,7 +182,9 @@ export async function POST(
     }
 
     const comment = data?.comment;
-    await redis.del(`video:comments:v1:${videoId}:first:50`);
+    // Bump the per-video comment epoch so every viewer-scoped GET key
+    // (video:comments:v1:<viewer>:<videoId>:<cursor>:<limit>) misses and refetches.
+    await redis.incr(`video:comments:epoch:v1:${videoId}`);
     return NextResponse.json({ comment });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {

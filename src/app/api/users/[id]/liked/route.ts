@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
+// get_public_liked_videos gates on the viewer (showLikedVideos + owner bypass,
+// per-video visibility via auth.uid()) — not a shared-cache payload.
+const CACHE = noStoreHeaders();
 
 export async function GET(
   request: NextRequest,

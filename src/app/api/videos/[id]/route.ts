@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { deleteStreamVideo, isStreamConfigured, signedStreamUrl } from "@/lib/bunny";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
 import { cachedJson } from "@/lib/redis";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300, varyCookie: true });
+// Anonymous views of published videos are viewer-independent — safe to share.
+const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
+// Logged-in views reflect per-viewer visibility — never shared.
+const USER_CACHE = noStoreHeaders();
 
 function guidFromStreamUrl(url: string | null | undefined): string | null {
   if (!url || !isStreamConfigured()) return null;
@@ -32,6 +35,14 @@ export async function GET(
   const { id } = await params;
   if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+  // get_video_detail gates visibility via auth.uid() (drafts, private accounts,
+  // followers-only videos) — its result is viewer-dependent, so the Redis cache
+  // must be keyed per viewer, never shared.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const viewerKey = user?.id ?? "anon";
+
   const fetchDetail = async () => {
     const { data, error } = await supabase.rpc("get_video_detail", {
       p_video_id: id,
@@ -43,7 +54,7 @@ export async function GET(
     return data as Record<string, unknown> | null;
   };
 
-  const video = await cachedJson(`video:detail:v1:${id}`, 60, fetchDetail);
+  const video = await cachedJson(`video:detail:v1:${viewerKey}:${id}`, 60, fetchDetail);
   // Visibility gate applies to everyone (owner has access to their own settings, not drafts)
   if (!video) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -57,7 +68,7 @@ export async function GET(
           : video.thumbnailUrl,
       },
     }),
-    CACHE
+    viewerKey === "anon" ? ANON_CACHE : USER_CACHE
   );
 }
 

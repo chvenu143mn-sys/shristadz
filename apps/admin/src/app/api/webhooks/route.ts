@@ -1,0 +1,115 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminOrResponse } from "@/lib/session";
+import { logAdminAction } from "@/lib/audit";
+
+export async function GET(request: NextRequest) {
+  try {
+    const auth = await requireAdminOrResponse(request);
+    if ("error" in auth) return auth.error;
+    const admin = createAdminClient();
+    const { searchParams } = new URL(request.url);
+    const resolvedParam = searchParams.get("resolved");
+    const source = searchParams.get("source");
+    const q = searchParams.get("q")?.toLowerCase();
+    const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
+    const limitRaw = parseInt(searchParams.get("limit") ?? "50", 10) || 50;
+    const limit = Math.min(100, Math.max(1, limitRaw));
+    const offset = (page - 1) * limit;
+
+    let query = admin
+      .from("webhook_events")
+      .select(`id, source, payload, error_message, resolved, fingerprint, created_at`, { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (resolvedParam && resolvedParam !== "all") {
+      const v = resolvedParam.toLowerCase();
+      if (v === "true" || v === "resolved" || v === "1") query = query.eq("resolved", true);
+      else if (v === "false" || v === "unresolved" || v === "0") query = query.eq("resolved", false);
+    }
+
+    if (source && source !== "all") {
+      query = query.eq("source", source);
+    }
+
+    const { data: events, count, error } = await query;
+    if (error) throw error;
+
+    let rows = (events ?? []).map((e: any) => ({
+      id: e.id,
+      source: e.source,
+      payload: e.payload,
+      error_message: e.error_message,
+      errorMessage: e.error_message,
+      resolved: Boolean(e.resolved),
+      fingerprint: e.fingerprint ?? null,
+      created_at: e.created_at,
+      createdAt: e.created_at,
+      createdAtLabel: e.created_at ? new Date(e.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "",
+    }));
+
+    if (q) {
+      rows = rows.filter((r: any) => r.source.toLowerCase().includes(q) || String(r.error_message ?? "").toLowerCase().includes(q) || String(r.fingerprint ?? "").toLowerCase().includes(q) || JSON.stringify(r.payload ?? "").toLowerCase().includes(q));
+    }
+
+    return NextResponse.json({
+      events: rows,
+      webhook_events: rows,
+      total: count ?? rows.length,
+      page,
+      limit,
+    });
+  } catch (error) {
+    console.error("Admin webhooks API error:", error);
+    return NextResponse.json({ error: "Failed to fetch webhook events" }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const auth = await requireAdminOrResponse(request);
+    if ("error" in auth) return auth.error;
+    const admin = createAdminClient();
+    const body = await request.json();
+    const id = body.id ?? body.eventId;
+    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+
+    let nextResolved: boolean | null = null;
+    if (typeof body.resolved === "boolean") nextResolved = body.resolved;
+    else if (typeof body.resolved === "string") {
+      const v = body.resolved.toLowerCase();
+      if (v === "true" || v === "resolved") nextResolved = true;
+      else if (v === "false" || v === "unresolved") nextResolved = false;
+    }
+    if (nextResolved === null) {
+      if (body.action === "retry") nextResolved = false;
+      else nextResolved = true;
+    }
+
+    const { data: before } = await admin.from("webhook_events").select("resolved, error_message").eq("id", id).maybeSingle();
+    const update: Record<string, unknown> = { resolved: nextResolved };
+    if (nextResolved === true && before?.error_message) {
+      update.error_message = null;
+    }
+    if (body.action === "retry" && nextResolved === false) {
+      update.error_message = null;
+    }
+    const { error } = await admin.from("webhook_events").update(update).eq("id", id);
+    if (error) throw error;
+
+    await logAdminAction({
+      action: body.action === "retry" ? "webhook.retry" : "webhook.resolve",
+      resourceType: "webhook_events",
+      resourceId: id,
+      before: { resolved: before?.resolved },
+      after: { resolved: nextResolved },
+      request,
+    });
+
+    return NextResponse.json({ ok: true, resolved: nextResolved });
+  } catch (error) {
+    console.error("Admin webhook update error:", error);
+    return NextResponse.json({ error: "Failed to update webhook event" }, { status: 500 });
+  }
+}

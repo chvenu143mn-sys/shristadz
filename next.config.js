@@ -3,8 +3,20 @@ try { withReticle = require('@reticlehq/next').withReticle; } catch {}
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: __dirname,
+  compress: true,
+  poweredByHeader: false,
+  reactStrictMode: true,
+  experimental: {
+    optimizePackageImports: ["lucide-react", "framer-motion", "motion", "@radix-ui/react-dialog"],
+  },
   images: {
     unoptimized: true,
+    remotePatterns: [
+      { protocol: "https", hostname: "**.b-cdn.net" },
+      { protocol: "https", hostname: "**.bunnycdn.com" },
+      { protocol: "https", hostname: "**.supabase.co" },
+    ],
+    formats: ["image/avif", "image/webp"],
   },
   async headers() {
     return [

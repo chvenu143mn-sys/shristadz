@@ -164,11 +164,11 @@ export function SignupFormFields({
           </span>
           <span className="au-checkboxText">
             I agree to the{" "}
-            <Link href="/legal/terms-of-service" onClick={(e) => e.stopPropagation()}>
+            <Link href="/legal/terms" onClick={(e) => e.stopPropagation()}>
               Terms of Service
             </Link>{" "}
             and{" "}
-            <Link href="/legal/privacy-policy" onClick={(e) => e.stopPropagation()}>
+            <Link href="/privacy" onClick={(e) => e.stopPropagation()}>
               Privacy Policy
             </Link>
           </span>

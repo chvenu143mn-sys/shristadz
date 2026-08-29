@@ -37,7 +37,8 @@ export function useOptimisticSave(
         body: JSON.stringify({ op: nextSaved ? "add" : "remove" }),
       });
       if (res.status === 401) {
-        router.push("/login");
+        const current = window.location.pathname + window.location.search;
+        router.push(`/login?redirect=${encodeURIComponent(current)}`);
         return;
       }
       if (!res.ok) throw new Error("request failed");

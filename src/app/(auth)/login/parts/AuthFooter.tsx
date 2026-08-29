@@ -10,15 +10,15 @@ export function AuthFooter() {
         </Link>
       </p>
       <p className="au-legalRow">
-        <Link href="/legal/terms-of-service">Terms</Link>
+        <Link href="/legal/terms">Terms</Link>
         <span className="au-legalDot" aria-hidden="true">
           ·
         </span>
-        <Link href="/legal/privacy-policy">Privacy</Link>
+        <Link href="/privacy">Privacy</Link>
         <span className="au-legalDot" aria-hidden="true">
           ·
         </span>
-        <Link href="/legal/community-guidelines">Community Guidelines</Link>
+        <Link href="/legal/terms">Community Guidelines</Link>
       </p>
     </div>
   );

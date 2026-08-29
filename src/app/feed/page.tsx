@@ -4,7 +4,7 @@ import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { transformApiVideo } from "@/features/feed/mappers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { cookies } from "next/headers";
+import { requestHasSession } from "@/lib/cookies";
 import "@/features/feednext/feednext.css";
 
 export const dynamic = "force-dynamic";
@@ -48,10 +48,7 @@ export default async function FeedPage({
     }
   }
 
-  const cookieStore = await cookies();
-  const hasSession = cookieStore
-    .getAll()
-    .some((c) => c.name.startsWith("sb-") && c.name.endsWith("-auth-token"));
+  const hasSession = await requestHasSession();
 
   const feedParams = new URLSearchParams();
   if (tab === "following") feedParams.set("tab", "following");

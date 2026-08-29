@@ -82,9 +82,12 @@ export async function loadFeed(
   const categorySlug = params.get("category");
   const creatorId = params.get("creatorId");
 
-  // Only fetch user auth for "following" tab or when viewer data is needed
+  // Resolve the viewer for every request that carries a session. get_feed_videos
+  // personalizes output (isLiked/isSaved/isFollowing) via auth.uid() internally,
+  // so a logged-in viewer must NEVER read or write the shared anonymous cache —
+  // otherwise their personalized feed poisons it for every anon visitor.
   let user = null;
-  if (!skipAuth && (tab === "following" || params.get("viewerRequired"))) {
+  if (!skipAuth) {
     try {
       user = await getCurrentUser(supabase);
     } catch (err) {
@@ -111,7 +114,7 @@ export async function loadFeed(
     cursorId = id || null;
   }
 
-  const isAnonFeed = !user && !cursor && !creatorId && !categorySlug && !creatorIds;
+  const isAnonFeed = !user && !cursor && !creatorId && !categorySlug && !creatorIds && !skipAuth;
   const cacheKey = `feed:anon:${limit}:${tab}:${categorySlug ?? "all"}`;
 
   const fetchFeed = async () => {

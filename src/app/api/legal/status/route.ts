@@ -2,11 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { getLegalStatusData } from "@/lib/legal";
+import { isSessionCookieName } from "@/lib/cookies";
 
 function hasSessionCookie(request: NextRequest): boolean {
-  return Array.from(request.cookies.getAll()).some(
-    (c) => c.name.startsWith("sb-") && c.name.endsWith("-auth-token")
-  );
+  return Array.from(request.cookies.getAll()).some((c) => isSessionCookieName(c.name));
 }
 
 export async function GET(request: NextRequest) {

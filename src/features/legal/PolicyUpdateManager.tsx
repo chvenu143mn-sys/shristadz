@@ -87,7 +87,7 @@ export function PolicyUpdateManager() {
 
     const hasSessionCookie = document.cookie.split(";").some((c) => {
       const name = c.trim().split("=")[0];
-      return name.startsWith("sb-") && name.endsWith("-auth-token");
+      return name.startsWith("sb-") && /-auth-token(\.\d+)?$/.test(name);
     });
     if (!hasSessionCookie) return;
 

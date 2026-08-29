@@ -19,11 +19,15 @@ type Alert = {
 export default function AlertsClient() {
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [needsAuth, setNeedsAuth] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     fetch("/api/alerts", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((r) => {
+        if (!cancelled && r.status === 401) setNeedsAuth(true);
+        return r.ok ? r.json() : Promise.reject(new Error(String(r.status)));
+      })
       .then((j) => {
         if (!cancelled) setAlerts(j.alerts ?? []);
       })
@@ -66,9 +70,20 @@ export default function AlertsClient() {
         <p className="op-sub">Jab price gire, push se bata denge · {alerts.length} active</p>
       </div>
 
-      {err && <p className="op-alert-error">{err}</p>}
+      {needsAuth ? (
+        <div className="op-alert-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+          <DiscoveryPath size={120} variant="saved" />
+          <p className="op-alert-empty-title">Sign in to see price alerts</p>
+          <p className="op-alert-empty-sub">Price drop alerts are tied to your account.</p>
+          <Link href="/login?redirect=%2Falerts" className="op-btn-accent">
+            Sign in
+          </Link>
+        </div>
+      ) : (
+        <>
+          {err && <p className="op-alert-error">{err}</p>}
 
-      {alerts.length === 0 ? (
+          {alerts.length === 0 ? (
         <div className="op-alert-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <DiscoveryPath size={120} variant="saved" />
           <p className="op-alert-empty-title">Koi alert nahi hai</p>
@@ -111,6 +126,8 @@ export default function AlertsClient() {
             );
           })}
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -78,6 +78,7 @@ const navGroups = [
       { href: "/storage", label: "Storage", icon: HardDrive },
       { href: "/audit-logs", label: "Audit Logs", icon: ScrollText },
       { href: "/health", label: "System Health", icon: Activity },
+      { href: "/scaling", label: "Scaling Alerts", icon: Activity },
       { href: "/api-keys", label: "API Keys", icon: KeyRound },
       { href: "/security", label: "Security", icon: ShieldCheck },
       { href: "/backup", label: "Backup", icon: DatabaseBackup },

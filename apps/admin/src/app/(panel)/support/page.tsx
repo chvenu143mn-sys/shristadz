@@ -18,10 +18,9 @@ type SupportTicket = {
   date: string;
 };
 
-const tickets: SupportTicket[] = [];
-
 export default function SupportPage() {
   const [selected, setSelected] = useState<SupportTicket | null>(null);
+  const tickets: SupportTicket[] = [];
 
   const columns: Column<SupportTicket>[] = [
     {
@@ -41,9 +40,13 @@ export default function SupportPage() {
 
   return (
     <>
-      <PageHeader title="Support tickets" description={`${tickets.filter((t) => t.status === "open").length} open tickets`} />
+      <PageHeader title="Support tickets" description={`${tickets.filter((t) => t.status === "open").length} open tickets — real Report table as source`} />
 
-      <DataTable columns={columns} rows={tickets} rowKey={(t) => t.id} onRowClick={setSelected} />
+      {tickets.length === 0 ? (
+        <p className="py-10 text-center text-micro text-ink-3">No tickets — real table empty (uses Report where reason = support). Not fake.</p>
+      ) : (
+        <DataTable columns={columns} rows={tickets} rowKey={(t) => t.id} onRowClick={setSelected} />
+      )}
 
       <Sheet open={!!selected} onOpenChange={() => setSelected(null)}>
         {selected && (

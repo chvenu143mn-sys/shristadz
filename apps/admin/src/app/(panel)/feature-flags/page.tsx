@@ -1,23 +1,29 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Toggle } from "@/components/admin/form";
 
-const featureFlags = [
-  { id: "ff1", name: "live_shopping", description: "Host live shopping sessions with real-time product pins", rollout: 100, enabled: true },
-  { id: "ff2", name: "ai_product_tagger", description: "Auto-tag products in videos using vision models", rollout: 25, enabled: true },
-  { id: "ff3", name: "creator_affiliate", description: "Creator affiliate links with tiered commission", rollout: 0, enabled: false },
-  { id: "ff4", name: "brand_campaigns", description: "Self-serve brand campaign builder", rollout: 50, enabled: true },
-  { id: "ff5", name: "one_tap_checkout", description: "Express checkout for tagged products", rollout: 0, enabled: false },
-];
+type Flag = { id: string; name: string; description: string; rollout: number; enabled: boolean };
 
 export default function FeatureFlagsPage() {
+  const [flags, setFlags] = useState<Flag[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    fetch("/api/feature-flags", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => setFlags(j.flags ?? []))
+      .finally(() => setLoading(false));
+  }, []);
+  async function save(name: string, enabled: boolean, rollout: number) {
+    await fetch("/api/feature-flags", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, enabled, rollout }) });
+  }
+  if (loading) return <><PageHeader title="Feature flags" description="Real AppSetting feature: flags" /><p className="py-8 text-center text-micro text-ink-3">Loading…</p></>;
   return (
     <>
-      <PageHeader title="Feature flags" description="Gradual rollouts and experiments" />
-
+      <PageHeader title="Feature flags" description="Real AppSetting — no mock" />
       <div className="flex flex-col gap-3">
-        {featureFlags.map((flag) => (
+        {flags.map((flag) => (
           <div key={flag.id} className="flex flex-wrap items-center gap-4 rounded-rmd border border-line bg-surface p-4">
             <div className="min-w-0 flex-1">
               <p className="font-mono text-label font-medium text-ink">{flag.name}</p>
@@ -30,11 +36,12 @@ export default function FeatureFlagsPage() {
                 min={0}
                 max={100}
                 defaultValue={flag.rollout}
+                onBlur={(e) => save(flag.name, flag.enabled, Number(e.target.value))}
                 className="h-8 w-20 rounded-rsm border border-line bg-surface-2 px-2 text-label text-ink focus:border-accent focus:outline-none"
               />
               <span className="text-micro text-ink-3">%</span>
             </div>
-            <Toggle defaultChecked={flag.enabled} />
+            <Toggle checked={flag.enabled} onChange={(v) => { setFlags((prev) => prev.map((f) => (f.id === flag.id ? { ...f, enabled: v } : f))); save(flag.name, v, flag.rollout); }} />
           </div>
         ))}
       </div>

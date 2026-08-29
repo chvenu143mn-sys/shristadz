@@ -1,20 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Field, inputClass, textareaClass, Toggle } from "@/components/admin/form";
 import { Plus, AlertTriangle } from "lucide-react";
 
-const windows = [
-  { id: "w1", window: "02 Aug 2026, 02:00–03:00 IST", reason: "Database migration to Supabase" },
-  { id: "w2", window: "16 Aug 2026, 01:00–01:30 IST", reason: "Bunny Stream library upgrade" },
-];
-
 export default function MaintenancePage() {
   const [enabled, setEnabled] = useState(false);
+  const [message, setMessage] = useState("We are making Getnayi better. Back in a few minutes.");
+  const [windows, setWindows] = useState<Array<{ id: string; window: string; reason: string }>>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/maintenance", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        setEnabled(!!j.enabled);
+        if (j.message) setMessage(j.message);
+        setWindows(j.windows ?? []);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function save() {
+    await fetch("/api/maintenance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled, message, windows }) });
+  }
 
   return (
     <>
@@ -45,15 +57,11 @@ export default function MaintenancePage() {
           </button>
         </div>
         <div className="pt-5">
-          <Field label="Maintenance message" hint="Shown to users while maintenance mode is on">
-            <textarea
-              rows={3}
-              defaultValue="We are making Getnayi better. Back in a few minutes."
-              className={textareaClass}
-            />
+          <Field label="Maintenance message" hint="Real AppSetting maintenance_message">
+            <textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} className={textareaClass} />
           </Field>
           <div className="pt-4">
-            <Button size="sm" variant="secondary">Save message</Button>
+            <Button size="sm" variant="secondary" onClick={save}>Save message</Button>
           </div>
         </div>
       </section>

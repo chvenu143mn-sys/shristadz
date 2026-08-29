@@ -1,78 +1,120 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Field, inputClass, textareaClass, Toggle } from "@/components/admin/form";
 import { Pencil } from "lucide-react";
 
-const initialPages = [
-  { id: "p1", title: "About Getnayi", slug: "about", updated: "12 Jul 2026", published: true },
-  { id: "p2", title: "Terms of Service", slug: "terms", updated: "28 Jun 2026", published: true },
-  { id: "p3", title: "Privacy Policy", slug: "privacy", updated: "28 Jun 2026", published: true },
-  { id: "p4", title: "Community Guidelines", slug: "guidelines", updated: "15 Jul 2026", published: true },
-  { id: "p5", title: "Creator Fund Terms", slug: "creator-fund", updated: "20 Jul 2026", published: false },
-];
-
-type CmsPage = (typeof initialPages)[number];
+type CmsPage = { id: string; title: string; slug: string; content?: string; isPublished: boolean; updatedAt?: string };
 
 export default function CmsPagesPage() {
-  const [pages, setPages] = useState(initialPages);
+  const [pages, setPages] = useState<CmsPage[]>([]);
   const [editing, setEditing] = useState<CmsPage | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  function togglePublish(id: string) {
-    setPages((prev) => prev.map((p) => (p.id === id ? { ...p, published: !p.published } : p)));
+  useEffect(() => {
+    fetch("/api/cms", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => setPages((j.pages ?? []).map((p: any) => ({ id: p.id, title: p.title, slug: p.slug, content: p.content, isPublished: p.isPublished, updatedAt: p.updatedAt }))))
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function togglePublish(id: string) {
+    const p = pages.find((x) => x.id === id);
+    if (!p) return;
+    const res = await fetch(`/api/cms/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isPublished: !p.isPublished }) });
+    if (res.ok) {
+      const j = await res.json();
+      setPages((prev) => prev.map((x) => (x.id === id ? { ...x, isPublished: j.page.isPublished } : x)));
+    }
   }
 
   return (
     <>
-      <PageHeader title="CMS Pages" description="Static content pages shown in the app" />
+      <PageHeader title="CMS Pages" description="Real CmsPage table — no mock data" />
 
       <div className="overflow-hidden rounded-rmd border border-line bg-surface">
-        {pages.map((page) => (
-          <div key={page.id} className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3.5 last:border-0">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium text-ink">{page.title}</p>
-              <p className="text-micro text-ink-3">/{page.slug} · Updated {page.updated}</p>
+        {loading ? (
+          <p className="p-8 text-center text-micro text-ink-3">Loading pages…</p>
+        ) : pages.length === 0 ? (
+          <p className="p-8 text-center text-micro text-ink-3">No pages — create one via API</p>
+        ) : (
+          pages.map((page) => (
+            <div key={page.id} className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3.5 last:border-0">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-ink">{page.title}</p>
+                <p className="text-micro text-ink-3">/{page.slug} · {page.updatedAt ? new Date(page.updatedAt).toLocaleDateString("en-IN") : "—"}</p>
+              </div>
+              <span className={page.isPublished ? "text-micro text-emerald-400" : "text-micro text-ink-3"}>
+                {page.isPublished ? "Published" : "Draft"}
+              </span>
+              <button type="button" onClick={() => togglePublish(page.id)} className="rounded-rsm border border-line px-2 py-1 text-micro text-ink hover:bg-white/8">
+                Toggle
+              </button>
+              <button
+                type="button"
+                aria-label={`Edit ${page.title}`}
+                onClick={() => setEditing(page)}
+                className="rounded-rsm p-2 text-ink-2 hover:bg-white/8 hover:text-ink"
+              >
+                <Pencil size={15} />
+              </button>
             </div>
-            <span className={page.published ? "text-micro text-emerald-400" : "text-micro text-ink-3"}>
-              {page.published ? "Published" : "Draft"}
-            </span>
-            <Toggle defaultChecked={page.published} />
-            <button
-              type="button"
-              aria-label={`Edit ${page.title}`}
-              onClick={() => setEditing(page)}
-              className="rounded-rsm p-2 text-ink-2 hover:bg-white/8 hover:text-ink"
-            >
-              <Pencil size={15} />
-            </button>
-          </div>
-        ))}
+          ))
+        )}
       </div>
 
       <Sheet open={!!editing} onOpenChange={() => setEditing(null)}>
         {editing && (
-          <div className="flex flex-col gap-4 px-5 pb-8">
-            <h2 className="text-body font-semibold text-ink">Edit {editing.title}</h2>
-            <Field label="Title">
-              <input type="text" defaultValue={editing.title} className={inputClass} />
-            </Field>
-            <Field label="Slug">
-              <input type="text" defaultValue={editing.slug} className={inputClass} />
-            </Field>
-            <Field label="Content" hint="Markdown supported">
-              <textarea rows={8} defaultValue={`# ${editing.title}\n\nPage content goes here.`} className={textareaClass} />
-            </Field>
-            <label className="flex items-center justify-between rounded-rsm border border-line bg-surface-2 px-3 py-2.5">
-              <span className="text-label text-ink">Published</span>
-              <Toggle defaultChecked={editing.published} />
-            </label>
-            <Button fullWidth onClick={() => setEditing(null)}>Save page</Button>
-          </div>
+          <CmsEditForm
+            page={editing}
+            onSaved={(updated) => {
+              setPages((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+              setEditing(null);
+            }}
+          />
         )}
       </Sheet>
     </>
+  );
+}
+
+function CmsEditForm({ page, onSaved }: { page: CmsPage; onSaved: (p: CmsPage) => void }) {
+  const [title, setTitle] = useState(page.title);
+  const [slug, setSlug] = useState(page.slug);
+  const [content, setContent] = useState(page.content ?? "");
+  const [isPublished, setIsPublished] = useState(page.isPublished);
+  const [saving, setSaving] = useState(false);
+  async function save() {
+    setSaving(true);
+    const res = await fetch(`/api/cms/${page.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, slug, content, isPublished }) });
+    setSaving(false);
+    if (res.ok) {
+      const j = await res.json();
+      onSaved({ id: j.page.id, title: j.page.title, slug: j.page.slug, content: j.page.content, isPublished: j.page.isPublished, updatedAt: j.page.updatedAt });
+    }
+  }
+  return (
+    <div className="flex flex-col gap-4 px-5 pb-8">
+      <h2 className="text-body font-semibold text-ink">Edit {page.title}</h2>
+      <Field label="Title">
+        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="Slug">
+        <input type="text" value={slug} onChange={(e) => setSlug(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="Content" hint="Markdown supported">
+        <textarea rows={8} value={content} onChange={(e) => setContent(e.target.value)} className={textareaClass} />
+      </Field>
+      <label className="flex items-center justify-between rounded-rsm border border-line bg-surface-2 px-3 py-2.5">
+        <span className="text-label text-ink">Published</span>
+        <Toggle checked={isPublished} onChange={setIsPublished} />
+      </label>
+      <Button fullWidth onClick={save} disabled={saving}>
+        {saving ? "Saving…" : "Save page"}
+      </Button>
+    </div>
   );
 }

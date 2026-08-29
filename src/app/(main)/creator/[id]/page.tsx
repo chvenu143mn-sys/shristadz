@@ -1,30 +1,13 @@
-"use client";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
-
-import { useEffect, useState, use } from "react";
-import { useRouter } from "next/navigation";
-import { Share2, Grid3x3, ArrowUpRight, Heart } from "lucide-react";
+﻿import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/session";
+import { isValidGuid } from "@/lib/validate";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
-import type { Creator, VideoPost } from "@/types";
-import { formatCount } from "@/utils/format";
-import { useShare } from "@/hooks/useShare";
-import { useFollow } from "@/hooks/useFollow";
-import { userShareUrl } from "@/lib/share";
-import { useToast } from "@/components/ui/Toast";
-import { Avatar } from "@/components/ui/Avatar";
-import { VerifiedBadge } from "@/components/ui/Badge";
-import "@/features/creator/creator.css";
+import CreatorClient, { type EarningsSummary } from "./CreatorClient";
 
-type EarningsSummary = {
-  totalClicks: number;
-  totalProductOpens: number;
-  totalViews: number;
-  earningsPaise: number;
-  paidPaise: number;
-  isCreator100: boolean;
-};
+export const dynamic = "force-dynamic";
 
-function mapEarnings(raw: any): EarningsSummary {
+function mapEarnings(raw: any): EarningsSummary | null {
+  if (!raw) return null;
   return {
     totalClicks: Number(raw?.totalClicks ?? 0),
     totalProductOpens: Number(raw?.totalProductOpens ?? 0),
@@ -35,192 +18,49 @@ function mapEarnings(raw: any): EarningsSummary {
   };
 }
 
-function formatRupees(paise: number) {
-  return `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
-}
-
-export default function CreatorProfilePage(props: { params: Promise<{ id: string }> }) {
-  const params = use(props.params);
-  const { id } = params;
-  const router = useRouter();
-  const share = useShare();
-  const { toast } = useToast();
-  const [creator, setCreator] = useState<Creator | null | undefined>(undefined);
-  const [videos, setVideos] = useState<VideoPost[]>([]);
-  const [earnings, setEarnings] = useState<EarningsSummary | null>(null);
-  const { following, toggle, isOwn, busy } = useFollow(creator?.id);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/creators/${encodeURIComponent(id)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (cancelled || !json?.creator) return;
-        setCreator(apiCreator(json.creator));
-        setVideos((json.videos ?? []).map(apiVideo));
-        setEarnings(json.earnings ? mapEarnings(json.earnings) : null);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  if (creator === undefined) {
-    return (
-      <div className="cr-root">
-        <div className="cr-loading">Loading…</div>
-      </div>
-    );
+export default async function CreatorProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!isValidGuid(id)) {
+    return <CreatorClient creator={null} videos={[]} earnings={null} viewerId={null} initialFollowing={false} />;
   }
 
+  const supabase = await createClient();
+  const viewer = await getCurrentUser(supabase);
+
+  const [{ data: creator, error: creatorError }, { data: feed, error: videosError }] = await Promise.all([
+    supabase.rpc("get_user_profile", { p_user_id: id }),
+    supabase.rpc("get_feed_videos", { p_limit: 50, p_creator_id: id }),
+  ]);
+
+  if (creatorError) {
+    console.error("[creator/[id]] get_user_profile failed:", creatorError.message);
+    return <CreatorClient creator={null} videos={[]} earnings={null} viewerId={viewer?.id ?? null} initialFollowing={false} />;
+  }
   if (!creator) {
-    return (
-      <div className="cr-root">
-        <div className="cr-notfound">
-          <p className="cr-notfound-title">Creator not found</p>
-          <button type="button" onClick={() => router.back()} className="cr-notfound-btn">
-            Go back
-          </button>
-        </div>
-      </div>
-    );
+    return <CreatorClient creator={null} videos={[]} earnings={null} viewerId={viewer?.id ?? null} initialFollowing={false} />;
   }
+
+  if (videosError) {
+    console.error("[creator/[id]] get_feed_videos failed:", videosError.message);
+    return <CreatorClient creator={null} videos={[]} earnings={null} viewerId={viewer?.id ?? null} initialFollowing={false} />;
+  }
+
+  const isSelf = viewer?.id === id;
+  let earnings = null;
+  if (isSelf) {
+    const { data: earningsData } = await supabase.rpc("get_creator_earnings_summary", { p_creator_id: id });
+    earnings = mapEarnings(earningsData);
+  }
+
+  const initialFollowing = Boolean((creator as any)?.isFollowing);
 
   return (
-    <div className="cr-root">
-      <header className="cr-topbar">
-        <div className="cr-topbar-left">
-          <button type="button" onClick={() => router.back()} className="cr-backbtn" aria-label="Back">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
-          </button>
-          <span className="cr-topbar-title">{creator.displayName}</span>
-        </div>
-        <button
-          type="button"
-          aria-label="Share"
-          onClick={() => share({ title: `${creator.displayName} on Getnayi`, url: userShareUrl(creator.username) })}
-          className="cr-iconbtn"
-        >
-          <Share2 size={18} strokeWidth={1.75} />
-        </button>
-      </header>
-
-      <div className="cr-header">
-        {creator.avatarUrl ? (
-          <Avatar src={creator.avatarUrl} alt={creator.displayName} size={80} />
-        ) : (
-          <span className="cr-avatar-fallback">{creator.displayName.slice(0, 1).toUpperCase()}</span>
-        )}
-        <div className="cr-head-main">
-          <span className="cr-name">
-            {creator.displayName}
-            {creator.verified && <VerifiedBadge size={15} />}
-          </span>
-          <span className="cr-username">@{creator.username}</span>
-          <p className="cr-bio">{creator.bio}</p>
-        </div>
-      </div>
-
-      <div className="cr-stats">
-        <div className="cr-stat">
-          <strong>{videos.length}</strong>
-          <span>Posts</span>
-        </div>
-        <div className="cr-stat">
-          <strong>{creator.followers}</strong>
-          <span>Followers</span>
-        </div>
-        <div className="cr-stat">
-          <strong>{creator.following}</strong>
-          <span>Following</span>
-        </div>
-      </div>
-
-      {earnings && (
-        <div className="cr-impact">
-          <div className="cr-impact-head">
-            <span className="cr-impact-title">Your impact</span>
-            {earnings.isCreator100 && <span className="cr-badge-creator100">Creator 100</span>}
-          </div>
-          <div className="cr-impact-grid">
-            <div>
-              <strong>{formatCount(earnings.totalViews)}</strong>
-              <span>Views</span>
-            </div>
-            <div>
-              <strong>{formatCount(earnings.totalClicks)}</strong>
-              <span>Store clicks</span>
-            </div>
-            <div>
-              <strong>{formatRupees(earnings.earningsPaise)}</strong>
-              <span>Earned</span>
-            </div>
-          </div>
-          {earnings.paidPaise > 0 && (
-            <p className="cr-impact-foot">
-              <strong>{formatRupees(earnings.paidPaise)}</strong> paid out so far
-            </p>
-          )}
-        </div>
-      )}
-
-      {!isOwn && (
-        <button
-          type="button"
-          onClick={() => toggle(creator.displayName)}
-          aria-pressed={following}
-          disabled={busy}
-          className={`cr-btn-follow ${following ? "cr-btn-follow--following" : "cr-btn-follow--primary"}`}
-        >
-          {following ? "Following" : "Follow"}
-        </button>
-      )}
-
-      {creator.socialLinks.length > 0 && (
-        <div className="cr-socials">
-          {creator.socialLinks.map((link) => (
-            <button
-              key={link.label}
-              type="button"
-              onClick={() => {
-                window.open(link.url, "_blank", "noopener,noreferrer");
-                toast(`Opening ${link.label}`);
-              }}
-              className="cr-social-link"
-            >
-              {link.label}
-              <ArrowUpRight size={14} strokeWidth={1.75} />
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="cr-tabbar">
-        <Grid3x3 size={15} strokeWidth={1.75} style={{ color: "rgba(255,255,255,.48)" }} />
-        <span style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,.72)" }}>Videos</span>
-      </div>
-
-      <div className="cr-grid">
-        {videos.map((v) => (
-          <button key={v.id} type="button" onClick={() => router.push(`/feed?v=${v.id}`)} className="cr-tile">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v.posterUrl} alt="" />
-            <span className="cr-tile-scrim">
-              <Heart size={10} strokeWidth={2} fill="currentColor" className="cr-like" />
-              <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {videos.length === 0 && (
-        <div className="cr-empty">
-          <DiscoveryPath size={100} variant="profile" />
-          <p className="cr-empty-title">No videos yet</p>
-          <p className="cr-empty-sub">Check back soon.</p>
-        </div>
-      )}
-    </div>
+    <CreatorClient
+      creator={apiCreator(creator)}
+      videos={((feed as { videos?: unknown[] } | null)?.videos ?? []).map(apiVideo)}
+      earnings={earnings}
+      viewerId={viewer?.id ?? null}
+      initialFollowing={initialFollowing}
+    />
   );
 }

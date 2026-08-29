@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
+// get_user_profile embeds viewer state (isFollowing, showLikedVideos owner bypass)
+// and this route appends the owner's private earnings for isSelf — never CDN-cache.
+const CACHE = noStoreHeaders();
 
 export async function GET(
   request: NextRequest,

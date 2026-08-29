@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 600, varyCookie: true });
+// Anonymous search results are viewer-independent — safe to share.
+const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 600 });
+// Logged-in search results reflect per-viewer visibility — never shared.
+const USER_CACHE = noStoreHeaders();
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,7 +30,14 @@ export async function GET(request: NextRequest) {
     const contentType = searchParams.get("contentType");
     const limit = clampLimit(searchParams.get("limit"));
 
-    const rKey = cacheKey("search:v1", { q, type, categoryId, limit, skinType, concern, priceBand, contentType });
+    // search_all filters video visibility via auth.uid() — logged-in results are
+    // viewer-dependent (per-viewer cache key); anonymous results are shared.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const viewerKey = user?.id ?? "anon";
+
+    const rKey = cacheKey("search:v1", { viewer: viewerKey, q, type, categoryId, limit, skinType, concern, priceBand, contentType });
     const result = await cachedJson<Record<string, unknown[]>>(rKey, 60, async () => {
       const { data, error } = await supabase.rpc("search_all", {
         p_query: q,
@@ -53,7 +63,7 @@ export async function GET(request: NextRequest) {
       ).catch(() => {});
     }
 
-    return applyHeaders(NextResponse.json(result), CACHE);
+    return applyHeaders(NextResponse.json(result), viewerKey === "anon" ? ANON_CACHE : USER_CACHE);
   } catch (error) {
     console.error("Search API error:", error);
     return NextResponse.json({ error: "Search failed" }, { status: 500 });

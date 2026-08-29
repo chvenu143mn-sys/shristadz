@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { apiError } from "@/lib/http";
+import { redis } from "@/lib/redis";
 
 export async function DELETE(
   request: NextRequest,
@@ -35,6 +36,9 @@ export async function DELETE(
       }
       return apiError(request, "Failed to delete comment", 500, "INTERNAL");
     }
+
+    // Bump the per-video comment epoch so viewer-scoped GET caches refetch.
+    await redis.incr(`video:comments:epoch:v1:${videoId}`);
 
     return NextResponse.json({ ok: true });
   } catch (error) {

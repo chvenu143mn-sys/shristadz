@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson } from "@/lib/redis";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300, varyCookie: true });
+// Anonymous suggestions are viewer-independent — safe to share.
+const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300 });
+// Logged-in suggestions exclude the viewer's follows — per-user, never shared.
+const USER_CACHE = noStoreHeaders();
 
 export async function GET(request: NextRequest) {
   try {
@@ -29,7 +32,7 @@ export async function GET(request: NextRequest) {
         if (error) throw error;
         return data ?? [];
       });
-      return applyHeaders(NextResponse.json({ creators }), CACHE);
+      return applyHeaders(NextResponse.json({ creators }), ANON_CACHE);
     }
 
     let excludeIds: string[] | null = null;
@@ -47,7 +50,7 @@ export async function GET(request: NextRequest) {
     });
     if (error) throw error;
 
-    return applyHeaders(NextResponse.json({ creators: data ?? [] }), CACHE);
+    return applyHeaders(NextResponse.json({ creators: data ?? [] }), USER_CACHE);
   } catch (err) {
     console.error("Suggestions API error:", err);
     return NextResponse.json({ error: "Failed to fetch suggestions" }, { status: 500 });

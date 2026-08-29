@@ -5,7 +5,7 @@ import { Check, ChevronLeft, Mail } from "lucide-react";
 import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { resetPassword } from "@/lib/supabase/actions";
 import Link from "next/link";
-import { EMAIL_RE, Field } from "./AuthShared";
+import { EMAIL_RE, Field } from "@/features/auth/AuthShared";
 
 export function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [email, setEmail] = useState("");

@@ -2,15 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { MessageCircle, Pin, Send } from "lucide-react";
 import type { Comment, VideoPost } from "@/types";
-import { VirtualList } from "@/components/ui/VirtualList";
 import { useToast } from "@/components/ui/Toast";
 import { apiComment, apiVideo } from "@/features/feed/mappers";
-import { CommentRow } from "./parts/CommentRow";
+import { CommentsTopbar } from "./parts/CommentsTopbar";
+import { CommentsBody } from "./parts/CommentsBody";
+import { CommentsComposer } from "./parts/CommentsComposer";
 import "@/features/video/video.css";
 
-type Sort = "top" | "newest";
+export type Sort = "top" | "newest";
 
 export function CommentsClient() {
   const params = useParams<{ id: string }>();
@@ -126,127 +126,29 @@ export function CommentsClient() {
 
   return (
     <div className="vp-cm-root">
-      <header className="vp-cm-topbar">
-        <span className="vp-cm-topbar-left">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Back"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 44,
-              height: 44,
-              border: 0,
-              borderRadius: 999,
-              background: "transparent",
-              color: "rgba(255,255,255,.72)",
-              cursor: "pointer",
-            }}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
-          </button>
-          <span className="vp-cm-title">Comments {total}</span>
-        </span>
-        <span className="vp-cm-sort">
-          {(
-            [
-              { id: "top", label: "Top" },
-              { id: "newest", label: "Newest" },
-            ] as const
-          ).map((o) => {
-            const active = sort === o.id;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => setSort(o.id)}
-                aria-pressed={active}
-                className={`vp-cm-sortbtn ${active ? "vp-cm-sortbtn--active" : ""}`}
-              >
-                {o.label}
-              </button>
-            );
-          })}
-        </span>
-      </header>
-
-      <div className="vp-cm-body">
-        {loading ? (
-          <div className="vp-cm-loading">Loading…</div>
-        ) : total === 0 ? (
-          <div className="vp-cm-empty">
-            <span className="vp-cm-empty-icon">
-              <MessageCircle size={24} strokeWidth={1.75} />
-            </span>
-            <p className="vp-cm-empty-title">No comments yet</p>
-            <p className="vp-cm-empty-sub">Be the first to share your thoughts.</p>
-          </div>
-        ) : (
-          <>
-            {pinned && (
-              <section aria-label="Pinned comment">
-                <span className="vp-cm-pinned-label">
-                  <Pin size={11} strokeWidth={2} />
-                  Pinned by creator
-                </span>
-                <div className="vp-cm-pinned">
-                  <CommentRow comment={pinned} creatorName={creatorName} onReply={startReply} currentUserId={currentUserId} onDelete={deleteComment} />
-                </div>
-              </section>
-            )}
-            <div className="vp-cm-list">
-              <VirtualList
-                items={rest}
-                rowKey={(c) => c.id}
-                estimateSize={84}
-                height="100%"
-                rowClassName="pb-5"
-                renderItem={(c) => (
-                  <CommentRow comment={c} creatorName={creatorName} onReply={startReply} currentUserId={currentUserId} onDelete={deleteComment} />
-                )}
-              />
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="vp-cm-composer-wrap">
-        <div className="vp-cm-composer-inner">
-          {replyTo && (
-            <div className="vp-cm-replybar">
-              <span>
-                Replying to <strong>@{replyTo}</strong>
-              </span>
-              <button type="button" onClick={() => setReplyTo(null)}>
-                Cancel
-              </button>
-            </div>
-          )}
-          <div className="vp-cm-composer">
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") submit();
-              }}
-              placeholder="Add a comment..."
-              className="vp-cm-input"
-              aria-label="Comment input"
-            />
-            <button
-              type="button"
-              onClick={submit}
-              disabled={!draft.trim()}
-              aria-label="Post comment"
-              className="vp-cm-send"
-            >
-              <Send size={17} strokeWidth={1.75} />
-            </button>
-          </div>
-        </div>
-      </div>
+      <CommentsTopbar
+        onBack={() => router.back()}
+        total={total}
+        sort={sort}
+        onSortChange={setSort}
+      />
+      <CommentsBody
+        loading={loading}
+        total={total}
+        pinned={pinned}
+        rest={rest}
+        creatorName={creatorName}
+        currentUserId={currentUserId}
+        onReply={startReply}
+        onDelete={deleteComment}
+      />
+      <CommentsComposer
+        replyTo={replyTo}
+        draft={draft}
+        onDraftChange={setDraft}
+        onSubmit={submit}
+        onCancelReply={() => setReplyTo(null)}
+      />
     </div>
   );
 }

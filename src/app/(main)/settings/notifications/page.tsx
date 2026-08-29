@@ -24,9 +24,10 @@ export default async function NotificationsSettingsPage() {
   const user = await requireAuth();
   const supabase = await createClient();
 
-  const { data: prefs } = await supabase.rpc("get_my_notification_preferences");
-
-  const { data: subs } = await supabase.rpc("get_my_push_subscriptions");
+  const [{ data: prefs }, { data: subs }] = await Promise.all([
+    supabase.rpc("get_my_notification_preferences"),
+    supabase.rpc("get_my_push_subscriptions"),
+  ]);
 
   const merged = prefs?.[0] ? { ...DEFAULTS, ...prefs[0] } : DEFAULTS;
 

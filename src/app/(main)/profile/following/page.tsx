@@ -62,13 +62,10 @@ export default function FollowingPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/me")
+    fetch("/api/users/me/following")
       .then((r) => (r.ok ? r.json() : null))
-      .then((u) => {
-        if (cancelled || !u?.id) return null;
-        return fetch(`/api/users/${u.id}/following`)
-          .then((r) => (r.ok ? r.json() : null))
-          .then((json) => setList((json?.users ?? []).map(apiCreatorCard)));
+      .then((json) => {
+        if (!cancelled) setList((json?.users ?? []).map(apiCreatorCard));
       })
       .catch(() => {})
       .finally(() => {

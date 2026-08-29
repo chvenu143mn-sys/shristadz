@@ -13,7 +13,8 @@ import { AudienceSection } from "./parts/AudienceSection";
 import { CategorySection } from "./parts/CategorySection";
 import { PublishFooter } from "./parts/PublishFooter";
 import { ProductSheet } from "./parts/ProductSheet";
-import type { Disclosure, PublishPhase, ProductData } from "./types";
+import { usePublish } from "./hooks/usePublish";
+import type { Disclosure, ProductData } from "./types";
 import "../upload.css";
 
 export function UploadNext() {
@@ -34,13 +35,12 @@ export function UploadNext() {
   const [concerns, setConcerns] = useState<string[]>([]);
   const [priceBand, setPriceBand] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [phase, setPhase] = useState<PublishPhase>("idle");
-  const [progress, setProgress] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { toast } = useToast();
+
+  const { phase, progress, error, publish, setError } = usePublish({ videoFile, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, toast, router });
 
   const publishing = phase !== "idle";
   const canPublish =
@@ -105,90 +105,6 @@ export function UploadNext() {
   const openEditProduct = (idx: number) => {
     setEditingIndex(idx);
     setProductSheetOpen(true);
-  };
-
-  const publish = async () => {
-    if (!canPublish || !videoFile) return;
-    setPhase("uploading");
-    setError(null);
-    setProgress(0);
-    try {
-      const prepRes = await fetch("/api/videos/create-upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: caption.trim().slice(0, 80),
-          fileType: videoFile.type || "application/octet-stream",
-          fileSize: videoFile.size,
-        }),
-      });
-      const prepJson = await prepRes.json().catch(() => ({}));
-      if (!prepRes.ok) {
-        setError(prepJson?.error?.message || `Server error ${prepRes.status}`);
-        setPhase("idle");
-        return;
-      }
-      const { guid, uploadEndpoint, uploadHeaders, uploadMetadata } = prepJson.data;
-      const { Upload: TusUpload } = await import("tus-js-client");
-      await new Promise<void>(async (resolve, reject) => {
-        const upload = new TusUpload(videoFile, {
-          endpoint: uploadEndpoint,
-          retryDelays: [0, 3000, 5000, 10000, 20000, 60000],
-          headers: uploadHeaders as Record<string, string>,
-          metadata: { ...uploadMetadata, filetype: videoFile.type },
-          onProgress: (bytesUploaded, bytesTotal) => {
-            setProgress(Math.round((bytesUploaded / bytesTotal) * 100));
-          },
-          onSuccess: () => resolve(),
-          onError: (err) => {
-            reject(new Error("Upload failed - please try again later"));
-          },
-        });
-        try {
-          const previousUploads = await upload.findPreviousUploads();
-          if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
-        } catch {}
-        upload.start();
-      });
-      setProgress(null);
-      setPhase("processing");
-      const fd = new FormData();
-      fd.set("guid", guid);
-      fd.set("caption", caption.trim());
-      fd.set("category", category);
-      fd.set("disclosure", disclosure);
-      fd.set("contentType", contentType);
-      if (skinTypes.length > 0) fd.set("skinTypes", skinTypes.join(","));
-      if (concerns.length > 0) fd.set("concerns", concerns.join(","));
-      if (priceBand) fd.set("priceBand", priceBand);
-      if (coverFile) fd.set("cover", coverFile);
-      fd.set("products", JSON.stringify(products.map((p) => ({
-        title: p.title.trim(),
-        url: p.url.trim(),
-        price: p.price.trim(),
-        imageUrl: p.imageUrl || null,
-        realImageUrl: p.realImageUrl || null,
-        description: p.description || null,
-        goodFor: p.goodFor || null,
-        skipIf: p.skipIf || null,
-        variant: p.variant || null,
-        quantity: p.quantity || null,
-      }))));
-      setPhase("submitting");
-      const res = await fetch("/api/videos", { method: "POST", body: fd });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(json?.error?.message || `Server error ${res.status}`);
-        setPhase("idle");
-        return;
-      }
-      toast("Review sent — it will be published after a quick check");
-      router.push("/feed");
-    } catch (err) {
-      setError("Upload failed - please try again later");
-      setPhase("idle");
-      setProgress(null);
-    }
   };
 
   const ctaLabel =

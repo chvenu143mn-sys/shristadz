@@ -50,7 +50,11 @@ export default function MaintenancePage() {
             role="switch"
             aria-checked={enabled}
             aria-label="Toggle maintenance mode"
-            onClick={() => setEnabled((v) => !v)}
+            onClick={async () => {
+              const next = !enabled;
+              setEnabled(next);
+              await fetch("/api/maintenance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: next }) });
+            }}
             className={enabled ? "relative h-6 w-11 rounded-full bg-amber-400 transition-colors duration-state ease-calm" : "relative h-6 w-11 rounded-full bg-white/12 transition-colors duration-state ease-calm"}
           >
             <span className={enabled ? "absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-state ease-calm translate-x-5" : "absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-state ease-calm"} />

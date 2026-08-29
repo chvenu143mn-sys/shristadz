@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
+// Follower lists are public data keyed by user GUID — safe to share.
 const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
+// The /me shorthand resolves to a different user per session — never shared.
+const ME_CACHE = noStoreHeaders();
 
 export async function GET(
   request: NextRequest,
@@ -19,10 +22,21 @@ export async function GET(
 
   const supabase = await createClient();
   const { id } = await params;
-  if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  let userId = id;
+  let isMe = false;
+  if (id === "me") {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    userId = user.id;
+    isMe = true;
+  } else if (!isValidGuid(id)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
   const { data, error } = await supabase.rpc("get_followers", {
-    p_user_id: id,
+    p_user_id: userId,
     p_limit: 50,
   });
   if (error) {
@@ -31,5 +45,8 @@ export async function GET(
   }
 
   const result = data as { items?: unknown[] } | null;
-  return applyHeaders(NextResponse.json({ users: result?.items ?? [] }), CACHE);
+  return applyHeaders(
+    NextResponse.json({ users: result?.items ?? [] }),
+    isMe ? ME_CACHE : CACHE
+  );
 }

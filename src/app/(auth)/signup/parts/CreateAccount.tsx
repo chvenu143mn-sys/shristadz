@@ -11,7 +11,7 @@ import { Turnstile } from "@/components/ui/Turnstile";
 import { signUpWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
-import { claimReferral, EMAIL_RE, Field, GoogleIcon } from "./AuthShared";
+import { claimReferral, EMAIL_RE, Field, GoogleIcon } from "@/features/auth/AuthShared";
 
 export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const params = useSearchParams();

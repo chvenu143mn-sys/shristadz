@@ -12,6 +12,7 @@ type CmsPage = { id: string; title: string; slug: string; content?: string; isPu
 export default function CmsPagesPage() {
   const [pages, setPages] = useState<CmsPage[]>([]);
   const [editing, setEditing] = useState<CmsPage | null>(null);
+  const [creating, setCreating] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,7 +34,9 @@ export default function CmsPagesPage() {
 
   return (
     <>
-      <PageHeader title="CMS Pages" description="Real CmsPage table — no mock data" />
+      <PageHeader title="CMS Pages" description="Real CmsPage table — no mock data">
+        <Button size="sm" onClick={() => setCreating(true)}>Create page</Button>
+      </PageHeader>
 
       <div className="overflow-hidden rounded-rmd border border-line bg-surface">
         {loading ? (
@@ -77,6 +80,14 @@ export default function CmsPagesPage() {
           />
         )}
       </Sheet>
+      <Sheet open={creating} onOpenChange={() => setCreating(false)}>
+        <CmsCreateForm
+          onCreated={(created) => {
+            setPages((prev) => [created, ...prev]);
+            setCreating(false);
+          }}
+        />
+      </Sheet>
     </>
   );
 }
@@ -114,6 +125,42 @@ function CmsEditForm({ page, onSaved }: { page: CmsPage; onSaved: (p: CmsPage) =
       </label>
       <Button fullWidth onClick={save} disabled={saving}>
         {saving ? "Saving…" : "Save page"}
+      </Button>
+    </div>
+  );
+}
+
+function CmsCreateForm({ onCreated }: { onCreated: (p: CmsPage) => void }) {
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [content, setContent] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function create() {
+    setSaving(true);
+    setErr(null);
+    const res = await fetch("/api/cms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, slug, content, isPublished: false }) });
+    const j = await res.json().catch(() => null);
+    setSaving(false);
+    if (res.ok && j?.page) onCreated({ id: j.page.id, title: j.page.title, slug: j.page.slug, content: j.page.content, isPublished: j.page.isPublished, updatedAt: j.page.updatedAt });
+    else setErr(j?.error ?? "Failed to create");
+  }
+  return (
+    <div className="flex flex-col gap-4 px-5 pb-8">
+      <h2 className="text-body font-semibold text-ink">Create page</h2>
+      <p className="text-micro text-ink-3">Creates real row in CmsPage table — visible at /legal/[slug] when published.</p>
+      <Field label="Title">
+        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="About Getnayi" className={inputClass} />
+      </Field>
+      <Field label="Slug">
+        <input type="text" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="about" className={inputClass} />
+      </Field>
+      <Field label="Content" hint="Markdown supported">
+        <textarea rows={8} value={content} onChange={(e) => setContent(e.target.value)} placeholder="# About" className={textareaClass} />
+      </Field>
+      {err && <p className="text-micro text-like">{err}</p>}
+      <Button fullWidth onClick={create} disabled={saving || !title || !slug}>
+        {saving ? "Creating…" : "Create page"}
       </Button>
     </div>
   );

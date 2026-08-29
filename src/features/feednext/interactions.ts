@@ -20,17 +20,41 @@ export function sendFeedEvents(
   events: Array<{ type: FeedEventType; targetId: string; meta?: Record<string, unknown> }>
 ) {
   if (typeof fetch === "undefined") return;
+  queue.push(
+    ...events.map((event) => ({
+      type: event.type,
+      targetId: event.targetId,
+      meta: event.meta,
+      at: Date.now(),
+    }))
+  );
+  if (!timer) {
+    timer = setTimeout(flushQueue, 5000);
+  }
+  if (queue.length >= 20) flushQueue();
+}
+
+let queue: Array<{ type: FeedEventType; targetId: string; meta?: Record<string, unknown>; at: number }> = [];
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", () => {
+    if (queue.length > 0) flushQueue();
+  });
+}
+
+function flushQueue() {
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  if (queue.length === 0) return;
+  const events = queue;
+  queue = [];
   fetch("/api/events/batch", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      events: events.map((event) => ({
-        type: event.type,
-        targetId: event.targetId,
-        meta: event.meta,
-        at: Date.now(),
-      })),
-    }),
+    body: JSON.stringify({ events }),
     keepalive: true,
   }).catch(() => {});
 }

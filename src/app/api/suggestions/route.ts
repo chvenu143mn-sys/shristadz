@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { cachedJson } from "@/lib/redis";
 
 const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300, varyCookie: true });
 
@@ -17,6 +18,19 @@ export async function GET(request: NextRequest) {
 
     const supabase = await createClient();
     const user = await getCurrentUser();
+
+    if (!user) {
+      // Anonymous suggestions are viewer-independent — cacheable for everyone.
+      const creators = await cachedJson("suggestions:anon:v1", 30, async () => {
+        const { data, error } = await supabase.rpc("get_suggestions_data", {
+          p_exclude_ids: null,
+          p_limit: 12,
+        });
+        if (error) throw error;
+        return data ?? [];
+      });
+      return applyHeaders(NextResponse.json({ creators }), CACHE);
+    }
 
     let excludeIds: string[] | null = null;
     if (user) {

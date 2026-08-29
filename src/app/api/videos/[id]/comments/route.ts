@@ -5,6 +5,7 @@ import { clampLimit, isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, COMMENTS } from "@/lib/rate-limit";
 import { bumpSpamCounter, isCommentCooldown, isShadowBanned, isSpamText, setShadowBanned } from "@/lib/moderation";
 import { apiError } from "@/lib/http";
+import { cachedJson, redis } from "@/lib/redis";
 
 const COMMENT_GET = { limit: 120, windowMs: 60_000 } as const;
 
@@ -33,15 +34,6 @@ export async function GET(
     const { id: videoId } = await params;
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-    // Visibility gate: hidden drafts, private/unlisted videos, deleted videos,
-    // and videos from accounts we've blocked are all 404 here.
-    const { data: video, error: videoError } = await supabase.rpc("get_video_detail", {
-      p_video_id: videoId,
-    });
-    if (videoError || !video) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-    }
-
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
     const limit = clampLimit(searchParams.get("limit"));
@@ -54,18 +46,32 @@ export async function GET(
       cursorId = id || null;
     }
 
-    const { data, error } = await supabase.rpc("get_public_video_comments", {
-      p_video_id: videoId,
-      p_cursor_ts: cursorTs,
-      p_cursor_id: cursorId,
-      p_limit: limit,
-    });
-    if (error) throw error;
+    const fetchComments = async () => {
+      // Visibility gate: hidden drafts, private/unlisted videos, deleted videos,
+      // and videos from accounts we've blocked are all 404 here.
+      const { data: video, error: videoError } = await supabase.rpc("get_video_detail", {
+        p_video_id: videoId,
+      });
+      if (videoError || !video) {
+        return null;
+      }
 
-    return NextResponse.json({
-      comments: data?.comments ?? [],
-      nextCursor: data?.nextCursor ?? undefined,
-    });
+      const { data, error } = await supabase.rpc("get_public_video_comments", {
+        p_video_id: videoId,
+        p_cursor_ts: cursorTs,
+        p_cursor_id: cursorId,
+        p_limit: limit,
+      });
+      if (error) throw error;
+      return {
+        comments: data?.comments ?? [],
+        nextCursor: data?.nextCursor ?? undefined,
+      };
+    };
+
+    const cached = await cachedJson(`video:comments:v1:${videoId}:${cursor ?? "first"}:${limit}`, 60, fetchComments);
+    if (!cached) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return NextResponse.json(cached);
   } catch (error) {
     console.error("Comments GET error:", error);
     return apiError(request, "Failed to fetch comments", 500, "INTERNAL");
@@ -152,6 +158,7 @@ export async function POST(
     }
 
     const comment = data?.comment;
+    await redis.del(`video:comments:v1:${videoId}:first:50`);
     return NextResponse.json({ comment });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {

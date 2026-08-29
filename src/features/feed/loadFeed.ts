@@ -134,7 +134,7 @@ export async function loadFeed(
   };
 
   if (isAnonFeed) {
-    return cachedJson(cacheKey, 15, fetchFeed);
+    return cachedJson(cacheKey, 60, fetchFeed);
   }
   return fetchFeed();
 }

@@ -1,15 +1,15 @@
 .sh-root{
-  --sh-bg:#0B0D10;
-  --sh-surface:#14171C;
-  --sh-ink:#F4F5F7;
-  --sh-ink2:rgba(244,245,247,.72);
-  --sh-ink3:rgba(244,245,247,.46);
+  --sh-bg:#000000;
+  --sh-surface:#111318;
+  --sh-ink:#FFFFFF;
+  --sh-ink2:rgba(255,255,255,.72);
+  --sh-ink3:rgba(255,255,255,.48);
   --sh-line:rgba(255,255,255,.08);
-  --sh-accent:#E8491D;
-  --sh-accent-press:#B23511;
+  --sh-accent:#FF6A00;
+  --sh-accent-press:#CC5500;
   --sh-radius:12px;
   --sh-radius-pill:999px;
-  --sh-font:var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --sh-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
   background:var(--sh-bg);
   color:var(--sh-ink);
   font-family:var(--sh-font);
@@ -51,7 +51,7 @@
   transition:color 150ms ease;
 }
 .sh-nav-link.active{color:var(--sh-ink)}
-.sh-nav-link:focus-visible{outline:2px solid rgba(244,245,247,.28);outline-offset:2px}
+.sh-nav-link:focus-visible{outline:2px solid rgba(255,255,255,.28);outline-offset:2px}
 .sh-nav-label{font-size:10px;font-weight:600;line-height:1}
 .sh-nav-create{
   display:flex;align-items:center;justify-content:center;

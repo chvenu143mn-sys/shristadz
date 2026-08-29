@@ -18,9 +18,9 @@ export function ListRow({ icon: Icon, label, value, chevron = true, className, .
           <Icon size={18} />
         </span>
       )}
-      <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 15, color: "#F4F5F7" }}>{label}</span>
-      {value && <span style={{ flexShrink: 0, fontSize: 12, color: "rgba(244,245,247,.46)" }}>{value}</span>}
-      {chevron && <ChevronRight size={18} style={{ flexShrink: 0, color: "rgba(244,245,247,.46)" } as React.CSSProperties} />}
+      <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 15, color: "#FFFFFF" }}>{label}</span>
+      {value && <span style={{ flexShrink: 0, fontSize: 12, color: "rgba(255,255,255,.48)" }}>{value}</span>}
+      {chevron && <ChevronRight size={18} style={{ flexShrink: 0, color: "rgba(255,255,255,.48)" } as React.CSSProperties} />}
     </button>
   );
 }

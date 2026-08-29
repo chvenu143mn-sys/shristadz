@@ -63,7 +63,7 @@ export function TopBar({
 
       {variant === "search" && search ? (
         <div className="ui-topbar-searchWrap">
-          <Search size={18} strokeWidth={1.75} style={{ flexShrink: 0, color: "rgba(244,245,247,.46)" } as React.CSSProperties} />
+          <Search size={18} strokeWidth={1.75} style={{ flexShrink: 0, color: "rgba(255,255,255,.48)" } as React.CSSProperties} />
           <input
             ref={inputRef}
             value={searchValue}
@@ -81,7 +81,7 @@ export function TopBar({
             spellCheck={false}
           />
           {searchValue && (
-            <button type="button" onClick={onClear} aria-label="Clear" style={{ flexShrink: 0, color: "rgba(244,245,247,.46)", background: "transparent", border: 0, cursor: "pointer" }}>
+            <button type="button" onClick={onClear} aria-label="Clear" style={{ flexShrink: 0, color: "rgba(255,255,255,.48)", background: "transparent", border: 0, cursor: "pointer" }}>
               <X size={16} strokeWidth={1.75} />
             </button>
           )}
@@ -93,7 +93,7 @@ export function TopBar({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={titleImage} alt="" style={{ marginLeft: 4, height: 28, width: 28, flexShrink: 0, borderRadius: 999, objectFit: "cover" } as React.CSSProperties} />
             )}
-            <h1 style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 8px", fontSize: 17, fontWeight: 600, color: "#F4F5F7" }}>{title}</h1>
+            <h1 style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 8px", fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>{title}</h1>
           </>
         )
       )}
@@ -101,7 +101,7 @@ export function TopBar({
       <div style={{ display: "flex", flexShrink: 0, alignItems: "center", gap: 4 }}>
         {loading ? (
           <span className="ui-topbar-back" style={{ cursor: "default" }}>
-            <Loader2 size={20} className="animate-spin" style={{ color: "rgba(244,245,247,.46)" } as React.CSSProperties} />
+            <Loader2 size={20} className="animate-spin" style={{ color: "rgba(255,255,255,.48)" } as React.CSSProperties} />
           </span>
         ) : (
           right

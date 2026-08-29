@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div key={t.id} className="ui-toast animate-slide-up">
             <Check size={16} strokeWidth={2} style={{ color: "#22C55E" } as React.CSSProperties} />
-            <span style={{ fontSize: 13, color: "#F4F5F7" }}>{t.message}</span>
+            <span style={{ fontSize: 13, color: "#FFFFFF" }}>{t.message}</span>
           </div>
         ))}
       </div>

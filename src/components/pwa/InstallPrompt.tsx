@@ -122,24 +122,24 @@ export function InstallPrompt() {
               </div>
               <div style={{ display: "flex", gap: 16, padding: 20 }}>
                 <div className="ui-install-logo">
-                  <span style={{ fontSize: 17, fontWeight: 700, color: "#F4F5F7" }}>
-                    G<span style={{ color: "#E8491D" }}>.</span>
+                  <span style={{ fontSize: 17, fontWeight: 700, color: "#FFFFFF" }}>
+                    G<span style={{ color: "#FF6A00" }}>.</span>
                   </span>
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h2 style={{ fontSize: 17, fontWeight: 600, color: "#F4F5F7" }}>Install Getnayi</h2>
-                  <p style={{ marginTop: 4, fontSize: 15, lineHeight: 1.4, color: "rgba(244,245,247,.72)" }}>
+                  <h2 style={{ fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>Install Getnayi</h2>
+                  <p style={{ marginTop: 4, fontSize: 15, lineHeight: 1.4, color: "rgba(255,255,255,.72)" }}>
                     {isIOSFallback
                       ? "Add to Home Screen for full-screen video and faster access."
                       : "Add to Home Screen for full-screen video and instant access."}
                   </p>
                   {isIOSFallback && (
-                    <p style={{ marginTop: 8, fontSize: 11, color: "rgba(244,245,247,.46)" }}>
-                      Tap <span style={{ color: "rgba(244,245,247,.72)" }}>Share</span> → <span style={{ color: "rgba(244,245,247,.72)" }}>Add to Home Screen</span>
+                    <p style={{ marginTop: 8, fontSize: 11, color: "rgba(255,255,255,.48)" }}>
+                      Tap <span style={{ color: "rgba(255,255,255,.72)" }}>Share</span> → <span style={{ color: "rgba(255,255,255,.72)" }}>Add to Home Screen</span>
                     </p>
                   )}
                 </div>
-                <button type="button" aria-label="Dismiss" onClick={dismiss} style={{ width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 999, border: 0, background: "transparent", color: "rgba(244,245,247,.46)", cursor: "pointer", flexShrink: 0 }}>
+                <button type="button" aria-label="Dismiss" onClick={dismiss} style={{ width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 999, border: 0, background: "transparent", color: "rgba(255,255,255,.48)", cursor: "pointer", flexShrink: 0 }}>
                   <X size={16} strokeWidth={2} />
                 </button>
               </div>

@@ -1,21 +1,21 @@
 .up-root{
-  --up-bg:#0B0D10;
-  --up-surface:#14171C;
-  --up-surface-2:#1B1F26;
-  --up-surface-3:#242934;
-  --up-ink:#F4F5F7;
-  --up-ink-2:rgba(244,245,247,.72);
-  --up-ink-3:rgba(244,245,247,.46);
+  --up-bg:#000000;
+  --up-surface:#111318;
+  --up-surface-2:#18191F;
+  --up-surface-3:#1E1F26;
+  --up-ink:#FFFFFF;
+  --up-ink-2:rgba(255,255,255,.72);
+  --up-ink-3:rgba(255,255,255,.48);
   --up-line:rgba(255,255,255,.08);
   --up-line-strong:rgba(255,255,255,.12);
-  --up-accent:#E8491D;
-  --up-accent-cta:#C93E17;
-  --up-accent-press:#B23511;
-  --up-accent-soft:rgba(232,73,29,.16);
+  --up-accent:#FF6A00;
+  --up-accent-cta:#FF6A00;
+  --up-accent-press:#CC5500;
+  --up-accent-soft:rgba(255,106,0,.16);
   --up-like:#FE2C55;
   --up-radius:12px;
   --up-radius-pill:999px;
-  --up-font:var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
+  --up-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari","Helvetica Neue",Arial,sans-serif;
   background:var(--up-bg);
   color:var(--up-ink);
   font-family:var(--up-font);
@@ -26,14 +26,14 @@
 .up-root *{box-sizing:border-box}
 .up-root button{font-family:inherit}
 .up-root a{color:inherit;text-decoration:none}
-.up-root :focus-visible{outline:2px solid rgba(244,245,247,.28);outline-offset:2px}
+.up-root :focus-visible{outline:2px solid rgba(255,255,255,.28);outline-offset:2px}
 
 .up-topbar{
   position:sticky;top:0;z-index:20;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   height:56px;
   padding:0 8px 0 8px;
-  background:rgba(11,13,16,.88);
+  background:rgba(0,0,0,.88);
   backdrop-filter:blur(12px);
   -webkit-backdrop-filter:blur(12px);
   border-bottom:1px solid var(--up-line);

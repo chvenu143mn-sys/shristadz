@@ -51,7 +51,7 @@ export function VideoPlayerPageClient({
     return (
       <div className="vp-page">
         <div className="vp-page-loading">
-          <p style={{ fontSize: 12, color: "rgba(244,245,247,.46)" }}>Loading…</p>
+          <p style={{ fontSize: 12, color: "rgba(255,255,255,.48)" }}>Loading…</p>
         </div>
       </div>
     );
@@ -61,7 +61,7 @@ export function VideoPlayerPageClient({
     return (
       <div className="vp-page">
         <div className="vp-page-error">
-          <SearchX size={24} strokeWidth={1.75} style={{ marginBottom: 16, color: "rgba(244,245,247,.46)" }} aria-hidden />
+          <SearchX size={24} strokeWidth={1.75} style={{ marginBottom: 16, color: "rgba(255,255,255,.48)" }} aria-hidden />
           <p className="vp-page-error-title">Video not found</p>
           <p className="vp-page-error-sub">It may have been removed or the link is broken.</p>
           <button type="button" onClick={() => router.push("/feed")} className="vp-btn-back">

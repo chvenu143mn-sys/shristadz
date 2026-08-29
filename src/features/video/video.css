@@ -1,15 +1,15 @@
 .vp-root {
   --vp-bg: #000000;
-  --vp-surface: #14171C;
-  --vp-surface-2: #1B1F26;
+  --vp-surface: #111318;
+  --vp-surface-2: #18191F;
   --vp-ink: #FFFFFF;
   --vp-ink-2: rgba(255,255,255,.72);
   --vp-ink-3: rgba(255,255,255,.46);
   --vp-line: rgba(255,255,255,.10);
   --vp-line-soft: rgba(255,255,255,.08);
-  --vp-accent: #E8491D;
+  --vp-accent: #FF6A00;
   --vp-radius: 12px;
-  --vp-font: var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --vp-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--vp-bg);
   color: var(--vp-ink);
   font-family: var(--vp-font);
@@ -141,15 +141,15 @@
 }
 
 .vp-page {
-  background: #0B0D10; color: #F4F5F7; min-height: 100dvh;
+  background: #000000; color: #FFFFFF; min-height: 100dvh;
   display: flex; flex-direction: column;
 }
 .vp-page-loading, .vp-page-error {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 24px; text-align: center; min-height: 100dvh; background: #0B0D10; color: #F4F5F7;
+  padding: 24px; text-align: center; min-height: 100dvh; background: #000000; color: #FFFFFF;
 }
-.vp-page-error-title { font-size: 18px; font-weight: 700; color: #F4F5F7; }
-.vp-page-error-sub { margin-top: 6px; font-size: 13px; color: rgba(244,245,247,.72); max-width: 320px; }
+.vp-page-error-title { font-size: 18px; font-weight: 700; color: #FFFFFF; }
+.vp-page-error-sub { margin-top: 6px; font-size: 13px; color: rgba(255,255,255,.72); max-width: 320px; }
 .vp-btn-back {
   display: inline-flex; align-items: center; justify-content: center;
   height: 44px; padding: 0 20px; margin-top: 20px;
@@ -159,12 +159,12 @@
 
 /* Comments page - isolated within vp- prefix but task-dense */
 .vp-cm-root {
-  --cm-bg: #0B0D10;
-  --cm-surface: #14171C;
-  --cm-surface-2: #1B1F26;
-  --cm-ink: #F4F5F7;
-  --cm-ink-2: rgba(244,245,247,.72);
-  --cm-ink-3: rgba(244,245,247,.46);
+  --cm-bg: #000000;
+  --cm-surface: #111318;
+  --cm-surface-2: #18191F;
+  --cm-ink: #FFFFFF;
+  --cm-ink-2: rgba(255,255,255,.72);
+  --cm-ink-3: rgba(255,255,255,.48);
   --cm-line: rgba(255,255,255,.08);
   --cm-radius: 12px;
   display: flex; flex-direction: column; min-height: 100dvh; background: var(--cm-bg); color: var(--cm-ink);
@@ -174,7 +174,7 @@
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   height: 56px; padding: 0 8px 0 4px;
-  background: rgba(11,13,16,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  background: rgba(0,0,0,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--cm-line);
 }
 .vp-cm-topbar-left { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }

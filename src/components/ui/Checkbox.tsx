@@ -15,7 +15,7 @@ export function Checkbox({ checked, onCheckedChange, label, className }: Checkbo
       <span className={cn("ui-checkbox", checked ? "ui-checkbox--on" : "ui-checkbox--off")}>
         <Check size={13} strokeWidth={3} />
       </span>
-      {label && <span style={{ fontSize: 15, color: "#F4F5F7" }}>{label}</span>}
+      {label && <span style={{ fontSize: 15, color: "#FFFFFF" }}>{label}</span>}
     </button>
   );
 }

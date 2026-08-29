@@ -1,16 +1,16 @@
 .cr-root {
-  --cr-bg: #0B0D10;
-  --cr-surface: #14171C;
-  --cr-surface-2: #1B1F26;
-  --cr-surface-3: #242934;
-  --cr-ink: #F4F5F7;
-  --cr-ink-2: rgba(244,245,247,.72);
-  --cr-ink-3: rgba(244,245,247,.46);
+  --cr-bg: #000000;
+  --cr-surface: #111318;
+  --cr-surface-2: #18191F;
+  --cr-surface-3: #1E1F26;
+  --cr-ink: #FFFFFF;
+  --cr-ink-2: rgba(255,255,255,.72);
+  --cr-ink-3: rgba(255,255,255,.48);
   --cr-line: rgba(255,255,255,.08);
-  --cr-accent: #E8491D;
-  --cr-accent-cta: #C93E17;
+  --cr-accent: #FF6A00;
+  --cr-accent-cta: #FF6A00;
   --cr-radius: 12px;
-  --cr-font: var(--font-geist-sans), ui-sans-serif, system-ui, var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --cr-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
   background: var(--cr-bg);
   color: var(--cr-ink);
   font-family: var(--cr-font);
@@ -21,13 +21,13 @@
 .cr-root * { box-sizing: border-box; }
 .cr-root button { font-family: inherit; }
 .cr-root a { color: inherit; text-decoration: none; }
-.cr-root :focus-visible { outline: 2px solid rgba(244,245,247,.28); outline-offset: 2px; }
+.cr-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
 
 .cr-topbar {
   position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   height: 56px; padding: 0 8px 0 4px;
-  background: rgba(11,13,16,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  background: rgba(0,0,0,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--cr-line);
 }
 .cr-topbar-left { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
@@ -61,7 +61,7 @@
 .cr-impact-title { font-size: 13px; font-weight: 700; color: var(--cr-ink); }
 .cr-badge-creator100 {
   display: inline-flex; align-items: center; height: 22px; padding: 0 10px;
-  border-radius: 999px; background: rgba(232,73,29,.16); color: var(--cr-accent);
+  border-radius: 999px; background: rgba(255,106,0,.16); color: var(--cr-accent);
   font-size: 11px; font-weight: 700;
 }
 .cr-impact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }

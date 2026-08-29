@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { clampLimit } from "@/lib/validate";
 import { isStreamConfigured, signedEmbedUrl, signedStreamUrl } from "@/lib/bunny";
+import { cachedJson } from "@/lib/redis";
 
 function feedEmbedUrl(videoUrl: string): string {
   if (!isStreamConfigured()) return "";
@@ -110,22 +111,30 @@ export async function loadFeed(
     cursorId = id || null;
   }
 
-  const { data, error } = await supabase.rpc("get_feed_videos", {
-    p_limit: limit,
-    p_cursor_ts: cursorTs,
-    p_cursor_id: cursorId,
-    p_creator_id: creatorId ?? null,
-    p_category_slug: categorySlug ?? null,
-    p_creator_ids: creatorIds,
-    p_viewer_id: user?.id ?? null,
-  });
-  if (error) {
-    console.error("[loadFeed] RPC error:", error.message);
-    return { videos: [], nextCursor: undefined, viewerId: user?.id ?? null };
+  const isAnonFeed = !user && !cursor && !creatorId && !categorySlug && !creatorIds;
+  const cacheKey = `feed:anon:${limit}:${tab}:${categorySlug ?? "all"}`;
+
+  const fetchFeed = async () => {
+    const { data, error } = await supabase.rpc("get_feed_videos", {
+      p_limit: limit,
+      p_cursor_ts: cursorTs,
+      p_cursor_id: cursorId,
+      p_creator_id: creatorId ?? null,
+      p_category_slug: categorySlug ?? null,
+      p_creator_ids: creatorIds,
+      p_viewer_id: user?.id ?? null,
+    });
+    if (error) {
+      console.error("[loadFeed] RPC error:", error.message);
+      return { videos: [], nextCursor: undefined as string | undefined, viewerId: user?.id ?? null };
+    }
+    const videos = Array.isArray(data?.videos) ? data.videos : [];
+    const nextCursor = data?.nextCursor ?? undefined;
+    return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
+  };
+
+  if (isAnonFeed) {
+    return cachedJson(cacheKey, 15, fetchFeed);
   }
-
-  const videos = Array.isArray(data?.videos) ? data.videos : [];
-  const nextCursor = data?.nextCursor ?? undefined;
-
-  return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
+  return fetchFeed();
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { cachedJson } from "@/lib/redis";
 
 const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
 
@@ -14,25 +15,21 @@ export async function GET(request: NextRequest) {
     });
     if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
-    const supabase = await createClient();
+    const payload = await cachedJson("categories:v1", 300, async () => {
+      const supabase = await createClient();
+      const { data, error } = await supabase.rpc("get_categories_with_counts");
+      if (error) throw error;
+      return (data ?? []).map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        icon: c.icon,
+        imageUrl: c.imageUrl ?? null,
+        videoCount: c.videoCount ?? 0,
+      }));
+    });
 
-    const { data, error } = await supabase.rpc("get_categories_with_counts");
-
-    if (error) throw error;
-
-    return applyHeaders(
-      NextResponse.json({
-        categories: (data ?? []).map((c: any) => ({
-          id: c.id,
-          name: c.name,
-          slug: c.slug,
-          icon: c.icon,
-          imageUrl: c.imageUrl ?? null,
-          videoCount: c.videoCount ?? 0,
-        })),
-      }),
-      CACHE
-    );
+    return applyHeaders(NextResponse.json({ categories: payload }), CACHE);
   } catch (error) {
     console.error("Categories API error:", error);
     return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 });

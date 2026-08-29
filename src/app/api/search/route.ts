@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+import { cachedJson, cacheKey } from "@/lib/redis";
 
 const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 600, varyCookie: true });
 
@@ -26,20 +27,22 @@ export async function GET(request: NextRequest) {
     const contentType = searchParams.get("contentType");
     const limit = clampLimit(searchParams.get("limit"));
 
-    const { data, error } = await supabase.rpc("search_all", {
-      p_query: q,
-      p_type: type,
-      p_category_id: categoryId,
-      p_limit: limit,
-      p_skin_type: skinType,
-      p_concern: concern,
-      p_price_band: priceBand,
-      p_content_type: contentType,
+    const rKey = cacheKey("search:v1", { q, type, categoryId, limit, skinType, concern, priceBand, contentType });
+    const result = await cachedJson<Record<string, unknown[]>>(rKey, 60, async () => {
+      const { data, error } = await supabase.rpc("search_all", {
+        p_query: q,
+        p_type: type,
+        p_category_id: categoryId,
+        p_limit: limit,
+        p_skin_type: skinType,
+        p_concern: concern,
+        p_price_band: priceBand,
+        p_content_type: contentType,
+      });
+      if (error) throw error;
+      return (data ?? {}) as Record<string, unknown[]>;
     });
 
-    if (error) throw error;
-
-    const result = (data ?? {}) as Record<string, unknown[]>;
     const total = Object.values(result).reduce(
       (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
       0

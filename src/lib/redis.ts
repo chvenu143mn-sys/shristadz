@@ -1,0 +1,113 @@
+type RedisValue = string | null;
+
+class RedisREST {
+  private url: string;
+  private token: string;
+  private enabled: boolean;
+
+  constructor() {
+    this.url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? "";
+    this.token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "";
+    this.enabled = Boolean(this.url && this.token);
+  }
+
+  isEnabled(): boolean {
+    return this.enabled;
+  }
+
+  private async pipeline(commands: (string | number)[][]): Promise<any[]> {
+    if (!this.enabled) throw new Error("Redis not configured");
+    const res = await fetch(`${this.url}/pipeline`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(commands),
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!res.ok) throw new Error(`Redis pipeline ${res.status}`);
+    const data = (await res.json()) as Array<{ result: unknown }>;
+    return data.map((d) => d.result);
+  }
+
+  async get(key: string): Promise<RedisValue> {
+    if (!this.enabled) return null;
+    try {
+      const [val] = await this.pipeline([["GET", key]]);
+      return (val as string) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
+    if (!this.enabled) return;
+    try {
+      const cmd: (string | number)[] = ["SET", key, value];
+      if (ttlSeconds) cmd.push("EX", String(ttlSeconds));
+      await this.pipeline([cmd]);
+    } catch {}
+  }
+
+  async del(key: string): Promise<void> {
+    if (!this.enabled) return;
+    try {
+      await this.pipeline([["DEL", key]]);
+    } catch {}
+  }
+
+  async incr(key: string, ttlSeconds?: number): Promise<number | null> {
+    if (!this.enabled) return null;
+    try {
+      const cmds: (string | number)[][] = [["INCR", key]];
+      if (ttlSeconds) cmds.push(["EXPIRE", key, String(ttlSeconds), "NX"]);
+      const [count] = await this.pipeline(cmds);
+      if (ttlSeconds && cmds.length > 1) {
+        // TTL set via second command if needed
+      }
+      return Number(count);
+    } catch {
+      return null;
+    }
+  }
+
+  async mget(keys: string[]): Promise<(string | null)[]> {
+    if (!this.enabled || keys.length === 0) return keys.map(() => null);
+    try {
+      const cmds = keys.map((k) => ["GET", k] as (string | number)[]);
+      const res = await this.pipeline(cmds);
+      return res.map((v) => (v as string) ?? null);
+    } catch {
+      return keys.map(() => null);
+    }
+  }
+}
+
+export const redis = new RedisREST();
+
+export async function cachedJson<T>(
+  key: string,
+  ttlSeconds: number,
+  fn: () => Promise<T>
+): Promise<T> {
+  if (!redis.isEnabled()) return fn();
+  const hit = await redis.get(key);
+  if (hit) {
+    try {
+      return JSON.parse(hit) as T;
+    } catch {}
+  }
+  const fresh = await fn();
+  // fire-and-forget set
+  redis.set(key, JSON.stringify(fresh), ttlSeconds).catch(() => {});
+  return fresh;
+}
+
+export function cacheKey(prefix: string, parts: Record<string, unknown>): string {
+  const sorted = Object.keys(parts)
+    .sort()
+    .map((k) => `${k}=${String(parts[k] ?? "")}`)
+    .join("&");
+  return `${prefix}:${Buffer.from(sorted).toString("base64url").slice(0, 120)}`;
+}

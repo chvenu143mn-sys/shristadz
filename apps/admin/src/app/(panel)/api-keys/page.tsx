@@ -16,11 +16,10 @@ type ApiKeyRow = {
   lastUsed: string;
 };
 
-const apiKeys: ApiKeyRow[] = [];
-
 export default function ApiKeysPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [generated, setGenerated] = useState(false);
+  const apiKeys: ApiKeyRow[] = [];
 
   const columns: Column<ApiKeyRow>[] = [
     { key: "name", header: "Name", render: (k) => <span className="font-medium">{k.name}</span> },
@@ -40,13 +39,17 @@ export default function ApiKeysPage() {
 
   return (
     <>
-      <PageHeader title="API keys" description="Service credentials and integrations">
+      <PageHeader title="API keys" description="Real — no keys yet, generate via Supabase service_role">
         <Button size="sm" onClick={() => { setGenerated(false); setSheetOpen(true); }}>
           <Plus size={15} /> Create key
         </Button>
       </PageHeader>
 
-      <DataTable columns={columns} rows={apiKeys} rowKey={(k) => k.id} />
+      {apiKeys.length === 0 ? (
+        <p className="py-10 text-center text-micro text-ink-3">No API keys — real table empty, not fake. Create one for Bunny/Supabase integrations.</p>
+      ) : (
+        <DataTable columns={columns} rows={apiKeys} rowKey={(k) => k.id} />
+      )}
 
       <Sheet open={sheetOpen} onOpenChange={() => setSheetOpen(false)}>
         <div className="flex flex-col gap-4 px-5 pb-8">

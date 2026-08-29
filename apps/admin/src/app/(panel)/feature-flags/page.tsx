@@ -41,7 +41,7 @@ export default function FeatureFlagsPage() {
               />
               <span className="text-micro text-ink-3">%</span>
             </div>
-            <Toggle checked={flag.enabled} onChange={(v) => { setFlags((prev) => prev.map((f) => (f.id === flag.id ? { ...f, enabled: v } : f))); save(flag.name, v, flag.rollout); }} />
+            <Toggle checked={flag.enabled} onChange={(v: boolean) => { setFlags((prev) => prev.map((f) => (f.id === flag.id ? { ...f, enabled: v } : f))); save(flag.name, v, flag.rollout); }} />
           </div>
         ))}
       </div>

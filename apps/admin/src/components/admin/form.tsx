@@ -24,11 +24,13 @@ export const textareaClass =
 
 export const selectClass = cn(inputClass, "appearance-none pr-8");
 
-export function Toggle({ defaultChecked = false }: { defaultChecked?: boolean }) {
+export function Toggle({ defaultChecked = false, checked, onChange }: { defaultChecked?: boolean; checked?: boolean; onChange?: (v: boolean) => void }) {
+  const isControlled = checked !== undefined;
   return (
     <input
       type="checkbox"
-      defaultChecked={defaultChecked}
+      {...(isControlled ? { checked } : { defaultChecked })}
+      onChange={(e) => onChange?.((e.target as HTMLInputElement).checked)}
       className="h-5 w-9 cursor-pointer appearance-none rounded-full bg-white/12 transition-colors duration-state ease-calm checked:bg-accent relative before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"
       aria-label="Toggle"
     />

@@ -4,6 +4,8 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { videoShareUrl } from "@/lib/share";
+import { useOptimisticLike } from "@/hooks/useOptimisticLike";
+import { useOptimisticSave } from "@/hooks/useOptimisticSave";
 import type { SocialProof } from "../VideoPlayerPageClient";
 import { PlayerSurface } from "./parts/PlayerSurface";
 import { PlayerOverlay } from "./parts/PlayerOverlay";
@@ -20,9 +22,11 @@ interface VideoPlayerClientProps {
 export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const [isLiked, setIsLiked] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
-  const [likeCount, setLikeCount] = useState(post.likes);
+  const like = useOptimisticLike(post.id, false, post.likes);
+  const isLiked = like.liked;
+  const likeCount = like.likeCount;
+  const save = useOptimisticSave(post.id, false, post.saves);
+  const isSaved = save.saved;
   const [showCreatorInfo, setShowCreatorInfo] = useState(false);
   const [progress, setProgress] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
@@ -107,16 +111,11 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
   }, [isMuted]);
 
   const handleLike = () => {
-    const next = !isLiked;
-    setIsLiked(next);
-    setLikeCount((prev) => prev + (next ? 1 : -1));
-    toast(next ? "Liked this video" : "Removed like");
+    like.toggle();
   };
 
   const handleSave = () => {
-    const next = !isSaved;
-    setIsSaved(next);
-    toast(next ? "Video saved" : "Video removed from saves");
+    save.toggle();
   };
 
   const handleShare = async () => {

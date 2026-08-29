@@ -10,12 +10,9 @@ import { FeedSnap } from "./parts/FeedSnap";
 import { FeedChrome } from "./parts/FeedChrome";
 import { FeedSheets } from "./parts/FeedSheets";
 import type { FeedIntent } from "../interactions";
+import type { SheetState } from "./types";
 
-export type SheetState =
-  | { kind: "comments"; videoId: string }
-  | { kind: "product"; videoId: string; productId?: string }
-  | { kind: "auth"; intent: FeedIntent; videoId?: string }
-  | null;
+export type { SheetState };
 
 type FeedContentProps = {
   initialVideos: FeedVideo[];

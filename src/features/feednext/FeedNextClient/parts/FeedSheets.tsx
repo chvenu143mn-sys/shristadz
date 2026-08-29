@@ -2,7 +2,7 @@
 
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import type { FeedInteractions } from "../../interactions";
-import type { SheetState } from "../index";
+import type { SheetState } from "../types";
 import { AuthSheet } from "../../components/AuthSheet";
 import { CommentsSheet } from "../../components/CommentsSheet";
 import { ProductSheet } from "../../components/ProductSheet";

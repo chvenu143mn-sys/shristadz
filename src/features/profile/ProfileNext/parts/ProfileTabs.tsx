@@ -1,5 +1,5 @@
 "use client";
-import type { TabId } from "../index";
+import type { TabId } from "../types";
 
 type ProfileTabsProps = {
   tab: TabId;

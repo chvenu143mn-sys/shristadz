@@ -7,9 +7,10 @@ import { ProfileHeader } from "./parts/ProfileHeader";
 import { ProfileTabs } from "./parts/ProfileTabs";
 import { ProfileGrid } from "./parts/ProfileGrid";
 import { ProfileSettingsSheet } from "./parts/ProfileSettingsSheet";
+import type { TabId } from "./types";
 import "../profile.css";
 
-export type TabId = "posts" | "liked" | "saved";
+export type { TabId };
 
 export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
   const router = useRouter();

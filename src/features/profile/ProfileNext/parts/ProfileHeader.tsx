@@ -1,6 +1,6 @@
 "use client";
 import { Avatar } from "@/components/ui/Avatar";
-import type { TabId } from "../index";
+import type { TabId } from "../types";
 
 type ProfileHeaderProps = {
   me: any;

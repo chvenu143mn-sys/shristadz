@@ -51,24 +51,39 @@ export async function GET(request: Request) {
       // fallback: count from pg_stat_activity if RPC not exists — try raw query via postgrest
     }
 
-    // Redis check: try Upstash ping via server env
+    // Redis check: try Upstash ping via server env (5s timeout, retry once)
     let redisStatus: "ok" | "missing" | "error" = "missing";
     let redisLatency: number | null = null;
+    let redisError: string | null = null;
     const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
     const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
     if (redisUrl && redisToken) {
-      try {
-        const s = Date.now();
-        const res = await fetch(`${redisUrl}/pipeline`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
-          body: JSON.stringify([["PING"]]),
-          signal: AbortSignal.timeout(2000),
-        });
-        redisLatency = Date.now() - s;
-        redisStatus = res.ok ? "ok" : "error";
-      } catch {
-        redisStatus = "error";
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const s = Date.now();
+          const res = await fetch(`${redisUrl}/pipeline`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
+            body: JSON.stringify([["PING"]]),
+            signal: AbortSignal.timeout(5000),
+          });
+          redisLatency = Date.now() - s;
+          if (res.ok) {
+            const j = (await res.json().catch(() => null)) as any;
+            const ok = Array.isArray(j) && j[0]?.result === "PONG";
+            redisStatus = ok ? "ok" : "error";
+            if (ok) break;
+            redisError = `HTTP ${res.status}`;
+          } else {
+            redisError = `HTTP ${res.status}`;
+            redisStatus = "error";
+          }
+          break;
+        } catch (e: any) {
+          redisError = e?.name === "TimeoutError" ? "timeout 5s" : String(e?.message ?? e).slice(0, 120);
+          redisStatus = "error";
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 400));
+        }
       }
     }
 
@@ -103,7 +118,7 @@ export async function GET(request: Request) {
     if (redisStatus === "missing") {
       alerts.push({ level: "critical", title: "Redis not configured", detail: "UPSTASH_* missing — rate limiting is per-instance, not distributed. 1M CCU will bypass limits", action: "Set UPSTASH_REDIS_REST_URL/TOKEN on Vercel" });
     } else if (redisStatus === "error") {
-      alerts.push({ level: "warn", title: "Redis error", detail: "Upstash PING failed — fallback to MemoryStore", action: "Check Upstash dashboard" });
+      alerts.push({ level: "warn", title: "Redis error", detail: `Upstash PING failed (${redisError ?? "unknown"}) — fallback to MemoryStore, will retry`, action: "Check Upstash dashboard / Vercel logs" });
     }
 
     if (!hasPooler) {
@@ -121,7 +136,7 @@ export async function GET(request: Request) {
       counts: { videoCount: videoCount ?? 0, userCount: userCount ?? 0, interactionCount: interactionCount ?? 0, videoUploadCount: videoUploadCount ?? 0 },
       connections: { active: activeConnections, max: maxConnections, pct: Math.round(connPct) },
       slowQueries: slowQueries.slice(0, 5),
-      redis: { status: redisStatus, latencyMs: redisLatency },
+      redis: { status: redisStatus, latencyMs: redisLatency, error: redisError },
       env: { hasPooler, hasReplica, hasRedis: redisStatus === "ok" },
       alerts,
       generatedAt: new Date().toISOString(),

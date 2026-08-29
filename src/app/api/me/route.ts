@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isHttpUrl, isReservedUsername, normalizeText } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson, redis } from "@/lib/redis";
+import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
 const ALLOWED_AVATAR_HOSTS = new Set(
   [
@@ -29,7 +30,7 @@ export async function GET() {
     const user = await getCurrentUser();
     // guest → 200 null (graceful, no console error); only PATCH 401s
     if (!user) {
-      return NextResponse.json(null, { status: 200 });
+      return applyHeaders(NextResponse.json(null, { status: 200 }), noStoreHeaders());
     }
     const supabase = await createClient();
     const data = await cachedJson(`me:v1:${user.id}`, 15, async () => {
@@ -48,7 +49,7 @@ export async function GET() {
         isVerified: user.isVerified,
       });
     }
-    return NextResponse.json(data);
+    return applyHeaders(NextResponse.json(data), noStoreHeaders());
   } catch (err) {
     console.error("[/api/me] error:", err);
     return NextResponse.json(

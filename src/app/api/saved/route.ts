@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     }
 
     const result = data as { items?: unknown[] } | null;
-    return NextResponse.json({ videos: result?.items ?? [] });
+    return applyHeaders(NextResponse.json({ videos: result?.items ?? [] }), noStoreHeaders());
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

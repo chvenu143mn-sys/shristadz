@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
 export async function GET(request: NextRequest) {
   try {
@@ -32,10 +33,13 @@ export async function GET(request: NextRequest) {
     });
     if (error) throw error;
 
-    return NextResponse.json({
-      notifications: data?.notifications ?? [],
-      nextCursor: data?.nextCursor ?? undefined,
-    });
+    return applyHeaders(
+      NextResponse.json({
+        notifications: data?.notifications ?? [],
+        nextCursor: data?.nextCursor ?? undefined,
+      }),
+      noStoreHeaders()
+    );
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

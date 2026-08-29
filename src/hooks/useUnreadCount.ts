@@ -8,7 +8,7 @@ let client: ReturnType<typeof createClient> | null = null;
 function hasSessionCookie() {
   return document.cookie.split(";").some((c) => {
     const name = c.trim().split("=")[0];
-    return name.startsWith("sb-") && name.endsWith("-auth-token");
+    return name.startsWith("sb-") && /-auth-token(\.\d+)?$/.test(name);
   });
 }
 

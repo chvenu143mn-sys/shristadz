@@ -39,6 +39,19 @@ async function isRateLimited(prefix: string, buckets: readonly { limit: number; 
   return results.some((r) => !r.ok);
 }
 
+// Auth redirect URLs must match Supabase's allowlist EXACTLY (host included).
+// getSiteUrl() reads a static env var, but users reach the app on several
+// hosts (www vs apex, preview URLs). Deriving the origin from the request
+// itself means the redirect always matches the host the user is actually on.
+async function requestOrigin(): Promise<string> {
+  const hdrs = await headers();
+  const forwardedHost = hdrs.get("x-forwarded-host");
+  const forwardedProto = hdrs.get("x-forwarded-proto") ?? "https";
+  if (forwardedHost) return `${forwardedProto}://${forwardedHost}`;
+  const url = getSiteUrl();
+  return url.replace(/\/$/, "");
+}
+
 export async function signInWithPassword(
   _prev: AuthResult,
   formData: FormData
@@ -166,9 +179,10 @@ export async function resetPassword(_prev: AuthResult, formData: FormData): Prom
   // Always return success: never reveal whether the email exists (enumeration)
   await supabase.auth.resetPasswordForEmail(email, {
     // Dedicated path (not a query param): Supabase drops custom query params on
-    // the recovery redirect, which used to send users to /feed instead of the
-    // reset form. Path segments always survive.
-    redirectTo: `${getSiteUrl()}/auth/callback/recovery`,
+    // the recovery redirect. Origin is derived from the request so the redirect
+    // matches the host the user is actually on (www vs apex) — a mismatch makes
+    // Supabase silently fall back to its Site URL, which used to send users to /feed.
+    redirectTo: `${await requestOrigin()}/auth/callback/recovery`,
   }).catch(() => null);
 
   return {};

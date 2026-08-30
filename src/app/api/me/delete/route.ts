@@ -19,14 +19,16 @@ export async function DELETE(request: Request) {
 
   const admin = createAdminClient();
   const now = new Date().toISOString();
-  const anonId = `deleted-${user.id.slice(0, 8)}`;
+  // User_username_check: ^[a-z0-9_]+$ (no hyphens), and username is UNIQUE —
+  // the UUID slice keeps every deleted user's anon handle distinct.
+  const anonId = `deleted_${user.id.replace(/-/g, "").slice(0, 12)}`;
 
   const { error: profileErr } = await admin
     .from("User")
     .update({
       name: "Deleted User",
       username: anonId,
-      email: `deleted-${user.id}@getnayi.com`,
+      email: `deleted_${user.id.replace(/-/g, "").slice(0, 24)}@getnayi.invalid`,
       image: null,
       bio: null,
       isVerified: false,

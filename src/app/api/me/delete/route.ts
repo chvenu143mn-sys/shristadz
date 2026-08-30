@@ -8,10 +8,13 @@ export async function DELETE(request: Request) {
   const user = await requireAuth().catch(() => null);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // Pre-check the quota without consuming it: a failed delete must not burn
+  // the user's one attempt per day (the old consume-first behavior blocked
+  // retries for 24h after any transient error, e.g. a missing column).
   const ip = ipKey(request);
-  const rl = await rateLimit({ key: `me-delete:${user.id}`, limit: 1, windowMs: 86400_000 });
-  if (!rl.ok) {
-    return applyHeaders(rateLimitedResponse(rl.retryAfterMs ?? 86400_000), noStoreHeaders());
+  const precheck = await rateLimit({ key: `me-delete-check:${user.id}`, limit: 20, windowMs: 3600_000 });
+  if (!precheck.ok) {
+    return applyHeaders(rateLimitedResponse(precheck.retryAfterMs ?? 3600_000), noStoreHeaders());
   }
 
   const admin = createAdminClient();
@@ -46,6 +49,14 @@ export async function DELETE(request: Request) {
     admin.from("user_notification_preferences").delete().eq("user_id", user.id),
     admin.from("user_agreement_acceptances").delete().eq("user_id", user.id),
   ]);
+
+  // Consume the real once-per-day quota only after every mutation succeeded.
+  const rl = await rateLimit({ key: `me-delete:${user.id}`, limit: 1, windowMs: 86400_000 });
+  if (!rl.ok) {
+    // Extremely unlikely (precheck passed), but if a parallel request raced us,
+    // do not double-delete.
+    return applyHeaders(rateLimitedResponse(rl.retryAfterMs ?? 86400_000), noStoreHeaders());
+  }
 
   return applyHeaders(
     NextResponse.json({ ok: true, deletedAt: now }),

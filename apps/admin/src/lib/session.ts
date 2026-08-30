@@ -2,10 +2,17 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { createRateLimitStore } from "./rate-limit-store";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 60;
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+// Generous per-IP ceiling for a human operator browsing the panel (a dashboard
+// view fires several GETs at once plus the 30s health auto-refresh). The
+// tighter 120/min edge-proxy limit in proxy.ts is the real backstop, and login
+// has its own stricter limits (adminLoginRateLimit). This only catches abuse.
+const RATE_LIMIT_MAX_REQUESTS = 300;
+// Shared store (Upstash Redis when configured, memory otherwise) so limits
+// hold across serverless instances and restarts instead of dying per-instance.
+const rateLimitStore = createRateLimitStore();
 
 function getClientIp(request?: Request): string {
   if (!request) return "unknown";
@@ -14,29 +21,26 @@ function getClientIp(request?: Request): string {
   return request.headers.get("x-real-ip") ?? request.headers.get("cf-connecting-ip") ?? "unknown";
 }
 
-export function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  entry.count++;
-  return entry.count <= RATE_LIMIT_MAX_REQUESTS;
-}
-
-export function rateLimitResponse(ip: string): Response {
-  const entry = rateLimitMap.get(ip);
-  const retryAfter = entry ? Math.ceil((entry.resetAt - Date.now()) / 1000) : 60;
+export async function rateLimitResponse(retryAfterMs: number): Promise<Response> {
+  const retryAfter = Math.max(1, Math.ceil(retryAfterMs / 1000));
   return NextResponse.json(
     { error: "Too many requests" },
     { status: 429, headers: { "Retry-After": String(retryAfter) } }
   );
 }
 
-export function rateLimitGuard(request?: Request): Response | null {
+// Paths that must never be blocked by the route-level guard: they either run
+// before auth exists (login, callback, MFA) or are the bootstrap unlock. Login
+// already enforces its own stricter limits via adminLoginRateLimit.
+const AUTH_BOOTSTRAP_PREFIXES = ["/api/auth", "/api/mfa", "/api/gate", "/api/login", "/api/security-events"];
+
+export async function rateLimitGuard(request?: Request): Promise<Response | null> {
+  if (!request) return null;
+  const pathname = new URL(request.url).pathname;
+  if (AUTH_BOOTSTRAP_PREFIXES.some((p) => pathname.startsWith(p))) return null;
   const ip = getClientIp(request);
-  if (!checkRateLimit(ip)) return rateLimitResponse(ip);
+  const res = await rateLimitStore.consume(`admin-api:${ip}`, RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_MS);
+  if (!res.ok) return rateLimitResponse(res.retryAfterMs ?? RATE_LIMIT_WINDOW_MS);
   return null;
 }
 
@@ -90,10 +94,14 @@ export async function requireAdmin(): Promise<CurrentUserWithAuth> {
   return user;
 }
 
+// Server-side admin guard for API routes.
+// The page-side equivalent lives in `lib/routes.ts` (requireAdmin). Both read
+// role/isAdmin from the database (single source of truth) — keep them in sync
+// if you change the authorization model.
 export async function requireAdminOrResponse(request?: Request): Promise<
   { user: CurrentUserWithAuth } | { error: Response }
 > {
-  const limited = rateLimitGuard(request);
+  const limited = await rateLimitGuard(request);
   if (limited) return { error: limited };
 
   try {

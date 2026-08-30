@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import { logAdminAction } from "@/lib/audit";
 
 type Check = { name: string; status: "operational" | "degraded" | "down"; latency: string; uptime: string };
 
@@ -18,6 +19,8 @@ export async function GET(request: Request) {
   const auth = await requireAdminOrResponse(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
+
+  await logAdminAction({ action: "health.detailed.view", request });
 
   const checks: Check[] = [];
 

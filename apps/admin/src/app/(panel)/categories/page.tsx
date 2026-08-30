@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
@@ -192,7 +193,7 @@ export default function CategoriesPage() {
           {categories.map((cat) => (
             <div key={cat.id} className="flex items-center gap-3 rounded-rmd border border-line bg-surface p-4">
               {cat.imageUrl ? (
-                <img src={cat.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-rsm object-cover" />
+                <Image src={cat.imageUrl} alt="" width={40} height={40} unoptimized className="h-10 w-10 shrink-0 rounded-rsm object-cover" />
               ) : (
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-rsm bg-white/8 text-body font-semibold text-ink">
                   {cat.name.slice(0, 1)}

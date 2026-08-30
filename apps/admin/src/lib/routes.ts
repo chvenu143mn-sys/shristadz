@@ -11,6 +11,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Auth is checked via the user-session client (read from cookies); the
  * isAdmin/role check reads the database (single source of truth, never
  * user-editable metadata) via the service-role client.
+ *
+ * API-route equivalent: `lib/session.ts` -> `requireAdminOrResponse`. Both
+ * resolve role via the same DB-backed path; if you change the authorization
+ * model, update both.
  */
 export async function requireAdmin(): Promise<{ id: string; email?: string }> {
   const session = await createClient();

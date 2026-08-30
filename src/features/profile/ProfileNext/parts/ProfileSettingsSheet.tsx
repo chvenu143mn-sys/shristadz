@@ -8,9 +8,9 @@ import {
   Flag,
   Film,
   Bell,
-  Languages,
   FileText,
   Info,
+  Download,
   Trash2,
   LogOut,
 } from "lucide-react";
@@ -121,16 +121,21 @@ export function ProfileSettingsSheet({ me, displayName, handle, onEditProfile, o
             onClick: () => onOpen("/settings/notifications"),
           },
           {
-            icon: <Languages size={18} strokeWidth={1.75} />,
-            label: "Language",
-            value: "English (India)",
-            onClick: () => onOpen("/settings"),
+            icon: <Download size={18} strokeWidth={1.75} />,
+            label: "Account data",
+            value: "Download or delete",
+            onClick: () => onOpen("/settings/account"),
           },
         ]}
       />
       <SettingsGroup
         title="Help & Support"
         rows={[
+          {
+            icon: <Flag size={18} strokeWidth={1.75} />,
+            label: "Report a problem",
+            onClick: () => onOpen("/settings/report"),
+          },
           {
             icon: <FileText size={18} strokeWidth={1.75} />,
             label: "Legal & policies",
@@ -139,7 +144,7 @@ export function ProfileSettingsSheet({ me, displayName, handle, onEditProfile, o
           {
             icon: <Info size={18} strokeWidth={1.75} />,
             label: "About Getnayi",
-            onClick: () => onOpen("/settings/legal"),
+            onClick: () => onOpen("/about"),
           },
         ]}
       />

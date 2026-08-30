@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/ui/Sheet";
-import { useToast } from "@/components/ui/Toast";
 import { ProfileHeader } from "./parts/ProfileHeader";
 import { ProfileTabs } from "./parts/ProfileTabs";
 import { ProfileGrid } from "./parts/ProfileGrid";
@@ -14,7 +13,6 @@ export type { TabId };
 
 export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
   const router = useRouter();
-  const { toast } = useToast();
   const [tab, setTab] = useState<TabId>("posts");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const displayName = me?.name || me?.username || "ghost";
@@ -69,7 +67,7 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
             router.push("/profile/edit");
           }}
           onOpen={navigateFromSheet}
-          onDeleteAccount={() => toast("Account deletion is not available yet")}
+          onDeleteAccount={() => navigateFromSheet("/settings/account")}
         />
       </Sheet>
     </div>

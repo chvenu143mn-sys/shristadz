@@ -6,6 +6,7 @@ import { ChevronLeft } from "lucide-react";
 import {
   isPushSupported,
   getPermissionState,
+  registerServiceWorker,
   subscribeToPush,
   unsubscribeFromPush,
   sendSubscriptionToBackend,
@@ -68,6 +69,35 @@ export function NotificationsSettingsClient({
   const [pushSaving, setPushSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Preload VAPID key + service worker on mount so the Enable tap path is
+  // synchronous (Chrome Android drops user-activation across awaits).
+  useEffect(() => {
+    if (!isPushSupported()) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        await ensureVapidKeyLoaded();
+        await registerServiceWorker();
+      } catch {
+        // non-fatal — subscribeToPush re-registers if needed
+      }
+      if (!cancelled) {
+        const next = getPermissionState();
+        setPushPermission(next);
+        const reg = await navigator.serviceWorker.ready;
+        const existing = await reg.pushManager.getSubscription();
+        if (!cancelled && existing) {
+          const { ok } = await sendSubscriptionToBackend(existing);
+          if (ok) setSubscriptionCount((c) => Math.max(c, 1));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const updatePref = async (key: keyof NonNullable<NotificationPreferences>, value: boolean) => {
     const updated = { ...prefs, [key]: value } as NonNullable<NotificationPreferences>;
     setPrefs(updated);
@@ -94,10 +124,8 @@ export function NotificationsSettingsClient({
     setError(null);
 
     try {
-      // Pre-warm VAPID before showing the permission prompt so the key
-      // is resolved synchronously inside the user-activation window.
-      await ensureVapidKeyLoaded();
-
+      // VAPID key and SW registration were preloaded on mount, so this path
+      // stays inside the user-activation window on Chrome Android.
       const subscription = await subscribeToPush();
 
       const result = await sendSubscriptionToBackend(subscription);

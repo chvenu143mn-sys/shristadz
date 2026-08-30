@@ -11,6 +11,7 @@ import {
   LogOut,
   Film,
   FileText,
+  Download,
   ChevronRight,
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
@@ -74,6 +75,19 @@ export function SettingsClient({ me, blockedCount }: Props) {
       icon: <Film size={20} />,
       label: "Your videos",
       href: "/settings/media",
+    },
+    {
+      id: "account",
+      icon: <Download size={20} />,
+      label: "Account data",
+      value: "Download or delete",
+      href: "/settings/account",
+    },
+    {
+      id: "report",
+      icon: <Flag size={20} />,
+      label: "Report a problem",
+      href: "/settings/report",
     },
     {
       id: "legal",

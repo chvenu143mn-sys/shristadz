@@ -17,10 +17,10 @@ India, mobile-first. Rupee pricing (₹). Many users on mid-range Android device
 3. **Design system documentation** — 15 pages
 
 ## Design authority
-DESIGN.md (locked) + `src/design-system/` tokens. Pure black `#000` canvas, solid charcoal surfaces, system fonts, one orange `#FF6A00` accent on primary CTAs only, like pink `#FE2C55`, verified neutral gray `#D7D9DE` (no blue anywhere), rmd radii, custom illustration family for state surfaces. Frosted glass on video overlays only. No glassmorphism on solid bg, no uppercase labels, no colored CTAs on product cards. Every UI change runs through the `design-taste-frontend` skill first.
+DESIGN.md (locked). Pure black #000, system fonts, indigo #6366F1 on primary actions only, like #FE2C55, verified #1DA1F2. Frosted glass on video overlays only. No glassmorphism on solid bg, no uppercase labels, no colored CTAs on product cards.
 
 ## Admin panel design
-Admin uses the same tokens but in Operate mode: solid #000 bg, white text, dense tables, sidebar navigation, no glassmorphism, no decorative elements. Function over form. Admin carries its OWN accent token — lime `#9FFF00` in `apps/admin/src/design-system/colors.ts` — for primary actions and active states (z-tokens synced with the main app in S1; full admin palette alignment is deferred past S1).
+Admin uses the same tokens but in Operate mode: solid #000 bg, white text, dense tables, sidebar navigation, no glassmorphism, no decorative elements. Function over form. Indigo for primary actions and active states.
 
 ## Revenue model
 Brand fees, affiliate commissions (future). Free for users.

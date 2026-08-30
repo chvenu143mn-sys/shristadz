@@ -14,9 +14,17 @@ export async function GET(request: Request) {
     const start14 = new Date();
     start14.setDate(start14.getDate() - 13);
     start14.setHours(0, 0, 0, 0);
+    const startIso = start14.toISOString();
 
-    const [{ data: users }, { data: videos }, { data: categoryRows }] = await Promise.all([
-      admin.from("User").select("createdAt").gte("createdAt", start14.toISOString()).order("createdAt", { ascending: false }),
+    const [{ data: users }, { data: activeRows }, { data: videos }, { data: categoryRows }] = await Promise.all([
+      admin.from("User").select("createdAt").gte("createdAt", startIso).order("createdAt", { ascending: false }),
+      // True DAU: distinct users with any interaction event per day.
+      admin
+        .from("interaction_events")
+        .select("user_id, created_at")
+        .gte("created_at", startIso)
+        .order("created_at", { ascending: false })
+        .limit(50_000),
       admin.from("Video").select("title, description, viewCount, likeCount, createdAt, category:Category(name)").eq("status", "PUBLISHED").order("likeCount", { ascending: false }).limit(5),
       admin.from("Video").select("categoryId, category:Category(name)").eq("status", "PUBLISHED"),
     ]);
@@ -27,12 +35,25 @@ export async function GET(request: Request) {
       d.setHours(0, 0, 0, 0);
       return d.toISOString().slice(0, 10);
     });
-    const signupsByDay: Record<string, number> = {};
+
+    const dayIndex = new Map(days.map((d, i) => [d, i]));
+
+    const signupsByDay: number[] = new Array(14).fill(0);
     for (const u of users ?? []) {
       const key = (u.createdAt ?? "").slice(0, 10);
-      signupsByDay[key] = (signupsByDay[key] ?? 0) + 1;
+      const idx = dayIndex.get(key);
+      if (idx !== undefined) signupsByDay[idx] += 1;
     }
-    const dailyActiveUsers = days.map((d) => signupsByDay[d] ?? 0);
+
+    // Distinct active users per day (any interaction counts as activity).
+    const activeSets: Array<Set<string>> = Array.from({ length: 14 }, () => new Set<string>());
+    for (const ev of activeRows ?? []) {
+      const key = (ev.created_at ?? "").slice(0, 10);
+      const idx = dayIndex.get(key);
+      if (idx !== undefined && ev.user_id) activeSets[idx].add(String(ev.user_id));
+    }
+    const dailyActiveUsers = activeSets.map((s) => s.size);
+    const dailySignups = signupsByDay;
 
     const categoryCount: Record<string, { name: string; count: number }> = {};
     let totalVideos = 0;
@@ -55,7 +76,7 @@ export async function GET(request: Request) {
       views: v.viewCount ?? 0,
     }));
 
-    return NextResponse.json({ dailyActiveUsers, topCategories, topVideos });
+    return NextResponse.json({ dailyActiveUsers, dailySignups, topCategories, topVideos });
   } catch (error) {
     console.error("Admin analytics API error:", error);
     return NextResponse.json({ error: "Failed to fetch analytics" }, { status: 500 });

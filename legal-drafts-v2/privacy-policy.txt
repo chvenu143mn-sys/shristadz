@@ -1,0 +1,71 @@
+GETNAYI PRIVACY POLICY
+
+Version 2.0 — DRAFT FOR LEGAL REVIEW — NOT YET IN FORCE. Effective date will be set upon publication.
+
+This Privacy Policy explains how Getnayi ("we") handles personal data when you use getnayi.com, in accordance with the Digital Personal Data Protection Act, 2023 ("DPDP Act") and its Rules. Getnayi is the Data Fiduciary for personal data processed on the Platform. You are the Data Principal.
+
+1. WHO THIS APPLIES TO AND WHERE IT SITS
+
+This policy applies to all users of the Platform, whether or not you have an account. It forms part of our Terms of Service. Our Cookie & Tracking Policy covers browser storage in more detail.
+
+2. THE DATA WE COLLECT AND WHY
+
+We collect only what the Platform needs to operate. Below is an itemised description.
+
+Account data: name, username, email address, password (stored only as a cryptographic hash by our authentication provider), and profile details you add such as bio, photo, and website link. Purpose: creating and operating your account. Basis: your consent, given at signup.
+
+Authentication and security data: login timestamps, IP address, browser user-agent, new-device signals, rate-limit records, and security event logs (for example, failed login attempts). Purpose: securing your account, detecting abuse, and preventing fraud. Basis: our legitimate obligations to protect the Platform and comply with law.
+
+Public content and activity: videos, cover images, comments, likes, saves, follows, and shares you perform, along with the publicly visible counts derived from them. Purpose: operating the feed, notifications, and community features you request. Basis: your consent, and the performance of functions you ask for (for example, publishing a video).
+
+Engagement and analytics events: which videos you watch and how far, product links you open, store clicks, search queries, and referral codes. We log these as interaction events tied to your account when you are signed in, or anonymously when you are not. Purpose: ranking the feed, showing what is trending, measuring what works, and attributing referrals. Basis: your consent (personalised recommendations) or our legitimate use of non-personal aggregates.
+
+Notification data: push subscription tokens (browser endpoint and cryptographic keys), device labels, and your notification preferences. Purpose: delivering the in-app and push notifications you enable. Basis: your consent, which you can withdraw at any time from Settings.
+
+Creator and commerce data: product information you attach to videos, disclosure selections (self-purchased, affiliate, or paid partnership), images you upload for products, and click counts on your links. Purpose: operating creator features and the disclosure labels required by advertising rules. Basis: your consent as a creator.
+
+Reports and grievances: the content you report, your stated reason, any description, and for copyright reports the source URL you provide, together with your account identifier. Purpose: investigating and resolving reports. Basis: our legal compliance and platform-protection obligations.
+
+Legal records: which versions of our legal documents you accepted, when, and (where applicable) the IP address and device from which you accepted. Purpose: evidencing acceptance as permitted by law. Basis: legal compliance.
+
+Landing-page signups: if you join our waitlist, we store the email address and the page variant you saw. Purpose: contacting you about launch updates. Basis: your consent.
+
+3. WHAT WE DO NOT COLLECT
+
+We do not collect your precise location, we do not operate advertising trackers on the Platform, we do not sell your personal data, and we do not collect payment card data because the Platform does not process payments. We do not knowingly collect data of children: the Platform is for adults, and accounts we find belonging to minors are deactivated.
+
+4. SHARING AND PROCESSORS
+
+We do not sell personal data. We share personal data only with service providers who help us run the Platform, under contractual obligations to process only on our instructions and to protect the data: Supabase (accounts, database), Vercel (hosting and performance telemetry through Vercel SpeedInsights), Bunny.net (video and image storage and delivery), Cloudflare (bot protection), Google (only if you choose Google sign-in), and browser push services (only the tokens needed to deliver your push notifications). We may disclose data when required by law, to courts, or to government authorities acting lawfully, or to protect the rights and safety of users. If we receive a lawful request from a complainant or authority regarding unlawful content, we may share the responsible user's identity to the extent permitted by law.
+
+5. CROSS-BORDER PROCESSING
+
+Our service providers may process personal data outside India. The DPDP Act permits this unless the Central Government restricts transfer of a category of data to a specific country, and we will honour any such restriction once notified.
+
+6. YOUR RIGHTS
+
+You may: access the personal data we hold about you; ask us to correct it; ask us to erase it (subject to the retention rules below); withdraw consent for optional processing such as personalised recommendations and marketing, as easily as you gave it; nominate another individual to exercise your rights in case of death or incapacity; and complain to us first, and then to the Data Protection Board of India if unsatisfied. To exercise any right, email privacy@getnayi.com from your registered address (or write to our Grievance Officer whose details are in the Grievance Policy). We publish the means to exercise these rights on this page and respond within the periods published in our Grievance Policy, and in any event within the periods required by the DPDP Act and its Rules.
+
+7. RETENTION AND DELETION
+
+We keep account data while your account is active. When you ask us to delete your account (privacy@getnayi.com), we action verified requests within 30 days, except for records the law requires us to keep: processing and security logs, which we retain for a minimum of one year, and legal acceptance records and security event logs, which are retained as immutable compliance records. Videos you delete are removed from the Platform and deleted from our media provider. Backup copies may persist briefly within standard rotation. Aggregated, non-identifiable statistics may be retained indefinitely.
+
+8. SECURITY
+
+We protect personal data with reasonable security safeguards: encryption in transit (HTTPS) and at rest with our providers, access controls limiting data to necessary personnel and systems, rate limiting, bot protection, audit logging, and monitoring for unauthorised access. Our providers operate under contractual security obligations.
+
+9. DATA BREACH
+
+If a personal data breach occurs, we will, without delay, intimate affected users through their accounts or registered means of communication, describing what happened, the likely consequences, what we are doing about it, and how to protect yourself. We will report the breach to the Data Protection Board of India in accordance with the DPDP Rules, including a detailed report within 72 hours of becoming aware, where the law so requires.
+
+10. CONSENT AND WITHDRAWAL
+
+Where processing is based on your consent, you give it through the signup checkbox and the preference toggles you act on. You can withdraw optional consents (personalised recommendations, marketing, optional tracking) from Settings or by emailing privacy@getnayi.com. Withdrawal does not affect processing already lawfully done. Necessary cookies and strictly necessary processing (described in the Cookie & Tracking Policy) cannot be switched off because the Platform cannot function without them.
+
+11. CHANGES
+
+We may update this policy. Material changes will be notified on the Platform and re-acceptance may be required. The version and effective date are shown with each published document.
+
+12. CONTACT
+
+Questions about this policy or your personal data: privacy@getnayi.com. Our published point of contact for data-related questions is maintained on this page per Rule 9 of the Digital Personal Data Protection Rules, 2025. Grievances follow the Grievance Policy. If you are unsatisfied with our response, you may complain to the Data Protection Board of India.

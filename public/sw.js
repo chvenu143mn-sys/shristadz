@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v6";
+const CACHE_VERSION = "v7";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `getnayi-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
@@ -14,7 +14,17 @@ const PRECACHE_URLS = [
   "/manifest.json",
 ];
 
-const GETNAYI_ORIGIN = "https://www.getnayi.com";
+// Same-origin only: works on localhost, previews, and production alike.
+function isAllowedUrl(url) {
+  try {
+    const parsed = new URL(url, self.location.origin);
+    if (parsed.origin !== self.location.origin) return false;
+    if (!parsed.pathname.startsWith("/")) return false;
+    return ALLOWED_ROUTES.some((r) => parsed.pathname.startsWith(r));
+  } catch {
+    return false;
+  }
+}
 
 const ALLOWED_ROUTES = [
   "/feed",
@@ -33,16 +43,6 @@ const ALLOWED_ROUTES = [
   "/notifications",
   "/offline",
 ];
-
-function isAllowedUrl(url) {
-  try {
-    const parsed = new URL(url, self.location.origin);
-    if (parsed.origin !== GETNAYI_ORIGIN) return false;
-    return ALLOWED_ROUTES.some((r) => parsed.pathname.startsWith(r));
-  } catch {
-    return false;
-  }
-}
 
 function isMediaRequest(request) {
   const url = request.url;
@@ -293,6 +293,7 @@ self.addEventListener("push", (event) => {
     badge: "/icon-192.png",
     tag: notificationId || `getnayi-${type}`,
     renotify: true,
+    timestamp: payload.data && payload.data.createdAt ? Date.parse(payload.data.createdAt) : Date.now(),
     data: {
       url: isAllowedUrl(url) ? url : "/activity",
       notificationId,
@@ -300,7 +301,21 @@ self.addEventListener("push", (event) => {
     },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    (async () => {
+      await self.registration.showNotification(title, options);
+      if (notificationId) {
+        try {
+          await fetch("/api/notifications/track", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ notificationId, eventType: "shown" }),
+            keepalive: true,
+          });
+        } catch {}
+      }
+    })()
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -313,43 +328,84 @@ self.addEventListener("notificationclick", (event) => {
     targetUrl = "/activity";
   }
 
-  const fullUrl = new URL(targetUrl, GETNAYI_ORIGIN).href;
+  const fullUrl = new URL(targetUrl, self.location.origin).href;
+  const notificationId = data.notificationId;
 
   event.waitUntil(
-    clients
-      .matchAll({ type: "window", includeUncontrolled: true })
-      .then((windowClients) => {
-        for (const client of windowClients) {
-          if (client.url.includes(GETNAYI_ORIGIN) && "focus" in client) {
-            client.focus();
-            client.navigate(fullUrl);
-            return;
+    (async () => {
+      const promises = [];
+      if (notificationId) {
+        promises.push(
+          fetch("/api/notifications/track", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ notificationId, eventType: "clicked" }),
+            keepalive: true,
+          }).catch(() => {})
+        );
+        promises.push(
+          fetch("/api/notifications", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ notificationIds: [notificationId] }),
+            keepalive: true,
+          }).catch(() => {})
+        );
+      }
+
+      const windowClients = await clients.matchAll({ type: "window", includeUncontrolled: true });
+      let matchedClient = null;
+      for (const client of windowClients) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          matchedClient = client;
+          break;
+        }
+      }
+
+      if (matchedClient) {
+        promises.push(matchedClient.focus());
+        if ("navigate" in matchedClient) {
+          try {
+            await matchedClient.navigate(fullUrl);
+          } catch {
+            matchedClient.postMessage({ type: "NAVIGATE", url: fullUrl });
           }
         }
-        return clients.openWindow(fullUrl);
-      })
+      } else {
+        promises.push(clients.openWindow(fullUrl));
+      }
+
+      await Promise.allSettled(promises);
+    })()
   );
 });
 
 self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(
     (async () => {
-      const subscription = await self.registration.pushManager.subscribe(
-        event.oldSubscription ? event.oldSubscription.options : event.subscription.options
-      );
+      const oldOptions =
+        event.oldSubscription && event.oldSubscription.options
+          ? event.oldSubscription.options
+          : { userVisibleOnly: true, applicationServerKey: undefined };
+      let subscription = null;
+      try {
+        subscription = await self.registration.pushManager.subscribe(oldOptions);
+      } catch {
+        return;
+      }
 
-      const p256dh = subscription.toJSON().keys.p256dh;
-      const auth = subscription.toJSON().keys.auth;
+      const json = subscription.toJSON();
+      if (!json.keys || !json.keys.p256dh || !json.keys.auth) return;
 
       await fetch("/api/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           endpoint: subscription.endpoint,
-          p256dh,
-          auth,
+          p256dh: json.keys.p256dh,
+          auth: json.keys.auth,
         }),
-      });
+      }).catch(() => {});
     })()
   );
 });

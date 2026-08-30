@@ -272,6 +272,7 @@ model Notification {
   body      String?
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+  data      Json?
 
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 

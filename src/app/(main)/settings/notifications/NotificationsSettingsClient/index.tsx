@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import {
@@ -9,6 +9,8 @@ import {
   subscribeToPush,
   unsubscribeFromPush,
   sendSubscriptionToBackend,
+  ensureVapidKeyLoaded,
+  explainPushError,
 } from "@/lib/push";
 import { ToggleGroup } from "./parts/ToggleGroup";
 import type { NotificationPreferences } from "./parts/ToggleGroup";
@@ -92,23 +94,23 @@ export function NotificationsSettingsClient({
     setError(null);
 
     try {
+      // Pre-warm VAPID before showing the permission prompt so the key
+      // is resolved synchronously inside the user-activation window.
+      await ensureVapidKeyLoaded();
+
       const subscription = await subscribeToPush();
-      if (!subscription) {
-        const perm = getPermissionState();
-        setPushPermission(perm);
-        if (perm === "denied") {
-          setError("Notifications are blocked by your browser. Open browser settings to enable them.");
-        }
-        return;
-      }
 
       const result = await sendSubscriptionToBackend(subscription);
       if (!result.ok) throw new Error(result.error);
 
       setPushPermission("granted");
       setSubscriptionCount((c) => c + 1);
-    } catch {
-      setError("Couldn't enable notifications. Try again.");
+      setError(null);
+    } catch (err) {
+      const perm = getPermissionState();
+      setPushPermission(perm);
+      setError(explainPushError(err));
+      console.error("Enable push error:", err);
     } finally {
       setPushSaving(false);
     }
@@ -143,6 +145,18 @@ export function NotificationsSettingsClient({
       : pushPermission === "denied"
         ? "var(--st-error)"
         : "var(--st-ink-3)";
+
+  useEffect(() => {
+    if (pushPermission !== "default") return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        const next = getPermissionState();
+        setPushPermission(next);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [pushPermission]);
 
   return (
     <div className="st-root">
@@ -182,7 +196,7 @@ export function NotificationsSettingsClient({
                 <span className="st-help">Unsupported</span>
               ) : pushPermission === "denied" ? (
                 <span style={{ fontSize: 12, color: "var(--st-error)" }}>Blocked by browser</span>
-              ) : subscriptionCount > 0 ? (
+              ) : subscriptionCount > 0 || pushPermission === "granted" ? (
                 <button type="button" onClick={handleDisablePush} disabled={pushSaving} className="st-btn st-btn--secondary st-btn--pill">
                   {pushSaving ? "Disabling…" : "Disable"}
                 </button>
@@ -200,7 +214,10 @@ export function NotificationsSettingsClient({
             {pushPermission === "denied" && (
               <p className="st-help">Notifications are blocked by your browser. Open browser settings to enable them.</p>
             )}
-            {subscriptionCount > 0 && (
+            {pushPermission === "default" && (
+              <p className="st-help">Tap Enable, then allow notifications in the browser prompt.</p>
+            )}
+            {pushPermission === "granted" && subscriptionCount > 0 && (
               <p className="st-help">
                 {subscriptionCount} active device{subscriptionCount !== 1 ? "s" : ""}
               </p>

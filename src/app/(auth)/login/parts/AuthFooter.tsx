@@ -18,7 +18,7 @@ export function AuthFooter() {
         <span className="au-legalDot" aria-hidden="true">
           ·
         </span>
-        <Link href="/legal/terms">Community Guidelines</Link>
+        <Link href="/legal/guidelines">Community Guidelines</Link>
       </p>
     </div>
   );

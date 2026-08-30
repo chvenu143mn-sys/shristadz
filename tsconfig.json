@@ -39,15 +39,9 @@
     "node_modules",
     "my-project",
     "startup-docs",
-    "apps/admin",
+    "apps",
+    "tests/e2e",
     "supabase/functions",
-    "playwright.config.ts",
-    "tests",
-    "vitest-setup.ts",
-    "vitest.config.ts",
-    "**/*.test.ts",
-    "**/*.test.tsx",
-    "**/*.spec.ts",
-    "**/*.spec.tsx"
+    "playwright.config.ts"
   ]
 }

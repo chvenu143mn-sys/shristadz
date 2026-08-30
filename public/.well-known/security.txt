@@ -1,5 +1,6 @@
 Contact: mailto:security@getnayi.com
-Expires: 2027-08-20T00:00:00.000Z
+Contact: https://getnayi.com/contact
+Expires: 2027-08-30T00:00:00.000Z
 Preferred-Languages: en
 Canonical: https://getnayi.com/.well-known/security.txt
-Policy: https://getnayi.com/legal/security-policy
+Policy: https://getnayi.com/security

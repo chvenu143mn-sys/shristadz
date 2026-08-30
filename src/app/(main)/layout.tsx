@@ -1,4 +1,5 @@
 import { BottomNav } from "@/components/navigation/BottomNav";
+import { AppBadge } from "@/components/pwa/AppBadge";
 import { ReferralAutoClaim } from "@/components/landing/ReferralAutoClaim";
 import { PolicyUpdateManager } from "@/features/legal/PolicyUpdateManager";
 import { CompareTray } from "@/components/CompareTray";
@@ -10,6 +11,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       <ReferralAutoClaim />
       <div className="sh-main">{children}</div>
       <BottomNav />
+      <AppBadge />
       <CompareTray />
       <PolicyUpdateManager />
     </div>

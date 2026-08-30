@@ -1,6 +1,6 @@
 "use client";
 
-import type { RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import type { FeedGeometry } from "../../geometry";
 import type { FeedInteractions } from "../../interactions";
@@ -40,6 +40,19 @@ export function FeedSnap({
   onWatchAgain,
   onAutoplayBlocked,
 }: FeedSnapProps) {
+  useEffect(() => {
+    const next = videos[liveIndex + 1];
+    const after = videos[liveIndex + 2];
+    if (next?.thumbnailUrl) {
+      const img = new Image();
+      img.src = next.thumbnailUrl;
+    }
+    if (after?.thumbnailUrl) {
+      const img = new Image();
+      img.src = after.thumbnailUrl;
+    }
+  }, [liveIndex, videos]);
+
   return (
     <div className="fn-snap" ref={snapRef} inert={sheetOpen ? true : undefined}>
       {videos.map((video, index) => (

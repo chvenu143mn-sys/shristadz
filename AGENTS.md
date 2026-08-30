@@ -80,6 +80,15 @@
 - No comments in code unless asked
 - No checkout/cart/payments in Phase 1 — external links only
 
+## PWA
+- Install prompt is engagement-gated (`src/lib/pwa/engagement.ts`): shows after 3 videos watched or first like, never on a timer. Suppressed forever after install (`getnayi-pwa-installed` key).
+- Unread count syncs to the home-screen icon badge via `AppBadge` (navigator.setAppBadge).
+- Manifest has `share_target` → `POST /upload/share` redirects to `/upload` and prefills the caption.
+- Bunny uploads are resumable (tus) — do not regress this; it is the native-parity trust feature for creators.
+- iOS splash images live in `public/splash/`; regenerate with `npm run pwa:splash` after any brand/background change.
+- App icons live in `public/icon-*.png` and `public/brand/logo.svg`; regenerate from SVG with `powershell scripts/generate-icons.ps1` (no extra deps — uses System.Drawing).
+- iOS PWA limits are accepted: push needs the two-step opt-in, no background sync. Re-engagement fallback for iOS is WhatsApp, don't try to engineer around Safari.
+
 ## Bunny Image CDN (pull zones — PARTIALLY ACTIVE)
 - `src/lib/image.ts` rewrites avatar/thumbnail URLs through Bunny Optimizer pull zones ONLY when `NEXT_PUBLIC_BUNNY_{STORAGE,STREAM}_IMAGE_CDN` are set; otherwise all URLs pass through unchanged.
 - ACTIVE: `shristyz.b-cdn.net` (pull zone, storage origin) serves avatars with the Image Optimizer ENABLED (via API, 2026-08-08). `NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN=shristyz.b-cdn.net` in `.env.local`.

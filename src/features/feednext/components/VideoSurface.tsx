@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
 import { Pause, Play } from "lucide-react";
 import { sendFeedEvents } from "../interactions";
+import { recordVideoWatched } from "@/lib/pwa/engagement";
 
 type VideoSurfaceProps = {
   videoId: string;
@@ -28,6 +29,7 @@ export function VideoSurface({ videoId, src, poster, active, soundOn, onAutoplay
 
   const isHls = src?.includes(".m3u8") ?? false;
   const effectiveSoundOn = soundOn && !blockedRef.current;
+  const watchedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (active) {
@@ -119,6 +121,10 @@ export function VideoSurface({ videoId, src, poster, active, soundOn, onAutoplay
       startedRef.current = true;
       try {
         await video.play();
+        if (watchedRef.current !== videoId) {
+          watchedRef.current = videoId;
+          recordVideoWatched();
+        }
       } catch {
         if (!blockedRef.current && effectiveSoundOn) {
           blockedRef.current = true;

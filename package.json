@@ -15,7 +15,8 @@
     "db:studio": "prisma studio",
     "db:seed": "node prisma/seed.js",
     "pwa:splash": "node scripts/generate-splash.mjs",
-    "pwa:icons": "powershell scripts/generate-icons.ps1"
+    "pwa:icons": "powershell scripts/generate-icons.ps1",
+    "sbom": "node scripts/generate-sbom.mjs"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

@@ -34,7 +34,8 @@ export default function ScalingPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const t = setTimeout(load, 0);
+    return () => clearTimeout(t);
   }, [load]);
 
   return (

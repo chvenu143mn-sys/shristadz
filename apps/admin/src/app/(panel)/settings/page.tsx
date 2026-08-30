@@ -15,7 +15,18 @@ export default function AdminSettingsPage() {
   const [autoplay, setAutoplay] = useState(true);
   const [showViews, setShowViews] = useState(true);
   const [signupsOpen, setSignupsOpen] = useState(true);
-  useEffect(() => { if (s) { setSiteName(s.siteName); setSupportEmail(s.supportEmail); setLanguage(s.language); setAutoplay(s.autoplay); setShowViews(s.showViews); setSignupsOpen(s.signupsOpen); } }, [s]);
+  useEffect(() => {
+    if (!s) return;
+    const t = setTimeout(() => {
+      setSiteName(s.siteName);
+      setSupportEmail(s.supportEmail);
+      setLanguage(s.language);
+      setAutoplay(s.autoplay);
+      setShowViews(s.showViews);
+      setSignupsOpen(s.signupsOpen);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [s]);
   async function save() {
     await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ siteName, supportEmail, language, autoplay, showViews, signupsOpen }) });
   }

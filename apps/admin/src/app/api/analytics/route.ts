@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import { logAdminAction } from "@/lib/audit";
 
 export async function GET(request: Request) {
   try {
     const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
+
+    await logAdminAction({ action: "analytics.view", request });
 
     const start14 = new Date();
     start14.setDate(start14.getDate() - 13);

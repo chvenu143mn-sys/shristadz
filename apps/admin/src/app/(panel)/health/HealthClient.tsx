@@ -20,9 +20,12 @@ export function HealthClient() {
   }, []);
 
   useEffect(() => {
-    load();
     const id = setInterval(load, 30000);
-    return () => clearInterval(id);
+    const initial = setTimeout(load, 0);
+    return () => {
+      clearInterval(id);
+      clearTimeout(initial);
+    };
   }, [load]);
 
   if (!services) return <p className="py-10 text-center text-micro text-ink-3">Checking services…</p>;

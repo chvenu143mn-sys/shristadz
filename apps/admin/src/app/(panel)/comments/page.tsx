@@ -79,9 +79,15 @@ export default function CommentsPage() {
     return () => clearTimeout(t);
   }, [load]);
 
-  useEffect(() => {
+  const setFilterAndReset = useCallback((f: (typeof filters)[number]) => {
+    setFilter(f);
     setPage(1);
-  }, [filter, query]);
+  }, []);
+
+  const setQueryAndReset = useCallback((q: string) => {
+    setQuery(q);
+    setPage(1);
+  }, []);
 
   const softDelete = useCallback(
     async (id: string) => {
@@ -214,7 +220,7 @@ export default function CommentsPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => setQueryAndReset(e.target.value)}
             placeholder="Search comment text"
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
@@ -224,7 +230,7 @@ export default function CommentsPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setFilter(f)}
+              onClick={() => setFilterAndReset(f)}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium capitalize transition-colors duration-state ease-calm",
                 filter === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"

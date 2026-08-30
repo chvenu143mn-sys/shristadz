@@ -1,8 +1,8 @@
-GETNAYI TERMS OF SERVICE
+﻿GETNAYI TERMS OF SERVICE
 
 Version 2.0 — DRAFT FOR LEGAL REVIEW — NOT YET IN FORCE. Effective date will be set upon publication.
 
-These Terms of Service ("Terms") govern your access to and use of the Getnayi platform, including the getnayi.com website and its installable web application (collectively, the "Platform"), operated by [LEGAL ENTITY NAME — FOUNDER DECISION REQUIRED] ("Getnayi", "we", "us"). By creating an account, browsing, or otherwise using the Platform, you accept these Terms. If you do not accept them, do not use the Platform.
+These Terms of Service ("Terms") govern your access to and use of the Getnayi platform, including the getnayi.com website and its installable web application (collectively, the "Platform"), operated by GETNAYI, a sole proprietorship owned by Chinigiri Venu Gopal Swamy and registered under Udyam ("Getnayi", "we", "us"). By creating an account, browsing, or otherwise using the Platform, you accept these Terms. If you do not accept them, do not use the Platform.
 
 1. WHAT GETNAYI IS — AND WHAT IT IS NOT
 
@@ -62,7 +62,7 @@ We may revise these Terms. Material changes will be notified on the Platform and
 
 15. GOVERNING LAW AND DISPUTES
 
-These Terms are governed by the laws of India. Subject to your right to approach consumer forums under the Consumer Protection Act, 2019, courts at [HYDERABAD, TELANGANA — FOUNDER DECISION REQUIRED] have exclusive jurisdiction.
+These Terms are governed by the laws of India. Subject to your right to approach consumer forums under the Consumer Protection Act, 2019, courts at Hyderabad, Telangana have exclusive jurisdiction.
 
 16. ELECTRONIC ACCEPTANCE AND RECORDS
 

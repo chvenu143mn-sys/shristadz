@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Download, X } from "lucide-react";
+import { ENGAGED_EVENT, isEngagedForInstall } from "@/lib/pwa/engagement";
 import "@/features/ui/ui.css";
 
 type BeforeInstallPromptEvent = Event & {
@@ -11,6 +12,7 @@ type BeforeInstallPromptEvent = Event & {
 };
 
 const DISMISS_KEY = "getnayi-pwa-dismissed-at";
+const INSTALLED_KEY = "getnayi-pwa-installed";
 const DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function isStandalone(): boolean {
@@ -32,38 +34,61 @@ function wasRecentlyDismissed(): boolean {
   }
 }
 
+function wasInstalled(): boolean {
+  try {
+    return localStorage.getItem(INSTALLED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markInstalled() {
+  try {
+    localStorage.setItem(INSTALLED_KEY, "1");
+  } catch {}
+}
+
 export function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (isStandalone() || wasRecentlyDismissed()) return;
+    if (isStandalone() || wasRecentlyDismissed() || wasInstalled()) return;
+
+    const installable = { current: false };
+
+    const maybeShow = () => {
+      if (isEngagedForInstall() && (installable.current || isIOSFallbackDevice())) {
+        setVisible(true);
+      }
+    };
+
+    const isIOSFallbackDevice = () =>
+      !("onbeforeinstallprompt" in window) && /iPad|iPhone|iPod/.test(navigator.userAgent);
 
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferred(e as BeforeInstallPromptEvent);
-      setTimeout(() => setVisible(true), 2000);
+      installable.current = true;
+      maybeShow();
     };
 
     window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener(ENGAGED_EVENT, maybeShow);
 
     const onAppInstalled = () => {
+      markInstalled();
       setVisible(false);
       setDeferred(null);
     };
     window.addEventListener("appinstalled", onAppInstalled);
 
-    if (!("onbeforeinstallprompt" in window)) {
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-      const isStandaloneNow = isStandalone();
-      if (isIOS && !isStandaloneNow && !wasRecentlyDismissed()) {
-        setTimeout(() => setVisible(true), 3000);
-      }
-    }
+    maybeShow();
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener(ENGAGED_EVENT, maybeShow);
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
@@ -86,6 +111,7 @@ export function InstallPrompt() {
     await deferred.prompt();
     const choice = await deferred.userChoice;
     if (choice.outcome === "accepted") {
+      markInstalled();
       setVisible(false);
       setDeferred(null);
     } else {

@@ -71,10 +71,23 @@ export const viewport: Viewport = {
   themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 5,
-  userScalable: true,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
 };
+
+const SPLASH_SCREENS: { size: string; width: number; height: number; ratio: number }[] = [
+  { size: "1320x2868", width: 440, height: 956, ratio: 3 },
+  { size: "1290x2796", width: 430, height: 932, ratio: 3 },
+  { size: "1284x2778", width: 428, height: 926, ratio: 3 },
+  { size: "1170x2532", width: 390, height: 844, ratio: 3 },
+  { size: "1179x2556", width: 393, height: 852, ratio: 3 },
+  { size: "1125x2436", width: 375, height: 812, ratio: 3 },
+  { size: "1242x2688", width: 414, height: 896, ratio: 3 },
+  { size: "828x1792", width: 414, height: 896, ratio: 2 },
+  { size: "750x1334", width: 375, height: 667, ratio: 2 },
+  { size: "2048x2732", width: 1024, height: 1366, ratio: 2 },
+];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const jsonLd = {
@@ -131,6 +144,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable}`}>
       <head>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        {SPLASH_SCREENS.map(({ size, width, height, ratio }) => (
+          <link
+            key={size}
+            rel="apple-touch-startup-image"
+            href={`/splash/${size}.png`}
+            media={`(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)`}
+          />
+        ))}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

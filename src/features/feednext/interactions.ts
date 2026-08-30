@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import { recordLiked } from "@/lib/pwa/engagement";
 
 export type FeedAuthState = "LOADING" | "ANONYMOUS" | "AUTHENTICATED";
 
@@ -135,6 +136,7 @@ export function useFeedInteractions(options: {
         },
       }));
       sendFeedEvents([{ type: "like", targetId: video.id, meta: { liked: next } }]);
+      if (next) recordLiked();
       fetch(`/api/videos/${video.id}/like`, { method: "POST" })
         .then(async (res) => {
           if (res.status === 401) {

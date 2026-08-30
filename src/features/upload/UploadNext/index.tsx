@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { UploadTopbar } from "./parts/UploadTopbar";
@@ -39,6 +39,17 @@ export function UploadNext() {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { toast } = useToast();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedText = params.get("share_text") || params.get("share_title");
+    const sharedUrl = params.get("share_url");
+    if (!sharedText && !sharedUrl) return;
+    const combined = [sharedText, sharedUrl].filter(Boolean).join("\n").slice(0, 2000);
+    if (!combined) return;
+    setCaption((current) => (current.trim() ? current : combined));
+    toast("Shared content added to caption");
+  }, [toast]);
 
   const { phase, progress, error, publish, setError } = usePublish({ videoFile, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, toast, router });
 

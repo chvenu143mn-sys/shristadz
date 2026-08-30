@@ -19,7 +19,54 @@ export function maskEmail(email: string): string {
   return `${head}***@${domain}`;
 }
 
-const ALERT_TYPES = new Set(["rate_limit_blocked", "admin_login_failed"]);
+const ALERT_TYPES = new Set(["rate_limit_blocked", "admin_login_failed", "gate_failed"]);
+
+const EVENT_TITLES: Record<string, string> = {
+  rate_limit_blocked: "Rate limit blocked",
+  admin_login_failed: "Admin login failed",
+  gate_failed: "Gate key failed (probing without access key)",
+};
+
+function alertSummary(type: string, key: string, detail: Record<string, unknown>): string {
+  const bits = Object.entries(detail ?? {}).map(([k, v]) => `${k}: ${String(v)}`);
+  return `Key \`${key}\` — ${bits.length ? bits.join(" · ") : "no detail"}`;
+}
+
+// Discord wants { embeds: [...] }, Slack wants { attachments/text }. Auto-detect
+// by URL so the same env var works for either platform.
+function alertPayload(type: string, key: string, detail: Record<string, unknown>): Record<string, unknown> {
+  const url = process.env.ALERT_WEBHOOK_URL ?? "";
+  const title = EVENT_TITLES[type] ?? type;
+  const summary = alertSummary(type, key, detail);
+  const at = new Date().toISOString();
+
+  if (url.includes("discord.com/api") || url.includes("discordapp.com/api")) {
+    return {
+      username: "Getnayi Admin Security",
+      embeds: [
+        {
+          title: `🔴 ${title}`,
+          description: summary,
+          color: type === "admin_login" ? 0x2ecc71 : 0xe74c3c,
+          footer: { text: "admin.getnayi.com security feed" },
+          timestamp: at,
+        },
+      ],
+    };
+  }
+
+  // Slack incoming-webhook format (also fine for generic JSON consumers).
+  return {
+    text: `🔴 *${title}*\n${summary}`,
+    attachments: [
+      {
+        color: "#e74c3c",
+        footer: "Getnayi Admin Security",
+        ts: Math.floor(Date.now() / 1000),
+      },
+    ],
+  };
+}
 
 async function alertIfNeeded(type: string, key: string, detail: Record<string, unknown>): Promise<void> {
   if (!ALERT_TYPES.has(type)) return;
@@ -29,13 +76,7 @@ async function alertIfNeeded(type: string, key: string, detail: Record<string, u
     await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        event: type,
-        scope: "admin",
-        key,
-        detail,
-        at: new Date().toISOString(),
-      }),
+      body: JSON.stringify(alertPayload(type, key, detail)),
       signal: AbortSignal.timeout(3000),
     }).catch(() => {});
   } catch {

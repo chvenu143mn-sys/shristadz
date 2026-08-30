@@ -1,10 +1,11 @@
 ﻿"use client";
 
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Eye, EyeOff } from "lucide-react";
 import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { updatePassword } from "@/lib/supabase/actions";
+import { createClient as createBrowserClient } from "@/lib/supabase/client";
 import "@/features/auth/auth.css";
 
 const COMMON = new Set([
@@ -44,7 +45,23 @@ function ResetPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [linkState, setLinkState] = useState<"checking" | "valid" | "invalid">("checking");
   const router = useRouter();
+
+  // A recovery link grants a session. No session (expired/already-used link)
+  // means the form would silently fail on submit — check up front instead.
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createBrowserClient();
+    const timer = setTimeout(async () => {
+      const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }));
+      if (!cancelled) setLinkState(data.session ? "valid" : "invalid");
+    }, 800);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, []);
 
   const strength = assess(password);
 
@@ -86,6 +103,32 @@ function ResetPasswordForm() {
         <div className="au-centerStack">
           <h1 className="au-centerTitle">Password updated</h1>
           <p className="au-centerSub">Taking you back to the feed...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (linkState === "checking") {
+    return (
+      <main className="au-root">
+        <div className="au-centerStack">
+          <p className="au-centerSub">Checking your reset link…</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (linkState === "invalid") {
+    return (
+      <main className="au-root">
+        <div className="au-centerStack">
+          <h1 className="au-centerTitle">Link expired</h1>
+          <p className="au-centerSub">
+            This password reset link is invalid or has expired. Request a new one.
+          </p>
+          <a href="/forgot-password" className="au-btn au-btn--primary" style={{ marginTop: 16 }}>
+            Request new link
+          </a>
         </div>
       </main>
     );

@@ -165,7 +165,10 @@ export async function resetPassword(_prev: AuthResult, formData: FormData): Prom
   const supabase = await createClient();
   // Always return success: never reveal whether the email exists (enumeration)
   await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${getSiteUrl()}/auth/callback?next=/reset-password`,
+    // Dedicated path (not a query param): Supabase drops custom query params on
+    // the recovery redirect, which used to send users to /feed instead of the
+    // reset form. Path segments always survive.
+    redirectTo: `${getSiteUrl()}/auth/callback/recovery`,
   }).catch(() => null);
 
   return {};

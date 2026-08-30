@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, Scale } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
@@ -27,8 +28,29 @@ const iconFor = {
   system: { Icon: Bell, className: "" },
 } as const;
 
-export function ActivityClient({ notifications }: { notifications: NotificationItem[] }) {
+export function ActivityClient({ notifications: initial }: { notifications: NotificationItem[] }) {
   const router = useRouter();
+  const [notifications, setNotifications] = useState(initial);
+
+  useEffect(() => {
+    const unread = initial.filter((n) => !n.isRead).map((n) => n.id);
+    if (unread.length === 0) return;
+    const t = setTimeout(() => {
+      fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationIds: unread.slice(0, 50) }),
+      })
+        .then((res) => {
+          if (res.ok) {
+            setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+          }
+        })
+        .catch(() => {});
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [initial]);
+
   const newEvents = notifications.filter((n) => !n.isRead);
   const earlierEvents = notifications.filter((n) => n.isRead);
 
@@ -69,6 +91,11 @@ function NotificationSection({
   const router = useRouter();
   if (items.length === 0) return null;
 
+  const open = (item: NotificationItem) => {
+    if (!item.href) return;
+    router.push(item.href);
+  };
+
   return (
     <section className="op-section">
       <h2 className={accent ? "op-section-head" : "op-section-head op-section-head--muted"}>{title}</h2>
@@ -76,7 +103,7 @@ function NotificationSection({
         {items.map((e) => {
           const { Icon, className } = iconFor[e.kind];
           const unread = accent;
-          const handleClick = e.href ? () => router.push(e.href!) : undefined;
+          const handleClick = e.href ? () => open(e) : undefined;
           return (
             <div key={e.id}>
               <div

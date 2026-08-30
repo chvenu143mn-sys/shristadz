@@ -26,7 +26,6 @@ export async function GET(request: NextRequest) {
     }
 
     const { data, error } = await supabase.rpc("get_notifications_page", {
-      p_user_id: user.id,
       p_cursor_ts: cursorTs,
       p_cursor_id: cursorId,
       p_limit: limit,

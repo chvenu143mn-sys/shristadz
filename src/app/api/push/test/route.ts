@@ -3,17 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const WAIT_MS = 6000;
 
-function functionsBaseUrl(): string | null {
-  try {
-    const { hostname } = new URL(SUPABASE_URL);
-    const ref = hostname.split(".")[0];
-    if (!ref) return null;
-    return `https://${ref}.functions.supabase.co`;
-  } catch {
-    return null;
-  }
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function POST(request: Request) {
@@ -42,52 +35,47 @@ export async function POST(request: Request) {
   const { data: subs, error: subsError } = await admin.rpc("get_user_push_subscriptions", {
     p_user_id: user.id,
   });
-
   if (subsError || !subs?.length) {
-    return NextResponse.json({ error: "Could not send test notification" }, { status: 400 });
+    return NextResponse.json({ error: "No active push subscriptions for this account" }, { status: 400 });
   }
 
   const { prisma } = await import("@/lib/prisma");
 
+  // Creating the row fires the INSERT trigger → push_delivery_queue + async Edge dispatch.
+  // We do NOT call the Edge Function again here (that would double-send).
   const notification = await prisma.notification.create({
     data: {
       userId: user.id,
       type: "broadcast",
       title: "Getnayi test notification",
       body: "This is a test push notification from Getnayi admin.",
+      data: { destination: "/activity" },
     },
   });
 
-  const base = functionsBaseUrl();
-  if (!base) {
-    return NextResponse.json({ error: "Failed to resolve functions URL" }, { status: 500 });
-  }
-
-  const fnRes = await fetch(`${base}/send-push`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-    },
-    body: JSON.stringify({
-      notification_id: notification.id,
-      user_id: user.id,
-      type: "broadcast",
-      title: "Getnayi test notification",
-      body: "This is a test push notification from Getnayi admin.",
-    }),
-  });
-
-  const fnData = await fnRes.json().catch(() => ({}));
-
-  if (!fnRes.ok) {
-    return NextResponse.json({ error: "Push delivery failed" }, { status: 502 });
+  const queueStart = Date.now();
+  let status = "pending";
+  let lastError: string | null = null;
+  while (Date.now() - queueStart < WAIT_MS) {
+    await sleep(700);
+    const { data: row } = await admin
+      .from("push_delivery_queue")
+      .select("status, last_error")
+      .eq("notification_id", notification.id)
+      .maybeSingle();
+    if (row) {
+      status = (row as { status: string }).status ?? "pending";
+      lastError = (row as { last_error: string | null }).last_error ?? null;
+      if (status !== "pending") break;
+    }
   }
 
   return NextResponse.json({
-    ok: true,
+    ok: status !== "failed",
     notificationId: notification.id,
     subscriptions: subs.length,
-    delivery: fnData,
+    queueStatus: status,
+    lastError,
+    timedOut: status === "pending",
   });
 }

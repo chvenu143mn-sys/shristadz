@@ -53,6 +53,25 @@ export async function requestPermission(): Promise<NotificationPermission> {
   return Notification.requestPermission();
 }
 
+let cachedServerKey: string | null = null;
+
+async function resolveVapidPublicKey(): Promise<string> {
+  if (VAPID_PUBLIC_KEY) return VAPID_PUBLIC_KEY;
+  if (cachedServerKey !== null) return cachedServerKey;
+  try {
+    const res = await fetch("/api/push/vapid-public-key", { cache: "no-store" });
+    if (res.ok) {
+      const data = (await res.json()) as { publicKey: string | null };
+      cachedServerKey = data.publicKey ?? "";
+    } else {
+      cachedServerKey = "";
+    }
+  } catch {
+    cachedServerKey = "";
+  }
+  return cachedServerKey;
+}
+
 export async function subscribeToPush(): Promise<PushSubscription | null> {
   const permission = await requestPermission();
   if (permission !== "granted") return null;
@@ -62,7 +81,14 @@ export async function subscribeToPush(): Promise<PushSubscription | null> {
   let subscription = await reg.pushManager.getSubscription();
   if (subscription) return subscription;
 
-  const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY).buffer as ArrayBuffer;
+  const vapidKey = await resolveVapidPublicKey();
+
+  if (!vapidKey) {
+    console.warn("VAPID public key unavailable — cannot subscribe for push");
+    return null;
+  }
+
+  const applicationServerKey = urlBase64ToUint8Array(vapidKey).buffer as ArrayBuffer;
   subscription = await reg.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey,

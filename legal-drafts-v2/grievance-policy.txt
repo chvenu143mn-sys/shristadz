@@ -1,0 +1,37 @@
+GETNAYI GRIEVANCE POLICY
+
+Version 2.0 — DRAFT FOR LEGAL REVIEW — NOT YET IN FORCE. Effective date will be set upon publication.
+
+This policy explains how to complain to Getnayi and how we handle complaints. It forms part of the Terms of Service and is written to meet our obligations under the Information Technology Act, 2000, the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 (as amended in 2026), the Digital Personal Data Protection Act, 2023 and its Rules, and the Consumer Protection Act, 2019.
+
+1. HOW TO REACH US
+
+Grievance Officer: [NAME — FOUNDER DECISION REQUIRED BEFORE PUBLICATION]. Postal address for grievance correspondence: [POSTAL ADDRESS — FOUNDER DECISION REQUIRED BEFORE PUBLICATION]. Email: support@getnayi.com. Privacy and data complaints: privacy@getnayi.com. Copyright complaints: copyright@getnayi.com. In-app: the report option on any video or comment is the fastest route for content complaints. This policy's contact details are also the published means for exercising data-principal rights under the Privacy Policy.
+
+2. WHAT WE HANDLE
+
+Content complaints (violations of the Community Guidelines or Product Listing & Commerce Policy); account complaints (suspensions, terminations, access issues); privacy and data complaints (access, correction, erasure, consent withdrawal, nomination); copyright and trademark complaints (see the Content & Copyright Policy for the required report contents); consumer-facing complaints about the Platform itself; and appeals of enforcement decisions.
+
+3. WHAT WE DO NOT HANDLE
+
+Complaints about products you purchased on external stores (Amazon, Flipkart, Myntra, Meesho, and others). Those stores and their sellers are the counterparty to your purchase: their grievance channel and the Consumer Protection Act, 2019 govern. We will, however, forward or note platform-side issues (for example, if a linked product violated our Product Listing & Commerce Policy) and take our own enforcement action.
+
+4. HOW TO FILE A COMPLAINT
+
+Include: your username (or email if filing as an unregistered person), the specific content or decision at issue (links help), what rule you believe was broken, and what outcome you seek. Copyright reports have additional requirements listed in the Content & Copyright Policy. Data-principal requests should be sent from your registered email for verification.
+
+5. OUR COMMITMENTS AND TIMELINES
+
+We acknowledge complaints promptly, aiming within two working hours for in-app reports and within 24 hours for email, consistent with our obligations under the IT Rules, as amended. We aim to resolve complaints within seven days of receipt. Complex matters (for example, contested copyright disputes) may take longer; if so, we tell you the status and expected timeline. For data-principal grievances, we publish and follow a response period not exceeding ninety days, and respond within the periods required by the DPDP Act and its Rules. Consumer complaints about the Platform that cannot be resolved with us may be taken to consumer forums under the Consumer Protection Act, 2019.
+
+6. ESCALATION AND APPEALS
+
+If you are unsatisfied with the resolution of an enforcement or content decision, reply to the decision communication or write to support@getnayi.com with the word ESCALATION and the reference to your original complaint. For data complaints, if you are unsatisfied with our response you may complain to the Data Protection Board of India. Nothing in this policy removes your right to approach a court, consumer forum, or regulator.
+
+7. RECORDS
+
+We keep records of complaints and outcomes for compliance and improvement, handled per the Privacy Policy.
+
+8. PUBLICATION AND CHANGES
+
+Our grievance timelines and means of complaint are published on this page as required by the IT Rules and DPDP Rules. Material changes will be notified on the Platform.

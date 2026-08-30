@@ -1,0 +1,23 @@
+GETNAYI SUBSCRIPTION & REFUND POLICY
+
+Version 2.0 — DRAFT FOR LEGAL REVIEW — NOT YET IN FORCE. Effective date will be set upon publication.
+
+1. CURRENT STATE: NO PAID SERVICES
+
+Getnayi is currently free. There are no subscriptions, no paid tiers, no in-app purchases, and no payment processing on the Platform in the current phase. Because no fees exist, no refund mechanics are currently needed or offered.
+
+2. WHAT THIS POLICY IS FOR
+
+This policy exists so that if and when paid services are introduced, users know the framework that will govern them. Any paid feature launched in the future will be published with its own updated version of this policy, with pricing, billing, and refund terms effective before any charge is made.
+
+3. FUTURE FRAMEWORK (INDICATIVE ONLY)
+
+If paid services are introduced, the published policy at that time will set out: plans and pricing (including any promotional pricing and its conversion terms); billing cycles and renewal (auto-renewal disclosures and cancellation mechanics); taxes; what happens on payment failure; how to cancel and when cancellation takes effect; refund eligibility windows; chargeback handling; and abuse safeguards. Where a third-party app store or payment processor controls billing, their terms govern the billing relationship, and cancellation or refund requests must follow their process.
+
+4. CONSUMER RIGHTS
+
+Nothing in this or any future version of this policy limits statutory consumer rights under the Consumer Protection Act, 2019, or the right to approach consumer forums.
+
+5. CONTACT
+
+Billing questions (when they exist) and current-phase questions: support@getnayi.com.

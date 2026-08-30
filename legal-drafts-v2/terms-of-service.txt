@@ -1,0 +1,85 @@
+GETNAYI TERMS OF SERVICE
+
+Version 2.0 — DRAFT FOR LEGAL REVIEW — NOT YET IN FORCE. Effective date will be set upon publication.
+
+These Terms of Service ("Terms") govern your access to and use of the Getnayi platform, including the getnayi.com website and its installable web application (collectively, the "Platform"), operated by [LEGAL ENTITY NAME — FOUNDER DECISION REQUIRED] ("Getnayi", "we", "us"). By creating an account, browsing, or otherwise using the Platform, you accept these Terms. If you do not accept them, do not use the Platform.
+
+1. WHAT GETNAYI IS — AND WHAT IT IS NOT
+
+Getnayi is a video-first product discovery platform. Creators publish short videos reviewing or demonstrating products. Viewers discover products and can follow links to external stores such as Amazon, Flipkart, Myntra, or Meesho. Getnayi does not sell products, does not operate a checkout, does not process payments for third-party products, does not hold inventory, does not ship anything, and does not offer after-sales service for any product. All purchases happen on the external store you choose to visit. The external store (and its seller), not Getnayi, is your counterparty for that purchase.
+
+2. ELIGIBILITY AND AGE
+
+You must be at least 18 years of age and capable of entering a binding contract under the Indian Contract Act, 1872 to create an account or upload content. Getnayi is not directed at minors, and we do not knowingly offer accounts to minors. If we learn that an account belongs to a person under 18, we will deactivate it. Browsing without an account is open to everyone, but these Terms still apply to your use.
+
+3. ACCOUNTS AND SECURITY
+
+You may sign up with an email address and password or with Google. You are responsible for keeping your credentials confidential and for all activity under your account. Notify us immediately at support@getnayi.com if you suspect unauthorised access. We may record the IP address and device information of your logins to detect new-device access and to secure your account. We may suspend accounts engaged in credential abuse, automated bulk account creation, or circumvention of our rate limits.
+
+4. ACCEPTABLE USE AND THE COMMUNITY GUIDELINES
+
+Our Community Guidelines form part of these Terms and define prohibited content and conduct, including harassment, hate speech, sexual content, fraud, impersonation, misinformation, counterfeit or illegal goods, and unlawful synthetic media. We publish periodic user notices reminding you of these rules, at least once every three months, as required under the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 as amended. In addition, you must not: attempt to breach the Platform's security; scrape the Platform at volumes that degrade service; upload malicious code; interfere with our rate limits or upload quotas; or misuse the reporting system with false complaints.
+
+5. YOUR CONTENT
+
+You retain ownership of the videos, cover images, text, and product information you submit ("Content"). By submitting Content, you grant Getnayi a worldwide, non-exclusive, royalty-free licence to host, store, reproduce, transcode, adapt for streaming quality, publicly display, and distribute that Content on and through the Platform for the purpose of operating and promoting the Platform. This licence continues while the Content is on the Platform and ends when you delete it, except for archival copies we must retain under applicable law. You represent that you own or have the necessary rights to everything you upload, including any music, footage, and product imagery, per our Content & Copyright Policy.
+
+6. MODERATION, RANKING, AND AVAILABILITY
+
+We moderate Content. Videos enter a review queue before publication and may be removed if they violate our policies. We use ranking and recommendation logic to organise feeds; rankings are not promises of quality or endorsement. We may test experimental features. We do not guarantee uninterrupted availability and may modify, suspend, or discontinue any part of the Platform.
+
+7. REPORTING, ENFORCEMENT, AND APPEALS
+
+You can report Content through the in-app report option. We acknowledge and resolve grievances under the timelines in our Grievance Policy. Enforcement may include warnings, content removal, comment restrictions, shadow-reduction of reach, temporary suspension, or permanent termination. We aim to act proportionately and may exercise discretion case by case. You may appeal enforcement decisions to support@getnayi.com. We cooperate with lawful requests from courts and government authorities, including under the Information Technology Act, 2000 and rules made under it.
+
+8. PRODUCTS, PRICES, AND EXTERNAL STORES
+
+Product titles, prices, images, and descriptions shown on Getnayi are supplied by creators or brands and may be outdated or inaccurate. We mark links as checked against our approved-store list at the time of checking, but we do not control external stores. When you click a product link, we may append attribution parameters and record the click to measure engagement. We do not add payment or affiliate identifiers of our own. Any purchase you make is governed by the external store's own terms, and disputes about products, deliveries, refunds, or warranties must be taken up with that store, consistent with your consumer rights under the Consumer Protection Act, 2019. Getnayi is not the seller, manufacturer, or warrantor of any product.
+
+9. COMMERCIAL CONTENT AND DISCLOSURE
+
+Where a creator has been paid, gifted, or earns commissions through products shown, our Commercial Content Policy requires clear disclosure, and the Platform captures and displays disclosure labels. Undisclosed commercial content is a policy violation.
+
+10. FEES AND PAYMENTS
+
+The Platform is currently free. Getnayi does not process any payments from users and does not charge subscription fees in the current phase. If paid services are introduced, they will be governed by a Subscription & Refund Policy published before any charge is made.
+
+11. DISCLAIMERS AND LIMITATION OF LIABILITY
+
+The Platform is provided on an "as is" and "as available" basis. To the extent permitted by law, we disclaim warranties of merchantability, fitness for a particular purpose, and non-infringement as to the Platform's operation. Nothing in these Terms excludes or limits liability that cannot lawfully be excluded, including liability arising from fraud or under the Consumer Protection Act, 2019. Subject to that, and to the allocation of responsibility in Section 1 and Section 8, Getnayi's aggregate liability arising from or connected to your use of the Platform is limited to the greater of the amounts you paid us in the twelve months before the claim (if any) and INR 10,000. Getnayi is not liable for the conduct of users, creators, brands, or external stores, or for products purchased outside the Platform.
+
+12. INDEMNITY
+
+You agree to indemnify and hold harmless Getnayi against claims, damages, and reasonable costs arising from Content you upload, your breach of these Terms or our policies, or your violation of applicable law, to the extent permitted by law.
+
+13. TERMINATION
+
+You may stop using the Platform at any time. You may request account deletion by emailing privacy@getnayi.com from your registered email; we will action verified requests within 30 days, subject to records we must retain under law. We may suspend or terminate accounts for policy violations or legal compliance, as described in Section 7.
+
+14. CHANGES TO THESE TERMS
+
+We may revise these Terms. Material changes will be notified on the Platform and, where they affect existing users, will require re-acceptance before you continue using account features. Continued use after the effective date of a revision constitutes acceptance.
+
+15. GOVERNING LAW AND DISPUTES
+
+These Terms are governed by the laws of India. Subject to your right to approach consumer forums under the Consumer Protection Act, 2019, courts at [HYDERABAD, TELANGANA — FOUNDER DECISION REQUIRED] have exclusive jurisdiction.
+
+16. ELECTRONIC ACCEPTANCE AND RECORDS
+
+You accept these Terms electronically. We maintain records of acceptance, including timestamp, and where technically applicable, IP address and device information, as permitted by law. Electronic records have the same evidentiary value as paper under the Information Technology Act, 2000.
+
+17. RELATIONSHIP BETWEEN DOCUMENTS
+
+These Terms are the master agreement for the Platform. The following documents form part of your relationship with Getnayi and apply as described in each: Community Guidelines, Content & Copyright Policy, Commercial Content Policy, Cookie & Tracking Policy, Privacy Policy, Grievance Policy, Subscription & Refund Policy. Separate terms govern Creator and Influencer features and Brand participation. If a specific document conflicts with these Terms on a point within that document's subject matter, the specific document prevails; otherwise these Terms prevail.
+
+18. SURVIVAL, SEVERABILITY, AND ASSIGNMENT
+
+Sections that by their nature should survive termination (ownership, licences granted, liability, indemnity, governing law) survive. If any provision is held invalid, the remainder continues in force. You may not assign your account; we may assign these Terms in connection with a merger or sale of the business.
+
+19. NOTICES AND CONTACT
+
+Notices to you may be given through the Platform, in-app notifications, push notifications, or your registered email. Questions: support@getnayi.com. Legal notices: legal@getnayi.com. Privacy matters: privacy@getnayi.com. Copyright matters: copyright@getnayi.com.
+
+DEFINITIONS USED ACROSS GETNAYI DOCUMENTS
+
+"Platform" means the Getnayi website and web application. "User" means any person who accesses the Platform, registered or not. "Creator" means a User who uploads or publishes videos. "Influencer" means a User who creates commercial content in collaboration with a Brand. "Brand" means a business, or its authorised representative, whose products are featured on the Platform. "Seller" means the third-party merchant on an external store that sells a product. "Content" means videos, images, text, comments, and product information submitted to the Platform. "Commercial Content" means Content created in exchange for money, free or discounted goods, commissions, or other consideration. "Product Link" means an external URL attached to a video that leads to an approved store. "External Store" means the third-party website where a purchase occurs. "Personal Data" has the meaning given in the Digital Personal Data Protection Act, 2023. "Business Day" means Monday to Friday excluding public holidays in Hyderabad, India.

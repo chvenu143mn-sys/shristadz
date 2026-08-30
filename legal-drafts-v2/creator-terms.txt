@@ -1,0 +1,53 @@
+GETNAYI CREATOR TERMS
+
+Version 2.0 — DRAFT FOR LEGAL REVIEW — NOT YET IN FORCE. Effective date will be set upon publication.
+
+These Creator Terms apply when you upload or publish videos on Getnayi. They form part of the Terms of Service and apply in addition to the Community Guidelines, the Commercial Content Policy, the Content & Copyright Policy, and the Product Listing & Commerce Policy.
+
+1. BECOMING A CREATOR
+
+Any account holder may be granted creator privileges at Getnayi's discretion. Creator status is granted through our internal review process; Getnayi may grant, delay, or revoke creator privileges at its discretion. We may verify your identity for security and legal-compliance purposes before or while you hold creator status.
+
+2. YOUR CONTENT AND LICENCE
+
+You own your videos and other content. By uploading, you grant Getnayi the licence in Section 5 of the Terms of Service (hosting, transcoding, display, distribution, and promotion of the Platform). The licence ends when you delete the content, except for legally required records.
+
+3. UPLOADING
+
+Uploads are resumable, with per-file size limits (currently 2 GB) and a daily upload quota (currently 20 per day) to protect Platform integrity. Every video requires: a caption, a category, an accurate commercial disclosure selection, and at least one product with a real product photo. Cover images are optional but recommended. We validate that product links point to approved stores over HTTPS and we strip known tracking parameters. These requirements exist so videos are useful and compliant; they may change as the Platform evolves.
+
+4. PRODUCT LINKS
+
+You are responsible for the accuracy of product titles, prices, and descriptions you attach, and for the products you choose to feature. Per the Product Listing & Commerce Policy, do not link counterfeit, illegal, unsafe, or prohibited products. We record clicks on your links for attribution and analytics; currently we do not operate an automatic monetisation or payout system on the Platform. Any creator rewards program that may be introduced will be governed by its own published terms at that time. Until then, no payment obligations arise between you and Getnayi for uploading.
+
+5. DISCLOSURE
+
+When your video involves payment, gifts, or commissions, you must select the accurate disclosure at upload. See the Commercial Content Policy.
+
+6. CONTENT STANDARDS
+
+Your videos must comply with the Community Guidelines, including the prohibitions on prohibited content, deceptive synthetic media, misleading claims, and engagement manipulation. We moderate videos before publication: videos enter a review queue and may be rejected, removed, or restricted.
+
+7. ANALYTICS
+
+We provide creators with engagement data for their own videos (views, watch patterns, engagement, and product clicks). This data is provided for your information and may be approximate; it is not a guarantee of performance.
+
+8. ENFORCEMENT
+
+Violations are handled under the Community Guidelines ladder. We may revoke creator privileges independently of account-level enforcement.
+
+9. TAXES
+
+You are responsible for any taxes arising from income you earn from your content or links. Getnayi does not withhold or pay taxes on your behalf, and currently does not pay creator earnings on the Platform.
+
+10. TERMINATION AND SURVIVAL
+
+You may stop creating at any time. We may suspend creator privileges for policy violations. Sections on ownership, warranty, indemnity, and the licence survive termination for content that remains on the Platform until deleted.
+
+11. INDEMNITY
+
+You agree to indemnify Getnayi against claims arising from your content, your product links and claims, and your breach of these terms or applicable law, to the extent permitted by law.
+
+12. CONTACT
+
+Creator support: support@getnayi.com.

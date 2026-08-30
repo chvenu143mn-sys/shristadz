@@ -1,0 +1,65 @@
+GETNAYI BRAND & SELLER AGREEMENT
+
+Version 2.0 — DRAFT FOR LEGAL REVIEW — NOT YET IN FORCE. Effective date will be set upon publication.
+
+This agreement governs the participation of Brands (and their authorised representatives) on Getnayi. It forms part of the Terms of Service. This is a commercial agreement, and it is deliberately specific about who is responsible for what.
+
+1. WHAT A BRAND DOES ON GETNAYI
+
+A Brand may hold a Brand account, submit brand and product information for display on the Platform, and participate in programs such as product pilots and creator collaborations. The Platform currently does not offer a Brand storefront, checkout, or order processing. Products are discovered on Getnayi and purchased on external stores.
+
+2. ELIGIBILITY AND AUTHORITY
+
+You represent that: you are a legally constituted business or the authorised representative of one; you have full authority to bind the business to this agreement; the business information and contact details you provide are accurate; and you will maintain them. We may verify business identity and require documentation before or during participation, and may suspend participation pending verification.
+
+3. PRODUCT RESPONSIBILITY ALLOCATION
+
+The following allocation of responsibility is the core of this agreement. The Brand is solely responsible for: the legality of its products in India, including any licences, registrations, or approvals required to sell them; product authenticity (no counterfeits); product safety and compliance with applicable standards; the accuracy of product titles, prices, descriptions, images, and claims, wherever displayed; inventory and availability on external stores; customer support, fulfilment, shipping, and delivery for its products; returns, refunds, cancellations, and warranty obligations to consumers, as required by the Consumer Protection Act, 2019 and the Consumer Protection (E-Commerce) Rules, 2020; taxes, including GST, arising from its sales; and compliance with labelling, legal metrology, and other product-specific laws. Getnayi is responsible for: operating the Platform; hosting and displaying content and product information submitted through it; moderation under its published policies; maintaining the approved-store list for product links; and its own legal compliance as an intermediary and Data Fiduciary. Getnayi is not the seller, manufacturer, importer, warrantor, or agent of the Brand or its products.
+
+4. PRODUCT INFORMATION AND TRADEMARKS
+
+The Brand grants Getnayi a non-exclusive, royalty-free licence to display the brand name, logo, and product information (including images) on the Platform for the purpose of operating and promoting the Platform, in connection with the Brand's participation. The Brand warrants that it owns or is licensed to use all marks and assets it submits, and that their display on the Platform will not infringe third-party rights.
+
+5. EXTERNAL STORE LINKS
+
+Product links must point to approved stores over HTTPS. We strip known tracking parameters. We do not insert the Brand's or our own payment identifiers into links. The Brand is responsible for the destination pages it controls, including the accuracy of prices and availability there.
+
+6. CONSUMER COMPLAINTS AND GRIEVANCES
+
+Complaints about the Brand's products received through the Platform's grievance channel may be forwarded to the Brand's registered contact. The Brand must address consumer complaints within the timelines required by the Consumer Protection (E-Commerce) Rules, 2020 (including the one-month resolution expectation under the Consumer Protection Act framework) and maintain its own grievance officer as required by law.
+
+7. PROHIBITED CONDUCT
+
+The Brand must not: submit counterfeit, stolen, recalled, unsafe, or illegal products, or products prohibited from sale in India; submit false or misleading claims; require creators or influencers to hide sponsorships; buy or incentivise fake engagement; scrape or misuse Platform data; or circumvent moderation. Violations are enforced under the Product Listing & Commerce Policy and may result in removal, suspension, or termination of Brand participation.
+
+8. DATA PROTECTION
+
+The Brand's processing of any personal data (for example, data it obtains through its own channels or collaborations) must comply with the Digital Personal Data Protection Act, 2023. Where the Brand and Getnayi jointly participate in a program involving personal data, each is an independent Data Fiduciary for the data it controls, and each will honour data-principal requests received through its own channels. The Brand must not use personal data obtained through Platform features for purposes outside the program it was collected for.
+
+9. CONFIDENTIALITY
+
+Each party will keep the other's non-public information confidential and use it only for the purposes of this agreement, except where disclosure is required by law.
+
+10. TERM, SUSPENSION, AND TERMINATION
+
+Participation continues until either party ends it. The Brand may stop participating at any time. Getnayi may suspend or terminate Brand participation for violations of this agreement or Platform policies, or where required by law. Sections 3 (responsibility allocation), 9 (confidentiality), 11 (indemnity), 12 (liability), and 14 (governing law) survive termination.
+
+11. INDEMNITY
+
+The Brand will indemnify and hold harmless Getnayi against claims, damages, and reasonable costs arising from: the Brand's products (including legality, authenticity, safety, and claims); the Brand's breach of this agreement; the Brand's violation of consumer, tax, or data-protection law; and infringement arising from assets the Brand submitted, to the extent permitted by law.
+
+12. LIMITATION OF LIABILITY
+
+Subject to liability that cannot lawfully be limited, and to the responsibility allocation in Section 3: Getnayi's total aggregate liability to the Brand arising from or connected to this agreement or the Platform is limited to the total fees paid by the Brand to Getnayi in the twelve months before the claim, or INR 10,000 if no fees were paid. Getnayi is not liable for the Brand's sales, product issues, or consumer claims.
+
+13. CHANGES
+
+We may revise this agreement. Material changes will be notified on the Platform and may require re-acceptance.
+
+14. GOVERNING LAW AND DISPUTES
+
+This agreement is governed by the laws of India. Subject to mandatory consumer jurisdiction where applicable, courts at [HYDERABAD, TELANGANA — FOUNDER DECISION REQUIRED] have exclusive jurisdiction.
+
+15. CONTACT
+
+Brand partnerships: business@getnayi.com. Legal notices: legal@getnayi.com.

@@ -1,0 +1,37 @@
+GETNAYI COOKIE & TRACKING POLICY
+
+Version 2.0 — DRAFT FOR LEGAL REVIEW — NOT YET IN FORCE. Effective date will be set upon publication.
+
+This policy explains the browser storage Getnayi actually uses. It forms part of the Terms of Service and should be read with the Privacy Policy.
+
+1. WHAT WE USE
+
+Getnayi uses a small number of first-party cookies and browser storage items. We do not run third-party advertising pixels or cross-site trackers, and we do not sell tracking data. What follows is the complete, accurate list as of this version.
+
+2. STRICTLY NECESSARY (ALWAYS ON)
+
+Authentication cookies (sb-*): when you sign in, our authentication provider sets session cookies so you stay signed in and your requests are authenticated. These are strictly necessary and cannot be disabled while you use an account.
+
+3. FUNCTIONAL
+
+Landing variant cookie (getnayi:ab-variant): a first-party cookie set for about 30 days that remembers which version of the landing page you were shown so you keep seeing a consistent page. Local preferences stored in your browser include your onboarding state, beauty profile answers, sound preference for the feed, compare tray items, referral code from a shared link, cookie preference choices, and PWA install-prompt suppression. These are functional items stored on your device; you can clear them from your browser at any time, though some features (like your profile answers) will reset.
+
+4. ANALYTICS AND PERFORMANCE
+
+First-party events: the Platform records engagement events (views, watch progress, likes, saves, shares, comments, follows, product opens, store clicks) to operate the feed, rank content, and measure product performance. Events are tied to your account when signed in and are anonymous otherwise. Vercel SpeedInsights collects performance measurements (how fast pages load) processed by Vercel, our hosting provider; this does not involve advertising cookies. Web vitals measurements are processed for performance monitoring only.
+
+5. SECURITY AND FRAUD PREVENTION
+
+Rate-limiting records keyed to IP addresses, bot-protection challenges (Cloudflare Turnstile), and security event logs protect the Platform from abuse. These are strictly necessary security functions.
+
+6. WHAT WE DO NOT USE
+
+We do not use advertising cookies, cross-site tracking pixels, Google Analytics, or marketing tags. The marketing preference in Settings exists so that if we ever introduce marketing email it will honour your choice; today no marketing email system exists.
+
+7. YOUR CHOICES AND CONTROLS
+
+Strictly necessary items cannot be switched off because the Platform cannot function without them. You can clear cookies and site data from your browser settings at any time (this signs you out). You can decline push notifications in your browser; push tokens are only created if you grant permission. You can withdraw optional processing consents from Settings or via privacy@getnayi.com as described in the Privacy Policy.
+
+8. CHANGES
+
+If we introduce new tracking technologies or purposes, we will update this policy and, where consent is required, ask for it before use.

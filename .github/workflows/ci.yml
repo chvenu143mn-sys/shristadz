@@ -20,3 +20,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - name: Typecheck admin app
+        run: npm ci && npm run typecheck
+        working-directory: apps/admin

@@ -7,7 +7,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
-import { beginMfaSetup, confirmMfaSetup, disableMfa } from "@/lib/supabase/actions";
+import { beginMfaSetup, confirmMfaSetup, disableMfa, generateMfaRecoveryCodes } from "@/lib/supabase/actions";
 
 type SecurityEvent = {
   id: string;
@@ -210,6 +210,9 @@ function MfaSection() {
   const [copying, setCopying] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [disabling, setDisabling] = useState(false);
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [generatingCodes, setGeneratingCodes] = useState(false);
+  const [recoveryError, setRecoveryError] = useState("");
 
   useEffect(() => {
     beginMfaSetup().then((res) => {
@@ -251,6 +254,30 @@ function MfaSection() {
     if (!secret) return;
     try {
       await navigator.clipboard.writeText(secret);
+      setCopying(true);
+      setTimeout(() => setCopying(false), 1500);
+    } catch {
+      // clipboard unavailable — manual copy still possible
+    }
+  }
+
+  async function onGenerateCodes() {
+    if (!window.confirm("Generate new recovery codes? Any previously generated codes stop working immediately.")) return;
+    setGeneratingCodes(true);
+    setRecoveryError("");
+    const res = await generateMfaRecoveryCodes();
+    setGeneratingCodes(false);
+    if ("error" in res) {
+      setRecoveryError(res.error);
+      return;
+    }
+    setRecoveryCodes(res.codes);
+  }
+
+  async function onCopyCodes() {
+    if (!recoveryCodes) return;
+    try {
+      await navigator.clipboard.writeText(recoveryCodes.join("\n"));
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
@@ -328,6 +355,39 @@ function MfaSection() {
             <p className="pt-2 text-micro text-ink-3">
               Manual entry: <code className="break-all font-mono text-ink-2">{otpauthUrl}</code>
             </p>
+          )}
+        </div>
+      )}
+
+      {enabled && (
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="pb-2 text-label font-semibold text-ink">Recovery codes</p>
+          <p className="pb-3 text-micro text-ink-3">
+            Use a recovery code to sign in if you lose your authenticator. Each code is single-use. We show them to you
+            once — copy them somewhere safe (password manager, locked note).
+          </p>
+          {recoveryError && <p className="pb-2 text-micro font-medium text-red-400">{recoveryError}</p>}
+          {!recoveryCodes ? (
+            <Button variant="secondary" size="sm" onClick={onGenerateCodes} disabled={generatingCodes}>
+              {generatingCodes ? "Generating…" : "Generate recovery codes"}
+            </Button>
+          ) : (
+            <div className="rounded-rsm border border-line bg-bg p-3">
+              <p className="pb-2 text-micro text-amber-400">
+                Save these now — we will not show them again. The old set is now invalid.
+              </p>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-micro text-ink sm:grid-cols-4">
+                {recoveryCodes.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+              <div className="pt-3">
+                <Button variant="ghost" size="sm" onClick={onCopyCodes}>
+                  {copying ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                  {copying ? "Copied" : "Copy all"}
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       )}

@@ -8,6 +8,7 @@ import { clearGateTicket } from "@/lib/session";
 import { adminLoginRateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent, maskEmail } from "@/lib/security-log";
 import { generateSecret, otpauthUri, verifyTotp } from "@/lib/totp";
+import { generateRecoveryCodes, findUnusedIndex, hashRecoveryCode } from "@/lib/recovery-codes";
 import {
   clearPendingMfaCookie,
   issueMfaCookie,
@@ -92,7 +93,7 @@ export async function verifyMfa(
   formData: FormData
 ): Promise<AdminAuthResult> {
   const code = String(formData.get("code") ?? "").trim();
-  if (!code) return { error: "Enter your 6-digit code." };
+  if (!code) return { error: "Enter your 6-digit code or a recovery code." };
 
   const pending = await readPendingMfaCookie();
   if (!pending) return { error: "Session expired. Sign in again." };
@@ -100,7 +101,7 @@ export async function verifyMfa(
   const adminClient = createAdminClient();
   const { data: profile, error: profileErr } = await adminClient
     .from("User")
-    .select("id, email, totpEnabled, totpSecret")
+    .select("id, email, totpEnabled, totpSecret, totpRecoveryCodes")
     .eq("id", pending.userId)
     .maybeSingle();
   if (profileErr || !profile?.totpEnabled || !profile.totpSecret) {
@@ -108,12 +109,35 @@ export async function verifyMfa(
     return { error: "Two-factor authentication is not enabled for this account." };
   }
 
-  if (!verifyTotp(profile.totpSecret, code)) {
+  // Recovery code path: single-use, hash-compared, audited. Consuming one
+  // marks it used so it can never be replayed.
+  const codeHash = hashRecoveryCode(code);
+  const stored = Array.isArray(profile.totpRecoveryCodes)
+    ? (profile.totpRecoveryCodes as Array<{ h: string; usedAt: string | null }>)
+    : [];
+  const recoveryIdx = findUnusedIndex(stored, codeHash);
+
+  if (recoveryIdx === -1 && !verifyTotp(profile.totpSecret, code)) {
     await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
       reason: "invalid_mfa_code",
       id: profile.id,
     });
     return { error: "That code isn't valid. Try again." };
+  }
+
+  if (recoveryIdx !== -1) {
+    stored[recoveryIdx].usedAt = new Date().toISOString();
+    const { error: consumeErr } = await adminClient
+      .from("User")
+      .update({ totpRecoveryCodes: stored })
+      .eq("id", profile.id);
+    if (consumeErr) {
+      return { error: "Could not consume the recovery code. Try again." };
+    }
+    await logSecurityEvent("admin_login", "admin", maskEmail(profile.email ?? ""), {
+      id: profile.id,
+      mfa: "recovery_code",
+    });
   }
 
   await clearPendingMfaCookie();
@@ -228,4 +252,37 @@ export async function disableMfa(): Promise<{ error?: string; success?: boolean 
   });
   revalidatePath("/", "layout");
   return { success: true };
+}
+
+export async function generateMfaRecoveryCodes(): Promise<
+  { codes: string[] } | { error: string }
+> {
+  const adminClient = createAdminClient();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.id) return { error: "Not signed in." };
+
+  const { data: profile } = await adminClient
+    .from("User")
+    .select("id, totpEnabled")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!profile) return { error: "Account not found." };
+  if (!profile.totpEnabled) return { error: "Enable two-factor authentication first." };
+
+  const { plaintext, stored } = generateRecoveryCodes();
+  const { error: saveErr } = await adminClient
+    .from("User")
+    .update({ totpRecoveryCodes: stored })
+    .eq("id", user.id);
+  if (saveErr) return { error: "Could not save recovery codes. Try again." };
+
+  await logSecurityEvent("admin_login", "admin", maskEmail(user.email ?? ""), {
+    id: user.id,
+    mfa: "recovery_codes_regenerated",
+  });
+  revalidatePath("/", "layout");
+  return { codes: plaintext };
 }

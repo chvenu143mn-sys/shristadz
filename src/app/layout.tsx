@@ -28,12 +28,14 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Getnayi",
     locale: "en_US",
+    images: [{ url: "/social/og-image.png", width: 1200, height: 630, alt: "Getnayi — Short-form video product discovery" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Getnayi — Discover. Learn. Shop Confidently.",
     description:
       "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
+    images: ["/social/og-image.png"],
   },
   robots: {
     index: true,
@@ -46,9 +48,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
+    shortcut: ["/favicon-48x48.png"],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   other: {
@@ -98,7 +104,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         "@id": "https://getnayi.com/#organization",
         name: "Getnayi",
         url: "https://getnayi.com",
-        logo: "https://getnayi.com/icon-512.png",
+        logo: "https://getnayi.com/icons/icon-512.png",
         contactPoint: {
           "@type": "ContactPoint",
           contactType: "customer support",

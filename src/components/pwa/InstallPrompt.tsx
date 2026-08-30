@@ -148,9 +148,8 @@ export function InstallPrompt() {
               </div>
               <div style={{ display: "flex", gap: 16, padding: 20 }}>
                 <div className="ui-install-logo">
-                  <span style={{ fontSize: 17, fontWeight: 700, color: "#FFFFFF" }}>
-                    G<span style={{ color: "#FF6A00" }}>.</span>
-                  </span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brand/getnayi-mark.svg" alt="" width={32} height={32} />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <h2 style={{ fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>Install Getnayi</h2>

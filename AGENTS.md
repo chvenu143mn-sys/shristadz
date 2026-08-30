@@ -85,8 +85,9 @@
 - Unread count syncs to the home-screen icon badge via `AppBadge` (navigator.setAppBadge).
 - Manifest has `share_target` → `POST /upload/share` redirects to `/upload` and prefills the caption.
 - Bunny uploads are resumable (tus) — do not regress this; it is the native-parity trust feature for creators.
-- iOS splash images live in `public/splash/`; regenerate with `npm run pwa:splash` after any brand/background change.
-- App icons live in `public/icon-*.png` and `public/brand/logo.svg`; regenerate from SVG with `powershell scripts/generate-icons.ps1` (no extra deps — uses System.Drawing).
+- Brand system: ONE master mark (pure SVG geometry, no fonts) in `public/brand/` — `getnayi-mark.svg`, `getnayi-logo.svg`, `getnayi-wordmark.svg`, `notification-icon.svg`, `splash-logo.svg`. `GLYPH_PATH` lives in `scripts/render-brand.mjs`.
+- ALL raster assets render from the master SVG via headless Chrome at exact pixel size (`npm run pwa:brand` → `scripts/render-brand.mjs`, zero npm deps): PWA icons (`public/icons/`), favicons (+ rebuilt multi-size favicon.ico), apple-touch-icon, iOS splashes (`public/splash/`), OG card (`public/social/og-image.png`). Never upscale; re-run the script after any brand change.
+- Push notification badge uses the monochrome glyph (`/icons/notification-monochrome.png`); Android tints it automatically.
 - iOS PWA limits are accepted: push needs the two-step opt-in, no background sync. Re-engagement fallback for iOS is WhatsApp, don't try to engineer around Safari.
 
 ## Bunny Image CDN (pull zones — PARTIALLY ACTIVE)

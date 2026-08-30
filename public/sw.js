@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v7";
+const CACHE_VERSION = "v8";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `getnayi-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
@@ -7,10 +7,10 @@ const CURRENT_CACHES = [SHELL_CACHE, STATIC_CACHE, IMAGE_CACHE, API_CACHE];
 
 const PRECACHE_URLS = [
   "/offline",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/icon-192-maskable.png",
-  "/icon-512-maskable.png",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/icon-192-maskable.png",
+  "/icons/icon-512-maskable.png",
   "/manifest.json",
 ];
 
@@ -289,8 +289,8 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body,
-    icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/notification-monochrome.png",
     tag: notificationId || `getnayi-${type}`,
     renotify: true,
     timestamp: payload.data && payload.data.createdAt ? Date.parse(payload.data.createdAt) : Date.now(),

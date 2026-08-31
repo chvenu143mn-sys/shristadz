@@ -1,7 +1,5 @@
 "use client";
 
-/* eslint-disable react-hooks/set-state-in-effect -- localStorage sync on mount */
-
 import { useCallback, useEffect, useState } from "react";
 
 const KEY = "getnayi:compare";

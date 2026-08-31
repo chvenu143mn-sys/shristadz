@@ -1,7 +1,5 @@
 "use client";
 
-/* eslint-disable react-hooks/set-state-in-effect -- fetch→state sync */
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Package } from "lucide-react";

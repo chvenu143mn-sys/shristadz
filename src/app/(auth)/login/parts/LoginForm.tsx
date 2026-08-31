@@ -25,8 +25,9 @@ export function LoginForm() {
   const { signIn, continueAsGuest } = useApp();
   const { toast } = useToast();
 
-  const rawRedirect = searchParams.get("redirect") ?? "/feed";
+  const rawRedirect = searchParams.get("redirect") ?? searchParams.get("next") ?? "/feed";
   const redirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : "/feed";
+  const deleteIntent = searchParams.get("intent") === "delete";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,7 +89,9 @@ export function LoginForm() {
           </div>
           <div className="au-header">
             <h1 className="au-title">Welcome back</h1>
-            <p className="au-sub">Sign in to save videos, follow creators, and shop.</p>
+            <p className="au-sub">
+              {deleteIntent ? "Sign in to verify your identity and manage account deletion." : "Sign in to save videos, follow creators, and shop."}
+            </p>
           </div>
 
           <form onSubmit={submit} noValidate className="au-form">

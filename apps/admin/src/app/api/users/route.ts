@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
 
     let query = admin
       .from("User")
-      .select("id, name, username, email, role, isVerified, isAdmin, followerCount, videoCount, createdAt")
+      .select('id, name, username, email, role, isVerified, isAdmin, followerCount, videoCount, createdAt, "accountStatus", "purgeAt", "deletedAt"')
       .order("createdAt", { ascending: false })
       .limit(200);
     if (suspended === "true") query = query.eq("role", "SUSPENDED");
@@ -25,19 +25,34 @@ export async function GET(request: NextRequest) {
     if (error) throw error;
 
     const rows = (users ?? [])
-      .map((u) => ({
-        id: u.id,
-        name: u.name || u.username,
-        handle: `@${u.username}`,
-        email: u.email,
-        role: u.role.toLowerCase(),
-        status: u.role === "SUSPENDED" ? "suspended" : "active",
-        isVerified: u.isVerified,
-        isAdmin: u.isAdmin,
-        followers: u.followerCount ?? 0,
-        videos: u.videoCount ?? 0,
-        joined: u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
-      }))
+      .map((u) => {
+        const row = u as Record<string, unknown>;
+        const accountStatus = (row.accountStatus as string) ?? "ACTIVE";
+        const role = (row.role as string) ?? "USER";
+        const createdAt = row.createdAt as string | null;
+        return {
+          id: row.id,
+          name: (row.name as string) || (row.username as string),
+          handle: `@${row.username}`,
+          email: row.email as string,
+          role: role.toLowerCase(),
+          status: accountStatus === "DELETED"
+            ? "deleted"
+            : role === "SUSPENDED"
+              ? "suspended"
+              : accountStatus === "DEACTIVATED"
+                ? "deactivated"
+                : accountStatus === "DELETION_PENDING"
+                  ? "deletion-pending"
+                  : "active",
+          purgeAt: (row.purgeAt as string | null) ?? null,
+          isVerified: row.isVerified as boolean,
+          isAdmin: row.isAdmin as boolean,
+          followers: (row.followerCount as number) ?? 0,
+          videos: (row.videoCount as number) ?? 0,
+          joined: createdAt ? new Date(createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
+        };
+      })
       .filter(
         (u) => !q || u.name.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
       );

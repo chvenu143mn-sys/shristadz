@@ -30,8 +30,12 @@ function markGroup({ ink = INK, dot = ACCENT } = {}) {
 function markSvg({ bg = null, pad = 0, ink = INK, dot = ACCENT } = {}) {
   const s = 1 - pad * 2;
   const off = 512 * pad;
-  const bgRect = bg ? `<rect width="512" height="512" fill="${bg}"/>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${bgRect}<g transform="translate(${off} ${off}) scale(${s})">${markGroup({ ink, dot })}</g></svg>`;
+  const optX = -14 * s;
+  const optY = -8 * s;
+  const tx = off + optX;
+  const ty = off + optY;
+  const bgRect = bg ? `<rect width="512" height="512" rx="110" fill="${bg}"/>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">${bgRect}<g transform="translate(${tx} ${ty}) scale(${s})">${markGroup({ ink, dot })}</g></svg>`;
 }
 
 const WORDMARK = "Getnayi";
@@ -107,13 +111,16 @@ function render(svg, outPath, w, h, { transparent = false } = {}) {
 console.log(`renderer: ${chrome}\n`);
 
 mkdirSync(join(PUB, "brand"), { recursive: true });
-writeFileSync(join(PUB, "brand", "getnayi-mark.svg"), markSvg(), "utf8");
-writeFileSync(join(PUB, "brand", "getnayi-mark-dark.svg"), markSvg({ bg: BG, pad: 0.09 }), "utf8");
 writeFileSync(join(PUB, "brand", "getnayi-wordmark.svg"), wordmarkSvg(), "utf8");
 writeFileSync(join(PUB, "brand", "getnayi-logo.svg"), logoSvg(), "utf8");
 writeFileSync(join(PUB, "brand", "notification-icon.svg"), notificationSvg(), "utf8");
 writeFileSync(join(PUB, "brand", "splash-logo.svg"), splashSvg(), "utf8");
-writeFileSync(join(PUB, "favicon.svg"), markSvg({ pad: 0.02 }), "utf8");
+// brand marks — optically corrected but keep transparent for dark UI usage
+writeFileSync(join(PUB, "brand", "getnayi-mark.svg"), markSvg({ pad: 0.02 }), "utf8");
+writeFileSync(join(PUB, "brand", "getnayi-mark-dark.svg"), markSvg({ bg: BG, pad: 0.09 }), "utf8");
+// favicon — adaptive light/dark squircle for tab visibility on both white and dark browser chrome
+const faviconAdaptiveSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><style>.ink{fill:#FFFFFF} .bg{fill:#000000} @media (prefers-color-scheme: light){ .ink{fill:#FFFFFF} .bg{fill:#000000} }</style><rect class="bg" width="512" height="512" rx="110"/><g transform="translate(52 58) scale(0.7422)"><path class="ink" d="${GLYPH_PATH}"/><circle cx="487" cy="399" r="25" fill="${ACCENT}"/></g></svg>`;
+writeFileSync(join(PUB, "favicon.svg"), faviconAdaptiveSvg, "utf8");
 console.log("vector masters written\n");
 
 // PWA standard icons — transparent background, tight mark
@@ -129,9 +136,9 @@ for (const s of [192, 512]) {
 // Apple touch icon (opaque)
 render(markSvg({ bg: BG, pad: 0.18 }), join(PUB, "apple-touch-icon.png"), 180, 180);
 
-// Favicons — symbol only, tight crop for 16px legibility
+// Favicons — opaque squircle on black for visibility against light browser tabs (16px legibility needs solid bg)
 for (const s of [16, 32, 48]) {
-  render(markSvg({ pad: 0.02 }), join(PUB, `favicon-${s}x${s}.png`), s, s, { transparent: true });
+  render(markSvg({ bg: BG, pad: 0.12 }), join(PUB, `favicon-${s}x${s}.png`), s, s);
 }
 
 // Notification glyph (white on transparent, system tints it)

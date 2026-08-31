@@ -17,6 +17,7 @@ type UsePublishArgs = {
   priceBand: string | null;
   coverFile: File | null;
   products: ProductData[];
+  audience: "public" | "followers";
   toast: (message: string) => void;
   router: AppRouter;
 };
@@ -27,12 +28,14 @@ export function usePublish(args: UsePublishArgs) {
   const [error, setError] = useState<string | null>(null);
 
   const publish = async () => {
-    const { videoFile, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, toast, router } = args;
+    const { videoFile, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, toast, router } = args;
     const canPublish =
       caption.trim().length > 0 &&
       !!videoFile &&
+      !!category &&
       products.length > 0 &&
-      products.every((p) => p.title.trim() && p.url.trim() && p.realImageUrl) &&
+      products.length <= 3 &&
+      products.every((p) => p.title.trim() && p.url.trim() && p.mrp.trim() && p.price.trim() && p.realImageUrl) &&
       phase === "idle";
     if (!canPublish || !videoFile) return;
     setPhase("uploading");
@@ -91,15 +94,19 @@ export function usePublish(args: UsePublishArgs) {
       fd.set("products", JSON.stringify(products.map((p) => ({
         title: p.title.trim(),
         url: p.url.trim(),
+        mrp: p.mrp.trim(),
         price: p.price.trim(),
         imageUrl: p.imageUrl || null,
         realImageUrl: p.realImageUrl || null,
+        couponCode: p.couponCode || null,
+        couponLabel: p.couponLabel || null,
         description: p.description || null,
         goodFor: p.goodFor || null,
         skipIf: p.skipIf || null,
         variant: p.variant || null,
         quantity: p.quantity || null,
       }))));
+      fd.set("audience", audience === "followers" ? "followers" : "everyone");
       setPhase("submitting");
       const res = await fetch("/api/videos", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));

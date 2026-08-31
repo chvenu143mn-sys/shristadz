@@ -35,6 +35,48 @@
 .pd-head { padding: 16px 16px 0; }
 .pd-title { font-size: 18px; line-height: 1.35; font-weight: 700; color: var(--pd-ink); margin: 0; }
 .pd-price { margin-top: 6px; font-size: 17px; font-weight: 700; color: var(--pd-ink); font-variant-numeric: tabular-nums; }
+.pd-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.pd-price-row .pd-price { margin-top: 0; }
+.pd-mrp { font-size: 13px; color: var(--pd-ink-3); font-variant-numeric: tabular-nums; }
+.pd-discount {
+  font-size: 12px; font-weight: 700; color: var(--pd-accent);
+  padding: 2px 8px; border-radius: 999px; background: rgba(255,106,0,.12);
+  white-space: nowrap;
+}
+.pd-coupon {
+  display: flex; align-items: center; gap: 6px;
+  margin: 12px 16px 0; padding: 10px 12px;
+  border: 1px dashed var(--pd-line-strong, rgba(255,255,255,.22));
+  border-radius: var(--pd-radius); background: var(--pd-surface-2);
+  font-size: 13px; color: var(--pd-ink-2); line-height: 1.45;
+}
+.pd-coupon-code { color: var(--pd-ink); font-weight: 700; letter-spacing: .04em; }
+
+.pd-product-selector {
+  display: flex; gap: 8px; overflow-x: auto;
+  padding: 12px 16px 0; scrollbar-width: none;
+}
+.pd-product-selector::-webkit-scrollbar { display: none; }
+.pd-product-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px; flex: none;
+  border-radius: 999px; border: 1px solid var(--pd-line);
+  background: var(--pd-surface); color: var(--pd-ink-2);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.pd-product-chip--active { border-color: var(--pd-accent); color: var(--pd-ink); }
+.pd-product-chip-price { font-variant-numeric: tabular-nums; color: var(--pd-ink-3); }
+.pd-product-chip--active .pd-product-chip-price { color: var(--pd-accent); }
+
+.pd-photo-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 16px 0; }
+.pd-photo-strip-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pd-photo-strip-item .pd-hero { aspect-ratio: 1; }
+.pd-photo-strip-caption { font-size: 11px; color: var(--pd-ink-3); line-height: 1.4; }
+@media (max-width: 420px) {
+  .pd-photo-strip { grid-template-columns: 1fr; }
+}
+
 .pd-price-note { margin-top: 4px; font-size: 12px; color: var(--pd-ink-3); }
 .pd-affiliate-note { padding: 8px 16px 0; font-size: 12px; color: var(--pd-ink-3); }
 .pd-disclosure { padding: 8px 16px 0; }

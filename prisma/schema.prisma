@@ -142,10 +142,11 @@ model Video {
   commentCount Int          @default(0)
   shareCount  Int           @default(0)
   saveCount   Int           @default(0)
-  isFeatured  Boolean       @default(false)
+  isFeatured  Boolean      @default(false)
   rejectionReason String?
   disclosure  String?
-  skinTypes   String[]      @default([])
+  audience    String       @default("everyone")
+  skinTypes   String[]     @default([])
   concerns    String[]      @default([])
   priceBand   String?
   createdAt   DateTime      @default(now())
@@ -169,6 +170,10 @@ model ProductLink {
   title       String
   url         String
   price       String?
+  mrp         String?
+  discountPercent String?
+  couponCode  String?
+  couponLabel String?
   description String?
   imageUrl    String?
   realImageUrl String?

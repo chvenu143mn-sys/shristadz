@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { Search, Volume2, VolumeX } from "lucide-react";
+import { Volume2, VolumeX } from "lucide-react";
 import type { FeedTab } from "@/features/feed/FeedController";
 
 type TopBarProps = {
@@ -14,12 +13,8 @@ type TopBarProps = {
 
 export function TopBar({ tab, onTabChange, soundOn, onToggleSound, style }: TopBarProps) {
   return (
-    <header className="fn-topbar" style={style}>
-      <div className="fn-topbar-side">
-        <Link href="/search" className="fn-iconbtn" aria-label="Search">
-          <Search size={18} strokeWidth={2} />
-        </Link>
-      </div>
+    <header className="fn-topbar fn-topbar--centered" style={style}>
+      <div className="fn-topbar-side" aria-hidden />
       <nav className="fn-tabs" aria-label="Feed tabs">
         <button
           type="button"

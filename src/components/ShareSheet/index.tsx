@@ -6,6 +6,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import "@/features/ui/ui.css";
 import { withAttribution as withAttributionLib } from "@/lib/share";
+import { sendFeedEvents } from "@/features/feednext/interactions";
 import { getShareTargets, type ShareTarget } from "./lib/shareTargets";
 import { ShareTargets } from "./parts/ShareTargets";
 import { ShareActions } from "./parts/ShareActions";
@@ -17,6 +18,16 @@ type ShareSheetProps = {
   url: string;
   context?: string;
   creatorHandle?: string | null;
+  creatorName?: string | null;
+  creatorImage?: string | null;
+  thumbnailUrl?: string | null;
+  productTitle?: string | null;
+  productImage?: string | null;
+  price?: string | null;
+  mrp?: string | null;
+  discount?: string | null;
+  coupon?: string | null;
+  store?: string | null;
   videoId?: string | null;
   playbackUrl?: string | null;
   onReport?: () => void;
@@ -26,7 +37,7 @@ function withAttribution(url: string, source: string, creatorHandle?: string | n
   return withAttributionLib(url, source, creatorHandle);
 }
 
-export function ShareSheet({ open, onOpenChange, title, url, context, creatorHandle, videoId, playbackUrl, onReport }: ShareSheetProps) {
+export function ShareSheet({ open, onOpenChange, title, url, context, creatorHandle, creatorName, creatorImage, thumbnailUrl, productTitle, productImage, price, mrp, discount, coupon, store, videoId, playbackUrl, onReport }: ShareSheetProps) {
   const { toast } = useToast();
   const [downloading, setDownloading] = useState(false);
 
@@ -47,7 +58,10 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
   const nativeShare = async () => {
     try {
       if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({ title: context ? `${context}\n${title}` : title, url: withAttribution(url, "native", creatorHandle) });
+        const priceLine = [price && store ? `${price} · ${store}` : price || store, mrp ? `MRP ${mrp}` : null, discount, coupon ? `Coupon ${coupon}` : null].filter(Boolean).join(" · ");
+        const enrichedTitle = [context, priceLine].filter(Boolean).join(" · ");
+        const shareText = enrichedTitle ? `${enrichedTitle}\n${title}` : title;
+        await navigator.share({ title: shareText, text: shareText, url: withAttribution(url, "native", creatorHandle) });
       } else {
         await copyLink();
         return;
@@ -59,12 +73,23 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
   };
 
   const onPick = (target: ShareTarget) => {
+    if (videoId) {
+      try { sendFeedEvents([{ type: "share", targetId: videoId, meta: { channel: target.id } }]); } catch {}
+    }
     if (target.id === "copy") {
       void copyLink();
       return;
     }
     if (target.id === "more") {
       void nativeShare();
+      return;
+    }
+    if (target.id === "whatsapp" && (price || store || mrp || discount || coupon)) {
+      const priceLine = [price && store ? `${price} · ${store}` : price || store, mrp ? `MRP ${mrp}` : null, discount, coupon ? `Coupon ${coupon}` : null].filter(Boolean).join(" · ");
+      const waContext = [context, priceLine].filter(Boolean).join("\n");
+      const waText = waContext ? `${waContext}\n\n${title}\n${withAttribution(url, "wa", creatorHandle)}` : `${title}\n${withAttribution(url, "wa", creatorHandle)}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, "_blank", "noopener,noreferrer");
+      onOpenChange(false);
       return;
     }
     const href = target.build(url, title, context);
@@ -118,18 +143,47 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <div style={{ padding: "4px 20px 24px" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-          <h2 style={{ fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>Share</h2>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/getnayi-mark.svg" alt="" width={22} height={22} style={{ width: 22, height: 22, display: "block" }} />
+            <h2 style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em", color: "#FFFFFF" }}>Share on Getnayi</h2>
+          </div>
           <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="ui-sheet-close">
             <X size={17} strokeWidth={1.75} />
           </button>
         </div>
 
-        {context && (
-          <div style={{ marginBottom: 16, borderRadius: 12, border: "1px solid rgba(255,255,255,.08)", background: "#111318", padding: 14 }}>
-            <p style={{ fontSize: 11, color: "rgba(255,255,255,.48)" }}>Message preview</p>
-            <p style={{ marginTop: 4, fontSize: 12, color: "#FFFFFF" }}>{context}</p>
-            <p style={{ marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11, color: "rgba(255,255,255,.48)" }}>{title}</p>
+        {(title || context) && (
+          <div style={{ marginBottom: 16, borderRadius: 12, border: "1px solid rgba(255,255,255,.08)", background: "#111318", overflow: "hidden" }}>
+            <div style={{ display: "flex", gap: 12, padding: 12 }}>
+              {(thumbnailUrl || productImage) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={(productImage || thumbnailUrl) as string} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: "#18191F", flex: "none" }} />
+              )}
+              <div style={{ minWidth: 0, flex: 1 }}>
+                {context && <p style={{ margin: 0, fontSize: 12, fontWeight: 600, lineHeight: 1.35, color: "#FFFFFF" }}>{context}</p>}
+                <p style={{ margin: context ? "4px 0 0" : 0, fontSize: 12, lineHeight: 1.4, color: creatorName ? "rgba(255,255,255,0.72)" : "rgba(255,255,255,0.64)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</p>
+                {(creatorName || creatorHandle) && (
+                  <p style={{ margin: "3px 0 0", fontSize: 11, color: "rgba(255,255,255,0.48)" }}>by {creatorName || `@${creatorHandle}`}</p>
+                )}
+                {(price || store || mrp || discount || coupon) && (
+                  <p style={{ margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: "#FFFFFF", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                    {price ? <span>{price}</span> : null}{price && store ? <span style={{ color: "rgba(255,255,255,0.48)" }}>·</span> : null}{store ? <span style={{ color: "rgba(255,255,255,0.64)" }}>{store}</span> : null}
+                    {mrp ? <s style={{ color: "rgba(255,255,255,0.48)", fontWeight: 400 }}>{mrp}</s> : null}
+                    {discount ? <span style={{ color: "#FF6A00", background: "rgba(255,106,0,.14)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{discount}</span> : null}
+                    {coupon ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "1px dashed rgba(255,255,255,.22)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{coupon}</span> : null}
+                  </p>
+                )}
+                {productTitle && productTitle !== title && (
+                  <p style={{ margin: "2px 0 0", fontSize: 11, color: "rgba(255,255,255,0.48)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{productTitle}</p>
+                )}
+              </div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderTop: "1px solid rgba(255,255,255,.06)", background: "rgba(255,255,255,.02)" }}>
+              <span style={{ fontSize: 10, letterSpacing: ".08em", textTransform: "uppercase" as const, color: "rgba(255,255,255,0.32)" }}>Getnayi</span>
+              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.48)" }}>— Short-form video product discovery</span>
+            </div>
           </div>
         )}
 

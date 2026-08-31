@@ -8,6 +8,7 @@ import { VitalsReporter } from "@/components/VitalsReporter";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
+import { SplashScreen } from "@/components/pwa/SplashScreen";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://getnayi.com"),
@@ -164,6 +165,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">{process.env.NODE_ENV === 'development' ? <ReticleDev /> : null}
+        <SplashScreen />
         <Providers>{children}</Providers>
         <VitalsReporter />
         <SpeedInsights />

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { ChevronLeft, X, Trash2 } from "lucide-react";
 import type { ProductData, LinkCheckResult } from "../types";
 import { ProductFormFields } from "./ProductFormFields";
+import { parsePriceInput } from "../hooks/pricing";
 
 export function ProductSheet({
   open,
@@ -11,6 +12,7 @@ export function ProductSheet({
   isEdit,
   onSave,
   onRemove,
+  categorySlug,
 }: {
   open: boolean;
   onClose: () => void;
@@ -18,12 +20,16 @@ export function ProductSheet({
   isEdit: boolean;
   onSave: (p: ProductData) => void;
   onRemove: () => void;
+  categorySlug: string | null;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [url, setUrl] = useState(initial?.url ?? "");
+  const [mrp, setMrp] = useState(initial?.mrp ?? "");
   const [price, setPrice] = useState(initial?.price ?? "");
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? "");
   const [realImageUrl, setRealImageUrl] = useState(initial?.realImageUrl ?? "");
+  const [couponCode, setCouponCode] = useState(initial?.couponCode ?? "");
+  const [couponLabel, setCouponLabel] = useState(initial?.couponLabel ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [goodFor, setGoodFor] = useState(initial?.goodFor ?? "");
   const [skipIf, setSkipIf] = useState(initial?.skipIf ?? "");
@@ -41,9 +47,12 @@ export function ProductSheet({
     setPrevOpen(true);
     setTitle(initial?.title ?? "");
     setUrl(initial?.url ?? "");
+    setMrp(initial?.mrp ?? "");
     setPrice(initial?.price ?? "");
     setImageUrl(initial?.imageUrl ?? "");
     setRealImageUrl(initial?.realImageUrl ?? "");
+    setCouponCode(initial?.couponCode ?? "");
+    setCouponLabel(initial?.couponLabel ?? "");
     setDescription(initial?.description ?? "");
     setGoodFor(initial?.goodFor ?? "");
     setSkipIf(initial?.skipIf ?? "");
@@ -98,7 +107,29 @@ export function ProductSheet({
     }
   };
 
-  const saveDisabled = !title.trim() || !check?.ok || urlChangedSinceCheck || !realImageUrl.trim() || imageUploading || checking || !goodFor.trim() || !skipIf.trim();
+  const mrpNum = parsePriceInput(mrp);
+  const priceNum = parsePriceInput(price);
+  const pricingInvalid =
+    price.trim() === "" ||
+    mrp.trim() === "" ||
+    mrpNum == null ||
+    priceNum == null ||
+    (mrpNum != null && priceNum != null && priceNum > mrpNum);
+  const saveDisabled =
+    !title.trim() ||
+    !check?.ok ||
+    urlChangedSinceCheck ||
+    !realImageUrl.trim() ||
+    imageUploading ||
+    checking ||
+    !goodFor.trim() ||
+    !skipIf.trim() ||
+    pricingInvalid;
+
+  const priceError =
+    pricingInvalid && (mrp.trim() !== "" || price.trim() !== "")
+      ? "Enter a valid MRP and selling price (selling price cannot exceed MRP)."
+      : null;
 
   if (!open) return null;
 
@@ -129,6 +160,8 @@ export function ProductSheet({
             setTitle={setTitle}
             url={url}
             setUrl={setUrl}
+            mrp={mrp}
+            setMrp={setMrp}
             price={price}
             setPrice={setPrice}
             quantity={quantity}
@@ -139,6 +172,10 @@ export function ProductSheet({
             setImageUrl={setImageUrl}
             realImageUrl={realImageUrl}
             setRealImageUrl={setRealImageUrl}
+            couponCode={couponCode}
+            setCouponCode={setCouponCode}
+            couponLabel={couponLabel}
+            setCouponLabel={setCouponLabel}
             goodFor={goodFor}
             setGoodFor={setGoodFor}
             skipIf={skipIf}
@@ -154,7 +191,10 @@ export function ProductSheet({
             photoTarget={photoTarget}
             setPhotoTarget={setPhotoTarget}
             imageInputRef={imageInputRef}
+            categorySlug={categorySlug}
           />
+
+          {priceError && <p className="up-error" role="alert">{priceError}</p>}
 
           <button
             type="button"
@@ -164,9 +204,12 @@ export function ProductSheet({
               onSave({
                 title: title.trim(),
                 url: check.url ?? url.trim(),
+                mrp: mrp.trim(),
                 price: price.trim(),
                 imageUrl: imageUrl.trim() || undefined,
                 realImageUrl: realImageUrl.trim() || undefined,
+                couponCode: couponCode.trim() || undefined,
+                couponLabel: couponLabel.trim() || undefined,
                 description: description.trim() || undefined,
                 goodFor: goodFor.trim() || undefined,
                 skipIf: skipIf.trim() || undefined,

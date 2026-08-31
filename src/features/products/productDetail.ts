@@ -6,7 +6,12 @@ export type ProductDetailProduct = {
   title: string;
   url: string;
   price: string;
+  mrp: string;
+  discountPercent: string;
+  couponCode: string | null;
+  couponLabel: string | null;
   imageUrl: string | null;
+  realImageUrl: string | null;
   description: string | null;
   isAffiliate: boolean;
   store: StoreInfo | null;
@@ -23,8 +28,13 @@ function mapProductFromRpc(p: Record<string, unknown>) {
     id: String(p.id),
     title: String(p.title ?? ""),
     url,
-    price: String(p.price ?? ""),
+    price: numeric(p.price),
+    mrp: numeric(p.mrp),
+    discountPercent: numeric(p.discountPercent),
+    couponCode: optionalString(p.couponCode),
+    couponLabel: optionalString(p.couponLabel),
     imageUrl: typeof p.imageUrl === "string" ? p.imageUrl : null,
+    realImageUrl: typeof p.realImageUrl === "string" ? p.realImageUrl : null,
     description: typeof p.description === "string" ? p.description : null,
     isAffiliate: affiliateFor(url, Boolean(p.isAffiliate)),
     store: url ? parseStore(url) : null,
@@ -42,6 +52,10 @@ function affiliateFor(url: string, isAffiliate: boolean): boolean {
 
 function optionalString(v: unknown): string | null {
   return typeof v === "string" && v ? v : null;
+}
+
+function numeric(v: unknown): string {
+  return (typeof v === "number" || typeof v === "string") && String(v) !== "" ? String(v) : "";
 }
 
 function optionalNumber(v: unknown): number | null {
@@ -69,15 +83,7 @@ export type ProductDetail = {
     isVerified: boolean;
     followerCount: number;
   } | null;
-  siblings: {
-    id: string;
-    title: string;
-    url: string;
-    price: string;
-    imageUrl: string | null;
-    isAffiliate: boolean;
-    videoId: string;
-  }[];
+  siblings: ProductDetailProduct[];
 };
 
 export function productDetailFromRpc(raw: Record<string, unknown> | null | undefined): ProductDetail | null {
@@ -111,18 +117,7 @@ export function productDetailFromRpc(raw: Record<string, unknown> | null | undef
         }
       : null,
     siblings: Array.isArray(raw.siblings)
-      ? raw.siblings.map((s) => {
-          const r = s as Record<string, unknown>;
-          return {
-            id: String(r.id),
-            title: String(r.title ?? ""),
-            url: sanitizeProductUrl(String(r.url ?? "")),
-            price: String(r.price ?? ""),
-            imageUrl: typeof r.imageUrl === "string" ? r.imageUrl : null,
-            isAffiliate: Boolean(r.isAffiliate),
-            videoId: String(r.videoId ?? ""),
-          };
-        })
+      ? raw.siblings.map((s) => mapProductFromRpc(s as Record<string, unknown>))
       : [],
   };
 }

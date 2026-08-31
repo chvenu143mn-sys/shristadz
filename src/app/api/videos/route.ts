@@ -44,6 +44,7 @@ export async function POST(request: Request) {
       .filter(Boolean)
       .slice(0, 5);
     const priceBand = String(formData.get("priceBand") ?? "").trim().toUpperCase();
+    const audience = String(formData.get("audience") ?? "").trim().toLowerCase() === "followers" ? "followers" : "everyone";
 
     const legacyPaidPartnership = formData.get("paidPartnership") != null
       && String(formData.get("paidPartnership") ?? "").trim() === "true";
@@ -92,6 +93,9 @@ export async function POST(request: Request) {
             const title = String(r?.title ?? "").trim().slice(0, 120);
             const rawUrl = String(r?.url ?? "").trim().slice(0, 2048);
             const price = String(r?.price ?? "").trim().slice(0, 40);
+            const mrp = String(r?.mrp ?? "").trim().slice(0, 40);
+            const couponCode = String(r?.couponCode ?? "").trim().slice(0, 40);
+            const couponLabel = String(r?.couponLabel ?? "").trim().slice(0, 120);
             const description = String(r?.description ?? "").trim().slice(0, 500);
             const imageUrl = String(r?.imageUrl ?? "").trim().slice(0, 2048);
             const realImageUrl = String(r?.realImageUrl ?? "").trim().slice(0, 2048);
@@ -107,16 +111,32 @@ export async function POST(request: Request) {
                 { status: 400 }
               );
             }
-            if (price && !/^[0-9]+(\.[0-9]{1,2})?$/.test(price)) {
+            const PRICE_RE = /^[0-9]+(\.[0-9]{1,2})?$/;
+            if (!price || !PRICE_RE.test(price)) {
               return NextResponse.json(
-                { error: { code: "VALIDATION_ERROR", message: `Product price not valid: ${title}` } },
+                { error: { code: "VALIDATION_ERROR", message: `Product selling price is required and must be valid: ${title}` } },
+                { status: 400 }
+              );
+            }
+            if (mrp && !PRICE_RE.test(mrp)) {
+              return NextResponse.json(
+                { error: { code: "VALIDATION_ERROR", message: `Product MRP not valid: ${title}` } },
+                { status: 400 }
+              );
+            }
+            if (mrp && Number.parseFloat(mrp) < Number.parseFloat(price)) {
+              return NextResponse.json(
+                { error: { code: "VALIDATION_ERROR", message: `MRP cannot be lower than selling price: ${title}` } },
                 { status: 400 }
               );
             }
             cleaned.push({
               title,
               url: cleanUrl,
-              price: price || null,
+              price,
+              mrp: mrp || null,
+              couponCode: couponCode || null,
+              couponLabel: couponLabel || null,
               description: description || null,
               imageUrl: imageUrl || null,
               realImageUrl: realImageUrl || null,
@@ -232,6 +252,7 @@ export async function POST(request: Request) {
       p_concerns: concerns,
       p_price_band: effectivePriceBand,
       p_products: pProducts,
+      p_audience: audience,
     });
 
     if (error) {

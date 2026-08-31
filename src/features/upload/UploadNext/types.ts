@@ -3,9 +3,12 @@ export type PublishPhase = "idle" | "uploading" | "processing" | "submitting";
 export type ProductData = {
   title: string;
   url: string;
+  mrp: string;
   price: string;
   imageUrl?: string;
   realImageUrl?: string;
+  couponCode?: string;
+  couponLabel?: string;
   description?: string;
   storeName?: string;
   goodFor?: string;

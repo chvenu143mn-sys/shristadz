@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import TermsClient from "./TermsClient";
+import { UniversalBack } from "@/features/legal/UniversalBack";
+import "@/features/static/static.css";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -7,5 +9,17 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
-  return <TermsClient />;
+  return (
+    <div className="stc-root">
+      <header className="stc-topbar">
+        <div className="stc-topbar-left">
+          <UniversalBack fallback="/legal" />
+          <span className="stc-topbar-title">Terms of Service</span>
+        </div>
+      </header>
+      <div className="stc-shell">
+        <TermsClient />
+      </div>
+    </div>
+  );
 }

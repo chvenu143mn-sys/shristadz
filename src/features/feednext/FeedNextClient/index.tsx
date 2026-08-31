@@ -11,6 +11,11 @@ import { FeedChrome } from "./parts/FeedChrome";
 import { FeedSheets } from "./parts/FeedSheets";
 import type { FeedIntent } from "../interactions";
 import type { SheetState } from "./types";
+import { ShareSheet } from "@/components/ShareSheet";
+import { videoShareUrl } from "@/lib/share";
+import { buildShareContext } from "@/lib/shareCopy";
+import { formatPrice } from "@/utils/format";
+import { destinationDomain } from "@/lib/product-url";
 
 export type { SheetState };
 
@@ -67,6 +72,7 @@ function FeedContent({
   } = runtime;
 
   const [sheet, setSheet] = useState<SheetState>(null);
+  const [shareVideo, setShareVideo] = useState<FeedVideo | null>(null);
 
   useEffect(() => {
     if (!sheet) return;
@@ -78,9 +84,14 @@ function FeedContent({
   }, [sheet]);
 
   const closeSheet = useCallback(() => setSheet(null), []);
+  const closeShare = useCallback(() => setShareVideo(null), []);
 
   const sheetVideo =
     sheet && sheet.kind !== "auth" ? videos.find((v) => v.id === sheet.videoId) : undefined;
+  const shareCtx = shareVideo ? buildShareContext(shareVideo, videoShareUrl(shareVideo.id)) : null;
+  const shareProduct = shareVideo?.products[0];
+  const sharePrice = shareProduct?.price ? formatPrice(shareProduct.price) : null;
+  const shareStore = shareProduct ? (shareProduct.storeName ?? destinationDomain(shareProduct.url) ?? null) : null;
 
   return (
     <div className="fn-root">
@@ -101,10 +112,11 @@ function FeedContent({
             viewerId={userId ?? viewerId}
             interactions={interactions}
             showEndCard={showEndCard}
-            sheetOpen={!!sheet}
+            sheetOpen={!!sheet || !!shareVideo}
             snapRef={snapRef}
             onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
             onOpenProduct={(videoId) => setSheet({ kind: "product", videoId })}
+            onShareVideo={(video) => setShareVideo(video)}
             onWatchAgain={handleWatchAgain}
             onAutoplayBlocked={handleAutoplayBlocked}
           />
@@ -125,6 +137,31 @@ function FeedContent({
           onClose={closeSheet}
           onRequireAuthForComments={(videoId) => setSheet({ kind: "auth", intent: "comment", videoId })}
         />
+        {shareCtx && shareVideo && (
+          <ShareSheet
+            open={!!shareVideo}
+            onOpenChange={(o) => !o && closeShare()}
+            title={shareCtx.title}
+            url={shareCtx.url}
+            context={shareCtx.context}
+            creatorHandle={shareVideo.creator.username}
+            creatorName={shareCtx.creatorName}
+            thumbnailUrl={shareCtx.image}
+            productTitle={shareCtx.productTitle ?? null}
+            productImage={shareProduct?.realImageUrl || shareProduct?.imageUrl || null}
+            price={sharePrice}
+            mrp={shareCtx.mrp ?? null}
+            discount={shareCtx.discount ?? null}
+            coupon={shareCtx.coupon ?? null}
+            store={shareStore}
+            videoId={shareVideo.id}
+            playbackUrl={shareVideo.videoUrl}
+            onReport={() => {
+              closeShare();
+              setSheet({ kind: "comments", videoId: shareVideo.id });
+            }}
+          />
+        )}
       </div>
     </div>
   );

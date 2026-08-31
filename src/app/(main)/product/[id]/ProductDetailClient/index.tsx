@@ -15,7 +15,7 @@ import { ProductFooter } from "./parts/ProductFooter";
 import "@/features/product/product.css";
 
 export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
-  const { product, video, creator, siblings } = detail;
+  const { video, creator } = detail;
   const { following, toggle, isOwn, busy } = useFollow(creator?.id);
   const [reportOpen, setReportOpen] = useState(false);
   const [alertDone, setAlertDone] = useState(false);
@@ -23,7 +23,13 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
   const { toast } = useToast();
   const { has: inCompare, toggle: toggleCompare, count: compareCount } = useCompare();
 
-  const imageSrc = product.imageUrl ?? video?.thumbnailUrl ?? null;
+  const products = [detail.product, ...detail.siblings.filter((s) => s.id !== detail.product.id)];
+  const [activeIdx, setActiveIdx] = useState(0);
+  const product = products[activeIdx] ?? detail.product;
+
+  const imageSrc = product.imageUrl ?? product.realImageUrl ?? video?.thumbnailUrl ?? null;
+  const heroImage = product.imageUrl ?? null;
+  const realImage = product.realImageUrl ?? null;
 
   const nonAffiliateDisclosure =
     video?.disclosure && !(video.disclosure === "AFFILIATE" && product.isAffiliate)
@@ -37,7 +43,46 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
   return (
     <div className="pd-root">
       <div className="pd-shell">
-        <ProductHero product={product} imageSrc={imageSrc} />
+        {products.length > 1 && (
+          <div className="pd-product-selector" role="radiogroup" aria-label="Products in this review">
+            {products.map((p, i) => (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={i === activeIdx}
+                onClick={() => setActiveIdx(i)}
+                className={i === activeIdx ? "pd-product-chip pd-product-chip--active" : "pd-product-chip"}
+              >
+                <span className="pd-product-chip-label">{p.title.length > 24 ? `${p.title.slice(0, 24)}…` : p.title}</span>
+                {p.price && <span className="pd-product-chip-price">{formatPriceLite(p.price)}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <ProductHero product={product} imageSrc={heroImage ?? imageSrc} />
+        {heroImage && realImage && (
+          <div className="pd-photo-strip">
+            <div className="pd-photo-strip-item">
+              <ProductHeroRealImage imageSrc={realImage} title={product.title} />
+              <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
+            </div>
+            <div className="pd-photo-strip-item">
+              <ProductHero product={product} imageSrc={heroImage} />
+              <span className="pd-photo-strip-caption">Official catalogue photo</span>
+            </div>
+          </div>
+        )}
+        {!heroImage && realImage && (
+          <div className="pd-photo-strip">
+            <div className="pd-photo-strip-item">
+              <ProductHeroRealImage imageSrc={realImage} title={product.title} />
+              <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
+            </div>
+          </div>
+        )}
+
         <ProductHead product={product} nonAffiliateDisclosure={nonAffiliateDisclosure} linkUnavailable={linkUnavailable} />
         <ProductCta
           product={product}
@@ -53,9 +98,27 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
           compareCount={compareCount}
         />
         <ProductVideo video={video} creator={creator} following={following} toggle={toggle} isOwn={isOwn} busy={busy} />
-        <ProductSiblings siblings={siblings} />
+        <ProductSiblings siblings={detail.siblings} activeId={product.id} onSelect={(id) => {
+          const idx = products.findIndex((p) => p.id === id);
+          if (idx >= 0) setActiveIdx(idx);
+        }} />
         <ProductFooter product={product} reportOpen={reportOpen} setReportOpen={setReportOpen} />
       </div>
+    </div>
+  );
+}
+
+function formatPriceLite(v: string): string {
+  const n = Number.parseFloat(v);
+  return Number.isFinite(n) ? `₹${n.toLocaleString("en-IN")}` : "";
+}
+
+function ProductHeroRealImage({ imageSrc, title }: { imageSrc: string | null; title: string }) {
+  if (!imageSrc) return null;
+  return (
+    <div className="pd-hero">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={imageSrc} alt={`Creator's real photo of ${title}`} className="pd-hero-img" />
     </div>
   );
 }

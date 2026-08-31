@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getLegalDocumentData } from "@/lib/legal";
+import { UniversalBack } from "@/features/legal/UniversalBack";
 import "@/features/static/static.css";
 
 export const revalidate = 300;
@@ -47,9 +46,7 @@ export default async function LegalDocumentPage({ params }: Props) {
     <div className="stc-root">
       <header className="stc-topbar">
         <div className="stc-topbar-left">
-          <Link href="/legal" aria-label="Back" className="stc-backbtn">
-            <ChevronLeft size={22} strokeWidth={2} />
-          </Link>
+          <UniversalBack fallback="/legal" />
           <span className="stc-topbar-title">{doc.document.title}</span>
         </div>
       </header>

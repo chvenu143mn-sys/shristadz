@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import { productDetailFromRpc } from "./productDetail";
 
 const raw = {
-  product: { id: "p1", title: "CeraVe Cleanser", url: "https://amazon.in/dp/B0ABC?utm_source=x", price: "899", imageUrl: "https://img/p.jpg", description: "Gentle cleanser", isAffiliate: true, videoId: "v1" },
+  product: { id: "p1", title: "CeraVe Cleanser", url: "https://amazon.in/dp/B0ABC?utm_source=x", price: "899", mrp: "1099", discountPercent: "18", couponCode: "SAVE100", couponLabel: "Extra ₹100 off", imageUrl: "https://img/p.jpg", realImageUrl: "https://img/real.jpg", description: "Gentle cleanser", isAffiliate: true, videoId: "v1" },
   video: { id: "v1", title: "Review", thumbnailUrl: "https://img/t.jpg", duration: 48, viewCount: 10, likeCount: 2, commentCount: 1, category: "Beauty" },
   creator: { id: "u1", username: "priya", displayName: "Priya", image: null, isVerified: false, followerCount: 5 },
-  siblings: [{ id: "p2", title: "Moisturizer", url: "https://amazon.in/dp/B0DEF", price: "499", imageUrl: null, isAffiliate: false, videoId: "v1" }],
+  siblings: [{ id: "p2", title: "Moisturizer", url: "https://amazon.in/dp/B0DEF", price: "499", mrp: null, discountPercent: null, couponCode: null, imageUrl: null, realImageUrl: null, description: null, isAffiliate: false, videoId: "v1" }],
 };
 
 describe("productDetailFromRpc", () => {
@@ -13,6 +13,10 @@ describe("productDetailFromRpc", () => {
     const d = productDetailFromRpc(raw)!;
     expect(d.product.title).toBe("CeraVe Cleanser");
     expect(d.product.isAffiliate).toBe(true);
+    expect(d.product.mrp).toBe("1099");
+    expect(d.product.discountPercent).toBe("18");
+    expect(d.product.couponCode).toBe("SAVE100");
+    expect(d.product.realImageUrl).toBe("https://img/real.jpg");
     expect(d.video!.category).toBe("Beauty");
     expect(d.creator!.username).toBe("priya");
     expect(d.siblings).toHaveLength(1);

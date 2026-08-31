@@ -3,7 +3,7 @@
 import type { FeedGeometry } from "../../geometry";
 import { FEED_CONSTANTS } from "../../geometry";
 import { TopBar } from "../../components/TopBar";
-import { BottomNav } from "../../components/BottomNav";
+import { BottomNav } from "@/components/navigation/BottomNav";
 
 type FeedChromeProps = {
   tab: "for-you" | "following";
@@ -24,7 +24,7 @@ export function FeedChrome({ tab, onTabChange, soundOn, onToggleSound, chromeGeo
         onToggleSound={onToggleSound}
         style={{ top: chromeGeom.topBarTop, height: FEED_CONSTANTS.topBarHeight }}
       />
-      <BottomNav safeBottom={safeBottom} />
+      <BottomNav variant="feed" safeBottom={safeBottom} />
     </>
   );
 }

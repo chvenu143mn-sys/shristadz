@@ -55,27 +55,37 @@ export async function generateMetadata({
   const { id } = await params;
   const video = await loadVideo(id).catch(() => null);
   if (!video) return { title: "Video not found" };
-
-  const title = (video.caption ?? "").slice(0, 80) || "Video - Getnayi";
-  const description = (video.caption ?? "").slice(0, 160) || `Watch ${video.creator.displayName}'s video on Getnayi`;
-  const images = video.posterUrl ? [{ url: video.posterUrl }] : undefined;
-
+  const creatorName = video.creator.displayName || video.creator.username || "Getnayi creator";
+  const product = video.product && video.product.title ? video.product : null;
+  const priceLabel = product && product.price ? ` — ₹${Number(product.price).toLocaleString("en-IN")}` : "";
+  const title = (video.caption ?? product?.title ?? "").slice(0, 80) || `${creatorName} on Getnayi`;
+  const descParts: string[] = [];
+  if (video.caption) descParts.push(video.caption.slice(0, 110));
+  if (product?.title) descParts.push(product.title.slice(0, 80));
+  if (priceLabel) descParts.push(priceLabel.trim());
+  descParts.push(`by ${creatorName} on Getnayi`);
+  let description = descParts.join(" · ").slice(0, 160);
+  if (!description) description = `Watch ${creatorName}'s video on Getnayi — short-form video product discovery.`;
+  const images = video.posterUrl ? [{ url: video.posterUrl, width: 720, height: 1280, alt: title }] : [{ url: "/social/og-image.png", width: 1200, height: 630, alt: "Getnayi" }];
+  const canonical = videoShareUrl(id);
   return {
     title,
     description,
+    alternates: { canonical },
     openGraph: {
       title,
       description,
       type: "video.other",
-      url: videoShareUrl(id),
+      url: canonical,
       images,
       siteName: "Getnayi",
+      locale: "en_IN",
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images,
+      images: images.map((i) => (typeof i === "string" ? i : i.url)),
     },
   };
 }

@@ -6,20 +6,22 @@ import { useToast } from "@/components/ui/Toast";
 import { UploadTopbar } from "./parts/UploadTopbar";
 import { VideoSection } from "./parts/VideoSection";
 import { CoverSection } from "./parts/CoverSection";
+import { CategorySection } from "./parts/CategorySection";
+import { AudiencePicker } from "./parts/AudiencePicker";
+import { AudienceSection } from "./parts/AudienceSection";
 import { ProductsSection } from "./parts/ProductsSection";
 import { CaptionSection } from "./parts/CaptionSection";
 import { DisclosureSection } from "./parts/DisclosureSection";
-import { AudienceSection } from "./parts/AudienceSection";
-import { CategorySection } from "./parts/CategorySection";
 import { PublishFooter } from "./parts/PublishFooter";
 import { ProductSheet } from "./parts/ProductSheet";
 import { usePublish } from "./hooks/usePublish";
+import { useCategories } from "./hooks/useCategories";
 import type { Disclosure, ProductData } from "./types";
 import "../upload.css";
 
 export function UploadNext() {
   const [caption, setCaption] = useState("");
-  const [category, setCategory] = useState("tech");
+  const [category, setCategory] = useState<string>("");
   const [audience, setAudience] = useState<"public" | "followers">("public");
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
@@ -34,11 +36,19 @@ export function UploadNext() {
   const [skinTypes, setSkinTypes] = useState<string[]>([]);
   const [concerns, setConcerns] = useState<string[]>([]);
   const [priceBand, setPriceBand] = useState<string | null>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { toast } = useToast();
+  const { categories: adminCategories, loading: categoriesLoading } = useCategories();
+
+  useEffect(() => {
+    if (!category && adminCategories.length > 0) {
+      setCategory(adminCategories[0].slug);
+      setCategoryOpen(false);
+    }
+  }, [adminCategories, category]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -51,14 +61,16 @@ export function UploadNext() {
     toast("Shared content added to caption");
   }, [toast]);
 
-  const { phase, progress, error, publish, setError } = usePublish({ videoFile, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, toast, router });
+  const { phase, progress, error, publish, setError } = usePublish({ videoFile, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, toast, router });
 
   const publishing = phase !== "idle";
   const canPublish =
     caption.trim().length > 0 &&
     !!videoFile &&
+    !!category &&
     products.length > 0 &&
-    products.every((p) => p.title.trim() && p.url.trim() && p.realImageUrl) &&
+    products.length <= 3 &&
+    products.every((p) => p.title.trim() && p.url.trim() && p.mrp.trim() && p.price.trim() && p.realImageUrl) &&
     !publishing;
 
   const discard = () => {
@@ -159,6 +171,17 @@ export function UploadNext() {
 
           <div className="up-divider" />
 
+          <CategorySection
+            categories={adminCategories}
+            loading={categoriesLoading}
+            category={category}
+            onCategoryChange={setCategory}
+            moreOpen={categoryOpen}
+            onToggleMore={() => setCategoryOpen((v) => !v)}
+          />
+
+          <div className="up-divider" />
+
           <ProductsSection
             products={products}
             onAddProduct={openAddProduct}
@@ -188,14 +211,8 @@ export function UploadNext() {
           )}
 
           <div className="up-divider" />
-          <CategorySection
-            category={category}
-            onCategoryChange={setCategory}
-            audience={audience}
-            onAudienceChange={setAudience}
-            moreOpen={moreOpen}
-            onToggleMore={() => setMoreOpen((v) => !v)}
-          />
+
+          <AudiencePicker audience={audience} onAudienceChange={setAudience} />
 
           <PublishFooter
             error={error}
@@ -216,11 +233,14 @@ export function UploadNext() {
           onClose={() => setProductSheetOpen(false)}
           initial={editingProduct}
           isEdit={editingIndex != null}
+          categorySlug={category || null}
           onSave={(p) => {
             if (editingIndex != null) {
               setProducts((prev) => prev.map((x, i) => (i === editingIndex ? p : x)));
+            } else if (products.length < 3) {
+              setProducts((prev) => [...prev, p]);
             } else {
-              setProducts((prev) => [...prev, p].slice(0, 3));
+              toast("Max 3 products — remove one to add another");
             }
             setProductSheetOpen(false);
             setEditingIndex(null);

@@ -19,7 +19,7 @@
   -webkit-font-smoothing:antialiased;
 }
 .sh-root *{box-sizing:border-box}
-.sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(64px + env(safe-area-inset-bottom) + 16px)}
+.sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(48px + env(safe-area-inset-bottom) + 12px)}
 @media(min-width:768px){.sh-main{padding-bottom:0}}
 .sh-nav{
   position:fixed;left:0;right:0;bottom:0;z-index:40;

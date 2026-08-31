@@ -45,8 +45,8 @@ export function VideoSlide({
 }: VideoSlideProps) {
   const c = FEED_CONSTANTS;
   const hasProduct = video.products.length > 0;
-  const railWidth = 48;
-  const contentRight = railWidth + c.railRightInset + 12;
+  const railWidth = 56;
+  const contentRight = railWidth + c.railRightInset + 10;
 
   return (
     <section className="fn-slide" data-index={index} aria-label={video.title || "Video"}>

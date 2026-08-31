@@ -34,6 +34,9 @@ export type FeedVideo = {
     title: string;
     url: string;
     price: string;
+    mrp: string;
+    discountPercent: string;
+    couponCode: string | null;
     imageUrl: string;
     realImageUrl: string;
     isAffiliate: boolean;

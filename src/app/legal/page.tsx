@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { listPublishedLegalDocuments } from "@/lib/legal";
+import { UniversalBack } from "@/features/legal/UniversalBack";
 import "@/features/static/static.css";
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default async function LegalIndexPage() {
     <div className="stc-root">
       <header className="stc-topbar">
         <div className="stc-topbar-left">
+          <UniversalBack fallback="/" />
           <span className="stc-topbar-title">Legal &amp; Policies</span>
         </div>
       </header>

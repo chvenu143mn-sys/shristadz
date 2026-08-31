@@ -1,6 +1,7 @@
 "use client";
 import { Tag, Plus, ChevronDown, Pencil } from "lucide-react";
 import { formatPrice } from "@/utils/format";
+import { discountPercent } from "../hooks/pricing";
 import type { ProductData } from "../types";
 
 export function ProductsSection({
@@ -15,36 +16,41 @@ export function ProductsSection({
   return (
     <section className="up-section">
       <h2 className="up-section-label">Link products · {products.length}/3</h2>
-      <p className="up-section-hint">Add up to 3 products so viewers can compare. Each product needs its own verdict and variant.</p>
+      <p className="up-section-hint">Add up to 3 products so viewers can compare. Each product needs its own verdict and your photo.</p>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {products.map((p, idx) => (
-          <button key={idx} type="button" onClick={() => onEditProduct(idx)} className="up-productLinked">
-            <span className="up-productThumb">
-              {p.imageUrl || p.realImageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.imageUrl || p.realImageUrl || ""} alt="" />
-              ) : (
-                <Tag size={16} strokeWidth={1.75} />
-              )}
-            </span>
-            <span className="up-productMeta">
-              <span className="up-productName">{p.title}</span>
-              <span className="up-productPrice">
-                {p.price ? formatPrice(p.price) : "Price in video"}
-                {p.variant ? ` · ${p.variant}` : ""}
-                {p.quantity ? ` · ${p.quantity}` : ""}
-                {p.storeName ? ` · ${p.storeName}` : ""}
+        {products.map((p, idx) => {
+          const discount = discountPercent(p.mrp, p.price);
+          return (
+            <button key={idx} type="button" onClick={() => onEditProduct(idx)} className="up-productLinked">
+              <span className="up-productThumb">
+                {p.imageUrl || p.realImageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.imageUrl || p.realImageUrl || ""} alt="" />
+                ) : (
+                  <Tag size={16} strokeWidth={1.75} />
+                )}
               </span>
-              <span className="up-productCheck">
-                {p.goodFor ? `Good for: ${p.goodFor}` : "No verdict yet"} {p.skipIf ? `· Skip if: ${p.skipIf}` : ""}
+              <span className="up-productMeta">
+                <span className="up-productName">{p.title}</span>
+                <span className="up-productPrice">
+                  {p.price ? formatPrice(p.price) : "Price in video"}
+                  {discount != null ? ` · ${discount}% off` : ""}
+                  {p.couponCode ? ` · ${p.couponCode}` : ""}
+                  {p.variant ? ` · ${p.variant}` : ""}
+                  {p.quantity ? ` · ${p.quantity}` : ""}
+                  {p.storeName ? ` · ${p.storeName}` : ""}
+                </span>
+                <span className="up-productCheck">
+                  {p.goodFor ? `Good for: ${p.goodFor}` : "No verdict yet"} {p.skipIf ? `· Skip if: ${p.skipIf}` : ""}
+                </span>
               </span>
-            </span>
-            <span className="up-chevron">
-              <Pencil size={12} strokeWidth={1.75} />
-              <span style={{ fontSize: 12, marginLeft: 4 }}>Edit</span>
-            </span>
-          </button>
-        ))}
+              <span className="up-chevron">
+                <Pencil size={12} strokeWidth={1.75} />
+                <span style={{ fontSize: 12, marginLeft: 4 }}>Edit</span>
+              </span>
+            </button>
+          );
+        })}
         {products.length < 3 && (
           <button type="button" onClick={onAddProduct} className="up-card up-card--dashed up-card--hover" style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "14px 14px", cursor: "pointer", textAlign: "left" }}>
             <span className="up-iconCircle" style={{ width: 40, height: 40 }}>

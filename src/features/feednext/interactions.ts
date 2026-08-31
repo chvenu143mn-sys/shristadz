@@ -279,22 +279,25 @@ export function useFeedInteractions(options: {
 
   const shareVideo = useCallback(
     (video: FeedVideo) => {
-      if (authState !== "AUTHENTICATED") {
-        onRequireAuth("share", video.id);
-        return;
-      }
-      const url = `${window.location.origin}/feed?v=${video.id}`;
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const url = origin ? `${origin}/video/${video.id}` : `/video/${video.id}`;
       sendFeedEvents([{ type: "share", targetId: video.id }]);
       const nav = typeof navigator !== "undefined" ? navigator : undefined;
-      const share = nav && typeof nav.share === "function" ? nav.share.bind(nav) : undefined;
       const copy = () => nav?.clipboard?.writeText(url).catch(() => {});
+      const share = nav && typeof nav.share === "function" ? nav.share.bind(nav) : undefined;
+      let shareTitle = video.title || "Getnayi video";
+      try {
+        const { buildShareContext } = require("@/lib/shareCopy");
+        const ctx = buildShareContext(video, url);
+        shareTitle = ctx.context ? `${ctx.context} — ${ctx.title}` : ctx.title;
+      } catch {}
       if (share) {
-        share({ title: video.title || "Getnayi video", url }).catch(copy);
+        share({ title: shareTitle, text: shareTitle, url }).catch(copy);
         return;
       }
       copy();
     },
-    [authState, onRequireAuth]
+    []
   );
 
   const registerComment = useCallback((videoId: string) => {

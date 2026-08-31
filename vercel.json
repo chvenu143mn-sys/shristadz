@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/account-cleanup",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 3 * * *"
     }
   ]
 }

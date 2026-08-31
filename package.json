@@ -35,7 +35,7 @@
     "motion": "^12.42.2",
     "next": "^15.5.21",
     "next-auth": "^5.0.0-beta.32",
-    "opencode-supermemory": "^2.0.10",
+    "opencode-supermemory": "^2.0.12",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "tailwind-merge": "^3.6.0",

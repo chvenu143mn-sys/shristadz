@@ -1,4 +1,4 @@
-import "server-only";
+"use server";
 import { createClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
 import { ipKeyFromHeaders, rateLimit } from "@/lib/rate-limit";

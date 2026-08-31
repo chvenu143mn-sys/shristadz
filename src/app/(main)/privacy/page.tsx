@@ -35,7 +35,9 @@ const SECTIONS: { heading: string; paragraphs: string[] }[] = [
   {
     heading: "Your choices",
     paragraphs: [
-      "Delete your account and uploaded content anytime from Settings, or email privacy@getnayi.com for an export or erasure request.",
+      "Delete your account anytime from Settings → Account, or request an export or erasure by emailing privacy@getnayi.com.",
+      "Deletion has a 30-day grace window: your profile and content are hidden immediately and permanently removed when the window closes. You can cancel anytime during the window.",
+      "Where the law requires it — for security, legal or financial record-keeping — limited records are retained under our retention policy. They no longer identify you personally.",
       "Cookie choices: essential session cookies keep you signed in; analytics cookies are optional.",
     ],
   },

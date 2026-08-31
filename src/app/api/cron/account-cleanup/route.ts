@@ -1,0 +1,65 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { processMediaCleanupBatch } from "@/lib/account-purge";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+// Tier-2 cleanup worker: Bunny CDN object deletes + Supabase auth identity
+// deletes, driven by the media_cleanup_queue. pg_cron (tier 1) purges data and
+// enqueues these followups hourly; Vercel cron invokes this route every 15
+// minutes. Authenticated with CRON_SECRET so only the scheduler can call it.
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (secret) {
+    const auth = request.headers.get("authorization");
+    if (auth !== `Bearer ${secret}`) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+  }
+
+  const admin = createAdminClient();
+  const summary = { media: { processed: 0, done: 0, failed: 0 }, authIdentities: 0, errors: [] as string[] };
+
+  // 1. media + storage deletions (bounded batch)
+  const media = await processMediaCleanupBatch(25);
+  summary.media = media;
+
+  // 2. auth identity deletions (bounded batch)
+  const { data: authRows, error: authErr } = await admin
+    .from("media_cleanup_queue")
+    .select("id, ref, attempts, max_attempts")
+    .eq("kind", "auth_identity")
+    .eq("status", "pending")
+    .lte("next_attempt_at", new Date().toISOString())
+    .order("id", { ascending: true })
+    .limit(10);
+  if (!authErr && authRows) {
+    for (const row of authRows) {
+      try {
+        const { error: delErr } = await admin.auth.admin.deleteUser(row.ref);
+        if (delErr) throw new Error(delErr.message);
+        await admin
+          .from("media_cleanup_queue")
+          .update({ status: "done", completed_at: new Date().toISOString(), last_error: null })
+          .eq("id", row.id);
+        summary.authIdentities++;
+      } catch (err) {
+        const attempts = row.attempts + 1;
+        const exhausted = attempts >= row.max_attempts;
+        await admin
+          .from("media_cleanup_queue")
+          .update({
+            attempts,
+            status: exhausted ? "abandoned" : "pending",
+            last_error: String(err instanceof Error ? err.message : err).slice(0, 300),
+            next_attempt_at: new Date(Date.now() + Math.min(4 ** attempts * 60_000, 24 * 3600_000)).toISOString(),
+          })
+          .eq("id", row.id);
+        summary.errors.push(`auth:${row.ref.slice(0, 8)}:${String(err instanceof Error ? err.message : err).slice(0, 80)}`);
+      }
+    }
+  }
+
+  return NextResponse.json({ ok: summary.errors.length === 0, summary });
+}

@@ -45,8 +45,8 @@ const SECTIONS: Section[] = [
     paragraphs: [
       "We collect only what we need to operate Getnayi and never sell your personal information.",
       "Advertisers receive no individually identifiable user data.",
-      "Contact privacy@getnayi.com for data export or deletion requests.",
-      "Your data is deleted within 30 days of account termination.",
+      "You can export your data and delete your account yourself from Settings → Account.",
+      "Account deletion has a 30-day grace window: your profile and content are hidden immediately, and are permanently removed when the window closes. Some records — security, legal and financial — are retained where retention is required by law, and no longer identify you personally.",
     ],
   },
   {
@@ -57,8 +57,8 @@ const SECTIONS: Section[] = [
     paragraphs: [
       "Violations may result in immediate suspension without warning.",
       "Appeals can be submitted to support@getnayi.com.",
-      "Data is retained for 30 days after termination for export requests.",
-      "Voluntary deactivation preserves account for 30 days.",
+      "After you request deletion, your account stays restorable for 30 days, then is permanently deleted.",
+      "You can deactivate your account temporarily and come back anytime — nothing is deleted while deactivated.",
     ],
   },
 ];

@@ -1,0 +1,61 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { PauseCircle } from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
+import { reactivateMyAccount } from "@/lib/account-lifecycle";
+import { signOut } from "@/lib/supabase/actions";
+import "@/features/settings/settings.css";
+
+export default function ReactivateClient() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function onReactivate() {
+    setBusy(true);
+    setError("");
+    const res = await reactivateMyAccount();
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error ?? "Couldn't reactivate. Try again.");
+      return;
+    }
+    toast("Welcome back — account reactivated");
+    router.replace("/feed");
+  }
+
+  async function onSignOut() {
+    await signOut();
+  }
+
+  return (
+    <main className="st-root" style={{ minHeight: "100dvh" }}>
+      <div className="st-page" style={{ paddingTop: 64 }}>
+        <section className="st-card" style={{ padding: 20 }}>
+          <div className="flex items-center gap-2.5 pb-2">
+            <PauseCircle size={22} className="text-amber-400" />
+            <h1 className="st-cardTitle" style={{ fontSize: 17 }}>
+              Your account is deactivated
+            </h1>
+          </div>
+          <p className="st-cardBody">
+            Your profile and videos are hidden. Reactivate to pick up right where you left off —
+            nothing has been deleted.
+          </p>
+          {error && <p className="st-errorText">{error}</p>}
+          <div className="st-actionsRow">
+            <button type="button" onClick={onReactivate} disabled={busy} className="st-btn st-btn--primary">
+              {busy ? "Reactivating…" : "Reactivate account"}
+            </button>
+            <button type="button" onClick={onSignOut} className="st-btn st-btn--secondary">
+              Stay deactivated
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,132 @@
+import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/audit";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminOrResponse } from "@/lib/session";
+
+// Emergency completion of an account purge. Only valid when the user's own
+// grace window has ALREADY expired — admins cannot bypass the 30-day window,
+// cannot purge active/deactivated accounts, and every call is audited.
+export async function POST(request: NextRequest) {
+  const auth = await requireAdminOrResponse(request);
+  if ("error" in auth) return auth.error;
+
+  try {
+    const { userId } = await request.json();
+    if (typeof userId !== "string" || !userId) {
+      return NextResponse.json({ error: "userId is required" }, { status: 400 });
+    }
+
+    const admin = createAdminClient();
+    const { data: user } = await admin
+      .from("User")
+      .select('id, "accountStatus", "purgeAt", email, username')
+      .eq("id", userId)
+      .maybeSingle();
+    if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+    if (user.accountStatus !== "DELETION_PENDING") {
+      return NextResponse.json(
+        { error: "Only accounts pending deletion can be purged" },
+        { status: 400 }
+      );
+    }
+    if (!user.purgeAt || new Date(user.purgeAt).getTime() > Date.now()) {
+      return NextResponse.json(
+        { error: "Grace window has not expired yet — the user can still cancel" },
+        { status: 400 }
+      );
+    }
+
+    // Inline purge (same logic as the main app's lib, kept local to the admin
+    // app since it's a separate deployable).
+    const { data: videos } = await admin
+      .from("Video")
+      .select("id, videoUrl")
+      .eq("creatorId", userId)
+      .is("deletedAt", null);
+    const guids = (videos ?? [])
+      .map((v: { videoUrl: string | null }) => v.videoUrl?.match(/b-cdn\.net\/([0-9a-f-]{36})\//i)?.[1] ?? null)
+      .filter(Boolean);
+
+    await admin
+      .from("Video")
+      .update({ status: "DELETED", deletedAt: new Date().toISOString() })
+      .eq("creatorId", userId)
+      .is("deletedAt", null);
+
+    const now = new Date().toISOString();
+    const anonSuffix = userId.replace(/-/g, "").slice(0, 12);
+    const [{ error: fErr }, { error: lErr }, { error: sErr }] = await Promise.all([
+      admin.from("Follow").delete().or(`followerId.eq.${userId},followingId.eq.${userId}`),
+      admin.from("Like").delete().eq("userId", userId),
+      admin.from("Save").delete().eq("userId", userId),
+    ]);
+    if (fErr || lErr || sErr) throw new Error("social cleanup failed");
+
+    await Promise.allSettled([
+      admin.from("push_subscriptions").delete().eq("user_id", userId),
+      admin.from("push_delivery_queue").delete().eq("user_id", userId),
+      admin.from("notification_events").delete().eq("user_id", userId),
+      admin.from("Notification").delete().eq("userId", userId),
+      admin.from("watch_progress").delete().eq("user_id", userId),
+      admin.from("interaction_events").update({ user_id: null }).eq("user_id", userId),
+      admin.from("user_consents").delete().eq("user_id", userId),
+      admin.from("user_notification_preferences").delete().eq("user_id", userId),
+      admin.from("user_agreement_acceptances").delete().eq("user_id", userId),
+      admin.from("saved_product_alerts").delete().eq("user_id", userId),
+      admin.from("search_misses").delete().eq("user_id", userId),
+      admin.from("VideoUpload").delete().eq("userId", userId),
+      admin.from("Comment").update({ deletedAt: now, deletedByUserId: userId }).eq("userId", userId).is("deletedAt", null),
+      admin.from("CreatorProfile").delete().eq("userId", userId),
+      admin.from("BrandProfile").delete().eq("userId", userId),
+    ]);
+
+    const { error: anonErr } = await admin
+      .from("User")
+      .update({
+        name: "Deleted User",
+        username: `deleted_${anonSuffix}`,
+        email: `deleted_${anonSuffix}@getnayi.invalid`,
+        image: null,
+        bio: null,
+        isVerified: false,
+        accountStatus: "DELETED",
+        purgeAt: null,
+        restoreSnapshot: null,
+        totpSecret: null,
+        totpEnabled: false,
+        totpConfirmedAt: null,
+        totpRecoveryCodes: [],
+        lastLoginIp: null,
+        lastLoginUa: null,
+        videoCount: 0,
+        followerCount: 0,
+        followingCount: 0,
+        likeCount: 0,
+      })
+      .eq("id", userId);
+    if (anonErr) throw anonErr;
+
+    let authDeleted = false;
+    try {
+      const { error: delErr } = await admin.auth.admin.deleteUser(userId);
+      authDeleted = !delErr;
+    } catch {
+      authDeleted = false;
+    }
+
+    await logAdminAction({
+      action: "user.purged",
+      resourceType: "User",
+      resourceId: userId,
+      before: { accountStatus: user.accountStatus, purgeAt: user.purgeAt, email: user.email },
+      after: { accountStatus: "DELETED", authDeleted },
+      request,
+    });
+
+    return NextResponse.json({ ok: true, authDeleted, videos: videos?.length ?? 0, bunnyGuids: guids.length });
+  } catch (error) {
+    console.error("Admin purge error:", error);
+    return NextResponse.json({ error: "Purge failed" }, { status: 500 });
+  }
+}

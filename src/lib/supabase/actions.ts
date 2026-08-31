@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { logSecurityEvent } from "@/lib/security-log";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { purgeIfDue } from "@/lib/account-purge";
 import {
   LOGIN,
   LOGIN_DAY,
@@ -73,6 +74,25 @@ export async function signInWithPassword(
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) return { error: "Invalid email or password." };
+
+  // Lifecycle gate: DELETION_PENDING users go to the restore screen; expired
+  // windows are purged right here (lazy purge — no cron required).
+  let status: string | undefined;
+  try {
+    const lifecycle = await supabase.rpc("get_my_account_status");
+    status = (lifecycle.data as { accountStatus?: string } | null)?.accountStatus;
+  } catch {
+    status = undefined;
+  }
+  if (status === "DELETION_PENDING" || status === "DELETED") {
+    const expired = await purgeIfDue(data.user!.id);
+    revalidatePath("/", "layout");
+    redirect("/account/pending");
+  }
+  if (status === "DEACTIVATED") {
+    revalidatePath("/", "layout");
+    redirect("/account/reactivate");
+  }
 
   await recordLoginDevice(supabase, data.user?.id);
 

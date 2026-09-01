@@ -17,6 +17,7 @@ function guidanceFor(categorySlug: string | null) {
   if (!categorySlug) return NEUTRAL_EXAMPLE;
   return CATEGORY_EXAMPLES[categorySlug] ?? NEUTRAL_EXAMPLE;
 }
+
 export function ProductFormFields({
   title, setTitle, url, setUrl, mrp, setMrp, price, setPrice, quantity, setQuantity, variant, setVariant, imageUrl, setImageUrl, realImageUrl, setRealImageUrl, couponCode, setCouponCode, couponLabel, setCouponLabel, goodFor, setGoodFor, skipIf, setSkipIf, description, setDescription, check, setCheck, checking, checkUrl, imageUploading, imageError, photoTarget, setPhotoTarget, imageInputRef, categorySlug,
 }: {
@@ -28,6 +29,7 @@ export function ProductFormFields({
   const discount = discountPercent(mrp, price);
   const mrpError = mrp.trim() !== "" && mrpNum == null ? "MRP must be a valid amount" : mrpNum != null && priceNum != null && priceNum > mrpNum ? "Selling price cannot be higher than MRP" : null;
   const priceError = price.trim() !== "" && priceNum == null ? "Selling price must be a valid amount" : null;
+
   return (
     <>
       <div className="up-field">
@@ -93,38 +95,52 @@ export function ProductFormFields({
       <div className="up-field">
         <label className="up-label">Photos *</label>
         <div className="up-photoGrid">
-          {(
-            [
-              { key: "store" as const, value: imageUrl, title: "Store image", desc: "Official catalogue photo" },
-              { key: "real" as const, value: realImageUrl, title: "Your photo *", desc: "Photo of the product you reviewed" },
-            ] as const
-          ).map((t) => (
-            <div key={t.key}>
-              <button type="button" onClick={() => { setPhotoTarget(t.key); imageInputRef.current?.click(); }} disabled={imageUploading} aria-label={t.value ? `Change ${t.title}` : `Add ${t.title}`} className={t.value ? "up-photoBox" : "up-photoBox up-photoBox--dashed"}>
-                {t.value ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={t.value} alt="" />
-                ) : (
-                  <span className="up-photoAdd">
-                    <ImagePlus size={32} strokeWidth={1.5} aria-hidden />
-                    <span>Add photo</span>
-                  </span>
-                )}
-                {imageUploading && photoTarget === t.key && (
-                  <span className="up-photoOverlay">
-                    <Loader2 size={18} strokeWidth={1.75} className="animate-spin" style={{ color: "#fff", animation: "spin 0.9s linear infinite" }} />
-                  </span>
-                )}
-              </button>
-              <div className="up-photoMeta">
-                <p className="up-photoTitle">{t.title}</p>
-                <p className="up-photoDesc">{t.desc}</p>
-                {t.value && (
-                  <button type="button" onClick={() => (t.key === "store" ? setImageUrl("") : setRealImageUrl(""))} className="up-photoRemove">Remove</button>
-                )}
-              </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <button type="button" onClick={() => { setPhotoTarget("store"); imageInputRef.current?.click(); }} disabled={imageUploading} aria-label={imageUrl ? "Change store photo" : "Add store photo"} className={imageUrl ? "up-photoBox" : "up-photoBox up-photoBox--dashed"} style={{ position: "relative", minHeight: 140, width: "100%" }}>
+              {imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={imageUrl} alt="Store photo preview" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+              ) : (
+                <span className="up-photoAdd" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                  <ImagePlus size={32} strokeWidth={1.5} aria-hidden />
+                  <span>Add photo</span>
+                </span>
+              )}
+              {imageUploading && photoTarget === "store" && (
+                <span className="up-photoOverlay" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Loader2 size={18} strokeWidth={1.75} className="animate-spin" style={{ color: "#fff", animation: "spin 0.9s linear infinite" }} />
+                </span>
+              )}
+            </button>
+            <div>
+              <p className="up-photoTitle">Store image</p>
+              <p className="up-photoDesc">Official catalogue photo</p>
+              {imageUrl && <button type="button" onClick={() => setImageUrl("")} className="up-photoRemove">Remove</button>}
             </div>
-          ))}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <button type="button" onClick={() => { setPhotoTarget("real"); imageInputRef.current?.click(); }} disabled={imageUploading} aria-label={realImageUrl ? "Change your photo" : "Add your photo"} className={realImageUrl ? "up-photoBox" : "up-photoBox up-photoBox--dashed"} style={{ position: "relative", minHeight: 140, width: "100%" }}>
+              {realImageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={realImageUrl} alt="Your photo preview" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+              ) : (
+                <span className="up-photoAdd" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                  <ImagePlus size={32} strokeWidth={1.5} aria-hidden />
+                  <span>Add photo</span>
+                </span>
+              )}
+              {imageUploading && photoTarget === "real" && (
+                <span className="up-photoOverlay" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Loader2 size={18} strokeWidth={1.75} className="animate-spin" style={{ color: "#fff", animation: "spin 0.9s linear infinite" }} />
+                </span>
+              )}
+            </button>
+            <div>
+              <p className="up-photoTitle">Your photo *</p>
+              <p className="up-photoDesc">Photo of the product you reviewed</p>
+              {realImageUrl && <button type="button" onClick={() => setRealImageUrl("")} className="up-photoRemove">Remove</button>}
+            </div>
+          </div>
         </div>
         {imageError && <p className="up-error" style={{ textAlign: "left", marginTop: 8 }}>{imageError}</p>}
       </div>

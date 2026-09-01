@@ -11,7 +11,6 @@ export function AudiencePicker({
   return (
     <section className="up-section">
       <h2 className="up-section-label">Audience</h2>
-      <p className="up-section-hint">Who can watch this video. Applies to the video and its products.</p>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
         {(
           [

@@ -11,7 +11,7 @@ export function CoverSection({
   return (
     <section className="up-section">
       <h2 className="up-section-label">Cover</h2>
-      <p className="up-section-hint">Shown as the thumbnail before your video plays.</p>
+      <p className="up-section-hint">Video thumbnail</p>
       {coverPreview ? (
         <div className="up-coverRow">
           <div className="up-coverThumb">

@@ -39,6 +39,7 @@ export function ProductSheet({
   const [checking, setChecking] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
   const [photoTarget, setPhotoTarget] = useState<"store" | "real">("store");
+  const photoTargetRef = useRef<"store" | "real">("store");
   const [imageError, setImageError] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [prevOpen, setPrevOpen] = useState(false);
@@ -86,6 +87,7 @@ export function ProductSheet({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    const target = photoTargetRef.current;
     setImageUploading(true);
     setImageError(null);
     try {
@@ -98,7 +100,11 @@ export function ProductSheet({
         setImageError(msg);
         return;
       }
-      if (photoTarget === "store") setImageUrl(json.url);
+      if (!json.url) {
+        setImageError("Upload failed - no URL returned");
+        return;
+      }
+      if (target === "store") setImageUrl(json.url);
       else setRealImageUrl(json.url);
     } catch {
       setImageError("Upload failed - please try again");
@@ -189,7 +195,10 @@ export function ProductSheet({
             imageUploading={imageUploading}
             imageError={imageError}
             photoTarget={photoTarget}
-            setPhotoTarget={setPhotoTarget}
+            setPhotoTarget={(v) => {
+              setPhotoTarget(v);
+              photoTargetRef.current = v;
+            }}
             imageInputRef={imageInputRef}
             categorySlug={categorySlug}
           />

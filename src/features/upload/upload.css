@@ -339,7 +339,7 @@
   .up-sheetOverlay{align-items:center;padding:16px}
   .up-sheetPanel{border-radius:16px;max-height:88dvh}
 }
-/* Desktop: content column wakes up (sidebar nav present) — creator studio composition */
+/* Desktop (>=1024px): universal app measure — 960px wide shell, 2-col form */
 @media(min-width:1024px){
   .up-shell{max-width:960px}
   .up-pagePad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start}

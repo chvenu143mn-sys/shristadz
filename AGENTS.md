@@ -63,6 +63,21 @@
 - Old `/admin*` routes removed from the main app; middleware 307-redirects them to `NEXT_PUBLIC_ADMIN_URL` (preserves query string, 307 non-cached so rollback is instant)
 - OneDrive `.next` EINVAL: build in a temp copy (`C:\Users\venug\AppData\Local\Temp\opencode\buildcheck`) — proven approach
 
+## Responsive composition (UNIVERSAL — 3 device classes, never mixed)
+
+One layout system across the whole app; feed is NOT special-cased anymore.
+
+- **Mobile (<768px)**: immersive base. BottomNav (`sh-nav` / feed `fn-nav`), in-video ProductDock (`fn-dock`), 520px `sh-main`. Never show sidebar/panels here.
+- **Tablet (768–1023px)**: hybrid. BottomNav becomes the floating pill (shell.css ≥768px), `sh-main` widens to 640px, grids go 3-col. No sidebar yet.
+- **Desktop (≥1024px)**: ONE system —
+  - `SideNav` (232px, `sh-sidenav`) on EVERY page incl. `/feed` (`src/components/navigation/BottomNav.tsx` exports both; nav destinations come from the single `items` array — no duplicates)
+  - Feed: `.fn-root` flex row = 440px video stage + `.fn-dt-right` product panel (max 340px) right of stage; `fn-dock` hidden via CSS; `deriveFeedGeometry` desktop flag releases dock/nav reservations
+  - Browse pages: TWO universal measures only — `960px` wide (discover/search/trending/category/product/static/upload/compare rail) and `720px` narrow (profile/settings/activity/alerts/saved/brand/creator). Grids max 4 columns. Do NOT re-introduce 1120px or 5-col grids — they read "giant cards".
+  - `/video/[id]`: capped stage `max-width: (100dvh-48px)*9/16`, 16px rounded frame, centered in content column
+  - Viewport-fixed chrome clears the sidebar at ≥1024px: `fn-sheet`/`ui-sheet-panel`/`ui-toast-wrap`/`ui-compare-tray`/`vp-cm-composer-wrap` all use `left: 232px`
+  - `--sh-navcol: 232px` fallback matters: `.sh-sidenav` renders OUTSIDE `.sh-root` on /feed, so never remove the `var(--sh-navcol, 232px)` fallback
+- Breakpoints are 768 (tablet) and 1024 (desktop) everywhere — no other ad hoc breakpoints for page composition.
+
 ## Design (locked — see DESIGN.md; tokens live in src/design-system/)
 - **Font: Geist Sans premium** via `next/font/google` `var(--font-geist-sans)` `display:swap` — `src/design-system/typography.ts` + `src/app/layout.tsx` + `src/app/globals.css` + `src/features/feednext/feednext.css`. System stack is FALLBACK only: `ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto` — never primary. FONT INVARIANT: `next/font/google` import + `html className geistSans.variable` + `typography.fontFamily.sans[0]==var(--font-geist-sans)` + `globals.css var(--font-geist-sans)` — break any → fix or update `DESIGN.md Typography invariant` + guards.
 - Pure black canvas: `#000000`; SOLID charcoal surfaces `#111318` / `#18191F` (no translucent white fills)

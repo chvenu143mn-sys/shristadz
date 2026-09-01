@@ -1,4 +1,4 @@
-.br-root {
+﻿.br-root {
   --br-bg: #000000;
   --br-surface: #111318;
   --br-surface-2: #18191F;
@@ -111,5 +111,5 @@
 .br-notfound-btn { margin-top: 16px; height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--br-ink); font-size: 13px; font-weight: 700; cursor: pointer; }
 
 @media (min-width: 1024px) {
-  .br-shell { max-width: 888px; }
+  .br-shell { max-width: 720px; }
 }

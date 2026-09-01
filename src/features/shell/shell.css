@@ -81,7 +81,7 @@
 @media(min-width:1024px){
   .sh-sidenav{
     display:flex;flex-direction:column;
-    position:fixed;left:0;top:0;bottom:0;width:var(--sh-navcol);z-index:40;
+    position:fixed;left:0;top:0;bottom:0;width:var(--sh-navcol,232px);z-index:40;
     padding:20px 12px 20px 16px;
     border-right:1px solid var(--sh-line);
     background:var(--sh-bg);

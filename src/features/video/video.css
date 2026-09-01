@@ -224,7 +224,7 @@
 }
 .vp-cm-composer-inner { max-width: 720px; margin: 0 auto; }
 @media (min-width: 1024px) {
-  .vp-cm-composer-wrap { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .vp-cm-composer-wrap { padding-bottom: calc(10px + env(safe-area-inset-bottom)); left: 232px; }
   .vp-cm-root { padding-bottom: 24px; }
 }
 .vp-cm-replybar {

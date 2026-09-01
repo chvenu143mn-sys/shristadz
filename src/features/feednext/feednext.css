@@ -1171,7 +1171,6 @@
     inset: 0;
     z-index: 1;
     justify-content: center;
-    gap: 32px;
     pointer-events: none;
   }
   .fn-dt-left,
@@ -1179,13 +1178,18 @@
     display: flex;
     flex-direction: column;
     pointer-events: auto;
-    width: 300px;
-    flex: none;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 300px;
+    width: auto;
   }
+  /* reserve the centered 440px stage + 32px gutters so panels flank it, never overlap */
   .fn-dt-left {
+    margin-right: calc(220px + 32px);
     padding: 24px 0 24px 24px;
   }
   .fn-dt-right {
+    margin-left: calc(220px + 32px);
     padding: 24px 24px 24px 0;
   }
   .fn-dt-right .fn-dt-panel {

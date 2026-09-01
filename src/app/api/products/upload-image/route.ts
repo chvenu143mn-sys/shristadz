@@ -24,7 +24,17 @@ export async function POST(request: Request) {
     if (file.size > MAX_BYTES) {
       return NextResponse.json({ error: "Image must be smaller than 5 MB" }, { status: 400 });
     }
-    const ext = detectImageType(await file.arrayBuffer());
+    let ext = detectImageType(await file.arrayBuffer());
+    if (!ext || !EXTS.has(ext)) {
+      const fallback = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : null;
+      if (fallback && EXTS.has(fallback)) ext = fallback;
+      else {
+        const nameExt = file.name.split(".").pop()?.toLowerCase() ?? "";
+        if (nameExt === "jpg" || nameExt === "jpeg") ext = "jpg";
+        else if (nameExt === "png") ext = "png";
+        else if (nameExt === "webp") ext = "webp";
+      }
+    }
     if (!ext || !EXTS.has(ext)) {
       return NextResponse.json({ error: "Image must be JPG, PNG or WebP" }, { status: 400 });
     }

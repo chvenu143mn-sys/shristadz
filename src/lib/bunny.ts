@@ -48,6 +48,7 @@ export async function createStreamVideo(title: string) {
     method: "POST",
     headers: { AccessKey: apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({ title }),
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Bunny create video failed: ${res.status}`);
   const data = (await res.json()) as { guid: string };
@@ -64,6 +65,7 @@ export async function uploadStreamVideo(guid: string, file: Blob | ArrayBuffer) 
     method: "PUT",
     headers: { AccessKey: apiKey, "Content-Type": "application/octet-stream" },
     body,
+    signal: AbortSignal.timeout(120_000),
   });
   if (!res.ok) throw new Error(`Bunny upload failed: ${res.status}`);
   return true;
@@ -76,6 +78,7 @@ export async function getStreamVideo(guid: string) {
   }
   const res = await fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
     headers: { AccessKey: apiKey },
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Bunny get video failed: ${res.status}`);
   return res.json() as Promise<{
@@ -183,6 +186,7 @@ export async function deleteStreamVideo(guid: string) {
   const res = await fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
     method: "DELETE",
     headers: { AccessKey: apiKey },
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Bunny delete failed: ${res.status}`);
   return true;
@@ -207,6 +211,7 @@ export async function uploadStorageFile(
     method: "PUT",
     headers: { AccessKey: apiKey, "Content-Type": contentType },
     body,
+    signal: AbortSignal.timeout(60_000),
   });
   if (!res.ok) throw new Error(`Bunny storage upload failed: ${res.status}`);
   return `https://${cdnHost}/${cleanPath}`;
@@ -221,6 +226,7 @@ export async function deleteStorageFile(path: string) {
   const res = await fetch(`${STORAGE_BASE}/${zone}/${cleanPath}`, {
     method: "DELETE",
     headers: { AccessKey: apiKey },
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`Bunny storage delete failed: ${res.status}`);
   return true;

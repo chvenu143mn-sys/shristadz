@@ -275,3 +275,14 @@
 .op-saved-like { color: var(--op-like); }
 @media (max-width: 480px) { .op-saved-grid { gap: 1px; } }
 @media (min-width: 720px) { .op-compare-grid { gap: 14px; } }
+/* Desktop: content column wakes up (sidebar nav present) */
+@media (min-width: 1024px) {
+  .op-shell { max-width: 760px; }
+  .op-saved-grid { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .op-notif-row { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .op-alert-list { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .op-compare-head { max-width: 760px; }
+  .op-compare-scroll { max-width: 1120px; margin-left: auto; margin-right: auto; }
+  .op-compare-diff { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .op-footnote { max-width: 760px; margin-left: auto; margin-right: auto; }
+}

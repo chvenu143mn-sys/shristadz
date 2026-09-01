@@ -181,6 +181,12 @@
   .stc-videoGrid{gap:12px}
   .stc-productGrid{grid-template-columns:repeat(3,1fr)}
 }
+@media(min-width:1024px){
+  .stc-shell{max-width:1120px}
+  .stc-page{max-width:1120px}
+  .stc-videoGrid{grid-template-columns:repeat(4,1fr)}
+  .stc-productGrid{grid-template-columns:repeat(4,1fr)}
+}
 @media(prefers-reduced-motion:reduce){
   .stc-videoCard,.stc-productCard,.stc-btn{transition:none !important}
 }

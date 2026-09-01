@@ -9,6 +9,7 @@ import { useFeedRuntime } from "./hooks/useFeedRuntime";
 import { FeedSnap } from "./parts/FeedSnap";
 import { FeedChrome } from "./parts/FeedChrome";
 import { FeedSheets } from "./parts/FeedSheets";
+import { FeedDesktopSide } from "../components/FeedDesktopSide";
 import type { FeedIntent } from "../interactions";
 import type { SheetState } from "./types";
 import { ShareSheet } from "@/components/ShareSheet";
@@ -95,6 +96,12 @@ function FeedContent({
 
   return (
     <div className="fn-root">
+      {videos.length > 0 && videos[liveIndex] && (
+        <FeedDesktopSide
+          video={videos[liveIndex]}
+          onOpenProduct={() => setSheet({ kind: "product", videoId: videos[liveIndex].id })}
+        />
+      )}
       <div className="fn-stage" ref={stage.stageRef}>
         {error ? (
           <FeedErrorState message={error} onRetry={retry} />

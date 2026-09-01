@@ -339,6 +339,12 @@
   .up-sheetOverlay{align-items:center;padding:16px}
   .up-sheetPanel{border-radius:16px;max-height:88dvh}
 }
+/* Desktop: content column wakes up (sidebar nav present) — creator studio composition */
+@media(min-width:1024px){
+  .up-shell{max-width:960px}
+  .up-pagePad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start}
+  .up-pagePad > .up-section{min-width:0}
+}
 @media(prefers-reduced-motion:reduce){
   .up-chip,.up-btn,.up-cardRow,.up-dropzone{transition:none !important}
 }

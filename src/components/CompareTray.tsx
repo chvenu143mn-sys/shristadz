@@ -10,7 +10,7 @@ export function CompareTray() {
   if (count === 0) return null;
   const href = `/compare?ids=${ids.map(encodeURIComponent).join(",")}`;
   return (
-    <div style={{ position: "fixed", left: 0, right: 0, bottom: 76, zIndex: 30, display: "flex", justifyContent: "center", padding: "0 16px 8px" }}>
+    <div className="ui-compare-tray">
       <div style={{ display: "flex", alignItems: "center", gap: 12, borderRadius: 999, border: "1px solid rgba(255,255,255,.08)", background: "#111318", padding: "8px 12px", boxShadow: "0 12px 24px rgba(0,0,0,.4)" }}>
         <span style={{ display: "flex", width: 28, height: 28, alignItems: "center", justifyContent: "center", borderRadius: 999, background: "#FFFFFF", color: "#000000" }}>
           <Scale size={14} />

@@ -171,3 +171,16 @@
 .pf-main-actionOut:hover{background:var(--pf-surface)}
 .pf-main-actionOut:active{background:var(--pf-surface2)}
 .pf-main-footnote{margin-top:20px;text-align:center;font-size:11px;color:var(--pf-ink3);line-height:1.4;padding-bottom:8px}
+
+/* Desktop: content column wakes up (sidebar nav present) */
+@media(min-width:1024px){
+  .pf-shell{max-width:888px}
+  .pf-grid{grid-template-columns:repeat(4,1fr);gap:4px}
+  .pf-main-sheet{max-width:888px}
+  .pf-public-shell{max-width:888px;margin:0 auto}
+  .pf-public-grid{grid-template-columns:repeat(4,1fr);gap:4px}
+  .pf-public-tabs{max-width:888px;margin:20px auto 0}
+  .pf-list-root .pf-searchWrap{max-width:888px;margin:0 auto;width:100%}
+  .pf-list-root .pf-row{max-width:888px;margin:0 auto}
+  .pf-edit-body{max-width:888px}
+}

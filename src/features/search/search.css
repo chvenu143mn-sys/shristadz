@@ -153,3 +153,11 @@
   .sr-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .sr-product-grid { grid-template-columns: repeat(3, 1fr); }
 }
+/* Desktop: content column wakes up (sidebar nav present) */
+@media (min-width: 1024px) {
+  .sr-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .sr-product-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .sr-searchWrap { max-width: 1120px; margin: 0 auto; }
+  .sr-tabs { max-width: 1120px; margin: 0 auto; }
+  .sr-filters { max-width: 1120px; margin: 0 auto; }
+}

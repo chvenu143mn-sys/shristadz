@@ -1,8 +1,8 @@
 "use client";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+
 
 import { useRouter } from "next/navigation";
-import { Share2, Grid3x3, ArrowUpRight, Heart } from "lucide-react";
+import { Share2, Grid3x3, ArrowUpRight, Heart, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";
@@ -200,7 +200,7 @@ export default function CreatorProfilePage({
 
       {videos.length === 0 && (
         <div className="cr-empty">
-          <DiscoveryPath size={100} variant="profile" />
+          <div style={{width:50,height:50,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><User size={23} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="cr-empty-title">No videos yet</p>
           <p className="cr-empty-sub">Check back soon.</p>
         </div>

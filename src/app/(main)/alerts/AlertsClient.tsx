@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BellRing, Trash2, ArrowUpRight, Package } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import { BellRing, Trash2, ArrowUpRight, Package, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { formatPrice } from "@/utils/format";
 import "@/features/operate/operate.css";
@@ -72,7 +71,7 @@ export default function AlertsClient() {
 
       {needsAuth ? (
         <div className="op-alert-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <DiscoveryPath size={120} variant="saved" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Bookmark size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="op-alert-empty-title">Sign in to see price alerts</p>
           <p className="op-alert-empty-sub">Price drop alerts are tied to your account.</p>
           <Link href="/login?redirect=%2Falerts" className="op-btn-accent">
@@ -85,7 +84,7 @@ export default function AlertsClient() {
 
           {alerts.length === 0 ? (
         <div className="op-alert-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <DiscoveryPath size={120} variant="saved" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Bookmark size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="op-alert-empty-title">Koi alert nahi hai</p>
           <p className="op-alert-empty-sub">Product page par &ldquo;Price drop&rdquo; dabao — jab daam girega, hum ping karenge.</p>
           <Link href="/discover" className="op-btn-accent">

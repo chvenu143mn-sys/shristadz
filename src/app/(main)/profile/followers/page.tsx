@@ -1,9 +1,9 @@
 "use client";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, X, ChevronLeft } from "lucide-react";
+import { Search, X, ChevronLeft, Compass, Upload, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import type { Creator } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { VirtualList } from "@/components/ui/VirtualList";
@@ -139,7 +139,7 @@ export default function FollowersPage() {
         </div>
       ) : (
         <div className="pf-empty">
-          <DiscoveryPath size={100} variant="inbox" />
+          <div style={{width:50,height:50,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Bell size={23} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="pf-emptyTitle">{query ? "No results" : "No followers yet"}</p>
           <p className="pf-emptySub">
             {query ? `Nobody matching “${query}” follows you.` : "When people follow you, they'll show up here."}

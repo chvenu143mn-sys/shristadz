@@ -1,9 +1,9 @@
 "use client";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Share2, Heart, Grid3x3, ChevronLeft } from "lucide-react";
+import { Share2, Heart, Grid3x3, ChevronLeft, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -159,7 +159,7 @@ export function PublicProfilePage({
 
       {videos.length === 0 && (
         <div className="pf-public-center">
-          <DiscoveryPath size={120} variant="profile" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><User size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="pf-public-centerTitle">No videos yet</p>
           <p className="pf-public-centerSub">Check back soon.</p>
         </div>

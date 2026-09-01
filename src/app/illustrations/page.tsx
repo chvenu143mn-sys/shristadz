@@ -1,4 +1,4 @@
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import { Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 
 const VARIANTS = [
   { id: "path", label: "Path · Discover / Trending", use: "/discover, /trending, /feed empty" },
@@ -64,7 +64,7 @@ export default function IllustrationsPage() {
                   border: "1px solid rgba(255,255,255,.06)",
                 }}
               >
-                <DiscoveryPath size={120} variant={v.id as any} />
+                <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Video size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
               </div>
               <div style={{ width: "100%", textAlign: "left" }}>
                 <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
@@ -106,15 +106,15 @@ export default function IllustrationsPage() {
           <div style={{ display: "flex", gap: 12, marginTop: 12, flexWrap: "wrap", alignItems: "center" }}>
             <span style={{ fontSize: 11, color: "rgba(255,255,255,.48)" }}>Sizes in use:</span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#000000", border: "1px solid rgba(255,255,255,.06)", borderRadius: 999, padding: "6px 10px" }}>
-              <DiscoveryPath size={64} variant="profile" />
+              <div style={{width:32,height:32,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><User size={14} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
               <code style={{ fontSize: 11 }}>64</code>
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#000000", border: "1px solid rgba(255,255,255,.06)", borderRadius: 999, padding: "6px 10px" }}>
-              <DiscoveryPath size={100} variant="inbox" />
+              <div style={{width:50,height:50,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Bell size={23} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
               <code style={{ fontSize: 11 }}>100 · tight cards</code>
             </span>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "#000000", border: "1px solid rgba(255,255,255,.06)", borderRadius: 999, padding: "6px 10px" }}>
-              <DiscoveryPath size={120} variant="path" />
+              <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Compass size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
               <code style={{ fontSize: 11 }}>120 · default</code>
             </span>
           </div>

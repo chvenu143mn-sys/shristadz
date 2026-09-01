@@ -1,7 +1,6 @@
 "use client";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, TrendingUp } from "lucide-react";
+import { ChevronLeft, TrendingUp, Compass } from "lucide-react";
 import "./trending.css";
 
 export function TrendingNext({ videos, products, creators, brands }: any) {
@@ -20,7 +19,7 @@ export function TrendingNext({ videos, products, creators, brands }: any) {
 
       {!hasVideos ? (
         <div className="tr-empty">
-          <DiscoveryPath size={120} variant="path" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Compass size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="tr-empty-title">Nothing trending yet</p>
           <p className="tr-empty-sub">Videos with the most likes land here first.</p>
         </div>

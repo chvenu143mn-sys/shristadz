@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, Search } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import { ChevronLeft, Search, Compass, Upload, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import "./search.css";
 
 export function SearchNext() {
@@ -61,7 +60,7 @@ export function SearchNext() {
         </div>
       ) : videos.length === 0 && creators.length === 0 ? (
         <div className="sr-empty">
-          <DiscoveryPath size={120} variant="search" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Search size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <h3 className="sr-empty-title">No results</h3>
           <p className="sr-empty-sub">Nothing matches “{q}”.</p>
         </div>

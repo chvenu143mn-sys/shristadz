@@ -113,3 +113,11 @@
 .cr-notfound { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100dvh; padding: 24px; text-align: center; background: var(--cr-bg); }
 .cr-notfound-title { font-size: 18px; font-weight: 700; color: var(--cr-ink); }
 .cr-notfound-btn { margin-top: 16px; height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--cr-ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+
+@media (min-width: 1024px) {
+  .cr-shell { max-width: 888px; }
+  .cr-header { max-width: 888px; }
+  .cr-stats { max-width: 888px; }
+  .cr-socials { max-width: 888px; }
+  .cr-tabbar { max-width: 888px; }
+}

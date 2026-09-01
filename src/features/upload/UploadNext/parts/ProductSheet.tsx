@@ -88,6 +88,9 @@ export function ProductSheet({
     e.target.value = "";
     if (!file) return;
     const target = photoTargetRef.current;
+    const localUrl = URL.createObjectURL(file);
+    if (target === "store") setImageUrl(localUrl);
+    else setRealImageUrl(localUrl);
     setImageUploading(true);
     setImageError(null);
     try {
@@ -95,19 +98,21 @@ export function ProductSheet({
       fd.set("file", file);
       const res = await fetch("/api/products/upload-image", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || !json.url) {
         const msg = typeof json?.error === "string" ? json.error : (json?.error?.message ?? `Upload failed (${res.status})`);
         setImageError(msg);
-        return;
-      }
-      if (!json.url) {
-        setImageError("Upload failed - no URL returned");
+        if (target === "store") setImageUrl("");
+        else setRealImageUrl("");
+        URL.revokeObjectURL(localUrl);
         return;
       }
       if (target === "store") setImageUrl(json.url);
       else setRealImageUrl(json.url);
     } catch {
       setImageError("Upload failed - please try again");
+      if (target === "store") setImageUrl("");
+      else setRealImageUrl("");
+      URL.revokeObjectURL(localUrl);
     } finally {
       setImageUploading(false);
     }

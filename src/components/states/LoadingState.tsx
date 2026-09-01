@@ -1,5 +1,6 @@
-import { Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 "use client";
+
+import { Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 
 import { cn } from "@/utils/cn";
 

@@ -213,8 +213,11 @@ export async function uploadStorageFile(
     body,
     signal: AbortSignal.timeout(60_000),
   });
-  if (!res.ok) throw new Error(`Bunny storage upload failed: ${res.status}`);
-  return `https://${cdnHost}/${cleanPath}`;
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    throw new Error(`Bunny storage upload failed: ${res.status} ${txt.slice(0, 200)}`);
+  }
+  return `https://${cdnHost.toLowerCase()}/${cleanPath}`;
 }
 
 export async function deleteStorageFile(path: string) {

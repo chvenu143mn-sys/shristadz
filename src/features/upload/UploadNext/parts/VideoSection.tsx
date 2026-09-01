@@ -24,17 +24,8 @@ export function VideoSection({
       {videoFile && videoPreview ? (
         <>
           <div className="up-previewWrap" style={{ background: "#111318" }}>
-            {coverPreview ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={coverPreview} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            ) : (
-              // eslint-disable-next-line jsx-a11y/media-has-caption
-              <video src={videoPreview} muted playsInline loop autoPlay style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            )}
-            <div className="up-previewScrim" />
-            <span className="up-previewPlay">
-              <Play size={28} strokeWidth={1.75} fill="currentColor" />
-            </span>
+            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+            <video src={videoPreview} controls playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             {videoDuration && <span className="up-durationBadge">{videoDuration}</span>}
           </div>
           <div className="up-replaceRow">

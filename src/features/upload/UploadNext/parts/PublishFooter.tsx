@@ -33,8 +33,7 @@ export function PublishFooter({
         {publishing && <Loader2 size={16} strokeWidth={1.75} className="animate-spin" style={{ animation: "spin 0.9s linear infinite" }} />}
         {ctaLabel}
       </button>
-      {publishing && <p className="up-hint">Reviews are checked before they go live in the feed.</p>}
-      {productCount === 0 && <p className="up-hint">Add at least one product with your photo to post.</p>}
+      {productCount === 0 && <p className="up-hint">Add at least 1 product with your photo to post.</p>}
       {phase === "uploading" && progress != null && (
         <div className="up-progress" aria-label={`Upload ${progress}%`}>
           <div className="up-progressFill" style={{ width: `${progress}%` }} />

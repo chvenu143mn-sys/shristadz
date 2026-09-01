@@ -34,7 +34,7 @@ export function CategorySection({
       </div>
       {!moreOpen && (
         <p className="up-section-hint" style={{ marginTop: 6 }}>
-          {selected ? selected.name : loading ? "Loading categories…" : "Pick the category that fits your review"}
+          {selected ? selected.name : loading ? "Loading categories…" : "Choose category"}
         </p>
       )}
       {moreOpen && (

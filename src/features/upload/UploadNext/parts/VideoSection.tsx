@@ -48,7 +48,7 @@ export function VideoSection({
         <button type="button" onClick={onPickVideo} className="up-dropzone">
           <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Upload size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <span className="up-dropzone-title">Choose your video</span>
-          <span className="up-dropzone-sub">MP4 or MOV, up to a few minutes</span>
+          <span className="up-dropzone-sub">MP4 or MOV</span>
         </button>
       )}
     </section>

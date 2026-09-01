@@ -399,6 +399,12 @@
   .st-searchWrap{padding-left:0;padding-right:0}
   .st-shell{padding-left:0;padding-right:0}
 }
+@media(min-width:1024px){
+  .st-shell{max-width:888px}
+  .st-shell--narrow{max-width:720px}
+  .st-page{max-width:888px}
+  .st-searchWrap{max-width:888px;margin:0 auto;width:100%}
+}
 
 /* ── Account ownership & control (lifecycle) ───────────────────────────── */
 .st-list{display:flex;flex-direction:column;gap:6px;padding-top:8px}

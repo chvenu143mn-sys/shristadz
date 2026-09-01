@@ -39,7 +39,8 @@
     flex: none;
     align-self: center;
   }
-  .vp-mute { bottom: 132px; }
+  .vp-meta, .vp-socialproof { max-width: calc(100% - 68px); }
+  .vp-actions { max-width: calc(100% - 68px); }
 }
 .vp-video {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--vp-bg);

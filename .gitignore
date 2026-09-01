@@ -10,3 +10,4 @@ node_modules
 .gstack/
 sbom/
 qa-shots/
+prisma/generated/

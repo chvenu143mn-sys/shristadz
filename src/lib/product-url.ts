@@ -88,6 +88,18 @@ const MARKETPLACE_DOMAINS = new Set([
   "amazon.pl",
   "amazon.se",
   "amazon.co.jp",
+  "amzn.in",
+  "amzn.to",
+  "amzn.com",
+  "amzn.eu",
+  "amzn.co.uk",
+  "amzn.de",
+  "amzn.fr",
+  "amzn.it",
+  "amzn.es",
+  "amzn.ca",
+  "amzn.com.au",
+  "amzn.co.jp",
   "a.co",
   "flipkart.com",
   "myntra.com",
@@ -167,6 +179,8 @@ export type StoreInfo = {
 };
 
 const STORE_PROFILES: Record<string, { name: string; cta: string }> = {
+  "amzn.in": { name: "Amazon India", cta: "Open Amazon India" },
+  "amzn.to": { name: "Amazon", cta: "Open Amazon" },
   "amazon.in": { name: "Amazon India", cta: "Open Amazon India" },
   "amazon.com": { name: "Amazon", cta: "Open Amazon" },
   "flipkart.com": { name: "Flipkart", cta: "Open Flipkart" },

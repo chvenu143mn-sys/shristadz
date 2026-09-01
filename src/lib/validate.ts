@@ -67,7 +67,7 @@ function hasSignature(bytes: Uint8Array, sig: number[]): boolean {
 /** Validate image magic bytes; returns matching ext or null. */
 export function detectImageType(buffer: ArrayBuffer): string | null {
   const bytes = new Uint8Array(buffer);
-  if (hasSignature(bytes, JPEG_SIG)) return "jpg";
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xd8) return "jpg";
   if (hasSignature(bytes, PNG_SIG)) return "png";
   if (hasSignature(bytes, GIF_SIG)) return "gif";
   if (bytes.length >= 12 && hasSignature(bytes, [0x52, 0x49, 0x46, 0x46]) && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {

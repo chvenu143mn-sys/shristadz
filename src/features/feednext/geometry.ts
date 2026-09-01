@@ -58,7 +58,8 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const height = Math.max(input.height, 480);
   const navContainerHeight = c.navHeightContent + input.safeBottom;
   const navTop = Math.max(0, height - navContainerHeight);
-  const dockBottom = input.hasProduct ? Math.max(0, navTop - c.dockGap) : null;
+  const hasProduct = input.isDesktop ? false : input.hasProduct;
+  const dockBottom = hasProduct ? Math.max(0, navTop - c.dockGap) : null;
   const dockTop = dockBottom === null ? null : Math.max(0, dockBottom - c.dockHeight);
   const contentBlockMaxBottom =
     dockTop === null ? Math.max(0, navTop - c.contentGapToNav) : Math.max(0, dockTop - c.contentGapToDock);
@@ -66,9 +67,11 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const railAvailableBottom =
     dockTop === null ? Math.max(railAvailableTop, navTop - c.contentGapToNav) : Math.max(railAvailableTop, dockTop - c.railGapToDock);
   const railAvailableHeight = Math.max(0, railAvailableBottom - railAvailableTop);
-  const contentInsetBottom = input.hasProduct
-    ? input.safeBottom + c.navHeightContent + c.dockGap + c.dockHeight
-    : input.safeBottom + c.navHeightContent + c.contentGapToNav;
+  const contentInsetBottom = input.isDesktop
+    ? 24
+    : hasProduct
+      ? input.safeBottom + c.navHeightContent + c.dockGap + c.dockHeight
+      : input.safeBottom + c.navHeightContent + c.contentGapToNav;
 
   return {
     width,

@@ -16,6 +16,15 @@ updates:
     open-pull-requests-limit: 10
     commit-message:
       prefix: "deps"
+    # eslint-config-next@16 bundles eslint-plugin-react using the ESLint 9
+    # context API — ESLint 10 crashes admin lint until upstream supports it.
+    # Re-enable 10.x bumps once eslint-config-next ships ESLint 10 compat.
+    ignore:
+      - dependency-name: "eslint"
+        versions: [">=10"]
+      # typescript-eslint does not support TS 7 yet — stay on 5.9.x for lint.
+      - dependency-name: "typescript"
+        versions: [">=6"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

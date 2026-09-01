@@ -10,6 +10,8 @@
   --sh-radius:12px;
   --sh-radius-pill:999px;
   --sh-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
+  --sh-navcol:232px;
+  --sh-navpresent:0;
   background:var(--sh-bg);
   color:var(--sh-ink);
   font-family:var(--sh-font);
@@ -20,7 +22,11 @@
 }
 .sh-root *{box-sizing:border-box}
 .sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(48px + env(safe-area-inset-bottom) + 12px)}
-@media(min-width:768px){.sh-main{padding-bottom:0}}
+@media(min-width:768px){.sh-main{padding-bottom:0;max-width:640px}}
+@media(min-width:1024px){
+  .sh-root{padding-left:var(--sh-navcol);--sh-navpresent:1}
+  .sh-main{max-width:none;padding:0 clamp(24px,4vw,56px)}
+}
 .sh-nav{
   position:fixed;left:0;right:0;bottom:0;z-index:40;
   display:flex;justify-content:center;
@@ -29,6 +35,7 @@
   padding-bottom:env(safe-area-inset-bottom);
 }
 @media(min-width:768px){.sh-nav{border-top:0;background:transparent}}
+@media(min-width:1024px){.sh-nav{display:none}}
 .sh-nav-list{
   display:flex;align-items:stretch;justify-content:space-between;
   width:100%;max-width:480px;
@@ -68,3 +75,80 @@
   font-size:10px;font-weight:700;line-height:1;
 }
 @media(prefers-reduced-motion:reduce){.sh-nav-link,.sh-nav-create{transition:none!important}}
+
+/* Desktop sidebar navigation — same destinations as BottomNav, >=1024px only */
+.sh-sidenav{display:none}
+@media(min-width:1024px){
+  .sh-sidenav{
+    display:flex;flex-direction:column;
+    position:fixed;left:0;top:0;bottom:0;width:var(--sh-navcol);z-index:40;
+    padding:20px 12px 20px 16px;
+    border-right:1px solid var(--sh-line);
+    background:var(--sh-bg);
+  }
+  .sh-sidenav-brand{
+    display:flex;align-items:center;gap:10px;
+    padding:4px 8px 20px;
+    color:var(--sh-ink);text-decoration:none;
+  }
+  .sh-sidenav-brand svg{flex:none}
+  .sh-sidenav-brandText{
+    font-size:19px;font-weight:700;letter-spacing:-0.03em;line-height:1;
+  }
+  .sh-sidenav-list{
+    display:flex;flex-direction:column;gap:2px;
+    margin:0;padding:0;list-style:none;
+  }
+  .sh-sidenav-li{display:flex}
+  .sh-sidenav-link{
+    display:flex;align-items:center;gap:12px;
+    width:100%;height:44px;padding:0 12px;
+    border-radius:var(--sh-radius);
+    color:var(--sh-ink2);text-decoration:none;
+    font-size:14.5px;font-weight:600;letter-spacing:-0.01em;
+    transition:background 150ms ease,color 150ms ease;
+  }
+  .sh-sidenav-link:hover{background:var(--sh-surface);color:var(--sh-ink)}
+  .sh-sidenav-link.active{color:var(--sh-ink);font-weight:700}
+  .sh-sidenav-link.active::before{
+    content:"";position:absolute;
+  }
+  .sh-sidenav-li{position:relative}
+  .sh-sidenav-link.active{position:relative}
+  .sh-sidenav-link.active::after{
+    content:"";position:absolute;left:0;top:12px;bottom:12px;width:2.5px;
+    border-radius:2px;background:var(--sh-ink);
+  }
+  .sh-sidenav-link:focus-visible{outline:2px solid rgba(255,255,255,.28);outline-offset:2px}
+  .sh-sidenav-badge{
+    position:absolute;right:10px;top:50%;transform:translateY(-50%);
+    min-width:18px;height:18px;padding:0 5px;
+    display:flex;align-items:center;justify-content:center;
+    border-radius:999px;background:#fff;color:#000;
+    font-size:10px;font-weight:700;line-height:1;
+  }
+  .sh-sidenav-spacer{flex:1}
+  .sh-sidenav-create{
+    display:flex;align-items:center;justify-content:center;gap:0;
+    height:46px;width:100%;margin-top:8px;
+    border-radius:var(--sh-radius);
+    background:var(--sh-accent);color:#fff;
+    font-size:14px;font-weight:700;letter-spacing:-0.01em;text-decoration:none;
+    transition:transform 120ms ease,background 150ms ease;
+  }
+  .sh-sidenav-create:hover{background:#E65F00}
+  .sh-sidenav-create:active{transform:scale(0.98);background:var(--sh-accent-press)}
+  .sh-sidenav-foot{
+    padding:16px 12px 0;border-top:1px solid var(--sh-line);
+    display:flex;flex-direction:column;gap:2px;
+  }
+  .sh-sidenav-footLink{
+    display:flex;align-items:center;gap:12px;
+    height:40px;padding:0 12px;border-radius:var(--sh-radius);
+    color:var(--sh-ink3);text-decoration:none;
+    font-size:13.5px;font-weight:600;
+    transition:background 150ms ease,color 150ms ease;
+  }
+  .sh-sidenav-footLink:hover{background:var(--sh-surface);color:var(--sh-ink)}
+}
+@media(prefers-reduced-motion:reduce){.sh-sidenav-link,.sh-sidenav-create{transition:none!important}}

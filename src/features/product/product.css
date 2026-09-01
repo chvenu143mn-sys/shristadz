@@ -191,3 +191,38 @@
   border: 0; background: transparent; color: var(--pd-ink-3); font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .pd-report-btn:hover { color: var(--pd-ink-2); }
+
+/* Desktop: two-column product composition — gallery left, purchase context right.
+   Same DOM order (gallery first, details after) re-flowed with grid. */
+@media (min-width: 1024px) {
+  .pd-root { padding-bottom: 48px; }
+  .pd-shell {
+    max-width: 1120px;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    grid-template-areas:
+      "gallery head"
+      "gallery cta"
+      "gallery video"
+      "siblings siblings";
+    column-gap: 48px;
+    align-items: start;
+  }
+  .pd-product-selector { grid-area: gallery; }
+  .pd-hero { grid-area: gallery; aspect-ratio: 1; }
+  .pd-photo-strip { grid-area: gallery; }
+  .pd-head { grid-area: head; padding-top: 0; }
+  .pd-coupon { grid-area: head; }
+  .pd-cta-wrap { grid-area: cta; margin-top: 16px; }
+  .pd-verdict { grid-area: head; margin-top: 16px; }
+  .pd-desc { grid-area: head; }
+  .pd-notice { grid-area: head; margin: 16px 0 0; }
+  .pd-unavailable { grid-area: head; margin: 16px 0 0; }
+  .pd-video-card { grid-area: video; margin-top: 20px; }
+  .pd-creator-row { grid-area: video; margin-top: 16px; padding: 0; }
+  .pd-siblings { grid-area: siblings; display: block; }
+  .pd-dupes, .pd-qa { grid-area: siblings; }
+  .pd-report { grid-area: siblings; padding-bottom: 16px; }
+  .pd-affiliate-note { grid-area: head; }
+  .pd-disclosure { grid-area: head; }
+}

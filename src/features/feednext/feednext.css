@@ -1143,6 +1143,305 @@
     border-left: 1px solid var(--fn-line-soft);
     border-right: 1px solid var(--fn-line-soft);
   }
+  .fn-nav {
+    display: none;
+  }
+}
+
+/* ===== Desktop composition (>=1024px) =====
+   Same DOM, same components, same logic — CSS-only re-composition.
+   - Side nav handled by sh-sidenav on shell pages; feed renders its own left rail
+   - Stage keeps phone proportions (max 440px wide) but is deliberately taller-usable
+   - Product context moves beside the stage instead of the in-video dock */
+.fn-dt-left,
+.fn-dt-right {
+  display: none;
+}
+.fn-dt {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .fn-root {
+    background: #000000;
+  }
+  .fn-dt {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    justify-content: center;
+    gap: 32px;
+    pointer-events: none;
+  }
+  .fn-dt-left,
+  .fn-dt-right {
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    width: 300px;
+    flex: none;
+  }
+  .fn-dt-left {
+    padding: 24px 0 24px 24px;
+  }
+  .fn-dt-right {
+    padding: 24px 24px 24px 0;
+  }
+  .fn-dt-right .fn-dt-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .fn-dt-right .fn-dt-panel::-webkit-scrollbar {
+    display: none;
+  }
+  .fn-stage {
+    z-index: 2;
+    box-shadow: 0 0 0 0 transparent;
+  }
+  /* hide the in-video dock on desktop: product lives in the side panel now */
+  .fn-dock {
+    display: none;
+  }
+  /* creator block + rail keep their geometry; rail gap to dock no longer needed */
+  .fn-topbar--centered {
+    justify-content: center;
+  }
+}
+
+/* Desktop side panel — product context (same data as mobile dock) */
+.fn-dt-panelTitle {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--fn-ink-3);
+  padding: 0 2px;
+}
+.fn-dt-product {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--fn-line-soft);
+  border-radius: var(--fn-rmd);
+  background: var(--fn-surface);
+  padding: 14px;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+.fn-dt-product:hover {
+  border-color: var(--fn-line);
+  background: var(--fn-surface-2);
+}
+.fn-dt-product-img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--fn-surface-2);
+}
+.fn-dt-product-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--fn-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.fn-dt-product-store {
+  font-size: 12px;
+  color: var(--fn-ink-3);
+}
+.fn-dt-product-priceRow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fn-dt-product-price {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fn-ink);
+  font-variant-numeric: tabular-nums;
+}
+.fn-dt-product-mrp {
+  font-size: 12.5px;
+  color: var(--fn-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.fn-dt-product-discount {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fn-accent);
+}
+.fn-dt-product-coupon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fn-ink-2);
+  padding: 3px 8px;
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+}
+.fn-dt-product-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fn-accent);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, transform 120ms ease;
+}
+.fn-dt-product-cta:hover {
+  background: var(--fn-accent-hover);
+}
+.fn-dt-product-cta:active {
+  background: var(--fn-accent-active);
+  transform: scale(0.98);
+}
+.fn-dt-product-more {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fn-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.fn-dt-product-more:hover {
+  background: var(--fn-surface);
+  color: var(--fn-ink);
+}
+.fn-dt-empty {
+  border: 1px dashed var(--fn-line-soft);
+  border-radius: var(--fn-rmd);
+  padding: 20px 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fn-ink-3);
+  text-align: center;
+}
+.fn-dt-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fn-dt-navBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 20px;
+  color: var(--fn-ink);
+  text-decoration: none;
+}
+.fn-dt-navBrandText {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.fn-dt-navLink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--fn-rmd);
+  color: var(--fn-ink-2);
+  text-decoration: none;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: background 150ms ease, color 150ms ease;
+}
+.fn-dt-navLink:hover {
+  background: var(--fn-surface);
+  color: var(--fn-ink);
+}
+.fn-dt-navLink.active {
+  color: var(--fn-ink);
+  font-weight: 700;
+}
+.fn-dt-navLink.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--fn-ink);
+}
+.fn-dt-navCreate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 46px;
+  margin-top: 8px;
+  border-radius: var(--fn-rmd);
+  background: var(--fn-accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 150ms ease, transform 120ms ease;
+}
+.fn-dt-navCreate:hover {
+  background: var(--fn-accent-hover);
+}
+.fn-dt-navCreate:active {
+  transform: scale(0.98);
+}
+.fn-dt-navFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--fn-line-soft);
+}
+.fn-dt-navFootLink {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: var(--fn-rmd);
+  color: var(--fn-ink-3);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background 150ms ease, color 150ms ease;
+}
+.fn-dt-navFootLink:hover {
+  background: var(--fn-surface);
+  color: var(--fn-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

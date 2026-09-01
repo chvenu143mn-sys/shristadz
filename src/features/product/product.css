@@ -192,12 +192,12 @@
 }
 .pd-report-btn:hover { color: var(--pd-ink-2); }
 
-/* Desktop: two-column product composition — gallery left, purchase context right.
+/* Desktop (>=1024px): universal app measure — 960px wide shell, two-column product composition.
    Same DOM order (gallery first, details after) re-flowed with grid. */
 @media (min-width: 1024px) {
   .pd-root { padding-bottom: 48px; }
   .pd-shell {
-    max-width: 1120px;
+    max-width: 960px;
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
     grid-template-areas:

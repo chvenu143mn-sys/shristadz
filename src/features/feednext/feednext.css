@@ -740,6 +740,11 @@
   justify-content: center;
   pointer-events: none;
 }
+@media (min-width: 1024px) {
+  .fn-sheet {
+    left: 232px;
+  }
+}
 
 .fn-sheet-panel {
   pointer-events: auto;
@@ -1148,49 +1153,40 @@
   }
 }
 
-/* ===== Desktop composition (>=1024px) =====
-   Same DOM, same components, same logic — CSS-only re-composition.
-   - Side nav handled by sh-sidenav on shell pages; feed renders its own left rail
-   - Stage keeps phone proportions (max 440px wide) but is deliberately taller-usable
-   - Product context moves beside the stage instead of the in-video dock */
-.fn-dt-left,
+/* ===== Desktop composition (>=1024px) — UNIVERSAL app layout =====
+   One system across the whole app, feed included:
+   - Left 232px sidebar nav (sh-sidenav, same as every other page)
+   - Content area: centered flex row — 440px video stage + product panel beside
+   - No duplicated nav rails, no absolute overlay hacks */
 .fn-dt-right {
-  display: none;
-}
-.fn-dt {
   display: none;
 }
 
 @media (min-width: 1024px) {
   .fn-root {
-    background: #000000;
-  }
-  .fn-dt {
     display: flex;
-    position: absolute;
-    inset: 0;
-    z-index: 1;
     justify-content: center;
-    pointer-events: none;
+    align-items: stretch;
+    padding-left: 232px;
+    background: var(--fn-bg);
   }
-  .fn-dt-left,
+  .fn-root > .fn-stage {
+    position: relative;
+    width: 440px;
+    max-width: 440px;
+    height: 100%;
+    flex: none;
+    margin: 0;
+    border-left: 1px solid var(--fn-line-soft);
+    border-right: 1px solid var(--fn-line-soft);
+  }
   .fn-dt-right {
     display: flex;
     flex-direction: column;
+    flex: 0 1 340px;
+    min-width: 280px;
+    padding: 24px clamp(16px, 2.5vw, 32px) 24px 32px;
     pointer-events: auto;
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 300px;
-    width: auto;
-  }
-  /* reserve the centered 440px stage + 32px gutters so panels flank it, never overlap */
-  .fn-dt-left {
-    margin-right: calc(220px + 32px);
-    padding: 24px 0 24px 24px;
-  }
-  .fn-dt-right {
-    margin-left: calc(220px + 32px);
-    padding: 24px 24px 24px 0;
   }
   .fn-dt-right .fn-dt-panel {
     display: flex;
@@ -1204,17 +1200,9 @@
   .fn-dt-right .fn-dt-panel::-webkit-scrollbar {
     display: none;
   }
-  .fn-stage {
-    z-index: 2;
-    box-shadow: 0 0 0 0 transparent;
-  }
   /* hide the in-video dock on desktop: product lives in the side panel now */
   .fn-dock {
     display: none;
-  }
-  /* creator block + rail keep their geometry; rail gap to dock no longer needed */
-  .fn-topbar--centered {
-    justify-content: center;
   }
 }
 
@@ -1348,104 +1336,6 @@
   line-height: 1.5;
   color: var(--fn-ink-3);
   text-align: center;
-}
-.fn-dt-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.fn-dt-navBrand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 8px 20px;
-  color: var(--fn-ink);
-  text-decoration: none;
-}
-.fn-dt-navBrandText {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-.fn-dt-navLink {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 44px;
-  padding: 0 12px;
-  border-radius: var(--fn-rmd);
-  color: var(--fn-ink-2);
-  text-decoration: none;
-  font-size: 14.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  transition: background 150ms ease, color 150ms ease;
-}
-.fn-dt-navLink:hover {
-  background: var(--fn-surface);
-  color: var(--fn-ink);
-}
-.fn-dt-navLink.active {
-  color: var(--fn-ink);
-  font-weight: 700;
-}
-.fn-dt-navLink.active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 12px;
-  bottom: 12px;
-  width: 2.5px;
-  border-radius: 2px;
-  background: var(--fn-ink);
-}
-.fn-dt-navCreate {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 46px;
-  margin-top: 8px;
-  border-radius: var(--fn-rmd);
-  background: var(--fn-accent);
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background 150ms ease, transform 120ms ease;
-}
-.fn-dt-navCreate:hover {
-  background: var(--fn-accent-hover);
-}
-.fn-dt-navCreate:active {
-  transform: scale(0.98);
-}
-.fn-dt-navFoot {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--fn-line-soft);
-}
-.fn-dt-navFootLink {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: var(--fn-rmd);
-  color: var(--fn-ink-3);
-  text-decoration: none;
-  font-size: 13.5px;
-  font-weight: 600;
-  transition: background 150ms ease, color 150ms ease;
-}
-.fn-dt-navFootLink:hover {
-  background: var(--fn-surface);
-  color: var(--fn-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

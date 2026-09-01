@@ -6,8 +6,9 @@ import { detectImageType } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const SIZE = 1024;
+const SIZE = 512;
 const EXTS = new Set(["jpg", "png", "webp"]);
+const QUALITY_AVIF = 50;
 
 export async function POST(request: Request) {
   const ip = ipKey(request);
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Image must be JPG, PNG or WebP" }, { status: 400 });
     }
 
-    let outputExt = "webp";
+    let outputExt = "avif";
     let output: Buffer;
     try {
       const pipeline = sharp(await file.arrayBuffer(), { limitInputPixels: 60_000_000 })
@@ -47,10 +48,15 @@ export async function POST(request: Request) {
         .resize(SIZE, SIZE, { fit: "cover", position: "centre" })
         .sharpen({ sigma: 1 });
       try {
-        output = await pipeline.clone().webp({ quality: 80 }).toBuffer();
+        output = await pipeline.clone().avif({ quality: QUALITY_AVIF }).toBuffer();
       } catch {
-        outputExt = "jpg";
-        output = await pipeline.clone().jpeg({ quality: 82 }).toBuffer();
+        try {
+          outputExt = "webp";
+          output = await pipeline.clone().webp({ quality: 80 }).toBuffer();
+        } catch {
+          outputExt = "jpg";
+          output = await pipeline.clone().jpeg({ quality: 82 }).toBuffer();
+        }
       }
     } catch {
       return NextResponse.json({ error: "Could not process image" }, { status: 400 });

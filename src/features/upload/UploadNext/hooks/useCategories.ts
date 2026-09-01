@@ -15,7 +15,7 @@ let inflight: Promise<UploadCategory[]> | null = null;
 async function loadCategories(): Promise<UploadCategory[]> {
   if (cache) return cache;
   if (!inflight) {
-    inflight = fetch("/api/categories")
+    inflight = fetch("/api/categories", { cache: "no-store" })
       .then(async (res): Promise<UploadCategory[]> => {
         const json: { categories?: unknown } | null = res.ok ? await res.json().catch(() => null) : null;
         const list: unknown[] = Array.isArray(json?.categories) ? (json.categories as unknown[]) : [];

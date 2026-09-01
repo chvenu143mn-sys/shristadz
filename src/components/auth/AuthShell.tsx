@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import { ChevronLeft, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+
 import "@/features/auth/auth.css";
 
 type AuthShellProps = {
@@ -36,7 +36,7 @@ export function AuthShell({
       <div className="au-outer" data-testid="auth-shell-outer">
         <div className="au-shell" data-testid="auth-shell-inner">
           <div className="au-hero">
-            <DiscoveryPath size={240} animate={false} />
+            <div style={{width:64,height:64,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Video size={29} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           </div>
 
           <div className="au-header" data-testid="auth-header">

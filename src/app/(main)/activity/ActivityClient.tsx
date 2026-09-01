@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, Scale } from "lucide-react";
+import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, Scale, Compass, Upload, Search, User, Bookmark, GitCompare, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { Avatar } from "@/components/ui/Avatar";
 import "@/features/operate/operate.css";
 
@@ -64,7 +63,7 @@ export function ActivityClient({ notifications: initial }: { notifications: Noti
 
       {notifications.length === 0 ? (
         <div className="op-empty">
-          <DiscoveryPath size={120} variant="inbox" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Bell size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="op-empty-title">No activity yet</p>
           <p className="op-empty-sub">Likes, comments, and follows will show up here.</p>
         </div>

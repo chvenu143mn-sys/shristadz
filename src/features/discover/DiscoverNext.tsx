@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Flame, Search } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import { ChevronLeft, Flame, Search, Compass, Upload, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import "./discover.css";
 
 export function DiscoverNext({ videos, newest, products, creators, brands, categories }: any) {
@@ -143,7 +142,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
 
       {(!videos || videos.length === 0) && (
         <div className="dc-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px" }}>
-          <DiscoveryPath size={120} variant="search" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Search size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="dc-empty-title">Discover is empty</p>
           <p className="dc-empty-sub">Upload a video to see it here.</p>
         </div>

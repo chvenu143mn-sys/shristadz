@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import { ChevronDown, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import type { Category, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
@@ -105,7 +104,7 @@ export default function CategoryClient({
 
       {sorted.length === 0 ? (
         <div className="ct-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <DiscoveryPath size={120} variant="search" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Search size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="ct-empty-title">{HINGLISH.categoryEmptyTitle}</p>
           <p className="ct-empty-sub">
             {category.label} · {HINGLISH.categoryEmptySub}

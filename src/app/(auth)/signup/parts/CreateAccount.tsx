@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import { useApp } from "@/store";
 import { useToast } from "@/components/ui/Toast";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { signUpWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
@@ -109,7 +108,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-hero">
-            <DiscoveryPath size={240} animate={false} />
+            <div style={{width:64,height:64,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Video size={29} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           </div>
           <div className="au-header">
             <h1 className="au-title">Create account</h1>

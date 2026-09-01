@@ -1,8 +1,8 @@
 "use client";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+
 
 import { useRouter } from "next/navigation";
-import { Share2, Heart } from "lucide-react";
+import { Share2, Heart, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
@@ -126,7 +126,7 @@ export default function BrandProfilePage({
 
       {videos.length === 0 && (
         <div className="br-empty">
-          <DiscoveryPath size={100} variant="saved" />
+          <div style={{width:50,height:50,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Bookmark size={23} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <p className="br-empty-title">No videos yet</p>
           <p className="br-empty-sub">Check back soon.</p>
         </div>

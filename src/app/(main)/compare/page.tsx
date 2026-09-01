@@ -1,6 +1,6 @@
+import { Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import CompareClient from "./CompareClient";
 import "@/features/operate/operate.css";
 
@@ -14,7 +14,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
     return (
       <div className="op-root">
         <div className="op-page-pad" style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 12, paddingTop: 48 }}>
-          <DiscoveryPath size={120} variant="compare" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><GitCompare size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <h1 className="op-h1">Compare karo · Side-by-side</h1>
           <p className="op-sub" style={{ maxWidth: 280 }}>Koi product compare me nahi hai. Product pe Scale dabao — max 3, variant + size ek saath dekho.</p>
           <Link href="/discover" className="op-btn-accent" style={{ marginTop: 8 }}>

@@ -1,6 +1,5 @@
 "use client";
-import { Camera, Play, Video as VideoIcon } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import { Camera, Play, Video as VideoIcon, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 
 export function VideoSection({
   videoFile,
@@ -47,7 +46,7 @@ export function VideoSection({
         </>
       ) : (
         <button type="button" onClick={onPickVideo} className="up-dropzone">
-          <DiscoveryPath size={120} animate={false} variant="upload" />
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Upload size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <span className="up-dropzone-title">Choose your video</span>
           <span className="up-dropzone-sub">MP4 or MOV, up to a few minutes</span>
         </button>

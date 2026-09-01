@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Mail, ChevronLeft } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import { Mail, ChevronLeft, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+
 import { resetPassword } from "@/lib/supabase/actions";
 import "@/features/auth/auth.css";
 
@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-hero">
-            <DiscoveryPath size={240} animate={false} />
+            <div style={{width:64,height:64,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Video size={29} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           </div>
           <div className="au-header">
             <h1 className="au-title">Reset password</h1>

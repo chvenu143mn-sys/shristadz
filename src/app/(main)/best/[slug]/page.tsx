@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Package, Play, Eye, Heart, ChevronLeft } from "lucide-react";
+import { Package, Play, Eye, Heart, ChevronLeft, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { BEST_QUERIES, bestQueryIntro, formatCategoryLabel, parseBestSlug } from "@/lib/bestQueries";
 import { formatCount, formatPrice } from "@/utils/format";
@@ -290,7 +290,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
 
         {videos.length === 0 && products.length === 0 && (
           <div className="stc-empty">
-            <DiscoveryPath size={120} variant="search" />
+            <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Search size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
             <p className="stc-emptyTitle">No results yet for {lowerLabel} under {priceLabel}</p>
             <p className="stc-emptySub">
               We’re still collecting creator videos for this budget. Try a broader search or check back — new dupes land as soon as a creator posts them.

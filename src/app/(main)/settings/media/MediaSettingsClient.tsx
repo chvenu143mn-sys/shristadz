@@ -1,11 +1,11 @@
 "use client";
 
-import { Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft } from "lucide-react";
+import { Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
-import { DiscoveryPath } from "@/components/illustrations";
+
 import "@/features/settings/settings.css";
 
 export type MediaVideo = {
@@ -93,7 +93,7 @@ export function MediaSettingsClient({ videos: initial }: Props) {
 
       {videos.length === 0 ? (
         <div className="st-empty" style={{ paddingTop: 80 }}>
-          <DiscoveryPath variant="upload" size={112} />
+          <div style={{width:56,height:56,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Upload size={25} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <h2 className="st-emptyTitle" style={{ marginTop: 24 }}>
             No videos yet
           </h2>

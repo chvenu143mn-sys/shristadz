@@ -76,8 +76,23 @@
 }
 @media(prefers-reduced-motion:reduce){.sh-nav-link,.sh-nav-create{transition:none!important}}
 
-/* Desktop sidebar navigation — same destinations as BottomNav, >=1024px only */
-.sh-sidenav{display:none}
+/* Desktop sidebar navigation — same destinations as BottomNav, >=1024px only.
+   Self-contained: declares its own --sh-* tokens so it renders identically
+   on shell pages (.sh-root parent) AND on /feed (.fn-root parent). */
+.sh-sidenav{
+  --sh-bg:#000000;
+  --sh-surface:#111318;
+  --sh-ink:#FFFFFF;
+  --sh-ink2:rgba(255,255,255,.72);
+  --sh-ink3:rgba(255,255,255,.48);
+  --sh-line:rgba(255,255,255,.08);
+  --sh-accent:#FF6A00;
+  --sh-accent-press:#CC5500;
+  --sh-radius:12px;
+  --sh-radius-pill:999px;
+  --sh-navcol:232px;
+  display:none;
+}
 @media(min-width:1024px){
   .sh-sidenav{
     display:flex;flex-direction:column;

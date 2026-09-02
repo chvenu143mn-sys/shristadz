@@ -115,8 +115,13 @@ export function usePublish(args: UsePublishArgs) {
         setPhase("idle");
         return;
       }
+      setPhase("done");
+      try {
+        sessionStorage.removeItem("getnayi:feed-cache");
+        sessionStorage.removeItem("getnayi:feed-position");
+      } catch {}
       toast("Review sent — it will be published after a quick check");
-      router.push("/feed");
+      setTimeout(() => router.push("/feed"), 1600);
     } catch (err) {
       setError("Upload failed - please try again later");
       setPhase("idle");

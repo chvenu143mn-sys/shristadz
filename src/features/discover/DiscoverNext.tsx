@@ -32,7 +32,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
 
       {categories?.length > 0 && (
         <div className="dc-chips" role="list">
-          {categories.slice(0, 8).map((c: any) => (
+          {categories.slice(0, 6).map((c: any) => (
             <button key={c.id} className="dc-chip" onClick={() => router.push(`/category/${c.id}`)}>
               {c.label}
             </button>
@@ -40,19 +40,12 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
         </div>
       )}
 
-      <div className="dc-tabs" role="tablist" aria-label="Discover sections">
-        <button className="dc-tab active" aria-selected>Top 10</button>
-        <button className="dc-tab">Shop the look</button>
-        <button className="dc-tab">Creators</button>
-        <button className="dc-tab">Fresh drop</button>
-      </div>
-
       {hero && (
         <section className="dc-section">
           <div className="dc-shell">
             <h2 className="dc-h2">
               <Flame size={16} strokeWidth={2} style={{ color: "var(--dc-ink)" }} />
-              Top 10 this week
+              Top this week
             </h2>
           </div>
           <div className="dc-grid-hero">

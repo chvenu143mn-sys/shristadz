@@ -13,6 +13,7 @@ import { ProductsSection } from "./parts/ProductsSection";
 import { CaptionSection } from "./parts/CaptionSection";
 import { DisclosureSection } from "./parts/DisclosureSection";
 import { PublishFooter } from "./parts/PublishFooter";
+import { PublishSuccess } from "./parts/PublishSuccess";
 import { ProductSheet } from "./parts/ProductSheet";
 import { usePublish } from "./hooks/usePublish";
 import { useCategories } from "./hooks/useCategories";
@@ -140,7 +141,6 @@ export function UploadNext() {
         : phase === "submitting"
           ? "Sending for review…"
           : "Post review";
-
   const editingProduct = editingIndex != null ? products[editingIndex] : null;
 
   return (
@@ -149,6 +149,10 @@ export function UploadNext() {
       <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={pickCover} aria-label="Choose cover image" style={{ display: "none" }} />
 
       <UploadTopbar onDiscard={discard} />
+
+      {phase === "done" && (
+        <PublishSuccess onDone={() => router.push("/feed")} />
+      )}
 
       <div className="up-shell">
         <div className="up-pagePad">

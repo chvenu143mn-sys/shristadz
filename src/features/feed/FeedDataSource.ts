@@ -90,9 +90,18 @@ export function useFeedDataSource() {
         const result = await fetchFeed(params);
         hasVideo = result.videos.some((v: FeedVideo) => v.id === videoId);
         
-        // Cache it
+        // Cache it, stripped of viewer personalization so a stale snapshot can
+        // never leak another session's isLiked/isSaved/isFollowing state back.
         try {
-          const allVideos = [...cached, ...(hasVideo ? result.videos.filter((v: FeedVideo) => v.id === videoId) : [])];
+          const stripped = (hasVideo ? result.videos.filter((v: FeedVideo) => v.id === videoId) : []).map(
+            (v: FeedVideo) => ({
+              ...v,
+              isLiked: false,
+              isSaved: false,
+              creator: { ...v.creator, isFollowing: false },
+            })
+          );
+          const allVideos = [...cached, ...stripped];
           sessionStorage.setItem("getnayi:feed-cache", JSON.stringify(allVideos));
         } catch {}
       } catch {}

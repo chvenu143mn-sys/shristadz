@@ -37,6 +37,10 @@ export function useOptimisticSave(
         body: JSON.stringify({ op: nextSaved ? "add" : "remove" }),
       });
       if (res.status === 401) {
+        if (versionRef.current === version) {
+          setSaved(!nextSaved);
+          setSaveCount((c) => c + (nextSaved ? -1 : 1));
+        }
         const current = window.location.pathname + window.location.search;
         router.push(`/login?redirect=${encodeURIComponent(current)}`);
         return;

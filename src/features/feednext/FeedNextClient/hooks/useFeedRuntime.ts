@@ -9,6 +9,7 @@ import { getSoundPref, setSoundPref } from "@/features/feed/soundPref";
 import { isAllowedProductUrl } from "@/lib/product-url";
 import { deriveFeedGeometry, useFeedStage } from "../../geometry";
 import { sendFeedEvents, useFeedInteractions, type FeedIntent } from "../../interactions";
+import { seedFollowStore } from "@/lib/follow-store";
 
 type UseFeedRuntimeOptions = {
   initialVideos: FeedVideo[];
@@ -40,8 +41,10 @@ export function useFeedRuntime({
     try {
       const cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]");
       if (Array.isArray(cached) && cached.length > 0) {
+        // Fresh server rows are spread LAST so their personalized values
+        // (isLiked/isSaved/isFollowing) win over the stale cached snapshot.
         return Array.from(
-          new Map([...initialVideos, ...cached].map((v: FeedVideo) => [v.id, v])).values()
+          new Map([...cached, ...initialVideos].map((v: FeedVideo) => [v.id, v])).values()
         );
       }
     } catch {}
@@ -65,6 +68,16 @@ export function useFeedRuntime({
     authState,
     onRequireAuth,
   });
+
+  useEffect(() => {
+    seedFollowStore(
+      videos.map((v) => ({
+        creatorId: v.creator.id,
+        following: v.creator.isFollowing,
+        followerCount: v.creator.followerCount,
+      }))
+    );
+  }, [videos]);
 
   const geomInput = useMemo(
     () => ({

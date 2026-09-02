@@ -53,8 +53,10 @@ export function useFeedController(
         try {
           const cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]");
           if (Array.isArray(cached) && cached.length > 0) {
+            // Fresh API rows are spread LAST so their personalized values
+            // (isLiked/isSaved/isFollowing) win over the stale cached snapshot.
             merged = Array.from(
-              new Map([...result.videos, ...cached].map((v: FeedVideo) => [v.id, v])).values()
+              new Map([...cached, ...result.videos].map((v: FeedVideo) => [v.id, v])).values()
             );
           }
         } catch {}

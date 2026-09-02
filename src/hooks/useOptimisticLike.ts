@@ -37,6 +37,10 @@ export function useOptimisticLike(
         body: JSON.stringify({ op: nextLiked ? "add" : "remove" }),
       });
       if (res.status === 401) {
+        if (versionRef.current === version) {
+          setLiked(!nextLiked);
+          setLikeCount((c) => c + (nextLiked ? -1 : 1));
+        }
         const current = window.location.pathname + window.location.search;
         router.push(`/login?redirect=${encodeURIComponent(current)}`);
         return;

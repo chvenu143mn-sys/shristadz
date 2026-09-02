@@ -1,25 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { formatCount } from "@/utils/format";
+import { useComments } from "@/hooks/useComments";
 import type { FeedAuthState } from "../interactions";
-
-type FeedComment = {
-  id: string;
-  text: string;
-  createdAt: string;
-  user: {
-    id: string;
-    name: string | null;
-    username: string | null;
-    image: string | null;
-  };
-  likeCount: number;
-  isLiked: boolean;
-  isCreator: boolean;
-  replyCount: number;
-};
 
 type CommentsSheetProps = {
   videoId: string;
@@ -56,30 +41,10 @@ export function CommentsSheet({
   onCommented,
   onRequireAuth,
 }: CommentsSheetProps) {
-  const [comments, setComments] = useState<FeedComment[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/videos/${videoId}/comments?limit=50`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Failed");
-        return res.json();
-      })
-      .then((data: { comments?: FeedComment[] }) => {
-        if (!cancelled) setComments(data.comments ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [videoId]);
+  const { comments, loadError, sending, postComment } = useComments(videoId);
 
   const submit = useCallback(async () => {
     const trimmed = text.trim();
@@ -88,34 +53,19 @@ export function CommentsSheet({
       onRequireAuth();
       return;
     }
-    setSending(true);
     setPostError(null);
-    try {
-      const res = await fetch(`/api/videos/${videoId}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: trimmed }),
-      });
-      if (res.status === 401) {
-        onRequireAuth();
-        return;
-      }
-      const data = await res.json();
-      if (!res.ok) {
-        setPostError(typeof data?.error === "string" ? data.error : "Couldn't post comment");
-        return;
-      }
-      if (data?.comment) {
-        setComments((prev) => [data.comment as FeedComment, ...(prev ?? [])]);
-      }
+    const result = await postComment(trimmed);
+    if (result.ok) {
       setText("");
       onCommented(videoId);
-    } catch {
-      setPostError("Couldn't post comment");
-    } finally {
-      setSending(false);
+      return;
     }
-  }, [text, sending, authState, videoId, onCommented, onRequireAuth]);
+    if (result.reason === "unauthorized") {
+      onRequireAuth();
+      return;
+    }
+    setPostError(result.message ?? "Couldn't post comment");
+  }, [text, sending, authState, videoId, onCommented, onRequireAuth, postComment]);
 
   return (
     <>

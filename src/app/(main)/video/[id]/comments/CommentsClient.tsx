@@ -4,13 +4,28 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Comment, VideoPost } from "@/types";
 import { useToast } from "@/components/ui/Toast";
-import { apiComment, apiVideo } from "@/features/feed/mappers";
+import { useComments } from "@/hooks/useComments";
 import { CommentsTopbar } from "./parts/CommentsTopbar";
 import { CommentsBody } from "./parts/CommentsBody";
 import { CommentsComposer } from "./parts/CommentsComposer";
 import "@/features/video/video.css";
 
 export type Sort = "top" | "newest";
+
+function isoToAgo(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "";
+  const seconds = Math.max(0, Math.floor((Date.now() - then) / 1000));
+  if (seconds < 60) return "now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  if (days < 30) return `${Math.floor(days / 7)}w`;
+  return `${Math.floor(days / 30)}mo`;
+}
 
 export function CommentsClient() {
   const params = useParams<{ id: string }>();
@@ -19,9 +34,8 @@ export function CommentsClient() {
   const { toast } = useToast();
 
   const [video, setVideo] = useState<VideoPost | null>(null);
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const { comments, loadError, sending, postComment, deleteComment } = useComments(id);
 
   useEffect(() => {
     fetch("/api/me")
@@ -33,76 +47,95 @@ export function CommentsClient() {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    Promise.all([
-      fetch(`/api/videos/${id}`).then((r) => (r.ok ? r.json() : null)),
-      fetch(`/api/videos/${id}/comments`).then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(([videoJson, commentsJson]) => {
+    fetch(`/api/videos/${id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
         if (cancelled) return;
-        const v = videoJson?.video ? apiVideo(videoJson.video) : null;
-        setVideo(v);
-        const creatorId = v?.creator.id ?? "";
-        setComments(
-          (commentsJson?.comments ?? []).map((c: any) =>
-            apiComment({ ...c, isCreator: !!creatorId && c.user?.id === creatorId })
-          )
-        );
+        const raw = j?.video;
+        if (!raw) return;
+        setVideo({
+          id: raw.id,
+          creator: raw.creator,
+          product: raw.product,
+          caption: raw.caption ?? "",
+          videoUrl: raw.videoUrl ?? "",
+          posterUrl: raw.thumbnailUrl ?? "",
+          likes: raw.likeCount || 0,
+          comments: raw.commentCount || 0,
+          shares: raw.shareCount || 0,
+          saves: raw.saveCount || 0,
+          liked: !!raw.isLiked,
+          saved: !!raw.isSaved,
+          disclosure: raw.disclosure ?? null,
+          music: "",
+          category: raw.category ?? "",
+          createdAt: raw.createdAt ?? "",
+        } as unknown as VideoPost);
       })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [id]);
 
   const creatorName = video?.creator.displayName ?? "";
+  const creatorId = video?.creator.id ?? "";
 
-  const [posted, setPosted] = useState<Comment[]>([]);
+  const mapped = useMemo<Comment[]>(() => {
+    return (comments ?? []).map((c) => {
+      const name = c.user.name || c.user.username || "user";
+      const handle = c.user.username || name.toLowerCase().replace(/\s+/g, "_");
+      const isCreator = !!creatorId && c.user?.id === creatorId;
+      return {
+        id: c.id,
+        author: { name, handle, avatarUrl: c.user.image ?? "" },
+        authorId: c.user.id ?? undefined,
+        body: c.text,
+        likes: 0,
+        createdAt: isoToAgo(c.createdAt),
+        isCreator,
+      };
+    });
+  }, [comments, creatorId]);
+
   const [draft, setDraft] = useState("");
   const [sort, setSort] = useState<Sort>("top");
   const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [postError, setPostError] = useState<string | null>(null);
+  const [postedCount, setPostedCount] = useState(0);
 
   const { pinned, rest } = useMemo(() => {
-    const all = [...posted, ...comments];
-    const p = all.find((c) => c.isCreator);
-    const remaining = all.filter((c) => c.id !== p?.id);
+    const p = mapped.find((c) => c.isCreator);
+    const remaining = mapped.filter((c) => c.id !== p?.id);
     if (sort === "top") {
       remaining.sort((a, b) => b.likes - a.likes);
     } else {
       remaining.sort((a, b) => recencyScore(b.createdAt) - recencyScore(a.createdAt));
     }
     return { pinned: p, rest: remaining };
-  }, [posted, comments, sort]);
+  }, [mapped, sort]);
 
   const total = rest.length + (pinned ? 1 : 0);
+  const displayTotal = total > 0 ? total : postedCount;
 
   const submit = async () => {
     const body = draft.trim();
-    if (!body) return;
-    setPosted((prev) => [
-      {
-        id: `local-${Date.now()}`,
-        author: { name: "You", handle: "you", avatarUrl: "" },
-        body: replyTo ? `@${replyTo} ${body}` : body,
-        likes: 0,
-        createdAt: "now",
-      },
-      ...prev,
-    ]);
-    setDraft("");
-    setReplyTo(null);
-    if (id) {
-      try {
-        await fetch(`/api/videos/${id}/comments`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: body }),
-        });
-      } catch {}
+    if (!body || sending) return;
+    setPostError(null);
+    const result = await postComment(replyTo ? `@${replyTo} ${body}` : body);
+    if (result.ok) {
+      setDraft("");
+      setReplyTo(null);
+      setPostedCount((n) => n + 1);
+      toast("Comment posted");
+      return;
     }
-    toast("Comment posted");
+    if (result.reason === "unauthorized") {
+      const current = window.location.pathname + window.location.search;
+      router.push(`/login?redirect=${encodeURIComponent(current)}`);
+      return;
+    }
+    setPostError(result.message ?? "Couldn't post comment");
   };
 
   const startReply = (handle: string) => {
@@ -110,44 +143,42 @@ export function CommentsClient() {
     setDraft((d) => (d.startsWith(`@${handle} `) ? d : `@${handle} ${d}`));
   };
 
-  const deleteComment = async (commentId: string) => {
-    try {
-      const res = await fetch(`/api/videos/${id}/comments/${encodeURIComponent(commentId)}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) throw new Error("failed");
-      setComments((prev) => prev.filter((c) => c.id !== commentId));
-      setPosted((prev) => prev.filter((c) => c.id !== commentId));
-      toast("Comment deleted");
-    } catch {
-      toast("Could not delete comment");
-    }
+  const handleDelete = async (commentId: string) => {
+    await deleteComment(commentId);
   };
 
   return (
     <div className="vp-cm-root">
       <CommentsTopbar
         onBack={() => router.back()}
-        total={total}
+        total={displayTotal}
         sort={sort}
         onSortChange={setSort}
       />
       <CommentsBody
-        loading={loading}
-        total={total}
+        loading={comments === null && !loadError}
+        total={displayTotal}
         pinned={pinned}
         rest={rest}
         creatorName={creatorName}
         currentUserId={currentUserId}
         onReply={startReply}
-        onDelete={deleteComment}
+        onDelete={handleDelete}
       />
+      {postError && (
+        <div className="vp-cm-composer-wrap" style={{ paddingTop: 0 }}>
+          <div className="vp-cm-composer-inner">
+            <p style={{ margin: "0 0 8px", fontSize: 12.5, color: "#E5484D" }}>{postError}</p>
+          </div>
+        </div>
+      )}
       <CommentsComposer
         replyTo={replyTo}
         draft={draft}
         onDraftChange={setDraft}
         onSubmit={submit}
         onCancelReply={() => setReplyTo(null)}
+        disabled={sending}
       />
     </div>
   );

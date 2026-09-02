@@ -75,6 +75,7 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
   const onPick = (target: ShareTarget) => {
     if (videoId) {
       try { sendFeedEvents([{ type: "share", targetId: videoId, meta: { channel: target.id } }]); } catch {}
+      fetch(`/api/videos/${encodeURIComponent(videoId)}/share`, { method: "POST" }).catch(() => {});
     }
     if (target.id === "copy") {
       void copyLink();

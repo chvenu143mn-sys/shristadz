@@ -8,12 +8,14 @@ export function CommentsComposer({
   onDraftChange,
   onSubmit,
   onCancelReply,
+  disabled,
 }: {
   replyTo: string | null;
   draft: string;
   onDraftChange: (value: string) => void;
   onSubmit: () => void;
   onCancelReply: () => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="vp-cm-composer-wrap">
@@ -42,11 +44,11 @@ export function CommentsComposer({
           <button
             type="button"
             onClick={onSubmit}
-            disabled={!draft.trim()}
+            disabled={!draft.trim() || disabled}
             aria-label="Post comment"
             className="vp-cm-send"
           >
-            <Send size={17} strokeWidth={1.75} />
+            {disabled ? "Posting…" : <Send size={17} strokeWidth={1.75} />}
           </button>
         </div>
       </div>

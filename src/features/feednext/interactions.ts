@@ -1,6 +1,14 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { recordLiked } from "@/lib/pwa/engagement";
+import {
+  getFollow,
+  seedFollowStore,
+  setFollowOptimistic,
+  setFollowConfirmed,
+  setFollowReverted,
+  subscribeFollow,
+} from "@/lib/follow-store";
 
 export type FeedAuthState = "LOADING" | "ANONYMOUS" | "AUTHENTICATED";
 
@@ -74,7 +82,6 @@ export type CreatorInteractionState = {
 };
 
 type VideoOverride = Partial<VideoInteractionState>;
-type CreatorOverride = Partial<CreatorInteractionState>;
 
 export type FeedInteractions = {
   getVideoState: (video: FeedVideo) => VideoInteractionState;
@@ -92,7 +99,11 @@ export function useFeedInteractions(options: {
 }): FeedInteractions {
   const { authState, onRequireAuth } = options;
   const [videoOverrides, setVideoOverrides] = useState<Record<string, VideoOverride>>({});
-  const [creatorOverrides, setCreatorOverrides] = useState<Record<string, CreatorOverride>>({});
+  const [, setFollowVersion] = useState(0);
+
+  useEffect(() => {
+    return subscribeFollow(() => setFollowVersion((v) => v + 1));
+  }, []);
 
   const getVideoState = useCallback(
     (video: FeedVideo): VideoInteractionState => {
@@ -110,13 +121,13 @@ export function useFeedInteractions(options: {
 
   const getCreatorState = useCallback(
     (video: FeedVideo): CreatorInteractionState => {
-      const override = creatorOverrides[video.creator.id];
+      const stored = getFollow(video.creator.id);
       return {
-        following: override?.following ?? video.creator.isFollowing,
-        followerCount: override?.followerCount ?? video.creator.followerCount,
+        following: stored ? stored.following : video.creator.isFollowing,
+        followerCount: stored ? stored.followerCount : video.creator.followerCount,
       };
     },
-    [creatorOverrides]
+    []
   );
 
   const toggleLike = useCallback(
@@ -233,14 +244,7 @@ export function useFeedInteractions(options: {
         return;
       }
       const next = !current.following;
-      setCreatorOverrides((prev) => ({
-        ...prev,
-        [creator.id]: {
-          ...prev[creator.id],
-          following: next,
-          followerCount: Math.max(0, current.followerCount + (next ? 1 : -1)),
-        },
-      }));
+      const optimistic = setFollowOptimistic(creator.id, next, current.followerCount);
       sendFeedEvents([{ type: "follow", targetId: creator.id, meta: { following: next } }]);
       fetch(`/api/users/${creator.id}/follow`, { method: "POST" })
         .then(async (res) => {
@@ -253,25 +257,13 @@ export function useFeedInteractions(options: {
         })
         .then((data: { following?: boolean }) => {
           if (typeof data.following === "boolean" && data.following !== next) {
-            setCreatorOverrides((prev) => ({
-              ...prev,
-              [creator.id]: {
-                ...prev[creator.id],
-                following: data.following,
-                followerCount: Math.max(0, current.followerCount + (data.following ? 1 : -1)),
-              },
-            }));
+            setFollowConfirmed(creator.id, data.following, current.followerCount);
+          } else {
+            setFollowConfirmed(creator.id, next);
           }
         })
         .catch(() => {
-          setCreatorOverrides((prev) => ({
-            ...prev,
-            [creator.id]: {
-              ...prev[creator.id],
-              following: current.following,
-              followerCount: current.followerCount,
-            },
-          }));
+          setFollowReverted(creator.id, current.following, current.followerCount);
         });
     },
     [authState, getCreatorState, onRequireAuth]

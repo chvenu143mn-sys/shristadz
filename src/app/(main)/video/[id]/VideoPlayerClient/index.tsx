@@ -22,10 +22,10 @@ interface VideoPlayerClientProps {
 export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const like = useOptimisticLike(post.id, false, post.likes);
+  const like = useOptimisticLike(post.id, post.liked, post.likes);
   const isLiked = like.liked;
   const likeCount = like.likeCount;
-  const save = useOptimisticSave(post.id, false, post.saves);
+  const save = useOptimisticSave(post.id, post.saved, post.saves);
   const isSaved = save.saved;
   const [showCreatorInfo, setShowCreatorInfo] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -125,6 +125,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
     } catch {
       toast("Failed to copy link");
     }
+    fetch(`/api/videos/${encodeURIComponent(post.id)}/share`, { method: "POST" }).catch(() => {});
   };
 
   const handleVideoProgress = (time: number, duration: number) => {

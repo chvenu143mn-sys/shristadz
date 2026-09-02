@@ -1,5 +1,5 @@
 export type Disclosure = "SELF_PURCHASED" | "AFFILIATE" | "PAID_PARTNERSHIP";
-export type PublishPhase = "idle" | "uploading" | "processing" | "submitting";
+export type PublishPhase = "idle" | "uploading" | "processing" | "submitting" | "done";
 export type ProductData = {
   title: string;
   url: string;

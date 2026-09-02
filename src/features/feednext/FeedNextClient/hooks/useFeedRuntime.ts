@@ -161,6 +161,7 @@ export function useFeedRuntime({
     return () => observer.disconnect();
   }, [slideCount]);
 
+  const restoreRef = useRef<false | "restoring" | "restored">(false);
   useEffect(() => {
     if (liveIndex >= videos.length) return;
     const video = videos[liveIndex];
@@ -170,8 +171,39 @@ export function useFeedRuntime({
       viewedRef.current.add(video.id);
       sendFeedEvents([{ type: "view", targetId: video.id }]);
     }
+    if (restoreRef.current === "restored") {
+      try {
+        sessionStorage.setItem("getnayi:feed-position", JSON.stringify({ videoId: video.id, at: Date.now() }));
+      } catch {}
+    }
     if (liveIndex >= videos.length - 3) loadMore();
   }, [liveIndex, videos, controller.state.activeIndex, setActiveIndex, loadMore]);
+
+  useEffect(() => {
+    if (targetVideoId || videos.length === 0 || restoreRef.current === "restored") return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("getnayi:feed-position") ?? "null");
+      if (!saved?.videoId || Date.now() - saved.at > 30 * 60 * 1000) {
+        restoreRef.current = "restored";
+        return;
+      }
+      const idx = videos.findIndex((v) => v.id === saved.videoId);
+      if (idx > 0) {
+        restoreRef.current = "restoring";
+        setLiveIndex(idx);
+        requestAnimationFrame(() => {
+          scrollToIndex(idx);
+          restoreRef.current = "restored";
+        });
+      } else {
+        restoreRef.current = "restored";
+      }
+    } catch {
+      restoreRef.current = "restored";
+    }
+    // run once when the feed list first becomes available
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videos.length > 0]);
 
   const handleTabChange = useCallback(
     (tab: FeedTab) => {

@@ -43,66 +43,73 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
   return (
     <div className="pd-root">
       <div className="pd-shell">
-        {products.length > 1 && (
-          <div className="pd-product-selector" role="radiogroup" aria-label="Products in this review">
-            {products.map((p, i) => (
-              <button
-                key={p.id}
-                type="button"
-                role="radio"
-                aria-checked={i === activeIdx}
-                onClick={() => setActiveIdx(i)}
-                className={i === activeIdx ? "pd-product-chip pd-product-chip--active" : "pd-product-chip"}
-              >
-                <span className="pd-product-chip-label">{p.title.length > 24 ? `${p.title.slice(0, 24)}…` : p.title}</span>
-                {p.price && <span className="pd-product-chip-price">{formatPriceLite(p.price)}</span>}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="pd-col-gallery">
+          {products.length > 1 && (
+            <div className="pd-product-selector" role="radiogroup" aria-label="Products in this review">
+              {products.map((p, i) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={i === activeIdx}
+                  onClick={() => setActiveIdx(i)}
+                  className={i === activeIdx ? "pd-product-chip pd-product-chip--active" : "pd-product-chip"}
+                >
+                  <span className="pd-product-chip-label">{p.title.length > 24 ? `${p.title.slice(0, 24)}…` : p.title}</span>
+                  {p.price && <span className="pd-product-chip-price">{formatPriceLite(p.price)}</span>}
+                </button>
+              ))}
+            </div>
+          )}
 
-        <ProductHero product={product} imageSrc={heroImage ?? imageSrc} />
-        {heroImage && realImage && (
-          <div className="pd-photo-strip">
-            <div className="pd-photo-strip-item">
-              <ProductHeroRealImage imageSrc={realImage} title={product.title} />
-              <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
+          <ProductHero product={product} imageSrc={heroImage ?? imageSrc} />
+          {heroImage && realImage && (
+            <div className="pd-photo-strip">
+              <div className="pd-photo-strip-item">
+                <ProductHeroRealImage imageSrc={realImage} title={product.title} />
+                <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
+              </div>
+              <div className="pd-photo-strip-item">
+                <ProductHero product={product} imageSrc={heroImage} />
+                <span className="pd-photo-strip-caption">Official catalogue photo</span>
+              </div>
             </div>
-            <div className="pd-photo-strip-item">
-              <ProductHero product={product} imageSrc={heroImage} />
-              <span className="pd-photo-strip-caption">Official catalogue photo</span>
+          )}
+          {!heroImage && realImage && (
+            <div className="pd-photo-strip">
+              <div className="pd-photo-strip-item">
+                <ProductHeroRealImage imageSrc={realImage} title={product.title} />
+                <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
+              </div>
             </div>
-          </div>
-        )}
-        {!heroImage && realImage && (
-          <div className="pd-photo-strip">
-            <div className="pd-photo-strip-item">
-              <ProductHeroRealImage imageSrc={realImage} title={product.title} />
-              <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        <ProductHead product={product} nonAffiliateDisclosure={nonAffiliateDisclosure} linkUnavailable={linkUnavailable} />
-        <ProductCta
-          product={product}
-          storeApproved={storeApproved}
-          linkChecked={linkChecked}
-          alertDone={alertDone}
-          alertBusy={alertBusy}
-          setAlertDone={setAlertDone}
-          setAlertBusy={setAlertBusy}
-          toast={toast}
-          inCompare={inCompare}
-          toggleCompare={toggleCompare}
-          compareCount={compareCount}
-        />
-        <ProductVideo video={video} creator={creator} following={following} toggle={toggle} isOwn={isOwn} busy={busy} />
-        <ProductSiblings siblings={detail.siblings} activeId={product.id} onSelect={(id) => {
-          const idx = products.findIndex((p) => p.id === id);
-          if (idx >= 0) setActiveIdx(idx);
-        }} />
-        <ProductFooter product={product} reportOpen={reportOpen} setReportOpen={setReportOpen} />
+        <div className="pd-col-details">
+          <ProductHead product={product} nonAffiliateDisclosure={nonAffiliateDisclosure} linkUnavailable={linkUnavailable} />
+          <ProductCta
+            product={product}
+            storeApproved={storeApproved}
+            linkChecked={linkChecked}
+            alertDone={alertDone}
+            alertBusy={alertBusy}
+            setAlertDone={setAlertDone}
+            setAlertBusy={setAlertBusy}
+            toast={toast}
+            inCompare={inCompare}
+            toggleCompare={toggleCompare}
+            compareCount={compareCount}
+          />
+          <ProductVideo video={video} creator={creator} following={following} toggle={toggle} isOwn={isOwn} busy={busy} />
+        </div>
+
+        <div className="pd-col-below">
+          <ProductSiblings siblings={detail.siblings} activeId={product.id} onSelect={(id) => {
+            const idx = products.findIndex((p) => p.id === id);
+            if (idx >= 0) setActiveIdx(idx);
+          }} />
+          <ProductFooter product={product} reportOpen={reportOpen} setReportOpen={setReportOpen} />
+        </div>
       </div>
     </div>
   );

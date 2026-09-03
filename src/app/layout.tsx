@@ -10,6 +10,7 @@ import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { PwaSelfHeal } from "@/components/pwa/PwaSelfHeal";
+import { PullToRefresh } from "@/components/pwa/PullToRefresh";
 import { PersistentChrome } from "@/components/navigation/PersistentChrome";
 import { RouteTransition } from "@/components/navigation/RouteTransition";
 import "@/features/shell/shell.css";
@@ -181,6 +182,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <InstallPrompt />
         <OfflineIndicator />
         <PwaSelfHeal />
+        <PullToRefresh />
       </body>
     </html>
   );

@@ -9,6 +9,11 @@ import { BottomNav } from "@/components/navigation/BottomNav";
  * route (/feed included) so switching tabs never unmounts/remounts the nav.
  * Hidden on routes that manage their own chrome (auth pages, video detail,
  * comments) and on PWA share routes.
+ *
+ * Publishes its real measured height (incl. safe-area) on <html
+ * data-chrome-bottom> so absolutely-positioned surfaces (the video feed
+ * dock/nav overlays) can anchor to the ACTUAL nav edge instead of hardcoded
+ * CSS insets per device class.
  */
 
 const HIDE_ON = [
@@ -37,6 +42,28 @@ export function PersistentChrome() {
     el.remove();
     if (bottom > 0) setSafeBottom(bottom);
   }, []);
+
+  // Publish measured chrome height for consumers (feed geometry).
+  useEffect(() => {
+    if (hidden) return;
+    const publish = () => {
+      const el = document.querySelector(".chrome-bottom");
+      const h = el ? Math.round(el.getBoundingClientRect().height) : 0;
+      document.documentElement.dataset.chromeBottom = String(h);
+    };
+    publish();
+    const t = setTimeout(publish, 300);
+    const ro = new MutationObserver(publish);
+    const chromeEl = document.querySelector(".chrome-bottom");
+    if (chromeEl) ro.observe(chromeEl, { childList: true, subtree: true, attributes: true });
+    window.addEventListener("resize", publish);
+    return () => {
+      clearTimeout(t);
+      ro.disconnect();
+      window.removeEventListener("resize", publish);
+      delete document.documentElement.dataset.chromeBottom;
+    };
+  }, [hidden]);
 
   if (hidden) return null;
 

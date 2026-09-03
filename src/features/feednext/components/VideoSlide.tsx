@@ -1,7 +1,7 @@
 "use client";
 
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
-import { FEED_CONSTANTS, type FeedGeometry } from "../geometry";
+import type { FeedGeometry } from "../geometry";
 import type { CreatorInteractionState, VideoInteractionState } from "../interactions";
 import { VideoSurface } from "./VideoSurface";
 import { CreatorBlock } from "./CreatorBlock";
@@ -43,10 +43,8 @@ export function VideoSlide({
   onOpenProduct,
   onAutoplayBlocked,
 }: VideoSlideProps) {
-  const c = FEED_CONSTANTS;
+  const c = geometry.spacing;
   const hasProduct = video.products.length > 0;
-  const railWidth = 56;
-  const contentRight = railWidth + c.railRightInset + 10;
 
   return (
     <section className="fn-slide" data-index={index} aria-label={video.title || "Video"}>
@@ -68,7 +66,7 @@ export function VideoSlide({
         onToggleFollow={onToggleFollow}
         style={{
           left: c.textOuterInset,
-          right: contentRight,
+          right: geometry.contentRightInset,
           bottom: geometry.height - geometry.contentBlockMaxBottom,
         }}
       />

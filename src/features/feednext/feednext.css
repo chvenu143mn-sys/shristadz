@@ -1190,14 +1190,23 @@
 /* Feed video must sit ABOVE bottom nav on mobile/tablet (same as other pages).
    Inset = nav content (56) + breathing gap (12). Geometry measures this box
    live (useFeedRuntime snapHeight) so overlays anchor to the true bottom. */
-@media (max-width: 767px) {
-  .fn-snap {
-    bottom: calc(68px + env(safe-area-inset-bottom));
-  }
-}
+/* Snap fills the stage; nav clearance is computed in JS geometry (measured
+   chrome height) — no hardcoded per-device CSS insets. The video extends
+   beneath the opaque nav; overlays anchor above the real nav edge. */
+
+/* ===== Tablet composition (768–1023px) =====
+   Instagram-style: the video never stretches to the full tablet width —
+   a centered 440px stage keeps phone-proportioned framing; the black
+   margins left/right keep the canvas immersive instead of dead space. */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .fn-snap {
-    bottom: calc(80px + env(safe-area-inset-bottom));
+  .fn-root {
+    justify-content: center;
+  }
+  .fn-root > .fn-stage {
+    max-width: 440px;
+    margin: 0 auto;
+    border-left: 1px solid var(--fn-line-soft);
+    border-right: 1px solid var(--fn-line-soft);
   }
 }
 

@@ -1153,6 +1153,19 @@
   }
 }
 
+/* Feed video must sit ABOVE bottom nav on mobile/tablet (same as other pages).
+   Other pages use sh-main padding-bottom; feed uses fixed stage so we inset the snap. */
+@media (max-width: 767px) {
+  .fn-snap {
+    bottom: calc(48px + env(safe-area-inset-bottom) + 12px);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .fn-snap {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+}
+
 /* ===== Desktop composition (>=1024px) — UNIVERSAL app layout =====
    One system across the whole app, feed included:
    - Left 232px sidebar nav (sh-sidenav, same as every other page)

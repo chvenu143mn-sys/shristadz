@@ -28,6 +28,14 @@
   .sh-main{max-width:none;padding:0 clamp(24px,4vw,56px)}
 }
 .sh-nav{
+  --sh-bg:#000000;
+  --sh-surface:#111318;
+  --sh-ink:#FFFFFF;
+  --sh-ink2:rgba(255,255,255,.72);
+  --sh-ink3:rgba(255,255,255,.48);
+  --sh-line:rgba(255,255,255,.08);
+  --sh-accent:#FF6A00;
+  --sh-accent-press:#CC5500;
   position:fixed;left:0;right:0;bottom:0;z-index:40;
   display:flex;justify-content:center;
   border-top:1px solid var(--sh-line);

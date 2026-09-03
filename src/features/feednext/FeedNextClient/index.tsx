@@ -166,7 +166,7 @@ function FeedContent({
           />
         )}
       </div>
-      {videos.length > 0 && videos[liveIndex] && (
+      {videos.length > 0 && videos[liveIndex] && videos[liveIndex].products.length > 0 && (
         <FeedDesktopSide
           video={videos[liveIndex]}
           onOpenProduct={() => setSheet({ kind: "product", videoId: videos[liveIndex].id })}

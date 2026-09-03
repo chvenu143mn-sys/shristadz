@@ -73,40 +73,9 @@ export function SideNav() {
   );
 }
 
-export function BottomNav({ variant = "shell", safeBottom }: { variant?: "shell" | "feed"; safeBottom?: number }) {
+export function BottomNav({ variant: _variant = "shell", safeBottom: _safeBottom }: { variant?: "shell" | "feed"; safeBottom?: number }) {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
-  const isFeedVariant = variant === "feed";
-  if (isFeedVariant) {
-    const height = safeBottom != null ? 42 + safeBottom : undefined;
-    return (
-      <nav className="fn-nav" style={height ? { height, paddingBottom: safeBottom } : undefined} aria-label="Primary">
-        <Link href="/feed" className="fn-nav-item active" aria-current="page">
-          <Home size={20} strokeWidth={2} />
-          <span className="fn-nav-label">Home</span>
-        </Link>
-        <Link href="/discover" className="fn-nav-item">
-          <Search size={20} strokeWidth={1.75} />
-          <span className="fn-nav-label">Discover</span>
-        </Link>
-        <span className="fn-nav-create">
-          <Link href="/upload" className="fn-nav-create-btn" aria-label="Upload video">
-            <Plus size={16} strokeWidth={2.2} />
-          </Link>
-        </span>
-        <Link href="/activity" className="fn-nav-item">
-          <Bell size={20} strokeWidth={1.75} />
-          <span className="fn-nav-label">Activity</span>
-        </Link>
-        <Link href="/profile" className="fn-nav-item">
-          <User size={20} strokeWidth={1.75} />
-          <span className="fn-nav-label">Profile</span>
-        </Link>
-      </nav>
-    );
-  }
-
-
   return (
     <nav className="sh-nav" aria-label="Primary">
       <ul className="sh-nav-list">

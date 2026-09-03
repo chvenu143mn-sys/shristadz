@@ -277,6 +277,9 @@
 @media (min-width: 720px) { .op-compare-grid { gap: 14px; } }
 /* Desktop (>=1024px): universal app measure — 720px narrow shell */
 @media (min-width: 1024px) {
+  .op-root { padding-bottom: 32px; }
+}
+@media (min-width: 1024px) {
   .op-shell { max-width: 720px; }
   .op-saved-grid { grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .op-notif-row { max-width: 720px; margin-left: auto; margin-right: auto; }

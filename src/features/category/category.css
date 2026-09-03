@@ -72,7 +72,7 @@
 .ct-empty-title { font-size: 16px; font-weight: 700; color: var(--ct-ink); }
 .ct-empty-sub { margin-top: 6px; font-size: 13px; color: var(--ct-ink-3); }
 
-.ct-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 12px 16px 0; max-width: 720px; margin: 0 auto; }
+.ct-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 12px 16px 0; max-width: 960px; margin: 0 auto; }
 .ct-card {
   position: relative; aspect-ratio: 9/14; overflow: hidden;
   border-radius: var(--ct-radius); background: var(--ct-surface-2);
@@ -97,4 +97,8 @@
 .ct-notfound-btn { margin-top: 16px; height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--ct-ink); font-size: 13px; font-weight: 700; cursor: pointer; }
 
 @media (min-width: 720px) { .ct-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
-@media (min-width: 1024px) { .ct-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1024px) {
+  .ct-root { padding-bottom: 32px; }
+  .ct-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .ct-topbar { max-width: 960px; margin: 0 auto; width: 100%; }
+}

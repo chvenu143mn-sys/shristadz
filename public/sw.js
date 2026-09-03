@@ -161,6 +161,9 @@ self.addEventListener("fetch", (event) => {
 
   if (isApiRequest(url)) {
     if (url.pathname.startsWith("/api/push/") || url.pathname.includes("/auth/")) return;
+    // Never cache personalized endpoints — /api/feed responses embed the
+    // viewer's isLiked/isSaved/isFollowing state and must never be replayed.
+    if (url.pathname.startsWith("/api/feed")) return;
     event.respondWith(networkFirst(request, API_CACHE, 30));
     return;
   }

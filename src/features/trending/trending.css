@@ -131,6 +131,7 @@
   .tr-product-grid { grid-template-columns: repeat(3, 1fr); }
 }
 @media (min-width: 1024px) {
+  .tr-root { padding-bottom: 32px; }
   .tr-grid { grid-template-columns: repeat(4, 1fr); }
   .tr-product-grid { grid-template-columns: repeat(4, 1fr); }
   .tr-tabs { max-width: 960px; margin: 0 auto; }

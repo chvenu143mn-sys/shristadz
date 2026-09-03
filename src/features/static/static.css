@@ -182,6 +182,7 @@
   .stc-productGrid{grid-template-columns:repeat(3,1fr)}
 }
 @media(min-width:1024px){
+  .stc-root{padding-bottom:32px}
   .stc-shell{max-width:960px}
   .stc-page{max-width:960px}
   .stc-videoGrid{grid-template-columns:repeat(4,1fr)}

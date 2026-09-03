@@ -378,6 +378,9 @@
 }
 /* Desktop (>=1024px): universal app measure — 960px wide shell, 2-col form */
 @media(min-width:1024px){
+  .up-root{padding-bottom:32px}
+}
+@media(min-width:1024px){
   .up-shell{max-width:960px}
   .up-pagePad{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start}
   .up-pagePad > .up-section{min-width:0}

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 export const FEED_CONSTANTS = {
   safeAreaTop: 44,
   safeAreaBottom: 20,
-  navHeightContent: 48,
+  navHeightContent: 56,
   dockHeight: 84,
   dockGap: 10,
   railGapToDock: 14,

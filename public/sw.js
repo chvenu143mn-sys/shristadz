@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v8";
+const CACHE_VERSION = "v9";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `getnayi-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
@@ -173,27 +173,37 @@ self.addEventListener("fetch", (event) => {
 
 async function networkFirstWithOfflineFallback(event) {
   const request = event.request;
+  const url = new URL(request.url);
+  const isRoot = url.pathname === "/";
   try {
-    const response = event.preloadResponse ? await event.preloadResponse : undefined;
-    const netResponse = response || (await fetch(request));
-    if (netResponse.ok) {
-      const cache = await caches.open(SHELL_CACHE);
-      cache.put(request, netResponse.clone());
+    const preload = event.preloadResponse ? await event.preloadResponse : undefined;
+    let netResponse = preload || (await fetch(request));
+    if (netResponse.type === "opaqueredirect" || (netResponse.status >= 300 && netResponse.status < 400)) {
+      try {
+        netResponse = await fetch(request.url, { redirect: "follow" });
+      } catch {}
     }
-    return netResponse;
+    if (netResponse && netResponse.ok) {
+      try {
+        const cache = await caches.open(SHELL_CACHE);
+        const cacheKey = isRoot ? new Request("/feed", { headers: request.headers }) : request;
+        cache.put(cacheKey, netResponse.clone());
+      } catch {}
+    }
+    if (netResponse) return netResponse;
+    throw new Error("No response");
   } catch {
     let cached = await caches.match(request);
     if (!cached) cached = await caches.match(request, { ignoreSearch: true });
     if (cached) return cached;
-    const url = new URL(request.url);
-    if (url.pathname === "/feed" || url.searchParams.get("source") === "pwa") {
+    if (url.pathname === "/" || url.pathname === "/feed" || url.searchParams.get("source") === "pwa") {
       const feedFallback =
-        (await caches.match("/feed")) || (await caches.match("/feed?source=pwa"));
+        (await caches.match("/feed")) || (await caches.match("/feed?source=pwa")) || (await caches.match("/"));
       if (feedFallback) return feedFallback;
     }
     const offline = await caches.match("/offline");
     if (offline) return offline;
-    return new Response("Offline — connect to continue browsing Getnayi.", {
+    return new Response("Offline \u2014 connect to continue browsing Getnayi.", {
       status: 503,
       headers: { "Content-Type": "text/html" },
     });

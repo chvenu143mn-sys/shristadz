@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v9";
+const CACHE_VERSION = "v10";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `getnayi-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
@@ -173,29 +173,30 @@ self.addEventListener("fetch", (event) => {
 
 async function networkFirstWithOfflineFallback(event) {
   const request = event.request;
-  const url = new URL(request.url);
-  const isRoot = url.pathname === "/";
   try {
     const preload = event.preloadResponse ? await event.preloadResponse : undefined;
-    let netResponse = preload || (await fetch(request));
-    if (netResponse.type === "opaqueredirect" || (netResponse.status >= 300 && netResponse.status < 400)) {
-      try {
-        netResponse = await fetch(request.url, { redirect: "follow" });
-      } catch {}
-    }
-    if (netResponse && netResponse.ok) {
+    const netResponse = preload || (await fetch(request));
+    // Only cache successful HTML documents, never redirects or errors.
+    if (netResponse.ok && netResponse.status === 200 && netResponse.headers.get("content-type")?.includes("text/html")) {
       try {
         const cache = await caches.open(SHELL_CACHE);
-        const cacheKey = isRoot ? new Request("/feed", { headers: request.headers }) : request;
-        cache.put(cacheKey, netResponse.clone());
+        cache.put(request, netResponse.clone());
+      } catch {}
+    } else if (netResponse.ok) {
+      // For non-HTML (should not happen for document), still cache 200s.
+      try {
+        const cache = await caches.open(SHELL_CACHE);
+        cache.put(request, netResponse.clone());
       } catch {}
     }
-    if (netResponse) return netResponse;
-    throw new Error("No response");
+    return netResponse;
   } catch {
+    // Network failed — try cache, then fallbacks.
     let cached = await caches.match(request);
     if (!cached) cached = await caches.match(request, { ignoreSearch: true });
     if (cached) return cached;
+    const url = new URL(request.url);
+    // For root or feed, try any feed variant.
     if (url.pathname === "/" || url.pathname === "/feed" || url.searchParams.get("source") === "pwa") {
       const feedFallback =
         (await caches.match("/feed")) || (await caches.match("/feed?source=pwa")) || (await caches.match("/"));

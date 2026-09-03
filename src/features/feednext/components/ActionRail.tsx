@@ -17,6 +17,8 @@ type ActionRailProps = {
 export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, style }: ActionRailProps) {
   const [likePop, setLikePop] = useState(0);
   const [savePop, setSavePop] = useState(0);
+  const iconSize = 24;
+  const stroke = 2;
 
   return (
     <div className="fn-rail" style={style}>
@@ -31,13 +33,13 @@ export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, sty
         aria-label={state.liked ? "Unlike" : "Like"}
       >
         <span key={likePop} className={state.liked ? "fn-rail-icon liked pop" : "fn-rail-icon"}>
-          <Heart size={28} strokeWidth={2} fill={state.liked ? "currentColor" : "none"} />
+          <Heart size={iconSize} strokeWidth={stroke} fill={state.liked ? "currentColor" : "none"} />
         </span>
         <span className="fn-rail-count">{formatCount(state.likeCount)}</span>
       </button>
       <button type="button" className="fn-rail-btn" onClick={onOpenComments} aria-label="Comments">
         <span className="fn-rail-icon">
-          <MessageCircle size={28} strokeWidth={2} />
+          <MessageCircle size={iconSize} strokeWidth={stroke} />
         </span>
         <span className="fn-rail-count">{formatCount(state.commentCount)}</span>
       </button>
@@ -52,13 +54,13 @@ export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, sty
         aria-label={state.saved ? "Remove from saved" : "Save"}
       >
         <span key={savePop} className={state.saved ? "fn-rail-icon saved pop" : "fn-rail-icon"}>
-          <Bookmark size={28} strokeWidth={2} fill={state.saved ? "currentColor" : "none"} />
+          <Bookmark size={iconSize} strokeWidth={stroke} fill={state.saved ? "currentColor" : "none"} />
         </span>
         <span className="fn-rail-count">{formatCount(state.saveCount)}</span>
       </button>
       <button type="button" className="fn-rail-btn" onClick={onShare} aria-label="Share">
         <span className="fn-rail-icon">
-          <Share2 size={28} strokeWidth={2} />
+          <Share2 size={iconSize} strokeWidth={stroke} />
         </span>
         <span className="fn-rail-count">Share</span>
       </button>

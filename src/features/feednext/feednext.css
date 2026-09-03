@@ -292,8 +292,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  width: 56px;
+  gap: 2px;
+  width: 44px;
   padding-right: 4px;
 }
 
@@ -301,25 +301,25 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 2px 0;
+  gap: 1px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--fn-ink);
   cursor: pointer;
-  min-width: 48px;
-  min-height: 44px;
+  min-width: 44px;
+  min-height: 40px;
 }
 
 .fn-rail-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   color: var(--fn-ink);
-  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
   transition: transform 120ms ease;
 }
 
@@ -352,15 +352,14 @@
 }
 
 .fn-rail-count {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: 0.01em;
   color: var(--fn-ink);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   font-variant-numeric: tabular-nums;
   opacity: 0.98;
-  margin-top: -2px;
 }
 
 .fn-content {

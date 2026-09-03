@@ -249,7 +249,7 @@ async function staleWhileRevalidate(request, cacheName) {
       return response;
     })
     .catch(() => null);
-  return cached || (await fetchPromise) || fetch(request);
+  return cached || (await fetchPromise) || new Response("", { status: 504 });
 }
 
 async function trimCache(cacheName, maxEntries) {

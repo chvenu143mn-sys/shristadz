@@ -1,4 +1,4 @@
-.sh-root{
+﻿.sh-root{
   --sh-bg:#000000;
   --sh-surface:#111318;
   --sh-ink:#FFFFFF;
@@ -20,6 +20,18 @@
   position:relative;
   -webkit-font-smoothing:antialiased;
 }
+/* persistent bottom chrome: same nav instance on every route; feed pages
+   reserve its height via .fn-root padding so the nav never overlaps content */
+.chrome-bottom{
+  position:fixed;
+  left:0;right:0;bottom:0;
+  z-index:40;
+  display:flex;justify-content:center;
+  border-top:1px solid var(--sh-line);
+  background:var(--sh-bg);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+@media(min-width:1024px){.chrome-bottom{display:none}}
 .sh-root *{box-sizing:border-box}
 .sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(48px + env(safe-area-inset-bottom) + 12px)}
 @media(min-width:768px){.sh-main{padding-bottom:0;max-width:640px}}
@@ -84,7 +96,7 @@
 }
 @media(prefers-reduced-motion:reduce){.sh-nav-link,.sh-nav-create{transition:none!important}}
 
-/* Desktop sidebar navigation — same destinations as BottomNav, >=1024px only.
+/* Desktop sidebar navigation â€” same destinations as BottomNav, >=1024px only.
    Self-contained: declares its own --sh-* tokens so it renders identically
    on shell pages (.sh-root parent) AND on /feed (.fn-root parent). */
 .sh-sidenav{
@@ -175,3 +187,24 @@
   .sh-sidenav-footLink:hover{background:var(--sh-surface);color:var(--sh-ink)}
 }
 @media(prefers-reduced-motion:reduce){.sh-sidenav-link,.sh-sidenav-create{transition:none!important}}
+
+/* ===== Route transition feedback (instant on nav tap) ===== */
+.route-transition{
+  position:fixed;inset:0;z-index:35;
+  pointer-events:none;
+}
+.route-transition-bar{
+  position:absolute;top:0;left:0;right:0;height:2.5px;
+  background:linear-gradient(90deg,transparent,var(--sh-accent),transparent);
+  animation:rt-slide 700ms cubic-bezier(.4,0,.2,1) infinite;
+}
+@keyframes rt-slide{
+  0%{transform:scaleX(0);transform-origin:left}
+  50%{transform:scaleX(1);transform-origin:left}
+  51%{transform-origin:right}
+  100%{transform:scaleX(0);transform-origin:right}
+}
+@media(prefers-reduced-motion:reduce){
+  .route-transition-bar{animation:rt-blink 900ms ease-in-out infinite}
+  @keyframes rt-blink{0%,100%{opacity:.2}50%{opacity:1}}
+}

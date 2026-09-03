@@ -292,16 +292,16 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 2px;
+  gap: 14px;
   width: 44px;
-  padding-right: 4px;
+  padding-right: 0;
 }
 
 .fn-rail-btn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 2px;
   padding: 0;
   border: 0;
   background: none;
@@ -315,8 +315,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   color: var(--fn-ink);
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));

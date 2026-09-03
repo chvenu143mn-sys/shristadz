@@ -71,7 +71,7 @@ export function CommentsSheet({
     <>
       <div className="fn-sheet-scrim" onClick={onClose} aria-hidden />
       <div className="fn-sheet" role="dialog" aria-modal="true" aria-label="Comments">
-        <div className="fn-sheet-panel" style={{ height: "min(72dvh, 660px)" }}>
+        <div className="fn-sheet-panel">
           <div className="fn-sheet-header">
             <span className="fn-sheet-title">
               {commentCount > 0 ? `${formatCount(commentCount)} comments` : "Comments"}

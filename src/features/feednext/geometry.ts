@@ -130,22 +130,33 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const width = Math.max(input.width, 320);
   const height = Math.max(input.height, 480);
   // chromeHeight (measured nav incl. safe-area) is authoritative when present;
-  // otherwise fall back to the 48px + safe-area estimate.
-  const navContainerHeight = input.chromeHeight && input.chromeHeight > 0
-    ? input.chromeHeight
-    : c.navHeightContent + input.safeBottom;
+  // otherwise fall back to the 48px + safe-area estimate. On DESKTOP there is
+  // no bottom nav — reserve nothing, overlays breathe at a fixed edge inset.
+  const navContainerHeight = input.isDesktop
+    ? 0
+    : input.chromeHeight && input.chromeHeight > 0
+      ? input.chromeHeight
+      : c.navHeightContent + input.safeBottom;
   const navTop = Math.max(0, height - navContainerHeight);
+  const desktopBottomInset = 16;
+  const anchorTop = input.isDesktop
+    ? Math.max(0, height - desktopBottomInset)
+    : navTop;
   const hasProduct = input.isDesktop ? false : input.hasProduct;
   const dockBottom = hasProduct ? Math.max(0, navTop - c.dockGap) : null;
   const dockTop = dockBottom === null ? null : Math.max(0, dockBottom - c.dockHeight);
   const contentBlockMaxBottom =
-    dockTop === null ? Math.max(0, navTop - c.contentGapToNav) : Math.max(0, dockTop - c.contentGapToDock);
+    dockTop === null
+      ? Math.max(0, anchorTop - c.contentGapToNav)
+      : Math.max(0, dockTop - c.contentGapToDock);
   const railAvailableTop = input.safeTop + c.topBarHeight + c.topBarGap;
   const railAvailableBottom =
-    dockTop === null ? Math.max(railAvailableTop, navTop - c.contentGapToNav) : Math.max(railAvailableTop, dockTop - c.railGapToDock);
+    dockTop === null
+      ? Math.max(railAvailableTop, anchorTop - c.contentGapToNav)
+      : Math.max(railAvailableTop, dockTop - c.railGapToDock);
   const railAvailableHeight = Math.max(0, railAvailableBottom - railAvailableTop);
   const contentInsetBottom = input.isDesktop
-    ? 24
+    ? desktopBottomInset + c.contentGapToNav
     : hasProduct
       ? navContainerHeight + c.dockGap + c.dockHeight
       : navContainerHeight + c.contentGapToNav;

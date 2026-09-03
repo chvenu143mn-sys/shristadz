@@ -4,6 +4,7 @@ import { Heart, MessageCircle, Share2, Bookmark } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { formatCount, formatPrice } from "@/utils/format";
+import { HashtagText } from "@/components/HashtagText";
 import type { SocialProof } from "../../VideoPlayerPageClient";
 import type { VideoPost } from "@/types";
 
@@ -45,7 +46,9 @@ export function PlayerContent({
       </div>
 
       <div className="vp-content">
-        <p className="vp-caption">{post.caption}</p>
+        <p className="vp-caption">
+          <HashtagText text={post.caption} />
+        </p>
         <span className="vp-meta">
           <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(likeCount)} likes</span>
           <span className="vp-meta-dot">•</span>

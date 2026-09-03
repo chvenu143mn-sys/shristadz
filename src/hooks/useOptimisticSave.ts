@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 
@@ -16,12 +16,16 @@ export function useOptimisticSave(
   const router = useRouter();
   const { toast } = useToast();
 
-  const [previous, setPrevious] = useState({ saved: initialSaved, count: initialCount });
-  if (previous.saved !== initialSaved || previous.count !== initialCount) {
-    setPrevious({ saved: initialSaved, count: initialCount });
-    setSaved((cur) => (cur === previous.saved ? initialSaved : cur));
-    setSaveCount((cur) => (cur === previous.count ? initialCount : cur));
-  }
+  const prevRef = useRef({ saved: initialSaved, count: initialCount });
+  useEffect(() => {
+    if (prevRef.current.saved !== initialSaved || prevRef.current.count !== initialCount) {
+      const wasSaved = prevRef.current.saved;
+      const wasCount = prevRef.current.count;
+      prevRef.current = { saved: initialSaved, count: initialCount };
+      setSaved((cur) => (cur === wasSaved ? initialSaved : cur));
+      setSaveCount((cur) => (cur === wasCount ? initialCount : cur));
+    }
+  }, [initialSaved, initialCount]);
 
   const toggle = useCallback(async () => {
     if (busy) return;

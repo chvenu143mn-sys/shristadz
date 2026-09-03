@@ -23,7 +23,17 @@ export async function GET(request: NextRequest) {
     }
 
     const result = data as { items?: unknown[] } | null;
-    return applyHeaders(NextResponse.json({ videos: result?.items ?? [] }), noStoreHeaders());
+    const items = (result?.items ?? []) as Array<Record<string, unknown>>;
+    if (items.length > 0) {
+      const videoIds = items.map((v) => String(v.id)).filter(Boolean);
+      const { data: likes } = await supabase.from("Like").select("videoId").eq("userId", user.id).in("videoId", videoIds);
+      const likedSet = new Set((likes ?? []).map((r: { videoId: string }) => r.videoId));
+      for (const v of items) {
+        (v as Record<string, unknown>).isLiked = likedSet.has(String(v.id));
+        (v as Record<string, unknown>).isSaved = true;
+      }
+    }
+    return applyHeaders(NextResponse.json({ videos: items }), noStoreHeaders());
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

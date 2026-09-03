@@ -31,6 +31,20 @@
   background:var(--sh-bg);
   padding-bottom:env(safe-area-inset-bottom);
 }
+/* Tablet: floating pill (Instagram-style), detached from the edge */
+@media(min-width:768px) and (max-width:1023px){
+  .chrome-bottom{
+    border-top:0;
+    background:transparent;
+    padding:0 16px 12px;
+    pointer-events:none;
+  }
+  .chrome-bottom > .sh-nav{
+    pointer-events:auto;
+    width:100%;
+    max-width:480px;
+  }
+}
 @media(min-width:1024px){.chrome-bottom{display:none}}
 .sh-root *{box-sizing:border-box}
 .sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(48px + env(safe-area-inset-bottom) + 12px)}
@@ -48,13 +62,13 @@
   --sh-line:rgba(255,255,255,.08);
   --sh-accent:#FF6A00;
   --sh-accent-press:#CC5500;
-  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  width:100%;
   display:flex;justify-content:center;
   border-top:1px solid var(--sh-line);
   background:var(--sh-bg);
   padding-bottom:env(safe-area-inset-bottom);
 }
-@media(min-width:768px){.sh-nav{border-top:0;background:transparent}}
+@media(min-width:768px){.sh-nav{border-top:0;background:transparent;padding-bottom:0}}
 @media(min-width:1024px){.sh-nav{display:none}}
 .sh-nav-list{
   display:flex;align-items:stretch;justify-content:space-between;
@@ -66,7 +80,7 @@
   .sh-nav-list{
     height:56px;align-items:center;
     border:1px solid var(--sh-line);background:var(--sh-bg);
-    border-radius:999px;margin-bottom:12px;padding:0 16px;
+    border-radius:999px;padding:0 16px;
   }
 }
 .sh-nav-li{flex:1;display:flex;justify-content:center}

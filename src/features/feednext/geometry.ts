@@ -13,11 +13,75 @@ export const FEED_CONSTANTS = {
   textOuterInset: 12,
   dockOuterInset: 10,
   railRightInset: 10,
+  railWidth: 56,
+  railGapToContent: 10,
   contentGapToDock: 6,
   contentGapToNav: 6,
   topBarGap: 4,
   desktopMaxWidth: 440,
 } as const;
+
+/**
+ * Device-adaptive spacing. The same overlay skeleton (topbar / rail /
+ * creator / dock) scales its gaps per device class instead of one set of
+ * hardcoded numbers — mirrors how Instagram spaces its feed chrome:
+ * tight on phone, roomier on tablet, fixed stage on tablet+desktop.
+ */
+export type FeedSpacing = {
+  safeAreaTop: number;
+  safeAreaBottom: number;
+  navHeightContent: number;
+  dockHeight: number;
+  dockGap: number;
+  railGapToDock: number;
+  topBarHeight: number;
+  productImage: number;
+  hitMin: number;
+  textOuterInset: number;
+  dockOuterInset: number;
+  railRightInset: number;
+  railWidth: number;
+  railGapToContent: number;
+  contentGapToDock: number;
+  contentGapToNav: number;
+  topBarGap: number;
+  desktopMaxWidth: number;
+};
+
+export function spacingFor(isDesktop: boolean, isTablet: boolean): FeedSpacing {
+  if (isDesktop) {
+    return {
+      ...FEED_CONSTANTS,
+      topBarHeight: 44,
+      topBarGap: 8,
+      textOuterInset: 16,
+      dockOuterInset: 14,
+      railRightInset: 14,
+      railGapToContent: 14,
+      contentGapToDock: 12,
+      contentGapToNav: 12,
+    };
+  }
+  if (isTablet) {
+    return {
+      ...FEED_CONSTANTS,
+      topBarHeight: 44,
+      topBarGap: 8,
+      dockGap: 10,
+      railGapToDock: 12,
+      textOuterInset: 16,
+      dockOuterInset: 14,
+      railRightInset: 14,
+      railGapToContent: 14,
+      contentGapToDock: 10,
+      contentGapToNav: 10,
+    };
+  }
+  return {
+    ...FEED_CONSTANTS,
+    topBarHeight: 44,
+  };
+}
 
 export type FeedGeometryInput = {
   width: number;
@@ -26,12 +90,18 @@ export type FeedGeometryInput = {
   safeBottom: number;
   hasProduct: boolean;
   isDesktop: boolean;
+  isTablet: boolean;
+  /** Real measured height of the persistent bottom nav (incl. safe area).
+   *  When present it replaces the 48+safe guess so the dock sits exactly
+   *  above the actual nav — no hardcoded CSS insets. */
+  chromeHeight?: number | null;
 };
 
 export type FeedGeometry = {
   width: number;
   height: number;
   isDesktop: boolean;
+  isTablet: boolean;
   safeTop: number;
   safeBottom: number;
   topBarTop: number;
@@ -50,13 +120,20 @@ export type FeedGeometry = {
   railAvailableBottom: number;
   railAvailableHeight: number;
   contentInsetBottom: number;
+  railWidth: number;
+  contentRightInset: number;
+  spacing: FeedSpacing;
 };
 
 export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
-  const c = FEED_CONSTANTS;
+  const c = spacingFor(input.isDesktop, input.isTablet);
   const width = Math.max(input.width, 320);
   const height = Math.max(input.height, 480);
-  const navContainerHeight = c.navHeightContent + input.safeBottom;
+  // chromeHeight (measured nav incl. safe-area) is authoritative when present;
+  // otherwise fall back to the 48px + safe-area estimate.
+  const navContainerHeight = input.chromeHeight && input.chromeHeight > 0
+    ? input.chromeHeight
+    : c.navHeightContent + input.safeBottom;
   const navTop = Math.max(0, height - navContainerHeight);
   const hasProduct = input.isDesktop ? false : input.hasProduct;
   const dockBottom = hasProduct ? Math.max(0, navTop - c.dockGap) : null;
@@ -70,13 +147,14 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const contentInsetBottom = input.isDesktop
     ? 24
     : hasProduct
-      ? input.safeBottom + c.navHeightContent + c.dockGap + c.dockHeight
-      : input.safeBottom + c.navHeightContent + c.contentGapToNav;
+      ? navContainerHeight + c.dockGap + c.dockHeight
+      : navContainerHeight + c.contentGapToNav;
 
   return {
     width,
     height,
     isDesktop: input.isDesktop,
+    isTablet: input.isTablet,
     safeTop: input.safeTop,
     safeBottom: input.safeBottom,
     topBarTop: input.safeTop,
@@ -95,6 +173,9 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
     railAvailableBottom,
     railAvailableHeight,
     contentInsetBottom,
+    railWidth: c.railWidth,
+    contentRightInset: c.railWidth + c.railRightInset + c.railGapToContent,
+    spacing: c,
   };
 }
 
@@ -171,14 +252,24 @@ export type FeedStageMeasure = {
   safeTop: number;
   safeBottom: number;
   isDesktop: boolean;
+  isTablet: boolean;
   viewportWidth: number;
+  chromeHeight: number | null;
 };
+
+/** Reads the persistent bottom chrome's published height (data-chrome-bottom). */
+function readChromeHeight(): number | null {
+  const raw = document.documentElement.dataset.chromeBottom;
+  const h = raw ? Number(raw) : NaN;
+  return Number.isFinite(h) && h > 0 ? h : null;
+}
 
 export function useFeedStage(): FeedStageMeasure {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const viewport = useViewportSize();
   const safe = useSafeInsets();
   const [size, setSize] = useState({ width: 390, height: 844 });
+  const [chromeHeight, setChromeHeight] = useState<number | null>(null);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -195,6 +286,21 @@ export function useFeedStage(): FeedStageMeasure {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const update = () => {
+      const h = readChromeHeight();
+      setChromeHeight((prev) => (prev === h ? prev : h));
+    };
+    update();
+    const t = setTimeout(update, 400);
+    const mo = new MutationObserver(update);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-chrome-bottom"] });
+    return () => {
+      clearTimeout(t);
+      mo.disconnect();
+    };
+  }, []);
+
   return {
     stageRef,
     width: size.width,
@@ -202,6 +308,8 @@ export function useFeedStage(): FeedStageMeasure {
     safeTop: safe.top,
     safeBottom: safe.bottom,
     isDesktop: viewport.width >= 1024,
+    isTablet: viewport.width >= 768 && viewport.width < 1024,
     viewportWidth: viewport.width,
+    chromeHeight,
   };
 }

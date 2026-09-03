@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
     const limit = clampLimit(searchParams.get("limit"));
+    const enriched = searchParams.get("enriched") === "1";
 
     let cursorTs: string | null = null;
     let cursorId: string | null = null;
@@ -23,6 +24,26 @@ export async function GET(request: NextRequest) {
       const [ts, id] = cursor.split("|");
       cursorTs = ts || null;
       cursorId = id || null;
+    }
+
+    // Enriched feed (activity page): actor avatars + video thumbnails for
+    // Instagram-style rows. Falls back to the plain RPC on older deployments.
+    if (enriched) {
+      const { data, error } = await supabase.rpc("get_notifications_feed", {
+        p_cursor_ts: cursorTs,
+        p_cursor_id: cursorId,
+        p_limit: limit,
+      });
+      if (!error) {
+        return applyHeaders(
+          NextResponse.json({
+            notifications: data?.notifications ?? [],
+            nextCursor: data?.nextCursor ?? undefined,
+          }),
+          noStoreHeaders()
+        );
+      }
+      if (!/nonexistent|does not exist|PGRST202/i.test(error.message)) throw error;
     }
 
     const { data, error } = await supabase.rpc("get_notifications_page", {

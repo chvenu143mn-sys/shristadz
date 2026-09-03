@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v10";
+const CACHE_VERSION = "v11";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `getnayi-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
@@ -88,13 +88,10 @@ self.addEventListener("install", (event) => {
       try {
         await cache.addAll(PRECACHE_URLS);
       } catch {}
-      const urlsToCache = ["/feed", "/feed?source=pwa", "/discover", "/offline"];
-      for (const u of urlsToCache) {
-        try {
-          const res = await fetch(new Request(u, { cache: "no-store" }));
-          if (res.ok) await cache.put(u, res.clone());
-        } catch {}
-      }
+      // NOTE: we deliberately do NOT pre-cache route HTML (e.g. /feed) here.
+      // Cached HTML from a previous deploy references dead hashed chunks after
+      // the next deploy, which booted users into a broken shell until they
+      // hard-refreshed. HTML is always fetched live; only /offline is cached.
       await self.skipWaiting();
     })()
   );
@@ -115,6 +112,18 @@ self.addEventListener("activate", (event) => {
           .filter((k) => k.startsWith("getnayi-"))
           .map((k) => caches.delete(k))
       );
+      // Self-heal: v11 no longer stores route HTML. If an older version somehow
+      // wrote HTML entries into the CURRENT shell cache (upgrade edge), delete
+      // any cached HTML documents so a future rollback can never serve them.
+      try {
+        const shell = await caches.open(SHELL_CACHE);
+        const reqs = await shell.keys();
+        await Promise.all(
+          reqs
+            .filter((r) => r.mode === "navigate" || (r.destination || "") === "document")
+            .map((r) => shell.delete(r))
+        );
+      } catch {}
       await self.clients.claim();
     })()
   );
@@ -141,7 +150,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate" || request.destination === "document") {
-    event.respondWith(networkFirstWithOfflineFallback(event));
+    event.respondWith(navigationHandler(event));
     return;
   }
 
@@ -171,39 +180,27 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(staleWhileRevalidate(request, SHELL_CACHE));
 });
 
-async function networkFirstWithOfflineFallback(event) {
+/**
+ * Navigation strategy — NETWORK-ONLY with an offline fallback:
+ * - HTML is NEVER served from cache and NEVER written to cache. Cached HTML
+ *   from an old deploy references dead hashed chunks (404 after every deploy)
+ *   and previously left users stuck on a broken shell until a hard refresh.
+ * - If the network fails, show the cached /offline page (safe, static shell).
+ * - A stale-HTML cache self-heal runs on activation for older installs.
+ */
+async function navigationHandler(event) {
   const request = event.request;
   try {
     const preload = event.preloadResponse ? await event.preloadResponse : undefined;
-    const netResponse = preload || (await fetch(request));
-    // Only cache successful HTML documents, never redirects or errors.
-    if (netResponse.ok && netResponse.status === 200 && netResponse.headers.get("content-type")?.includes("text/html")) {
-      try {
-        const cache = await caches.open(SHELL_CACHE);
-        cache.put(request, netResponse.clone());
-      } catch {}
-    } else if (netResponse.ok) {
-      // For non-HTML (should not happen for document), still cache 200s.
-      try {
-        const cache = await caches.open(SHELL_CACHE);
-        cache.put(request, netResponse.clone());
-      } catch {}
-    }
-    return netResponse;
+    const response = preload || (await fetch(request));
+    return response;
   } catch {
-    // Network failed — try cache, then fallbacks.
-    let cached = await caches.match(request);
-    if (!cached) cached = await caches.match(request, { ignoreSearch: true });
-    if (cached) return cached;
-    const url = new URL(request.url);
-    // For root or feed, try any feed variant.
-    if (url.pathname === "/" || url.pathname === "/feed" || url.searchParams.get("source") === "pwa") {
-      const feedFallback =
-        (await caches.match("/feed")) || (await caches.match("/feed?source=pwa")) || (await caches.match("/"));
-      if (feedFallback) return feedFallback;
-    }
-    const offline = await caches.match("/offline");
-    if (offline) return offline;
+    // Network failed. Never replay cached route HTML — it may reference
+    // chunks that no longer exist on the server. Offline page only.
+    try {
+      const offline = await caches.match("/offline");
+      if (offline) return offline;
+    } catch {}
     return new Response("Offline \u2014 connect to continue browsing Getnayi.", {
       status: 503,
       headers: { "Content-Type": "text/html" },

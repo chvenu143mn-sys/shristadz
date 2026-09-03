@@ -38,18 +38,21 @@ export function CreatorBlock({
         >
           {creator.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={creator.image} alt="" className="fn-avatar" width={40} height={40} />
+            <img src={creator.image} alt="" className="fn-avatar" width={36} height={36} />
           ) : (
-            <span className="fn-avatar fn-avatar-fallback" style={{ width: 40, height: 40, fontSize: 15 }}>
+            <span className="fn-avatar fn-avatar-fallback" style={{ width: 36, height: 36, fontSize: 13 }}>
               {name.charAt(0).toUpperCase()}
             </span>
           )}
         </Link>
-        <Link href={`/u/${creator.username}`} className="fn-creator-link" style={{ minWidth: 0 }}>
-          <span className="fn-creator-name">{name}</span>
-          {creator.isVerified && (
-            <BadgeCheck size={15} strokeWidth={2} className="fn-verified" aria-label="Verified" />
-          )}
+        <Link href={`/u/${creator.username}`} className="fn-creator-link" style={{ minWidth: 0, flexDirection: "column", alignItems: "flex-start", gap: 1 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <span className="fn-creator-name">{name}</span>
+            {creator.isVerified && (
+              <BadgeCheck size={13} strokeWidth={2} className="fn-verified" aria-label="Verified" />
+            )}
+          </span>
+          <span style={{ fontSize: 11, color: "rgba(255,255,255,.62)", lineHeight: 1, fontWeight: 500 }}>@{creator.username}</span>
         </Link>
         {!isOwn && (
           <button

@@ -9,6 +9,9 @@ import { RegisterSW } from "@/components/pwa/RegisterSW";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
+import { PersistentChrome } from "@/components/navigation/PersistentChrome";
+import { RouteTransition } from "@/components/navigation/RouteTransition";
+import "@/features/shell/shell.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://getnayi.com"),
@@ -166,7 +169,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">{process.env.NODE_ENV === 'development' ? <ReticleDev /> : null}
         <SplashScreen />
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <RouteTransition />
+          <PersistentChrome />
+        </Providers>
         <VitalsReporter />
         <SpeedInsights />
         <RegisterSW />

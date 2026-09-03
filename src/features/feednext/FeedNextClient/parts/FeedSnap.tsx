@@ -21,6 +21,7 @@ type FeedSnapProps = {
   onOpenComments: (videoId: string) => void;
   onOpenProduct: (videoId: string) => void;
   onShareVideo: (video: FeedVideo) => void;
+  onReportVideo: (video: FeedVideo) => void;
   onWatchAgain: () => void;
   onAutoplayBlocked: () => void;
 };
@@ -39,6 +40,7 @@ export function FeedSnap({
   onOpenComments,
   onOpenProduct,
   onShareVideo,
+  onReportVideo,
   onWatchAgain,
   onAutoplayBlocked,
 }: FeedSnapProps) {
@@ -63,6 +65,7 @@ export function FeedSnap({
           video={video}
           index={index}
           active={index === liveIndex}
+          shouldMountVideo={Math.abs(index - liveIndex) <= 1}
           geometry={video.products.length > 0 ? geomWithProduct : geomNoProduct}
           soundOn={soundOn}
           viewerId={viewerId}
@@ -74,6 +77,7 @@ export function FeedSnap({
           onToggleFollow={() => interactions.toggleFollow(video)}
           onOpenComments={() => onOpenComments(video.id)}
           onOpenProduct={() => onOpenProduct(video.id)}
+          onReport={() => onReportVideo(video)}
           onAutoplayBlocked={onAutoplayBlocked}
         />
       ))}

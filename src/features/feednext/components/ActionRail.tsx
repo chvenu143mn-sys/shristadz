@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark, Heart, MessageCircle, Share2 } from "lucide-react";
+import { Bookmark, Flag, Heart, MessageCircle, Share2 } from "lucide-react";
 import { formatCount } from "@/utils/format";
 import type { VideoInteractionState } from "../interactions";
 
@@ -11,10 +11,11 @@ type ActionRailProps = {
   onOpenComments: () => void;
   onSave: () => void;
   onShare: () => void;
+  onReport: () => void;
   style?: React.CSSProperties;
 };
 
-export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, style }: ActionRailProps) {
+export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, onReport, style }: ActionRailProps) {
   const [likePop, setLikePop] = useState(0);
   const [savePop, setSavePop] = useState(0);
   const iconSize = 24;
@@ -63,6 +64,12 @@ export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, sty
           <Share2 size={iconSize} strokeWidth={stroke} />
         </span>
         <span className="fn-rail-count">Share</span>
+      </button>
+      <button type="button" className="fn-rail-btn" onClick={onReport} aria-label="Report video">
+        <span className="fn-rail-icon">
+          <Flag size={iconSize} strokeWidth={stroke} />
+        </span>
+        <span className="fn-rail-count">Report</span>
       </button>
     </div>
   );

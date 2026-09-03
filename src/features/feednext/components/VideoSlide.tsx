@@ -12,6 +12,7 @@ type VideoSlideProps = {
   video: FeedVideo;
   index: number;
   active: boolean;
+  shouldMountVideo: boolean;
   geometry: FeedGeometry;
   soundOn: boolean;
   viewerId: string | null;
@@ -23,6 +24,7 @@ type VideoSlideProps = {
   onToggleFollow: () => void;
   onOpenComments: () => void;
   onOpenProduct: () => void;
+  onReport: () => void;
   onAutoplayBlocked: () => void;
 };
 
@@ -30,6 +32,7 @@ export function VideoSlide({
   video,
   index,
   active,
+  shouldMountVideo,
   geometry,
   soundOn,
   viewerId,
@@ -41,6 +44,7 @@ export function VideoSlide({
   onToggleFollow,
   onOpenComments,
   onOpenProduct,
+  onReport,
   onAutoplayBlocked,
 }: VideoSlideProps) {
   const c = geometry.spacing;
@@ -53,6 +57,7 @@ export function VideoSlide({
         src={video.videoUrl}
         poster={video.thumbnailUrl}
         active={active}
+        shouldMount={shouldMountVideo}
         soundOn={soundOn}
         onAutoplayBlocked={onAutoplayBlocked}
       />
@@ -76,6 +81,7 @@ export function VideoSlide({
         onOpenComments={onOpenComments}
         onSave={onSave}
         onShare={onShare}
+        onReport={onReport}
         style={{
           right: c.railRightInset,
           top: geometry.railAvailableTop,

@@ -54,20 +54,18 @@ export function CreatorBlock({
           </span>
           <span style={{ fontSize: 11, color: "rgba(255,255,255,.62)", lineHeight: 1, fontWeight: 500 }}>@{creator.username}</span>
         </Link>
-        {!isOwn && (
+        {!isOwn && !creatorState.following && (
           <button
             type="button"
             onClick={onToggleFollow}
             className={
-              creatorState.following
-                ? "fn-follow-btn following"
-                : followIsPrimary
-                  ? "fn-follow-btn primary"
-                  : "fn-follow-btn neutral"
+              followIsPrimary
+                ? "fn-follow-btn primary"
+                : "fn-follow-btn neutral"
             }
-            aria-pressed={creatorState.following}
+            aria-label={`Follow ${name}`}
           >
-            {creatorState.following ? "Following" : "Follow"}
+            Follow
           </button>
         )}
       </div>

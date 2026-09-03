@@ -199,18 +199,134 @@
 .pd-col-details,
 .pd-col-below { display: block; }
 
+/* ===== Ecommerce composition (all devices, styling-only restyle) =====
+   Mobile/tablet: single column with a sticky buy bar above the bottom nav.
+   Desktop: gallery left / buy-box right (sticky), sections below.
+   No text, DOM, or component changes — pure pd-* reflow. */
+
+/* Mobile sticky buy bar: the primary CTA docks above the bottom nav */
+@media (max-width: 1023px) {
+  .pd-cta-wrap {
+    position: sticky;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 10;
+    margin: 16px 12px 0;
+    padding: 10px;
+    border-radius: var(--pd-radius-lg);
+    border: 1px solid var(--pd-line);
+    background: var(--pd-surface);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+  }
+  .pd-cta-wrap .pd-cta-sub { display: none; }
+  .pd-btn-primary { height: 44px; }
+}
+
+/* Price hierarchy: ecommerce prominence */
+.pd-title { font-size: 19px; }
+.pd-price { font-size: 24px; }
+.pd-price-row { gap: 10px; margin-top: 8px; }
+.pd-mrp { font-size: 14px; }
+.pd-discount { font-size: 13px; padding: 3px 10px; }
+.pd-price-note { margin-top: 6px; }
+.pd-head { padding-top: 18px; }
+
+/* Buy-box surface: details column reads as a purchase panel */
+.pd-coupon,
+.pd-verdict,
+.pd-notice {
+  border-radius: var(--pd-radius-lg);
+}
+.pd-verdict {
+  padding: 14px 16px;
+  background: var(--pd-surface-2);
+  border: 1px solid var(--pd-line);
+}
+.pd-cta-wrap {
+  padding-top: 4px;
+}
+.pd-cta-sub {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+.pd-cta-badge {
+  height: 22px;
+  font-size: 11.5px;
+}
+
+/* Section rhythm */
+.pd-siblings,
+.pd-dupes,
+.pd-qa {
+  margin-top: 28px;
+}
+.pd-siblings-head {
+  font-size: 15px;
+}
+.pd-siblings-rail {
+  margin: 12px -16px 0;
+  padding: 4px 16px 12px;
+}
+.pd-sibling-card {
+  width: 150px;
+  border-radius: var(--pd-radius-lg);
+}
+.pd-sibling-img { border-radius: calc(var(--pd-radius-lg) - 4px) calc(var(--pd-radius-lg) - 4px) 0 0; }
+
+/* Video card: media row prominence */
+.pd-video-card {
+  margin-top: 20px;
+  border-radius: var(--pd-radius-lg);
+}
+.pd-video-thumb { border-radius: calc(var(--pd-radius-lg) - 4px); }
+.pd-video-meta { padding: 14px; }
+
+/* Creator row: identity block */
+.pd-creator-row {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--pd-line);
+  border-radius: var(--pd-radius-lg);
+  background: var(--pd-surface);
+  max-width: none;
+  width: 100%;
+}
+
+/* Gallery: hero frame like a product shoot */
+.pd-hero {
+  border-radius: var(--pd-radius-lg);
+  border: 1px solid var(--pd-line);
+}
+.pd-photo-strip-item .pd-hero { border: 0; }
+.pd-photo-strip { gap: 12px; margin-top: 12px; }
+
+/* Desktop: gallery left / sticky buy-box right / sections below */
 @media (min-width: 1024px) {
   .pd-root { padding-bottom: 48px; }
   .pd-shell {
-    max-width: 960px;
+    max-width: 1080px;
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
     column-gap: 48px;
     align-items: start;
   }
-  .pd-col-gallery { grid-column: 1; min-width: 0; }
+  .pd-col-gallery { grid-column: 1; min-width: 0; position: sticky; top: 24px; }
   .pd-col-details { grid-column: 2; min-width: 0; }
   .pd-col-below { grid-column: 1 / -1; min-width: 0; }
-  .pd-video-card { margin-left: 0; margin-right: 0; }
-  .pd-creator-row { padding: 16px 0 0; max-width: none; }
+
+  .pd-cta-wrap {
+    position: static;
+    margin: 20px 0 0;
+    padding: 16px;
+    border: 1px solid var(--pd-line);
+    border-radius: var(--pd-radius-lg);
+    background: var(--pd-surface);
+    box-shadow: none;
+  }
+  .pd-cta-wrap .pd-cta-sub { display: flex; }
+  .pd-btn-primary { height: 50px; font-size: 15px; }
+  .pd-video-card { margin-left: 0; margin-right: 0; margin-top: 24px; }
+  .pd-creator-row { padding: 14px 16px; margin-top: 20px; }
+  .pd-title { font-size: 22px; }
+  .pd-price { font-size: 26px; }
 }

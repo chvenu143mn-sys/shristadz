@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+﻿import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export const FEED_CONSTANTS = {
   safeAreaTop: 8,
@@ -12,7 +12,7 @@ export const FEED_CONSTANTS = {
   hitMin: 44,
   textOuterInset: 12,
   dockOuterInset: 10,
-  railRightInset: 10,
+  railRightInset: 6,
   railWidth: 44,
   railGapToContent: 8,
   contentGapToDock: 6,
@@ -24,7 +24,7 @@ export const FEED_CONSTANTS = {
 /**
  * Device-adaptive spacing. The same overlay skeleton (topbar / rail /
  * creator / dock) scales its gaps per device class instead of one set of
- * hardcoded numbers — mirrors how Instagram spaces its feed chrome:
+ * hardcoded numbers â€” mirrors how Instagram spaces its feed chrome:
  * tight on phone, roomier on tablet, fixed stage on tablet+desktop.
  */
 export type FeedSpacing = {
@@ -56,7 +56,7 @@ export function spacingFor(isDesktop: boolean, isTablet: boolean): FeedSpacing {
       topBarGap: 8,
       textOuterInset: 16,
       dockOuterInset: 14,
-      railRightInset: 14,
+      railRightInset: 8,
       railGapToContent: 14,
       contentGapToDock: 12,
       contentGapToNav: 12,
@@ -71,7 +71,7 @@ export function spacingFor(isDesktop: boolean, isTablet: boolean): FeedSpacing {
       railGapToDock: 12,
       textOuterInset: 16,
       dockOuterInset: 14,
-      railRightInset: 14,
+      railRightInset: 8,
       railGapToContent: 14,
       contentGapToDock: 10,
       contentGapToNav: 10,
@@ -93,7 +93,7 @@ export type FeedGeometryInput = {
   isTablet: boolean;
   /** Real measured height of the persistent bottom nav (incl. safe area).
    *  When present it replaces the 48+safe guess so the dock sits exactly
-   *  above the actual nav — no hardcoded CSS insets. */
+   *  above the actual nav â€” no hardcoded CSS insets. */
   chromeHeight?: number | null;
 };
 
@@ -131,7 +131,7 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const height = Math.max(input.height, 480);
   // chromeHeight (measured nav incl. safe-area) is authoritative when present;
   // otherwise fall back to the 48px + safe-area estimate. On DESKTOP there is
-  // no bottom nav — reserve nothing, overlays breathe at a fixed edge inset.
+  // no bottom nav â€” reserve nothing, overlays breathe at a fixed edge inset.
   const navContainerHeight = input.isDesktop
     ? 0
     : input.chromeHeight && input.chromeHeight > 0

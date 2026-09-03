@@ -115,6 +115,7 @@
 .cr-notfound-btn { margin-top: 16px; height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--cr-ink); font-size: 13px; font-weight: 700; cursor: pointer; }
 
 @media (min-width: 1024px) {
+  .cr-root { padding-bottom: 32px; }
   .cr-shell { max-width: 720px; }
   .cr-header { max-width: 720px; }
   .cr-stats { max-width: 720px; }

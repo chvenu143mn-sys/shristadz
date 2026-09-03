@@ -11,10 +11,10 @@ type FeedChromeProps = {
   soundOn: boolean;
   onToggleSound: () => void;
   chromeGeom: FeedGeometry;
-  safeBottom: number;
+  safeBottom?: number;
 };
 
-export function FeedChrome({ tab, onTabChange, soundOn, onToggleSound, chromeGeom, safeBottom }: FeedChromeProps) {
+export function FeedChrome({ tab, onTabChange, soundOn, onToggleSound, chromeGeom }: FeedChromeProps) {
   return (
     <>
       <TopBar
@@ -24,7 +24,7 @@ export function FeedChrome({ tab, onTabChange, soundOn, onToggleSound, chromeGeo
         onToggleSound={onToggleSound}
         style={{ top: chromeGeom.topBarTop, height: FEED_CONSTANTS.topBarHeight }}
       />
-      <BottomNav variant="feed" safeBottom={safeBottom} />
+      <BottomNav />
     </>
   );
 }

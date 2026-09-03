@@ -137,7 +137,7 @@ export function InstallPrompt() {
             animate={shouldReduceMotion ? { opacity: 1 } : { y: 0 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { y: "100%" }}
             transition={{ type: "spring", damping: 28, stiffness: 320 }}
-            className="fixed inset-x-0 bottom-0 z-sheet flex justify-center px-4 pb-[calc(16px+env(safe-area-inset-bottom))]"
+            className="fixed inset-x-0 bottom-0 z-sheet flex justify-center px-4 pb-[calc(var(--chrome-h,0px)+16px+env(safe-area-inset-bottom))]"
             role="dialog"
             aria-modal="true"
             aria-label="Install Getnayi"

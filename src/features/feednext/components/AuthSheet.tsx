@@ -35,6 +35,10 @@ const COPY: Record<FeedIntent, { title: string; sub: string }> = {
     title: "Upload your first video",
     sub: "Sign in to upload product videos and start earning trust.",
   },
+  report: {
+    title: "Report this video",
+    sub: "Sign in to report content and help keep Getnayi safe.",
+  },
 };
 
 export function AuthSheet({ intent, videoId, onClose }: AuthSheetProps) {

@@ -12,7 +12,7 @@ import {
 
 export type FeedAuthState = "LOADING" | "ANONYMOUS" | "AUTHENTICATED";
 
-export type FeedIntent = "like" | "save" | "follow" | "comment" | "share" | "upload";
+export type FeedIntent = "like" | "save" | "follow" | "comment" | "share" | "upload" | "report";
 
 export type FeedEventType =
   | "view"

@@ -14,6 +14,7 @@ import { SideNav } from "@/components/navigation/BottomNav";
 import type { FeedIntent } from "../interactions";
 import type { SheetState } from "./types";
 import { ShareSheet } from "@/components/ShareSheet";
+import { ReportSheet } from "@/features/feed/components/ReportSheet";
 import { videoShareUrl } from "@/lib/share";
 import { buildShareContext } from "@/lib/shareCopy";
 import { formatPrice } from "@/utils/format";
@@ -120,6 +121,13 @@ function FeedContent({
             onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
             onOpenProduct={(videoId) => setSheet({ kind: "product", videoId })}
             onShareVideo={(video) => setShareVideo(video)}
+            onReportVideo={(video) => {
+              if (authState === "AUTHENTICATED") {
+                setSheet({ kind: "report", videoId: video.id });
+              } else {
+                setSheet({ kind: "auth", intent: "report", videoId: video.id });
+              }
+            }}
             onWatchAgain={handleWatchAgain}
             onAutoplayBlocked={handleAutoplayBlocked}
           />
@@ -139,6 +147,10 @@ function FeedContent({
           interactions={interactions}
           onClose={closeSheet}
           onRequireAuthForComments={(videoId) => setSheet({ kind: "auth", intent: "comment", videoId })}
+        />
+        <ReportSheet
+          videoId={sheet?.kind === "report" ? sheet.videoId : null}
+          onOpenChange={(o) => !o && closeSheet()}
         />
         {shareCtx && shareVideo && (
           <ShareSheet
@@ -161,17 +173,17 @@ function FeedContent({
             playbackUrl={shareVideo.videoUrl}
             onReport={() => {
               closeShare();
-              setSheet({ kind: "comments", videoId: shareVideo.id });
+              setSheet({ kind: "report", videoId: shareVideo.id });
             }}
           />
         )}
       </div>
-      {videos.length > 0 && videos[liveIndex] && videos[liveIndex].products.length > 0 && (
-        <FeedDesktopSide
-          video={videos[liveIndex]}
-          onOpenProduct={() => setSheet({ kind: "product", videoId: videos[liveIndex].id })}
-        />
-      )}
+      <FeedDesktopSide
+        video={videos.length > 0 ? videos[liveIndex] : undefined}
+        onOpenProduct={() => {
+          if (videos[liveIndex]) setSheet({ kind: "product", videoId: videos[liveIndex].id });
+        }}
+      />
     </div>
   );
 }

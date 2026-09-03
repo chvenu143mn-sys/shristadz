@@ -11,11 +11,15 @@ type VideoSurfaceProps = {
   src: string | null;
   poster: string | null;
   active: boolean;
+  /** Only slides within the active window mount a real <video>; others show
+   *  the poster image. Old/low-end phones cannot decode many HLS streams at
+   *  once — this keeps scrolling smooth everywhere (TikTok mounts ~3). */
+  shouldMount: boolean;
   soundOn: boolean;
   onAutoplayBlocked: () => void;
 };
 
-export function VideoSurface({ videoId, src, poster, active, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
+export function VideoSurface({ videoId, src, poster, active, shouldMount, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const startedRef = useRef(false);
@@ -105,6 +109,7 @@ export function VideoSurface({ videoId, src, poster, active, soundOn, onAutoplay
       cleanup();
       return cleanup;
     }
+    if (!shouldMount) return;
 
     video.muted = !effectiveSoundOn;
     video.playsInline = true;
@@ -183,17 +188,24 @@ export function VideoSurface({ videoId, src, poster, active, soundOn, onAutoplay
 
   return (
     <>
-      <video
-        ref={videoRef}
-        className="fn-video"
-        playsInline
-        loop
-        muted
-        poster={poster ?? undefined}
-        onClick={togglePlay}
-        aria-hidden
-      />
-      {failed && (
+      {shouldMount ? (
+        <video
+          ref={videoRef}
+          className="fn-video"
+          playsInline
+          loop
+          muted
+          poster={poster ?? undefined}
+          onClick={togglePlay}
+          aria-hidden
+        />
+      ) : poster ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={poster} alt="" className="fn-video" aria-hidden />
+      ) : (
+        <div className="fn-video" style={{ background: "var(--fn-surface-2)" }} aria-hidden />
+      )}
+      {failed && shouldMount && (
         <div className="fn-video-fallback">
           {poster && (
             // eslint-disable-next-line @next/next/no-img-element

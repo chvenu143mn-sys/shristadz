@@ -43,13 +43,15 @@ export function PersistentChrome() {
     if (bottom > 0) setSafeBottom(bottom);
   }, []);
 
-  // Publish measured chrome height for consumers (feed geometry).
+  // Publish measured chrome height for consumers (feed geometry + sheet clears).
   useEffect(() => {
     if (hidden) return;
     const publish = () => {
       const el = document.querySelector(".chrome-bottom");
       const h = el ? Math.round(el.getBoundingClientRect().height) : 0;
       document.documentElement.dataset.chromeBottom = String(h);
+      // CSS var bridge: overlays (install prompt, sheets) clear the real nav.
+      document.documentElement.style.setProperty("--chrome-h", `${h}px`);
     };
     publish();
     const t = setTimeout(publish, 300);
@@ -62,6 +64,7 @@ export function PersistentChrome() {
       ro.disconnect();
       window.removeEventListener("resize", publish);
       delete document.documentElement.dataset.chromeBottom;
+      document.documentElement.style.removeProperty("--chrome-h");
     };
   }, [hidden]);
 

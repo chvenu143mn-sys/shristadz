@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ExternalLink, Ticket } from "lucide-react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
@@ -7,16 +7,16 @@ import { formatPrice } from "@/utils/format";
 import { sendFeedEvents } from "../interactions";
 
 type FeedDesktopSideProps = {
-  video: FeedVideo;
+  video: FeedVideo | undefined;
   onOpenProduct: () => void;
 };
 
 export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) {
-  const products = video.products;
+  const products = video?.products ?? [];
   const primary = products[0];
 
   return (
-    <div className="fn-dt-right">
+    <div className="fn-dt-right" aria-hidden={!primary}>
       {primary ? (
         <div className="fn-dt-panel">
           <span className="fn-dt-panelTitle">
@@ -61,7 +61,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
               onClick={(e) => {
                 e.stopPropagation();
                 if (!isAllowedProductUrl(primary.url)) return;
-                sendFeedEvents([{ type: "store_click", targetId: video.id, meta: { productId: primary.id } }]);
+                sendFeedEvents([{ type: "store_click", targetId: video!.id, meta: { productId: primary.id } }]);
                 window.open(sanitizeProductUrl(primary.url), "_blank", "noopener,noreferrer");
               }}
               role="button"
@@ -71,7 +71,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
                   e.preventDefault();
                   e.stopPropagation();
                   if (!isAllowedProductUrl(primary.url)) return;
-                  sendFeedEvents([{ type: "store_click", targetId: video.id, meta: { productId: primary.id } }]);
+                  sendFeedEvents([{ type: "store_click", targetId: video!.id, meta: { productId: primary.id } }]);
                   window.open(sanitizeProductUrl(primary.url), "_blank", "noopener,noreferrer");
                 }
               }}
@@ -87,11 +87,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
           )}
         </div>
       ) : (
-        <div className="fn-dt-panel">
-          <div className="fn-dt-empty">
-            Products linked by the creator appear here.
-          </div>
-        </div>
+        <div className="fn-dt-panel" style={{ visibility: "hidden" }} />
       )}
     </div>
   );

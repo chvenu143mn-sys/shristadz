@@ -64,6 +64,29 @@ export function useFeedRuntime({
   const snapRef = useRef<HTMLDivElement | null>(null);
   const viewedRef = useRef<Set<string>>(new Set());
 
+  // Geometry must be computed against the ACTUAL scroll-snap height (slide),
+  // not the stage height — the snap container is CSS-inset above the bottom
+  // nav on mobile/tablet, so stage height overshoots by the inset amount and
+  // every bottom-anchored overlay (creator block, dock, rail) drifted ~60px
+  // too high, leaving dead gaps. Measuring the snap keeps all anchors true.
+  const [snapHeight, setSnapHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const el = snapRef.current;
+    if (!el) return;
+    const measure = () => {
+      const h = Math.round(el.clientHeight);
+      if (h > 0) setSnapHeight((prev) => (prev === h ? prev : h));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
   const interactions = useFeedInteractions({
     authState,
     onRequireAuth,
@@ -82,12 +105,12 @@ export function useFeedRuntime({
   const geomInput = useMemo(
     () => ({
       width: stage.width,
-      height: stage.height,
+      height: snapHeight ?? stage.height,
       safeTop: stage.safeTop,
       safeBottom: stage.safeBottom,
       isDesktop: stage.isDesktop,
     }),
-    [stage.width, stage.height, stage.safeTop, stage.safeBottom, stage.isDesktop]
+    [stage.width, stage.height, stage.safeTop, stage.safeBottom, stage.isDesktop, snapHeight]
   );
   const geomWithProduct = useMemo(
     () => deriveFeedGeometry({ ...geomInput, hasProduct: true }),

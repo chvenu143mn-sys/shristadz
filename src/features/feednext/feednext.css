@@ -1188,15 +1188,16 @@
 }
 
 /* Feed video must sit ABOVE bottom nav on mobile/tablet (same as other pages).
-   Other pages use sh-main padding-bottom; feed uses fixed stage so we inset the snap. */
+   Inset = nav content (56) + breathing gap (12). Geometry measures this box
+   live (useFeedRuntime snapHeight) so overlays anchor to the true bottom. */
 @media (max-width: 767px) {
   .fn-snap {
-    bottom: calc(48px + env(safe-area-inset-bottom) + 12px);
+    bottom: calc(68px + env(safe-area-inset-bottom));
   }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .fn-snap {
-    bottom: calc(68px + env(safe-area-inset-bottom));
+    bottom: calc(80px + env(safe-area-inset-bottom));
   }
 }
 

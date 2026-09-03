@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import type { CreatorInteractionState } from "../interactions";
+import { HashtagText } from "@/components/HashtagText";
 
 type CreatorBlockProps = {
   video: FeedVideo;
@@ -67,8 +68,16 @@ export function CreatorBlock({
           </button>
         )}
       </div>
-      {video.title && <p className="fn-title">{video.title}</p>}
-      {showDescription && <p className="fn-desc">{video.description}</p>}
+      {video.title && (
+        <p className="fn-title">
+          <HashtagText text={video.title} />
+        </p>
+      )}
+      {showDescription && (
+        <p className="fn-desc">
+          <HashtagText text={video.description} />
+        </p>
+      )}
       {video.category && (
         <div className="fn-chip-row">
           <span className="fn-chip">{video.category}</span>

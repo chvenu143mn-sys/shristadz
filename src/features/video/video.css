@@ -17,16 +17,41 @@
   display: flex;
   justify-content: center;
   min-height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+}
+.sh-main:has(.vp-root) {
+  max-width: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100vw;
+  margin-left: calc(-50vw + 50%);
+}
+.sh-main:has(.vp-root) + .sh-nav,
+.sh-root:has(.vp-root) .sh-nav {
+  display: none;
+}
+@media(min-width:1024px){
+  .sh-root:has(.vp-root) .sh-sidenav { display: none; }
+  .sh-root:has(.vp-root) { padding-left: 0 !important; }
+  .sh-main:has(.vp-root) {
+    width: 100%;
+    margin-left: 0;
+    max-width: none;
+    padding: 0 !important;
+  }
 }
 .vp-root * { box-sizing: border-box; }
 .vp-root button { font-family: inherit; }
 .vp-root a { color: inherit; text-decoration: none; }
 .vp-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
 
-/* Fullscreen video stage */
+/* Fullscreen video stage - fills viewport, no scroll */
 .vp-stage {
-  position: relative; width: 100%; height: 100dvh; height: 100vh;
+  position: relative; width: 100%; height: 100dvh; height: 100svh;
+  max-height: 100dvh;
   overflow: hidden; background: var(--vp-bg); display: flex; flex-direction: column;
+  flex: none;
 }
 /* Desktop: capped stage centered in the viewport — not a stretched monitor-wide video */
 @media (min-width: 1024px) {
@@ -150,7 +175,7 @@
 .vp-action--saved[data-saved="true"] svg { fill: #fff; }
 
 .vp-mute {
-  position: absolute; right: 12px; bottom: 108px; z-index: 20;
+  position: absolute; right: 12px; top: 64px; z-index: 20;
   display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; border-radius: 50%;
   border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.40); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);

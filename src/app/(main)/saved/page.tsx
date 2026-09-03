@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { Heart, Bookmark } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { apiVideo } from "@/features/feed/mappers";
@@ -13,23 +13,41 @@ export default function SavedPage() {
   const router = useRouter();
   const [saved, setSaved] = useState<VideoPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/saved")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (cancelled) return;
-        setSaved((json?.videos ?? []).map(apiVideo));
+    setError(null);
+    fetch("/api/saved", { cache: "no-store" })
+      .then(async (r) => {
+        if (r.status === 401) {
+          if (!cancelled) {
+            const current = window.location.pathname + window.location.search;
+            router.replace(`/login?redirect=${encodeURIComponent(current)}`);
+          }
+          return null;
+        }
+        if (!r.ok) {
+          const body = await r.json().catch(() => null);
+          throw new Error(body?.error || `Request failed (${r.status})`);
+        }
+        return r.json();
       })
-      .catch(() => {})
+      .then((json) => {
+        if (cancelled || !json) return;
+        const items = (json?.videos ?? json?.items ?? []) as unknown[];
+        setSaved(items.map(apiVideo));
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load saved videos");
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [router]);
 
   return (
     <div className="op-root">
@@ -44,6 +62,15 @@ export default function SavedPage() {
 
       {loading ? (
         <SavedGridSkeleton />
+      ) : error ? (
+        <div className="op-empty">
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Bookmark size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+          <p className="op-empty-title">Something went wrong</p>
+          <p className="op-empty-sub">{error}</p>
+          <button type="button" onClick={() => window.location.reload()} className="op-btn-accent" style={{marginTop:16}}>
+            Retry
+          </button>
+        </div>
       ) : saved.length === 0 ? (
         <div className="op-empty">
           <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Bookmark size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
@@ -56,12 +83,12 @@ export default function SavedPage() {
             <button
               key={v.id}
               type="button"
-              onClick={() => router.push(`/feed?v=${v.id}`)}
+              onClick={() => router.push(`/video/${v.id}`)}
               className="op-saved-tile"
               aria-label={`${v.product.title}, ${formatCount(v.likes)} likes`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={v.posterUrl} alt="" />
+              <img src={v.posterUrl} alt="" loading="lazy" />
               <span className="op-saved-scrim">
                 <Heart size={10} strokeWidth={2} fill="currentColor" className="op-saved-like" />
                 <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>

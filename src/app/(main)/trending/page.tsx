@@ -4,6 +4,8 @@ import { apiVideo, apiCreatorCard, apiBrandCard, apiProduct } from "@/features/f
 import { TrendingNext } from "@/features/trending/TrendingNext";
 import "@/features/trending/trending.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Trending",
 };

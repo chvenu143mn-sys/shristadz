@@ -32,7 +32,24 @@ const loadVideo = cache(async function loadVideo(id: string) {
   if (error) throw error;
   const raw = data as Record<string, unknown> | null | undefined;
   if (!raw) return null;
-  return apiVideo(signDetailUrls(raw));
+  const signed = signDetailUrls(raw) as Record<string, unknown> & {
+    isLiked?: boolean;
+    isSaved?: boolean;
+  };
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const [{ data: likeRow }, { data: saveRow }] = await Promise.all([
+        supabase.from("Like").select("id").eq("userId", user.id).eq("videoId", id).maybeSingle(),
+        supabase.from("Save").select("id").eq("userId", user.id).eq("videoId", id).maybeSingle(),
+      ]);
+      signed.isLiked = !!likeRow;
+      signed.isSaved = !!saveRow;
+    }
+  } catch {}
+  return apiVideo(signed);
 });
 
 const loadSocialProof = cache(async function loadSocialProof(id: string) {

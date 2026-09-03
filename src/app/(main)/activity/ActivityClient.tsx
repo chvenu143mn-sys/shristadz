@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Heart, MessageCircle, UserPlus, MessageSquareQuote, Bell, Scale, Compass, Upload, Search, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Bell, Heart, MessageCircle, UserPlus, MessageSquareQuote, Scale, ChevronLeft } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
+import { useFollow } from "@/hooks/useFollow";
+import { useToast } from "@/components/ui/Toast";
 import "@/features/operate/operate.css";
 
 export type NotificationKind = "like" | "comment" | "follow" | "mention" | "legal" | "system";
@@ -13,27 +15,64 @@ export type NotificationItem = {
   kind: NotificationKind;
   title: string;
   body?: string;
-  time: string;
+  createdAt: string;
   isRead: boolean;
   href?: string;
+  actor?: {
+    id: string;
+    username?: string | null;
+    name?: string | null;
+    image?: string | null;
+    isVerified?: boolean;
+  } | null;
+  video?: {
+    id: string;
+    thumbnailUrl?: string | null;
+  } | null;
 };
 
+const PAGE_SIZE = 30;
+
+function timeAgo(iso: string): string {
+  const then = new Date(iso + (iso.endsWith("Z") ? "" : "Z")).getTime();
+  if (Number.isNaN(then)) return "";
+  const seconds = Math.max(0, Math.floor((Date.now() - then) / 1000));
+  if (seconds < 60) return "now";
+  const mins = Math.floor(seconds / 60);
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  if (days < 30) return `${Math.floor(days / 7)}w`;
+  return `${Math.floor(days / 30)}mo`;
+}
+
 const iconFor = {
-  like: { Icon: Heart, className: "op-like" },
-  comment: { Icon: MessageCircle, className: "" },
-  follow: { Icon: UserPlus, className: "" },
-  mention: { Icon: MessageSquareQuote, className: "" },
-  legal: { Icon: Scale, className: "" },
-  system: { Icon: Bell, className: "" },
+  like: { Icon: Heart, className: "ac-badge--like", fill: true },
+  comment: { Icon: MessageCircle, className: "", fill: false },
+  follow: { Icon: UserPlus, className: "", fill: false },
+  mention: { Icon: MessageSquareQuote, className: "", fill: false },
+  legal: { Icon: Scale, className: "", fill: false },
+  system: { Icon: Bell, className: "", fill: false },
 } as const;
 
-export function ActivityClient({ notifications: initial }: { notifications: NotificationItem[] }) {
+export function ActivityClient({ initial, initialNextCursor }: { initial: NotificationItem[]; initialNextCursor?: string }) {
   const router = useRouter();
-  const [notifications, setNotifications] = useState(initial);
+  const [items, setItems] = useState<NotificationItem[]>(initial);
+  const [nextCursor, setNextCursor] = useState<string | undefined>(initialNextCursor);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const [readSent, setReadSent] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const { toast } = useToast();
 
+  // Mark unread as read once, after the page has been seen briefly
   useEffect(() => {
-    const unread = initial.filter((n) => !n.isRead).map((n) => n.id);
+    if (readSent) return;
+    const unread = items.filter((n) => !n.isRead).map((n) => n.id);
     if (unread.length === 0) return;
+    setReadSent(true);
     const t = setTimeout(() => {
       fetch("/api/notifications", {
         method: "PATCH",
@@ -41,116 +80,200 @@ export function ActivityClient({ notifications: initial }: { notifications: Noti
         body: JSON.stringify({ notificationIds: unread.slice(0, 50) }),
       })
         .then((res) => {
-          if (res.ok) {
-            setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-          }
+          if (res.ok) setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
         })
         .catch(() => {});
     }, 1200);
     return () => clearTimeout(t);
-  }, [initial]);
+  }, [items, readSent]);
 
-  const newEvents = notifications.filter((n) => !n.isRead);
-  const earlierEvents = notifications.filter((n) => n.isRead);
+  const loadMore = useCallback(async () => {
+    if (loading || !nextCursor) return;
+    setLoading(true);
+    setError(false);
+    try {
+      const res = await fetch(`/api/notifications?enriched=1&limit=${PAGE_SIZE}&cursor=${encodeURIComponent(nextCursor)}`);
+      if (!res.ok) throw new Error("failed");
+      const data = await res.json();
+      const incoming: NotificationItem[] = data.notifications ?? [];
+      setItems((prev) => {
+        const seen = new Set(prev.map((n) => n.id));
+        return [...prev, ...incoming.filter((n) => !seen.has(n.id))];
+      });
+      setNextCursor(data.nextCursor ?? undefined);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [loading, nextCursor]);
+
+  // Infinite scroll on sentinel
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !nextCursor) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) loadMore();
+      },
+      { rootMargin: "300px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loadMore, nextCursor]);
+
+  const newItems = items.filter((n) => !n.isRead);
+  const earlierItems = items.filter((n) => n.isRead);
+
+  const open = (item: NotificationItem) => {
+    if (item.href) router.push(item.href);
+    else if (item.actor?.username) router.push(`/u/${item.actor.username}`);
+  };
 
   return (
-    <div className="op-root">
-      <header className="op-topbar">
-        <div className="op-topbar-left">
-          <h1 className="op-topbar-title">Activity</h1>
-        </div>
+    <div className="ac-root">
+      <header className="ac-topbar">
+        <button type="button" onClick={() => router.back()} className="op-backbtn" aria-label="Back">
+          <ChevronLeft size={22} strokeWidth={2} />
+        </button>
+        <h1 className="ac-topbar-title">Activity</h1>
+        <span style={{ width: 44 }} aria-hidden />
       </header>
 
-      {notifications.length === 0 ? (
-        <div className="op-empty">
-          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Bell size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
-          <p className="op-empty-title">No activity yet</p>
-          <p className="op-empty-sub">Likes, comments, and follows will show up here.</p>
-        </div>
-      ) : (
-        <>
-          <NotificationSection title="New for You" accent events={newEvents} />
-          <NotificationSection title="Earlier" events={earlierEvents} />
-          <div className="op-footnote">That&rsquo;s everything from the last 7 days</div>
-        </>
-      )}
+      <div className="ac-list">
+        {items.length === 0 && !loading ? (
+          <div className="ac-empty">
+            <div className="ac-empty-icon">
+              <Bell size={24} strokeWidth={1.75} />
+            </div>
+            <p className="ac-empty-title">No activity yet</p>
+            <p className="ac-empty-sub">Likes, comments, and follows will show up here.</p>
+          </div>
+        ) : (
+          <>
+            {newItems.length > 0 && (
+              <Group title="New" items={newItems} onOpen={open} />
+            )}
+            <Group title={earlierItems.length > 0 && newItems.length > 0 ? "Earlier" : "This month"} items={earlierItems} onOpen={open} />
+          </>
+        )}
+
+        {loading && (
+          <div>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="ac-skeleton">
+                <div className="ac-avatar-fallback" />
+                <div className="ac-body" style={{ gap: 6 }}>
+                  <div className="ac-line" style={{ width: "60%" }} />
+                  <div className="ac-line" style={{ width: "30%" }} />
+                </div>
+                <div className="ac-thumb-fallback" />
+              </div>
+            ))}
+          </div>
+        )}
+
+        {error && (
+          <div className="ac-error">
+            <p className="ac-error-title">Couldn&apos;t load more</p>
+            <p className="ac-error-sub">Check your connection and try again</p>
+            <button type="button" className="ac-error-retry" onClick={loadMore}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {nextCursor && !loading && !error && <div ref={sentinelRef} className="ac-sentinel">Loading more…</div>}
+        {!nextCursor && items.length > 0 && <div className="ac-sentinel" style={{ height: 40 }}>You&apos;re all caught up</div>}
+      </div>
     </div>
   );
 }
 
-function NotificationSection({
-  title,
-  events: items,
-  accent = false,
-}: {
-  title: string;
-  events: NotificationItem[];
-  accent?: boolean;
-}) {
-  const router = useRouter();
+function Group({ title, items, onOpen }: { title: string; items: NotificationItem[]; onOpen: (i: NotificationItem) => void }) {
   if (items.length === 0) return null;
+  return (
+    <section>
+      <h2 className={title === "New" ? "ac-group-head" : "ac-group-head ac-group-head--muted"}>{title}</h2>
+      {items.map((item) => (
+        <Row key={item.id} item={item} onOpen={onOpen} />
+      ))}
+    </section>
+  );
+}
 
-  const open = (item: NotificationItem) => {
-    if (!item.href) return;
-    router.push(item.href);
-  };
+function Row({ item, onOpen }: { item: NotificationItem; onOpen: (i: NotificationItem) => void }) {
+  const { Icon, className, fill } = iconFor[item.kind] ?? iconFor.system;
+  const actorName = item.actor?.name || item.actor?.username || item.title.split(" ")[0] || "Someone";
+  const showFollowBack = item.kind === "follow" && !!item.actor?.id;
+  const thumb = item.video?.thumbnailUrl;
 
   return (
-    <section className="op-section">
-      <h2 className={accent ? "op-section-head" : "op-section-head op-section-head--muted"}>{title}</h2>
-      <div className="op-section-list">
-        {items.map((e) => {
-          const { Icon, className } = iconFor[e.kind];
-          const unread = accent;
-          const handleClick = e.href ? () => open(e) : undefined;
-          return (
-            <div key={e.id}>
-              <div
-                role={handleClick ? "button" : undefined}
-                tabIndex={handleClick ? 0 : undefined}
-                onClick={handleClick}
-                onKeyDown={
-                  handleClick
-                    ? (ev) => {
-                        if (ev.key === "Enter" || ev.key === " ") {
-                          ev.preventDefault();
-                          handleClick();
-                        }
-                      }
-                    : undefined
-                }
-                className={`op-notif-row ${handleClick ? "op-notif-row--clickable" : ""} ${!unread ? "op-notif-row--dim" : ""}`}
-              >
-                <div className="op-notif-avatar">
-                  <Avatar src="" alt="" size={44} />
-                  <span className={`op-notif-badge ${className}`}>
-                    <Icon size={12} strokeWidth={2} fill={e.kind === "like" ? "currentColor" : "none"} />
-                  </span>
-                  {unread && <span className="op-notif-dot" aria-hidden />}
-                </div>
+    <button
+      type="button"
+      onClick={() => onOpen(item)}
+      className={`ac-row ${!item.isRead ? "ac-row--unread" : ""}`}
+      aria-label={item.title}
+    >
+      <span className="ac-avatar">
+        {item.actor?.image ? (
+          <Avatar src={item.actor.image} alt={actorName} size={44} />
+        ) : (
+          <span className="ac-avatar-fallback">{actorName.charAt(0).toUpperCase()}</span>
+        )}
+        <span className={`ac-badge ${className}`}>
+          <Icon size={12} strokeWidth={2.2} fill={fill && item.kind === "like" ? "currentColor" : "none"} />
+        </span>
+      </span>
 
-                <div className="op-notif-body">
-                  <span className="op-notif-title">{e.title}</span>
-                  {e.body && <span className="op-notif-text">{e.body}</span>}
-                  <span className="op-notif-time">{e.time}</span>
-                </div>
+      <span className="ac-body">
+        <span className={`ac-text ${item.isRead ? "ac-text--dim" : ""}`}>
+          <strong>{actorName}</strong>{" "}
+          {item.kind === "like" && "liked your video"}
+          {item.kind === "comment" && (item.body ? `commented: ${item.body}` : "commented on your video")}
+          {item.kind === "follow" && "started following you"}
+          {item.kind === "mention" && "mentioned you"}
+          {item.kind === "legal" && (item.title || "sent a legal update")}
+          {item.kind === "system" && (item.title || "sent an update")}
+        </span>
+        <span className="ac-time">{timeAgo(item.createdAt)}</span>
+      </span>
 
-                {e.kind === "follow" && unread ? (
-                  <span className="op-notif-action">
-                    <span className="op-btn-followback">Follow Back</span>
-                  </span>
-                ) : (
-                  <span className="op-notif-action">
-                    <span className="op-notif-icon">
-                      <Icon size={16} strokeWidth={1.75} />
-                    </span>
-                  </span>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
+      {showFollowBack ? (
+        <FollowBackButton actorId={item.actor!.id} actorName={actorName} />
+      ) : thumb ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={thumb} alt="" className="ac-thumb" loading="lazy" />
+      ) : item.video ? (
+        <span className="ac-thumb-fallback">
+          <Icon size={16} strokeWidth={1.75} />
+        </span>
+      ) : (
+        <span className="ac-thumb-fallback">
+          <Icon size={16} strokeWidth={1.75} />
+        </span>
+      )}
+    </button>
+  );
+}
+
+function FollowBackButton({ actorId, actorName }: { actorId: string; actorName: string }) {
+  const { following, toggle, busy } = useFollow(actorId);
+  const { toast } = useToast();
+  const handle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    toggle(actorName);
+  };
+  return (
+    <button
+      type="button"
+      onClick={handle}
+      disabled={busy}
+      className={following ? "ac-follow ac-follow--following" : "ac-follow"}
+      aria-pressed={following}
+      aria-label={following ? `Unfollow ${actorName}` : `Follow back ${actorName}`}
+    >
+      {busy ? "…" : following ? "Following" : "Follow Back"}
+    </button>
   );
 }

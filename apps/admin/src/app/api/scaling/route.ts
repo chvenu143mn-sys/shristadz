@@ -91,6 +91,23 @@ export async function GET(request: Request) {
     const hasPooler = Boolean(process.env.SUPABASE_POOLER_URL || process.env.DATABASE_URL?.includes("pooler"));
     const hasReplica = Boolean(process.env.NEXT_PUBLIC_SUPABASE_READ_REPLICA_URL);
 
+    // Queue backlog (the GF-04 trigger: >1000 pending)
+    const { count: queueBacklog } = await admin
+      .from("push_delivery_queue")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending");
+
+    // Metrics history (last 7 days from metrics_snapshot cron)
+    const { data: metricsHistory } = await admin
+      .from("metrics_snapshot")
+      .select("captured_at, writes_per_sec, reads_per_sec, xact_per_sec, cache_hit_ratio, queue_backlog, video_count, user_count, db_active_conns")
+      .gte("captured_at", new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString())
+      .order("captured_at", { ascending: true })
+      .limit(2016);
+
+    // Latest snapshot for the trigger panel
+    const latest = metricsHistory && metricsHistory.length > 0 ? metricsHistory[metricsHistory.length - 1] : null;
+
     // Build alerts
     const alerts: Array<{ level: "info" | "warn" | "critical"; title: string; detail: string; action?: string }> = [];
 
@@ -128,6 +145,21 @@ export async function GET(request: Request) {
       alerts.push({ level: "info", title: "Read replica not set", detail: "NEXT_PUBLIC_SUPABASE_READ_REPLICA_URL not set — all reads hit primary", action: "Add replica when DB CPU >70% at 1k RPS" });
     }
 
+    // Queue backlog alert (GF-04 trigger)
+    if ((queueBacklog ?? 0) > 1000) {
+      alerts.push({ level: "warn", title: "Push queue backlog >1000", detail: `${queueBacklog} pending rows — notification aggregation needed`, action: "Implement GF-04 batching" });
+    }
+
+    // Metrics-based triggers (from latest snapshot)
+    if (latest) {
+      if ((latest.writes_per_sec ?? 0) > 100) {
+        alerts.push({ level: "warn", title: "Writes/sec >100", detail: `${latest.writes_per_sec}/sec sustained — partitioning soon (GF-22)`, action: "Plan monthly partitions" });
+      }
+      if (latest.cache_hit_ratio != null && latest.cache_hit_ratio < 0.80) {
+        alerts.push({ level: "warn", title: "DB buffer hit <80%", detail: `${Math.round(latest.cache_hit_ratio * 100)}% — check hot queries`, action: "Index review" });
+      }
+    }
+
     if (alerts.length === 0) {
       alerts.push({ level: "info", title: "All scaling signals healthy", detail: "DB, Redis, pooler/replica within thresholds", action: "No action needed" });
     }
@@ -138,6 +170,8 @@ export async function GET(request: Request) {
       slowQueries: slowQueries.slice(0, 5),
       redis: { status: redisStatus, latencyMs: redisLatency, error: redisError },
       env: { hasPooler, hasReplica, hasRedis: redisStatus === "ok" },
+      queueBacklog: queueBacklog ?? 0,
+      metrics: { latest, history: metricsHistory ?? [] },
       alerts,
       generatedAt: new Date().toISOString(),
     });

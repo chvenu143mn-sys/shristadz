@@ -21,7 +21,7 @@ export async function GET(request: Request) {
       // True DAU: distinct users with any interaction event per day.
       admin
         .from("interaction_events")
-        .select("user_id, created_at")
+        .select("viewer_id, created_at")
         .gte("created_at", startIso)
         .order("created_at", { ascending: false })
         .limit(50_000),
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     for (const ev of activeRows ?? []) {
       const key = (ev.created_at ?? "").slice(0, 10);
       const idx = dayIndex.get(key);
-      if (idx !== undefined && ev.user_id) activeSets[idx].add(String(ev.user_id));
+      if (idx !== undefined && ev.viewer_id) activeSets[idx].add(String(ev.viewer_id));
     }
     const dailyActiveUsers = activeSets.map((s) => s.size);
     const dailySignups = signupsByDay;

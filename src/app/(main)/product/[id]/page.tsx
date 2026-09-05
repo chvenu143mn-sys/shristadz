@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const detail = await loadProduct(id);
+  const detail = await loadProduct(id).catch(() => null);
   if (!detail) notFound();
   return <ProductDetailClient detail={detail} />;
 }

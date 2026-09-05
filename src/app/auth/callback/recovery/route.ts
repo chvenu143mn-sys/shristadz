@@ -39,9 +39,16 @@ export async function GET(request: NextRequest) {
     }
   );
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) {
-    console.error("[auth-callback/recovery] code exchange failed:", error.message);
+  let exchangeError: { message: string } | null = null;
+  try {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    exchangeError = error;
+  } catch (err) {
+    console.error("[auth-callback/recovery] code exchange threw:", err instanceof Error ? err.message : String(err));
+    return NextResponse.redirect(`${origin}/forgot-password?error=expired`);
+  }
+  if (exchangeError) {
+    console.error("[auth-callback/recovery] code exchange failed:", exchangeError.message);
     return NextResponse.redirect(`${origin}/forgot-password?error=expired`);
   }
 

@@ -2,7 +2,6 @@ export type Draft = {
   name: string;
   username: string;
   bio: string;
-  website: string;
 };
 
 const BIO_MAX = 150;
@@ -72,22 +71,6 @@ export function EditFieldsForm({ draft, set, dirty, onSave }: EditFieldsFormProp
         </div>
       </div>
 
-      <div className="pf-edit-field">
-        <label htmlFor="edit-website" className="pf-edit-label">
-          Website
-        </label>
-        <input
-          id="edit-website"
-          value={draft.website}
-          onChange={(e) => set("website", e.target.value)}
-          type="url"
-          inputMode="url"
-          placeholder="https://"
-          autoComplete="url"
-          spellCheck={false}
-          className="pf-edit-input"
-        />
-      </div>
     </form>
   );
 }

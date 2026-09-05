@@ -116,10 +116,19 @@ export async function cachedJson<T>(
   return pending;
 }
 
+function fnv1a32Hex(input: string, seed: number): string {
+  let h = seed >>> 0;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
 export function cacheKey(prefix: string, parts: Record<string, unknown>): string {
   const sorted = Object.keys(parts)
     .sort()
     .map((k) => `${k}=${String(parts[k] ?? "")}`)
     .join("&");
-  return `${prefix}:${Buffer.from(sorted).toString("base64url").slice(0, 120)}`;
+  return `${prefix}:${fnv1a32Hex(sorted, 0x811c9dc5)}${fnv1a32Hex(sorted, 0x01000193)}`;
 }

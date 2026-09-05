@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
     } else if (audience === "specific" && Array.isArray(userIds)) {
       ids = (userIds as string[]).filter((id): id is string => typeof id === "string").slice(0, MAX_BROADCAST_RECIPIENTS);
     } else {
-      const { data: allIds } = await admin.from("User").select("id");
+      const { data: allIds } = await admin.from("User").select("id").limit(MAX_BROADCAST_RECIPIENTS + 500);
       ids = (allIds ?? []).map((u) => u.id);
     }
 

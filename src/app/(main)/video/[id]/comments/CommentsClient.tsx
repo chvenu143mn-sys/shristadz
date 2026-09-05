@@ -78,18 +78,19 @@ export function CommentsClient() {
     };
   }, [id]);
 
-  const creatorName = video?.creator.displayName ?? "";
-  const creatorId = video?.creator.id ?? "";
+  const creatorName = video?.creator?.displayName ?? "Deleted user";
+  const creatorId = video?.creator?.id ?? "";
 
   const mapped = useMemo<Comment[]>(() => {
     return (comments ?? []).map((c) => {
-      const name = c.user.name || c.user.username || "user";
-      const handle = c.user.username || name.toLowerCase().replace(/\s+/g, "_");
-      const isCreator = !!creatorId && c.user?.id === creatorId;
+      const user = c.user ?? null;
+      const name = user?.name || user?.username || "Deleted user";
+      const handle = user?.username || name.toLowerCase().replace(/\s+/g, "_");
+      const isCreator = !!creatorId && user?.id === creatorId;
       return {
         id: c.id,
-        author: { name, handle, avatarUrl: c.user.image ?? "" },
-        authorId: c.user.id ?? undefined,
+        author: { name, handle, avatarUrl: user?.image ?? "" },
+        authorId: user?.id ?? undefined,
         body: c.text,
         likes: 0,
         createdAt: isoToAgo(c.createdAt),
@@ -184,12 +185,22 @@ export function CommentsClient() {
   );
 }
 
-function recencyScore(createdAt: string): number {
+export function recencyScore(createdAt: string): number {
   if (createdAt === "now") return Number.MAX_SAFE_INTEGER;
-  const match = createdAt.match(/(\d+)\s*([smhd])/);
+  const match = createdAt.match(/(\d+)\s*(mo|y|w|s|m|h|d)/);
   if (!match) return 0;
   const n = Number(match[1]);
   const unit = match[2];
-  const seconds = unit === "s" ? n : unit === "m" ? n * 60 : unit === "h" ? n * 3600 : n * 86400;
+  if (!Number.isFinite(n)) return 0;
+  const seconds =
+    unit === "s" ? n
+    : unit === "m" ? n * 60
+    : unit === "h" ? n * 3600
+    : unit === "d" ? n * 86400
+    : unit === "w" ? n * 604800
+    : unit === "mo" ? n * 2592000
+    : unit === "y" ? n * 31536000
+    : NaN;
+  if (!Number.isFinite(seconds)) return 0;
   return -seconds;
 }

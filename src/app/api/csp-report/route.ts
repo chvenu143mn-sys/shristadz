@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { ipKey, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "edge";
 
@@ -33,6 +34,9 @@ function asReport(body: unknown): RawReport | null {
 }
 
 export async function POST(request: Request) {
+  const rl = await rateLimit({ key: `csp:${ipKey(request)}`, limit: 30, windowMs: 60_000 });
+  if (!rl.ok) return NextResponse.json({ ok: true }, { status: 429 });
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceKey) return NextResponse.json({ ok: true });
@@ -47,12 +51,12 @@ export async function POST(request: Request) {
   const report = asReport(body);
   if (!report) return NextResponse.json({ ok: true });
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    request.headers.get("x-real-ip") ??
-    null;
+  const ip = ipKey(request);
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+
+  const rawJson = JSON.stringify(report);
+  const raw = rawJson.length > 4096 ? { truncated: rawJson.slice(0, 4096) } : report;
 
   await admin.from("csp_reports").insert({
     document_uri: clamp(report["document-uri"], 2000),
@@ -66,7 +70,7 @@ export async function POST(request: Request) {
     disposition: clamp(report["disposition"], 50),
     user_agent: clamp(request.headers.get("user-agent"), 500),
     ip,
-    raw: report,
+    raw,
   });
 
   return NextResponse.json({ ok: true });

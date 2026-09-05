@@ -93,3 +93,9 @@ export function isReservedUsername(username: string): boolean {
 export function normalizeText(value: string): string {
   return value.normalize("NFC").replace(/\s+/g, " ").trim();
 }
+
+const SEARCH_TYPES = new Set(["all", "videos", "creators", "brands", "products", "categories"]);
+
+export function normalizeSearchType(value: unknown): string {
+  return typeof value === "string" && SEARCH_TYPES.has(value) ? value : "all";
+}

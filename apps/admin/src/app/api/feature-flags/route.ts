@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
@@ -31,6 +32,16 @@ export async function POST(request: NextRequest) {
   const admin = createAdminClient();
   const value = JSON.stringify({ enabled, rollout });
   const { error } = await admin.from("AppSetting").upsert({ key: `feature:${name}`, value }, { onConflict: "key" });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("[admin-feature-flags] upsert failed:", error);
+    return NextResponse.json({ error: "Request failed" }, { status: 500 });
+  }
+  await logAdminAction({
+    action: "feature-flag.update",
+    resourceType: "AppSetting",
+    resourceId: `feature:${name}`,
+    after: { enabled, rollout },
+    request,
+  });
   return NextResponse.json({ ok: true });
 }

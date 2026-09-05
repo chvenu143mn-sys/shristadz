@@ -32,6 +32,13 @@ export default function CategoryClient({
     const list = [...videos];
     if (sort === "popular") return list.sort((a, b) => b.likes - a.likes);
     if (sort === "price-asc") return list.sort((a, b) => a.product.price - b.product.price);
+    if (sort === "latest") {
+      const time = (v: VideoPost) => {
+        const t = new Date(v.createdAt).getTime();
+        return Number.isFinite(t) ? t : 0;
+      };
+      return list.sort((a, b) => time(b) - time(a));
+    }
     return list;
   }, [videos, sort]);
 

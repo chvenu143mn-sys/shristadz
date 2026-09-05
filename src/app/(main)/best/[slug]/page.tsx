@@ -25,7 +25,7 @@ function parsePrice(value: unknown): number | null {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const parsed = parseBestSlug(slug);
-  if (!parsed) return { title: "Not found" };
+  if (!parsed || !(BEST_QUERIES as readonly string[]).includes(slug)) return { title: "Not found" };
   const label = formatCategoryLabel(parsed.category);
   const priceLabel = `₹${parsed.price.toLocaleString("en-IN")}`;
   const title = `Best ${label.toLowerCase()} under ${priceLabel} — real videos | Getnayi`;
@@ -64,7 +64,7 @@ type ProductCard = {
 export default async function BestPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const parsed = parseBestSlug(slug);
-  if (!parsed) notFound();
+  if (!parsed || !(BEST_QUERIES as readonly string[]).includes(slug)) notFound();
 
   const categoryLabel = formatCategoryLabel(parsed.category);
   const lowerLabel = categoryLabel.toLowerCase();

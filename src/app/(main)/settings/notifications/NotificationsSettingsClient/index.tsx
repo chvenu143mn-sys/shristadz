@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import {
@@ -62,6 +62,11 @@ export function NotificationsSettingsClient({
   subscriptionCount: initialSubCount,
 }: Props) {
   const [prefs, setPrefs] = useState(initialPrefs);
+  const prefsRef = useRef(initialPrefs);
+  const syncPrefs = (next: NotificationPreferences) => {
+    prefsRef.current = next;
+    setPrefs(next);
+  };
   const [pushSupported] = useState(isPushSupported);
   const [pushPermission, setPushPermission] = useState<NotificationPermission | "unsupported">(getPermissionState);
   const [subscriptionCount, setSubscriptionCount] = useState(initialSubCount);
@@ -99,8 +104,9 @@ export function NotificationsSettingsClient({
   }, []);
 
   const updatePref = async (key: keyof NonNullable<NotificationPreferences>, value: boolean) => {
-    const updated = { ...prefs, [key]: value } as NonNullable<NotificationPreferences>;
-    setPrefs(updated);
+    const snapshot = prefsRef.current;
+    const updated = { ...snapshot, [key]: value } as NonNullable<NotificationPreferences>;
+    syncPrefs(updated);
     setSaving(true);
     setError(null);
 
@@ -112,7 +118,7 @@ export function NotificationsSettingsClient({
       });
       if (!res.ok) throw new Error("Failed to save");
     } catch {
-      setPrefs(prefs);
+      syncPrefs(snapshot);
       setError("Failed to save preference. Try again.");
     } finally {
       setSaving(false);

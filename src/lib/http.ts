@@ -30,9 +30,8 @@ export function applyHeaders(res: NextResponse, headers: HeadersInit): NextRespo
   return res;
 }
 
-export const REQUEST_ID_HEADER = "x-request-id";
+export const REQUEST_ID_HEADER = "x-gn-rid";
 
-/** Echo the request id minted by middleware; falls back to a fresh id when absent. */
 export function requestId(request: Request): string {
   return request.headers.get(REQUEST_ID_HEADER) ?? crypto.randomUUID();
 }

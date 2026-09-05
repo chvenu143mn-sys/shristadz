@@ -37,6 +37,7 @@ export async function logAdminAction({
   after,
   request,
 }: AdminAuditInput): Promise<void> {
+  if (action.endsWith(".view")) return;
   try {
     const admin = createAdminClient();
     const { error } = await admin.from("admin_audit_log").insert({

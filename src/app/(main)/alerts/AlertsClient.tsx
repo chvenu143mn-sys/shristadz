@@ -42,8 +42,13 @@ export default function AlertsClient() {
   }, []);
 
   const remove = async (id: string) => {
-    await fetch(`/api/alerts/${encodeURIComponent(id)}`, { method: "DELETE" });
-    setAlerts((prev) => (prev ?? []).filter((a) => a.id !== id));
+    try {
+      const res = await fetch(`/api/alerts/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(`Failed (${res.status})`);
+      setAlerts((prev) => (prev ?? []).filter((a) => a.id !== id));
+    } catch (e) {
+      setErr(String(e instanceof Error ? e.message : e));
+    }
   };
 
   if (alerts === null) {

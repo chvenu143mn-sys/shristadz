@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, CheckCircle2, ChevronLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import "@/features/settings/settings.css";
 
@@ -49,16 +49,43 @@ function RadioRow({
 
 export default function ReportPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [type, setType] = useState<ReportType | null>(null);
   const [reason, setReason] = useState<Reason | null>(null);
   const [details, setDetails] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const canSubmit = type !== null && reason !== null;
+  const canSubmit = type !== null && reason !== null && !submitting;
 
-  const handleSubmit = () => {
-    if (!canSubmit) return;
-    setSubmitted(true);
+  const handleSubmit = async () => {
+    if (!canSubmit || !type || !reason) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const videoId = searchParams.get("videoId");
+      const productId = searchParams.get("productId");
+      const description = details.trim() ? `[${type}] ${details.trim()}` : `[${type}]`;
+      const res = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(videoId ? { videoId } : productId ? { productId } : {}),
+          reason,
+          description,
+        }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => null);
+        throw new Error(j?.error ?? "Couldn't submit report");
+      }
+      setSubmitted(true);
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : "Couldn't submit report");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -149,8 +176,13 @@ export default function ReportPage() {
             onClick={handleSubmit}
             style={{ opacity: !canSubmit ? 0.45 : 1 }}
           >
-            Submit report
+            {submitting ? "Submitting…" : "Submit report"}
           </button>
+          {submitError && (
+            <p className="st-error" role="alert" style={{ textAlign: "center", marginTop: 12 }}>
+              {submitError}
+            </p>
+          )}
           <p className="st-help" style={{ textAlign: "center", marginTop: 12 }}>
             Reports are reviewed by our moderation team. False reports may affect your account.
           </p>

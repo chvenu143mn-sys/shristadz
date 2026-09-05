@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { ProductDetail } from "@/features/products/productDetail";
 import { checkedLabel, disclosureLabel } from "@/lib/product-url";
 import { useFollow } from "@/hooks/useFollow";
@@ -16,6 +17,7 @@ import "@/features/product/product.css";
 
 export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
   const { video, creator } = detail;
+  const router = useRouter();
   const { following, toggle, isOwn, busy } = useFollow(creator?.id);
   const [reportOpen, setReportOpen] = useState(false);
   const [alertDone, setAlertDone] = useState(false);
@@ -107,6 +109,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
           <ProductSiblings siblings={detail.siblings} activeId={product.id} onSelect={(id) => {
             const idx = products.findIndex((p) => p.id === id);
             if (idx >= 0) setActiveIdx(idx);
+            router.replace(`/product/${id}`);
           }} />
           <ProductFooter product={product} reportOpen={reportOpen} setReportOpen={setReportOpen} />
         </div>

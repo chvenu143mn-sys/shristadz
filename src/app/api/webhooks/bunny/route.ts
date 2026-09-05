@@ -20,13 +20,16 @@ function safeEqualHex(a: string, b: string): boolean {
 function clientIp(request: Request): string | null {
   const xff = request.headers.get("x-forwarded-for");
   if (xff) {
-    const first = xff.split(",")[0]?.trim();
-    if (first) return first;
+    const parts = xff.split(",").map((p) => p.trim()).filter(Boolean);
+    const last = parts[parts.length - 1];
+    if (last) return last;
   }
   const real = request.headers.get("x-real-ip");
   if (real) return real;
   const addr = request.headers.get("x-vercel-forwarded-for");
-  return addr ? addr.split(",")[0]?.trim() ?? null : null;
+  if (!addr) return null;
+  const vparts = addr.split(",").map((p) => p.trim()).filter(Boolean);
+  return vparts[vparts.length - 1] ?? null;
 }
 
 export async function POST(request: Request) {

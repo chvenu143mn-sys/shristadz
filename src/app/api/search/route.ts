@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { clampLimit } from "@/lib/validate";
+import { clampLimit, normalizeSearchType } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
 import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") || "").slice(0, 100);
-    const type = searchParams.get("type") || "all";
+    const type = normalizeSearchType(searchParams.get("type"));
     const categoryId = searchParams.get("categoryId");
     const skinType = searchParams.get("skinType");
     const concern = searchParams.get("concern");

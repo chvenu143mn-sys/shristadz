@@ -97,7 +97,7 @@ export async function POST(
         answer: null,
         createdAt: new Date().toISOString(),
       };
-      return NextResponse.json({ question: fallback }, { status: 201 });
+      return NextResponse.json({ question: fallback, persisted: false }, { status: 202 });
     }
     console.error("QA POST error:", error);
     return NextResponse.json({ error: "Failed to create question" }, { status: 500 });

@@ -1,8 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadFeed } from "@/features/feed/loadFeed";
+import { createClient } from "@/lib/supabase/server";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
   try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } as never }));
+    const rl = await rateLimit({
+      key: `feed:${user?.id ?? `ip:${ipKey(request)}`}`,
+      limit: 60,
+      windowMs: 60_000,
+    });
+    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+
     const params = new URLSearchParams(request.nextUrl.searchParams);
     
     // CRITICAL: Never cache authenticated/session-dependent responses

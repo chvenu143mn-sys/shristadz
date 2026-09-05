@@ -33,6 +33,9 @@ export async function GET(request: NextRequest) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    if (!hasSessionCookie(request)) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     console.error("Legal status API error:", error);
     return NextResponse.json({ error: "Failed to fetch legal status" }, { status: 500 });
   }

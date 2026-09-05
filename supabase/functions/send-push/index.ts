@@ -293,7 +293,7 @@ serve(async (req: Request) => {
     } else if (failed > 0) {
       await supabase
         .from("push_delivery_queue")
-        .update({ status: "failed", last_error: "send failed" })
+        .update({ status: "pending", last_error: "send failed, retrying" })
         .eq("notification_id", payload.notification_id)
         .eq("user_id", payload.user_id)
         .eq("status", "pending");

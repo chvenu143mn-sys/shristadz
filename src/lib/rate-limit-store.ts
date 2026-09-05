@@ -2,6 +2,7 @@ export type RateLimitResult = { ok: boolean; retryAfterMs?: number };
 
 export interface RateLimitStore {
   consume(key: string, limit: number, windowMs: number): Promise<RateLimitResult>;
+  peek(key: string, limit: number, windowMs: number): Promise<RateLimitResult>;
 }
 
 const MAX_BUCKETS = 10_000;
@@ -43,6 +44,17 @@ export class MemoryStore implements RateLimitStore {
     this.buckets.set(key, [now]);
     return { ok: true };
   }
+
+  async peek(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
+    const now = Date.now();
+    const cutoff = now - windowMs;
+    const entries = this.buckets.get(key) ?? [];
+    const fresh = entries.filter((ts) => ts > cutoff);
+    if (fresh.length >= limit) {
+      return { ok: false, retryAfterMs: fresh[0] + windowMs - now };
+    }
+    return { ok: true };
+  }
 }
 
 /**
@@ -82,6 +94,33 @@ export class RedisRESTStore implements RateLimitStore {
     } catch (err) {
       console.error("[rate-limit] Upstash unavailable, using in-memory fallback:", err);
       return this.memoryFallback.consume(key, limit, windowMs);
+    }
+  }
+
+  async peek(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
+    try {
+      const now = Date.now();
+      const bucketStart = Math.floor(now / windowMs) * windowMs;
+      const bucketKey = `rl:${bucketStart}:${key}`;
+      const res = await fetch(`${this.url}/pipeline`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify([["GET", bucketKey]]),
+        signal: AbortSignal.timeout(2500),
+      });
+      if (!res.ok) throw new Error(`Redis REST pipeline failed: ${res.status}`);
+      const data = (await res.json()) as Array<{ result: unknown }>;
+      const count = Number(data[0]?.result ?? 0);
+      if (count >= limit) {
+        return { ok: false, retryAfterMs: bucketStart + windowMs - now };
+      }
+      return { ok: true };
+    } catch (err) {
+      console.error("[rate-limit] Upstash unavailable, using in-memory fallback:", err);
+      return this.memoryFallback.peek(key, limit, windowMs);
     }
   }
 

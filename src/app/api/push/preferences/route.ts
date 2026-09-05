@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 
 const ALLOWED_KEYS = [
   "likes",
@@ -31,7 +31,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const rl = await rateLimit({ key: `push_prefs:${request.headers.get("x-real-ip") || "anon"}`, limit: 30, windowMs: 60_000 });
+  const rl = await rateLimit({ key: `push_prefs:${ipKey(request)}`, limit: 30, windowMs: 60_000 });
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
   const supabase = await createClient();

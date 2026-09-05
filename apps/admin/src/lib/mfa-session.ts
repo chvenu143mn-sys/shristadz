@@ -9,10 +9,14 @@ const MFA_TTL_SECONDS = 5 * 60;
 const MFA_COOKIE_TTL_SECONDS = 60 * 60 * 24 * 30;
 
 function signingKey(): string {
-  // In production the admin panel is gated by ADMIN_ACCESS_KEY anyway, so the
-  // same key signs the MFA cookies. Fall back to a dev-only constant so the
-  // feature works locally without setup.
-  return process.env.ADMIN_ACCESS_KEY || "dev-mfa-signing-key";
+  const key = process.env.ADMIN_ACCESS_KEY;
+  if (!key) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("ADMIN_ACCESS_KEY is not configured");
+    }
+    return "dev-mfa-signing-key";
+  }
+  return key;
 }
 
 function sign(payload: string): string {

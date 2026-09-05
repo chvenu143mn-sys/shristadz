@@ -65,6 +65,7 @@ export const FOLLOWS = { limit: 30, windowMs: 60_000 } as const;
 export const SAVES = { limit: 60, windowMs: 60_000 } as const;
 export const SHARES = { limit: 30, windowMs: 60_000 } as const;
 export const UPLOAD = { limit: 5, windowMs: 3600_000 } as const;
+export const PUBLISH = { limit: 10, windowMs: 60_000 } as const;
 export const REPORT = { limit: 10, windowMs: 3600_000 } as const;
 export const SEARCH = { limit: 30, windowMs: 60_000 } as const;
 export const SEARCH_HOUR = { limit: 300, windowMs: 3600_000 } as const;

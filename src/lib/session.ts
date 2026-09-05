@@ -43,7 +43,8 @@ export const getCurrentUser = cache(
       // are expected and must not surface as a 500.
       const base = authUser.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "") || "user";
       const start = isReservedUsername(base) ? 1 : 0;
-      for (let i = start; i < 5; i++) {
+      let claimed = false;
+      for (let i = start; i < start + 12; i++) {
         const username = i === 0 ? base : `${base}${i}`;
         if (isReservedUsername(username)) continue;
         const { error: insErr } = await sb.from("User").insert({
@@ -53,11 +54,15 @@ export const getCurrentUser = cache(
           name: authUser.user_metadata?.name ?? authUser.user_metadata?.full_name ?? username,
           image: authUser.user_metadata?.avatar_url ?? null,
         });
-        if (!insErr) break;
+        if (!insErr) {
+          claimed = true;
+          break;
+        }
         const msg = insErr.message;
-        if (msg.includes("permission denied") || msg.includes("null value") || msg.includes("username")) continue;
+        if (msg.includes("permission denied") || msg.includes("null value") || msg.includes("username") || msg.includes("duplicate") || msg.includes("already exists")) continue;
         throw insErr;
       }
+      if (!claimed) return null;
 
       const { data: created } = await sb.rpc("get_my_auth_profile");
       return (created && created.length > 0 ? created[0] : null) as CurrentUserWithAuth | null;

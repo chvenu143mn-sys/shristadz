@@ -2,7 +2,7 @@
 
 import { Check, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import "@/features/settings/settings.css";
 
 export type PrivacySettings = {
@@ -56,28 +56,42 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
   const [privacy, setPrivacy] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const chainRef = useRef(Promise.resolve());
+  const privacyRef = useRef(initial);
 
-  const save = async (patch: Partial<PrivacySettings>, prev: PrivacySettings) => {
-    setPrivacy({ ...prev, ...patch });
+  const save = (patch: Partial<PrivacySettings>) => {
+    const snapshot = privacyRef.current;
+    const next = { ...snapshot, ...patch };
+    privacyRef.current = next;
+    setPrivacy(next);
     setSaving(true);
     setError(null);
-    try {
-      const res = await fetch("/api/me/privacy", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
+    chainRef.current = chainRef.current
+      .then(async () => {
+        const res = await fetch("/api/me/privacy", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        if (!res.ok) throw new Error("save failed");
+      })
+      .catch(() => {
+        const keys = Object.keys(patch) as (keyof PrivacySettings)[];
+        const rebased = { ...privacyRef.current };
+        keys.forEach((k) => {
+          if (rebased[k] === patch[k]) rebased[k] = snapshot[k] as never;
+        });
+        privacyRef.current = rebased;
+        setPrivacy(rebased);
+        setError("Couldn't save — try again.");
+      })
+      .finally(() => {
+        setSaving(false);
       });
-      if (!res.ok) throw new Error("save failed");
-    } catch {
-      setPrivacy(prev);
-      setError("Couldn't save — try again.");
-    } finally {
-      setSaving(false);
-    }
   };
 
   const toggle = (key: keyof PrivacySettings, next: boolean) => {
-    void save({ [key]: next } as Partial<PrivacySettings>, privacy);
+    void save({ [key]: next } as Partial<PrivacySettings>);
   };
 
   return (
@@ -104,7 +118,7 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
                   type="button"
                   role="radio"
                   aria-checked={active}
-                  onClick={() => !active && save({ videoVisibility: opt.id }, privacy)}
+                  onClick={() => !active && save({ videoVisibility: opt.id })}
                   className="st-radioRow"
                 >
                   <span className="st-radioBody">

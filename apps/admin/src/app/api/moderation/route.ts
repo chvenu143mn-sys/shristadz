@@ -78,8 +78,11 @@ export async function PATCH(request: NextRequest) {
     }
     const nextStatus = status.toUpperCase();
     const { data: before } = await admin.from("Video").select("status").eq("id", id).maybeSingle();
-    const { error } = await admin.from("Video").update({ status: nextStatus }).eq("id", id);
+    const { data: updated, error } = await admin.from("Video").update({ status: nextStatus }).eq("id", id).select("id");
     if (error) throw error;
+    if (!updated || updated.length === 0) {
+      return NextResponse.json({ error: "Video not found" }, { status: 404 });
+    }
     await logAdminAction({
       action: "video.status.update",
       resourceType: "Video",

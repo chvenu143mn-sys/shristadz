@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isAllowedProductUrl } from "@/lib/product-url";
 
 export async function GET(request: NextRequest) {
   const to = request.nextUrl.searchParams.get("to");
@@ -7,14 +8,15 @@ export async function GET(request: NextRequest) {
   if (!to) return NextResponse.json({ error: "Missing to" }, { status: 400 });
   let dest: URL;
   try { dest = new URL(to); } catch { return NextResponse.json({ error: "Invalid to" }, { status: 400 }); }
+  if (!isAllowedProductUrl(dest.toString())) {
+    return NextResponse.json({ error: "Product link not allowed" }, { status: 400 });
+  }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } as never }));
 
-  // add attribution
   dest.searchParams.set("src", "getnayi");
   dest.searchParams.set("aff_ref", productId ?? "direct");
-  if (user?.id) dest.searchParams.set("uid", user.id.slice(0, 8));
 
   if (productId) {
     void (async () => {

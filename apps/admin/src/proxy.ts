@@ -82,6 +82,10 @@ async function verifyMfaTicket(ticket: string, userId: string): Promise<boolean>
 export async function proxy(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
 
+  if (!process.env.ADMIN_ACCESS_KEY && process.env.NODE_ENV === "production") {
+    return new NextResponse("Service unavailable", { status: 503 });
+  }
+
   if (pathname.startsWith("/api") && request.method !== "OPTIONS") {
     // The admin API is same-origin; block cross-origin callers outright.
     const originHeader = request.headers.get("origin");
@@ -149,6 +153,9 @@ export async function proxy(request: NextRequest) {
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
+    if (process.env.NODE_ENV === "production") {
+      return new NextResponse("Service unavailable", { status: 503 });
+    }
     return NextResponse.next({ request });
   }
 
@@ -211,6 +218,8 @@ export async function proxy(request: NextRequest) {
       if (cookie.name.startsWith("sb-")) idleRes.cookies.delete(cookie.name);
     }
     idleRes.cookies.delete(IDLE_COOKIE);
+    idleRes.cookies.delete(MFA_COOKIE);
+    idleRes.cookies.delete("gn_admin_mfa_pending");
     return idleRes;
   }
   response.cookies.set(IDLE_COOKIE, String(now), {

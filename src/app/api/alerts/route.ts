@@ -50,8 +50,8 @@ export async function POST(request: NextRequest) {
     const msg = String(error.message ?? "");
     if (msg.includes("does not exist") || (error as unknown as { code?: string }).code === "42P01") {
       return NextResponse.json(
-        { alert: { id: `tmp-${Date.now()}`, productId, targetPrice, createdAt: new Date().toISOString() } },
-        { status: 201 }
+        { alert: { id: `tmp-${Date.now()}`, productId, targetPrice, createdAt: new Date().toISOString() }, persisted: false },
+        { status: 202 }
       );
     }
     console.error("alerts POST", error);

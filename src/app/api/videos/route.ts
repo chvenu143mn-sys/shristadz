@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
-import { uploadStorageFile, streamUrls } from "@/lib/bunny";
+import { uploadStorageFile, deleteStorageFile, streamUrls } from "@/lib/bunny";
 import {
   detectImageType,
   isValidGuid,
@@ -10,8 +10,17 @@ import {
 import { detectAffiliate, isAllowedProductUrl, isKnownMarketplace, parseStore, sanitizeProductUrl } from "@/lib/product-url";
 import { apiError } from "@/lib/http";
 import { recordCommercialDisclosure } from "@/lib/legal";
+import { ipKey, rateLimit, rateLimitedResponse, PUBLISH } from "@/lib/rate-limit";
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -23,6 +32,9 @@ export async function POST(request: Request) {
   }
 
   try {
+    const rl = await rateLimit({ key: `publish:${user.id}:${ipKey(request)}`, ...PUBLISH });
+    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? PUBLISH.windowMs);
+
     const supabase = await createClient();
     const formData = await request.formData();
     const guid = String(formData.get("guid") ?? "").trim();
@@ -136,6 +148,14 @@ export async function POST(request: Request) {
                 { status: 400 }
               );
             }
+            for (const img of [imageUrl, realImageUrl]) {
+              if (img && !isHttpsUrl(img)) {
+                return NextResponse.json(
+                  { error: { code: "VALIDATION_ERROR", message: `Product image link must be secure (https): ${title}` } },
+                  { status: 400 }
+                );
+              }
+            }
             cleaned.push({
               title,
               url: cleanUrl,
@@ -210,6 +230,7 @@ export async function POST(request: Request) {
     const urls = streamUrls(guid);
 
     let thumbnailUrl: string | null = null;
+    let coverPath: string | null = null;
     if (cover && cover.size > 0) {
       if (cover.size > MAX_COVER_BYTES) {
         return NextResponse.json(
@@ -226,13 +247,25 @@ export async function POST(request: Request) {
           );
         }
         const contentType = mimeForImageExt(signatureExt)!;
-        thumbnailUrl = await uploadStorageFile(`covers/${guid}.${signatureExt}`, cover, contentType);
+        coverPath = `covers/${guid}.${signatureExt}`;
+        thumbnailUrl = await uploadStorageFile(coverPath, cover, contentType);
       } catch {
         thumbnailUrl = null;
       }
     }
 
     const urlCheckedLegacy = String(formData.get("urlChecked") ?? "").trim() === "true";
+    const legacyImageUrl = pProducts ? null : (String(formData.get("productImage") ?? "").trim().slice(0, 2048) || null);
+    const legacyRealImageUrl = pProducts ? null : (String(formData.get("productRealImage") ?? "").trim().slice(0, 2048) || null);
+    for (const img of [legacyImageUrl, legacyRealImageUrl]) {
+      if (img && !isHttpsUrl(img)) {
+        if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Product image link must be secure (https)" } },
+          { status: 400 }
+        );
+      }
+    }
     const { data, error } = await supabase.rpc("publish_video", {
       p_guid: guid,
       p_title: caption,
@@ -245,8 +278,8 @@ export async function POST(request: Request) {
       p_product_url: pProducts ? null : legacyCleanUrl || null,
       p_product_price: pProducts ? null : legacyPrice || null,
       p_product_description: pProducts ? null : ((formData.get("productDescription") as string) ?? null),
-      p_product_image_url: pProducts ? null : ((formData.get("productImage") as string) ?? null),
-      p_product_real_image_url: pProducts ? null : ((formData.get("productRealImage") as string) ?? null),
+      p_product_image_url: legacyImageUrl,
+      p_product_real_image_url: legacyRealImageUrl,
       p_is_affiliate: pProducts ? false : detectAffiliate(String(formData.get("productUrl") ?? "") ?? ""),
       p_disclosure: effectiveDisclosure || null,
       p_good_for: pProducts ? null : goodFor || null,
@@ -263,6 +296,7 @@ export async function POST(request: Request) {
 
     if (error) {
       const msg = error.message;
+      if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
       if (msg.toLowerCase().includes("unknown category")) {
         return NextResponse.json(
           { error: { code: "VALIDATION_ERROR", message: "Unknown category" } },

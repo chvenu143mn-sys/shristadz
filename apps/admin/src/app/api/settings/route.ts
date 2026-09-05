@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
@@ -32,5 +33,11 @@ export async function POST(request: NextRequest) {
   if (typeof body?.showViews === "boolean") upserts.push({ key: "show_views", value: String(body.showViews) });
   if (typeof body?.signupsOpen === "boolean") upserts.push({ key: "signups_open", value: String(body.signupsOpen) });
   for (const u of upserts) await admin.from("AppSetting").upsert(u, { onConflict: "key" });
+  await logAdminAction({
+    action: "settings.update",
+    resourceType: "AppSetting",
+    after: { keys: upserts.map((u) => u.key) },
+    request,
+  });
   return NextResponse.json({ ok: true });
 }

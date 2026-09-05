@@ -21,7 +21,7 @@ const SPAM_PHRASES = [
   "telegram",
 ] as const;
 
-const SPAM_URL_PATTERN = /\bhttps?:\/\/[^\s<>]+/gi;
+const SPAM_URL_PATTERN = /\bhttps?:\/\/[^\s<>]+/i;
 
 export interface SpamCheck {
   hasUrl: boolean;
@@ -48,7 +48,7 @@ export async function setShadowBanned(userId: string): Promise<void> {
 }
 
 export async function isShadowBanned(userId: string): Promise<boolean> {
-  const res = await store.consume(`mod:shadowban:${userId}`, SHADOWBAN_LIMIT, SHADOWBAN_WINDOW_MS);
+  const res = await store.peek(`mod:shadowban:${userId}`, SHADOWBAN_LIMIT, SHADOWBAN_WINDOW_MS);
   return !res.ok;
 }
 

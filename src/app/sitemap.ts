@@ -15,16 +15,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/search`, changeFrequency: "weekly", priority: 0.6 },
   ];
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_sitemap_data");
-  if (error) throw error;
+  const bestRoutes: MetadataRoute.Sitemap = BEST_QUERIES.map((slug) => ({
+    url: `${SITE_URL}/best/${slug}`,
+    changeFrequency: "weekly",
+    priority: 0.7,
+  }));
 
-  const d = (data ?? {}) as {
+  let supabaseData: {
     videos?: { id: string; updatedAt: string }[];
     creators?: { username: string; updatedAt: string }[];
     brands?: { id: string; updatedAt: string }[];
     categories?: { id: string; createdAt: string }[];
-  };
+  } = {};
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("get_sitemap_data");
+    if (!error) supabaseData = (data ?? {}) as typeof supabaseData;
+  } catch {
+  }
+
+  const d = supabaseData;
 
   const videoRoutes: MetadataRoute.Sitemap = (d.videos ?? []).map((v) => ({
     url: `${SITE_URL}/video/${v.id}`,
@@ -54,12 +64,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: c.createdAt,
     changeFrequency: "weekly",
     priority: 0.5,
-  }));
-
-  const bestRoutes: MetadataRoute.Sitemap = BEST_QUERIES.map((slug) => ({
-    url: `${SITE_URL}/best/${slug}`,
-    changeFrequency: "weekly",
-    priority: 0.7,
   }));
 
   return [

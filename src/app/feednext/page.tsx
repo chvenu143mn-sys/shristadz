@@ -20,17 +20,20 @@ export default async function FeedPage({
 
   const shareSource = typeof params.src === "string" ? params.src.slice(0, 20) : undefined;
   if (shareSource) {
-    const supabase = await createClient();
-    await supabase.rpc("record_events_batch", {
-      p_events: [
-        {
-          type: "referral_visit",
-          refCode: shareSource,
-          videoId: targetVideoId ?? null,
-          meta: { channel: shareSource },
-        },
-      ],
-    });
+    try {
+      const supabase = await createClient();
+      await supabase.rpc("record_events_batch", {
+        p_events: [
+          {
+            type: "referral_visit",
+            refCode: shareSource,
+            videoId: targetVideoId ?? null,
+            meta: { channel: shareSource },
+          },
+        ],
+      });
+    } catch {
+    }
   }
 
   if (tab === "following") {

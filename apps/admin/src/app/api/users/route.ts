@@ -71,6 +71,9 @@ export async function PATCH(request: NextRequest) {
     const admin = createAdminClient();
     const { id, role, isVerified } = await request.json();
     if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (id === auth.user.id) {
+      return NextResponse.json({ error: "cannot change own status" }, { status: 400 });
+    }
     const patch: Record<string, unknown> = {};
     if (role !== undefined) {
       if (!isInSet(role, USER_ROLES)) {
@@ -90,6 +93,9 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json({ error: "isVerified must be a boolean" }, { status: 400 });
       }
       patch.isVerified = isVerified;
+    }
+    if (Object.keys(patch).length === 0) {
+      return NextResponse.json({ error: "no changes" }, { status: 400 });
     }
     const { data: before } = await admin.from("User").select("role, isVerified").eq("id", id).maybeSingle();
     const { error } = await admin.from("User").update(patch).eq("id", id);

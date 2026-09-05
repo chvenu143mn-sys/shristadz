@@ -88,4 +88,24 @@ describe("POST /api/videos/create-upload idempotency", () => {
     expect((await res.json()).data.guid).toBe("g-new");
     expect(mocks.rpcArgs?.p_idempotency_key).toBe("testkey-02");
   });
+
+  it("rejects a missing fileType", async () => {
+    const res = await post({ title: "t", fileSize: 100 });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects a missing fileSize", async () => {
+    const res = await post({ title: "t", fileType: "video/mp4" });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects an unsupported fileType", async () => {
+    const res = await post({ title: "t", fileType: "application/pdf", fileSize: 100 });
+    expect(res.status).toBe(400);
+  });
+
+  it("rejects a non-numeric fileSize", async () => {
+    const res = await post({ title: "t", fileType: "video/mp4", fileSize: "100" });
+    expect(res.status).toBe(400);
+  });
 });

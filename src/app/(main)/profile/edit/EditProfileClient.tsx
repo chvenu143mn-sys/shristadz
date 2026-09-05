@@ -19,7 +19,7 @@ type Me = {
   bio: string | null;
 } | null;
 
-const emptyDraft: Draft = { name: "", username: "", bio: "", website: "" };
+const emptyDraft: Draft = { name: "", username: "", bio: "" };
 
 export function EditProfileClient() {
   const router = useRouter();
@@ -44,7 +44,6 @@ export function EditProfileClient() {
             name: u.name ?? u.username,
             username: u.username,
             bio: u.bio ?? "",
-            website: "",
           };
           setInitial(d);
           setDraft(d);
@@ -126,9 +125,12 @@ export function EditProfileClient() {
     }
   };
 
+  useEffect(() => {
+    if (me === null) router.replace("/login");
+  }, [me, router]);
+
   if (me === undefined) return <main className="pf-edit-root" />;
   if (me === null) {
-    if (typeof window !== "undefined") router.replace("/login");
     return null;
   }
 

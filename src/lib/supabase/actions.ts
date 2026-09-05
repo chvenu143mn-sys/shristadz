@@ -128,7 +128,7 @@ async function recordLoginDevice(
         await admin.from("Notification").insert({
           id: crypto.randomUUID(),
           userId,
-          type: "security",
+          type: "SECURITY",
           title: "New device sign-in",
           body: "We noticed a sign-in from a new device or location. If this wasn't you, change your password.",
         });
@@ -226,7 +226,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
 
 export async function signInWithGoogle(redirectPath?: string) {
   const supabase = await createClient();
-  const origin = getSiteUrl();
+  const origin = await requestOrigin();
   const safeRedirect =
     redirectPath && redirectPath.startsWith("/") && !redirectPath.startsWith("//")
       ? redirectPath

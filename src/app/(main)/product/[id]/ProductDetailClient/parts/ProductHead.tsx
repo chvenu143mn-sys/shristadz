@@ -14,6 +14,8 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
   const mrpNum = product.mrp ? Number.parseFloat(product.mrp) : null;
   const priceNum = product.price ? Number.parseFloat(product.price) : null;
   const showMrp = mrpNum != null && Number.isFinite(mrpNum) && (priceNum == null || priceNum < mrpNum);
+  const discountNum = product.discountPercent ? Number.parseFloat(product.discountPercent) : NaN;
+  const showDiscount = Number.isFinite(discountNum);
 
   return (
     <>
@@ -23,8 +25,8 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
           <p className="pd-price-row">
             {product.price && <span className="pd-price">{formatPrice(product.price)}</span>}
             {showMrp && <s className="pd-mrp">{formatPrice(product.mrp)}</s>}
-            {product.discountPercent && (
-              <span className="pd-discount">{Math.round(Number.parseFloat(product.discountPercent))}% OFF</span>
+            {showDiscount && (
+              <span className="pd-discount">{Math.round(discountNum)}% OFF</span>
             )}
           </p>
         )}

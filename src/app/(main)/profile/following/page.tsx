@@ -15,6 +15,24 @@ import "@/features/profile/profile.css";
 function FollowingRow({ creator }: { creator: Creator }) {
   const router = useRouter();
   const [following, setFollowing] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const toggle = async () => {
+    if (busy) return;
+    const next = !following;
+    setFollowing(next);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/users/${encodeURIComponent(creator.id)}/follow`, { method: "POST" });
+      if (!res.ok) throw new Error("follow failed");
+      const j = await res.json().catch(() => null);
+      if (typeof j?.following === "boolean") setFollowing(j.following);
+    } catch {
+      setFollowing(!next);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="pf-row">
@@ -43,7 +61,8 @@ function FollowingRow({ creator }: { creator: Creator }) {
 
       <button
         type="button"
-        onClick={() => setFollowing((f) => !f)}
+        onClick={toggle}
+        disabled={busy}
         aria-pressed={following}
         className={following ? "pf-followBtn pf-followBtn--active" : "pf-followBtn pf-followBtn--idle"}
       >

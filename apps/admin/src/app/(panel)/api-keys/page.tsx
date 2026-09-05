@@ -65,7 +65,7 @@ export default function ApiKeysPage() {
             <>
               <p className="text-label text-ink-2">Copy this key now. It will not be shown again.</p>
               <div className="flex items-center gap-2 rounded-rsm border border-line bg-surface-2 p-3">
-                <code className="flex-1 truncate font-mono text-micro text-ink">gn_live_9f2k_x8q1_mz4p_t7w0_abcd</code>
+                <code className="flex-1 truncate font-mono text-micro text-ink">(demo placeholder) gn_live_9f2k_x8q1_mz4p_t7w0_abcd</code>
                 <button type="button" aria-label="Copy key" className="rounded-rsm p-1.5 text-ink-2 hover:bg-white/8 hover:text-ink">
                   <Copy size={15} />
                 </button>

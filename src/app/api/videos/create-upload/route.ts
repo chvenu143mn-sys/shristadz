@@ -69,15 +69,19 @@ export async function POST(request: Request) {
   const fileType = body?.fileType;
   const fileSize = body?.fileSize;
 
-  if (fileType !== undefined) {
-    if (typeof fileType !== "string" || !isSupportedVideoInput(fileType)) {
-      return NextResponse.json(
-        { error: { code: "INVALID_FILE_TYPE", message: "Only video files are allowed" } },
-        { status: 400 }
-      );
-    }
+  if (typeof fileType !== "string" || !isSupportedVideoInput(fileType)) {
+    return NextResponse.json(
+      { error: { code: "INVALID_FILE_TYPE", message: "Only video files are allowed" } },
+      { status: 400 }
+    );
   }
-  if (typeof fileSize === "number" && fileSize > MAX_FILE_SIZE) {
+  if (typeof fileSize !== "number" || !Number.isFinite(fileSize) || fileSize <= 0) {
+    return NextResponse.json(
+      { error: { code: "INVALID_FILE_SIZE", message: "A valid file size is required" } },
+      { status: 400 }
+    );
+  }
+  if (fileSize > MAX_FILE_SIZE) {
     return NextResponse.json(
       { error: { code: "FILE_TOO_LARGE", message: "Video must be smaller than 2 GB" } },
       { status: 400 }

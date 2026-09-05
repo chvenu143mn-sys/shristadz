@@ -6,14 +6,18 @@ import { requireAdminOrResponse } from "@/lib/session";
 // Emergency completion of an account purge. Only valid when the user's own
 // grace window has ALREADY expired — admins cannot bypass the 30-day window,
 // cannot purge active/deactivated accounts, and every call is audited.
-export async function POST(request: NextRequest) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdminOrResponse(request);
   if ("error" in auth) return auth.error;
 
   try {
+    const { id: paramId } = await params;
     const { userId } = await request.json();
     if (typeof userId !== "string" || !userId) {
       return NextResponse.json({ error: "userId is required" }, { status: 400 });
+    }
+    if (paramId !== userId) {
+      return NextResponse.json({ error: "route id must match userId" }, { status: 400 });
     }
 
     const admin = createAdminClient();
@@ -63,7 +67,7 @@ export async function POST(request: NextRequest) {
     ]);
     if (fErr || lErr || sErr) throw new Error("social cleanup failed");
 
-    await Promise.allSettled([
+    const settled = await Promise.allSettled([
       admin.from("push_subscriptions").delete().eq("user_id", userId),
       admin.from("push_delivery_queue").delete().eq("user_id", userId),
       admin.from("notification_events").delete().eq("user_id", userId),
@@ -80,6 +84,7 @@ export async function POST(request: NextRequest) {
       admin.from("CreatorProfile").delete().eq("userId", userId),
       admin.from("BrandProfile").delete().eq("userId", userId),
     ]);
+    const partialFailures = settled.filter((r) => r.status === "rejected").length;
 
     const { error: anonErr } = await admin
       .from("User")
@@ -120,9 +125,16 @@ export async function POST(request: NextRequest) {
       resourceType: "User",
       resourceId: userId,
       before: { accountStatus: user.accountStatus, purgeAt: user.purgeAt, email: user.email },
-      after: { accountStatus: "DELETED", authDeleted },
+      after: { accountStatus: "DELETED", authDeleted, partialFailures },
       request,
     });
+
+    if (partialFailures > 0) {
+      return NextResponse.json(
+        { ok: false, partial: true, partialFailures, authDeleted, videos: videos?.length ?? 0, bunnyGuids: guids.length },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({ ok: true, authDeleted, videos: videos?.length ?? 0, bunnyGuids: guids.length });
   } catch (error) {

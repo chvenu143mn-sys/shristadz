@@ -14,12 +14,12 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
+    return NextResponse.json({ ok: true });
   }
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) {
-    return NextResponse.json({ ok: false, error: "Invalid email" }, { status: 400 });
+    return NextResponse.json({ ok: true });
   }
 
   const supabase = await createClient();
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
-    return NextResponse.json({ ok: false }, { status: 500 });
+    return NextResponse.json({ ok: true });
   }
 
   return NextResponse.json({ ok: true });

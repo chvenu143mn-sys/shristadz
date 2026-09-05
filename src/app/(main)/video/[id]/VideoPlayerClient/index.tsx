@@ -32,7 +32,10 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
   const [isMuted, setIsMuted] = useState(true);
   const [videoError, setVideoError] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const hlsRef = useRef<import("hls.js").default | null>(null);
+  const netRetryRef = useRef(0);
 
   const hlsUrl = post.videoUrl;
   const isHls = hlsUrl.includes(".m3u8");
@@ -41,61 +44,78 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
     const video = videoRef.current;
     if (!video || !hlsUrl) return;
 
+    let mounted = true;
     setVideoError(false);
     setVideoReady(false);
+    netRetryRef.current = 0;
 
     if (isHls && !video.canPlayType("application/vnd.apple.mpegurl")) {
-      let hls: import("hls.js").default | null = null;
       (async () => {
         const Hls = (await import("hls.js")).default;
+        if (!mounted) return;
         if (Hls.isSupported()) {
-          hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 10 });
+          const hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 10 });
+          hlsRef.current = hls;
           hls.loadSource(hlsUrl);
           hls.attachMedia(video);
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            setVideoReady(true);
+            if (mounted) setVideoReady(true);
           });
           hls.on(Hls.Events.ERROR, (_e, data) => {
-            if (data.fatal) {
-              if (data.type === Hls.ErrorTypes.NETWORK_ERROR && (data.response?.code === 403 || data.response?.code === 404)) {
-                hls?.destroy();
-                setVideoError(true);
-                setVideoReady(true);
-                return;
-              }
-              switch (data.type) {
-                case Hls.ErrorTypes.NETWORK_ERROR:
-                  hls?.startLoad();
-                  break;
-                case Hls.ErrorTypes.MEDIA_ERROR:
-                  hls?.recoverMediaError();
-                  break;
-                default:
-                  hls?.destroy();
+            if (!mounted || !data.fatal) return;
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && (data.response?.code === 403 || data.response?.code === 404)) {
+              hls.destroy();
+              hlsRef.current = null;
+              setVideoError(true);
+              setVideoReady(true);
+              return;
+            }
+            switch (data.type) {
+              case Hls.ErrorTypes.NETWORK_ERROR:
+                if (netRetryRef.current < 3) {
+                  netRetryRef.current += 1;
+                  hls.startLoad();
+                } else {
+                  hls.destroy();
+                  hlsRef.current = null;
                   setVideoError(true);
                   setVideoReady(true);
-                  break;
-              }
+                }
+                break;
+              case Hls.ErrorTypes.MEDIA_ERROR:
+                hls.recoverMediaError();
+                break;
+              default:
+                hls.destroy();
+                hlsRef.current = null;
+                setVideoError(true);
+                setVideoReady(true);
+                break;
             }
           });
         }
       })();
       return () => {
-        hls?.destroy();
+        mounted = false;
+        hlsRef.current?.destroy();
+        hlsRef.current = null;
       };
     } else {
       video.src = hlsUrl;
       video.load();
+      return () => {
+        mounted = false;
+      };
     }
-  }, [hlsUrl, isHls]);
+  }, [hlsUrl, isHls, retryKey]);
 
   const retryVideo = useCallback(() => {
+    hlsRef.current?.destroy();
+    hlsRef.current = null;
+    netRetryRef.current = 0;
     setVideoError(false);
     setVideoReady(false);
-    const video = videoRef.current;
-    if (!video) return;
-    video.load();
-    video.play().catch(() => {});
+    setRetryKey((k) => k + 1);
   }, []);
 
   const toggleMute = useCallback(() => {
@@ -129,6 +149,10 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
   };
 
   const handleVideoProgress = (time: number, duration: number) => {
+    if (!Number.isFinite(time) || !Number.isFinite(duration) || !duration) {
+      setProgress(0);
+      return;
+    }
     setProgress((time / duration) * 100);
   };
 

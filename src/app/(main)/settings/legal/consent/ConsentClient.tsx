@@ -48,11 +48,13 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
   const { toast } = useToast();
   const [consents, setConsents] = useState<ConsentRow[]>(initialConsents);
   const [withdrawing, setWithdrawing] = useState<string | null>(null);
+  const [needsAuth, setNeedsAuth] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       const res = await fetch("/api/legal/consent");
       if (res.status === 401) {
+        setNeedsAuth(true);
         setConsents([]);
         return;
       }
@@ -74,6 +76,10 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ purpose }),
       });
+      if (res.status === 401) {
+        setNeedsAuth(true);
+        return;
+      }
       if (!res.ok) {
         toast("Could not withdraw consent. Try again.");
         return;
@@ -99,6 +105,18 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
       </header>
 
       <div className="st-shell" style={{ padding: 0 }}>
+        {needsAuth ? (
+          <div className="st-card" style={{ margin: "24px 16px 0", padding: "20px 16px", textAlign: "center" }}>
+            <p className="st-row-title">Sign in to manage consent</p>
+            <p className="st-help" style={{ marginTop: 6 }}>
+              Your session expired. Sign in again to view privacy choices.
+            </p>
+            <Link href="/login?redirect=%2Fsettings%2Flegal%2Fconsent" className="st-btn st-btn--primary" style={{ marginTop: 12, display: "inline-block" }}>
+              Sign in
+            </Link>
+          </div>
+        ) : (
+        <>
         <section className="st-section" style={{ marginTop: 24 }}>
           <h2 className="st-section-head">Active consent</h2>
           {granted.length === 0 ? (
@@ -159,6 +177,8 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
           Withdrawing consent stops the related data use going forward. It does not affect how Getnayi processes data before
           your withdrawal.
         </p>
+        </>
+        )}
       </div>
     </div>
   );

@@ -33,7 +33,6 @@ audit logs. Storage schema metadata included (empty anyway — 0 buckets).
 Run against the NEW project (SQL editor or MCP `apply_migration`):
 ```sql
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO service_role;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated; -- if needed
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO service_role;
 ```
 Matches the original `grant_service_role_admin_tables` migration.
@@ -61,7 +60,7 @@ Project Settings → Environment Variables → update same vars (all environment
 
 ## Step 7 — Deploy & verify
 1. Trigger redeploy: push any commit (WIP exists) or Vercel → Deployments → Redeploy
-2. Verify on main site: login as admin (chvenu143mn@gmail.com), feed loads video,
+2. Verify on main site: login as admin (<admin-email>), feed loads video,
    like/comment work, upload flow works (TUS + publish)
 3. Verify admin app (admin.getnayi.com or :3001): login, dashboard loads, video moderation
 4. Verify rate limiting active: spam a like → expect 429 after limit (Upstash-backed)

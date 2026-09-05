@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
@@ -30,5 +31,11 @@ export async function POST(request: NextRequest) {
   if (Array.isArray(body?.windows)) {
     await admin.from("AppSetting").upsert({ key: "maintenance_windows", value: JSON.stringify(body.windows.slice(0, 10)) }, { onConflict: "key" });
   }
+  await logAdminAction({
+    action: "maintenance.update",
+    resourceType: "AppSetting",
+    after: { enabled: body?.enabled ?? null, hasMessage: typeof body?.message === "string" },
+    request,
+  });
   return NextResponse.json({ ok: true });
 }

@@ -2,7 +2,10 @@
 const nextConfig = {
   outputFileTracingRoot: __dirname,
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "*.b-cdn.net" },
+      { protocol: "https", hostname: "*.supabase.co" },
+    ],
   },
   env: {
     // Inlined at build time so the client NEVER needs a network fetch for the
@@ -13,6 +16,7 @@ const nextConfig = {
       "BBNPzCJpoOGRVIr7U4UVcK3rCV9RdLZ41PW-OnRkbpWlFr9yIygqd1VSmdHJWiqe0yo5F1i7MuSxHZP7jbAGdPY",
   },
   async headers() {
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
     const csp = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
@@ -26,13 +30,20 @@ const nextConfig = {
       "base-uri 'self'",
       "frame-ancestors 'self'",
       "form-action 'self'",
-      `report-uri ${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/api/csp-report`,
     ];
+    if (siteUrl) {
+      csp.push(`report-uri ${siteUrl}/api/csp-report`);
+    }
     return [
       {
         source: "/:path*",
         headers: [
           { key: "Content-Security-Policy", value: csp.join("; ") },
+          // Phase 0 toward a strict policy: report-only mirror of the enforced
+          // header. Collects violation telemetry via /api/csp-report without
+          // blocking anything; required before any tightening (Next.js needs
+          // inline scripts unless a nonce architecture is built first).
+          { key: "Content-Security-Policy-Report-Only", value: csp.join("; ") },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },

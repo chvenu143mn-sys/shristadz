@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 
 const WAIT_MS = 6000;
 
@@ -11,7 +11,7 @@ function sleep(ms: number) {
 }
 
 export async function POST(request: Request) {
-  const rl = await rateLimit({ key: `push_test:${request.headers.get("x-real-ip") || "anon"}`, limit: 5, windowMs: 60_000 });
+  const rl = await rateLimit({ key: `push_test:${ipKey(request)}`, limit: 5, windowMs: 60_000 });
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
   const supabase = await createClient();
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
   const { data: profile } = await admin
-    .from('"User"')
+    .from("User")
     .select("admin_role,isAdmin")
     .eq("id", user.id)
     .single();

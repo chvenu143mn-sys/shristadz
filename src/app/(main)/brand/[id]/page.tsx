@@ -30,7 +30,7 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
 
   if (videosError) {
     console.error("[brand/[id]] get_feed_videos failed:", videosError.message);
-    return <BrandClient brand={null} videos={[]} viewerId={viewer?.id ?? null} initialFollowing={false} />;
+    return <BrandClient brand={apiBrandCard(brand)} videos={[]} viewerId={viewer?.id ?? null} initialFollowing={Boolean((brand as any)?.isFollowing)} />;
   }
 
   const initialFollowing = Boolean((brand as any)?.isFollowing);

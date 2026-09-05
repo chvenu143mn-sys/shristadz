@@ -220,8 +220,8 @@ function MfaSection() {
         setSetupError(res.error);
         return;
       }
-      setSecret(res.secret);
-      setOtpauthUrl(res.otpauthUrl);
+      setSecret(res.secret ?? null);
+      setOtpauthUrl(res.otpauthUrl ?? null);
       setEnabled(res.enabled);
     });
   }, []);

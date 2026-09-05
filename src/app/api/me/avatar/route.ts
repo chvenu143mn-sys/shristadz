@@ -78,13 +78,14 @@ export async function POST(request: Request) {
 
     if (prevUrl) {
       const cdnHost = (process.env.BUNNY_STORAGE_CDN_HOSTNAME ?? "").toLowerCase();
+      const ownPrefix = `/avatars/${user.id}/`;
       try {
         const prev = new URL(prevUrl);
-        if (cdnHost && prev.hostname === cdnHost && prev.pathname.startsWith("/avatars/") && prev.pathname !== `/${path}`) {
+        if (cdnHost && prev.hostname === cdnHost && prev.pathname.startsWith(ownPrefix) && prev.pathname !== `/${path}`) {
           await deleteStorageFile(prev.pathname);
         }
       } catch {
-        // ignore malformed previous URLs
+        await Promise.resolve();
       }
     }
 

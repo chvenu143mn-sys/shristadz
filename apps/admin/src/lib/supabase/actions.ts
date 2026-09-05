@@ -2,19 +2,55 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clearGateTicket } from "@/lib/session";
-import { adminLoginRateLimit } from "@/lib/rate-limit";
+import { adminLoginRateLimit, rateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent, maskEmail } from "@/lib/security-log";
-import { generateSecret, otpauthUri, verifyTotp } from "@/lib/totp";
+import { generateSecret, otpauthUri, totpAt, verifyTotp } from "@/lib/totp";
 import { generateRecoveryCodes, findUnusedIndex, hashRecoveryCode } from "@/lib/recovery-codes";
 import {
+  MFA_COOKIE,
+  MFA_PENDING_COOKIE,
   clearPendingMfaCookie,
   issueMfaCookie,
   issuePendingMfaCookie,
   readPendingMfaCookie,
 } from "@/lib/mfa-session";
+
+const MFA_VERIFY_LIMIT = { limit: 10, windowMs: 600_000 } as const;
+const MFA_REPLAY_TTL_MS = 5 * 60 * 1000;
+const mfaUsedSteps = new Map<string, { step: number; at: number }>();
+
+function mfaStepForCode(secret: string, code: string): number | null {
+  const cleaned = code.replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(cleaned)) return null;
+  try {
+    const cur = Math.floor(Date.now() / 1000 / 30);
+    for (let s = cur + 1; s >= cur - 1; s--) {
+      if (totpAt(secret, s * 30) === cleaned) return s;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function mfaStepReplayed(userId: string, step: number): boolean {
+  const now = Date.now();
+  if (mfaUsedSteps.size > 5000) {
+    for (const [k, v] of mfaUsedSteps) {
+      if (now - v.at > MFA_REPLAY_TTL_MS) mfaUsedSteps.delete(k);
+    }
+  }
+  const last = mfaUsedSteps.get(userId);
+  return !!last && step <= last.step && now - last.at <= MFA_REPLAY_TTL_MS;
+}
+
+function recordMfaStep(userId: string, step: number): void {
+  mfaUsedSteps.set(userId, { step, at: Date.now() });
+}
 
 export type AdminAuthResult = { error?: string; mfaRequired?: boolean };
 
@@ -80,10 +116,11 @@ export async function signInAsAdmin(
 export async function signOutAdmin() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  // Revoke the secret-link door pass - a signed-out browser must re-unlock
-  // via /gate before it can reach /login again (middleware 404s without a
-  // valid ticket, so /login is not a valid sign-out landing page).
   await clearGateTicket();
+  const store = await cookies();
+  store.delete(MFA_COOKIE);
+  store.delete(MFA_PENDING_COOKIE);
+  store.delete("gn_admin_last_active");
   revalidatePath("/", "layout");
   redirect(process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "/login");
 }
@@ -98,6 +135,15 @@ export async function verifyMfa(
   const pending = await readPendingMfaCookie();
   if (!pending) return { error: "Session expired. Sign in again." };
 
+  const mfaLimit = await rateLimit({ key: `mfa:${pending.userId}`, ...MFA_VERIFY_LIMIT });
+  if (!mfaLimit.ok) {
+    await logSecurityEvent("admin_login_failed", "admin", pending.userId, {
+      reason: "mfa_rate_limited",
+      id: pending.userId,
+    });
+    return { error: "Too many attempts. Try again later." };
+  }
+
   const adminClient = createAdminClient();
   const { data: profile, error: profileErr } = await adminClient
     .from("User")
@@ -109,20 +155,22 @@ export async function verifyMfa(
     return { error: "Two-factor authentication is not enabled for this account." };
   }
 
-  // Recovery code path: single-use, hash-compared, audited. Consuming one
-  // marks it used so it can never be replayed.
   const codeHash = hashRecoveryCode(code);
   const stored = Array.isArray(profile.totpRecoveryCodes)
     ? (profile.totpRecoveryCodes as Array<{ h: string; usedAt: string | null }>)
     : [];
   const recoveryIdx = findUnusedIndex(stored, codeHash);
 
-  if (recoveryIdx === -1 && !verifyTotp(profile.totpSecret, code)) {
-    await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
-      reason: "invalid_mfa_code",
-      id: profile.id,
-    });
-    return { error: "That code isn't valid. Try again." };
+  if (recoveryIdx === -1) {
+    const step = mfaStepForCode(profile.totpSecret, code);
+    if (step === null || mfaStepReplayed(profile.id, step) || !verifyTotp(profile.totpSecret, code)) {
+      await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
+        reason: "invalid_mfa_code",
+        id: profile.id,
+      });
+      return { error: "That code isn't valid. Try again." };
+    }
+    recordMfaStep(profile.id, step);
   }
 
   if (recoveryIdx !== -1) {
@@ -152,7 +200,7 @@ export async function verifyMfa(
 }
 
 export async function beginMfaSetup(): Promise<
-  { secret: string; otpauthUrl: string; enabled: boolean } | { error: string }
+  { secret?: string; otpauthUrl?: string; enabled: boolean } | { error: string }
 > {
   const adminClient = createAdminClient();
   const supabase = await createClient();
@@ -168,12 +216,7 @@ export async function beginMfaSetup(): Promise<
     .maybeSingle();
   if (!profile) return { error: "Account not found." };
   if (profile.totpEnabled && profile.totpSecret) {
-    // Keep the existing secret so the user isn't locked out mid-swap.
-    return {
-      secret: profile.totpSecret,
-      otpauthUrl: otpauthUri(profile.totpSecret, profile.email ?? user.email ?? ""),
-      enabled: true,
-    };
+    return { enabled: true };
   }
 
   const secret = generateSecret();
@@ -225,7 +268,7 @@ export async function confirmMfaSetup(
   return { success: true };
 }
 
-export async function disableMfa(): Promise<{ error?: string; success?: boolean }> {
+export async function disableMfa(code?: string): Promise<{ error?: string; success?: boolean }> {
   const adminClient = createAdminClient();
   const supabase = await createClient();
   const {
@@ -235,10 +278,15 @@ export async function disableMfa(): Promise<{ error?: string; success?: boolean 
 
   const { data: profile } = await adminClient
     .from("User")
-    .select("id, email, totpEnabled")
+    .select("id, email, totpEnabled, totpSecret")
     .eq("id", user.id)
     .maybeSingle();
   if (!profile?.totpEnabled) return { error: "MFA is not enabled." };
+
+  const fresh = typeof code === "string" ? code.trim() : "";
+  if (!fresh || !profile.totpSecret || !verifyTotp(profile.totpSecret, fresh)) {
+    return { error: "Enter a valid 6-digit code to confirm." };
+  }
 
   const { error: saveErr } = await adminClient
     .from("User")
@@ -254,7 +302,7 @@ export async function disableMfa(): Promise<{ error?: string; success?: boolean 
   return { success: true };
 }
 
-export async function generateMfaRecoveryCodes(): Promise<
+export async function generateMfaRecoveryCodes(code?: string): Promise<
   { codes: string[] } | { error: string }
 > {
   const adminClient = createAdminClient();
@@ -266,11 +314,16 @@ export async function generateMfaRecoveryCodes(): Promise<
 
   const { data: profile } = await adminClient
     .from("User")
-    .select("id, totpEnabled")
+    .select("id, totpEnabled, totpSecret")
     .eq("id", user.id)
     .maybeSingle();
   if (!profile) return { error: "Account not found." };
   if (!profile.totpEnabled) return { error: "Enable two-factor authentication first." };
+
+  const fresh = typeof code === "string" ? code.trim() : "";
+  if (!fresh || !profile.totpSecret || !verifyTotp(profile.totpSecret, fresh)) {
+    return { error: "Enter a valid 6-digit code to confirm." };
+  }
 
   const { plaintext, stored } = generateRecoveryCodes();
   const { error: saveErr } = await adminClient

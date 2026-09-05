@@ -18,7 +18,10 @@ export function CompareDiffTable({ products, prices, variants, quantities, uniqu
         <span className="op-compare-diff-k">Cheapest</span>
         {(() => {
           const cheapest = prices
-            .map((v, i) => ({ v: v ? Number(v) : Infinity, i }))
+            .map((v, i) => {
+              const n = v ? Number(v) : NaN;
+              return { v: Number.isFinite(n) ? n : Infinity, i };
+            })
             .sort((a, b) => a.v - b.v)[0]?.i;
           return products.map((_, i) => (
             <span key={i} className="op-compare-diff-v" data-hi={i === cheapest ? "true" : "false"}>

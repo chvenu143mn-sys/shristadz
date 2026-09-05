@@ -4,16 +4,25 @@ import { logSecurityEvent } from "@/lib/security-log";
 
 const PROXY = { limit: 300, windowMs: 60_000 } as const;
 const MAINTENANCE_CACHE_MS = 30_000;
+const MAINTENANCE_FAIL_CACHE_MS = 300_000; // GF-20: circuit breaker — after 2 consecutive failures, stop taxing every request
 
-let maintenanceCache: { enabled: boolean; at: number } | null = null;
+let maintenanceCache: { enabled: boolean; at: number; failStreak: number } | null = null;
 
 async function maintenanceEnabled(): Promise<boolean> {
   if (process.env.MAINTENANCE_MODE === "true") return true;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return false;
-  if (maintenanceCache && Date.now() - maintenanceCache.at < MAINTENANCE_CACHE_MS) {
-    return maintenanceCache.enabled;
+
+  // Circuit breaker: if Supabase is failing, cache "disabled" for 5 min
+  // instead of 30s so a Supabase latency incident doesn't add 3s to
+  // every cold maintenance check across all instances.
+  if (maintenanceCache) {
+    const failed = maintenanceCache.failStreak >= 2;
+    const ttl = failed ? MAINTENANCE_FAIL_CACHE_MS : MAINTENANCE_CACHE_MS;
+    if (Date.now() - maintenanceCache.at < ttl) {
+      return maintenanceCache.enabled;
+    }
   }
   try {
     const res = await fetch(`${url}/rest/v1/AppSetting?key=eq.maintenance_mode&select=value`, {
@@ -22,15 +31,17 @@ async function maintenanceEnabled(): Promise<boolean> {
       signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) {
-      maintenanceCache = { enabled: false, at: Date.now() };
+      const failStreak = (maintenanceCache?.failStreak ?? 0) + 1;
+      maintenanceCache = { enabled: false, at: Date.now(), failStreak };
       return false;
     }
     const rows = (await res.json()) as Array<{ value?: unknown }>;
     const enabled = rows.some((r) => r.value === true || r.value === "true");
-    maintenanceCache = { enabled, at: Date.now() };
+    maintenanceCache = { enabled, at: Date.now(), failStreak: 0 };
     return enabled;
   } catch {
-    maintenanceCache = { enabled: false, at: Date.now() };
+    const failStreak = (maintenanceCache?.failStreak ?? 0) + 1;
+    maintenanceCache = { enabled: false, at: Date.now(), failStreak };
     return false;
   }
 }
@@ -103,30 +114,37 @@ function wantsMarkdownFallback(request: NextRequest, pathname: string): boolean 
 }
 
 export async function proxy(request: NextRequest) {
+  const rid = crypto.randomUUID();
+  const forwardHeaders = new Headers(request.headers);
+  forwardHeaders.set("x-gn-rid", rid);
   if (request.method === "OPTIONS") {
     if (!allowedOrigin(request)) {
-      return new NextResponse(null, { status: 403 });
+      return new NextResponse(null, { status: 403, headers: { "x-gn-rid": rid } });
     }
-    return NextResponse.next();
+    const ok = NextResponse.next({ request: { headers: forwardHeaders } });
+    ok.headers.set("x-gn-rid", rid);
+    return ok;
   }
 
   const { pathname } = request.nextUrl;
 
   if (pathname === "/") {
-    return NextResponse.redirect(new URL("/feed", request.url), 307);
+    const redirect = NextResponse.redirect(new URL("/feed", request.url), 307);
+    redirect.headers.set("x-gn-rid", rid);
+    return redirect;
   }
 
   if (pathname.startsWith("/api/")) {
     if (!allowedOrigin(request)) {
       return NextResponse.json(
         { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
-        { status: 403 }
+        { status: 403, headers: { "x-gn-rid": rid } }
       );
     }
     if (await maintenanceEnabled()) {
       return NextResponse.json(
         { error: { code: "MAINTENANCE", message: "Getnayi is temporarily unavailable" } },
-        { status: 503, headers: { "Retry-After": "3600" } }
+        { status: 503, headers: { "Retry-After": "3600", "x-gn-rid": rid } }
       );
     }
   }
@@ -145,19 +163,22 @@ export async function proxy(request: NextRequest) {
       },
       PROXY.windowMs
     );
-    return rateLimitedResponse(result.retryAfterMs ?? PROXY.windowMs);
+    const blocked = rateLimitedResponse(result.retryAfterMs ?? PROXY.windowMs);
+    blocked.headers.set("x-gn-rid", rid);
+    return blocked;
   }
 
   if (wantsMarkdown(request, pathname) || wantsMarkdownFallback(request, pathname)) {
     const reqHeaders = new Headers(request.headers);
+    reqHeaders.set("x-gn-rid", rid);
     reqHeaders.set("x-markdown-path", pathname);
     return NextResponse.rewrite(new URL("/api/markdown", request.url), {
       request: { headers: reqHeaders },
-      headers: { Vary: "User-Agent, Accept" },
+      headers: { Vary: "User-Agent, Accept", "x-gn-rid": rid },
     });
   }
 
-  const response = NextResponse.next();
+  const response = NextResponse.next({ request: { headers: forwardHeaders } });
   const existingVary = response.headers.get("Vary");
   const varyParts = new Set(
     (existingVary ? existingVary.split(",") : [])
@@ -173,6 +194,7 @@ export async function proxy(request: NextRequest) {
     varyParts.add("next-router-segment-prefetch");
   }
   response.headers.set("Vary", Array.from(varyParts).join(", "));
+  response.headers.set("x-gn-rid", rid);
   return response;
 }
 

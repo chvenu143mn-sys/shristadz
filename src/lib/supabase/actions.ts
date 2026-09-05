@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { logSecurityEvent } from "@/lib/security-log";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
@@ -123,14 +124,13 @@ async function recordLoginDevice(
         at: new Date().toISOString(),
       });
       try {
-        const { prisma } = await import("@/lib/prisma");
-        await prisma.notification.create({
-          data: {
-            userId,
-            type: "security",
-            title: "New device sign-in",
-            body: "We noticed a sign-in from a new device or location. If this wasn't you, change your password.",
-          },
+        const admin = createAdminClient();
+        await admin.from("Notification").insert({
+          id: crypto.randomUUID(),
+          userId,
+          type: "security",
+          title: "New device sign-in",
+          body: "We noticed a sign-in from a new device or location. If this wasn't you, change your password.",
         });
       } catch {
         // notification is best-effort

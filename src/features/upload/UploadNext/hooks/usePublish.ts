@@ -8,6 +8,7 @@ type AppRouter = ReturnType<typeof useRouter>;
 
 type UsePublishArgs = {
   videoFile: File | null;
+  idempotencyKey: string | null;
   caption: string;
   category: string;
   disclosure: Disclosure;
@@ -28,7 +29,7 @@ export function usePublish(args: UsePublishArgs) {
   const [error, setError] = useState<string | null>(null);
 
   const publish = async () => {
-    const { videoFile, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, toast, router } = args;
+    const { videoFile, idempotencyKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, toast, router } = args;
     const canPublish =
       caption.trim().length > 0 &&
       !!videoFile &&
@@ -49,6 +50,7 @@ export function usePublish(args: UsePublishArgs) {
           title: caption.trim().slice(0, 80),
           fileType: videoFile.type || "application/octet-stream",
           fileSize: videoFile.size,
+          idempotencyKey: idempotencyKey ?? undefined,
         }),
       });
       const prepJson = await prepRes.json().catch(() => ({}));

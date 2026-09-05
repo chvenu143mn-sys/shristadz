@@ -11,3 +11,7 @@ node_modules
 sbom/
 qa-shots/
 prisma/generated/
+
+
+# local dev db
+prisma/dev.db

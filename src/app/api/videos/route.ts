@@ -88,6 +88,12 @@ export async function POST(request: Request) {
       try {
         const parsed = JSON.parse(rawProducts);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          if (parsed.length > 3) {
+            return NextResponse.json(
+              { error: { code: "VALIDATION_ERROR", message: "At most 3 products per review" } },
+              { status: 400 }
+            );
+          }
           const cleaned: Array<Record<string, unknown>> = [];
           for (const r of parsed.slice(0, 3)) {
             const title = String(r?.title ?? "").trim().slice(0, 120);

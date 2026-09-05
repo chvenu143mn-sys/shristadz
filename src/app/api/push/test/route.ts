@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -39,19 +40,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No active push subscriptions for this account" }, { status: 400 });
   }
 
-  const { prisma } = await import("@/lib/prisma");
-
   // Creating the row fires the INSERT trigger → push_delivery_queue + async Edge dispatch.
   // We do NOT call the Edge Function again here (that would double-send).
-  const notification = await prisma.notification.create({
-    data: {
+  const { data: inserted, error: insertError } = await admin
+    .from("Notification")
+    .insert({
+      id: randomUUID(),
       userId: user.id,
       type: "broadcast",
       title: "Getnayi test notification",
       body: "This is a test push notification from Getnayi admin.",
       data: { destination: "/activity" },
-    },
-  });
+    })
+    .select("id")
+    .single();
+  if (insertError || !inserted) {
+    return NextResponse.json({ error: "Failed to create test notification" }, { status: 500 });
+  }
+  const notification = { id: inserted.id };
 
   const queueStart = Date.now();
   let status = "pending";

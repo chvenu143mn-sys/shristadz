@@ -8,7 +8,12 @@ function shouldLog(type: string, key: string, windowMs: number): boolean {
   const at = loggedWindows.get(mapKey);
   if (at !== undefined && Date.now() - at < windowMs) return false;
   loggedWindows.set(mapKey, Date.now());
-  if (loggedWindows.size > 5000) loggedWindows.clear();
+  if (loggedWindows.size > 5000) {
+    // Evict the OLDEST window (Map iterates in insertion order) rather than
+    // clearing all — clearing re-enables spam that the limiter was suppressing.
+    const firstKey = loggedWindows.keys().next().value;
+    if (firstKey !== undefined) loggedWindows.delete(firstKey);
+  }
   return true;
 }
 

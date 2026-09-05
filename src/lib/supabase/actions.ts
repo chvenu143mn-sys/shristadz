@@ -151,6 +151,7 @@ export async function signUpWithPassword(
 
   if (!name || !email || !password) return { error: "Fill in all fields." };
   if (password.length < 8) return { error: "Use at least 8 characters." };
+  if (password.length > 256) return { error: "Use at most 256 characters." };
 
   if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
     return { error: "We couldn't verify you're human. Try again." };
@@ -211,6 +212,7 @@ export async function resetPassword(_prev: AuthResult, formData: FormData): Prom
 export async function updatePassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
   const password = String(formData.get("password") ?? "");
   if (password.length < 12) return { error: "Password must be at least 12 characters." };
+  if (password.length > 256) return { error: "Password must be at most 256 characters." };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });

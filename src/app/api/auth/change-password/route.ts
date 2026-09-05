@@ -36,6 +36,12 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
+  if (newPassword.length > 256 || currentPassword.length > 256) {
+    return NextResponse.json(
+      { error: "Password must be at most 256 characters." },
+      { status: 400 }
+    );
+  }
   if (newPassword === currentPassword) {
     return NextResponse.json(
       { error: "New password must be different from your current password." },

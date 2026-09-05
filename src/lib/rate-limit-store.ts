@@ -105,9 +105,21 @@ export class RedisRESTStore implements RateLimitStore {
 }
 
 /** Picks the store once at module load. Redis only when REST env vars are present. */
+let backendLogged = false;
+
 export function createRateLimitStore(): RateLimitStore {
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-  if (url && token) return new RedisRESTStore(url, token);
+  if (url && token) {
+    if (!backendLogged) {
+      backendLogged = true;
+      console.info("[rate-limit] backend: redis-rest");
+    }
+    return new RedisRESTStore(url, token);
+  }
+  if (!backendLogged) {
+    backendLogged = true;
+    console.warn("[rate-limit] WARNING: using in-memory MemoryStore rate limiter. Limits are per-process, not shared across instances or cold starts.");
+  }
   return new MemoryStore();
 }

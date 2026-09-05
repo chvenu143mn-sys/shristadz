@@ -1,0 +1,145 @@
+import { isValidGuid } from "./validate";
+import { rateLimit } from "./rate-limit";
+
+export type BatchEventType =
+  | "view"
+  | "like"
+  | "save"
+  | "share"
+  | "comment"
+  | "follow"
+  | "progress"
+  | "product_open"
+  | "store_click"
+  | "weekly_click"
+  | "landing_view";
+
+const KNOWN_TYPES: ReadonlySet<string> = new Set([
+  "view",
+  "like",
+  "save",
+  "share",
+  "comment",
+  "follow",
+  "progress",
+  "product_open",
+  "store_click",
+  "weekly_click",
+  "landing_view",
+]);
+
+export type BatchEvent = {
+  type: BatchEventType;
+  targetId: string;
+  meta?: Record<string, unknown>;
+  at: number;
+};
+
+export type ThrottleConsume = (key: string) => Promise<{ ok: boolean }>;
+
+async function defaultConsume(key: string): Promise<{ ok: boolean }> {
+  return rateLimit({ key, limit: 5, windowMs: 60_000 });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function sanitizeEvents(inputs: unknown): { valid: BatchEvent[]; droppedInvalid: number } {
+  if (!Array.isArray(inputs)) return { valid: [], droppedInvalid: 0 };
+  const valid: BatchEvent[] = [];
+  let droppedInvalid = 0;
+  for (const item of inputs) {
+    if (!isRecord(item)) {
+      droppedInvalid += 1;
+      continue;
+    }
+    const type = item["type"];
+    const targetId = item["targetId"];
+    if (typeof type !== "string" || !KNOWN_TYPES.has(type)) {
+      droppedInvalid += 1;
+      continue;
+    }
+    if (typeof targetId !== "string" || !isValidGuid(targetId)) {
+      droppedInvalid += 1;
+      continue;
+    }
+    const event: BatchEvent = {
+      type: type as BatchEventType,
+      targetId,
+      at: typeof item["at"] === "number" ? item["at"] : 0,
+    };
+    if (isRecord(item["meta"])) event.meta = item["meta"];
+    valid.push(event);
+  }
+  return { valid, droppedInvalid };
+}
+
+export function capViewProgress(events: BatchEvent[], limit = 10): { kept: BatchEvent[]; droppedCapped: number } {
+  const kept: BatchEvent[] = [];
+  let seen = 0;
+  let droppedCapped = 0;
+  for (const event of events) {
+    if (event.type === "view" || event.type === "progress") {
+      if (seen >= limit) {
+        droppedCapped += 1;
+        continue;
+      }
+      seen += 1;
+    }
+    kept.push(event);
+  }
+  return { kept, droppedCapped };
+}
+
+export function extractViewIds(events: BatchEvent[]): string[] {
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const event of events) {
+    if (event.type !== "view") continue;
+    if (seen.has(event.targetId)) continue;
+    seen.add(event.targetId);
+    ids.push(event.targetId);
+    if (ids.length >= 10) break;
+  }
+  return ids;
+}
+
+export async function filterThrottledViews(
+  viewIds: string[],
+  ip: string,
+  consume: ThrottleConsume = defaultConsume
+): Promise<{ allowed: string[]; droppedThrottled: number }> {
+  const allowed: string[] = [];
+  let droppedThrottled = 0;
+  for (const videoId of viewIds) {
+    const result = await consume(`events:view:${ip}:${videoId}`);
+    if (result.ok) allowed.push(videoId);
+    else droppedThrottled += 1;
+  }
+  return { allowed, droppedThrottled };
+}
+
+export function toRpcEvents(events: BatchEvent[]): Record<string, unknown>[] {
+  return events.map((event) => {
+    const base: Record<string, unknown> = { type: event.type };
+    if (event.meta) base["meta"] = event.meta;
+    switch (event.type) {
+      case "view":
+      case "progress":
+      case "like":
+      case "save":
+      case "share":
+      case "comment":
+        base["videoId"] = event.targetId;
+        break;
+      case "product_open":
+      case "store_click":
+        base["productLinkId"] = event.targetId;
+        break;
+      default:
+        base["targetId"] = event.targetId;
+    }
+    return base;
+  });
+}

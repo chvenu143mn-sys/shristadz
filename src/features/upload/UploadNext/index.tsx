@@ -25,6 +25,7 @@ export function UploadNext() {
   const [category, setCategory] = useState<string>("");
   const [audience, setAudience] = useState<"public" | "followers">("public");
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [uploadKey, setUploadKey] = useState<string | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<string>("");
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -62,7 +63,7 @@ export function UploadNext() {
     toast("Shared content added to caption");
   }, [toast]);
 
-  const { phase, progress, error, publish, setError } = usePublish({ videoFile, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, toast, router });
+  const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, toast, router });
 
   const publishing = phase !== "idle";
   const canPublish =
@@ -95,6 +96,7 @@ export function UploadNext() {
     }
     setError(null);
     setVideoFile(file);
+    setUploadKey(crypto.randomUUID());
     const url = URL.createObjectURL(file);
     setVideoPreview(url);
     const el = document.createElement("video");

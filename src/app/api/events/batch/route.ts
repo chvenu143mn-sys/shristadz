@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import {
+  capViewProgress,
+  extractViewIds,
+  filterThrottledViews,
+  sanitizeEvents,
+  toRpcEvents,
+} from "@/lib/events-validate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,36 +59,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  const events = Array.isArray(body.events) ? body.events.slice(0, 100) : [];
-  if (events.length === 0) return new NextResponse(null, { status: 204 });
+  const rawEvents = Array.isArray(body.events) ? body.events.slice(0, 30) : [];
+  if (rawEvents.length === 0) return new NextResponse(null, { status: 204 });
+
+  const { valid } = sanitizeEvents(rawEvents);
+  if (valid.length === 0) return new NextResponse(null, { status: 204 });
+
+  const { kept } = capViewProgress(valid, 10);
+  if (kept.length === 0) return new NextResponse(null, { status: 204 });
+
+  const candidateViewIds = extractViewIds(kept);
+  const { allowed } = await filterThrottledViews(candidateViewIds, ip);
+  const allowedViews = new Set(allowed);
+  const finalEvents = kept.filter((e) => e.type !== "view" || allowedViews.has(e.targetId));
+  if (finalEvents.length === 0) return new NextResponse(null, { status: 204 });
+
+  const viewIds = extractViewIds(finalEvents);
+  const rpcEvents = toRpcEvents(finalEvents);
 
   const supabase = await createClient();
-
-  const viewIds = events
-    .filter((e) => e.type === "view" && typeof e.targetId === "string" && e.targetId.length > 0)
-    .map((e) => e.targetId);
-
-  const rpcEvents = events.map((e) => {
-    const base: Record<string, unknown> = { type: e.type };
-    if (e.meta) base.meta = e.meta;
-    switch (e.type) {
-      case "view":
-      case "progress":
-      case "like":
-      case "save":
-      case "share":
-      case "comment":
-        base.videoId = e.targetId;
-        break;
-      case "product_open":
-      case "store_click":
-        base.productLinkId = e.targetId;
-        break;
-      default:
-        base.targetId = e.targetId;
-    }
-    return base;
-  });
 
   const promises: Promise<unknown>[] = [
     Promise.resolve(supabase.rpc("record_events_batch", { p_events: rpcEvents })).then(() => {}),

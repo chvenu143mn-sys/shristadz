@@ -4,6 +4,7 @@ import { clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
 import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
+import { withTimeout } from "@/lib/with-timeout";
 
 // Anonymous search results are viewer-independent — safe to share.
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 600 });
@@ -39,16 +40,19 @@ export async function GET(request: NextRequest) {
 
     const rKey = cacheKey("search:v1", { viewer: viewerKey, q, type, categoryId, limit, skinType, concern, priceBand, contentType });
     const result = await cachedJson<Record<string, unknown[]>>(rKey, 60, async () => {
-      const { data, error } = await supabase.rpc("search_all", {
-        p_query: q,
-        p_type: type,
-        p_category_id: categoryId,
-        p_limit: limit,
-        p_skin_type: skinType,
-        p_concern: concern,
-        p_price_band: priceBand,
-        p_content_type: contentType,
-      });
+      const { data, error } = await withTimeout(
+        supabase.rpc("search_all", {
+          p_query: q,
+          p_type: type,
+          p_category_id: categoryId,
+          p_limit: limit,
+          p_skin_type: skinType,
+          p_concern: concern,
+          p_price_band: priceBand,
+          p_content_type: contentType,
+        }),
+        8000
+      );
       if (error) throw error;
       return (data ?? {}) as Record<string, unknown[]>;
     });

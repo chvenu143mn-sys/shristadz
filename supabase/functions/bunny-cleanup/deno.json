@@ -1,0 +1,7 @@
+{
+  "name": "bunny-cleanup",
+  "version": "1.0.0",
+  "tasks": {
+    "serve": "deno serve --allow-net --allow-env index.ts"
+  }
+}

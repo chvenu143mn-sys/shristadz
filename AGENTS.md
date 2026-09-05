@@ -5,7 +5,7 @@
 - Supabase Postgres + Supabase Auth (email/password + Google OAuth)
 - Bunny.net Stream (video upload, transcode, HLS delivery)
 - Vercel (hosting)
-- Prisma (ORM — migrating to Supabase client)
+- Supabase Postgres via `supabase/migrations/` + `@supabase/ssr` clients (Prisma fully removed 2026-09-05)
 
 ## Repo layout (two Vercel projects, one repo)
 - `/` — main app → getnayi.com (Vercel Root Directory = `/`)
@@ -19,9 +19,7 @@
 - `npm run build` — production build
 - `npm run typecheck` — type check
 - `npm run lint` — lint
-- `npm run db:push` — sync Prisma schema to DB (until Supabase migration). WARNING: only safe for Prisma-modeled tables; it will propose DROPPING unmodeled tables created via supabase MCP (`AdminPromotionRequest`, `admin_audit_log`, `admin_elevation_token`, `VideoUpload`, `security_events`, `_rls_policy_backup`). Never accept the drop prompt for those.
-- `npm run db:seed` — seed demo data
-- `npm run db:studio` — Prisma Studio GUI
+- Schema changes: hand-authored files in `supabase/migrations/`, applied via Supabase SQL editor / MCP. Never run ORM-style pushes — unmodeled tables (`VideoUpload`, `security_events`, `push_delivery_queue`, …) would be dropped by schema-sync tooling.
 - `cd apps/admin && npm run dev` — admin app dev server (:3001)
 - Admin typecheck/lint: `cd apps/admin && npm run typecheck` / `npm run lint`
 

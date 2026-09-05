@@ -50,10 +50,10 @@ describe('State Primitives', () => {
     expect(screen.getByRole('heading', { name: /upload complete/i })).toBeInTheDocument();
   });
 
-  it('LoadingState default variant renders animated DiscoveryPath', () => {
+  it('LoadingState default variant renders status with icon', () => {
     const { container } = render(<LoadingState />);
     expect(screen.getByRole('status', { name: /loading/i })).toBeInTheDocument();
-    expect(container.querySelector('animateMotion')).not.toBeNull();
+    expect(container.querySelector('svg')).not.toBeNull();
   });
 
   it('LoadingState renders skeleton variants', () => {

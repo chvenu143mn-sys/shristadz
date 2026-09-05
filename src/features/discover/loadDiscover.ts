@@ -1,5 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/session";
+import { cachedJson } from "@/lib/redis";
+import { withTimeout } from "@/lib/with-timeout";
 import { formatFeedVideos } from "@/features/feed/loadFeed";
 import { loadTrending, type TrendingProduct } from "./loadTrending";
 
@@ -14,34 +17,44 @@ export type DiscoverResult = {
 
 export async function loadDiscover(): Promise<DiscoverResult> {
   const supabase = await createClient();
-
-  const newestPromise = (async (): Promise<any[]> => {
-    const r = await supabase.rpc("get_feed_videos", { p_limit: 10 });
-    if (r.error) return [];
-    return (r.data?.videos as any[] | null) ?? [];
-  })().catch(() => [] as any[]);
-
+  let user = null;
   try {
-    const [trending, categoriesResult, newestRaw] = await Promise.all([
-      loadTrending(30),
-      supabase
-        .from("Category")
-        .select("id, name, slug, icon, imageUrl, videos:Video(count)")
-        .order("name", { ascending: true }),
-      newestPromise,
-    ]);
-    if (categoriesResult.error) throw categoriesResult.error;
-
-    return {
-      videos: formatFeedVideos(trending.videos),
-      newest: formatFeedVideos(newestRaw),
-      products: trending.products,
-      topCreators: trending.topCreators,
-      topBrands: trending.topBrands,
-      categories: ((categoriesResult.data ?? []) as any[]).map((c) => ({ id: c.slug, label: c.name, imageUrl: c.imageUrl ?? null })),
-    };
+    user = await getCurrentUser(supabase);
   } catch (error) {
-    console.error("Discover load error:", error);
-    return { videos: [], newest: [], products: [], topCreators: [], topBrands: [], categories: [] };
+    console.error("Discover user resolve error:", error);
+    user = null;
   }
+  const fetchDiscover = async (): Promise<DiscoverResult> => {
+    const newestPromise = (async (): Promise<any[]> => {
+      const r = await withTimeout(supabase.rpc("get_feed_videos", { p_limit: 10 }), 8000);
+      if (r.error) return [];
+      return (r.data?.videos as any[] | null) ?? [];
+    })().catch(() => [] as any[]);
+
+    try {
+      const [trending, categoriesResult, newestRaw] = await Promise.all([
+        loadTrending(30),
+        supabase
+          .from("Category")
+          .select("id, name, slug, icon, imageUrl, videos:Video(count)")
+          .order("name", { ascending: true }),
+        newestPromise,
+      ]);
+      if (categoriesResult.error) throw categoriesResult.error;
+
+      return {
+        videos: formatFeedVideos(trending.videos),
+        newest: formatFeedVideos(newestRaw),
+        products: trending.products,
+        topCreators: trending.topCreators,
+        topBrands: trending.topBrands,
+        categories: ((categoriesResult.data ?? []) as any[]).map((c) => ({ id: c.slug, label: c.name, imageUrl: c.imageUrl ?? null })),
+      };
+    } catch (error) {
+      console.error("Discover load error:", error);
+      return { videos: [], newest: [], products: [], topCreators: [], topBrands: [], categories: [] };
+    }
+  };
+  if (user) return fetchDiscover();
+  return cachedJson("discover:v1", 120, fetchDiscover);
 }

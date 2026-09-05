@@ -1,0 +1,126 @@
+import { describe, it, expect, vi } from "vitest";
+import {
+  capViewProgress,
+  extractViewIds,
+  filterThrottledViews,
+  sanitizeEvents,
+  toRpcEvents,
+} from "./events-validate";
+
+const guid = (n: number) => `abcdef${String(n).padStart(2, "0")}-1234-5678-9abc-def012345678`;
+
+describe("sanitizeEvents", () => {
+  it("keeps events with valid type and guid targetId", () => {
+    const { valid, droppedInvalid } = sanitizeEvents([
+      { type: "view", targetId: guid(1), at: 1 },
+      { type: "like", targetId: guid(2), at: 2 },
+    ]);
+    expect(valid).toHaveLength(2);
+    expect(droppedInvalid).toBe(0);
+  });
+
+  it("drops every event whose targetId fails isValidGuid", () => {
+    const { valid, droppedInvalid } = sanitizeEvents([
+      { type: "view", targetId: "x", at: 1 },
+      { type: "like", targetId: "", at: 2 },
+      { type: "view", targetId: 42, at: 3 },
+      { type: "view", at: 4 },
+      { type: "view", targetId: guid(5), at: 5 },
+    ]);
+    expect(valid).toHaveLength(1);
+    expect(droppedInvalid).toBe(4);
+  });
+
+  it("drops unknown event types", () => {
+    const { valid, droppedInvalid } = sanitizeEvents([
+      { type: "nope", targetId: guid(1), at: 1 },
+      { type: "view", targetId: guid(2), at: 2 },
+    ]);
+    expect(valid).toHaveLength(1);
+    expect(droppedInvalid).toBe(1);
+  });
+
+  it("drops non-object entries", () => {
+    const { valid, droppedInvalid } = sanitizeEvents([null, "x", 7, { type: "view", targetId: guid(3), at: 1 }]);
+    expect(valid).toHaveLength(1);
+    expect(droppedInvalid).toBe(3);
+  });
+});
+
+describe("capViewProgress", () => {
+  it("caps combined view and progress events at ten", () => {
+    const events = Array.from({ length: 14 }, (_, i) => ({
+      type: (i % 2 === 0 ? "view" : "progress") as "view" | "progress",
+      targetId: guid(i + 1),
+      at: i,
+    }));
+    const { kept, droppedCapped } = capViewProgress(events, 10);
+    expect(kept).toHaveLength(10);
+    expect(droppedCapped).toBe(4);
+  });
+
+  it("leaves non-view events untouched", () => {
+    const events = [
+      { type: "like" as const, targetId: guid(1), at: 1 },
+      { type: "view" as const, targetId: guid(2), at: 2 },
+    ];
+    const { kept, droppedCapped } = capViewProgress(events, 10);
+    expect(kept).toHaveLength(2);
+    expect(droppedCapped).toBe(0);
+  });
+});
+
+describe("extractViewIds", () => {
+  it("returns deduped view ids capped at ten", () => {
+    const events = Array.from({ length: 12 }, (_, i) => ({
+      type: "view" as const,
+      targetId: guid((i % 11) + 1),
+      at: i,
+    }));
+    expect(extractViewIds(events)).toHaveLength(10);
+  });
+
+  it("ignores non-view events", () => {
+    const events = [
+      { type: "like" as const, targetId: guid(1), at: 1 },
+      { type: "view" as const, targetId: guid(2), at: 2 },
+    ];
+    expect(extractViewIds(events)).toEqual([guid(2)]);
+  });
+});
+
+describe("filterThrottledViews", () => {
+  it("drops view ids rejected by the limiter", async () => {
+    const consume = vi.fn(async (key: string) =>
+      key.endsWith(guid(1)) ? { ok: false as const } : { ok: true as const }
+    );
+    const { allowed, droppedThrottled } = await filterThrottledViews([guid(1), guid(2)], "1.2.3.4", consume);
+    expect(allowed).toEqual([guid(2)]);
+    expect(droppedThrottled).toBe(1);
+    expect(consume).toHaveBeenCalledWith(`events:view:1.2.3.4:${guid(1)}`);
+  });
+
+  it("allows everything when the limiter passes", async () => {
+    const { allowed, droppedThrottled } = await filterThrottledViews([guid(1)], "9.9.9.9", async () => ({ ok: true as const }));
+    expect(allowed).toEqual([guid(1)]);
+    expect(droppedThrottled).toBe(0);
+  });
+});
+
+describe("toRpcEvents", () => {
+  it("preserves videoId productLinkId and targetId shapes", () => {
+    const rpc = toRpcEvents([
+      { type: "view", targetId: guid(1), at: 1 },
+      { type: "product_open", targetId: guid(2), at: 2 },
+      { type: "follow", targetId: guid(3), at: 3 },
+    ]);
+    expect(rpc[0]).toMatchObject({ type: "view", videoId: guid(1) });
+    expect(rpc[1]).toMatchObject({ type: "product_open", productLinkId: guid(2) });
+    expect(rpc[2]).toMatchObject({ type: "follow", targetId: guid(3) });
+  });
+
+  it("carries meta through", () => {
+    const rpc = toRpcEvents([{ type: "view", targetId: guid(1), at: 1, meta: { p: 1 } }]);
+    expect(rpc[0]).toMatchObject({ meta: { p: 1 } });
+  });
+});

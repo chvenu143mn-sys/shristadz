@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { createStreamVideo, deleteStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
 import { ipKey, rateLimit, rateLimitedResponse, UPLOAD } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { isValidGuid } from "@/lib/validate";
 import { apiError } from "@/lib/http";
 
 const TUS_VERSION = "1.0.0";
@@ -83,6 +84,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const idempotencyKey = typeof body?.idempotencyKey === "string" ? body.idempotencyKey : null;
+  if (idempotencyKey !== null && !isValidGuid(idempotencyKey)) {
+    return NextResponse.json(
+      { error: { code: "INVALID_IDEMPOTENCY_KEY", message: "Idempotency key is not valid" } },
+      { status: 400 }
+    );
+  }
+
   const [userLimit, ipLimit] = await Promise.all([
     rateLimit({ key: `upload:user:${user.id}`, ...UPLOAD }),
     rateLimit({ key: `upload:ip:${ipKey(request)}`, ...UPLOAD }),
@@ -92,6 +101,44 @@ export async function POST(request: Request) {
 
   try {
     const supabase = await createClient();
+
+    const { libraryId, apiKey } = {
+      libraryId: process.env.BUNNY_STREAM_LIBRARY_ID!,
+      apiKey: process.env.BUNNY_STREAM_API_KEY!,
+    };
+
+    if (idempotencyKey) {
+      const { data: existing } = await supabase
+        .from("VideoUpload")
+        .select("guid,status")
+        .eq("idempotency_key", idempotencyKey)
+        .eq("userId", user.id)
+        .maybeSingle();
+      if (existing?.status === "pending" && typeof existing.guid === "string") {
+        const creds = tusCredentials(libraryId, apiKey, existing.guid);
+        const sha = createHash("sha256").update(existing.guid).digest("hex").slice(0, 8);
+        return NextResponse.json({
+          data: {
+            guid: existing.guid,
+            tusVersion: TUS_VERSION,
+            uploadEndpoint: creds.endpoint,
+            uploadHeaders: creds.headers,
+            uploadMetadata: {
+              filetype: "video/mp4",
+              title: `v-${sha}`,
+            },
+            urls: streamUrls(existing.guid),
+          },
+        });
+      }
+      if (existing?.status === "used") {
+        return NextResponse.json(
+          { error: { code: "UPLOAD_ALREADY_PUBLISHED", message: "This upload was already published" } },
+          { status: 409 }
+        );
+      }
+    }
+
     const { count, error } = await supabase
       .from("Video")
       .select("id", { count: "exact", head: true })
@@ -110,11 +157,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const { libraryId, apiKey } = {
-      libraryId: process.env.BUNNY_STREAM_LIBRARY_ID!,
-      apiKey: process.env.BUNNY_STREAM_API_KEY!,
-    };
-
     const bunnyTitle = `[UPLOAD] ${title.slice(0, MAX_TITLE_LENGTH - 8)}`;
     const guid = await createStreamVideo(bunnyTitle.trim() || "[UPLOAD]");
 
@@ -122,6 +164,7 @@ export async function POST(request: Request) {
     // before any TUS upload begins. publish_video rejects guids without a pending session.
     const { data: bound, error: bindError } = await supabase.rpc("create_upload_session", {
       p_guid: guid,
+      p_idempotency_key: idempotencyKey,
     });
     if (bindError || !bound) {
       await deleteStreamVideo(guid).catch(() => {});

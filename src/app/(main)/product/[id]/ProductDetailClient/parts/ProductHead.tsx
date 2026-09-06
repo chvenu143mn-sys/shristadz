@@ -16,6 +16,7 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
   const priceNum = product.price ? Number.parseFloat(product.price) : null;
   const showMrp = mrpNum != null && Number.isFinite(mrpNum) && (priceNum == null || priceNum < mrpNum);
   const [copied, setCopied] = useState(false);
+  const [freshClicks, setFreshClicks] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
@@ -23,7 +24,19 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
   }, []);
   useEffect(() => {
     setCopied(false);
+    setFreshClicks(null);
+    let alive = true;
+    fetch(`/api/products/${encodeURIComponent(product.id)}/clicks`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (alive && json && typeof json.clickCount === "number") setFreshClicks(json.clickCount);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [product.id]);
+  const clickCount = Math.max(freshClicks ?? 0, product.clickCount ?? 0);
 
   const copyCoupon = async () => {
     if (!product.couponCode) return;
@@ -89,7 +102,7 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
 
       <p className="pd-clicks">
         <MousePointerClick size={13} strokeWidth={1.75} aria-hidden />
-        {formatCount(product.clickCount ?? 0)} {product.clickCount === 1 ? "person opened" : "people opened"} this product link
+        {formatCount(clickCount)} {clickCount === 1 ? "person opened" : "people opened"} this product link
       </p>
 
       {product.isAffiliate && <p className="pd-affiliate-note">Affiliate link — the creator may earn a commission</p>}

@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   dest.searchParams.set("aff_ref", productId ?? "direct");
 
   if (productId) {
-    void (async () => {
+    const record = (async () => {
       try {
         const { error } = await supabase.from("affiliate_clicks").insert({
           productId,
@@ -42,6 +42,12 @@ export async function GET(request: NextRequest) {
         await (supabase.rpc as unknown as (fn: string, args: Record<string, string>) => Promise<unknown>)("record_product_click", { p_product_id: productId });
       } catch {}
     })();
+    // Await the write (bounded): fire-and-forget after the response is
+    // unreliable on serverless — the function can freeze before it runs.
+    await Promise.race([
+      record,
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]);
   }
 
   return NextResponse.redirect(dest.toString(), 302);

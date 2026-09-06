@@ -16,10 +16,25 @@ type FeedDesktopSideProps = {
 export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) {
   const products = video?.products ?? [];
   const [page, setPage] = useState(0);
+  const [freshClicks, setFreshClicks] = useState<number | null>(null);
   useEffect(() => {
     setPage(0);
   }, [video?.id]);
   const primary = products.length > 0 ? products[Math.min(page, products.length - 1)] : undefined;
+  useEffect(() => {
+    setFreshClicks(null);
+    if (!primary) return;
+    let alive = true;
+    fetch(`/api/products/${encodeURIComponent(primary.id)}/clicks`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (alive && json && typeof json.clickCount === "number") setFreshClicks(json.clickCount);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [primary?.id]);
 
   const openProduct = (productId?: string) => {
     setPage(0);
@@ -93,7 +108,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
             )}
             <span className="fn-dt-product-clicks">
               <MousePointerClick size={11} strokeWidth={2} aria-hidden />
-              {formatCount(primary.clickCount ?? 0)} link {primary.clickCount === 1 ? "open" : "opens"}
+              {formatCount(Math.max(freshClicks ?? 0, primary.clickCount ?? 0))} link {Math.max(freshClicks ?? 0, primary.clickCount ?? 0) === 1 ? "open" : "opens"}
             </span>
             <span
               className="fn-dt-product-cta"

@@ -40,11 +40,24 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
 
   const [copied, setCopied] = useState(false);
   const [extraOpens, setExtraOpens] = useState(0);
+  const [freshClicks, setFreshClicks] = useState<number | null>(null);
   const productId = product?.id ?? null;
 
   useEffect(() => {
     setExtraOpens(0);
     setCopied(false);
+    setFreshClicks(null);
+    if (!productId) return;
+    let alive = true;
+    fetch(`/api/products/${encodeURIComponent(productId)}/clicks`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (alive && json && typeof json.clickCount === "number") setFreshClicks(json.clickCount);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, [productId]);
 
   if (!product) return null;
@@ -138,7 +151,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
                 )}
                 <span className="fn-ps-clicks">
                   <MousePointerClick size={12} strokeWidth={2} aria-hidden />
-                  {formatCount((product.clickCount ?? 0) + extraOpens)} link {product.clickCount + extraOpens === 1 ? "open" : "opens"}
+                  {formatCount(Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens))} link {Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens) === 1 ? "open" : "opens"}
                 </span>
               </div>
             </div>

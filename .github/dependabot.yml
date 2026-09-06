@@ -8,11 +8,31 @@ updates:
     open-pull-requests-limit: 10
     commit-message:
       prefix: "deps"
-    # eslint-config-next@15 only supports ESLint 7/8/9 — 10.x breaks `npm install` (ERESOLVE).
-    # Re-enable 10.x bumps once eslint-config-next ships ESLint 10 compat.
+    # Root app pins its framework toolchain — majors below each broke the
+    # Vercel preview and/or CI verify as Dependabot auto-bumps (Sep 2026).
+    # They need deliberate migrations, not auto-merge. Re-enable per package
+    # once the migration is planned.
     ignore:
+      # eslint-config-next@15 only supports ESLint 7/8/9 — 10.x breaks `npm install` (ERESOLVE).
       - dependency-name: "eslint"
         versions: [">=10"]
+      # Root stays on Next 15; 16 is a framework migration (see next-upgrade skill).
+      - dependency-name: "next"
+        versions: [">=16"]
+      - dependency-name: "eslint-config-next"
+        versions: [">=16"]
+      # Root uses zod v3 APIs throughout.
+      - dependency-name: "zod"
+        versions: [">=4"]
+      # Major bumps that failed CI verify as auto-bumps.
+      - dependency-name: "motion"
+        versions: [">=13"]
+      - dependency-name: "lucide-react"
+        versions: [">=1"]
+      - dependency-name: "eslint-plugin-react-hooks"
+        versions: [">=7"]
+      - dependency-name: "vitest"
+        versions: [">=4"]
   - package-ecosystem: "npm"
     directory: "/apps/admin"
     schedule:

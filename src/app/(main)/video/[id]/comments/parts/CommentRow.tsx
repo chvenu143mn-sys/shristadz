@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Heart, Trash2 } from "lucide-react";
+import { Heart, Trash2, Flag } from "lucide-react";
 import type { Comment } from "@/types";
 import { formatCount } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
+import { ReportButton } from "@/components/ReportButton";
 
 export function CommentRow({
   comment,
@@ -51,6 +52,12 @@ export function CommentRow({
               <Trash2 size={12} strokeWidth={1.75} />
               Delete
             </button>
+          )}
+          {!isMine && (
+            <ReportButton
+              target={{ id: comment.id, type: "comment", title: comment.body.slice(0, 50) }}
+              variant="inline"
+            />
           )}
         </span>
       </div>

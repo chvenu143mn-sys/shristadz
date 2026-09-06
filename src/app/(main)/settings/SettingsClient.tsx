@@ -84,12 +84,6 @@ export function SettingsClient({ me, blockedCount }: Props) {
       href: "/settings/account",
     },
     {
-      id: "report",
-      icon: <Flag size={20} />,
-      label: "Report a problem",
-      href: "/settings/report",
-    },
-    {
       id: "legal",
       icon: <FileText size={20} />,
       label: "Legal & policies",

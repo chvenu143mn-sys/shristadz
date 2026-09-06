@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import "@/features/settings/settings.css";
@@ -93,14 +94,16 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
     }
   };
 
+const router = useRouter();
+
   return (
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <Link href="/settings/legal" aria-label="Back" className="st-backbtn" style={{ display: "flex" }}>
+          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn" style={{ display: "flex" }}>
             <ChevronLeft size={20} strokeWidth={2} />
-          </Link>
-          <h1 className="st-topbar-title">Privacy &amp; consent</h1>
+          </button>
+          <h1 className="st-topbar-title">Privacy & consent</h1>
         </div>
       </header>
 

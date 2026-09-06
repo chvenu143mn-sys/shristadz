@@ -1,10 +1,12 @@
 "use client";
 
-import { Heart, MessageCircle, Share2, Bookmark } from "lucide-react";
+import { Heart, MessageCircle, Share2, Bookmark, Flag } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { formatCount, formatPrice } from "@/utils/format";
 import { HashtagText } from "@/components/HashtagText";
+import { ReportSheet } from "@/components/ReportSheet";
+import { useState } from "react";
 import type { SocialProof } from "../../VideoPlayerPageClient";
 import type { VideoPost } from "@/types";
 
@@ -39,6 +41,10 @@ export function PlayerContent({
   onShare,
   onSave,
 }: PlayerContentProps) {
+  const [reportOpen, setReportOpen] = useState(false);
+
+  const closeReport = () => setReportOpen(false);
+
   return (
     <div className="vp-bottom">
       <div className="vp-progress" aria-hidden>
@@ -120,6 +126,20 @@ export function PlayerContent({
             <Bookmark size={28} fill={isSaved ? "currentColor" : "none"} />
             <span className="vp-action-count">{formatCount(post.saves)}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setReportOpen(true)}
+            className="vp-action vp-action--report"
+            aria-label="Report video"
+          >
+            <Flag size={28} />
+          </button>
+
+          <ReportSheet
+            target={{ id: post.id, type: "video", title: post.caption.slice(0, 50) }}
+            onOpenChange={closeReport}
+          />
         </div>
       </div>
     </div>

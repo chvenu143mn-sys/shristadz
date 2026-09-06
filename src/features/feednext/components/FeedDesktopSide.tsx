@@ -1,28 +1,64 @@
 ﻿"use client";
 
-import { ExternalLink, Ticket } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ExternalLink, MousePointerClick } from "lucide-react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { destinationDomain, isAllowedProductUrl, sanitizeProductUrl } from "@/lib/product-url";
-import { formatPrice } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
+import { CouponCopy } from "@/components/ui/CouponCopy";
 import { sendFeedEvents } from "../interactions";
 
 type FeedDesktopSideProps = {
   video: FeedVideo | undefined;
-  onOpenProduct: () => void;
+  onOpenProduct: (productId?: string) => void;
 };
 
 export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) {
   const products = video?.products ?? [];
-  const primary = products[0];
+  const [page, setPage] = useState(0);
+  useEffect(() => {
+    setPage(0);
+  }, [video?.id]);
+  const primary = products.length > 0 ? products[Math.min(page, products.length - 1)] : undefined;
+
+  const openProduct = (productId?: string) => {
+    setPage(0);
+    onOpenProduct(productId);
+  };
+
+  const openStore = () => {
+    if (!video || !primary) return;
+    const cleanUrl = sanitizeProductUrl(primary.url);
+    if (!cleanUrl || !isAllowedProductUrl(primary.url)) return;
+    sendFeedEvents([{ type: "store_click", targetId: video.id, meta: { productId: primary.id } }]);
+    window.open(`/api/r/affiliate?to=${encodeURIComponent(cleanUrl)}&productId=${encodeURIComponent(primary.id)}`, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <div className="fn-dt-right" aria-hidden={!primary}>
-      {primary ? (
+      {primary && video ? (
         <div className="fn-dt-panel">
           <span className="fn-dt-panelTitle">
-            {products.length > 1 ? `In this video (${products.length})` : "In this video"}
+            {products.length > 1 ? `In this video · ${Math.min(page, products.length - 1) + 1}/${products.length}` : "In this video"}
           </span>
-          <button type="button" className="fn-dt-product" onClick={onOpenProduct} aria-label={`View product: ${primary.title}`}>
+          {products.length > 1 && (
+            <div className="fn-dt-pager" role="radiogroup" aria-label="Products in this video">
+              {products.map((p, i) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={i === Math.min(page, products.length - 1)}
+                  onClick={() => setPage(i)}
+                  className={i === Math.min(page, products.length - 1) ? "fn-dt-page fn-dt-page--active" : "fn-dt-page"}
+                  aria-label={`Product ${i + 1}: ${p.title}`}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
+          <button type="button" className="fn-dt-product" onClick={() => openProduct(primary.id)} aria-label={`View product: ${primary.title}`}>
             {(() => {
               const image = primary.realImageUrl || primary.imageUrl;
               return image ? (
@@ -51,18 +87,19 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
               })()}
             </span>
             {primary.couponCode && (
-              <span className="fn-dt-product-coupon">
-                <Ticket size={11} strokeWidth={2} aria-hidden />
-                {primary.couponCode}
+              <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                <CouponCopy code={primary.couponCode} />
               </span>
             )}
+            <span className="fn-dt-product-clicks">
+              <MousePointerClick size={11} strokeWidth={2} aria-hidden />
+              {formatCount(primary.clickCount ?? 0)} link {primary.clickCount === 1 ? "open" : "opens"}
+            </span>
             <span
               className="fn-dt-product-cta"
               onClick={(e) => {
                 e.stopPropagation();
-                if (!isAllowedProductUrl(primary.url)) return;
-                sendFeedEvents([{ type: "store_click", targetId: video!.id, meta: { productId: primary.id } }]);
-                window.open(sanitizeProductUrl(primary.url), "_blank", "noopener,noreferrer");
+                openStore();
               }}
               role="button"
               tabIndex={0}
@@ -70,9 +107,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   e.stopPropagation();
-                  if (!isAllowedProductUrl(primary.url)) return;
-                  sendFeedEvents([{ type: "store_click", targetId: video!.id, meta: { productId: primary.id } }]);
-                  window.open(sanitizeProductUrl(primary.url), "_blank", "noopener,noreferrer");
+                  openStore();
                 }
               }}
             >
@@ -81,8 +116,8 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
             </span>
           </button>
           {products.length > 1 && (
-            <button type="button" className="fn-dt-product-more" onClick={onOpenProduct}>
-              +{products.length - 1} more product{products.length > 2 ? "s" : ""}
+            <button type="button" className="fn-dt-product-more" onClick={() => openProduct()}>
+              Compare all {products.length} products
             </button>
           )}
         </div>

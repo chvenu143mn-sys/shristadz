@@ -61,13 +61,19 @@ export function ReportSheet({ videoId, productId, commentId, profileId, creatorI
         else if (creatorId) body.creatorId = creatorId;
         else if (messageId) body.messageId = messageId;
 
-        await fetch("/api/reports", {
+        const response = await fetch("/api/reports", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({ error: "Failed to submit report" }));
+          toast(err.error ?? "Failed to submit report. Please try again.");
+          return;
+        }
       } catch {
-        // toast below still confirms the report
+        toast("Failed to submit report. Please try again.");
+        return;
       }
     }
     setStep(3);

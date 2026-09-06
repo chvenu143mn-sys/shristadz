@@ -1,22 +1,16 @@
 "use client";
 
 import { Flag } from "lucide-react";
-import type { Dispatch, SetStateAction } from "react";
 import type { ProductDetailProduct } from "@/features/products/productDetail";
 import { DupesSection } from "@/features/products/DupesSection";
 import { ProductQA } from "@/features/products/ProductQA";
-import { ReportSheet } from "@/components/ReportSheet";
 import { ReportButton } from "@/components/ReportButton";
 
 type ProductFooterProps = {
   product: ProductDetailProduct;
-  reportOpen: boolean;
-  setReportOpen: Dispatch<SetStateAction<boolean>>;
 };
 
-export function ProductFooter({ product, reportOpen, setReportOpen }: ProductFooterProps) {
-  const closeReport = () => setReportOpen(false);
-
+export function ProductFooter({ product }: ProductFooterProps) {
   return (
     <>
       <div className="pd-dupes">
@@ -30,14 +24,8 @@ export function ProductFooter({ product, reportOpen, setReportOpen }: ProductFoo
       <div className="pd-report">
         <ReportButton
           target={{ id: product.id, type: "product", title: product.title }}
-          onOpenChange={closeReport}
         />
       </div>
-
-      <ReportSheet
-        target={reportOpen ? { id: product.id, type: "product", title: product.title } : { id: "", type: "product" }}
-        onOpenChange={closeReport}
-      />
     </>
   );
 }

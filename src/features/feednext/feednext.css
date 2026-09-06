@@ -109,6 +109,29 @@
   background: var(--fn-bg);
 }
 
+/* Blurred poster backdrop — hidden on phones (immersive cover), shown on
+   tablet/desktop where the video is letterboxed with contain so the full
+   frame is always visible, never cropped. */
+.fn-video-backdrop {
+  display: none;
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(48px) brightness(0.72) saturate(1.15);
+  transform: scale(1.05);
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .fn-video {
+    object-fit: contain;
+  }
+  .fn-video-backdrop {
+    display: block;
+  }
+}
+
 .fn-scrim-top {
   position: absolute;
   top: 0;
@@ -223,13 +246,13 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border: 1px solid rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.22);
   border-radius: 50%;
-  background: rgba(0,0,0,.55);
+  background: #000000;
   color: var(--fn-ink);
   cursor: pointer;
   text-decoration: none;
-  transition: transform 120ms ease, background 150ms ease;
+  transition: transform 120ms ease, border-color 150ms ease;
 }
 
 .fn-iconbtn:active {
@@ -237,8 +260,8 @@
 }
 
 .fn-iconbtn.muted-pill {
-  background: rgba(0,0,0,.55);
-  border-color: rgba(255,255,255,.14);
+  background: #000000;
+  border-color: rgba(255,255,255,.22);
 }
 
 .fn-tabs {
@@ -455,7 +478,7 @@
 }
 
 .fn-follow-btn.neutral {
-  background: rgba(0,0,0,.45);
+  background: transparent;
   border-color: rgba(255, 255, 255, 0.34);
   color: var(--fn-ink);
 }
@@ -536,6 +559,27 @@
   display: flex;
   align-items: stretch;
   gap: 8px;
+}
+
+/* Multi-product swipeable pages: horizontal snap carousel, one card per
+   product. Each page carries its own image/title/price/discount/coupon. */
+.fn-dock-track {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 -2px;
+  padding: 0 2px 2px;
+}
+.fn-dock-track::-webkit-scrollbar {
+  display: none;
+}
+.fn-dock-track .fn-product-card {
+  flex: 0 0 calc(100% - 4px);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 .fn-product-card {
@@ -922,6 +966,53 @@
   font-variant-numeric: tabular-nums;
 }
 
+.fn-ps-price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.fn-ps-mrp {
+  font-size: 13px;
+  color: var(--fn-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.fn-ps-discount {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fn-accent, #FF6A00);
+  white-space: nowrap;
+}
+
+.fn-ps-coupon {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--fn-ink);
+  padding: 5px 10px;
+  border: 1px dashed rgba(255,255,255,.28);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.fn-ps-clicks {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fn-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
 .fn-ps-rows {
   display: flex;
   flex-direction: column;
@@ -1289,6 +1380,41 @@
   text-transform: none;
   color: var(--fn-ink-3);
   padding: 0 2px;
+}
+
+.fn-dt-pager {
+  display: flex;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.fn-dt-page {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--fn-line-soft);
+  background: transparent;
+  color: var(--fn-ink-3);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.fn-dt-page--active {
+  border-color: var(--fn-accent, #FF6A00);
+  color: var(--fn-ink);
+}
+
+.fn-dt-product-clicks {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fn-ink-3);
+  font-variant-numeric: tabular-nums;
 }
 .fn-dt-product {
   display: flex;

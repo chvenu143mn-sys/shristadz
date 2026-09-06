@@ -16,6 +16,7 @@ describe("productDetailFromRpc", () => {
     expect(d.product.mrp).toBe("1099");
     expect(d.product.discountPercent).toBe("18");
     expect(d.product.couponCode).toBe("SAVE100");
+    expect(d.product.clickCount).toBe(0);
     expect(d.product.realImageUrl).toBe("https://img/real.jpg");
     expect(d.video!.category).toBe("Beauty");
     expect(d.creator!.username).toBe("priya");

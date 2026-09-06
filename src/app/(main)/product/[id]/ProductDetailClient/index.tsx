@@ -19,7 +19,6 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
   const { video, creator } = detail;
   const router = useRouter();
   const { following, toggle, isOwn, busy } = useFollow(creator?.id);
-  const [reportOpen, setReportOpen] = useState(false);
   const [alertDone, setAlertDone] = useState(false);
   const [alertBusy, setAlertBusy] = useState(false);
   const { toast } = useToast();
@@ -111,7 +110,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
             if (idx >= 0) setActiveIdx(idx);
             router.replace(`/product/${id}`);
           }} />
-          <ProductFooter product={product} reportOpen={reportOpen} setReportOpen={setReportOpen} />
+          <ProductFooter product={product} />
         </div>
       </div>
     </div>

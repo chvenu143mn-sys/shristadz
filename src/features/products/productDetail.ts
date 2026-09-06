@@ -10,6 +10,7 @@ export type ProductDetailProduct = {
   discountPercent: string;
   couponCode: string | null;
   couponLabel: string | null;
+  clickCount: number;
   imageUrl: string | null;
   realImageUrl: string | null;
   description: string | null;
@@ -33,6 +34,7 @@ function mapProductFromRpc(p: Record<string, unknown>) {
     discountPercent: numeric(p.discountPercent),
     couponCode: optionalString(p.couponCode),
     couponLabel: optionalString(p.couponLabel),
+    clickCount: typeof p.clickCount === "number" ? p.clickCount : Number(p.clickCount ?? 0) || 0,
     imageUrl: typeof p.imageUrl === "string" ? p.imageUrl : null,
     realImageUrl: typeof p.realImageUrl === "string" ? p.realImageUrl : null,
     description: typeof p.description === "string" ? p.description : null,

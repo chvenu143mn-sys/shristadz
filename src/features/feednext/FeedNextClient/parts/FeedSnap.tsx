@@ -19,7 +19,7 @@ type FeedSnapProps = {
   sheetOpen: boolean;
   snapRef: RefObject<HTMLDivElement | null>;
   onOpenComments: (videoId: string) => void;
-  onOpenProduct: (videoId: string) => void;
+  onOpenProduct: (videoId: string, productId?: string) => void;
   onShareVideo: (video: FeedVideo) => void;
   onReportVideo: (video: FeedVideo) => void;
   onWatchAgain: () => void;
@@ -76,7 +76,7 @@ export function FeedSnap({
           onShare={() => onShareVideo(video)}
           onToggleFollow={() => interactions.toggleFollow(video)}
           onOpenComments={() => onOpenComments(video.id)}
-          onOpenProduct={() => onOpenProduct(video.id)}
+          onOpenProduct={(productId) => onOpenProduct(video.id, productId)}
           onReport={() => onReportVideo(video)}
           onAutoplayBlocked={onAutoplayBlocked}
         />

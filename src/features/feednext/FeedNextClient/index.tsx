@@ -119,7 +119,7 @@ function FeedContent({
             sheetOpen={!!sheet || !!shareVideo}
             snapRef={snapRef}
             onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
-            onOpenProduct={(videoId) => setSheet({ kind: "product", videoId })}
+            onOpenProduct={(videoId, productId) => setSheet({ kind: "product", videoId, productId })}
             onShareVideo={(video) => setShareVideo(video)}
             onReportVideo={(video) => {
               if (authState === "AUTHENTICATED") {

@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
         }
       } catch {}
       try {
-        await (supabase.rpc as unknown as (fn: string, args: Record<string, string>) => Promise<unknown>)("record_affiliate_click", { p_product_id: productId });
+        await (supabase.rpc as unknown as (fn: string, args: Record<string, string>) => Promise<unknown>)("record_product_click", { p_product_id: productId });
       } catch {}
     })();
   }

@@ -12,6 +12,7 @@ export function transformApiVideo(apiVideo: any): FeedVideo {
     mrp: p.mrp || "",
     discountPercent: p.discountPercent || "",
     couponCode: p.couponCode || null,
+    clickCount: Number(p.clickCount ?? 0) || 0,
     imageUrl: p.imageUrl || "",
     realImageUrl: p.realImageUrl || "",
     isAffiliate: !!p.isAffiliate,

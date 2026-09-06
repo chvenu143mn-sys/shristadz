@@ -1,81 +1,109 @@
 "use client";
 
-import { ExternalLink, Ticket } from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { ExternalLink } from "lucide-react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { destinationDomain } from "@/lib/product-url";
 import { formatPrice } from "@/utils/format";
+import { CouponCopy } from "@/components/ui/CouponCopy";
 
 type ProductDockProps = {
   video: FeedVideo;
-  onOpen: () => void;
+  onOpen: (productId?: string) => void;
   style?: React.CSSProperties;
 };
 
 export function ProductDock({ video, onOpen, style }: ProductDockProps) {
-  const product = video.products[0];
-  if (!product) return null;
+  const products = video.products;
+  const total = products.length;
+  const first = products[0];
+  const [page, setPage] = useState(0);
+  const trackRef = useRef<HTMLDivElement | null>(null);
 
-  const store = product.storeName ?? destinationDomain(product.url) ?? "Store";
-  const price = product.price ? formatPrice(product.price) : "";
-  const mrpNum = product.mrp ? Number.parseFloat(product.mrp) : null;
-  const priceNum = product.price ? Number.parseFloat(product.price) : null;
-  const showMrp = mrpNum != null && Number.isFinite(mrpNum) && priceNum != null && Number.isFinite(priceNum) && priceNum < mrpNum;
-  const discount =
-    product.discountPercent && Number.isFinite(Number.parseFloat(product.discountPercent))
-      ? Math.round(Number.parseFloat(product.discountPercent))
-      : null;
-  const image = product.realImageUrl || product.imageUrl;
-  const extra = video.products.length - 1;
+  const onScroll = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const card = el.querySelector<HTMLElement>("[data-product-card]");
+    const w = card ? card.offsetWidth + 8 : el.clientWidth;
+    if (w > 0) {
+      const i = Math.round(el.scrollLeft / w);
+      setPage((prev) => (prev === i ? prev : Math.max(0, Math.min(total - 1, i))));
+    }
+  }, [total]);
 
-  const total = video.products.length;
+  if (!first) return null;
+
+  const renderCard = (index: number) => {
+    const product = products[index];
+    const store = product.storeName ?? destinationDomain(product.url) ?? "Store";
+    const price = product.price ? formatPrice(product.price) : "";
+    const mrpNum = product.mrp ? Number.parseFloat(product.mrp) : null;
+    const priceNum = product.price ? Number.parseFloat(product.price) : null;
+    const showMrp = mrpNum != null && Number.isFinite(mrpNum) && priceNum != null && Number.isFinite(priceNum) && priceNum < mrpNum;
+    const discount =
+      product.discountPercent && Number.isFinite(Number.parseFloat(product.discountPercent))
+        ? Math.round(Number.parseFloat(product.discountPercent))
+        : null;
+    const image = product.realImageUrl || product.imageUrl;
+    return (
+      <button
+        key={product.id}
+        type="button"
+        data-product-card
+        className="fn-product-card"
+        onClick={() => onOpen(product.id)}
+        aria-label={`View product ${index + 1} of ${total}: ${product.title}`}
+      >
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={image} alt="" className="fn-product-img" width={48} height={48} loading="lazy" />
+        ) : (
+          <span className="fn-product-img" aria-hidden />
+        )}
+        <span className="fn-product-meta">
+          <span className="fn-product-title">{product.title}</span>
+          <span className="fn-product-sub">
+            <span className="fn-product-store">{store}</span>
+            {(price || showMrp) && (
+              <>
+                <span aria-hidden>·</span>
+                {showMrp && <s className="fn-product-mrp">{formatPrice(product.mrp)}</s>}
+                {price && <span className="fn-product-price">{price}</span>}
+              </>
+            )}
+            {discount != null && <span className="fn-product-discount">{discount}% off</span>}
+            {product.couponCode && <CouponCopy code={product.couponCode} size="sm" />}
+          </span>
+        </span>
+        <span className="fn-product-cta">
+          Shop
+          <ExternalLink size={12} strokeWidth={2.2} aria-hidden />
+        </span>
+      </button>
+    );
+  };
 
   return (
     <div className="fn-dock" style={style}>
-      {total > 1 && <span className="fn-dock-label">Products · 1/{total}</span>}
-      <div className="fn-dock-row">
-        <button
-          type="button"
-          className="fn-product-card"
-          onClick={onOpen}
-          aria-label={`View product: ${product.title}`}
+      {total > 1 && (
+        <span className="fn-dock-label" aria-live="polite">
+          Products · {page + 1}/{total} — swipe
+        </span>
+      )}
+      {total > 1 ? (
+        <div
+          ref={trackRef}
+          className="fn-dock-track"
+          onScroll={onScroll}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label={`${total} products — swipe to browse`}
         >
-          {image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt="" className="fn-product-img" width={48} height={48} loading="lazy" />
-          ) : (
-            <span className="fn-product-img" aria-hidden />
-          )}
-          <span className="fn-product-meta">
-            <span className="fn-product-title">{product.title}</span>
-            <span className="fn-product-sub">
-              <span className="fn-product-store">{store}</span>
-              {(price || showMrp) && (
-                <>
-                  <span aria-hidden>·</span>
-                  {showMrp && <s className="fn-product-mrp">{formatPrice(product.mrp)}</s>}
-                  {price && <span className="fn-product-price">{price}</span>}
-                </>
-              )}
-              {discount != null && <span className="fn-product-discount">{discount}% off</span>}
-              {product.couponCode && (
-                <span className="fn-product-coupon">
-                  <Ticket size={10} strokeWidth={2} aria-hidden />
-                  {product.couponCode}
-                </span>
-              )}
-            </span>
-          </span>
-          <span className="fn-product-cta">
-            Shop
-            <ExternalLink size={12} strokeWidth={2.2} aria-hidden />
-          </span>
-        </button>
-        {extra > 0 && (
-          <button type="button" className="fn-dock-more" onClick={onOpen} aria-label={`${extra} more products`}>
-            +{extra}
-          </button>
-        )}
-      </div>
+          {products.map((_, i) => renderCard(i))}
+        </div>
+      ) : (
+        renderCard(0)
+      )}
     </div>
   );
 }

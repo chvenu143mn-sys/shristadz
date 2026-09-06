@@ -1,8 +1,9 @@
 "use client";
 
-import { ShieldCheck, Ticket } from "lucide-react";
+import { ShieldCheck, Ticket, MousePointerClick, Check, Copy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { ProductDetailProduct } from "@/features/products/productDetail";
-import { formatPrice } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 
 type ProductHeadProps = {
   product: ProductDetailProduct;
@@ -14,6 +15,27 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
   const mrpNum = product.mrp ? Number.parseFloat(product.mrp) : null;
   const priceNum = product.price ? Number.parseFloat(product.price) : null;
   const showMrp = mrpNum != null && Number.isFinite(mrpNum) && (priceNum == null || priceNum < mrpNum);
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  useEffect(() => {
+    setCopied(false);
+  }, [product.id]);
+
+  const copyCoupon = async () => {
+    if (!product.couponCode) return;
+    try {
+      await navigator.clipboard.writeText(product.couponCode);
+      setCopied(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  };
   const discountNum = product.discountPercent ? Number.parseFloat(product.discountPercent) : NaN;
   const showDiscount = Number.isFinite(discountNum);
 
@@ -34,8 +56,18 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
       </div>
 
       {(product.couponCode || product.couponLabel) && (
-        <p className="pd-coupon">
-          <Ticket size={13} strokeWidth={1.75} aria-hidden />
+        <button
+          type="button"
+          onClick={copyCoupon}
+          aria-live="polite"
+          aria-label={copied ? `Coupon code ${product.couponCode} copied` : `Copy coupon code ${product.couponCode ?? ""}`}
+          className="pd-coupon pd-coupon--copy"
+        >
+          {copied ? (
+            <Check size={13} strokeWidth={2.5} aria-hidden />
+          ) : (
+            <Ticket size={13} strokeWidth={1.75} aria-hidden />
+          )}
           {product.couponLabel ? (
             <span>
               {product.couponLabel}
@@ -48,8 +80,17 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
               Coupon: <strong className="pd-coupon-code">{product.couponCode}</strong>
             </span>
           )}
-        </p>
+          <span className="pd-coupon-action">
+            {copied ? <Check size={12} strokeWidth={2.5} aria-hidden /> : <Copy size={12} strokeWidth={2} aria-hidden />}
+            {copied ? "Copied" : "Copy"}
+          </span>
+        </button>
       )}
+
+      <p className="pd-clicks">
+        <MousePointerClick size={13} strokeWidth={1.75} aria-hidden />
+        {formatCount(product.clickCount ?? 0)} {product.clickCount === 1 ? "person opened" : "people opened"} this product link
+      </p>
 
       {product.isAffiliate && <p className="pd-affiliate-note">Affiliate link — the creator may earn a commission</p>}
 

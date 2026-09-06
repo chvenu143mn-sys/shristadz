@@ -35,18 +35,23 @@ export function ReportButton({ target, className, variant = "button", onOpenChan
 
   if (variant === "inline") {
     return (
-      <button
-        type="button"
-        onClick={handleOpen}
-        className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-white/5 transition-colors",
-          className
+      <>
+        <button
+          type="button"
+          onClick={handleOpen}
+          className={cn(
+            "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-white/5 transition-colors",
+            className
+          )}
+          aria-label={`Report ${target.type}`}
+        >
+          <Flag size={16} strokeWidth={2} className="text-ink-2" />
+          <span className="hidden sm:inline">Report</span>
+        </button>
+        {sheetOpen && (
+          <ReportSheet target={target} onOpenChange={handleClose} />
         )}
-        aria-label={`Report ${target.type}`}
-      >
-        <Flag size={16} strokeWidth={2} className="text-ink-2" />
-        <span className="hidden sm:inline">Report</span>
-      </button>
+      </>
     );
   }
 
@@ -73,18 +78,23 @@ export function ReportButton({ target, className, variant = "button", onOpenChan
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleOpen}
-      className={cn(
-        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-white/5 transition-colors",
-        className
+    <>
+      <button
+        type="button"
+        onClick={handleOpen}
+        className={cn(
+          "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-white/5 transition-colors",
+          className
+        )}
+        aria-label={`Report ${target.type}`}
+      >
+        <Flag size={16} strokeWidth={2} className="text-ink-2" />
+        <span className="hidden sm:inline">Report</span>
+      </button>
+      {sheetOpen && (
+        <ReportSheet target={target} onOpenChange={handleClose} />
       )}
-      aria-label={`Report ${target.type}`}
-    >
-      <Flag size={16} strokeWidth={2} className="text-ink-2" />
-      <span className="hidden sm:inline">Report</span>
-    </button>
+    </>
   );
 }
 

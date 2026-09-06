@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, ShieldCheck, X } from "lucide-react";
+import { Check, Copy, ExternalLink, MousePointerClick, ShieldCheck, X } from "lucide-react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import {
   checkedLabel,
@@ -11,7 +11,7 @@ import {
   parseStore,
   sanitizeProductUrl,
 } from "@/lib/product-url";
-import { formatPrice } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { sendFeedEvents } from "../interactions";
 
 type ProductSheetProps = {
@@ -38,11 +38,27 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [copied, setCopied] = useState(false);
+  const [extraOpens, setExtraOpens] = useState(0);
+  const productId = product?.id ?? null;
+
+  useEffect(() => {
+    setExtraOpens(0);
+    setCopied(false);
+  }, [productId]);
+
   if (!product) return null;
 
   const store = parseStore(product.url);
   const storeName = product.storeName ?? store?.name ?? destinationDomain(product.url) ?? "Store";
   const price = product.price ? formatPrice(product.price) : "";
+  const mrpNum = product.mrp ? Number.parseFloat(product.mrp) : null;
+  const priceNum = product.price ? Number.parseFloat(product.price) : null;
+  const showMrp = mrpNum != null && Number.isFinite(mrpNum) && priceNum != null && Number.isFinite(priceNum) && priceNum < mrpNum;
+  const discount =
+    product.discountPercent && Number.isFinite(Number.parseFloat(product.discountPercent))
+      ? Math.round(Number.parseFloat(product.discountPercent))
+      : null;
   const image = product.realImageUrl || product.imageUrl;
   const allowed = isAllowedProductUrl(product.url);
   const cleanUrl = sanitizeProductUrl(product.url);
@@ -50,12 +66,31 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   const checked = checkedLabel(product.urlCheckedAt);
   const ctaLabel = allowed ? (store?.ctaLabel ?? `Open ${storeName}`) : "Link unavailable";
 
+  const copyCoupon = async () => {
+    if (!product.couponCode) return;
+    try {
+      await navigator.clipboard.writeText(product.couponCode);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = product.couponCode;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
   const handleOpen = () => {
     if (!allowed || !cleanUrl) return;
     sendFeedEvents([
       { type: "store_click", targetId: video.id, meta: { productId: product.id } },
     ]);
-    window.open(cleanUrl, "_blank", "noopener,noreferrer");
+    setExtraOpens((n) => n + 1);
+    window.open(`/api/r/affiliate?to=${encodeURIComponent(cleanUrl)}&productId=${encodeURIComponent(product.id)}`, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -82,7 +117,29 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
               <div className="fn-ps-meta">
                 <span className="fn-ps-title">{product.title}</span>
                 <span className="fn-ps-store">{storeName}</span>
-                {price && <span className="fn-ps-price">{price}</span>}
+                {(price || showMrp) && (
+                  <span className="fn-ps-price-row">
+                    {price && <span className="fn-ps-price">{price}</span>}
+                    {showMrp && <s className="fn-ps-mrp">{formatPrice(product.mrp)}</s>}
+                    {discount != null && <span className="fn-ps-discount">{discount}% off</span>}
+                  </span>
+                )}
+                {product.couponCode && (
+                  <button
+                    type="button"
+                    onClick={copyCoupon}
+                    aria-live="polite"
+                    aria-label={copied ? `Coupon code ${product.couponCode} copied` : `Copy coupon code ${product.couponCode}`}
+                    className="fn-ps-coupon"
+                  >
+                    {copied ? <Check size={13} strokeWidth={2.5} aria-hidden /> : <Copy size={13} strokeWidth={2} aria-hidden />}
+                    {copied ? "Copied" : product.couponCode}
+                  </button>
+                )}
+                <span className="fn-ps-clicks">
+                  <MousePointerClick size={12} strokeWidth={2} aria-hidden />
+                  {formatCount((product.clickCount ?? 0) + extraOpens)} link {product.clickCount + extraOpens === 1 ? "open" : "opens"}
+                </span>
               </div>
             </div>
             {video.products.length > 1 && (

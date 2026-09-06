@@ -13,7 +13,6 @@ import { Avatar } from "@/components/ui/Avatar";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { userShareUrl } from "@/lib/share";
-import { ReportSheet } from "@/components/ReportSheet";
 import { ReportButton } from "@/components/ReportButton";
 import "@/features/profile/profile.css";
 
@@ -29,7 +28,6 @@ export function PublicProfilePage({
   const [user, setUser] = useState<Creator | null | undefined>(initialUser);
   const [videos, setVideos] = useState<VideoPost[]>([]);
   const { following, setFollowing, toggle, isOwn, busy } = useFollow(user?.id);
-  const [reportOpen, setReportOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,8 +74,6 @@ export function PublicProfilePage({
     );
   }
 
-  const closeReport = () => setReportOpen(false);
-
   return (
     <main className="pf-public-root">
       <div className="pf-topbar">
@@ -99,7 +95,6 @@ export function PublicProfilePage({
           {!isOwn && (
             <ReportButton
               target={{ id: user.id, type: "profile", title: user.displayName }}
-              onOpenChange={closeReport}
             />
           )}
         </div>
@@ -182,10 +177,6 @@ export function PublicProfilePage({
         </div>
       )}
 
-      <ReportSheet
-        target={reportOpen ? { id: user.id, type: "profile", title: user.displayName } : { id: "", type: "profile" }}
-        onOpenChange={closeReport}
-      />
     </main>
   );
 }

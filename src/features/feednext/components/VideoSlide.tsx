@@ -23,7 +23,7 @@ type VideoSlideProps = {
   onShare: () => void;
   onToggleFollow: () => void;
   onOpenComments: () => void;
-  onOpenProduct: () => void;
+  onOpenProduct: (productId?: string) => void;
   onReport: () => void;
   onAutoplayBlocked: () => void;
 };
@@ -52,6 +52,13 @@ export function VideoSlide({
 
   return (
     <section className="fn-slide" data-index={index} aria-label={video.title || "Video"}>
+      {video.thumbnailUrl && (
+        <div
+          className="fn-video-backdrop"
+          style={{ backgroundImage: `url("${video.thumbnailUrl}")` }}
+          aria-hidden
+        />
+      )}
       <VideoSurface
         videoId={video.id}
         src={video.videoUrl}
@@ -91,7 +98,7 @@ export function VideoSlide({
       {hasProduct && geometry.dockTop !== null && (
         <ProductDock
           video={video}
-          onOpen={onOpenProduct}
+          onOpen={(productId) => onOpenProduct(productId)}
           style={{
             left: c.dockOuterInset,
             right: c.dockOuterInset,

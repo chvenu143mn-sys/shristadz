@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Share2, Heart, Grid3x3, ChevronLeft, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video, Flag } from "lucide-react";
+import { Share2, Heart, Grid3x3, ChevronLeft, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video, Flag, Lock } from "lucide-react";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -143,6 +143,12 @@ export function PublicProfilePage({
           >
             {following ? "Following" : "Follow"}
           </button>
+        )}
+        {!isOwn && user.isPrivateAccount && !following && (
+          <p className="pf-public-privateNote" role="status">
+            <Lock size={14} strokeWidth={2} aria-hidden />
+            This account is private — follow to see their profile and videos.
+          </p>
         )}
       </div>
 

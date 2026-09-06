@@ -127,6 +127,7 @@
 .pf-public-cta:active:not(:disabled){transform:scale(0.98)}
 .pf-public-cta--follow{background:var(--pf-ink);color:var(--pf-bg)}
 .pf-public-cta--following{background:transparent;color:var(--pf-ink);border:1px solid var(--pf-line)}
+.pf-public-privateNote{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:var(--pf-ink3);text-align:center}
 .pf-public-tabs{margin-top:20px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--pf-line);padding:0 16px 8px}
 .pf-public-tabsLabel{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--pf-ink2)}
 .pf-public-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding-top:2px}

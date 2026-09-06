@@ -10,6 +10,7 @@ export type Creator = {
   following: string;
   bio: string;
   socialLinks: { label: string; url: string }[];
+  isPrivateAccount?: boolean;
 };
 
 export type Brand = {

@@ -126,10 +126,13 @@ const MARKETPLACE_DOMAINS = new Set([
 
 export function isKnownMarketplace(value: string): boolean {
   try {
-    const { domain } = parse(value);
+    const { domain, hostname } = parse(value);
     if (!domain) return false;
     if (MARKETPLACE_DOMAINS.has(domain)) return true;
-    return value.toLowerCase().includes(".myshopify.com");
+    // Suffix match on the parsed HOSTNAME only — never on the raw string, so
+    // query/fragment smuggling like https://evil.com/?x=.myshopify.com fails.
+    const host = (hostname ?? "").toLowerCase();
+    return host === "myshopify.com" || host.endsWith(".myshopify.com");
   } catch {
     return false;
   }

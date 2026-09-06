@@ -6,6 +6,7 @@ import {
   detectAffiliate,
   disclosureLabel,
   isAllowedProductUrl,
+  isKnownMarketplace,
   parseStore,
 } from "./product-url";
 
@@ -52,6 +53,23 @@ describe("isAllowedProductUrl", () => {
   it("rejects malformed input", () => {
     expect(isAllowedProductUrl("not a url")).toBe(false);
     expect(isAllowedProductUrl("")).toBe(false);
+  });
+});
+
+describe("isKnownMarketplace", () => {
+  it("accepts allowlisted domains and myshopify subdomains", () => {
+    expect(isKnownMarketplace("https://amazon.in/dp/B0ABC")).toBe(true);
+    expect(isKnownMarketplace("https://brandstore.myshopify.com/products/x")).toBe(true);
+    expect(isKnownMarketplace("https://myshopify.com")).toBe(true);
+  });
+  it("rejects query/fragment smuggling of the allowlist marker", () => {
+    expect(isKnownMarketplace("https://evil.com/?x=.myshopify.com")).toBe(false);
+    expect(isKnownMarketplace("https://evil.com/#.myshopify.com")).toBe(false);
+    expect(isKnownMarketplace("https://evil.com/?next=https://brand.myshopify.com")).toBe(false);
+  });
+  it("rejects lookalike hosts", () => {
+    expect(isKnownMarketplace("https://myshopify.com.evil.com/x")).toBe(false);
+    expect(isKnownMarketplace("https://evil-myshopify.com/x")).toBe(false);
   });
 });
 

@@ -11,14 +11,19 @@ import { cn } from "@/utils/cn";
 type ReportSheetProps = {
   videoId?: string | null;
   productId?: string | null;
+  commentId?: string | null;
+  profileId?: string | null;
+  creatorId?: string | null;
+  messageId?: string | null;
   onOpenChange: (open: boolean) => void;
 };
 
 const isCopyright = (id: string) =>
   id === "copyright" || reportReasons.find((r) => r.id === id)?.label.toLowerCase().includes("copyright");
 
-export function ReportSheet({ videoId, productId, onOpenChange }: ReportSheetProps) {
-  const targetId = videoId ?? productId;
+export function ReportSheet({ videoId, productId, commentId, profileId, creatorId, messageId, onOpenChange }: ReportSheetProps) {
+  const targetId = videoId ?? productId ?? commentId ?? profileId ?? creatorId ?? messageId;
+  const targetType = videoId ? "video" : productId ? "product" : commentId ? "comment" : profileId ? "profile" : creatorId ? "creator" : "message";
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selected, setSelected] = useState<string | null>(null);
   const [url, setUrl] = useState("");
@@ -48,10 +53,18 @@ export function ReportSheet({ videoId, productId, onOpenChange }: ReportSheetPro
     const label = reportReasons.find((r) => r.id === id)?.label ?? "report";
     if (targetId) {
       try {
+        const body: Record<string, string> = { reason: id };
+        if (videoId) body.videoId = videoId;
+        else if (productId) body.productId = productId;
+        else if (commentId) body.commentId = commentId;
+        else if (profileId) body.profileId = profileId;
+        else if (creatorId) body.creatorId = creatorId;
+        else if (messageId) body.messageId = messageId;
+
         await fetch("/api/reports", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...(videoId ? { videoId } : { productId }), reason: id }),
+          body: JSON.stringify(body),
         });
       } catch {
         // toast below still confirms the report
@@ -71,10 +84,18 @@ export function ReportSheet({ videoId, productId, onOpenChange }: ReportSheetPro
     }
     if (targetId) {
       try {
+        const body: Record<string, string> = { reason: "copyright", description: `${url}\n${explanation}` };
+        if (videoId) body.videoId = videoId;
+        else if (productId) body.productId = productId;
+        else if (commentId) body.commentId = commentId;
+        else if (profileId) body.profileId = profileId;
+        else if (creatorId) body.creatorId = creatorId;
+        else if (messageId) body.messageId = messageId;
+
         await fetch("/api/reports", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...(videoId ? { videoId } : { productId }), reason: "copyright", description: `${url}\n${explanation}` }),
+          body: JSON.stringify(body),
         });
       } catch {
         // toast below still confirms the report

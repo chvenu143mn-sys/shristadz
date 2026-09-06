@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import {
   isPushSupported,
@@ -192,13 +192,15 @@ export function NotificationsSettingsClient({
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [pushPermission]);
 
+  const router = useRouter();
+
   return (
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <Link href="/settings" aria-label="Back" className="st-backbtn" style={{ display: "flex" }}>
+          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn" style={{ display: "flex" }}>
             <ChevronLeft size={20} strokeWidth={2} />
-          </Link>
+          </button>
           <h1 className="st-topbar-title">Notifications</h1>
         </div>
       </header>

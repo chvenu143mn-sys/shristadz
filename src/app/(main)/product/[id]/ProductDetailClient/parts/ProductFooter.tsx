@@ -1,13 +1,12 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Flag } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { ProductDetailProduct } from "@/features/products/productDetail";
 import { DupesSection } from "@/features/products/DupesSection";
 import { ProductQA } from "@/features/products/ProductQA";
-
-const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
+import { ReportSheet } from "@/components/ReportSheet";
+import { ReportButton } from "@/components/ReportButton";
 
 type ProductFooterProps = {
   product: ProductDetailProduct;
@@ -16,6 +15,8 @@ type ProductFooterProps = {
 };
 
 export function ProductFooter({ product, reportOpen, setReportOpen }: ProductFooterProps) {
+  const closeReport = () => setReportOpen(false);
+
   return (
     <>
       <div className="pd-dupes">
@@ -27,13 +28,16 @@ export function ProductFooter({ product, reportOpen, setReportOpen }: ProductFoo
       </div>
 
       <div className="pd-report">
-        <button type="button" onClick={() => setReportOpen(true)} className="pd-report-btn">
-          <Flag size={14} strokeWidth={1.75} />
-          Report
-        </button>
+        <ReportButton
+          target={{ id: product.id, type: "product", title: product.title }}
+          onOpenChange={closeReport}
+        />
       </div>
 
-      <ReportSheet productId={reportOpen ? product.id : null} onOpenChange={setReportOpen} />
+      <ReportSheet
+        target={reportOpen ? { id: product.id, type: "product", title: product.title } : { id: "", type: "product" }}
+        onOpenChange={closeReport}
+      />
     </>
   );
 }

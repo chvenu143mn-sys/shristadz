@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bookmark, Flag, Heart, MessageCircle, Share2 } from "lucide-react";
 import { formatCount } from "@/utils/format";
 import type { VideoInteractionState } from "../interactions";
+import { ReportButton } from "@/components/ReportButton";
 
 type ActionRailProps = {
   state: VideoInteractionState;

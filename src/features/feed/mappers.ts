@@ -70,6 +70,7 @@ export function apiCreator(raw: any): Creator {
     following: String(raw.followingCount ?? 0),
     bio: profile?.tagline || "",
     socialLinks: [],
+    isPrivateAccount: !!raw.isPrivateAccount,
   };
 }
 
@@ -85,6 +86,7 @@ export function apiCreatorCard(raw: any): Creator {
     following: "0",
     bio: profile?.tagline || "",
     socialLinks: [],
+    isPrivateAccount: !!raw.isPrivateAccount,
   };
 }
 

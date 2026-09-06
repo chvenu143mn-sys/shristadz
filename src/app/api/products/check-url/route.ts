@@ -15,9 +15,11 @@ export async function GET(request: NextRequest) {
 
   try {
     if (!clean) throw new Error("invalid");
-    const { protocol } = new URL(clean);
-    if (protocol !== "https:") throw new Error("insecure");
-    if (!isKnownMarketplace(clean)) throw new Error("marketplace");
+    const parsed = new URL(clean);
+    if (parsed.protocol !== "https:") throw new Error("insecure");
+    // Match on origin only (defense in depth with isKnownMarketplace's
+    // hostname check): query/fragment content must never influence the verdict.
+    if (!isKnownMarketplace(parsed.origin)) throw new Error("marketplace");
   } catch {
     const message = (() => {
       try {

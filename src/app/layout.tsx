@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { Providers } from "@/providers";
+import { siteUrl } from "@/lib/site";
 import { VitalsReporter } from "@/components/VitalsReporter";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
@@ -16,7 +17,7 @@ import { RouteTransition } from "@/components/navigation/RouteTransition";
 import "@/features/shell/shell.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://getnayi.com"),
+  metadataBase: new URL(siteUrl()),
   title: {
     default: "Getnayi — Discover. Learn. Shop Confidently.",
     template: "%s | Getnayi",
@@ -43,10 +44,9 @@ export const metadata: Metadata = {
       "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
     images: ["/social/og-image.png"],
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  // No global robots tag: index,follow is the crawler default, and declaring
+  // it here collides with page-level noindex (login, reset-password, etc.).
+  // Pages that must stay out of search opt out individually.
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

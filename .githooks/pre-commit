@@ -1,0 +1,37 @@
+#!/bin/sh
+# Pre-commit secret guard. Enable once per clone:
+#   git config core.hooksPath .githooks
+#
+# Blocks commits containing keys/tokens/passwords/connection strings.
+# gitleaks is used if available; a pattern scan is the fallback.
+
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+
+# Never allow these paths even when they changed intentionally
+BLOCKED='(^|/)(\.env(\..*)?|opencode-venu\.json|.*\.pem|.*\.p12|.*\.key|id_rsa)$'
+if echo "$STAGED" | grep -Eiq "$BLOCKED"; then
+  echo "BLOCKED: secret-bearing filename staged:" >&2
+  echo "$STAGED" | grep -Ei "$BLOCKED" >&2
+  echo "Blocked by .githooks/pre-commit. Remove the file or add real justification." >&2
+  exit 1
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --verbose
+  if [ $? -ne 0 ]; then
+    echo "BLOCKED: gitleaks found secrets in staged changes." >&2
+    exit 1
+  fi
+  exit 0
+fi
+
+# Fallback pattern scan (gitleaks not installed)
+PATTERN='(AIza[0-9A-Za-z_-]{20,}|sk-orca-[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|supabase\.co.*pass(word)?|postgresql://[^/@ ]+:[^@ ]+@|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
+HITS=$(git diff --cached | grep -E "$PATTERN" | grep -v '^---' || true)
+if [ -n "$HITS" ]; then
+  echo "BLOCKED: staged diff looks like it contains credentials:" >&2
+  echo "$HITS" | head -5 >&2
+  echo "Rotate the credential if it was ever real, store secrets in .env.local (gitignored)." >&2
+  exit 1
+fi
+exit 0

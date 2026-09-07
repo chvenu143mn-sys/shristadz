@@ -1,4 +1,22 @@
 /** @type {import('next').NextConfig} */
+// Canonical origin is pinned for production builds: a mis-set
+// NEXT_PUBLIC_SITE_URL (e.g. left pointing at a preview deployment) can never
+// leak into canonical/OG/sitemap/CSP report-uri output deployed to prod.
+const CANONICAL_SITE_URL = "https://www.getnayi.com";
+function resolveSiteUrl() {
+  if (process.env.VERCEL_ENV === "production") return CANONICAL_SITE_URL;
+  const raw = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
+  if (!raw) return CANONICAL_SITE_URL;
+  try {
+    const u = new URL(raw);
+    if (u.hostname !== "localhost" && u.protocol !== "https:") return CANONICAL_SITE_URL;
+    return u.origin;
+  } catch {
+    return CANONICAL_SITE_URL;
+  }
+}
+const SITE_URL = resolveSiteUrl();
+
 const nextConfig = {
   outputFileTracingRoot: __dirname,
   images: {
@@ -14,9 +32,11 @@ const nextConfig = {
     NEXT_PUBLIC_VAPID_PUBLIC_KEY:
       process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
       "BBNPzCJpoOGRVIr7U4UVcK3rCV9RdLZ41PW-OnRkbpWlFr9yIygqd1VSmdHJWiqe0yo5F1i7MuSxHZP7jbAGdPY",
+    // Pin the inlined site URL through the same guard so client-side code
+    // (share.ts) can never see a preview/origin-mismatched value in prod.
+    NEXT_PUBLIC_SITE_URL: SITE_URL,
   },
   async headers() {
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
     const csp = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
@@ -31,8 +51,8 @@ const nextConfig = {
       "frame-ancestors 'self'",
       "form-action 'self'",
     ];
-    if (siteUrl) {
-      csp.push(`report-uri ${siteUrl}/api/csp-report`);
+    if (SITE_URL) {
+      csp.push(`report-uri ${SITE_URL}/api/csp-report`);
     }
     return [
       {

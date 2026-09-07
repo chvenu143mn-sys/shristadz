@@ -93,6 +93,12 @@ One layout system across the whole app; feed is NOT special-cased anymore.
 - No comments in code unless asked
 - No checkout/cart/payments in Phase 1 — external links only
 
+## Secrets & pushing to GitHub (mandatory)
+- **No sensitive data is ever pushed.** Read `docs/security/GITHUB-PUSH-GUIDELINES.md` before any `git add`/`git commit`. If it authenticates to a service, it belongs in `.env.local` (gitignored) or Vercel env — never in tracked files.
+- Pre-commit guard is installed: `.githooks/pre-commit` (active via `core.hooksPath=.githooks`) + `.github/workflows/secret-scan.yml` (gitleaks on push/PR). If the hook blocks, do not bypass.
+- `.env.vercel`, env backups/stale copies, `opencode-venu.json`, `pentest-reports/` are gitignored. Never reference secret values in docs/AGENTS.
+- Known history incident: Google API key in `opencode.json` @ `5058ac07` — rotation + history purge per `pentest-reports/GETNAYI-FINDINGS.md` F-01.
+
 ## PWA
 - Install prompt is engagement-gated (`src/lib/pwa/engagement.ts`): shows after 3 videos watched or first like, never on a timer. Suppressed forever after install (`getnayi-pwa-installed` key).
 - Unread count syncs to the home-screen icon badge via `AppBadge` (navigator.setAppBadge).

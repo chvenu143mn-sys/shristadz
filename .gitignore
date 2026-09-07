@@ -24,3 +24,11 @@ scripts/qa-*.cjs
 .env.vercel
 .env.*.backup*
 .env.*.stale*
+
+# Agent configs and audit output (may embed API keys — see pentest-reports/GETNAYI-FINDINGS.md F-01/F-02)
+opencode-venu.json
+opencode.local.json
+pentest-reports/
+
+# Third-party clone kept locally for scans — never commit
+Pentest-Swarm-AI/

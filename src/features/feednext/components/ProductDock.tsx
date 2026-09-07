@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, MousePointerClick } from "lucide-react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { destinationDomain } from "@/lib/product-url";
-import { formatPrice } from "@/utils/format";
+import { formatCount, formatPrice } from "@/utils/format";
 import { CouponCopy } from "@/components/ui/CouponCopy";
 
 type ProductDockProps = {
@@ -72,6 +72,10 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
               </>
             )}
             {discount != null && <span className="fn-product-discount">{discount}% off</span>}
+            <span className="fn-product-clicks">
+              <MousePointerClick size={10} strokeWidth={2} aria-hidden />
+              {formatCount(product.clickCount ?? 0)} opens
+            </span>
             {product.couponCode && <CouponCopy code={product.couponCode} size="sm" />}
           </span>
         </span>

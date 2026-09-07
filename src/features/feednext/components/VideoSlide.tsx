@@ -95,15 +95,14 @@ export function VideoSlide({
           bottom: geometry.height - geometry.railAvailableBottom,
         }}
       />
-      {hasProduct && geometry.dockTop !== null && (
+      {hasProduct && geometry.dockBottom !== null && (
         <ProductDock
           video={video}
           onOpen={(productId) => onOpenProduct(productId)}
           style={{
             left: c.dockOuterInset,
             right: c.dockOuterInset,
-            top: geometry.dockTop,
-            height: c.dockHeight,
+            bottom: geometry.height - geometry.dockBottom,
           }}
         />
       )}

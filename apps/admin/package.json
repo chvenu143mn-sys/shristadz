@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",
-    "@supabase/ssr": "^0.12.3",
+    "@supabase/ssr": "^0.12.6",
     "@supabase/supabase-js": "^2.112.3",
     "@vercel/speed-insights": "^2.0.0",
     "class-variance-authority": "^0.7.1",

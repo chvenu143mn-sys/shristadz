@@ -1412,7 +1412,7 @@
     background: var(--fn-bg);
   }
   .fn-root > .fn-stage {
-    width: 440px;
+    width: min(440px, calc(100dvh * 9 / 16));
     max-width: 440px;
     height: 100%;
     flex: none;
@@ -1452,7 +1452,7 @@
    72 + 380 + 220 = 672px, ~96px of balanced margins at 768px. */
 @media (min-width: 768px) and (max-width: 840px) {
   .fn-root > .fn-stage {
-    width: 380px;
+    width: min(380px, calc(100dvh * 9 / 16));
     max-width: 380px;
   }
   .fn-dt-right {
@@ -1486,7 +1486,7 @@
   }
   .fn-root > .fn-stage {
     position: relative;
-    width: 440px;
+    width: min(440px, calc(100dvh * 9 / 16));
     max-width: 440px;
     height: 100%;
     flex: none;

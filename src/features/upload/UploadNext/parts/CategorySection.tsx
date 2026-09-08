@@ -18,6 +18,7 @@ export function CategorySection({
   onToggleMore: () => void;
 }) {
   const selected = categories.find((c) => c.slug === category);
+  const sorted = [...categories].sort((a, b) => a.name.localeCompare(b.name, "en"));
   return (
     <section className="up-section">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
@@ -45,7 +46,7 @@ export function CategorySection({
             <p className="up-section-hint" style={{ margin: 0 }}>No categories available right now. Try again later.</p>
           ) : (
             <div className="up-chipRow" role="radiogroup" aria-label="Category">
-              {categories.map((c) => (
+              {sorted.map((c) => (
                 <button
                   key={c.slug}
                   type="button"

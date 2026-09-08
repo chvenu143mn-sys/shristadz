@@ -173,6 +173,15 @@
 .pf-main-actionOut:active{background:var(--pf-surface2)}
 .pf-main-footnote{margin-top:20px;text-align:center;font-size:11px;color:var(--pf-ink3);line-height:1.4;padding-bottom:8px}
 
+.pf-complete{margin:12px 16px 0;padding:14px;border:1px solid var(--pf-line);border-radius:12px;background:var(--pf-surface)}
+.pf-complete-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pf-complete-title{margin:0;font-size:13px;font-weight:700;color:var(--pf-ink);font-variant-numeric:tabular-nums}
+.pf-complete-x{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-12px -10px -12px 0;border:0;border-radius:999px;background:transparent;color:var(--pf-ink3);cursor:pointer}
+.pf-complete-bar{margin-top:10px;height:6px;border-radius:999px;background:var(--pf-surface2);overflow:hidden}
+.pf-complete-fill{height:100%;border-radius:999px;background:var(--pf-accent);transition:width 200ms ease}
+.pf-complete-sub{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--pf-ink2)}
+.pf-complete-cta{margin-top:10px;height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--pf-accent-cta);color:#fff;font-size:13px;font-weight:700;cursor:pointer;width:100%}
+
 /* Desktop (>=1024px): universal app measure — 720px narrow shell */
 @media(min-width:1024px){
   .pf-root{padding-bottom:32px}

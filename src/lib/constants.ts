@@ -34,6 +34,14 @@ export const BEAUTY_CONCERNS = [
   { id: "DANDRUFF", label: "Dandruff" },
 ] as const;
 
+export const SKIN_CONCERNS = BEAUTY_CONCERNS.filter((c) =>
+  ["ACNE", "PIGMENTATION", "DRYNESS", "OILINESS", "SENSITIVITY", "ANTI_AGING", "DULLNESS"].includes(c.id)
+);
+
+export const HAIR_CONCERNS = BEAUTY_CONCERNS.filter((c) =>
+  ["HAIR_FALL", "FRIZZ", "DANDRUFF"].includes(c.id)
+);
+
 export const PRICE_BANDS = [
   { id: "UNDER_300", label: "Under ₹300" },
   { id: "UNDER_500", label: "Under ₹500" },

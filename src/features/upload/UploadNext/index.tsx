@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
+import { Sheet } from "@/components/ui/Sheet";
+import { storageService } from "@/services/storage";
+import { BEAUTY_PROFILE_KEY, type BeautyProfile } from "@/lib/constants";
 import { UploadTopbar } from "./parts/UploadTopbar";
 import { VideoSection } from "./parts/VideoSection";
 import { CoverSection } from "./parts/CoverSection";
@@ -53,6 +56,18 @@ export function UploadNext() {
   }, [adminCategories, category]);
 
   useEffect(() => {
+    try {
+      const saved = storageService.get<BeautyProfile | null>(BEAUTY_PROFILE_KEY, null);
+      if (saved) {
+        if (saved.skinType) setSkinTypes((prev) => (prev.length === 0 ? [saved.skinType as string] : prev));
+        if (Array.isArray(saved.concerns) && saved.concerns.length > 0)
+          setConcerns((prev) => (prev.length === 0 ? saved.concerns.slice(0, 3) : prev));
+        if (saved.priceBand) setPriceBand((prev) => prev ?? saved.priceBand);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sharedText = params.get("share_text") || params.get("share_title");
     const sharedUrl = params.get("share_url");
@@ -66,18 +81,64 @@ export function UploadNext() {
   const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, toast, router });
 
   const publishing = phase !== "idle";
+  const productsIncomplete = products.some(
+    (p) => !p.title.trim() || !p.url.trim() || !p.mrp.trim() || !p.price.trim() || !p.realImageUrl
+  );
   const canPublish =
     caption.trim().length > 0 &&
     !!videoFile &&
     !!category &&
     products.length > 0 &&
     products.length <= 3 &&
-    products.every((p) => p.title.trim() && p.url.trim() && p.mrp.trim() && p.price.trim() && p.realImageUrl) &&
+    !productsIncomplete &&
     !publishing;
+
+  const publishBlocker: string | null = publishing
+    ? null
+    : !videoFile
+      ? "Add a video to continue."
+      : products.length === 0
+        ? "Link at least 1 product to post."
+        : productsIncomplete
+          ? "Finish product details — title, link, prices and photo."
+          : caption.trim().length === 0
+            ? "Add a caption to describe your review."
+            : !category
+              ? "Pick a category for your review."
+              : null;
+
+  const scrollToAnchor = (anchor: string) => {
+    requestAnimationFrame(() => {
+      document
+        .querySelector(`[data-up-anchor="${anchor}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  };
+
+  const handlePublishAttempt = () => {
+    if (canPublish) {
+      publish();
+      return;
+    }
+    const message = publishBlocker ?? "Complete the missing details to post.";
+    setError(message);
+    toast(message);
+    const anchor = !videoFile
+      ? "video"
+      : products.length === 0 || productsIncomplete
+        ? "products"
+        : caption.trim().length === 0
+          ? "caption"
+          : "category";
+    scrollToAnchor(anchor);
+  };
+
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const discard = () => {
     if (caption.trim() || videoFile || coverFile || products.length > 0) {
-      if (!confirm("Discard this post?")) return;
+      setConfirmDiscard(true);
+      return;
     }
     router.back();
   };
@@ -86,7 +147,12 @@ export function UploadNext() {
     const file = e.target.files?.[0];
     if (!file) return;
     const accepted = new Set(["video/mp4", "video/quicktime", "video/webm", "video/x-m4v", "video/mp4v-es"]);
-    if (!accepted.has(file.type)) {
+    const extOk = /\.(mp4|mov|webm|m4v)$/i.test(file.name);
+    if (!accepted.has(file.type) && file.type !== "application/octet-stream" && file.type !== "" && !extOk) {
+      setError("Choose a video file (mp4, mov, webm or m4v).");
+      return;
+    }
+    if (!accepted.has(file.type) && !extOk) {
       setError("Choose a video file (mp4, mov, webm or m4v).");
       return;
     }
@@ -144,6 +210,11 @@ export function UploadNext() {
           ? "Sending for review…"
           : "Post review";
   const editingProduct = editingIndex != null ? products[editingIndex] : null;
+  const stepVideo: "done" | "current" | "todo" = videoFile ? "done" : "current";
+  const stepProduct: "done" | "current" | "todo" =
+    products.length > 0 && !productsIncomplete ? "done" : videoFile ? "current" : "todo";
+  const stepDetails: "done" | "current" | "todo" =
+    caption.trim().length > 0 && category ? "done" : products.length > 0 ? "current" : "todo";
 
   return (
     <div className="up-root">
@@ -156,17 +227,42 @@ export function UploadNext() {
         <PublishSuccess onDone={() => router.push("/feed")} />
       )}
 
+      <ol className="up-steps" aria-label="Upload progress">
+        <li className="up-step" data-state={stepVideo} aria-current={stepVideo === "current" ? "step" : undefined}>
+          <button type="button" className="up-step-btn" onClick={() => scrollToAnchor("video")} aria-label="Go to video step">
+            <span className="up-step-dot" aria-hidden>{stepVideo === "done" ? "✓" : "1"}</span>
+            <span className="up-step-label">Video</span>
+          </button>
+          <span className="up-step-line" aria-hidden />
+        </li>
+        <li className="up-step" data-state={stepProduct} aria-current={stepProduct === "current" ? "step" : undefined}>
+          <button type="button" className="up-step-btn" onClick={() => scrollToAnchor("products")} aria-label="Go to product step">
+            <span className="up-step-dot" aria-hidden>{stepProduct === "done" ? "✓" : "2"}</span>
+            <span className="up-step-label">Product</span>
+          </button>
+          <span className="up-step-line" aria-hidden />
+        </li>
+        <li className="up-step" data-state={stepDetails} aria-current={stepDetails === "current" ? "step" : undefined}>
+          <button type="button" className="up-step-btn" onClick={() => scrollToAnchor("caption")} aria-label="Go to details step">
+            <span className="up-step-dot" aria-hidden>{stepDetails === "done" ? "✓" : "3"}</span>
+            <span className="up-step-label">Details</span>
+          </button>
+        </li>
+      </ol>
+
       <div className="up-shell">
         <div className="up-pagePad">
-          <VideoSection
-            videoFile={videoFile}
-            videoPreview={videoPreview}
-            coverPreview={coverPreview}
-            videoDuration={videoDuration}
-            phase={phase}
-            progress={progress}
-            onPickVideo={() => videoInputRef.current?.click()}
-          />
+          <div data-up-anchor="video">
+            <VideoSection
+              videoFile={videoFile}
+              videoPreview={videoPreview}
+              coverPreview={coverPreview}
+              videoDuration={videoDuration}
+              phase={phase}
+              progress={progress}
+              onPickVideo={() => videoInputRef.current?.click()}
+            />
+          </div>
 
           <div className="up-divider" />
 
@@ -177,27 +273,33 @@ export function UploadNext() {
 
           <div className="up-divider" />
 
-          <CategorySection
-            categories={adminCategories}
-            loading={categoriesLoading}
-            category={category}
-            onCategoryChange={setCategory}
-            moreOpen={categoryOpen}
-            onToggleMore={() => setCategoryOpen((v) => !v)}
-          />
+          <div data-up-anchor="category">
+            <CategorySection
+              categories={adminCategories}
+              loading={categoriesLoading}
+              category={category}
+              onCategoryChange={setCategory}
+              moreOpen={categoryOpen}
+              onToggleMore={() => setCategoryOpen((v) => !v)}
+            />
+          </div>
 
           <div className="up-divider" />
 
-          <ProductsSection
-            products={products}
-            onAddProduct={openAddProduct}
-            onEditProduct={openEditProduct}
-          />
+          <div data-up-anchor="products">
+            <ProductsSection
+              products={products}
+              onAddProduct={openAddProduct}
+              onEditProduct={openEditProduct}
+            />
+          </div>
 
           {products.length > 0 && (
             <>
               <div className="up-divider" />
-              <CaptionSection caption={caption} onCaptionChange={setCaption} />
+              <div data-up-anchor="caption">
+                <CaptionSection caption={caption} onCaptionChange={setCaption} />
+              </div>
 
               <div className="up-divider" />
               <DisclosureSection disclosure={disclosure} onDisclosureChange={setDisclosure} />
@@ -228,7 +330,8 @@ export function UploadNext() {
             productCount={products.length}
             phase={phase}
             progress={progress}
-            onPublish={publish}
+            blocker={publishBlocker}
+            onPublish={handlePublishAttempt}
           />
         </div>
       </div>
@@ -260,6 +363,28 @@ export function UploadNext() {
           }}
         />
       )}
+
+      <Sheet open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Discard this post?</h2>
+          <p className="up-section-hint">Your video, products and caption will be removed from this draft.</p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <button type="button" className="up-btn up-btn--secondary up-btn--full" onClick={() => setConfirmDiscard(false)}>
+              Keep editing
+            </button>
+            <button
+              type="button"
+              className="up-btn up-btn--primary up-btn--full"
+              onClick={() => {
+                setConfirmDiscard(false);
+                router.back();
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }

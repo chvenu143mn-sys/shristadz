@@ -41,8 +41,15 @@ export function CommentsSheet({
   onCommented,
   onRequireAuth,
 }: CommentsSheetProps) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => {
+    try {
+      return sessionStorage.getItem(`getnayi:comment-draft:${videoId}`) ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [postError, setPostError] = useState<string | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const { comments, loadError, sending, postComment } = useComments(videoId);
 
@@ -50,20 +57,33 @@ export function CommentsSheet({
     const trimmed = text.trim();
     if (!trimmed || sending) return;
     if (authState !== "AUTHENTICATED") {
+      try {
+        sessionStorage.setItem(`getnayi:comment-draft:${videoId}`, trimmed);
+      } catch {}
       onRequireAuth();
       return;
     }
     setPostError(null);
+    setPending(trimmed);
+    setText("");
+    try {
+      sessionStorage.removeItem(`getnayi:comment-draft:${videoId}`);
+    } catch {}
     const result = await postComment(trimmed);
+    setPending(null);
     if (result.ok) {
-      setText("");
       onCommented(videoId);
       return;
     }
     if (result.reason === "unauthorized") {
+      try {
+        sessionStorage.setItem(`getnayi:comment-draft:${videoId}`, trimmed);
+      } catch {}
+      setText(trimmed);
       onRequireAuth();
       return;
     }
+    setText(trimmed);
     setPostError(result.message ?? "Couldn't post comment");
   }, [text, sending, authState, videoId, onCommented, onRequireAuth, postComment]);
 
@@ -72,6 +92,7 @@ export function CommentsSheet({
       <div className="fn-sheet-scrim" onClick={onClose} aria-hidden />
       <div className="fn-sheet" role="dialog" aria-modal="true" aria-label="Comments">
         <div className="fn-sheet-panel">
+          <div className="fn-sheet-handle" aria-hidden />
           <div className="fn-sheet-header">
             <span className="fn-sheet-title">
               {commentCount > 0 ? `${formatCount(commentCount)} comments` : "Comments"}
@@ -89,8 +110,21 @@ export function CommentsSheet({
             {loadError && (
               <div className="fn-sheet-empty">Couldn&apos;t load comments. Try again later.</div>
             )}
-            {comments !== null && comments.length === 0 && !loadError && (
+            {comments !== null && comments.length === 0 && !loadError && !pending && (
               <div className="fn-sheet-empty">No comments yet. Start the conversation.</div>
+            )}
+            {pending && (
+              <div className="fn-comment fn-comment--pending" aria-live="polite">
+                <span className="fn-avatar fn-avatar-fallback" style={{ width: 32, height: 32, fontSize: 13 }}>
+                  Y
+                </span>
+                <div className="fn-comment-body">
+                  <span className="fn-comment-user">You · Sending…</span>
+                  <p className="fn-comment-text" style={{ margin: 0 }}>
+                    {pending}
+                  </p>
+                </div>
+              </div>
             )}
             {comments?.map((comment) => {
               const name =
@@ -155,7 +189,7 @@ export function CommentsSheet({
               type="button"
               className="fn-composer-send"
               onClick={submit}
-              disabled={sending || text.trim().length === 0}
+              disabled={sending || (text.trim().length === 0 && !pending)}
             >
               {sending ? "Posting…" : "Post"}
             </button>

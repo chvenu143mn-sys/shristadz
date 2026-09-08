@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, X, Trash2 } from "lucide-react";
 import type { ProductData, LinkCheckResult } from "../types";
 import { ProductFormFields } from "./ProductFormFields";
@@ -82,6 +82,17 @@ export function ProductSheet({
   };
 
   const urlChangedSinceCheck = check != null && check.url !== url.trim();
+
+  useEffect(() => {
+    const trimmed = url.trim();
+    if (!open || check || checking || trimmed.length < 12) return;
+    if (!/^https:\/\//i.test(trimmed)) return;
+    const t = setTimeout(() => {
+      void checkUrl();
+    }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, open]);
 
   const uploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

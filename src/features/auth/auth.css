@@ -671,6 +671,15 @@
   background: var(--au-ink);
 }
 
+.au-onboardingStep {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--au-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
 .au-verifyRoot {
   min-height: 100dvh;
   display: flex;

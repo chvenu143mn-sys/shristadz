@@ -1,5 +1,6 @@
 "use client";
 import { ImagePlus, Loader2, Ticket } from "lucide-react";
+import { destinationDomain } from "@/lib/product-url";
 import type { LinkCheckResult } from "../types";
 import { discountPercent, parsePriceInput } from "../hooks/pricing";
 
@@ -54,7 +55,13 @@ export function ProductFormFields({
           )}
         </div>
       )}
-      {!check && <p className="up-section-hint" style={{ margin: 0 }}>Approved stores only.</p>}
+      {!check && (
+        <p className="up-section-hint" style={{ margin: 0 }}>
+          {destinationDomain(url.trim())
+            ? `Store: ${destinationDomain(url.trim())} — tap Check link to approve.`
+            : "Approved stores only."}
+        </p>
+      )}
 
       <div className="up-field">
         <label className="up-label">Product name *</label>

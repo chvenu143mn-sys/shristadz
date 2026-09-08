@@ -2,7 +2,7 @@
 
 
 import { useRouter } from "next/navigation";
-import { Share2, Grid3x3, ArrowUpRight, Heart, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { Share2, Grid3x3, ArrowUpRight, Heart, User } from "lucide-react";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";

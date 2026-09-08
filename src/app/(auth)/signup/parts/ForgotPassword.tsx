@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronLeft, Mail, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { Check, ChevronLeft, Mail } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { resetPassword } from "@/lib/supabase/actions";
 import Link from "next/link";
 import { EMAIL_RE, Field } from "@/features/auth/AuthShared";
@@ -44,8 +45,8 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
       </div>
       <div className="au-outer">
         <div className="au-shell">
-          <div className="au-hero">
-            <div style={{width:64,height:64,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Video size={29} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+          <div className="au-hero" aria-hidden>
+            <DiscoveryPath size={160} variant="path" animate={false} />
           </div>
           <div className="au-header">
             <h1 className="au-title">{sent ? "Check your email" : "Forgot password"}</h1>

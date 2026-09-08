@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, Search, Compass, Upload, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { ChevronLeft, Search, X } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import "./search.css";
 
 export function SearchNext() {
@@ -11,7 +12,14 @@ export function SearchNext() {
   const [tab, setTab] = useState("all");
   const [videos, setVideos] = useState<any[]>([]);
   const [creators, setCreators] = useState<any[]>([]);
+  const [brands, setBrands] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [draft, setDraft] = useState(q);
+
+  useEffect(() => {
+    setDraft(q);
+  }, [q]);
 
   useEffect(() => {
     if (!q) return;
@@ -21,19 +29,76 @@ export function SearchNext() {
       .then((j) => {
         setVideos(j.videos ?? []);
         setCreators(j.creators ?? []);
+        setBrands(j.brands ?? []);
+        setProducts(j.products ?? []);
       })
       .finally(() => setLoading(false));
   }, [q]);
 
   const tabs = ["all", "videos", "creators", "brands", "products"];
 
+  const goBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/feed");
+    }
+  };
+
+  const submitDraft = () => {
+    const next = draft.trim();
+    if (!next) return;
+    if (next === q) return;
+    router.push(`/search/results?q=${encodeURIComponent(next)}`);
+  };
+
+  const showVideos = tab === "all" || tab === "videos";
+  const showCreators = tab === "all" || tab === "creators";
+  const showBrands = tab === "all" || tab === "brands";
+  const showProducts = tab === "all" || tab === "products";
+  const hasAny = videos.length > 0 || creators.length > 0 || brands.length > 0 || products.length > 0;
+  const tabEmpty =
+    !loading &&
+    hasAny &&
+    ((tab === "videos" && videos.length === 0) ||
+      (tab === "creators" && creators.length === 0) ||
+      (tab === "brands" && brands.length === 0) ||
+      (tab === "products" && products.length === 0));
+
   return (
     <div className="sr-root">
       <div className="sr-topbar">
-        <button type="button" onClick={() => router.back()} className="sr-backbtn" aria-label="Back">
+        <button type="button" onClick={goBack} className="sr-backbtn" aria-label="Back">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
-        <div className="sr-topbar-title">Search</div>
+        <div className="sr-searchField">
+          <span className="sr-searchIcon" aria-hidden>
+            <Search size={16} strokeWidth={1.75} />
+          </span>
+          <input
+            className="sr-input"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                submitDraft();
+              }
+            }}
+            placeholder="Products, creators, brands"
+            aria-label="Search"
+          />
+          {draft.length > 0 && (
+            <button
+              type="button"
+              className="sr-inputClear"
+              aria-label="Clear search"
+              onClick={() => setDraft("")}
+            >
+              <X size={16} strokeWidth={2} />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="sr-tabs" role="tablist" aria-label="Search filters">
@@ -55,18 +120,39 @@ export function SearchNext() {
       </div>
 
       {loading ? (
-        <div className="sr-loading">
-          <span>Loading…</span>
+        <div aria-busy="true" aria-label="Loading results">
+          <div className="sr-grid" aria-hidden>
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="sr-card sr-skel" />
+            ))}
+          </div>
+          <div style={{ borderTop: "1px solid var(--sr-line)", marginTop: 16 }} aria-hidden>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="sr-row">
+                <div className="sr-avatar sr-skel" />
+                <div style={{ flex: 1 }}>
+                  <div className="sr-skel-line" style={{ width: "42%" }} />
+                  <div className="sr-skel-line" style={{ width: "28%", marginTop: 6 }} />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      ) : videos.length === 0 && creators.length === 0 ? (
+      ) : !hasAny ? (
         <div className="sr-empty">
-          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Search size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+          <DiscoveryPath size={96} variant="search" animate={false} />
           <h3 className="sr-empty-title">No results</h3>
           <p className="sr-empty-sub">Nothing matches “{q}”.</p>
         </div>
+      ) : tabEmpty ? (
+        <div className="sr-empty">
+          <DiscoveryPath size={80} variant="search" animate={false} />
+          <h3 className="sr-empty-title">No {tab} for “{q}”</h3>
+          <p className="sr-empty-sub">Try “all” to see everything we found.</p>
+        </div>
       ) : (
         <>
-          {(tab === "all" || tab === "videos") && videos.length > 0 && (
+          {showVideos && videos.length > 0 && (
             <section className="sr-section">
               <h2 className="sr-h2">Videos</h2>
               <div className="sr-grid">
@@ -84,7 +170,7 @@ export function SearchNext() {
               </div>
             </section>
           )}
-          {(tab === "all" || tab === "creators") && creators.length > 0 && (
+          {showCreators && creators.length > 0 && (
             <section className="sr-section">
               <h2 className="sr-h2">Creators</h2>
               <div style={{ borderTop: "1px solid var(--sr-line)" }}>
@@ -94,6 +180,40 @@ export function SearchNext() {
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span className="sr-title" style={{ display: "block" }}>{c.displayName || c.username}</span>
                       <span className="sr-sub" style={{ display: "block" }}>@{c.username}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          {showBrands && brands.length > 0 && (
+            <section className="sr-section">
+              <h2 className="sr-h2">Brands</h2>
+              <div style={{ borderTop: "1px solid var(--sr-line)" }}>
+                {brands.slice(0, 5).map((b: any) => (
+                  <button key={b.id} type="button" className="sr-row" onClick={() => router.push(`/brand/${b.id}`)} style={{ width: "100%", border: 0, background: "transparent", cursor: "pointer", textAlign: "left" }}>
+                    <img src={b.image || b.brandProfile?.logo} alt="" className="sr-avatar" />
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span className="sr-title" style={{ display: "block" }}>{b.brandProfile?.brandName || b.displayName || b.username}</span>
+                      <span className="sr-sub" style={{ display: "block" }}>@{b.username}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          {showProducts && products.length > 0 && (
+            <section className="sr-section">
+              <h2 className="sr-h2">Products</h2>
+              <div className="sr-product-grid">
+                {products.slice(0, 6).map((p: any) => (
+                  <button key={p.id} type="button" className="sr-product-card" onClick={() => router.push(`/product/${p.id}`)}>
+                    <span className="sr-product-img">
+                      {p.imageUrl ? <img src={p.imageUrl} alt="" /> : null}
+                    </span>
+                    <span className="sr-product-meta">
+                      <span className="sr-product-title">{p.title}</span>
+                      {p.price ? <span className="sr-product-price">₹{p.price}</span> : null}
                     </span>
                   </button>
                 ))}

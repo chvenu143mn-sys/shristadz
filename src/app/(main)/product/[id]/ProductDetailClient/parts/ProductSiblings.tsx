@@ -5,7 +5,7 @@ import { Package } from "lucide-react";
 import type { ProductDetail } from "@/features/products/productDetail";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { formatPrice } from "@/utils/format";
-import { HINGLISH } from "@/lib/copy";
+import { COPY } from "@/lib/copy";
 
 type Sibling = ProductDetail["siblings"][number];
 
@@ -22,8 +22,8 @@ export function ProductSiblings({ siblings, activeId, onSelect }: ProductSibling
 
   return (
     <div className="pd-siblings">
-      <h2 className="pd-siblings-head">{HINGLISH.moreProducts}</h2>
-      <p className="pd-siblings-sub">{HINGLISH.moreProductsSub}</p>
+      <h2 className="pd-siblings-head">{COPY.moreProducts}</h2>
+      <p className="pd-siblings-sub">{COPY.moreProductsSub}</p>
       <div className="pd-siblings-rail">
         {others.map((s) => {
           const discount =

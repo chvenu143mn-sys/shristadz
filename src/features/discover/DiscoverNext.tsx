@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Flame, Search, Compass, Upload, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { ChevronLeft, Flame, Search, X } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import "./discover.css";
 
 export function DiscoverNext({ videos, newest, products, creators, brands, categories }: any) {
@@ -14,19 +15,32 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
   const onSearch = () => {
     if (q.trim()) router.push(`/search/results?q=${encodeURIComponent(q.trim())}`);
   };
+  const goBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/feed");
+    }
+  };
 
   return (
     <div className="dc-root">
       <div className="dc-topbar">
-        <button type="button" onClick={() => router.back()} className="dc-backbtn" aria-label="Back">
+        <button type="button" onClick={goBack} className="dc-backbtn" aria-label="Back">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
         <div className="dc-search">
-          <Search size={16} strokeWidth={1.75} style={{ color: "var(--dc-ink-3)", flex: "none" }} />
+          <Search size={16} strokeWidth={1.75} style={{ color: "var(--dc-ink-3)", flex: "none" }} aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Products, creators, brands" onKeyDown={(e) => e.key === "Enter" && onSearch()} aria-label="Search" />
-          <button type="button" onClick={onSearch} className="dc-iconbtn" aria-label="Search">
-            <Search size={18} strokeWidth={1.75} />
-          </button>
+          {q.length > 0 ? (
+            <button type="button" onClick={() => setQ("")} className="dc-iconbtn" aria-label="Clear search">
+              <X size={18} strokeWidth={1.75} />
+            </button>
+          ) : (
+            <button type="button" onClick={onSearch} className="dc-iconbtn" aria-label="Search">
+              <Search size={18} strokeWidth={1.75} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -135,7 +149,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
 
       {(!videos || videos.length === 0) && (
         <div className="dc-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px" }}>
-          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Search size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+          <DiscoveryPath size={96} variant="search" animate={false} />
           <p className="dc-empty-title">Discover is empty</p>
           <p className="dc-empty-sub">Upload a video to see it here.</p>
         </div>

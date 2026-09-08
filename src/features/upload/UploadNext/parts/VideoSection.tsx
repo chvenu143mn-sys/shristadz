@@ -1,5 +1,5 @@
 "use client";
-import { Camera, Play, Video as VideoIcon, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { Video as VideoIcon, Upload } from "lucide-react";
 
 export function VideoSection({
   videoFile,

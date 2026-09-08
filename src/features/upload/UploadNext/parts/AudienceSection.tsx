@@ -1,5 +1,5 @@
 "use client";
-import { VIDEO_CONTENT_TYPES, SKIN_TYPES, BEAUTY_CONCERNS, PRICE_BANDS } from "@/lib/constants";
+import { VIDEO_CONTENT_TYPES, SKIN_TYPES, SKIN_CONCERNS, HAIR_CONCERNS, PRICE_BANDS } from "@/lib/constants";
 
 export function AudienceSection({
   contentType,
@@ -61,9 +61,28 @@ export function AudienceSection({
           </div>
         </div>
         <div>
-          <p className="up-label" style={{ marginBottom: 8 }}>Concerns addressed (up to 3)</p>
+          <p className="up-label" style={{ marginBottom: 8 }}>Skin concerns (up to 3 total)</p>
           <div className="up-chipRow">
-            {BEAUTY_CONCERNS.map((c) => {
+            {SKIN_CONCERNS.map((c) => {
+              const active = concerns.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => onToggleConcern(c.id)}
+                  aria-pressed={active}
+                  className={active ? "up-chip up-chip--active" : "up-chip"}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div>
+          <p className="up-label" style={{ marginBottom: 8 }}>Hair concerns</p>
+          <div className="up-chipRow">
+            {HAIR_CONCERNS.map((c) => {
               const active = concerns.includes(c.id);
               return (
                 <button

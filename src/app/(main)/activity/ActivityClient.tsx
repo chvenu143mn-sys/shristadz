@@ -209,9 +209,16 @@ function Row({ item, onOpen }: { item: NotificationItem; onOpen: (i: Notificatio
   const thumb = item.video?.thumbnailUrl;
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={() => onOpen(item)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(item);
+        }
+      }}
       className={`ac-row ${!item.isRead ? "ac-row--unread" : ""}`}
       aria-label={item.title}
     >
@@ -253,7 +260,7 @@ function Row({ item, onOpen }: { item: NotificationItem; onOpen: (i: Notificatio
           <Icon size={16} strokeWidth={1.75} />
         </span>
       )}
-    </button>
+    </div>
   );
 }
 

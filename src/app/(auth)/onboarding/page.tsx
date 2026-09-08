@@ -2,21 +2,28 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, ShieldCheck, ShoppingBag, Sparkles, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { Eye, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
 import { useApp } from "@/store";
 
 import { storageService } from "@/services/storage";
 import {
   SKIN_TYPES,
-  BEAUTY_CONCERNS,
+  SKIN_CONCERNS,
+  HAIR_CONCERNS,
   PRICE_BANDS,
   BEAUTY_PROFILE_KEY,
   defaultBeautyProfile,
   type BeautyProfile,
 } from "@/lib/constants";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import "@/features/auth/auth.css";
 
 const slides = [
+  {
+    icon: ShoppingBag,
+    title: "From video to product in one tap",
+    body: "Tap a product to open the seller's site. Discovery to checkout in under 30 seconds.",
+  },
   {
     icon: Eye,
     title: "See it before you buy it",
@@ -26,11 +33,6 @@ const slides = [
     icon: ShieldCheck,
     title: "Trust, not pressure",
     body: "No carts, no upsells. Getnayi connects you to the brand. You decide where to buy.",
-  },
-  {
-    icon: ShoppingBag,
-    title: "From video to product in one tap",
-    body: "Tap a product to open the seller's site. Discovery to checkout in under 30 seconds.",
   },
 ];
 
@@ -65,7 +67,7 @@ export default function OnboardingPage() {
   const finish = () => {
     storageService.set(BEAUTY_PROFILE_KEY, profile);
     completeOnboarding();
-    router.replace("/login");
+    router.replace("/feed");
   };
 
   const next = () => {
@@ -79,7 +81,7 @@ export default function OnboardingPage() {
   const skip = () => {
     storageService.set(BEAUTY_PROFILE_KEY, profile);
     completeOnboarding();
-    router.replace("/login");
+    router.replace("/feed");
   };
 
   const toggleConcern = (id: string) => {
@@ -100,8 +102,8 @@ export default function OnboardingPage() {
         Skip
       </button>
 
-      <div className="au-onboardingHero">
-        <div style={{width:64,height:64,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Video size={29} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+      <div className="au-onboardingHero" aria-hidden>
+        <DiscoveryPath size={160} variant="path" animate={false} />
       </div>
 
       <div className="au-onboardingBody">
@@ -140,9 +142,23 @@ export default function OnboardingPage() {
             </div>
 
             <div className="au-onboardingSection">
-              <p className="au-onboardingLabel">What are you dealing with? (up to 5)</p>
+              <p className="au-onboardingLabel">Skin concerns (up to 5 total)</p>
               <div className="au-chipRow">
-                {BEAUTY_CONCERNS.map((c) => (
+                {SKIN_CONCERNS.map((c) => (
+                  <ChipToggle
+                    key={c.id}
+                    label={c.label}
+                    active={profile.concerns.includes(c.id)}
+                    onClick={() => toggleConcern(c.id)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="au-onboardingSection">
+              <p className="au-onboardingLabel">Hair concerns</p>
+              <div className="au-chipRow">
+                {HAIR_CONCERNS.map((c) => (
                   <ChipToggle
                     key={c.id}
                     label={c.label}
@@ -172,13 +188,14 @@ export default function OnboardingPage() {
         )}
 
         <div className="au-onboardingFooter">
-          <div className="au-dots">
+          <div className="au-dots" role="status" aria-label={`Step ${step + 1} of ${PICKER_STEP + 1}`}>
             {Array.from({ length: PICKER_STEP + 1 }).map((_, i) => (
               <span key={i} className={i === step ? "au-dot au-dot--active" : "au-dot"} />
             ))}
           </div>
+          <p className="au-onboardingStep">Step {step + 1} of {PICKER_STEP + 1}</p>
           <button type="button" onClick={next} className="au-btn au-btn--primary">
-            {isPicker ? "Done" : "Continue"}
+            {isPicker ? "See my feed" : "Continue"}
           </button>
         </div>
       </div>

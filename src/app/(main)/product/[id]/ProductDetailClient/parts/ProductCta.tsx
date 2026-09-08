@@ -67,12 +67,12 @@ export function ProductCta({
                     body: JSON.stringify({ productId: product.id, targetPrice: product.price }),
                   });
                   if (res.status === 401) {
-                    toast("Login karke alert lagao");
+                    toast("Sign in to set a price alert");
                     return;
                   }
                   if (res.ok) {
                     setAlertDone(true);
-                    toast("Price alert set · Daam gire to batao");
+                    toast("Price alert set. We'll notify you on a price drop.");
                   } else toast("Alert failed");
                 } finally {
                   setAlertBusy(false);
@@ -82,18 +82,18 @@ export function ProductCta({
               style={alertDone ? { opacity: 1, background: "#18191F", color: "rgba(255,255,255,.48)", borderColor: "rgba(255,255,255,.08)" } : undefined}
             >
               {alertDone ? <BellRing size={14} /> : <Bell size={14} />}
-              {alertDone ? "Alert set" : alertBusy ? "..." : "Price drop · Daam gire to batao"}
+              {alertDone ? "Alert set" : alertBusy ? "..." : "Price drop alert"}
             </button>
             <button
               type="button"
               onClick={() => {
                 toggleCompare(product.id);
-                toast(inCompare(product.id) ? "Compare se hata diya" : `Added to compare (${compareCount + (inCompare(product.id) ? -1 : 1)}/3)`);
+                toast(inCompare(product.id) ? "Removed from compare" : `Added to compare (${compareCount + (inCompare(product.id) ? -1 : 1)}/3)`);
               }}
               className={`pd-btn-secondary ${inCompare(product.id) ? "pd-btn-secondary--active" : ""}`}
             >
               <Scale size={14} />
-              {inCompare(product.id) ? "In compare" : "Compare karo"}
+              {inCompare(product.id) ? "In compare" : "Compare"}
             </button>
           </div>
         </div>

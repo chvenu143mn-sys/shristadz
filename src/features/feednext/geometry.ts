@@ -129,9 +129,12 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const c = spacingFor(input.isDesktop, input.isTablet);
   const width = Math.max(input.width, 320);
   const height = Math.max(input.height, 480);
+  // The in-video product dock exists on PHONES only. Tablet gets the side
+  // product rail (same as desktop) so the 500px stage never carries overlays
+  // that would crowd the video. Desktop is unchanged.
   // chromeHeight (measured nav incl. safe-area) is authoritative when present;
   // otherwise fall back to the 48px + safe-area estimate. On DESKTOP there is
-  // no bottom nav â€” reserve nothing, overlays breathe at a fixed edge inset.
+  // no bottom nav — reserve nothing, overlays breathe at a fixed edge inset.
   const navContainerHeight = input.isDesktop
     ? 0
     : input.chromeHeight && input.chromeHeight > 0
@@ -142,7 +145,7 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const anchorTop = input.isDesktop
     ? Math.max(0, height - desktopBottomInset)
     : navTop;
-  const hasProduct = input.isDesktop ? false : input.hasProduct;
+  const hasProduct = (input.isDesktop || input.isTablet) ? false : input.hasProduct;
   const dockBottom = hasProduct ? Math.max(0, navTop - c.dockGap) : null;
   const dockTop = dockBottom === null ? null : Math.max(0, dockBottom - c.dockHeight);
   const contentBlockMaxBottom =

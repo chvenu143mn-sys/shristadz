@@ -2,6 +2,7 @@ import { ReticleDev } from './reticle-dev';
 import { Geist, Geist_Mono } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { Providers } from "@/providers";
 import { siteUrl } from "@/lib/site";
@@ -178,6 +179,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Providers>
         <VitalsReporter />
         <SpeedInsights />
+        <Analytics />
         <RegisterSW />
         <InstallPrompt />
         <OfflineIndicator />

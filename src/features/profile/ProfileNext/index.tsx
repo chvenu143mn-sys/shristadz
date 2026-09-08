@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Settings } from "lucide-react";
+import { BarChart3, Settings } from "lucide-react";
 import { ProfileHeader } from "./parts/ProfileHeader";
 import { ProfileCompletionCard } from "./parts/ProfileCompletionCard";
 import { ProfileTabs } from "./parts/ProfileTabs";
@@ -29,14 +29,25 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
     <div className="pf-root">
       <header className="pf-topbar">
         <span className="pf-topbar-title">Profile</span>
-        <button
-          type="button"
-          aria-label="Settings"
-          onClick={() => router.push("/settings")}
-          className="pf-backbtn"
-        >
-          <Settings size={20} strokeWidth={1.75} style={{ color: "var(--pf-ink)" }} />
-        </button>
+        <span style={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <button
+            type="button"
+            aria-label="Video analytics"
+            title="Video analytics"
+            onClick={() => router.push("/settings/media")}
+            className="pf-backbtn"
+          >
+            <BarChart3 size={20} strokeWidth={1.75} style={{ color: "var(--pf-ink)" }} />
+          </button>
+          <button
+            type="button"
+            aria-label="Settings"
+            onClick={() => router.push("/settings")}
+            className="pf-backbtn"
+          >
+            <Settings size={20} strokeWidth={1.75} style={{ color: "var(--pf-ink)" }} />
+          </button>
+        </span>
       </header>
 
       <div className="pf-shell">

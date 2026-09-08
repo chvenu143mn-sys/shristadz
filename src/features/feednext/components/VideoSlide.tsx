@@ -21,6 +21,7 @@ type VideoSlideProps = {
   onLike: () => void;
   onSave: () => void;
   onShare: () => void;
+  onToggleSound: () => void;
   onToggleFollow: () => void;
   onOpenComments: () => void;
   onOpenProduct: (productId?: string) => void;
@@ -41,6 +42,7 @@ export function VideoSlide({
   onLike,
   onSave,
   onShare,
+  onToggleSound,
   onToggleFollow,
   onOpenComments,
   onOpenProduct,
@@ -86,6 +88,8 @@ export function VideoSlide({
       />
       <ActionRail
         state={videoState}
+        soundOn={soundOn}
+        onToggleSound={onToggleSound}
         onLike={onLike}
         onOpenComments={onOpenComments}
         onSave={onSave}

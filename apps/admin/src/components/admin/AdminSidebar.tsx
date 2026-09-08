@@ -38,6 +38,7 @@ import {
   FileWarning,
   Menu,
   X,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -115,34 +116,53 @@ const navGroups = [
 
 function NavContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const toggleGroup = (label: string) =>
+    setCollapsed((prev) => (prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label]));
   return (
     <nav className="flex flex-col gap-6 px-4 py-6">
-      {navGroups.map((group) => (
-        <div key={group.label}>
-          <p className="px-2 pb-2 text-micro font-semibold text-ink-3">{group.label}</p>
-          <ul className="flex flex-col gap-0.5">
-            {group.items.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(item.href + "/");
-              const Icon = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={onNavigate}
-                    className={cn(
-                      "flex items-center gap-3 rounded-rsm px-2 py-2 text-label transition-colors duration-state ease-calm",
-                      active ? "bg-white/8 text-ink" : "text-ink-2 hover:bg-white/4 hover:text-ink"
-                    )}
-                  >
-                    <Icon size={17} strokeWidth={2} className={active ? "text-accent" : undefined} />
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+      {navGroups.map((group) => {
+        const isCollapsed = collapsed.includes(group.label);
+        return (
+          <div key={group.label}>
+            <button
+              type="button"
+              onClick={() => toggleGroup(group.label)}
+              aria-expanded={!isCollapsed}
+              className="flex w-full items-center justify-between px-2 pb-2 text-micro font-semibold text-ink-3 hover:text-ink"
+            >
+              {group.label}
+              <ChevronDown
+                size={14}
+                className={cn("transition-transform duration-state", isCollapsed && "-rotate-90")}
+              />
+            </button>
+            {!isCollapsed && (
+              <ul className="flex flex-col gap-0.5">
+                {group.items.map((item) => {
+                  const active = pathname === item.href || pathname.startsWith(item.href + "/");
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={onNavigate}
+                        className={cn(
+                          "flex items-center gap-3 rounded-rsm px-2 py-2 text-label transition-colors duration-state ease-calm",
+                          active ? "bg-white/8 text-ink" : "text-ink-2 hover:bg-white/4 hover:text-ink"
+                        )}
+                      >
+                        <Icon size={17} strokeWidth={2} className={active ? "text-accent" : undefined} />
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }

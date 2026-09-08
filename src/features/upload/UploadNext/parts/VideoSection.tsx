@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { Video as VideoIcon, Upload } from "lucide-react";
 
 export function VideoSection({
@@ -9,6 +10,7 @@ export function VideoSection({
   phase,
   progress,
   onPickVideo,
+  onPickFile,
 }: {
   videoFile: File | null;
   videoPreview: string | null;
@@ -17,7 +19,9 @@ export function VideoSection({
   phase: string;
   progress: number | null;
   onPickVideo: () => void;
+  onPickFile?: (file: File) => void;
 }) {
+  const [dragging, setDragging] = useState(false);
   return (
     <section className="up-section" style={{ paddingTop: 0 }}>
       <h2 className="up-section-label">Video</h2>
@@ -41,11 +45,36 @@ export function VideoSection({
           )}
         </>
       ) : (
-        <button type="button" onClick={onPickVideo} className="up-dropzone">
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Choose your video — or drag and drop a video file"
+          onClick={onPickVideo}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onPickVideo();
+            }
+          }}
+          onDragOver={(e) => {
+            if (!onPickFile || e.dataTransfer.types.indexOf("Files") === -1) return;
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            if (!onPickFile) return;
+            e.preventDefault();
+            setDragging(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) onPickFile(file);
+          }}
+          className={dragging ? "up-dropzone up-dropzone--drag" : "up-dropzone"}
+        >
           <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Upload size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <span className="up-dropzone-title">Choose your video</span>
-          <span className="up-dropzone-sub">MP4 or MOV</span>
-        </button>
+          <span className="up-dropzone-sub">MP4 or MOV · or drag and drop a file here</span>
+        </div>
       )}
     </section>
   );

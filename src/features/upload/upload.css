@@ -87,6 +87,7 @@
   text-align:center;
 }
 .up-dropzone:hover{border-color:var(--up-line-strong);background:var(--up-surface-2)}
+.up-dropzone--drag{border-color:var(--up-accent);background:var(--up-accent-soft)}
 .up-dropzone--hasFile{border-style:solid;min-height:0;padding:0;overflow:hidden;position:relative}
 .up-dropzone-title{font-size:14px;font-weight:600;color:var(--up-ink)}
 .up-dropzone-sub{font-size:12px;color:var(--up-ink-3);line-height:1.4}

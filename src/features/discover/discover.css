@@ -127,6 +127,8 @@
 /* Desktop (>=1024px): universal app measure â€” 960px wide shell, 4-col max */
 @media (min-width: 1024px) {
   .dc-root { padding-bottom: 32px; }
+  .dc-backbtn { display: none; }
+}
   .dc-shell { max-width: 960px; }
   .dc-grid-hero { grid-template-columns: 1.6fr 1fr; gap: 14px; max-width: 960px; margin-left: auto; margin-right: auto; }
   .dc-shop { grid-template-columns: repeat(4, 1fr); gap: 14px; max-width: 960px; }

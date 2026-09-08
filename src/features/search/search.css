@@ -179,8 +179,6 @@
   .sr-searchWrap { max-width: 960px; margin: 0 auto; }
   .sr-tabs { max-width: 960px; margin: 0 auto; }
   .sr-filters { max-width: 960px; margin: 0 auto; }
-}
-@media (min-width: 1024px) {
   .sr-root { padding-bottom: 32px; }
   .sr-backbtn { display: none; }
 }

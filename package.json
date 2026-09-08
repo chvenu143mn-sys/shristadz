@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "typecheck:admin": "npm run typecheck --prefix apps/admin",
     "typecheck:all": "npm run typecheck && npm run typecheck:admin",
-    "test": "vitest run",
+      "test": "vitest run",
+      "verify:css": "node scripts/verify-css.mjs",
     "pwa:brand": "node scripts/render-brand.mjs",
     "sbom": "node scripts/generate-sbom.mjs"
   },

@@ -22,16 +22,32 @@ if command -v gitleaks >/dev/null 2>&1; then
     echo "BLOCKED: gitleaks found secrets in staged changes." >&2
     exit 1
   fi
-  exit 0
+else
+  # Fallback pattern scan (gitleaks not installed)
+  PATTERN='(AIza[0-9A-Za-z_-]{20,}|sk-orca-[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|supabase\.co.*pass(word)?|postgresql://[^/@ ]+:[^@ ]+@|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
+  HITS=$(git diff --cached | grep -E "$PATTERN" | grep -v '^---' || true)
+  if [ -n "$HITS" ]; then
+    echo "BLOCKED: staged diff looks like it contains credentials:" >&2
+    echo "$HITS" | head -5 >&2
+    echo "Rotate the credential if it was ever real, store secrets in .env.local (gitignored)." >&2
+    exit 1
+  fi
 fi
 
-# Fallback pattern scan (gitleaks not installed)
-PATTERN='(AIza[0-9A-Za-z_-]{20,}|sk-orca-[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|supabase\.co.*pass(word)?|postgresql://[^/@ ]+:[^@ ]+@|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
-HITS=$(git diff --cached | grep -E "$PATTERN" | grep -v '^---' || true)
-if [ -n "$HITS" ]; then
-  echo "BLOCKED: staged diff looks like it contains credentials:" >&2
-  echo "$HITS" | head -5 >&2
-  echo "Rotate the credential if it was ever real, store secrets in .env.local (gitignored)." >&2
-  exit 1
+# CSS structural guard. tsc/eslint do not parse stylesheets, so a broken
+# .css file passes local checks and only explodes in `next build` on Vercel.
+# Checks exactly what is staged (not the worktree). Warn-only when node is
+# missing — never block a commit on absent tooling, only on real defects.
+CSS_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- '*.css')
+if [ -n "$CSS_STAGED" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node scripts/verify-css.mjs --staged
+    if [ $? -ne 0 ]; then
+      echo "BLOCKED: staged CSS has syntax errors (would fail \`next build\`)." >&2
+      exit 1
+    fi
+  else
+    echo "WARNING: node not found — skipping CSS syntax check." >&2
+  fi
 fi
 exit 0

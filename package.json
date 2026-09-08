@@ -11,7 +11,9 @@
     "typecheck:admin": "npm run typecheck --prefix apps/admin",
     "typecheck:all": "npm run typecheck && npm run typecheck:admin",
       "test": "vitest run",
-      "verify:css": "node scripts/verify-css.mjs",
+      "test:visual": "playwright test --config=visual/playwright.visual.config.ts",
+      "test:visual:update": "playwright test --config=visual/playwright.visual.config.ts --update-snapshots",
+    "verify:css": "node scripts/verify-css.mjs",
     "pwa:brand": "node scripts/render-brand.mjs",
     "sbom": "node scripts/generate-sbom.mjs"
   },
@@ -37,6 +39,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@reticlehq/react": "^2.11.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/dom": "^10.4.1",

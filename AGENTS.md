@@ -20,6 +20,7 @@
 - `npm run typecheck` — type check
 - `npm run lint` — lint
 - `npm run verify:css` — CSS structural gate (strict brace/paren scan over all tracked stylesheets; also runs in pre-commit on staged CSS + in CI — tsc/eslint do not parse CSS, this is what catches Vercel-only stylesheet breakage)
+- `npm run test:visual` — screenshot-diffing over static routes (mobile + desktop baselines in `visual/*.spec.ts-snapshots/`); after an intentional redesign run `npm run test:visual:update` and commit the new PNGs
 - Schema changes: hand-authored files in `supabase/migrations/`, applied via Supabase SQL editor / MCP. Never run ORM-style pushes — unmodeled tables (`VideoUpload`, `security_events`, `push_delivery_queue`, …) would be dropped by schema-sync tooling.
 - `cd apps/admin && npm run dev` — admin app dev server (:3001)
 - Admin typecheck/lint: `cd apps/admin && npm run typecheck` / `npm run lint`

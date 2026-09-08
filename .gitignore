@@ -32,3 +32,8 @@ pentest-reports/
 
 # Third-party clone kept locally for scans — never commit
 Pentest-Swarm-AI/
+
+# Playwright visual-regression run output (reports + diffs). Baselines in
+# visual/*.spec.ts-snapshots/ ARE committed on purpose — they are the test.
+visual/test-results/
+visual/playwright-report/

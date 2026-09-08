@@ -1,0 +1,31 @@
+name: visual
+# Screenshot-diffing: catches pages that build fine but LOOK wrong.
+# Failing job uploads before/after/diff photos — review them in the
+# workflow run's Artifacts, then either fix the UI or accept the new look
+# via `npm run test:visual:update` (commit the updated PNGs).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:visual
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: visual-diffs
+          path: |
+            visual/playwright-report/
+            visual/test-results/
+          retention-days: 14

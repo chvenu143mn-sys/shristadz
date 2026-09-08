@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircle, Send, Loader2 } from "lucide-react";
-import { HINGLISH } from "@/lib/copy";
+import { COPY } from "@/lib/copy";
 import { useToast } from "@/components/ui/Toast";
 
 type QA = {
@@ -77,10 +77,10 @@ export function ProductQA({ productId }: { productId: string }) {
       <div className="rounded-rmd border border-line bg-surface p-3.5">
         <div className="flex items-center gap-2">
           <MessageCircle size={16} strokeWidth={1.75} className="text-ink-2" />
-          <h2 className="text-label font-semibold text-ink-2">{HINGLISH.askDoubt}</h2>
+          <h2 className="text-label font-semibold text-ink-2">{COPY.askDoubt}</h2>
         </div>
         <p className="mt-1 text-caption text-ink-3">
-          Real doubt? Pooch lo — creator ya community jawaab dega. No checkout yahan, sirf honest advice.
+          Real doubt? Ask here — the creator or community will answer. No checkout here, just honest advice.
         </p>
 
         <div className="mt-3 flex items-center gap-2">
@@ -93,7 +93,7 @@ export function ProductQA({ productId }: { productId: string }) {
                 void submit();
               }
             }}
-            placeholder={HINGLISH.askDoubtPlaceholder}
+            placeholder={COPY.askDoubtPlaceholder}
             maxLength={500}
             className="flex-1 rounded-rmd border border-line bg-bg px-3 py-2.5 text-body text-ink placeholder:text-ink-3 focus:border-ink-2 focus:outline-none"
           />
@@ -110,9 +110,9 @@ export function ProductQA({ productId }: { productId: string }) {
 
         <div className="mt-4 space-y-3">
           {questions === null ? (
-            <p className="py-6 text-center text-caption text-ink-3">Loading sawaal...</p>
+            <p className="py-6 text-center text-caption text-ink-3">Loading questions...</p>
           ) : questions.length === 0 ? (
-            <p className="rounded-rmd bg-surface-2 px-3 py-4 text-center text-caption text-ink-3">{HINGLISH.askDoubtEmpty}</p>
+            <p className="rounded-rmd bg-surface-2 px-3 py-4 text-center text-caption text-ink-3">{COPY.askDoubtEmpty}</p>
           ) : (
             questions.map((q) => (
               <div key={q.id} className="rounded-rmd bg-surface-2 px-3 py-3">

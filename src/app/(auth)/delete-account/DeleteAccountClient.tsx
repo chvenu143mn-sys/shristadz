@@ -71,9 +71,9 @@ export default function DeleteAccountClient({
       <div className="st-page" style={{ paddingTop: 16 }}>
         {stage === "info" && (
           <section className="st-card" style={{ padding: 20 }}>
-            <p className="st-cardTitle">Delete your Getnayi account</p>
+            <p className="st-cardTitle">We&apos;re sorry to see you go</p>
             <div className="st-cardBody">
-              <p>Deleting is permanent after a 30-day grace window:</p>
+              <p>Deleting is permanent after a 30-day grace window — until then everything can come back.</p>
               <ul className="st-list">
                 <li><strong>Profile</strong> — permanently removed.</li>
                 <li><strong>Videos</strong> — deleted, including files on our CDN.</li>
@@ -86,8 +86,8 @@ export default function DeleteAccountClient({
                 and no longer identify you. See our <a href="/privacy" className="st-link">privacy policy</a>.
               </p>
               <p>
-                You&apos;re signed in as the account owner, so you&apos;re verified. Prefer a break instead?
-                Deactivate from <strong>Settings → Account</strong> — it&apos;s reversible.
+                Only need quiet instead? <Link href="/settings/notifications" className="st-link">Pause notifications</Link> or
+                deactivate from <strong>Settings → Account</strong> — both are reversible and keep your videos.
               </p>
             </div>
             <div className="st-actionsRow">

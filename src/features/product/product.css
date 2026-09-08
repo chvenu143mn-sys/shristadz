@@ -99,7 +99,7 @@
   font-size: 12px; font-weight: 600; cursor: pointer;
   transition: border-color 150ms ease, color 150ms ease;
 }
-.pd-product-chip--active { border-color: var(--pd-accent); color: var(--pd-ink); }
+.pd-product-chip--active { border-color: var(--pd-accent); color: var(--pd-ink); background: rgba(255,106,0,.12); }
 .pd-product-chip-price { font-variant-numeric: tabular-nums; color: var(--pd-ink-3); }
 .pd-product-chip--active .pd-product-chip-price { color: var(--pd-accent); }
 
@@ -344,8 +344,8 @@
     column-gap: 48px;
     align-items: start;
   }
-  .pd-col-gallery { grid-column: 1; min-width: 0; position: sticky; top: 24px; }
-  .pd-col-details { grid-column: 2; min-width: 0; }
+  .pd-col-gallery { grid-column: 1; min-width: 0; }
+  .pd-col-details { grid-column: 2; min-width: 0; position: sticky; top: 24px; }
   .pd-col-below { grid-column: 1 / -1; min-width: 0; }
 
   .pd-cta-wrap {

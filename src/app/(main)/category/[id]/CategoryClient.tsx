@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { ChevronDown, ChevronLeft } from "lucide-react";
 import type { Category, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
-import { HINGLISH } from "@/lib/copy";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+import { COPY } from "@/lib/copy";
 import "@/features/category/category.css";
 
 type SortOption = "popular" | "latest" | "price-asc";
@@ -62,7 +63,7 @@ export default function CategoryClient({
       <header className="ct-topbar">
         <div className="ct-topbar-left">
           <button type="button" onClick={() => router.back()} className="ct-backbtn" aria-label="Back">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
+            <ChevronLeft size={22} strokeWidth={2} />
           </button>
           {category.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -111,10 +112,10 @@ export default function CategoryClient({
 
       {sorted.length === 0 ? (
         <div className="ct-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Search size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
-          <p className="ct-empty-title">{HINGLISH.categoryEmptyTitle}</p>
+          <DiscoveryPath size={96} variant="search" animate={false} />
+          <p className="ct-empty-title">{COPY.categoryEmptyTitle}</p>
           <p className="ct-empty-sub">
-            {category.label} · {HINGLISH.categoryEmptySub}
+            {category.label} · {COPY.categoryEmptySub}
           </p>
         </div>
       ) : (

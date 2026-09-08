@@ -1,7 +1,5 @@
 "use client";
 
-import { Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
-
 import { cn } from "@/utils/cn";
 
 import {
@@ -89,7 +87,7 @@ export function LoadingState({ variant = "default", className }: LoadingStatePro
         className
       )}
     >
-      <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Video size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+      <Skeleton width="60px" height="60px" rounded="rmd" />
     </div>
   );
 }

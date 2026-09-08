@@ -1,5 +1,6 @@
 "use client";
-import { Heart, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { Heart } from "lucide-react";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { formatCount } from "@/utils/format";
 
@@ -35,7 +36,7 @@ export function ProfileGrid({ activeVideos, tab, onOpenVideo }: ProfileGridProps
   }
   return (
     <div className="pf-empty">
-      <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><User size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+      <DiscoveryPath size={96} variant="profile" animate={false} />
       <p className="pf-emptyTitle">Nothing here yet</p>
       <p className="pf-emptySub">
         {tab === "posts"

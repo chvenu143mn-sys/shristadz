@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Mail, Lock, Eye, EyeOff, ChevronLeft, Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
 import { useToast } from "@/components/ui/Toast";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 import { claimReferral, EMAIL_RE, Field, GoogleIcon } from "@/features/auth/AuthShared";
+import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { AuthFooter } from "./AuthFooter";
 
 export function LoginForm() {
@@ -83,8 +84,8 @@ export function LoginForm() {
       </div>
       <div className="au-outer">
         <div className="au-shell">
-          <div className="au-hero">
-            <div style={{width:64,height:64,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Video size={29} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+          <div className="au-hero" aria-hidden>
+            <DiscoveryPath size={160} variant="path" animate={false} />
           </div>
           <div className="au-header">
             <h1 className="au-title">Welcome back</h1>
@@ -159,20 +160,17 @@ export function LoginForm() {
             onClick={google}
             disabled={googleLoading || loading}
             className="au-btn au-btn--secondary au-btnCenter"
-            style={{ borderRadius: "999px", gap: "10px" }}
+            style={{ gap: "10px" }}
           >
             <GoogleIcon />
             {googleLoading ? "Connecting..." : "Continue with Google"}
           </button>
 
-          <button
-            type="button"
-            onClick={guest}
-            className="au-btn au-btn--secondary au-btnCenter"
-            style={{ marginTop: "12px", borderRadius: "999px" }}
-          >
-            Continue as guest
-          </button>
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
+            <button type="button" onClick={guest} className="au-link au-linkMuted">
+              Continue as guest
+            </button>
+          </div>
 
           <AuthFooter />
         </div>

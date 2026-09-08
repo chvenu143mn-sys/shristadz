@@ -44,13 +44,22 @@ export function SettingsClient({ me, blockedCount }: Props) {
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const SETTINGS: SettingItem[] = [
+  const GENERAL: SettingItem[] = [
     {
       id: "notifications",
       icon: <Bell size={20} />,
       label: "Notifications",
       href: "/settings/notifications",
     },
+    {
+      id: "media",
+      icon: <Film size={20} />,
+      label: "Your videos",
+      href: "/settings/media",
+    },
+  ];
+
+  const TRUST: SettingItem[] = [
     {
       id: "privacy",
       icon: <Globe size={20} />,
@@ -70,12 +79,9 @@ export function SettingsClient({ me, blockedCount }: Props) {
       value: blockedCount > 0 ? `${blockedCount} blocked` : undefined,
       href: "/settings/blocked",
     },
-    {
-      id: "media",
-      icon: <Film size={20} />,
-      label: "Your videos",
-      href: "/settings/media",
-    },
+  ];
+
+  const DATA: SettingItem[] = [
     {
       id: "account",
       icon: <Download size={20} />,
@@ -90,6 +96,31 @@ export function SettingsClient({ me, blockedCount }: Props) {
       href: "/settings/legal",
     },
   ];
+
+  const renderGroup = (items: SettingItem[]) => (
+    <div className="st-card">
+      {items.map((setting) => (
+        <button
+          key={setting.id}
+          onClick={() => setting.href && router.push(setting.href)}
+          className="st-row"
+        >
+          <span className="st-row-left">
+            <span className="st-icon-circle">
+              <span style={{ display: "flex", color: "var(--st-ink-3)" }}>{setting.icon}</span>
+            </span>
+            <span className="st-row-title">{setting.label}</span>
+          </span>
+          <span className="st-row-right">
+            {setting.value && <span className="st-row-value">{setting.value}</span>}
+            <span className="st-chevron">
+              <ChevronRight size={18} strokeWidth={1.75} />
+            </span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -126,28 +157,18 @@ export function SettingsClient({ me, blockedCount }: Props) {
         </section>
 
         <section className="st-section">
-          <div className="st-card">
-            {SETTINGS.map((setting) => (
-              <button
-                key={setting.id}
-                onClick={() => setting.href && router.push(setting.href)}
-                className="st-row"
-              >
-                <span className="st-row-left">
-                  <span className="st-icon-circle">
-                    <span style={{ display: "flex", color: "var(--st-ink-3)" }}>{setting.icon}</span>
-                  </span>
-                  <span className="st-row-title">{setting.label}</span>
-                </span>
-                <span className="st-row-right">
-                  {setting.value && <span className="st-row-value">{setting.value}</span>}
-                  <span className="st-chevron">
-                    <ChevronRight size={18} strokeWidth={1.75} />
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
+          <p className="st-section-head">General</p>
+          {renderGroup(GENERAL)}
+        </section>
+
+        <section className="st-section">
+          <p className="st-section-head">Trust and safety</p>
+          {renderGroup(TRUST)}
+        </section>
+
+        <section className="st-section">
+          <p className="st-section-head">Data and legal</p>
+          {renderGroup(DATA)}
         </section>
 
         <section className="st-section">

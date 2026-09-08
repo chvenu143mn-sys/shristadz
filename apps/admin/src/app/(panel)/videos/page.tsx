@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
 import { Search, Play } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -28,6 +29,8 @@ export default function VideosPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -55,8 +58,13 @@ export default function VideosPage() {
 
   const updateStatus = useCallback(
     async (id: string, status: string) => {
-      if (status === "REMOVED" && !confirm("Remove this video? This hides it from the app.")) return;
+      if (status === "REMOVED") {
+        setActionError(null);
+        setConfirmRemoveId(id);
+        return;
+      }
       setBusyId(id);
+      setActionError(null);
       try {
         const res = await fetch("/api/videos", {
           method: "PATCH",
@@ -65,19 +73,45 @@ export default function VideosPage() {
         });
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
-          alert(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
           return;
         }
         await load();
       } catch (err) {
         console.error(err);
-        alert("Action failed. Check your connection and try again.");
+        setActionError("Action failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
       }
     },
     [load]
   );
+
+  const confirmRemove = useCallback(async () => {
+    const id = confirmRemoveId;
+    if (!id) return;
+    setConfirmRemoveId(null);
+    setBusyId(id);
+    setActionError(null);
+    try {
+      const res = await fetch("/api/videos", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status: "REMOVED" }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+        return;
+      }
+      await load();
+    } catch (err) {
+      console.error(err);
+      setActionError("Action failed. Check your connection and try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }, [confirmRemoveId, load]);
 
   const columns: Column<VideoRow>[] = [
     {
@@ -134,6 +168,11 @@ export default function VideosPage() {
   return (
     <>
       <PageHeader title="Videos" description={`${total} videos on the platform`} />
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-label text-like">
+          {actionError}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3 pb-4">
         <div className="relative w-full max-w-xs">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
@@ -171,6 +210,20 @@ export default function VideosPage() {
           </p>
         </>
       )}
+      <Sheet open={confirmRemoveId !== null} onOpenChange={(open) => { if (!open) setConfirmRemoveId(null); }}>
+        <div className="p-6">
+          <h2 className="text-headline text-ink">Remove this video?</h2>
+          <p className="mt-2 text-body text-ink-2">This hides it from the app. You can approve it again later.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setConfirmRemoveId(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="sm" disabled={busyId !== null} onClick={confirmRemove}>
+              Remove video
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </>
   );
 }

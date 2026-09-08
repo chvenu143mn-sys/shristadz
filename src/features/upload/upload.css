@@ -53,6 +53,16 @@
 .up-shell{max-width:720px;margin:0 auto;padding:0 16px}
 .up-pagePad{padding:16px 0 0}
 
+.up-steps{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto;padding:12px 16px 0;list-style:none}
+.up-step{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+.up-step-btn{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;font:inherit}
+.up-step-dot{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:999px;border:1px solid var(--up-line-strong);font-size:11px;font-weight:700;color:var(--up-ink-3);font-variant-numeric:tabular-nums}
+.up-step[data-state="done"] .up-step-dot{background:var(--up-accent);border-color:var(--up-accent);color:#fff}
+.up-step[data-state="current"] .up-step-dot{border-color:var(--up-accent);color:var(--up-ink)}
+.up-step-label{font-size:12px;font-weight:600;color:var(--up-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-step[data-state="done"] .up-step-label,.up-step[data-state="current"] .up-step-label{color:var(--up-ink)}
+.up-step-line{flex:1;height:1px;background:var(--up-line);min-width:8px}
+
 .up-section{padding-top:20px}
 .up-section-label{
   margin:0 0 4px;

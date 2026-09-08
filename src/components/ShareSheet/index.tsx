@@ -182,7 +182,7 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
               </div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderTop: "1px solid rgba(255,255,255,.06)", background: "rgba(255,255,255,.02)" }}>
-              <span style={{ fontSize: 10, letterSpacing: ".08em", textTransform: "uppercase" as const, color: "rgba(255,255,255,0.32)" }}>Getnayi</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.48)" }}>Getnayi</span>
               <span style={{ fontSize: 11, color: "rgba(255,255,255,0.48)" }}>— Short-form video product discovery</span>
             </div>
           </div>

@@ -30,7 +30,7 @@ export default async function VideoAnalyticsPage({
       <header className="st-topbar">
         <div className="st-topbar-left">
           <a href="/settings/media" aria-label="Back" className="st-backbtn">
-            <ChevronLeft size={20} strokeWidth={2} />
+            <ChevronLeft size={22} strokeWidth={2} />
           </a>
           <h1 className="st-topbar-title">Video analytics</h1>
         </div>

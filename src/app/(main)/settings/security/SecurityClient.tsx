@@ -129,7 +129,7 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
       <header className="st-topbar">
         <div className="st-topbar-left">
           <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
-            <ChevronLeft size={20} strokeWidth={2} />
+            <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">Security</h1>
         </div>

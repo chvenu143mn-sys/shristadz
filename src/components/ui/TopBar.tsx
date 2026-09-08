@@ -53,11 +53,11 @@ export function TopBar({
       {showBack &&
         (backHref ? (
           <Link href={backHref} aria-label={backLabel} className="ui-topbar-back">
-            <ChevronLeft size={24} strokeWidth={2} />
+            <ChevronLeft size={22} strokeWidth={2} />
           </Link>
         ) : (
           <button type="button" onClick={onBack} aria-label={backLabel} className="ui-topbar-back">
-            <ChevronLeft size={24} strokeWidth={2} />
+            <ChevronLeft size={22} strokeWidth={2} />
           </button>
         ))}
 

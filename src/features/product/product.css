@@ -338,10 +338,10 @@
 @media (min-width: 1024px) {
   .pd-root { padding-bottom: 48px; }
   .pd-shell {
-    max-width: 1080px;
+    max-width: 960px;
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
-    column-gap: 48px;
+    column-gap: 32px;
     align-items: start;
   }
   .pd-col-gallery { grid-column: 1; min-width: 0; }

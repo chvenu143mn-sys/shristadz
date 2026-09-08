@@ -62,7 +62,7 @@ export default function DeleteAccountClient({
       <header className="st-topbar">
         <div className="st-topbar-left">
           <Link href="/feed" aria-label="Back" className="st-backbtn">
-            <ChevronLeft size={20} strokeWidth={2} />
+            <ChevronLeft size={22} strokeWidth={2} />
           </Link>
           <h1 className="st-topbar-title">Delete account</h1>
         </div>

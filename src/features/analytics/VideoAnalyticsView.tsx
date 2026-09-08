@@ -175,7 +175,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
           ].map((kpi) => (
             <div key={kpi.label} className="st-card">
               <div className="st-card-pad">
-                <p style={{ margin: 0, fontSize: 11, fontWeight: 600, letterSpacing: ".04em", textTransform: "uppercase", color: "rgba(255,255,255,.48)" }}>
+                <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,.48)" }}>
                   {kpi.label}
                 </p>
                 <p style={{ margin: "6px 0 0", fontSize: 22, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>

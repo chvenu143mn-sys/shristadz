@@ -85,7 +85,7 @@
 .ln-footer span, .ln-footer a { font-size: 11px; color: var(--ln-ink-3); }
 .ln-footer a:hover { color: var(--ln-ink-2); }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .ln-hero { padding: 56px 0 40px; }
   .ln-h1 { font-size: 40px; }
   .ln-form-row { flex-direction: row; align-items: flex-start; }

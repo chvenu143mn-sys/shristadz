@@ -128,11 +128,9 @@ export function SplashScreen() {
         </span>
         <span
           style={{
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: 500,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            color: "rgba(255,255,255,0.42)",
+            color: "rgba(255,255,255,0.48)",
           }}
         >
           Discover · Learn · Shop

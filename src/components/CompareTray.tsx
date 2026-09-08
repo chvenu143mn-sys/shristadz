@@ -19,7 +19,7 @@ export function CompareTray() {
         <Link href={href} style={{ borderRadius: 999, background: "#FF6A00", padding: "6px 12px", fontSize: 11, fontWeight: 600, color: "#fff", textDecoration: "none" }}>
           View
         </Link>
-        <button type="button" onClick={clear} aria-label="Clear compare" style={{ width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 999, border: 0, background: "transparent", color: "rgba(255,255,255,.48)", cursor: "pointer" }}>
+        <button type="button" onClick={clear} aria-label="Clear compare" style={{ width: 44, height: 44, minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 999, border: 0, background: "transparent", color: "rgba(255,255,255,.48)", cursor: "pointer" }}>
           <X size={14} />
         </button>
       </div>

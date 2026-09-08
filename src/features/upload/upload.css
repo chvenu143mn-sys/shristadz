@@ -66,8 +66,8 @@
 .up-section{padding-top:20px}
 .up-section-label{
   margin:0 0 4px;
-  font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;
-  color:var(--up-ink-3);line-height:1.4;
+  font-size:13px;font-weight:600;
+  color:var(--up-ink-2);line-height:1.4;
 }
 .up-section-hint{
   margin:0 0 12px;
@@ -133,7 +133,7 @@
   background:var(--up-surface);
   border-radius:12px;
   color:var(--up-ink);
-  font-size:15px;line-height:1.5;outline:none;
+  font-size:16px;line-height:1.5;outline:none;
   transition:border-color 150ms ease,background 150ms ease;
 }
 .up-input::placeholder{color:var(--up-ink-3)}
@@ -143,7 +143,7 @@
   width:100%;min-height:88px;padding:10px 12px;
   border:1px solid var(--up-line);background:var(--up-surface);
   border-radius:12px;color:var(--up-ink);
-  font-size:15px;line-height:1.5;outline:none;resize:none;
+  font-size:16px;line-height:1.5;outline:none;resize:none;
   transition:border-color 150ms ease;font-family:inherit;
 }
 .up-textarea::placeholder{color:var(--up-ink-3)}
@@ -383,7 +383,7 @@
 .up-checkTitle{font-size:13px;font-weight:600;color:var(--up-ink)}
 .up-checkSub{font-size:11px;color:var(--up-ink-3);margin-top:2px}
 
-@media(min-width:720px){
+@media(min-width:768px){
   .up-sheetOverlay{align-items:center;padding:16px}
   .up-sheetPanel{border-radius:16px;max-height:88dvh}
 }

@@ -177,7 +177,7 @@
 .stc-howTitle{font-size:12px;font-weight:700;color:var(--stc-ink-2)}
 .stc-howText{margin-top:6px;font-size:12px;line-height:1.6;color:var(--stc-ink-3)}
 
-@media(min-width:720px){
+@media(min-width:768px){
   .stc-videoGrid{gap:12px}
   .stc-productGrid{grid-template-columns:repeat(3,1fr)}
 }

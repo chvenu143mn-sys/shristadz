@@ -23,7 +23,7 @@ export function ProfileSkeleton() {
       <div className="mt-5 flex justify-center">
         <Skeleton width="64px" height="32px" rounded="full" />
       </div>
-      <div className="mt-5 grid grid-cols-3 gap-0.5">
+      <div className="mt-5 grid grid-cols-3 gap-0.5 lg:grid-cols-4">
         {Array.from({ length: 9 }).map((_, i) => (
           <Skeleton key={i} className="aspect-[3/4]" rounded="rsm" />
         ))}

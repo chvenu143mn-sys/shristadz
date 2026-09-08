@@ -117,6 +117,7 @@
 @media (min-width: 1024px) {
   .cr-root { padding-bottom: 32px; }
   .cr-shell { max-width: 720px; }
+  .cr-grid { grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .cr-header { max-width: 720px; }
   .cr-stats { max-width: 720px; }
   .cr-socials { max-width: 720px; }

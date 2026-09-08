@@ -96,7 +96,7 @@
 .ct-notfound-title { font-size: 18px; font-weight: 700; color: var(--ct-ink); }
 .ct-notfound-btn { margin-top: 16px; height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--ct-ink); font-size: 13px; font-weight: 700; cursor: pointer; }
 
-@media (min-width: 720px) { .ct-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
+@media (min-width: 768px) { .ct-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
 @media (min-width: 1024px) {
   .ct-root { padding-bottom: 32px; }
   .ct-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }

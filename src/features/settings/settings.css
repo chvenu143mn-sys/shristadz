@@ -70,7 +70,7 @@
   letter-spacing:0.01em;
 }
 .st-section-head--tight{padding-bottom:6px}
-.st-section-head--upper{text-transform:uppercase;letter-spacing:0.06em;font-size:11px;font-weight:600}
+.st-section-head--upper{font-size:12px;font-weight:600}
 .st-section-list{margin-top:6px}
 .st-divider{height:1px;background:var(--st-line)}
 
@@ -395,7 +395,7 @@
 .st-footnote a{font-weight:600;color:var(--st-ink);text-decoration:underline;text-underline-offset:2px}
 .st-inlineLink{font-weight:600;color:var(--st-ink);text-decoration:underline;text-underline-offset:2px}
 
-@media(min-width:720px){
+@media(min-width:768px){
   .st-searchWrap{padding-left:0;padding-right:0}
   .st-shell{padding-left:0;padding-right:0}
 }
@@ -412,7 +412,7 @@
 .st-list li{position:relative;padding-left:18px;font-size:14px;line-height:1.55;color:var(--st-ink-2)}
 .st-list li::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:999px;background:var(--st-ink-3)}
 .st-actionsRow{display:flex;flex-direction:column-reverse;gap:8px;padding-top:16px}
-@media(min-width:480px){.st-actionsRow{flex-direction:row;justify-content:flex-end}}
+@media(min-width:768px){.st-actionsRow{flex-direction:row;justify-content:flex-end}}
 .st-choice{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border:1px solid var(--st-line);border-radius:10px;cursor:pointer;font-size:14px;color:var(--st-ink-2)}
 .st-choice input{accent-color:var(--st-accent-cta);width:16px;height:16px;flex:none}
 .st-choice--on{border-color:var(--st-accent);background:var(--st-surface-2);color:var(--st-ink)}

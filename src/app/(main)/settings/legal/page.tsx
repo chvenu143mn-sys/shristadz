@@ -25,7 +25,7 @@ export default async function SettingsLegalPage() {
       <header className="st-topbar">
         <div className="st-topbar-left">
           <Link href="/settings" aria-label="Back" className="st-backbtn" style={{ display: "flex" }}>
-            <ChevronLeft size={20} strokeWidth={2} />
+            <ChevronLeft size={22} strokeWidth={2} />
           </Link>
           <h1 className="st-topbar-title">Legal &amp; Policies</h1>
         </div>

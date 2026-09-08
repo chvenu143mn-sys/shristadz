@@ -69,7 +69,7 @@
 .tr-input {
   width: 100%; height: 44px; padding: 0 14px;
   border: 1px solid var(--tr-line); background: var(--tr-surface); border-radius: 999px;
-  color: var(--tr-ink); font-size: 15px; outline: none;
+  color: var(--tr-ink); font-size: 16px; outline: none;
 }
 .tr-input::placeholder { color: var(--tr-ink-3); }
 .tr-input:focus { border-color: var(--tr-line-strong); }
@@ -126,7 +126,7 @@
 .tr-empty-title { font-size: 16px; font-weight: 700; color: var(--tr-ink); }
 .tr-empty-sub { margin-top: 6px; font-size: 13px; color: var(--tr-ink-3); line-height: 1.5; max-width: 320px; }
 
-@media (min-width: 720px) {
+@media (min-width: 768px) {
   .tr-grid { grid-template-columns: repeat(3, 1fr); }
   .tr-product-grid { grid-template-columns: repeat(3, 1fr); }
 }

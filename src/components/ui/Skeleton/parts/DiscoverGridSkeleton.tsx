@@ -4,7 +4,7 @@ import { Skeleton } from "./Skeleton";
 
 export function DiscoverGridSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-1.5 px-4 pt-2">
+    <div className="grid grid-cols-2 gap-1.5 px-4 pt-2 md:grid-cols-3 lg:grid-cols-4">
       {Array.from({ length: count }).map((_, i) => (
         <Skeleton key={i} className="aspect-[9/14]" rounded="rmd" />
       ))}

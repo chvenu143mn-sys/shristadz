@@ -113,4 +113,5 @@
 @media (min-width: 1024px) {
   .br-root { padding-bottom: 32px; }
   .br-shell { max-width: 720px; }
+  .br-grid { grid-template-columns: repeat(4, 1fr); gap: 4px; }
 }

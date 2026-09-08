@@ -13,7 +13,7 @@ export const FEED_CONSTANTS = {
   textOuterInset: 12,
   dockOuterInset: 10,
   railRightInset: 0,
-  railWidth: 36,
+  railWidth: 44,
   railGapToContent: 8,
   contentGapToDock: 6,
   contentGapToNav: 6,

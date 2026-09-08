@@ -79,7 +79,7 @@ export function LoginForm() {
     <main className="au-root">
       <div className="au-backRow">
         <button type="button" onClick={back} aria-label="Back" className="au-backBtn">
-          <ChevronLeft size={24} strokeWidth={2} />
+          <ChevronLeft size={22} strokeWidth={2} />
         </button>
       </div>
       <div className="au-outer">

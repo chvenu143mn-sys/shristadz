@@ -29,7 +29,7 @@ export function AuthShell({
       <div className="au-backRow">
         {showBack && (
           <button type="button" onClick={onBack} aria-label="Back" className="au-backBtn">
-            <ChevronLeft size={24} strokeWidth={2} />
+            <ChevronLeft size={22} strokeWidth={2} />
           </button>
         )}
       </div>

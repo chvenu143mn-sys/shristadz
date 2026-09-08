@@ -4,7 +4,7 @@ import { Skeleton } from "./Skeleton";
 
 export function SavedGridSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 gap-1.5 px-4 pt-2">
+    <div className="grid grid-cols-3 gap-1.5 px-4 pt-2 lg:grid-cols-4">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="aspect-[9/14] rounded-rmd bg-surface-2">
           <Skeleton className="h-[140px] w-full" rounded="rmd" />

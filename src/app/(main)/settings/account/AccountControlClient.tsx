@@ -169,7 +169,7 @@ export default function AccountControlClient({
             onClick={() => (stage.s === "home" ? router.push("/settings") : setStage({ s: "home" }))}
             className="st-backbtn"
           >
-            <ChevronLeft size={20} strokeWidth={2} />
+            <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">Account</h1>
         </div>

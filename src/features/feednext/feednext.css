@@ -244,8 +244,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   border: 1px solid rgba(255,255,255,.22);
   border-radius: 50%;
   background: #000000;
@@ -905,13 +907,34 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   border: 0;
   border-radius: 50%;
   background: var(--fn-surface-2);
   color: var(--fn-ink-2);
   cursor: pointer;
+}
+
+.fn-sheet-handle {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 2px;
+  flex: none;
+}
+
+.fn-sheet-handle::before {
+  content: "";
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.fn-comment--pending {
+  opacity: 0.65;
 }
 
 .fn-sheet-body {
@@ -1316,20 +1339,21 @@
    beneath the opaque nav; overlays anchor above the real nav edge. */
 
 /* ===== Tablet composition (768–1023px) =====
-   Split-stage: a 500px phone-proportioned video stage + narrow product rail
-   on the right (desktop pattern, tightened). Floating pill nav (sh-nav) stays
-   at the bottom as on other pages. Left/right margins center the split. */
+   Three-zone iPad layout (Instagram/TikTok): fixed 72px left icon rail
+   (shell chrome) + 440px video stage + right product rail. Content clears
+   the rail via .fn-root padding-left:72px. Stage stays phone-proportioned. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .fn-root {
     display: flex;
     justify-content: center;
     align-items: stretch;
     gap: 0;
+    padding-left: 72px;
     background: var(--fn-bg);
   }
   .fn-root > .fn-stage {
-    width: 500px;
-    max-width: 500px;
+    width: 440px;
+    max-width: 440px;
     height: 100%;
     flex: none;
     margin: 0;

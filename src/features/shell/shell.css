@@ -33,22 +33,33 @@
 }
 /* Tablet: floating pill (Instagram-style), detached from the edge */
 @media(min-width:768px) and (max-width:1023px){
+  /* Tablet: Instagram/TikTok iPad pattern — nav becomes a fixed LEFT icon
+     rail (~72px) instead of a bottom pill. Raises content, not covered. */
   .chrome-bottom{
-    border-top:0;
-    background:transparent;
-    padding:0 16px 12px;
-    pointer-events:none;
+    left:0;right:auto;top:0;bottom:0;
+    width:72px;
+    flex-direction:column;
+    justify-content:flex-start;
+    align-items:center;
+    gap:16px;
+    border-top:0;border-right:1px solid var(--sh-line);
+    background:var(--sh-bg);
+    padding:24px 0 env(safe-area-inset-bottom);
   }
   .chrome-bottom > .sh-nav{
     pointer-events:auto;
-    width:100%;
-    max-width:480px;
+    width:72px;
+    height:100%;
   }
 }
 @media(min-width:1024px){.chrome-bottom{display:none}}
 .sh-root *{box-sizing:border-box}
 .sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(48px + env(safe-area-inset-bottom) + 12px)}
-@media(min-width:768px){.sh-main{padding-bottom:0;max-width:640px}}
+@media(min-width:768px) and (max-width:1023px){
+  /* clear the fixed 72px left rail */
+  .sh-root{padding-left:72px;--sh-navpresent:1}
+  .sh-main{padding-bottom:0;max-width:640px}
+}
 @media(min-width:1024px){
   .sh-root{padding-left:var(--sh-navcol);--sh-navpresent:1}
   .sh-main{max-width:none;padding:0 clamp(24px,4vw,56px)}
@@ -68,7 +79,13 @@
   background:var(--sh-bg);
   padding-bottom:env(safe-area-inset-bottom);
 }
-@media(min-width:768px){.sh-nav{border-top:0;background:transparent;padding-bottom:0}}
+@media(min-width:768px) and (max-width:1023px){
+  /* vertical icon rail — left edge, centered column, no pill box */
+  .sh-nav{
+    border-top:0;background:transparent;padding-bottom:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+}
 @media(min-width:1024px){.sh-nav{display:none}}
 .sh-nav-list{
   display:flex;align-items:stretch;justify-content:space-between;
@@ -76,11 +93,14 @@
   padding:0 8px;
   margin:0;list-style:none;
 }
-@media(min-width:768px){
+@media(min-width:768px) and (max-width:1023px){
   .sh-nav-list{
-    height:56px;align-items:center;
-    border:1px solid var(--sh-line);background:var(--sh-bg);
-    border-radius:999px;padding:0 16px;
+    height:auto;align-items:center;
+    flex-direction:column;
+    gap:10px;
+    width:100%;max-width:none;
+    border:0;background:transparent;
+    border-radius:0;padding:0 0;
   }
 }
 .sh-nav-li{flex:1;display:flex;justify-content:center}
@@ -90,6 +110,18 @@
   width:100%;padding:10px 0;
   color:var(--sh-ink2);text-decoration:none;
   transition:color 150ms ease;
+}
+@media(min-width:768px) and (max-width:1023px){
+  .sh-nav-li{flex:none}
+  .sh-nav-link{
+    width:48px;height:48px;border-radius:12px;
+    padding:0;gap:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .sh-nav-link:hover{background:var(--sh-surface)}
+  .sh-nav-link.active{background:var(--sh-surface);color:var(--sh-ink)}
+  .sh-nav-label{display:none}
+  .sh-nav-create{width:44px;height:44px}
 }
 .sh-nav-link.active{color:var(--sh-ink)}
 .sh-nav-link:focus-visible{outline:2px solid rgba(255,255,255,.28);outline-offset:2px}

@@ -122,13 +122,24 @@
   .sh-nav-link.active{background:var(--sh-surface);color:var(--sh-ink)}
   .sh-nav-label{display:none}
   .sh-nav-create{width:44px;height:44px}
+  /* icon-only rail: tooltip from title on hover/focus (trackpad + pencil users) */
+  .sh-nav-link::after,.sh-nav-create::after{
+    content:attr(title);
+    position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(-4px);
+    padding:6px 10px;border-radius:8px;white-space:nowrap;
+    background:var(--sh-surface);border:1px solid var(--sh-line);color:var(--sh-ink);
+    font-size:12px;font-weight:600;opacity:0;pointer-events:none;
+    transition:opacity 150ms ease,transform 150ms ease;z-index:60;
+  }
+  .sh-nav-link:hover::after,.sh-nav-link:focus-visible::after,
+  .sh-nav-create:hover::after,.sh-nav-create:focus-visible::after{opacity:1;transform:translateY(-50%) translateX(0)}
 }
 .sh-nav-link.active{color:var(--sh-ink)}
 .sh-nav-link:focus-visible{outline:2px solid rgba(255,255,255,.28);outline-offset:2px}
 .sh-nav-label{font-size:10px;font-weight:600;line-height:1}
 .sh-nav-create{
   display:flex;align-items:center;justify-content:center;
-  width:46px;height:46px;flex:none;
+  width:46px;height:46px;flex:none;position:relative;
   border-radius:12px;background:var(--sh-accent);color:#fff;
   transition:transform 120ms ease,background 150ms ease;
 }

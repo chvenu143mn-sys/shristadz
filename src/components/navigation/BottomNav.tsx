@@ -84,7 +84,7 @@ export function BottomNav({ variant: _variant = "shell", safeBottom: _safeBottom
           if (primary) {
             return (
               <li key={href} className="sh-nav-li sh-nav-li--primary">
-                <Link href={href} className="sh-nav-create" aria-label={label}>
+                <Link href={href} className="sh-nav-create" aria-label={label} title={label}>
                   <Icon size={24} strokeWidth={2} />
                 </Link>
               </li>
@@ -97,6 +97,7 @@ export function BottomNav({ variant: _variant = "shell", safeBottom: _safeBottom
                 prefetch={!active}
                 className={active ? "sh-nav-link active" : "sh-nav-link"}
                 aria-current={active ? "page" : undefined}
+                title={label}
               >
                 <Icon size={22} strokeWidth={active ? 2 : 1.75} style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }} />
                 {label === "Activity" && unreadCount > 0 && (

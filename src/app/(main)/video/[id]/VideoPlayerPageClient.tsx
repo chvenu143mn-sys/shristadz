@@ -50,8 +50,8 @@ export function VideoPlayerPageClient({
   if (video === undefined) {
     return (
       <div className="vp-page">
-        <div className="vp-page-loading">
-          <p style={{ fontSize: 12, color: "rgba(255,255,255,.48)" }}>Loading…</p>
+        <div className="vp-page-loading" aria-busy="true" aria-label="Loading video">
+          <div className="vp-skel" aria-hidden />
         </div>
       </div>
     );

@@ -182,6 +182,7 @@
 }
 @media (min-width: 1024px) {
   .sr-root { padding-bottom: 32px; }
+  .sr-backbtn { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sr-skel, .sr-skel-line { animation: none; }

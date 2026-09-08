@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft, Upload } from "lucide-react";
+import { BarChart3, Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft, Upload } from "lucide-react";
 import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -139,6 +139,14 @@ export function MediaSettingsClient({ videos: initial }: Props) {
                     </span>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  aria-label={`View analytics for ${video.title || "video"}`}
+                  onClick={() => router.push(`/settings/media/${video.id}/analytics`)}
+                  className="st-iconBtn"
+                >
+                  <BarChart3 size={18} strokeWidth={1.75} />
+                </button>
                 <button
                   type="button"
                   aria-label={`Delete ${video.title || "video"}`}

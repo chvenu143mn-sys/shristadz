@@ -143,8 +143,7 @@ export function UploadNext() {
     router.back();
   };
 
-  const pickVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const acceptVideoFile = (file: File | undefined) => {
     if (!file) return;
     const accepted = new Set(["video/mp4", "video/quicktime", "video/webm", "video/x-m4v", "video/mp4v-es"]);
     const extOk = /\.(mp4|mov|webm|m4v)$/i.test(file.name);
@@ -173,6 +172,11 @@ export function UploadNext() {
       const s = Math.floor(el.duration % 60);
       setVideoDuration(`${m}:${s.toString().padStart(2, "0")}`);
     };
+  };
+
+  const pickVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    acceptVideoFile(e.target.files?.[0]);
+    e.target.value = "";
   };
 
   const pickCover = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -261,6 +265,7 @@ export function UploadNext() {
               phase={phase}
               progress={progress}
               onPickVideo={() => videoInputRef.current?.click()}
+              onPickFile={acceptVideoFile}
             />
           </div>
 

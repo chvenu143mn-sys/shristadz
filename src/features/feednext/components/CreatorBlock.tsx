@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, BarChart3, ChevronRight } from "lucide-react";
+import { formatCount } from "@/utils/format";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import type { CreatorInteractionState } from "../interactions";
 import { HashtagText } from "@/components/HashtagText";
@@ -26,10 +27,25 @@ export function CreatorBlock({
   const creator = video.creator;
   const name = creator.displayName || creator.name || creator.username;
   const isOwn = viewerId === creator.id;
+  const clicks = video.products.reduce((sum, p) => sum + (p.clickCount ?? 0), 0);
   const showDescription = video.description && video.description.trim() !== video.title.trim();
 
   return (
     <div className="fn-content" style={style}>
+      {isOwn && (
+        <Link
+          href={`/settings/media/${video.id}/analytics`}
+          className="fn-creator-insight-pill"
+          aria-label={`View analytics for ${video.title || "this video"}`}
+        >
+          <BarChart3 size={13} strokeWidth={2} aria-hidden />
+          <span>
+            {formatCount(video.viewCount)} views · {formatCount(clicks)} clicks
+            {video.viewCount > 0 ? ` (${((clicks / video.viewCount) * 100).toFixed(1)}% CTR)` : ""}
+          </span>
+          <ChevronRight size={13} strokeWidth={2} aria-hidden />
+        </Link>
+      )}
       <div className="fn-creator-row">
         <Link
           href={`/u/${creator.username}`}

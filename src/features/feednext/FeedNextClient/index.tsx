@@ -70,6 +70,7 @@ function FeedContent({
     userId,
     handleTabChange,
     toggleSound,
+    scrollToIndex,
     handleAutoplayBlocked,
     handleWatchAgain,
   } = runtime;
@@ -85,6 +86,76 @@ function FeedContent({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
+
+  useEffect(() => {
+    if (sheet || shareVideo) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.isComposing ||
+        (target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable))
+      ) {
+        return;
+      }
+      const last = videos.length - 1;
+      switch (e.key) {
+        case "ArrowDown":
+        case "j":
+        case "J":
+          e.preventDefault();
+          scrollToIndex(Math.min(liveIndex + 1, Math.max(last, 0)));
+          break;
+        case "ArrowUp":
+        case "k":
+        case "K":
+          e.preventDefault();
+          scrollToIndex(Math.max(liveIndex - 1, 0));
+          break;
+        case "m":
+        case "M":
+          toggleSound();
+          break;
+        case "l":
+        case "L": {
+          const current = videos[liveIndex];
+          if (current) interactions.toggleLike(current);
+          break;
+        }
+        case " ": {
+          e.preventDefault();
+          const root = stage.stageRef.current;
+          const vids = root ? Array.from(root.querySelectorAll("video")) : [];
+          let best: HTMLVideoElement | null = null;
+          let bestArea = 0;
+          for (const v of vids) {
+            const r = v.getBoundingClientRect();
+            const visH = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+            const area = visH * r.width;
+            if (area > bestArea) {
+              bestArea = area;
+              best = v;
+            }
+          }
+          if (best) {
+            if (best.paused) void best.play().catch(() => {});
+            else best.pause();
+          }
+          break;
+        }
+        default:
+          break;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheet, shareVideo, videos, liveIndex, scrollToIndex, toggleSound, interactions, stage]);
 
   const closeSheet = useCallback(() => setSheet(null), []);
   const closeShare = useCallback(() => setShareVideo(null), []);
@@ -121,6 +192,7 @@ function FeedContent({
             onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
             onOpenProduct={(videoId, productId) => setSheet({ kind: "product", videoId, productId })}
             onShareVideo={(video) => setShareVideo(video)}
+            onToggleSound={toggleSound}
             onReportVideo={(video) => {
               if (authState === "AUTHENTICATED") {
                 setSheet({ kind: "report", videoId: video.id });

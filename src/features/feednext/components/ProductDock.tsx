@@ -90,8 +90,10 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
   return (
     <div className="fn-dock" style={style}>
       {total > 1 && (
-        <span className="fn-dock-label" aria-live="polite">
-          Products · {page + 1}/{total} — swipe
+        <span className="fn-dock-dots" aria-live="polite" aria-label={`Product ${page + 1} of ${total}`}>
+          {products.map((p, i) => (
+            <span key={p.id} aria-hidden className={i === page ? "fn-dock-dot fn-dock-dot--active" : "fn-dock-dot"} />
+          ))}
         </span>
       )}
       {total > 1 ? (

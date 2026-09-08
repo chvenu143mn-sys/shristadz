@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark, Flag, Heart, MessageCircle, Share2 } from "lucide-react";
+import { Bookmark, Flag, Heart, MessageCircle, Share2, Volume2, VolumeX } from "lucide-react";
 import { formatCount } from "@/utils/format";
 import type { VideoInteractionState } from "../interactions";
 import { ReportButton } from "@/components/ReportButton";
 
 type ActionRailProps = {
   state: VideoInteractionState;
+  soundOn: boolean;
+  onToggleSound: () => void;
   onLike: () => void;
   onOpenComments: () => void;
   onSave: () => void;
@@ -16,7 +18,7 @@ type ActionRailProps = {
   style?: React.CSSProperties;
 };
 
-export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, onReport, style }: ActionRailProps) {
+export function ActionRail({ state, soundOn, onToggleSound, onLike, onOpenComments, onSave, onShare, onReport, style }: ActionRailProps) {
   const [likePop, setLikePop] = useState(0);
   const [savePop, setSavePop] = useState(0);
   const iconSize = 24;
@@ -71,6 +73,18 @@ export function ActionRail({ state, onLike, onOpenComments, onSave, onShare, onR
           <Flag size={iconSize} strokeWidth={stroke} />
         </span>
         <span className="fn-rail-count">Report</span>
+      </button>
+      <button
+        type="button"
+        className="fn-rail-btn fn-rail-btn--sound"
+        onClick={onToggleSound}
+        aria-pressed={soundOn}
+        aria-label={soundOn ? "Mute sound" : "Unmute sound"}
+      >
+        <span className="fn-rail-icon">
+          {soundOn ? <Volume2 size={iconSize} strokeWidth={stroke} /> : <VolumeX size={iconSize} strokeWidth={stroke} />}
+        </span>
+        <span className="fn-rail-count">Sound</span>
       </button>
     </div>
   );

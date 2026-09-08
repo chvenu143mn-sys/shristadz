@@ -48,7 +48,9 @@ export function VideoSlide({
   onAutoplayBlocked,
 }: VideoSlideProps) {
   const c = geometry.spacing;
-  const hasProduct = video.products.length > 0;
+  // on tablet/desktop the dock is suppressed (geometry.dockBottom === null) —
+  // products live in the side rail; treat as no-product for creator layout
+  const hasProduct = video.products.length > 0 && geometry.dockBottom !== null;
 
   return (
     <section className="fn-slide" data-index={index} aria-label={video.title || "Video"}>

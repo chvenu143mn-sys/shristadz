@@ -84,7 +84,12 @@ export function CompareCard({ product: p, index: idx, uniquePrice }: CompareCard
         {desc && <p className="op-compare-desc">{desc}</p>}
 
         {url && (
-          <a href={url} target="_blank" rel="noopener noreferrer" className="op-btn-shop">
+          <a
+            href={`/api/r/affiliate?to=${encodeURIComponent(url)}&productId=${encodeURIComponent(id)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="op-btn-shop"
+          >
             Shop <ArrowUpRight size={14} />
           </a>
         )}

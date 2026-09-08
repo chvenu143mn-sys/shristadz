@@ -1316,18 +1316,50 @@
    beneath the opaque nav; overlays anchor above the real nav edge. */
 
 /* ===== Tablet composition (768–1023px) =====
-   Instagram-style: the video never stretches to the full tablet width —
-   a centered 440px stage keeps phone-proportioned framing; the black
-   margins left/right keep the canvas immersive instead of dead space. */
+   Split-stage: a 500px phone-proportioned video stage + narrow product rail
+   on the right (desktop pattern, tightened). Floating pill nav (sh-nav) stays
+   at the bottom as on other pages. Left/right margins center the split. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .fn-root {
+    display: flex;
     justify-content: center;
+    align-items: stretch;
+    gap: 0;
+    background: var(--fn-bg);
   }
   .fn-root > .fn-stage {
-    max-width: 440px;
-    margin: 0 auto;
+    width: 500px;
+    max-width: 500px;
+    height: 100%;
+    flex: none;
+    margin: 0;
     border-left: 1px solid var(--fn-line-soft);
     border-right: 1px solid var(--fn-line-soft);
+  }
+  /* product rail: visible on tablet (was desktop-only) */
+  .fn-dt-right {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 244px;
+    min-width: 212px;
+    padding: 20px 12px 20px 12px;
+    pointer-events: auto;
+  }
+  .fn-dt-right .fn-dt-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .fn-dt-right .fn-dt-panel::-webkit-scrollbar {
+    display: none;
+  }
+  /* suppress the in-video product dock on tablet (rail carries products) */
+  .fn-dock {
+    display: none;
   }
 }
 
@@ -1336,8 +1368,12 @@
    - Left 232px sidebar nav (sh-sidenav, same as every other page)
    - Content area: centered flex row — 440px video stage + product panel beside
    - No duplicated nav rails, no absolute overlay hacks */
-.fn-dt-right {
-  display: none;
+/* Product rail: hidden below 768px (phones use the in-video dock);
+   visible on tablet+desktop via their composition blocks below. */
+@media (max-width: 767px) {
+  .fn-dt-right {
+    display: none;
+  }
 }
 
 @media (min-width: 1024px) {

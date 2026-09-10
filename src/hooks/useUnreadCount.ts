@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 
 let client: ReturnType<typeof createClient> | null = null;
 
@@ -15,6 +16,7 @@ function hasSessionCookie() {
 export function useUnreadCount() {
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const fetchCount = useCallback(async () => {
     if (!hasSessionCookie()) return;
@@ -29,6 +31,8 @@ export function useUnreadCount() {
     }
   }, []);
 
+  const throttledFetch = useThrottledLive(fetchCount, 10_000);
+
   useEffect(() => {
     let cancelled = false;
     if (!hasSessionCookie()) {
@@ -39,6 +43,13 @@ export function useUnreadCount() {
         cancelled = true;
       };
     }
+    if (!client) client = createClient();
+    client.auth
+      .getUser()
+      .then(({ data }) => {
+        if (!cancelled) setUserId(data.user?.id ?? null);
+      })
+      .catch(() => {});
     const initial = window.setTimeout(() => {
       if (!cancelled) fetchCount();
     }, 0);
@@ -51,6 +62,19 @@ export function useUnreadCount() {
       clearInterval(interval);
     };
   }, [fetchCount]);
+
+  // A new notification for this user lands instantly instead of waiting
+  // for the next minute tick.
+  useLiveTable({
+    table: "Notification",
+    event: "INSERT",
+    filter: userId ? `userId=eq.${userId}` : undefined,
+    enabled: userId !== null,
+    onEvent: () => throttledFetch(),
+  });
+
+  // Reconnect gaps close when the app returns to a live state.
+  useOnLive(throttledFetch);
 
   return { count, loading, refetch: fetchCount };
 }

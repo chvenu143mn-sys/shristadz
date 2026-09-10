@@ -73,6 +73,8 @@ function FeedContent({
     scrollToIndex,
     handleAutoplayBlocked,
     handleWatchAgain,
+    newCount,
+    refreshForNew,
   } = runtime;
 
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -212,6 +214,12 @@ function FeedContent({
           chromeGeom={chromeGeom}
           safeBottom={stage.safeBottom}
         />
+        {newCount > 0 && !sheet && !shareVideo && videos.length > 0 && (
+          <button type="button" className="fn-fresh-pill" onClick={() => void refreshForNew()} aria-live="polite">
+            <span className="fn-fresh-dot" aria-hidden />
+            {newCount > 9 ? "9+ new videos" : newCount === 1 ? "1 new video" : `${newCount} new videos`}
+          </button>
+        )}
         <FeedSheets
           sheet={sheet}
           sheetVideo={sheetVideo}

@@ -15,6 +15,8 @@ export default [
       "**/.next/**",
       "**/node_modules/**",
       "**/test-results/**",
+      "visual/playwright-report/**",
+      "visual/test-results/**",
       "apps/**",
       ".agents/**",
       ".claude/**",

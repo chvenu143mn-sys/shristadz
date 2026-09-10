@@ -6,7 +6,7 @@ import "./globals.css";
 import { Providers } from "@/providers";
 import { siteUrl } from "@/lib/site";
 import { VitalsReporter } from "@/components/VitalsReporter";
-import { RegisterSW } from "@/components/pwa/RegisterSW";
+import { AppUpdateBanner } from "@/components/pwa/AppUpdateBanner";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
@@ -175,10 +175,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <RouteTransition />
           <PersistentChrome />
+          <AppUpdateBanner />
         </Providers>
         <VitalsReporter />
         <SpeedInsights />
-        <RegisterSW />
         <InstallPrompt />
         <OfflineIndicator />
         <PwaSelfHeal />

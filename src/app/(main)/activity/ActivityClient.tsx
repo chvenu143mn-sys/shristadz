@@ -6,6 +6,7 @@ import { Bell, Heart, MessageCircle, UserPlus, MessageSquareQuote, Scale, Chevro
 import { Avatar } from "@/components/ui/Avatar";
 import { useFollow } from "@/hooks/useFollow";
 import { useToast } from "@/components/ui/Toast";
+import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 import "@/features/operate/operate.css";
 
 export type NotificationKind = "like" | "comment" | "follow" | "mention" | "legal" | "system";
@@ -57,7 +58,7 @@ const iconFor = {
   system: { Icon: Bell, className: "", fill: false },
 } as const;
 
-export function ActivityClient({ initial, initialNextCursor }: { initial: NotificationItem[]; initialNextCursor?: string }) {
+export function ActivityClient({ initial, initialNextCursor, userId }: { initial: NotificationItem[]; initialNextCursor?: string; userId: string | null }) {
   const router = useRouter();
   const [items, setItems] = useState<NotificationItem[]>(initial);
   const [nextCursor, setNextCursor] = useState<string | undefined>(initialNextCursor);
@@ -107,6 +108,36 @@ export function ActivityClient({ initial, initialNextCursor }: { initial: Notifi
       setLoading(false);
     }
   }, [loading, nextCursor]);
+
+  // New arrivals land at the top without losing scroll position.
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/notifications?enriched=1&limit=${PAGE_SIZE}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const incoming: NotificationItem[] = data.notifications ?? [];
+      if (!Array.isArray(incoming) || incoming.length === 0) return;
+      setItems((prev) => {
+        const seen = new Set(prev.map((n) => n.id));
+        const fresh = incoming.filter((n) => !seen.has(n.id));
+        if (fresh.length === 0) return prev;
+        return [...fresh, ...prev];
+      });
+      if (data.nextCursor) setNextCursor(data.nextCursor);
+    } catch {}
+  }, []);
+
+  const throttledRefresh = useThrottledLive(refresh, 15_000);
+
+  useLiveTable({
+    table: "Notification",
+    event: "INSERT",
+    filter: userId ? `userId=eq.${userId}` : undefined,
+    enabled: userId !== null,
+    onEvent: () => throttledRefresh(),
+  });
+
+  useOnLive(() => throttledRefresh());
 
   // Infinite scroll on sentinel
   useEffect(() => {

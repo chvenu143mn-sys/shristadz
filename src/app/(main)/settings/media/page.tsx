@@ -35,5 +35,5 @@ export default async function MediaSettingsPage() {
     }));
   }
 
-  return <MediaSettingsClient videos={videos} />;
+  return <MediaSettingsClient videos={videos} userId={user.id} />;
 }

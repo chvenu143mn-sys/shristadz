@@ -98,7 +98,7 @@ export default async function ActivityPage() {
     }
   }
 
-  return <ActivityClient initial={notifications} initialNextCursor={nextCursor} />;
+  return <ActivityClient initial={notifications} initialNextCursor={nextCursor} userId={user?.id ?? null} />;
 }
 
 function mapRow(n: RawNotification): NotificationItem {

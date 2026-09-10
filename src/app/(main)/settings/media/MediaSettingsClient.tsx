@@ -3,9 +3,10 @@
 import { BarChart3, Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft, Upload } from "lucide-react";
 import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
+import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 
 import "@/features/settings/settings.css";
 
@@ -23,6 +24,7 @@ export type MediaVideo = {
 
 type Props = {
   videos: MediaVideo[];
+  userId: string;
 };
 
 const countFormat = new Intl.NumberFormat("en", { notation: "compact" });
@@ -56,12 +58,50 @@ function StatusChip({ status }: { status: string }) {
   );
 }
 
-export function MediaSettingsClient({ videos: initial }: Props) {
+export function MediaSettingsClient({ videos: initial, userId }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [videos, setVideos] = useState(initial);
   const [pendingDelete, setPendingDelete] = useState<MediaVideo | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Own-video changes (encoding finished, moderation decision, new upload
+  // from another device) refresh this list live.
+  const refetch = useCallback(async () => {
+    try {
+      const res = await fetch("/api/me/videos", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      const items = (json?.videos ?? []) as Record<string, unknown>[];
+      setVideos(
+        items.map((item) => ({
+          id: String(item.id ?? ""),
+          title: typeof item.title === "string" ? item.title : "",
+          thumbnailUrl: typeof item.thumbnailUrl === "string" ? item.thumbnailUrl : null,
+          status: typeof item.status === "string" ? item.status : "PENDING",
+          duration: typeof item.duration === "number" ? item.duration : null,
+          viewCount: typeof item.viewCount === "number" ? item.viewCount : 0,
+          likeCount: typeof item.likeCount === "number" ? item.likeCount : 0,
+          commentCount: typeof item.commentCount === "number" ? item.commentCount : 0,
+          createdAt: typeof item.createdAt === "string" ? item.createdAt : null,
+        }))
+      );
+    } catch {}
+  }, []);
+
+  const throttledRefetch = useThrottledLive(refetch, 15_000);
+
+  useLiveTable({
+    table: "Video",
+    event: "*",
+    filter: `creatorId=eq.${userId}`,
+    onEvent: ({ eventType }) => {
+      if (eventType === "INSERT") toast("New video added to your library");
+      throttledRefetch();
+    },
+  });
+
+  useOnLive(() => throttledRefetch());
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;

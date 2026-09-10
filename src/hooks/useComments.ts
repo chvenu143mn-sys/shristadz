@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
+import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 
 export type EngagementComment = {
   id: string;
@@ -33,25 +34,42 @@ export function useComments(videoId: string) {
   const [loadError, setLoadError] = useState(false);
   const [sending, setSending] = useState(false);
 
+  const reload = useCallback(async () => {
+    setLoadError(false);
+    try {
+      const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}/comments?limit=50`);
+      if (!res.ok) throw new Error("Failed");
+      const data: { comments?: EngagementComment[] } = await res.json();
+      setComments(data.comments ?? []);
+    } catch {
+      setComments((prev) => {
+        if (prev === null) setLoadError(true);
+        return prev;
+      });
+    }
+  }, [videoId]);
+
   useEffect(() => {
-    let cancelled = false;
     setComments(null);
     setLoadError(false);
-    fetch(`/api/videos/${encodeURIComponent(videoId)}/comments?limit=50`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Failed");
-        return res.json();
-      })
-      .then((data: { comments?: EngagementComment[] }) => {
-        if (!cancelled) setComments(data.comments ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadError(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [videoId]);
+    void reload();
+  }, [reload]);
+
+  const throttledReload = useThrottledLive(reload, 15_000);
+
+  // Someone else commented while this sheet is open — pull it in live.
+  // Skipped mid-post so the optimistic pending row never flickers.
+  useLiveTable({
+    table: "Comment",
+    event: "INSERT",
+    filter: `videoId=eq.${videoId}`,
+    onEvent: () => {
+      if (!sending) throttledReload();
+    },
+  });
+
+  // Reconnect gaps close when the app returns to a live state.
+  useOnLive(() => throttledReload());
 
   const postComment = useCallback(
     async (text: string): Promise<CommentPostResult> => {
@@ -116,5 +134,5 @@ export function useComments(videoId: string) {
     [videoId, router, toast]
   );
 
-  return { comments, loadError, sending, postComment, deleteComment };
+  return { comments, loadError, sending, postComment, deleteComment, reload };
 }

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/Toast";
 import { useFeedAuth } from "@/providers/feed-context";
 import { useFeedController, type FeedTab } from "@/features/feed/FeedController";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { getSoundPref, setSoundPref } from "@/features/feed/soundPref";
 import { isAllowedProductUrl } from "@/lib/product-url";
+import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 import { deriveFeedGeometry, useFeedStage } from "../../geometry";
 import { sendFeedEvents, useFeedInteractions, type FeedIntent } from "../../interactions";
 import { seedFollowStore } from "@/lib/follow-store";
@@ -54,6 +56,9 @@ export function useFeedRuntime({
   const controller = useFeedController(initialTab, mergedVideos, initialCursor);
   const { videos, isLoading, error, hasMore } = controller.state;
   const { loadInitialFeed, loadMore, retry, setActiveIndex, ensureDeepLinkVideo } = controller;
+
+  const videosRef = useRef(videos);
+  videosRef.current = videos;
 
   const [liveIndex, setLiveIndex] = useState(() => {
     if (!targetVideoId) return 0;
@@ -258,6 +263,109 @@ export function useFeedRuntime({
 
   const chromeGeom = geomNoProduct;
 
+  // ---- Live freshness: creator publishes, moderation, reconnect gaps ----
+  const { toast } = useToast();
+  const [newCount, setNewCount] = useState(0);
+  const liveIndexRef = useRef(liveIndex);
+  liveIndexRef.current = liveIndex;
+
+  // How many videos on the server are newer than our current head?
+  const checkFresh = useCallback(async () => {
+    if (typeof window === "undefined" || document.visibilityState !== "visible") return;
+    try {
+      const params = new URLSearchParams({ viewerRequired: "1" });
+      if (initialTab === "following") params.set("tab", "following");
+      const res = await fetch(`/api/feed?${params}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const fresh: FeedVideo[] = data.videos ?? data.items ?? [];
+      if (!Array.isArray(fresh) || fresh.length === 0) return;
+      const seen = new Set(videosRef.current.map((v) => v.id));
+      const unseen = fresh.filter((v) => !seen.has(v.id)).length;
+      if (unseen > 0) setNewCount((prev) => Math.max(prev, unseen));
+    } catch {}
+  }, [initialTab]);
+
+  const throttledCheck = useThrottledLive(checkFresh, 20_000);
+
+  // A publish anywhere lands here instantly; the pill (not a list jump)
+  // tells the viewer, and tapping it refreshes from the top.
+  useLiveTable({
+    table: "Video",
+    event: "INSERT",
+    filter: "status=eq.PUBLISHED",
+    onEvent: () => throttledCheck(),
+  });
+
+  // Reconnect gaps close when the app returns to a live state.
+  useOnLive(() => throttledCheck());
+
+  // Moderation/admin change affecting a listed video: drop it from the
+  // local snapshot + cache, refresh, and restore the viewer's position.
+  const pendingRemovals = useRef<Set<string>>(new Set());
+  const restoreAfterRefresh = useRef<string | null>(null);
+
+  const flushRemovals = useCallback(async () => {
+    if (pendingRemovals.current.size === 0) return;
+    const ids = Array.from(pendingRemovals.current);
+    pendingRemovals.current.clear();
+    const listed = new Set(videosRef.current.map((v) => v.id));
+    if (!ids.some((id) => listed.has(id))) return;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]");
+      if (Array.isArray(cached)) {
+        const kept = cached.filter((v: FeedVideo) => !ids.includes(v.id));
+        sessionStorage.setItem("getnayi:feed-cache", JSON.stringify(kept));
+      }
+    } catch {}
+    restoreAfterRefresh.current = videosRef.current[liveIndexRef.current]?.id ?? null;
+    toast("Feed updated");
+    await loadInitialFeed();
+  }, [loadInitialFeed, toast]);
+
+  const throttledFlush = useThrottledLive(() => void flushRemovals(), 10_000);
+
+  useLiveTable({
+    table: "Video",
+    event: "*",
+    onEvent: ({ eventType, new: row, old: oldRow }) => {
+      const id =
+        eventType === "DELETE"
+          ? String(oldRow.id ?? "")
+          : String((row.id ?? oldRow.id ?? "") as string);
+      if (!id) return;
+      if (eventType === "DELETE") {
+        pendingRemovals.current.add(id);
+        throttledFlush();
+        return;
+      }
+      if (eventType === "UPDATE") {
+        const status = String(row.status ?? "");
+        if (status && status !== "PUBLISHED") {
+          pendingRemovals.current.add(id);
+          throttledFlush();
+        }
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (!restoreAfterRefresh.current) return;
+    const id = restoreAfterRefresh.current;
+    restoreAfterRefresh.current = null;
+    const idx = videos.findIndex((v) => v.id === id);
+    const to = idx >= 0 ? idx : 0;
+    setLiveIndex(to);
+    scrollToIndex(to);
+  }, [videos, scrollToIndex]);
+
+  const refreshForNew = useCallback(async () => {
+    setNewCount(0);
+    setLiveIndex(0);
+    scrollToIndex(0);
+    await loadInitialFeed();
+  }, [loadInitialFeed, scrollToIndex]);
+
   return {
     videos,
     isLoading,
@@ -284,5 +392,7 @@ export function useFeedRuntime({
     toggleSound,
     handleAutoplayBlocked,
     handleWatchAgain,
+    newCount,
+    refreshForNew,
   };
 }

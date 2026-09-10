@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { useRouter } from "next/navigation";
+import { setAppBusy } from "@/lib/app-busy";
 import type { Disclosure, ProductData, PublishPhase } from "../types";
 
 type AppRouter = ReturnType<typeof useRouter>;
@@ -27,6 +28,14 @@ export function usePublish(args: UsePublishArgs) {
   const [phase, setPhase] = useState<PublishPhase>("idle");
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // A silent app update must never reload mid-upload — flag busy work so the
+  // updater waits until the publish finishes (or the tab is long gone).
+  useEffect(() => {
+    if (phase === "idle" || phase === "done") return;
+    setAppBusy(true);
+    return () => setAppBusy(false);
+  }, [phase]);
 
   const publish = async () => {
     const { videoFile, idempotencyKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, toast, router } = args;

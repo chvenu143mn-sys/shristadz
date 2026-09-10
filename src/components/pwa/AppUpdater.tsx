@@ -7,6 +7,15 @@ import { isAppBusy } from "@/lib/app-busy";
 const UPDATED_FLAG = "getnayi:app-updated";
 
 /**
+ * Pure reload decision — the entire safety contract in one testable place.
+ * Reload into the new version ONLY when the user cannot feel it:
+ * the tab is hidden AND no busy work (e.g. an upload) is running.
+ */
+export function shouldApplyUpdateNow(isHidden: boolean, busy: boolean): boolean {
+  return isHidden && !busy;
+}
+
+/**
  * Silent app updater — no banner, no buttons, no friction.
  *
  * A new deploy downloads in the background and activates immediately.
@@ -43,7 +52,7 @@ export function AppUpdater() {
 
     // Only ever reload when the user cannot feel it.
     const tryApply = () => {
-      if (document.hidden && !isAppBusy()) {
+      if (shouldApplyUpdateNow(document.hidden, isAppBusy())) {
         pendingRef.current = false;
         reloadIntoUpdate();
       } else {

@@ -12,6 +12,7 @@ import {
   sanitizeProductUrl,
 } from "@/lib/product-url";
 import { formatCount, formatPrice } from "@/utils/format";
+import { openStoreLink } from "@/lib/open-store";
 import { sendFeedEvents } from "../interactions";
 
 type ProductSheetProps = {
@@ -103,7 +104,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
       { type: "store_click", targetId: video.id, meta: { productId: product.id } },
     ]);
     setExtraOpens((n) => n + 1);
-    window.open(`/api/r/affiliate?to=${encodeURIComponent(cleanUrl)}&productId=${encodeURIComponent(product.id)}`, "_blank", "noopener,noreferrer");
+    openStoreLink(cleanUrl, product.id);
   };
 
   return (

@@ -11,6 +11,7 @@ import { userShareUrl } from "@/lib/share";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
+import { openExternalUrl } from "@/lib/external-link";
 import "@/features/creator/creator.css";
 
 export type EarningsSummary = {
@@ -168,7 +169,7 @@ export default function CreatorProfilePage({
               key={link.label}
               type="button"
               onClick={() => {
-                window.open(link.url, "_blank", "noopener,noreferrer");
+                openExternalUrl(link.url);
                 toast(`Opening ${link.label}`);
               }}
               className="cr-social-link"

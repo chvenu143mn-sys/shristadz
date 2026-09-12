@@ -8,6 +8,7 @@ import { useFeedController, type FeedTab } from "@/features/feed/FeedController"
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { getSoundPref, setSoundPref } from "@/features/feed/soundPref";
 import { isAllowedProductUrl } from "@/lib/product-url";
+import { openExternalUrl } from "@/lib/external-link";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 import { deriveFeedGeometry, useFeedStage } from "../../geometry";
 import { sendFeedEvents, useFeedInteractions, type FeedIntent } from "../../interactions";
@@ -160,7 +161,7 @@ export function useFeedRuntime({
   useEffect(() => {
     if (productIntent && authState === "AUTHENTICATED") {
       if (isAllowedProductUrl(productIntent)) {
-        window.open(productIntent, "_blank", "noopener,noreferrer");
+        openExternalUrl(productIntent);
       }
       const url = new URL(window.location.href);
       url.searchParams.delete("product");

@@ -6,6 +6,7 @@ import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { destinationDomain, isAllowedProductUrl, sanitizeProductUrl } from "@/lib/product-url";
 import { formatCount, formatPrice } from "@/utils/format";
 import { CouponCopy } from "@/components/ui/CouponCopy";
+import { openStoreLink } from "@/lib/open-store";
 import { sendFeedEvents } from "../interactions";
 
 type FeedDesktopSideProps = {
@@ -46,7 +47,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
     const cleanUrl = sanitizeProductUrl(primary.url);
     if (!cleanUrl || !isAllowedProductUrl(primary.url)) return;
     sendFeedEvents([{ type: "store_click", targetId: video.id, meta: { productId: primary.id } }]);
-    window.open(`/api/r/affiliate?to=${encodeURIComponent(cleanUrl)}&productId=${encodeURIComponent(primary.id)}`, "_blank", "noopener,noreferrer");
+    openStoreLink(cleanUrl, primary.id);
   };
 
   return (

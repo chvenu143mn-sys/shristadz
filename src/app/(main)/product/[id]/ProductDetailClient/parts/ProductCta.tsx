@@ -1,7 +1,7 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import { ArrowUpRight, ShieldCheck, Bell, BellRing, Scale } from "lucide-react";
+import { ArrowUpRight, ShieldCheck, Bell, BellRing } from "lucide-react";
 import type { ProductDetailProduct } from "@/features/products/productDetail";
 
 type ProductCtaProps = {
@@ -13,9 +13,6 @@ type ProductCtaProps = {
   setAlertDone: Dispatch<SetStateAction<boolean>>;
   setAlertBusy: Dispatch<SetStateAction<boolean>>;
   toast: (message: string) => void;
-  inCompare: (id: string) => boolean;
-  toggleCompare: (id: string) => void;
-  compareCount: number;
 };
 
 export function ProductCta({
@@ -27,9 +24,6 @@ export function ProductCta({
   setAlertDone,
   setAlertBusy,
   toast,
-  inCompare,
-  toggleCompare,
-  compareCount,
 }: ProductCtaProps) {
   return (
     <>
@@ -83,17 +77,6 @@ export function ProductCta({
             >
               {alertDone ? <BellRing size={14} /> : <Bell size={14} />}
               {alertDone ? "Alert set" : alertBusy ? "..." : "Price drop alert"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                toggleCompare(product.id);
-                toast(inCompare(product.id) ? "Removed from compare" : `Added to compare (${compareCount + (inCompare(product.id) ? -1 : 1)}/3)`);
-              }}
-              className={`pd-btn-secondary ${inCompare(product.id) ? "pd-btn-secondary--active" : ""}`}
-            >
-              <Scale size={14} />
-              {inCompare(product.id) ? "In compare" : "Compare"}
             </button>
           </div>
         </div>

@@ -4,7 +4,10 @@ export const FEED_CONSTANTS = {
   safeAreaTop: 8,
   safeAreaBottom: 16,
   navHeightContent: 48,
-  dockHeight: 72,
+  // Real rendered dock box (dots row 12 + gap 6 + product card 78), pinned by
+  // .fn-dock's fixed `height: 96px` in feednext.css so the box can never grow
+  // past the reserved space. CHANGE BOTH TOGETHER.
+  dockHeight: 96,
   dockGap: 6,
   railGapToDock: 8,
   topBarHeight: 36,
@@ -93,8 +96,12 @@ export type FeedGeometryInput = {
   isTablet: boolean;
   /** Real measured height of the persistent bottom nav (incl. safe area).
    *  When present it replaces the 48+safe guess so the dock sits exactly
-   *  above the actual nav â€” no hardcoded CSS insets. */
+   *  above the actual nav — no hardcoded CSS insets. */
   chromeHeight?: number | null;
+  /** Real measured height of the in-video product dock (dots + card). The
+   *  dock's own content can wrap taller than the constant, so geometry must
+   *  reserve the measured box or creator content overlaps it. */
+  dockHeight?: number | null;
 };
 
 export type FeedGeometry = {
@@ -147,8 +154,12 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
     ? Math.max(0, height - bottomInset)
     : navTop;
   const hasProduct = input.isDesktop ? false : input.hasProduct;
+  const dockHeight =
+    input.dockHeight && input.dockHeight > 0
+      ? Math.min(input.dockHeight, 160)
+      : c.dockHeight;
   const dockBottom = hasProduct ? Math.max(0, anchorTop - c.dockGap) : null;
-  const dockTop = dockBottom === null ? null : Math.max(0, dockBottom - c.dockHeight);
+  const dockTop = dockBottom === null ? null : Math.max(0, dockBottom - dockHeight);
   const contentBlockMaxBottom =
     dockTop === null
       ? Math.max(0, anchorTop - c.contentGapToNav)
@@ -161,10 +172,10 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const railAvailableHeight = Math.max(0, railAvailableBottom - railAvailableTop);
   const contentInsetBottom = noBottomNav
     ? hasProduct
-      ? bottomInset + c.dockGap + c.dockHeight
+      ? bottomInset + c.dockGap + dockHeight
       : bottomInset + c.contentGapToNav
     : hasProduct
-      ? navContainerHeight + c.dockGap + c.dockHeight
+      ? navContainerHeight + c.dockGap + dockHeight
       : navContainerHeight + c.contentGapToNav;
 
   return {
@@ -272,6 +283,7 @@ export type FeedStageMeasure = {
   isTablet: boolean;
   viewportWidth: number;
   chromeHeight: number | null;
+  dockHeight: number | null;
 };
 
 /** Reads the persistent bottom chrome's published height (data-chrome-bottom). */
@@ -287,6 +299,7 @@ export function useFeedStage(): FeedStageMeasure {
   const safe = useSafeInsets();
   const [size, setSize] = useState({ width: 390, height: 844 });
   const [chromeHeight, setChromeHeight] = useState<number | null>(null);
+  const [dockHeight, setDockHeight] = useState<number | null>(null);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -318,6 +331,41 @@ export function useFeedStage(): FeedStageMeasure {
     };
   }, []);
 
+  // Measure the in-video product dock so geometry reserves its real box.
+  // The dock can wrap taller than the constant (coupon / long store names),
+  // and an unmeasured dock sat under the creator text. The dock mounts with
+  // the first hydrated slide, so we watch the stage subtree for it.
+  useEffect(() => {
+    let ro: ResizeObserver | null = null;
+    let current: Element | null = null;
+
+    const attach = () => {
+      const el = document.querySelector(".fn-dock");
+      if (el === current) return;
+      ro?.disconnect();
+      current = el;
+      if (!el) {
+        setDockHeight((prev) => (prev === null ? prev : null));
+        return;
+      }
+      const measure = () => {
+        const h = Math.round(el.getBoundingClientRect().height);
+        setDockHeight((prev) => (prev === h ? prev : h));
+      };
+      measure();
+      ro = new ResizeObserver(measure);
+      ro.observe(el);
+    };
+
+    attach();
+    const mo = new MutationObserver(attach);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      mo.disconnect();
+      ro?.disconnect();
+    };
+  }, []);
+
   return {
     stageRef,
     width: size.width,
@@ -328,5 +376,6 @@ export function useFeedStage(): FeedStageMeasure {
     isTablet: viewport.width >= 768 && viewport.width < 1024,
     viewportWidth: viewport.width,
     chromeHeight,
+    dockHeight,
   };
 }

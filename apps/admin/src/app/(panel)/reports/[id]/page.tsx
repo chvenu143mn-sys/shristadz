@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/utils/cn";
-import { ChevronLeft, Flag, Eye, Loader2, CheckCircle2, XCircle, AlertTriangle, MessageSquare, Heart, Bookmark, Scale, Upload, Search, User, GitCompare, Video, RotateCcw, History, FileText, UserCheck, UserX } from "lucide-react";
+import { ChevronLeft, Flag, Eye, Loader2, CheckCircle2, XCircle, AlertTriangle, MessageSquare, Heart, Bookmark, Scale, Upload, Search, User, Video, RotateCcw, History, FileText, UserCheck, UserX } from "lucide-react";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 
 const STATUS_LABELS: Record<string, string> = {

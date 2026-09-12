@@ -18,7 +18,6 @@ const BLOCKED_ROUTES = [
   /^\/onboarding/,
   /^\/auth\//,
   /^\/admin/,
-  /^\/compare/,
   /^\/offline/,
 ];
 

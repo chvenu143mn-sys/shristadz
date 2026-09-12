@@ -35,7 +35,7 @@
    from 768px up (labeled links beat icon-only rails on touch). */
 @media(min-width:768px){.chrome-bottom{display:none}}
 .sh-root *{box-sizing:border-box}
-.sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(48px + env(safe-area-inset-bottom) + 12px)}
+.sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(63px + env(safe-area-inset-bottom) + 12px)}
 @media(min-width:768px){
   .sh-root{padding-left:var(--sh-navcol,232px);--sh-navpresent:1}
   .sh-main{max-width:none;padding:0 clamp(20px,3vw,56px)}
@@ -51,9 +51,7 @@
   --sh-accent-press:#CC5500;
   width:100%;
   display:flex;justify-content:center;
-  border-top:1px solid var(--sh-line);
   background:var(--sh-bg);
-  padding-bottom:env(safe-area-inset-bottom);
 }
 @media(min-width:768px){.sh-nav{display:none}}
 .sh-nav-list{

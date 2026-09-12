@@ -6,7 +6,6 @@ import type { ProductDetail } from "@/features/products/productDetail";
 import { checkedLabel, disclosureLabel } from "@/lib/product-url";
 import { useFollow } from "@/hooks/useFollow";
 import { useToast } from "@/components/ui/Toast";
-import { useCompare } from "@/features/products/compareStore";
 import { ProductHero } from "./parts/ProductHero";
 import { ProductHead } from "./parts/ProductHead";
 import { ProductCta } from "./parts/ProductCta";
@@ -22,7 +21,6 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
   const [alertDone, setAlertDone] = useState(false);
   const [alertBusy, setAlertBusy] = useState(false);
   const { toast } = useToast();
-  const { has: inCompare, toggle: toggleCompare, count: compareCount } = useCompare();
 
   const products = [detail.product, ...detail.siblings.filter((s) => s.id !== detail.product.id)];
   const [activeIdx, setActiveIdx] = useState(0);
@@ -97,9 +95,6 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
             setAlertDone={setAlertDone}
             setAlertBusy={setAlertBusy}
             toast={toast}
-            inCompare={inCompare}
-            toggleCompare={toggleCompare}
-            compareCount={compareCount}
           />
           <ProductVideo video={video} creator={creator} following={following} toggle={toggle} isOwn={isOwn} busy={busy} />
         </div>

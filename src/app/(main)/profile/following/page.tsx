@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, X, ChevronLeft, Compass, Upload, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { Search, X, ChevronLeft, Compass, Upload, Bell, User, Bookmark, Video } from "lucide-react";
 import type { Creator } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { VirtualList } from "@/components/ui/VirtualList";

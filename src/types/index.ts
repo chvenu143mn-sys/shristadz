@@ -31,7 +31,6 @@ export type Product = {
   brand: string;
   brandId: ID;
   price: number;
-  compareAtPrice?: number;
   currency: string;
   rating: number;
   reviewCount: number;

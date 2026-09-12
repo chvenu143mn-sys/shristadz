@@ -33,7 +33,7 @@ export function bestQueryIntro(categoryLabel: string, priceLabel: string): strin
     `You’re looking for the best ${lower} under ${priceLabel} — without the sponsored noise. ` +
     `On Getnayi, every ${lower} recommendation comes from real creator videos, not copy-pasted spec sheets. ` +
     `We surface only PUBLISHED videos where the creator actually tried the product and linked it, so you see texture, finish and wear in motion before you buy. ` +
-    `Use the verdict tags (“Good for”, “Skip if”), check skin-type and concern filters, and compare prices at a glance. ` +
+    `Use the verdict tags (“Good for”, “Skip if”), check skin-type and concern filters, and see prices at a glance. ` +
     `Under ${priceLabel}, you’ll find budget-friendly picks that keep the same vibe for kam daam — because great skin shouldn’t cost more than it should. ` +
     `Watch quick demos, read the creator’s honest disclosure, and jump to the store only when you’re sure. No checkout on Getnayi; you’ll complete your order on the original marketplace with clear affiliate disclosure. ` +
     `Start with the videos and products below and decide what’s worth your shelf.`

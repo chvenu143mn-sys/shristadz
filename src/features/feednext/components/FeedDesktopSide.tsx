@@ -132,7 +132,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
           </button>
           {products.length > 1 && (
             <button type="button" className="fn-dt-product-more" onClick={() => openProduct()}>
-              Compare all {products.length} products
+              View all {products.length} products
             </button>
           )}
         </div>

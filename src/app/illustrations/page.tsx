@@ -1,8 +1,7 @@
-import { Compass, Upload, Search, Bell, User, Bookmark, GitCompare, Video } from "lucide-react";
+import { Compass, Upload, Search, Bell, User, Bookmark, Video } from "lucide-react";
 
 const VARIANTS = [
   { id: "path", label: "Path · Discover / Trending", use: "/discover, /trending, /feed empty" },
-  { id: "compare", label: "Compare · Side-by-side", use: "/compare empty" },
   { id: "saved", label: "Saved · Bookmarks / Alerts", use: "/saved, /alerts empty" },
   { id: "search", label: "Search · No results", use: "/search/results, /category, /discover empty" },
   { id: "inbox", label: "Inbox · Activity / Followers", use: "/activity, /profile/followers, /following" },
@@ -19,16 +18,13 @@ export default function IllustrationsPage() {
             DESIGN SYSTEM · ILLUSTRATIONS
           </p>
           <h1 style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-.02em", margin: "6px 0 0" }}>
-            DiscoveryPath family · 7 variants
+            DiscoveryPath family · 6 variants
           </h1>
           <p style={{ fontSize: 13, lineHeight: 1.5, color: "rgba(255,255,255,.64)", margin: "8px 0 0", maxWidth: 560 }}>
-            Built from Getnayi&apos;s real object — the <code style={{ color: "#F45D2D" }}>vertical video card</code> (play triangle + creator block) — composed per state: stacked for discover, side-by-side for compare, bookmarked for saved, under a lens for search, surrounded by activity for inbox, above an empty grid for profile, receiving an upload arrow for upload.
+            Built from Getnayi&apos;s real object — the <code style={{ color: "#F45D2D" }}>vertical video card</code> (play triangle + creator block) — composed per state: stacked for discover, bookmarked for saved, under a lens for search, surrounded by activity for inbox, above an empty grid for profile, receiving an upload arrow for upload.
             One grammar: 2.5 subject / 2 support strokes, rounded corners, <code>ink-2</code> + <code>ink-3</code> neutrals, one small <code style={{ color: "#F45D2D" }}>accent</code> emphasis (80–90% neutral, 10–20% orange). Used on every empty state via <code>size 120</code> (100 on tight cards).
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-            <a href="/compare" style={{ fontSize: 12, fontWeight: 600, color: "#F45D2D", textDecoration: "none", border: "1px solid rgba(244,95,45,.24)", padding: "8px 12px", borderRadius: 999, background: "rgba(244,95,45,.08)" }}>
-              /compare empty →
-            </a>
             <a href="/saved" style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,.72)", textDecoration: "none", border: "1px solid rgba(255,255,255,.08)", padding: "8px 12px", borderRadius: 999 }}>
               /saved →
             </a>

@@ -191,7 +191,7 @@ export function UploadNext() {
 
   const openAddProduct = () => {
     if (products.length >= 3) {
-      toast("Max 3 products — compare works best with 3");
+      toast("Max 3 products per video");
       return;
     }
     setEditingIndex(null);

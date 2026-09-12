@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type Variant = "path" | "upload" | "compare" | "saved" | "search" | "inbox" | "profile";
+type Variant = "path" | "upload" | "saved" | "search" | "inbox" | "profile";
 
 type DiscoveryPathProps = {
   size?: number;
@@ -155,22 +155,6 @@ function Heart({ cx, cy, s = 7, className = "text-accent", children }: { cx: num
     >
       {children}
     </path>
-  );
-}
-
-function PriceTag({ cx, cy, s = 8, tone = "text-ink-2" }: { cx: number; cy: number; s?: number; tone?: string }) {
-  return (
-    <>
-      <path
-        d={`M ${cx - s} ${cy} L ${cx - s * 0.3} ${cy - s * 0.7} L ${cx + s} ${cy - s * 0.7} L ${cx + s} ${cy + s * 0.7} L ${cx - s * 0.3} ${cy + s * 0.7} Z`}
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-        fill="none"
-        className={tone}
-      />
-      <circle cx={cx - s * 0.35} cy={cy} r={s * 0.16} fill="currentColor" className={tone} />
-    </>
   );
 }
 
@@ -334,21 +318,6 @@ function ProfileScene({ animate }: { animate: boolean }) {
   );
 }
 
-function CompareScene({ animate }: { animate: boolean }) {
-  return (
-    <>
-      <Creator cx={60} headY={40} torsoBottom={92} />
-      <Arm d="M 48 60 C 42 62, 36 63, 32 64" />
-      <Arm d="M 72 60 C 78 62, 84 63, 88 64" />
-      <PriceTag cx={26} cy={66} s={8} tone="text-ink-3" />
-      <PriceTag cx={94} cy={66} s={8} tone="text-ink-2" />
-      <Spark cx={94} cy={46} r={5}>
-        {animate ? <Pulse /> : null}
-      </Spark>
-    </>
-  );
-}
-
 export function DiscoveryPath({
   size = 120,
   animate = true,
@@ -372,7 +341,6 @@ export function DiscoveryPath({
       {variant === "saved" ? <SavedScene animate={animate} /> : null}
       {variant === "inbox" ? <InboxScene animate={animate} /> : null}
       {variant === "profile" ? <ProfileScene animate={animate} /> : null}
-      {variant === "compare" ? <CompareScene animate={animate} /> : null}
     </svg>
   );
 }

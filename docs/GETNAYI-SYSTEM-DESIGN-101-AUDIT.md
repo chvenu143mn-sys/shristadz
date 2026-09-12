@@ -109,7 +109,7 @@ Users, Follow (unique pair), denormalized follower/following counts trigger-sync
 - Search: `search_all` RPC (ILIKE pattern class), Redis-cached 60s per viewer+query, rate-limited 30/min + 300/hour, empty-result logging to `search-misses` via `record_search_miss` (`src/app/api/search/route.ts:41-64`).
 
 ## 2.9 Product system
-Up to 3 ProductLinks per video enforced client-side (`usePublish.ts:37`); price/MRP/discount/coupon/goodFor/skipIf fields; affiliate click tracking via `/api/r/affiliate` (302 + `affiliate_clicks`→`referral_events`); canonical `Product` table with catalog detail RPC and alternatives-by-category query; price alerts (`saved_product_alerts`); compare rail (localStorage, max 3); dupes API (60/min, s-maxage 120).
+Up to 3 ProductLinks per video enforced client-side (`usePublish.ts:37`); price/MRP/discount/coupon/goodFor/skipIf fields; affiliate click tracking via `/api/r/affiliate` (302 + `affiliate_clicks`→`referral_events`); canonical `Product` table with catalog detail RPC and alternatives-by-category query; price alerts (`saved_product_alerts`); dupes API (60/min, s-maxage 120).
 
 ## 2.10 Creator system
 CreatorProfile/BrandProfile 1:1 on User; upload daily caps (20/day DB count + 5/hour rate limit + IP limit — `create-upload/route.ts:86-111`); disclosure + audience (everyone/followers) + skin-type/concern tagging; earnings + pilots + brand dashboard surfaces in admin.

@@ -15,9 +15,6 @@ Next.js 15.5 / React 19, Supabase (auth + Postgres + RPC), Bunny Stream (video),
 | `src/features/products/ProductQA.tsx` | “Ask your doubt” thread under product | client |
 | `POST /api/alerts` / `DELETE /api/alerts/[id]` | `saved_product_alerts` | 60/20 per min |
 | `GET /alerts` + `Profile -> Price alerts` | user alert list | — |
-| `src/features/products/compareStore.ts` | `getnayi:compare` max 3 + CustomEvent | localStorage |
-| `src/components/CompareTray.tsx` | floating `Compare (x/3)` | — |
-| `GET /compare?ids=` | SSR ProductLink table + verdict | — |
 | `GET /api/r/affiliate?to=` | appends `src/aff_ref`, logs `affiliate_clicks`→`referral_events`, 302 | — |
 | `GET /api/videos/[id]/watermark` | watermarked HLS `getnayi.com · @user` | — |
 | `GET /api/weekly` | last 7d `PUBLISHED` by viewCount top 10 | — |

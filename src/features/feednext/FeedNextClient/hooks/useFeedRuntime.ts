@@ -99,8 +99,9 @@ export function useFeedRuntime({
       isDesktop: stage.isDesktop,
       isTablet: stage.isTablet,
       chromeHeight: stage.chromeHeight,
+      dockHeight: stage.dockHeight,
     }),
-    [stage.width, stage.height, stage.safeTop, stage.safeBottom, stage.isDesktop, stage.isTablet, stage.chromeHeight]
+    [stage.width, stage.height, stage.safeTop, stage.safeBottom, stage.isDesktop, stage.isTablet, stage.chromeHeight, stage.dockHeight]
   );
   const geomWithProduct = useMemo(
     () => deriveFeedGeometry({ ...geomInput, hasProduct: true }),

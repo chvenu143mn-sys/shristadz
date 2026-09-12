@@ -616,6 +616,18 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* FIXED height — geometry reserves exactly this (FEED_CONSTANTS.dockHeight
+     = 96). A fixed box means the dock can never outgrow its reserved space,
+     no matter how long the product title or how many metadata lines wrap. */
+  height: 96px;
+  overflow: hidden;
+}
+
+/* Inside the fixed box the card fills the remaining height (96 - dots 12 - gap 6). */
+.fn-dock-track,
+.fn-dock > .fn-product-card {
+  flex: 1;
+  min-height: 0;
 }
 
 .fn-dock-dots {

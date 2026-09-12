@@ -14,6 +14,7 @@
       "test:visual": "playwright test --config=visual/playwright.visual.config.ts",
       "test:visual:update": "playwright test --config=visual/playwright.visual.config.ts --update-snapshots",
     "verify:css": "node scripts/verify-css.mjs",
+    "verify:illustrations": "node scripts/verify-illustrations.mjs",
     "pwa:brand": "node scripts/render-brand.mjs",
     "sbom": "node scripts/generate-sbom.mjs"
   },

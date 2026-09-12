@@ -50,4 +50,23 @@ if [ -n "$CSS_STAGED" ]; then
     echo "WARNING: node not found — skipping CSS syntax check." >&2
   fi
 fi
+
+# Illustration guard. AGENTS.md requires monochrome Lucide icons for
+# empty/loading/error states and forbids custom illustrations, but no
+# compiler or linter enforces that. Runs on any staged source, asset or
+# package change; node-less environments warn rather than block.
+ART_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- \
+  'src/*' 'apps/admin/src/*' 'public/*' 'apps/admin/public/*' \
+  'package.json' 'apps/admin/package.json')
+if [ -n "$ART_STAGED" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node scripts/verify-illustrations.mjs --staged
+    if [ $? -ne 0 ]; then
+      echo "BLOCKED: staged change introduces an illustration." >&2
+      exit 1
+    fi
+  else
+    echo "WARNING: node not found — skipping illustration check." >&2
+  fi
+fi
 exit 0

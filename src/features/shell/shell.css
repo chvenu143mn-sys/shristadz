@@ -31,38 +31,14 @@
   background:var(--sh-bg);
   padding-bottom:env(safe-area-inset-bottom);
 }
-/* Tablet: floating pill (Instagram-style), detached from the edge */
-@media(min-width:768px) and (max-width:1023px){
-  /* Tablet: Instagram/TikTok iPad pattern — nav becomes a fixed LEFT icon
-     rail (~72px) instead of a bottom pill. Raises content, not covered. */
-  .chrome-bottom{
-    left:0;right:auto;top:0;bottom:0;
-    width:72px;
-    flex-direction:column;
-    justify-content:flex-start;
-    align-items:center;
-    gap:16px;
-    border-top:0;border-right:1px solid var(--sh-line);
-    background:var(--sh-bg);
-    padding:24px 0 env(safe-area-inset-bottom);
-  }
-  .chrome-bottom > .sh-nav{
-    pointer-events:auto;
-    width:72px;
-    height:100%;
-  }
-}
-@media(min-width:1024px){.chrome-bottom{display:none}}
+/* Tablet + desktop: bottom nav hidden — the 232px SideNav takes over
+   from 768px up (labeled links beat icon-only rails on touch). */
+@media(min-width:768px){.chrome-bottom{display:none}}
 .sh-root *{box-sizing:border-box}
 .sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(48px + env(safe-area-inset-bottom) + 12px)}
-@media(min-width:768px) and (max-width:1023px){
-  /* clear the fixed 72px left rail */
-  .sh-root{padding-left:72px;--sh-navpresent:1}
-  .sh-main{padding-bottom:0;max-width:640px}
-}
-@media(min-width:1024px){
-  .sh-root{padding-left:var(--sh-navcol);--sh-navpresent:1}
-  .sh-main{max-width:none;padding:0 clamp(24px,4vw,56px)}
+@media(min-width:768px){
+  .sh-root{padding-left:var(--sh-navcol,232px);--sh-navpresent:1}
+  .sh-main{max-width:none;padding:0 clamp(20px,3vw,56px)}
 }
 .sh-nav{
   --sh-bg:#000000;
@@ -79,29 +55,12 @@
   background:var(--sh-bg);
   padding-bottom:env(safe-area-inset-bottom);
 }
-@media(min-width:768px) and (max-width:1023px){
-  /* vertical icon rail — left edge, centered column, no pill box */
-  .sh-nav{
-    border-top:0;background:transparent;padding-bottom:0;
-    display:flex;align-items:center;justify-content:center;
-  }
-}
-@media(min-width:1024px){.sh-nav{display:none}}
+@media(min-width:768px){.sh-nav{display:none}}
 .sh-nav-list{
   display:flex;align-items:stretch;justify-content:space-between;
   width:100%;max-width:480px;
   padding:0 8px;
   margin:0;list-style:none;
-}
-@media(min-width:768px) and (max-width:1023px){
-  .sh-nav-list{
-    height:auto;align-items:center;
-    flex-direction:column;
-    gap:10px;
-    width:100%;max-width:none;
-    border:0;background:transparent;
-    border-radius:0;padding:0 0;
-  }
 }
 .sh-nav-li{flex:1;display:flex;justify-content:center}
 .sh-nav-li--primary{padding:8px 0}
@@ -110,29 +69,6 @@
   width:100%;padding:10px 0;
   color:var(--sh-ink2);text-decoration:none;
   transition:color 150ms ease;
-}
-@media(min-width:768px) and (max-width:1023px){
-  .sh-nav-li{flex:none}
-  .sh-nav-link{
-    width:48px;height:48px;border-radius:12px;
-    padding:0;gap:0;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .sh-nav-link:hover{background:var(--sh-surface)}
-  .sh-nav-link.active{background:var(--sh-surface);color:var(--sh-ink)}
-  .sh-nav-label{display:none}
-  .sh-nav-create{width:44px;height:44px}
-  /* icon-only rail: tooltip from title on hover/focus (trackpad + pencil users) */
-  .sh-nav-link::after,.sh-nav-create::after{
-    content:attr(title);
-    position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(-4px);
-    padding:6px 10px;border-radius:8px;white-space:nowrap;
-    background:var(--sh-surface);border:1px solid var(--sh-line);color:var(--sh-ink);
-    font-size:12px;font-weight:600;opacity:0;pointer-events:none;
-    transition:opacity 150ms ease,transform 150ms ease;z-index:60;
-  }
-  .sh-nav-link:hover::after,.sh-nav-link:focus-visible::after,
-  .sh-nav-create:hover::after,.sh-nav-create:focus-visible::after{opacity:1;transform:translateY(-50%) translateX(0)}
 }
 .sh-nav-link.active{color:var(--sh-ink)}
 .sh-nav-link:focus-visible{outline:2px solid rgba(255,255,255,.28);outline-offset:2px}
@@ -153,7 +89,8 @@
 }
 @media(prefers-reduced-motion:reduce){.sh-nav-link,.sh-nav-create{transition:none!important}}
 
-/* Desktop sidebar navigation â€” same destinations as BottomNav, >=1024px only.
+/* Sidebar navigation — same destinations as BottomNav, from 768px up
+   (tablet + desktop share one nav system).
    Self-contained: declares its own --sh-* tokens so it renders identically
    on shell pages (.sh-root parent) AND on /feed (.fn-root parent). */
 .sh-sidenav{
@@ -170,7 +107,7 @@
   --sh-navcol:232px;
   display:none;
 }
-@media(min-width:1024px){
+@media(min-width:768px){
   .sh-sidenav{
     display:flex;flex-direction:column;
     position:fixed;left:0;top:0;bottom:0;width:var(--sh-navcol,232px);z-index:40;

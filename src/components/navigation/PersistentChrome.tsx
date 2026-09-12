@@ -43,21 +43,17 @@ export function PersistentChrome() {
     if (bottom > 0) setSafeBottom(bottom);
   }, []);
 
-  // Publish measured chrome height for consumers (feed geometry + sheet clears).
+      // Publish measured chrome height for consumers (feed geometry + sheet clears).
   useEffect(() => {
     if (hidden) return;
     const publish = () => {
-      // On tablet the nav is a fixed LEFT rail (full-height, zero bottom
-      // footprint) — bottom clearance is 0 so feed overlays anchor to the
-      // viewport bottom. On phone/desktop measure the real bottom height.
-      const vw = window.innerWidth;
-      const onTabletRail = vw >= 768 && vw < 1024;
-      const h = onTabletRail ? 0 : (() => {
-        const el = document.querySelector(".chrome-bottom");
-        return el ? Math.round(el.getBoundingClientRect().height) : 0;
-      })();
+      // From 768px up the bottom nav is hidden (SideNav takes over) and the
+      // measured height of the display:none element is 0 — overlays anchor
+      // to the viewport bottom. On phones this measures the real nav.
+      const el = document.querySelector(".chrome-bottom");
+      const h = el ? Math.round(el.getBoundingClientRect().height) : 0;
       document.documentElement.dataset.chromeBottom = String(h);
-      // CSS var bridge: overlays (install prompt, sheets) clear the real nav.
+      // CSS var bridge: overlays (sheets) clear the real nav.
       document.documentElement.style.setProperty("--chrome-h", `${h}px`);
     };
     publish();

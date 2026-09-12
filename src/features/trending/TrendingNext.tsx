@@ -1,7 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import "./trending.css";
 
 export function TrendingNext({ videos, products, creators, brands }: any) {
@@ -20,7 +19,6 @@ export function TrendingNext({ videos, products, creators, brands }: any) {
 
       {!hasVideos ? (
         <div className="tr-empty">
-          <DiscoveryPath size={96} variant="path" animate={false} />
           <p className="tr-empty-title">Nothing trending yet</p>
           <p className="tr-empty-sub">Videos with the most likes land here first.</p>
         </div>

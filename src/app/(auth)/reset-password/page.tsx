@@ -1,9 +1,8 @@
-﻿"use client";
+"use client";
 
 import { useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, Eye, EyeOff } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 
 import { updatePassword } from "@/lib/supabase/actions";
 import "@/features/auth/auth.css";
@@ -96,9 +95,6 @@ function ResetPasswordForm() {
     <main className="au-root">
       <div className="au-outer">
         <div className="au-shell">
-          <div className="au-hero" aria-hidden>
-            <DiscoveryPath size={160} variant="path" animate={false} />
-          </div>
           <div className="au-header">
             <h1 className="au-title">New password</h1>
             <p className="au-sub">At least 12 characters. Longer is stronger.</p>
@@ -145,7 +141,7 @@ function ResetPasswordForm() {
                   {strength.label && (
                     <>
                       <strong>{strength.label}</strong>
-                      {strength.score < 4 && " — use upper, lower, numbers and symbols."}
+                      {strength.score < 4 && " � use upper, lower, numbers and symbols."}
                     </>
                   )}
                 </p>

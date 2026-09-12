@@ -7,7 +7,6 @@ import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { apiVideo } from "@/features/feed/mappers";
 import { SavedGridSkeleton } from "@/components/ui/Skeleton";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import "@/features/operate/operate.css";
 
 export default function SavedPage() {
@@ -65,7 +64,6 @@ export default function SavedPage() {
         <SavedGridSkeleton />
       ) : error ? (
         <div className="op-empty">
-          <DiscoveryPath size={96} variant="saved" animate={false} />
           <p className="op-empty-title">Something went wrong</p>
           <p className="op-empty-sub">{error}</p>
           <button type="button" onClick={() => window.location.reload()} className="op-btn-accent" style={{marginTop:16}}>
@@ -74,7 +72,6 @@ export default function SavedPage() {
         </div>
       ) : saved.length === 0 ? (
         <div className="op-empty">
-          <DiscoveryPath size={96} variant="saved" animate={false} />
           <p className="op-empty-title">No saved videos</p>
           <p className="op-empty-sub">Tap Bookmark on any video — it will appear here.</p>
         </div>

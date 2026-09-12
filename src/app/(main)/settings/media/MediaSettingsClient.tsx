@@ -1,7 +1,6 @@
 "use client";
 
 import { BarChart3, Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft, Upload } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
@@ -134,7 +133,6 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
 
       {videos.length === 0 ? (
         <div className="st-empty" style={{ paddingTop: 80 }}>
-          <DiscoveryPath size={96} variant="upload" animate={false} />
           <h2 className="st-emptyTitle" style={{ marginTop: 24 }}>
             No videos yet
           </h2>

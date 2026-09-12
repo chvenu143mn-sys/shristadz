@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/Button";
 
 type EmptyStateProps = {
   icon?: LucideIcon;
-  illustration?: React.ReactNode;
   title: string;
   description: string;
   actionLabel?: string;
@@ -14,7 +13,6 @@ type EmptyStateProps = {
 
 export function EmptyState({
   icon: Icon,
-  illustration,
   title,
   description,
   actionLabel,
@@ -29,9 +27,7 @@ export function EmptyState({
         className
       )}
     >
-      {illustration ? (
-        illustration
-      ) : Icon ? (
+      {Icon ? (
         <Icon size={24} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
       ) : null}
       <h2 className="text-headline text-ink">{title}</h2>

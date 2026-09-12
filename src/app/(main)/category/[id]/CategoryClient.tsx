@@ -6,7 +6,6 @@ import { ChevronDown, ChevronLeft } from "lucide-react";
 import type { Category, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { COPY } from "@/lib/copy";
 import "@/features/category/category.css";
 
@@ -112,7 +111,6 @@ export default function CategoryClient({
 
       {sorted.length === 0 ? (
         <div className="ct-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <DiscoveryPath size={96} variant="search" animate={false} />
           <p className="ct-empty-title">{COPY.categoryEmptyTitle}</p>
           <p className="ct-empty-sub">
             {category.label} · {COPY.categoryEmptySub}

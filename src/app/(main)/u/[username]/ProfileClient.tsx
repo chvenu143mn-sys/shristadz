@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Share2, Heart, Grid3x3, ChevronLeft, Lock } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -172,7 +171,6 @@ export function PublicProfilePage({
 
       {videos.length === 0 && (
         <div className="pf-public-center">
-          <DiscoveryPath size={96} variant="profile" animate={false} />
           <p className="pf-public-centerTitle">No videos yet</p>
           <p className="pf-public-centerSub">Check back soon.</p>
         </div>

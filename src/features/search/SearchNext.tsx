@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, Search, X } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import "./search.css";
 
 export function SearchNext() {
@@ -140,13 +139,11 @@ export function SearchNext() {
         </div>
       ) : !hasAny ? (
         <div className="sr-empty">
-          <DiscoveryPath size={96} variant="search" animate={false} />
           <h3 className="sr-empty-title">No results</h3>
           <p className="sr-empty-sub">Nothing matches “{q}”.</p>
         </div>
       ) : tabEmpty ? (
         <div className="sr-empty">
-          <DiscoveryPath size={80} variant="search" animate={false} />
           <h3 className="sr-empty-title">No {tab} for “{q}”</h3>
           <p className="sr-empty-sub">Try “all” to see everything we found.</p>
         </div>

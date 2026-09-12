@@ -34,6 +34,17 @@
 /* Tablet + desktop: bottom nav hidden — the 232px SideNav takes over
    from 768px up (labeled links beat icon-only rails on touch). */
 @media(min-width:768px){.chrome-bottom{display:none}}
+/* iOS Safari (browser mode): with viewport-fit=cover the layout viewport
+   extends UNDER the bottom tab bar, so a fixed bottom:0 nav renders behind
+   the expanded tab bar and looks cropped. Anchor to the dynamic viewport
+   instead: (100lvh - 100dvh) = expanded toolbar height, 0 once the bar
+   retracts on scroll, and always 0 in standalone PWA (no toolbars) and on
+   iPad/desktop-class Safari. Chromium/Firefox never match this @supports
+   (they already keep fixed bars above their URL bars). iOS < 15.4 lacks
+   lvh/dvh units — declaration drops, bottom:0 fallback. */
+@supports (-webkit-touch-callout: none) {
+  .chrome-bottom { bottom: calc(100lvh - 100dvh); }
+}
 .sh-root *{box-sizing:border-box}
 .sh-main{max-width:520px;margin:0 auto;width:100%;padding-bottom:calc(63px + env(safe-area-inset-bottom) + 12px)}
 @media(min-width:768px){

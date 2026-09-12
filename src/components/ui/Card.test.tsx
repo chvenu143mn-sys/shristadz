@@ -16,12 +16,14 @@ describe('ProductCard Component', () => {
     render(<ProductCard image="https://example.com/p.jpg" name="Red Saree" price="$49" href="https://amazon.in/dp/B0ABC" />);
     expect(screen.getByText('Red Saree')).toBeInTheDocument();
     expect(screen.getByText('$49')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /shop now/i })).toHaveAttribute('href', 'https://amazon.in/dp/B0ABC');
+    // CTA is a button (not a same-origin anchor) so it can hand off to the
+    // system browser / native app instead of trapping the store in the PWA.
+    expect(screen.getByRole('button', { name: /shop now/i })).toBeInTheDocument();
     expect(screen.getByText(/You.ll complete your order on/i)).toBeInTheDocument();
   });
 
   it('hides CTA for unapproved domains', () => {
     render(<ProductCard image="https://example.com/p.jpg" name="Blue Kurta" price="$39" href="https://unknown-store.example/p" />);
-    expect(screen.queryByRole('link', { name: /shop now/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /shop now/i })).not.toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@
 
 import type { Dispatch, SetStateAction } from "react";
 import { ArrowUpRight, ShieldCheck, Bell, BellRing } from "lucide-react";
+import { openStoreLink } from "@/lib/open-store";
 import type { ProductDetailProduct } from "@/features/products/productDetail";
 
 type ProductCtaProps = {
@@ -29,15 +30,14 @@ export function ProductCta({
     <>
       {product.url && product.store && storeApproved && (
         <div className="pd-cta-wrap">
-          <a
-            href={`/api/r/affiliate?to=${encodeURIComponent(product.url)}&productId=${encodeURIComponent(product.id)}`}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => openStoreLink(product.url, product.id)}
             className="pd-btn-primary"
           >
             {product.store.ctaLabel}
             <ArrowUpRight size={16} strokeWidth={1.75} />
-          </a>
+          </button>
           <p className="pd-cta-sub">
             You&rsquo;ll complete your order on <strong>{product.store.domain}</strong>
             {linkChecked && (

@@ -1,4 +1,7 @@
+"use client";
+
 import { destinationDomain, isAllowedProductUrl } from "@/lib/product-url";
+import { openStoreLink } from "@/lib/open-store";
 import { cn } from "@/utils/cn";
 import { OptimizedImage } from "./OptimizedImage";
 import { Card } from "./Card";
@@ -21,9 +24,9 @@ export function ProductCard({ image, name, price, href, className }: ProductCard
         <h3 style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>{name}</h3>
         <p style={{ fontSize: 15, fontWeight: 600, color: "#FFFFFF" }}>{price}</p>
         {destination && href && (
-          <a href={href} target="_blank" rel="noopener noreferrer" className="ui-product-cta">
+          <button type="button" onClick={() => openStoreLink(href)} className="ui-product-cta">
             Shop now
-          </a>
+          </button>
         )}
         {destination && (
           <p style={{ fontSize: 11, color: "rgba(255,255,255,.48)" }}>

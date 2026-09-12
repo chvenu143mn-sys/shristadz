@@ -1,6 +1,5 @@
 "use client";
 import { Heart } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { formatCount } from "@/utils/format";
 
@@ -36,7 +35,6 @@ export function ProfileGrid({ activeVideos, tab, onOpenVideo }: ProfileGridProps
   }
   return (
     <div className="pf-empty">
-      <DiscoveryPath size={96} variant="profile" animate={false} />
       <p className="pf-emptyTitle">Nothing here yet</p>
       <p className="pf-emptySub">
         {tab === "posts"

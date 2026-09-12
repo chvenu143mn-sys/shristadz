@@ -15,7 +15,6 @@ import {
   defaultBeautyProfile,
   type BeautyProfile,
 } from "@/lib/constants";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import "@/features/auth/auth.css";
 
 const slides = [
@@ -101,10 +100,6 @@ export default function OnboardingPage() {
       <button type="button" onClick={skip} className="au-skipBtn">
         Skip
       </button>
-
-      <div className="au-onboardingHero" aria-hidden>
-        <DiscoveryPath size={160} variant="path" animate={false} />
-      </div>
 
       <div className="au-onboardingBody">
         {slide ? (

@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 import { claimReferral, EMAIL_RE, Field, GoogleIcon } from "@/features/auth/AuthShared";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
+
 import { AuthFooter } from "./AuthFooter";
 
 export function LoginForm() {
@@ -84,9 +84,6 @@ export function LoginForm() {
       </div>
       <div className="au-outer">
         <div className="au-shell">
-          <div className="au-hero" aria-hidden>
-            <DiscoveryPath size={160} variant="path" animate={false} />
-          </div>
           <div className="au-header">
             <h1 className="au-title">Welcome back</h1>
             <p className="au-sub">

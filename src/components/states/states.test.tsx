@@ -4,24 +4,12 @@ import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { SuccessState } from './SuccessState';
 import { LoadingState } from './LoadingState';
-import { DiscoveryPath } from '@/components/illustrations/DiscoveryPath';
 
 describe('State Primitives', () => {
   it('EmptyState renders title and description', () => {
     render(<EmptyState title="No videos yet" description="Upload your first video" />);
     expect(screen.getByRole('heading', { name: /no videos yet/i })).toBeInTheDocument();
     expect(screen.getByText(/upload your first video/i)).toBeInTheDocument();
-  });
-
-  it('EmptyState renders illustration instead of icon when provided', () => {
-    render(
-      <EmptyState
-        title="Empty"
-        description="desc"
-        illustration={<DiscoveryPath size={80} animate={false} />}
-      />
-    );
-    expect(screen.getByRole('img', { name: /discovery/i })).toBeInTheDocument();
   });
 
   it('EmptyState triggers action', () => {
@@ -36,13 +24,6 @@ describe('State Primitives', () => {
     render(<ErrorState onRetry={onRetry} />);
     screen.getByRole('button', { name: /retry loading content/i }).click();
     expect(onRetry).toHaveBeenCalledOnce();
-  });
-
-  it('ErrorState renders illustration when provided', () => {
-    render(
-      <ErrorState illustration={<DiscoveryPath size={80} animate={false} />} />
-    );
-    expect(screen.getByRole('img', { name: /discovery/i })).toBeInTheDocument();
   });
 
   it('SuccessState renders success icon and title', () => {

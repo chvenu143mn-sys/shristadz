@@ -93,15 +93,6 @@
   margin: 0 auto;
 }
 
-.au-hero {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 240px;
-  height: 240px;
-  flex: none;
-}
-
 .au-header {
   margin-bottom: 32px;
   text-align: center;
@@ -592,14 +583,6 @@
   width: 100%;
   max-width: 400px;
   margin: 0 auto;
-}
-
-.au-onboardingHero {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 240px;
-  flex: none;
 }
 
 .au-onboardingIcon {

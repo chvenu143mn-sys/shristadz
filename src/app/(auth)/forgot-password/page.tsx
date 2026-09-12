@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -6,7 +6,6 @@ import Link from "next/link";
 import { Mail, ChevronLeft } from "lucide-react";
 
 import { resetPassword } from "@/lib/supabase/actions";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import "@/features/auth/auth.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -65,9 +64,6 @@ export default function ForgotPasswordPage() {
       </div>
       <div className="au-outer">
         <div className="au-shell">
-          <div className="au-hero" aria-hidden>
-            <DiscoveryPath size={160} variant="path" animate={false} />
-          </div>
           <div className="au-header">
             <h1 className="au-title">Reset password</h1>
             <p className="au-sub">Enter the email tied to your account.</p>

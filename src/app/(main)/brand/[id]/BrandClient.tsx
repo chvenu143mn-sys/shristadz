@@ -3,7 +3,6 @@
 
 import { useRouter } from "next/navigation";
 import { Share2, Heart } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
@@ -127,7 +126,6 @@ export default function BrandProfilePage({
 
       {videos.length === 0 && (
         <div className="br-empty">
-          <DiscoveryPath size={96} variant="profile" animate={false} />
           <p className="br-empty-title">No videos yet</p>
           <p className="br-empty-sub">Check back soon.</p>
         </div>

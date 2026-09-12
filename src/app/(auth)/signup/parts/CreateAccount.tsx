@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { useApp } from "@/store";
 import { useToast } from "@/components/ui/Toast";
 import { signUpWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
@@ -108,9 +107,6 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       </div>
       <div className="au-outer">
         <div className="au-shell">
-          <div className="au-hero" aria-hidden>
-            <DiscoveryPath size={160} variant="path" animate={false} />
-          </div>
           <div className="au-header">
             <h1 className="au-title">Create account</h1>
             <p className="au-sub">Join Getnayi to discover products worth your money.</p>

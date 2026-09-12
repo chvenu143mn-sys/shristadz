@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BellRing, Trash2, ArrowUpRight, Package } from "lucide-react";
-import { DiscoveryPath } from "@/components/illustrations/DiscoveryPath";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { formatPrice } from "@/utils/format";
 import "@/features/operate/operate.css";
@@ -77,7 +76,6 @@ export default function AlertsClient() {
 
       {needsAuth ? (
         <div className="op-alert-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <DiscoveryPath size={96} variant="inbox" animate={false} />
           <p className="op-alert-empty-title">Sign in to see price alerts</p>
           <p className="op-alert-empty-sub">Price drop alerts are tied to your account.</p>
           <Link href="/login?redirect=%2Falerts" className="op-btn-accent">
@@ -90,7 +88,6 @@ export default function AlertsClient() {
 
           {alerts.length === 0 ? (
         <div className="op-alert-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <DiscoveryPath size={96} variant="inbox" animate={false} />
           <p className="op-alert-empty-title">No alerts yet</p>
           <p className="op-alert-empty-sub">Tap &ldquo;Price drop alert&rdquo; on a product page — we will ping you when the price falls.</p>
           <Link href="/discover" className="op-btn-accent">

@@ -8,7 +8,6 @@ type ErrorStateProps = {
   title?: string;
   description?: string;
   onRetry?: () => void;
-  illustration?: React.ReactNode;
   className?: string;
 };
 
@@ -16,7 +15,6 @@ export function ErrorState({
   title = "Something went wrong",
   description = "We couldn't load this content",
   onRetry,
-  illustration,
   className,
 }: ErrorStateProps) {
   return (
@@ -27,7 +25,7 @@ export function ErrorState({
         className
       )}
     >
-      {illustration ?? <TriangleAlert size={28} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />}
+      <TriangleAlert size={28} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
       <h2 className="text-headline text-ink">{title}</h2>
       <p className="max-w-[280px] text-body text-ink-3">{description}</p>
       {onRetry && (

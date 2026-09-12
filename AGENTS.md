@@ -20,6 +20,7 @@
 - `npm run typecheck` — type check
 - `npm run lint` — lint
 - `npm run verify:css` — CSS structural gate (strict brace/paren scan over all tracked stylesheets; also runs in pre-commit on staged CSS + in CI — tsc/eslint do not parse CSS, this is what catches Vercel-only stylesheet breakage)
+- `npm run verify:illustrations` — illustration gate. Enforces the "no custom illustrations" rule below, which no compiler or linter checks. Fails on: illustration-named files under `src/`/`public/`, raster art under `src/`, non-metadata `.svg` under `src/`, Lottie/undraw-style deps, and CSS `background-image` pointing at a local art file. Lucide icons, brand marks, favicons/PWA icons, `public/splash/`, and real content imagery (posters/avatars/product photos) are all allowed. Also runs in pre-commit + CI.
 - `npm run test:visual` — screenshot-diffing over static routes (mobile + desktop baselines in `visual/*.spec.ts-snapshots/`); after an intentional redesign run `npm run test:visual:update` and commit the new PNGs
 - Schema changes: hand-authored files in `supabase/migrations/`, applied via Supabase SQL editor / MCP. Never run ORM-style pushes — unmodeled tables (`VideoUpload`, `security_events`, `push_delivery_queue`, …) would be dropped by schema-sync tooling.
 - `cd apps/admin && npm run dev` — admin app dev server (:3001)
@@ -84,7 +85,7 @@ One layout system across the whole app; feed is NOT special-cased anymore.
 - Like `#FE2C55` pink, Verified `#D7D9DE` neutral gray (conventional; no blue anywhere)
 - Radius: rmd `12px` on buttons/cards/inputs; pill `full` reserved for chips, toggles, avatars
 - Tokens only: `colors`, `spacing`, `typography`, `zIndex` from `src/design-system/` — no raw hex, no ad hoc utilities
-- Custom illustrations only: `src/components/illustrations/` (DiscoveryPath family) for empty/loading/state surfaces
+- Empty/loading/error states use monochrome Lucide icons + title + body — no custom illustrations (enforced by `npm run verify:illustrations`)
 - Frosted glass overlays on video: `rgba(255,255,255,0.12)` + `backdrop-filter: blur(20px)`
 - No glassmorphism on solid bg, no uppercase labels, no colored CTAs on product cards
 

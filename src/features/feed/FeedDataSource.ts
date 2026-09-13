@@ -59,8 +59,9 @@ export function useFeedDataSource() {
   const pendingRef = useRef<Map<string, Promise<FetchFeedResult>>>(new Map());
 
   const fetchFeed = useCallback(async (params?: URLSearchParams): Promise<FetchFeedResult> => {
-    if (pendingRef.current.has(params?.toString() ?? "default")) {
-      return pendingRef.current.get(params?.toString() ?? "default")!;
+    const key = params?.toString() ?? "default";
+    if (pendingRef.current.has(key)) {
+      return pendingRef.current.get(key)!;
     }
 
     const url = `/api/feed${params ? `?${params}` : ""}`;
@@ -69,10 +70,14 @@ export function useFeedDataSource() {
       return res.json();
     });
 
-    pendingRef.current.set(params?.toString() ?? "default", promise);
-    const result = await promise;
-    pendingRef.current.delete(params?.toString() ?? "default");
-    return result as FetchFeedResult;
+    pendingRef.current.set(key, promise);
+    // De-dupe entry must clear on REJECTION too — otherwise a failed request
+    // stays in the map forever and every retry replays the same rejection
+    // instead of issuing a new fetch (retry becomes a no-op).
+    pendingRef.current.get(key)!.finally(() => {
+      if (pendingRef.current.get(key) === promise) pendingRef.current.delete(key);
+    }).catch(() => {});
+    return promise as Promise<FetchFeedResult>;
   }, []);
 
   const ensureVideoInFeed = useCallback(

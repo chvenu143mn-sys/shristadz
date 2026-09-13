@@ -8,6 +8,7 @@ import { useApp } from "@/store";
 import { useToast } from "@/components/ui/Toast";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
+import { isSafeRedirectPath } from "@/lib/redirect";
 import { claimReferral, EMAIL_RE, Field, GoogleIcon } from "@/features/auth/AuthShared";
 
 import { AuthFooter } from "./AuthFooter";
@@ -22,11 +23,11 @@ export function LoginForm() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signIn, continueAsGuest } = useApp();
+  const { signIn, continueAsGuest, onboarded } = useApp();
   const { toast } = useToast();
 
   const rawRedirect = searchParams.get("redirect") ?? searchParams.get("next") ?? "/feed";
-  const redirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : "/feed";
+  const redirect = isSafeRedirectPath(rawRedirect) ? rawRedirect : "/feed";
   const deleteIntent = searchParams.get("intent") === "delete";
 
   const submit = async (e: React.FormEvent) => {
@@ -52,7 +53,10 @@ export function LoginForm() {
       signIn(email.split("@")[0]);
       void claimReferral(null);
       toast("Welcome back");
-      router.replace(redirect);
+      // First-run users with no explicit destination get the intro; an
+      // explicit ?redirect= always wins (return-path intent is sacred).
+      const firstRun = !onboarded && redirect === "/feed";
+      router.replace(firstRun ? "/onboarding" : redirect);
     }
   };
 

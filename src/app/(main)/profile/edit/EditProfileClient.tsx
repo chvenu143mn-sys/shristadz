@@ -93,10 +93,10 @@ export function EditProfileClient() {
         router.back();
       } else {
         const j = await res.json().catch(() => null);
-        toast(j?.error ?? "Could not update profile");
+        toast(j?.error ?? "Could not update profile", "error");
       }
     } catch {
-      toast("Could not update profile");
+      toast("Could not update profile", "error");
     } finally {
       setSaving(false);
     }
@@ -115,10 +115,10 @@ export function EditProfileClient() {
         setMe((m) => (m ? { ...m, image: j.user.image } : m));
         toast("Photo updated");
       } else {
-        toast(j?.error ?? "Could not update photo");
+        toast(j?.error ?? "Could not update photo", "error");
       }
     } catch {
-      toast("Could not update photo");
+      toast("Could not update photo", "error");
     } finally {
       setPhotoUploading(false);
       if (photoInputRef.current) photoInputRef.current.value = "";

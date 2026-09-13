@@ -82,13 +82,13 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
         return;
       }
       if (!res.ok) {
-        toast("Could not withdraw consent. Try again.");
+        toast("Could not withdraw consent. Try again.", "error");
         return;
       }
       toast("Consent withdrawn");
       await refresh();
     } catch {
-      toast("Could not withdraw consent. Try again.");
+      toast("Could not withdraw consent. Try again.", "error");
     } finally {
       setWithdrawing(null);
     }

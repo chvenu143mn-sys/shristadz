@@ -7,6 +7,7 @@ import {
   Shield,
   Flag,
   Bell,
+  BellRing,
   Globe,
   LogOut,
   Film,
@@ -50,6 +51,12 @@ export function SettingsClient({ me, blockedCount }: Props) {
       icon: <Bell size={20} />,
       label: "Notifications",
       href: "/settings/notifications",
+    },
+    {
+      id: "alerts",
+      icon: <BellRing size={20} />,
+      label: "Price alerts",
+      href: "/alerts",
     },
     {
       id: "media",

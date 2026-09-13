@@ -19,7 +19,7 @@ type PlayerContentProps = {
   isLiked: boolean;
   isSaved: boolean;
   onCreatorProfile: () => void;
-  onProductTag: () => void;
+  onProductTag?: () => void;
   onLike: () => void;
   onComments: () => void;
   onShare: () => void;
@@ -89,17 +89,28 @@ export function PlayerContent({
             </button>
           </div>
 
-          {post.product.id && (
-            <div onClick={onProductTag} className="vp-product-tag">
+          {post.product.id && onProductTag && (
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={onProductTag}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onProductTag();
+                }
+              }}
+              className="vp-product-tag"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={post.product.imageUrl} alt="" className="vp-product-thumb" />
               <span className="vp-product-meta">
                 <span className="vp-product-title">{post.product.title}</span>
                 <span className="vp-product-price">{formatPrice(post.product.price)}</span>
               </span>
-              <button type="button" className="vp-product-cta">
+              <span className="vp-product-cta" role="presentation">
                 Shop
-              </button>
+              </span>
             </div>
           )}
         </div>

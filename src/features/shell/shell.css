@@ -1,12 +1,12 @@
-﻿.sh-root{
+.sh-root{
   --sh-bg:#000000;
   --sh-surface:#111318;
   --sh-ink:#FFFFFF;
   --sh-ink2:rgba(255,255,255,.72);
   --sh-ink3:rgba(255,255,255,.48);
   --sh-line:rgba(255,255,255,.08);
-  --sh-accent:#FF6A00;
-  --sh-accent-press:#CC5500;
+  --sh-accent:#E8491D;
+  --sh-accent-press:#B23511;
   --sh-radius:12px;
   --sh-radius-pill:999px;
   --sh-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
@@ -58,8 +58,8 @@
   --sh-ink2:rgba(255,255,255,.72);
   --sh-ink3:rgba(255,255,255,.48);
   --sh-line:rgba(255,255,255,.08);
-  --sh-accent:#FF6A00;
-  --sh-accent-press:#CC5500;
+  --sh-accent:#E8491D;
+  --sh-accent-press:#B23511;
   width:100%;
   display:flex;justify-content:center;
   background:var(--sh-bg);
@@ -109,8 +109,8 @@
   --sh-ink2:rgba(255,255,255,.72);
   --sh-ink3:rgba(255,255,255,.48);
   --sh-line:rgba(255,255,255,.08);
-  --sh-accent:#FF6A00;
-  --sh-accent-press:#CC5500;
+  --sh-accent:#E8491D;
+  --sh-accent-press:#B23511;
   --sh-radius:12px;
   --sh-radius-pill:999px;
   --sh-navcol:232px;
@@ -174,7 +174,7 @@
     font-size:14px;font-weight:700;letter-spacing:-0.01em;text-decoration:none;
     transition:transform 120ms ease,background 150ms ease;
   }
-  .sh-sidenav-create:hover{background:#E65F00}
+  .sh-sidenav-create:hover{background:#E8491D}
   .sh-sidenav-create:active{transform:scale(0.98);background:var(--sh-accent-press)}
   .sh-sidenav-foot{
     padding:16px 12px 0;border-top:1px solid var(--sh-line);

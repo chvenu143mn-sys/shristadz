@@ -57,7 +57,7 @@ export function ProductQA({ productId }: { productId: string }) {
       }
       if (!res.ok) {
         const j = await res.json().catch(() => null);
-        toast(j?.error ?? "Failed to post");
+        toast(j?.error ?? "Failed to post", "error");
         return;
       }
       const j = await res.json();
@@ -66,7 +66,7 @@ export function ProductQA({ productId }: { productId: string }) {
       setValue("");
       toast("Sawaal bhej diya — creator jawaab dega");
     } catch {
-      toast("Network error");
+      toast("Network error", "error");
     } finally {
       setPosting(false);
     }

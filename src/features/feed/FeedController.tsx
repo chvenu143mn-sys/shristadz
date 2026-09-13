@@ -10,6 +10,7 @@ type FeedState = {
   videos: FeedVideo[];
   activeIndex: number;
   isLoading: boolean;
+  isPaginating: boolean;
   error: string | null;
   hasMore: boolean;
   tab: FeedTab;
@@ -25,6 +26,7 @@ export function useFeedController(
     videos: initialVideos,
     activeIndex: 0,
     isLoading: initialVideos.length === 0,
+    isPaginating: false,
     error: null,
     hasMore: !!initialCursor,
     tab: initialTab,
@@ -66,6 +68,7 @@ export function useFeedController(
         videos: merged,
         activeIndex: 0,
         isLoading: false,
+        isPaginating: false,
         error: null,
         hasMore: !!result.nextCursor,
         tab,
@@ -74,18 +77,22 @@ export function useFeedController(
       setState((prev) => ({
         ...prev,
         isLoading: false,
+        isPaginating: false,
         error: err instanceof Error ? err.message : "Failed to load feed",
       }));
     }
   }, [fetchFeed, buildParams]);
 
   const loadMore = useCallback(async () => {
-    if (stateRef.current.isLoading || !stateRef.current.hasMore) return;
+    if (stateRef.current.isLoading || stateRef.current.isPaginating || !stateRef.current.hasMore) return;
     const cursor = cursorRef.current;
     if (!cursor) return;
     const tab = stateRef.current.tab;
 
-    setState((prev) => ({ ...prev, isLoading: true }));
+    // isPaginating must NEVER gate the <FeedSnap> render branch — only
+    // isLoading does. Otherwise every append unmounts the snap container,
+    // stops the playing video and ejects the viewer to a full-screen loader.
+    setState((prev) => ({ ...prev, isPaginating: true }));
 
     try {
       const result = await fetchFeed(buildParams(tab, cursor));
@@ -97,17 +104,17 @@ export function useFeedController(
         return {
           ...prev,
           videos: [...prev.videos, ...fresh],
-          isLoading: false,
+          isPaginating: false,
           hasMore: !!result.nextCursor,
         };
       });
     } catch {
-      setState((prev) => ({ ...prev, isLoading: false }));
+      setState((prev) => ({ ...prev, isPaginating: false }));
     }
   }, [fetchFeed, buildParams]);
 
   const retry = useCallback(() => {
-    setState((prev) => ({ ...prev, isLoading: true, error: null }));
+    setState((prev) => ({ ...prev, isLoading: true, isPaginating: false, error: null }));
     loadInitialFeed();
   }, [loadInitialFeed]);
 

@@ -21,7 +21,7 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div style={{ width: 64, height: 64, borderRadius: 16, background: "#FF6A00" }} />
+          <div style={{ width: 64, height: 64, borderRadius: 16, background: "#E8491D" }} />
           <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: -2 }}>Getnayi</div>
         </div>
         <div style={{ display: "flex", fontSize: 44, color: "#D7D9DE", marginTop: 48 }}>

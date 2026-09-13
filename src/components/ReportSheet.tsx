@@ -63,7 +63,7 @@ export function ReportSheet({ target, onOpenChange }: ReportSheetProps) {
       }, 1200);
     } catch (error) {
       setError("Failed to submit report");
-      toast("Failed to submit report. Please try again.");
+      toast("Failed to submit report. Please try again.", "error");
     } finally {
       setLoading(false);
     }
@@ -92,7 +92,7 @@ export function ReportSheet({ target, onOpenChange }: ReportSheetProps) {
       }, 1400);
     } catch (error) {
       setError("Failed to submit report");
-      toast("Failed to submit report. Please try again.");
+      toast("Failed to submit report. Please try again.", "error");
     } finally {
       setLoading(false);
     }

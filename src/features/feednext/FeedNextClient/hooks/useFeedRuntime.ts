@@ -55,7 +55,7 @@ export function useFeedRuntime({
   }, [initialVideos, initialTab]);
 
   const controller = useFeedController(initialTab, mergedVideos, initialCursor);
-  const { videos, isLoading, error, hasMore } = controller.state;
+  const { videos, isLoading, isPaginating, error, hasMore } = controller.state;
   const { loadInitialFeed, loadMore, retry, setActiveIndex, ensureDeepLinkVideo } = controller;
 
   const videosRef = useRef(videos);
@@ -371,6 +371,7 @@ export function useFeedRuntime({
   return {
     videos,
     isLoading,
+    isPaginating,
     error,
     hasMore,
     retry,

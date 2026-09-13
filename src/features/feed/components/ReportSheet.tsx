@@ -68,11 +68,11 @@ export function ReportSheet({ videoId, productId, commentId, profileId, creatorI
         });
         if (!response.ok) {
           const err = await response.json().catch(() => ({ error: "Failed to submit report" }));
-          toast(err.error ?? "Failed to submit report. Please try again.");
+          toast(err.error ?? "Failed to submit report. Please try again.", "error");
           return;
         }
       } catch {
-        toast("Failed to submit report. Please try again.");
+        toast("Failed to submit report. Please try again.", "error");
         return;
       }
     }

@@ -50,7 +50,7 @@ export function useFollow(targetId?: string, options: UseFollowOptions = {}) {
         }
         if (!res.ok) {
           const body = await res.json().catch(() => null);
-          toast(body?.error ?? "Failed to update follow");
+          toast(body?.error ?? "Failed to update follow", "error");
           return;
         }
         const json = await res.json();
@@ -59,7 +59,7 @@ export function useFollow(targetId?: string, options: UseFollowOptions = {}) {
         toast(next ? `Following ${name ?? ""}`.trim() : `Unfollowed ${name ?? ""}`.trim());
         analytics.follow(targetId);
       } catch {
-        toast("Failed to update follow");
+        toast("Failed to update follow", "error");
       } finally {
         setBusy(false);
       }

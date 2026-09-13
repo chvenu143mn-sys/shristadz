@@ -8,8 +8,8 @@
   --ui-ink3:rgba(255,255,255,.48);
   --ui-line:rgba(255,255,255,.08);
   --ui-lineStrong:rgba(255,255,255,.12);
-  --ui-accent:#FF6A00;
-  --ui-accentHover:#E65F00;
+  --ui-accent:#E8491D;
+  --ui-accentHover:#E8491D;
   --ui-error:#E5484D;
   --ui-radius:12px;
   --ui-radius-pill:999px;
@@ -34,9 +34,9 @@
 .ui-btn--sm{height:36px;min-height:36px;padding:0 16px;font-size:13px}
 .ui-btn--md{height:44px;min-height:44px;padding:0 20px;font-size:13px}
 .ui-btn--lg{height:48px;min-height:48px;padding:0 24px;font-size:15px}
-.ui-btn--primary{background:#FF6A00;color:#fff;border-color:#FF6A00}
-.ui-btn--primary:hover{background:#FF6A00;border-color:#FF6A00}
-.ui-btn--primary:active{background:#CC5500}
+.ui-btn--primary{background:#C93E17;color:#fff;border-color:#C93E17}
+@media(hover:hover){.ui-btn--primary:hover{background:#E8491D;border-color:#E8491D}}
+.ui-btn--primary:active{background:#B23511}
 .ui-btn--secondary{background:#111318;color:#FFFFFF;border-color:rgba(255,255,255,.08)}
 .ui-btn--secondary:hover{background:#18191F}
 .ui-btn--ghost{background:transparent;color:rgba(255,255,255,.72);border-color:transparent}
@@ -92,8 +92,8 @@
 .ui-follow{height:36px;min-height:36px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;transition:background 150ms ease,color 150ms ease,border-color 150ms ease}
 .ui-follow--on{background:#111318;color:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.08)}
 .ui-follow--on:hover{background:#18191F}
-.ui-follow--off{background:#FF6A00;color:#fff;border:1px solid #FF6A00}
-.ui-follow--off:hover{background:#FF6A00}
+.ui-follow--off{background:#C93E17;color:#fff;border:1px solid #C93E17}
+@media(hover:hover){.ui-follow--off:hover{background:#E8491D}}
 .ui-chip{height:36px;min-height:36px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:13px;border:1px solid rgba(255,255,255,.08);transition:background 150ms ease,color 150ms ease,border-color 150ms ease;cursor:pointer}
 .ui-chip--on{background:#FFFFFF;color:#000000;border-color:transparent}
 .ui-chip--off{background:#111318;color:rgba(255,255,255,.72);border-color:rgba(255,255,255,.08)}
@@ -137,7 +137,7 @@
 .ui-install-logo{width:48px;height:48px;min-width:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#000000;border:1px solid rgba(255,255,255,.08);flex-shrink:0}
 .ui-install-cta{height:44px;min-height:44px;flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border-radius:12px;border:1px solid transparent;font-size:13px;font-weight:600;cursor:pointer}
 .ui-install-cta--ghost{background:#111318;color:#FFFFFF;border-color:rgba(255,255,255,.08)}
-.ui-install-cta--accent{background:#FF6A00;color:#fff;border-color:#FF6A00}
+.ui-install-cta--accent{background:#C93E17;color:#fff;border-color:#C93E17}
 .ui-sheet-overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6)}
 @media(min-width:768px){
   .ui-sheet-overlay{left:232px}

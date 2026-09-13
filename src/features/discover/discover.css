@@ -1,4 +1,4 @@
-﻿.dc-root {
+.dc-root {
   --dc-bg: #000000;
   --dc-surface: #111318;
   --dc-surface-2: #18191F;
@@ -8,9 +8,9 @@
   --dc-ink-3: rgba(255,255,255,.48);
   --dc-line: rgba(255,255,255,.08);
   --dc-line-strong: rgba(255,255,255,.12);
-  --dc-accent: #FF6A00;
-  --dc-accent-cta: #FF6A00;
-  --dc-accent-press: #CC5500;
+  --dc-accent: #E8491D;
+  --dc-accent-cta: #C93E17;
+  --dc-accent-press: #B23511;
   --dc-like: #FE2C55;
   --dc-radius: 12px;
   --dc-radius-lg: 16px;

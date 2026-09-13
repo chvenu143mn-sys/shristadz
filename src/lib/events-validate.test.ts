@@ -108,15 +108,26 @@ describe("filterThrottledViews", () => {
 });
 
 describe("toRpcEvents", () => {
-  it("preserves videoId productLinkId and targetId shapes", () => {
+  it("maps video events to videoId and commerce events to videoId + meta productId", () => {
     const rpc = toRpcEvents([
       { type: "view", targetId: guid(1), at: 1 },
-      { type: "product_open", targetId: guid(2), at: 2 },
-      { type: "follow", targetId: guid(3), at: 3 },
+      { type: "product_open", targetId: guid(2), at: 2, meta: { productId: guid(4) } },
+      { type: "store_click", targetId: guid(2), at: 3, meta: { productId: guid(4) } },
+      { type: "follow", targetId: guid(3), at: 4 },
     ]);
     expect(rpc[0]).toMatchObject({ type: "view", videoId: guid(1) });
-    expect(rpc[1]).toMatchObject({ type: "product_open", productLinkId: guid(2) });
-    expect(rpc[2]).toMatchObject({ type: "follow", targetId: guid(3) });
+    // targetId is the VIDEO; the product link id rides in meta.productId.
+    // Storing targetId as productLinkId left video_id null and broke
+    // per-video analytics (store clicks always zero).
+    expect(rpc[1]).toMatchObject({ type: "product_open", videoId: guid(2), productLinkId: guid(4) });
+    expect(rpc[2]).toMatchObject({ type: "store_click", videoId: guid(2), productLinkId: guid(4) });
+    expect(rpc[3]).toMatchObject({ type: "follow", targetId: guid(3) });
+  });
+
+  it("omits productLinkId when commerce meta lacks productId", () => {
+    const rpc = toRpcEvents([{ type: "store_click", targetId: guid(2), at: 1 }]);
+    expect(rpc[0]).toMatchObject({ type: "store_click", videoId: guid(2) });
+    expect(rpc[0]).not.toHaveProperty("productLinkId");
   });
 
   it("carries meta through", () => {

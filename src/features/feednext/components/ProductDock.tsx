@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, MousePointerClick } from "lucide-react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { destinationDomain } from "@/lib/product-url";
@@ -19,6 +19,37 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
   const first = products[0];
   const [page, setPage] = useState(0);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const [freshClicks, setFreshClicks] = useState<Record<string, number>>({});
+
+  // Fresh per-link open counts: the feed payload is a snapshot (and may come
+  // from the anon cache), so the trust signal would drift to zero/stale.
+  // Same no-store refresh the product sheet and desktop rail already do.
+  useEffect(() => {
+    if (products.length === 0) return;
+    let alive = true;
+    const ids = products.map((p) => p.id);
+    Promise.all(
+      ids.map((id) =>
+        fetch(`/api/products/${encodeURIComponent(id)}/clicks`, { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j: { clickCount?: number } | null) => [id, j?.clickCount] as const)
+          .catch(() => [id, null] as const)
+      )
+    ).then((rows) => {
+      if (!alive) return;
+      setFreshClicks((prev) => {
+        const next = { ...prev };
+        for (const [id, n] of rows) {
+          if (typeof n === "number") next[id] = n;
+        }
+        return next;
+      });
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video.id]);
 
   const onScroll = useCallback(() => {
     const el = trackRef.current;
@@ -83,7 +114,7 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
           </span>
           <span className="fn-product-clicks">
             <MousePointerClick size={10} strokeWidth={2} aria-hidden />
-            {formatCount(product.clickCount ?? 0)} opens
+            {formatCount(Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0))} opens
           </span>
         </span>
         <span className="fn-product-cta">

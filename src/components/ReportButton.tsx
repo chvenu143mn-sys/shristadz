@@ -15,14 +15,11 @@ type ReportableContent = {
 type ReportButtonProps = {
   target: ReportableContent;
   className?: string;
-  variant?: "inline" | "menu" | "button";
   onOpenChange?: (open: boolean) => void;
 };
 
-export function ReportButton({ target, className, variant = "button", onOpenChange }: ReportButtonProps) {
+export function ReportButton({ target, className, onOpenChange }: ReportButtonProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
-
-  if (!target) return null;
 
   const handleOpen = () => {
     setSheetOpen(true);
@@ -33,67 +30,26 @@ export function ReportButton({ target, className, variant = "button", onOpenChan
     onOpenChange?.(false);
   };
 
-  if (variant === "inline") {
-    return (
-      <>
-        <button
-          type="button"
-          onClick={handleOpen}
-          className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-white/5 transition-colors",
-            className
-          )}
-          aria-label={`Report ${target.type}`}
-        >
-          <Flag size={16} strokeWidth={2} className="text-ink-2" />
-          <span className="hidden sm:inline">Report</span>
-        </button>
-        {sheetOpen && (
-          <ReportSheet target={target} onOpenChange={handleClose} />
-        )}
-      </>
-    );
-  }
-
-  if (variant === "menu") {
-    return (
-      <>
-        <button
-          type="button"
-          onClick={handleOpen}
-          className={cn(
-            "relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-white/5 transition-colors",
-            className
-          )}
-          aria-label={`Report ${target.type}`}
-        >
-          <Flag size={16} strokeWidth={2} className="text-ink-2" />
-          <span className="hidden sm:inline">Report</span>
-        </button>
-        {sheetOpen && (
-          <ReportSheet target={target} onOpenChange={handleClose} />
-        )}
-      </>
-    );
-  }
+  const trigger = (extra?: string) => (
+    <button
+      type="button"
+      onClick={handleOpen}
+      className={cn(
+        "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-white/5 transition-colors",
+        extra,
+        className
+      )}
+      aria-label={`Report ${target.type}`}
+    >
+      <Flag size={16} strokeWidth={2} className="text-ink-2" />
+      <span className="hidden sm:inline">Report</span>
+    </button>
+  );
 
   return (
     <>
-      <button
-        type="button"
-        onClick={handleOpen}
-        className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-ink-2 hover:bg-white/5 transition-colors",
-          className
-        )}
-        aria-label={`Report ${target.type}`}
-      >
-        <Flag size={16} strokeWidth={2} className="text-ink-2" />
-        <span className="hidden sm:inline">Report</span>
-      </button>
-      {sheetOpen && (
-        <ReportSheet target={target} onOpenChange={handleClose} />
-      )}
+      {trigger()}
+      <ReportSheet open={sheetOpen} onOpenChange={handleClose} target={target} />
     </>
   );
 }

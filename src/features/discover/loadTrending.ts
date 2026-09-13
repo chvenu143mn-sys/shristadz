@@ -31,42 +31,41 @@ export async function loadTrending(limit = 30): Promise<TrendingResult> {
     user = null;
   }
   const fetchTrending = async (): Promise<TrendingResult> => {
-    try {
-      const { data, error } = await withTimeout(
-        supabase.rpc("get_trending_data", { p_limit: limit }),
-        8000
-      );
-      if (error) throw error;
+    // RPC failure must THROW, never resolve empty: a resolved-empty result
+    // renders a misleading "Nothing trending yet" state and (for anonymous
+    // visitors) gets cached into the shared trending:v1 key for 60s — one
+    // Supabase blip blanks the page for every anon user.
+    const { data, error } = await withTimeout(
+      supabase.rpc("get_trending_data", { p_limit: limit }),
+      8000
+    );
+    if (error) throw error;
 
-      const payload = data ?? {};
-      const videos: any[] = payload.videos ?? [];
+    const payload = data ?? {};
+    const videos: any[] = payload.videos ?? [];
 
-      const seen = new Set<string>();
-      const products: TrendingProduct[] = videos
-        .flatMap((v) => {
-          const videoProducts: any[] = v.products ?? [];
-          return videoProducts.map((p) => ({
-            id: p.id,
-            title: p.title,
-            url: p.url,
-            price: p.price,
-            imageUrl: p.imageUrl,
-            brand: v.creator?.creatorProfile?.displayName || v.creator?.name || v.creator?.username || "",
-            videoId: v.id,
-          }));
-        })
-        .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
+    const seen = new Set<string>();
+    const products: TrendingProduct[] = videos
+      .flatMap((v) => {
+        const videoProducts: any[] = v.products ?? [];
+        return videoProducts.map((p) => ({
+          id: p.id,
+          title: p.title,
+          url: p.url,
+          price: p.price,
+          imageUrl: p.imageUrl,
+          brand: v.creator?.creatorProfile?.displayName || v.creator?.name || v.creator?.username || "",
+          videoId: v.id,
+        }));
+      })
+      .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
 
-      return {
-        videos,
-        products,
-        topCreators: payload.topCreators ?? [],
-        topBrands: payload.topBrands ?? [],
-      };
-    } catch (error) {
-      console.error("Trending load error:", error);
-      return { videos: [], products: [], topCreators: [], topBrands: [] };
-    }
+    return {
+      videos,
+      products,
+      topCreators: payload.topCreators ?? [],
+      topBrands: payload.topBrands ?? [],
+    };
   };
   if (user) return fetchTrending();
   return cachedJson(`trending:v1:${limit}`, 60, fetchTrending);

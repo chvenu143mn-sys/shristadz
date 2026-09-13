@@ -1,9 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, RefreshCw } from "lucide-react";
 import "./trending.css";
 
-export function TrendingNext({ videos, products, creators, brands }: any) {
+export function TrendingNext({ videos, products, creators, brands, loadError }: any) {
   const router = useRouter();
   const hasVideos = (videos || []).length > 0;
   const hasProducts = (products || []).length > 0;
@@ -17,7 +17,16 @@ export function TrendingNext({ videos, products, creators, brands }: any) {
         <div className="tr-topbar-title">Trending</div>
       </div>
 
-      {!hasVideos ? (
+      {loadError ? (
+        <div className="tr-empty">
+          <p className="tr-empty-title">Something went wrong</p>
+          <p className="tr-empty-sub">Trending couldn&apos;t load. Check your connection and try again.</p>
+          <button type="button" onClick={() => router.refresh()} className="op-btn-accent" style={{ marginTop: 16 }}>
+            <RefreshCw size={14} strokeWidth={2} />
+            Retry
+          </button>
+        </div>
+      ) : !hasVideos ? (
         <div className="tr-empty">
           <p className="tr-empty-title">Nothing trending yet</p>
           <p className="tr-empty-sub">Videos with the most likes land here first.</p>

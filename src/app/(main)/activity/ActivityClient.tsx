@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, Heart, MessageCircle, UserPlus, MessageSquareQuote, Scale, ChevronLeft } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
@@ -172,7 +173,18 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
       </header>
 
       <div className="ac-list">
-        {items.length === 0 && !loading ? (
+        {userId === null ? (
+          <div className="ac-empty">
+            <div className="ac-empty-icon">
+              <Bell size={24} strokeWidth={1.75} />
+            </div>
+            <p className="ac-empty-title">Sign in to see your activity</p>
+            <p className="ac-empty-sub">Likes, comments, and follows will show up here.</p>
+            <Link href="/login?redirect=%2Factivity" className="op-btn-accent">
+              Sign in
+            </Link>
+          </div>
+        ) : items.length === 0 && !loading ? (
           <div className="ac-empty">
             <div className="ac-empty-icon">
               <Bell size={24} strokeWidth={1.75} />

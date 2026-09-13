@@ -39,11 +39,11 @@ const nextConfig = {
   async headers() {
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "media-src 'self' blob: https:",
-      "connect-src 'self' https: wss:",
+      "connect-src 'self' https: wss: https://vitals.vercel-insights.com",
       "frame-src 'self' https://iframe.mediadelivery.net",
       "font-src 'self' data:",
       "object-src 'none'",

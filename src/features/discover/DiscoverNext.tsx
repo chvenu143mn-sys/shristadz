@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Flame, Search, X } from "lucide-react";
+import { ChevronLeft, Flame, RefreshCw, Search, X } from "lucide-react";
 import "./discover.css";
 
-export function DiscoverNext({ videos, newest, products, creators, brands, categories }: any) {
+export function DiscoverNext({ videos, newest, products, creators, brands, categories, loadError }: any) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const hero = videos?.[0];
@@ -146,7 +146,18 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
         </section>
       )}
 
-      {(!videos || videos.length === 0) && (
+      {loadError && (!videos || videos.length === 0) && (
+        <div className="dc-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px" }}>
+          <p className="dc-empty-title">Something went wrong</p>
+          <p className="dc-empty-sub">Discover couldn&apos;t load. Check your connection and try again.</p>
+          <button type="button" onClick={() => router.refresh()} className="op-btn-accent" style={{ marginTop: 16 }}>
+            <RefreshCw size={14} strokeWidth={2} />
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!loadError && (!videos || videos.length === 0) && (
         <div className="dc-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px" }}>
           <p className="dc-empty-title">Discover is empty</p>
           <p className="dc-empty-sub">Upload a video to see it here.</p>

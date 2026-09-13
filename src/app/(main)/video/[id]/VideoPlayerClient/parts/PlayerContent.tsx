@@ -148,8 +148,9 @@ export function PlayerContent({
           </button>
 
           <ReportSheet
-            target={{ id: post.id, type: "video", title: post.caption.slice(0, 50) }}
+            open={reportOpen}
             onOpenChange={closeReport}
+            target={{ id: post.id, type: "video", title: post.caption.slice(0, 50) }}
           />
         </div>
       </div>

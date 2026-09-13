@@ -56,7 +56,6 @@ export function CommentRow({
           {!isMine && (
             <ReportButton
               target={{ id: comment.id, type: "comment", title: comment.body.slice(0, 50) }}
-              variant="inline"
             />
           )}
         </span>

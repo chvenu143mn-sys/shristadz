@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logSecurityEvent } from "@/lib/security-log";
+import { isSafeRedirectPath } from "@/lib/redirect";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
 import {
@@ -229,10 +230,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
 export async function signInWithGoogle(redirectPath?: string) {
   const supabase = await createClient();
   const origin = await requestOrigin();
-  const safeRedirect =
-    redirectPath && redirectPath.startsWith("/") && !redirectPath.startsWith("//")
-      ? redirectPath
-      : "/feed";
+  const safeRedirect = redirectPath && isSafeRedirectPath(redirectPath) ? redirectPath : "/feed";
   const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(safeRedirect)}`;
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

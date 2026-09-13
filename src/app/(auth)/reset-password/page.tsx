@@ -141,7 +141,7 @@ function ResetPasswordForm() {
                   {strength.label && (
                     <>
                       <strong>{strength.label}</strong>
-                      {strength.score < 4 && " — use upper, lower, numbers and symbols."}
+                      {strength.score < 4 && " â€” use upper, lower, numbers and symbols."}
                     </>
                   )}
                 </p>

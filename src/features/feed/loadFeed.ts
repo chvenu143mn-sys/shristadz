@@ -123,30 +123,30 @@ export async function loadFeed(
   const cacheKey = `feed:anon:${limit}:${tab}:${categorySlug ?? "all"}`;
 
   const fetchFeed = async () => {
-    try {
-      const { data, error } = await withTimeout(
-        supabase.rpc("get_feed_videos", {
-          p_limit: limit,
-          p_cursor_ts: cursorTs,
-          p_cursor_id: cursorId,
-          p_creator_id: creatorId ?? null,
-          p_category_slug: categorySlug ?? null,
-          p_creator_ids: creatorIds,
-          p_viewer_id: user?.id ?? null,
-        }),
-        8000
-      );
-      if (error) {
-        console.error("[loadFeed] RPC error:", error.message);
-        return { videos: [], nextCursor: undefined as string | undefined, viewerId: user?.id ?? null };
-      }
-      const videos = Array.isArray(data?.videos) ? data.videos : [];
-      const nextCursor = data?.nextCursor ?? undefined;
-      return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
-    } catch (error) {
-      console.error("[loadFeed] RPC error:", error instanceof Error ? error.message : String(error));
-      return { videos: [], nextCursor: undefined as string | undefined, viewerId: user?.id ?? null };
+    // RPC failure must THROW, never resolve empty: a resolved-empty result
+    // would (a) render the "no videos yet" empty state instead of the retry
+    // state, and (b) for anonymous visitors get written into the shared
+    // feed:anon cache for 60s — one Supabase blip would blank the feed for
+    // every anon user. Callers catch and surface their error states.
+    const { data, error } = await withTimeout(
+      supabase.rpc("get_feed_videos", {
+        p_limit: limit,
+        p_cursor_ts: cursorTs,
+        p_cursor_id: cursorId,
+        p_creator_id: creatorId ?? null,
+        p_category_slug: categorySlug ?? null,
+        p_creator_ids: creatorIds,
+        p_viewer_id: user?.id ?? null,
+      }),
+      8000
+    );
+    if (error) {
+      console.error("[loadFeed] RPC error:", error.message);
+      throw new Error(`Feed RPC failed: ${error.message}`);
     }
+    const videos = Array.isArray(data?.videos) ? data.videos : [];
+    const nextCursor = data?.nextCursor ?? undefined;
+    return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
   };
 
   if (isAnonFeed) {

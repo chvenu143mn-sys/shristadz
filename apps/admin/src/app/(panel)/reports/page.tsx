@@ -69,25 +69,22 @@ export default function ReportsPage() {
   const [sortBy, setSortBy] = useState<"date" | "reason" | "status">("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams({
-        status: filter !== "all" ? filter : "",
-        search,
-        page: page.toString(),
-        limit: pageSize.toString(),
-      });
-      const res = await fetch(`/api/admin/reports?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to fetch reports");
-      const data = await res.json();
-      setRows(data.reports || []);
-      setTotal(data.total || 0);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(() => {
+    const params = new URLSearchParams({
+      status: filter !== "all" ? filter : "",
+      search,
+      page: page.toString(),
+      limit: pageSize.toString(),
+    });
+    fetch(`/api/admin/reports?${params.toString()}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Failed to fetch reports");
+        const data = await res.json();
+        setRows(data.reports || []);
+        setTotal(data.total || 0);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false));
   }, [filter, search, page, pageSize]);
 
   useEffect(() => {

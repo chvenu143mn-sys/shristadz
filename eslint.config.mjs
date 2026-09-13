@@ -40,6 +40,7 @@ export default [
       "docs/**",
       "graphify-out/**",
       "legal-drafts-v2/**",
+      "outputs/**",
       "sbom/**",
       "startup-docs/**",
       "war-room/**",

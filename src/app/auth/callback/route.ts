@@ -1,18 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { isSafeRedirectPath } from "@/lib/redirect";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const type = searchParams.get("type");
   const rawNext = searchParams.get("next") ?? "/feed";
-  const isSafePath =
-    rawNext.startsWith("/") &&
-    !rawNext.startsWith("//") &&
-    !rawNext.includes("\\") &&
-    !rawNext.includes("@");
-  // Preserve query string (e.g. /feed?tab=following) so intent survives the OAuth round-trip
-  const next = isSafePath ? new URL(rawNext, origin).pathname + new URL(rawNext, origin).search : "/feed";
+  const next = isSafeRedirectPath(rawNext) ? new URL(rawNext, origin).pathname + new URL(rawNext, origin).search : "/feed";
 
   console.log("[auth-callback]", { type, next, hasCode: !!code });
 

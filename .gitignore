@@ -29,6 +29,7 @@ scripts/qa-*.cjs
 opencode-venu.json
 opencode.local.json
 pentest-reports/
+outputs/
 
 # Third-party clone kept locally for scans — never commit
 Pentest-Swarm-AI/

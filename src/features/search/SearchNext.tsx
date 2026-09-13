@@ -14,6 +14,7 @@ export function SearchNext() {
   const [brands, setBrands] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState(q);
 
   useEffect(() => {
@@ -22,17 +23,49 @@ export function SearchNext() {
 
   useEffect(() => {
     if (!q) return;
+    // Abort the previous request on every q change — otherwise a slow older
+    // response can resolve last and clobber the UI with stale results while
+    // the header already shows the new query.
+    const controller = new AbortController();
     setLoading(true);
-    fetch(`/api/search?q=${encodeURIComponent(q)}&type=all`)
-      .then((r) => r.json())
-      .then((j) => {
+    setFailed(false);
+    fetch(`/api/search?q=${encodeURIComponent(q)}&type=all`, { signal: controller.signal })
+      .then(async (r) => {
+        // 429/5xx must render an error state, not a fake "No results":
+        // j.videos etc. are undefined on error payloads and ?? [] would
+        // silently turn an outage into an empty catalogue.
+        if (!r.ok) throw new Error(`Search failed (${r.status})`);
+        const j = await r.json();
         setVideos(j.videos ?? []);
         setCreators(j.creators ?? []);
         setBrands(j.brands ?? []);
         setProducts(j.products ?? []);
       })
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
   }, [q]);
+
+  const retry = () => {
+    setFailed(false);
+    setLoading(true);
+    fetch(`/api/search?q=${encodeURIComponent(q)}&type=all`)
+      .then(async (r) => {
+        if (!r.ok) throw new Error(`Search failed (${r.status})`);
+        const j = await r.json();
+        setVideos(j.videos ?? []);
+        setCreators(j.creators ?? []);
+        setBrands(j.brands ?? []);
+        setProducts(j.products ?? []);
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
+  };
 
   const tabs = ["all", "videos", "creators", "brands", "products"];
 
@@ -136,6 +169,14 @@ export function SearchNext() {
               </div>
             ))}
           </div>
+        </div>
+      ) : failed ? (
+        <div className="sr-empty">
+          <h3 className="sr-empty-title">Something went wrong</h3>
+          <p className="sr-empty-sub">Search hit a snag — please try again.</p>
+          <button type="button" className="sr-tab active" onClick={retry} style={{ marginTop: 12 }}>
+            Retry
+          </button>
         </div>
       ) : !hasAny ? (
         <div className="sr-empty">

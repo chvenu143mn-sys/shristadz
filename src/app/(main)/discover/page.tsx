@@ -4,7 +4,17 @@ import { DiscoverNext } from "@/features/discover/DiscoverNext";
 import "@/features/discover/discover.css";
 
 export default async function DiscoverPage() {
-  const data = await loadDiscover();
+  // Trending RPC failure renders an explicit error state with retry — never
+  // a misleading "Discover is empty" (QA-1, audit 2026-09-13).
+  let data;
+  let loadError = false;
+  try {
+    data = await loadDiscover();
+  } catch (error) {
+    console.error("[discover] load failed:", error);
+    data = { videos: [], newest: [], products: [], topCreators: [], topBrands: [], categories: [] };
+    loadError = true;
+  }
   const mapProduct = (p: (typeof data.products)[number]) => {
     const mapped = apiProduct(
       { id: p.id, title: p.title, url: p.url, price: p.price, imageUrl: p.imageUrl },
@@ -14,6 +24,7 @@ export default async function DiscoverPage() {
   };
   return (
     <DiscoverNext
+      loadError={loadError}
       videos={data.videos.map(apiVideo)}
       newest={data.newest.map(apiVideo)}
       products={data.products.map(mapProduct)}

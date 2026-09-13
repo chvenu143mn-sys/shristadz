@@ -9,10 +9,8 @@ export const REPORT_REASONS = [
   { id: "scam", label: "Scam or fraud" },
   { id: "copyright", label: "Copyright violation" },
   { id: "impersonation", label: "Impersonation" },
-  { id: "spam", label: "Spam" },
   { id: "self_harm", label: "Self-harm or suicide" },
   { id: "illegal", label: "Illegal activities" },
-  { id: "copyright", label: "Copyright violation" },
   { id: "other", label: "Other" },
 ] as const;
 

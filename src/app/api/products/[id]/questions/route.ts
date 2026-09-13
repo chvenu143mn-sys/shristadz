@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { isMissingRelation } from "@/lib/missing-relation";
 
 type QuestionRow = {
   id: string;
@@ -34,8 +35,7 @@ export async function GET(
     .limit(50);
 
   if (error) {
-    const msg = String(error.message ?? "");
-    if (msg.includes("does not exist") || msg.includes("relation") || (error as unknown as { code?: string }).code === "42P01") {
+    if (isMissingRelation(error)) {
       return NextResponse.json({ questions: [] });
     }
     console.error("QA GET error:", error);
@@ -87,8 +87,7 @@ export async function POST(
     .single();
 
   if (error) {
-    const msg = String(error.message ?? "");
-    if (msg.includes("does not exist") || msg.includes("relation") || (error as unknown as { code?: string }).code === "42P01") {
+    if (isMissingRelation(error)) {
       const fallback: QuestionRow = {
         id: `tmp-${Date.now()}`,
         productId,

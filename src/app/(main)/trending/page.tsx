@@ -11,9 +11,20 @@ export const metadata: Metadata = {
 };
 
 export default async function TrendingPage() {
-  const data = await loadTrending(30);
+  // RPC failure must render an explicit error state with retry — never a
+  // misleading "Nothing trending yet" (QA-1, audit 2026-09-13).
+  let data;
+  let loadError = false;
+  try {
+    data = await loadTrending(30);
+  } catch (error) {
+    console.error("[trending] load failed:", error);
+    data = { videos: [], products: [], topCreators: [], topBrands: [] };
+    loadError = true;
+  }
   return (
     <TrendingNext
+      loadError={loadError}
       videos={data.videos.map(apiVideo)}
       products={data.products.map((p) => {
         const mapped = apiProduct(

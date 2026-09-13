@@ -46,12 +46,19 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
         : null;
     const image = product.realImageUrl || product.imageUrl;
     return (
-      <button
+      <div
         key={product.id}
-        type="button"
+        role="button"
+        tabIndex={0}
         data-product-card
         className="fn-product-card"
         onClick={() => onOpen(product.id)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpen(product.id);
+          }
+        }}
         aria-label={`View product ${index + 1} of ${total}: ${product.title}`}
       >
         {image ? (
@@ -83,7 +90,7 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
           Shop
           <ExternalLink size={12} strokeWidth={2.2} aria-hidden />
         </span>
-      </button>
+      </div>
     );
   };
 

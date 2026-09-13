@@ -32,7 +32,7 @@ export function WeeklyStrip() {
   return (
     <section style={{ marginTop: 16 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 16px" }}>
-        <Flame size={14} style={{ color: "#FF6A00" }} />
+        <Flame size={14} style={{ color: "#E8491D" }} />
         <h2 style={{ fontSize: 13, fontWeight: 600, color: "#FFFFFF" }}>{theme} · Is hafte ka before-you-buy</h2>
       </div>
       <p style={{ padding: "0 16px", fontSize: 11, color: "rgba(255,255,255,.48)" }}>Naya drop har week — dekho phir kharido</p>

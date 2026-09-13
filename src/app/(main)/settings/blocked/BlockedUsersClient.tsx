@@ -58,7 +58,7 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
       if (!res.ok) throw new Error("failed");
       setBlocked((prev) => prev.filter((u) => u.id !== pending.id));
     } catch {
-      toast("Could not unblock — try again");
+      toast("Could not unblock — try again", "error");
     } finally {
       setPending(null);
     }

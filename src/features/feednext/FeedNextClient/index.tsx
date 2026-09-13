@@ -54,6 +54,7 @@ function FeedContent({
   const {
     videos,
     isLoading,
+    isPaginating,
     error,
     retry,
     mergedVideos,
@@ -180,7 +181,8 @@ function FeedContent({
         ) : videos.length === 0 ? (
           <FeedEmptyState tab={initialTab} />
         ) : (
-          <FeedSnap
+          <>
+            <FeedSnap
             videos={videos}
             liveIndex={liveIndex}
             geomWithProduct={geomWithProduct}
@@ -205,6 +207,12 @@ function FeedContent({
             onWatchAgain={handleWatchAgain}
             onAutoplayBlocked={handleAutoplayBlocked}
           />
+            {isPaginating && (
+              <div className="fn-page-sentinel" aria-live="polite" aria-label="Loading more videos">
+                <span className="fn-spinner" aria-hidden />
+              </div>
+            )}
+          </>
         )}
         <FeedChrome
           tab={initialTab}

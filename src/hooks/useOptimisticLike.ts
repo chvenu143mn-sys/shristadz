@@ -54,7 +54,7 @@ export function useOptimisticLike(
       if (versionRef.current === version) {
         setLiked(!nextLiked);
         setLikeCount((c) => c + (nextLiked ? -1 : 1));
-        toast("Failed to update like");
+        toast("Failed to update like", "error");
       }
     } finally {
       if (versionRef.current === version) setBusy(false);

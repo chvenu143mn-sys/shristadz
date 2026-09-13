@@ -172,7 +172,7 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
                   <p style={{ margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: "#FFFFFF", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                     {price ? <span>{price}</span> : null}{price && store ? <span style={{ color: "rgba(255,255,255,0.48)" }}>·</span> : null}{store ? <span style={{ color: "rgba(255,255,255,0.64)" }}>{store}</span> : null}
                     {mrp ? <s style={{ color: "rgba(255,255,255,0.48)", fontWeight: 400 }}>{mrp}</s> : null}
-                    {discount ? <span style={{ color: "#FF6A00", background: "rgba(255,106,0,.14)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{discount}</span> : null}
+                    {discount ? <span style={{ color: "#E8491D", background: "rgba(232,73,29,.16)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{discount}</span> : null}
                     {coupon ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "1px dashed rgba(255,255,255,.22)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{coupon}</span> : null}
                   </p>
                 )}

@@ -54,7 +54,7 @@ export function useOptimisticSave(
       if (versionRef.current === version) {
         setSaved(!nextSaved);
         setSaveCount((c) => c + (nextSaved ? -1 : 1));
-        toast("Failed to update save");
+        toast("Failed to update save", "error");
       }
     } finally {
       if (versionRef.current === version) setBusy(false);

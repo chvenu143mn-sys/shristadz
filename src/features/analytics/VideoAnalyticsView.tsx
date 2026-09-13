@@ -80,7 +80,7 @@ function RetentionCurve({ curve, duration }: { curve: number[]; duration: number
         <polyline
           points={pts.join(" ")}
           fill="none"
-          stroke="#FF6A00"
+          stroke="#E8491D"
           strokeWidth={2.5}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -119,7 +119,7 @@ function FunnelRow({ label, value, total, accent }: { label: string; value: numb
             height: "100%",
             width: `${width}%`,
             borderRadius: 999,
-            background: accent ? "#FF6A00" : "rgba(255,255,255,.55)",
+            background: accent ? "#E8491D" : "rgba(255,255,255,.55)",
           }}
         />
       </div>
@@ -244,7 +244,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
                       overflow: "hidden",
                     }}
                   >
-                    <div style={{ height: "100%", width: `${Math.round((p.clicks / topClicks) * 100)}%`, background: "#FF6A00", borderRadius: 999 }} />
+                    <div style={{ height: "100%", width: `${Math.round((p.clicks / topClicks) * 100)}%`, background: "#E8491D", borderRadius: 999 }} />
                   </div>
                 </div>
                 <span style={{ fontSize: 13, fontWeight: 700, fontVariantNumeric: "tabular-nums", flex: "none" }}>

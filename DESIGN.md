@@ -6,10 +6,10 @@
 
 1. **Real shipped product, not concept art.** No decorative typography, no gimmick accents, no uppercase labels. If a top-100 consumer app wouldn't ship it, we don't ship it.
 2. **Pure black canvas.** Video feeds live on `#000000`. Surfaces overlay the video, not sit beside it.
-3. **System fonts only.** `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`. No web fonts. Faster load, native feel, zero "AI design" tells.
-4. **Brand color is scarce.** Indigo (`#6366F1`) appears on exactly one element: the Upload button. Everything else is white-on-black with opacity. Scarcity = intentionality.
+3. **Geist Sans primary.** `next/font/google` Geist via `var(--font-geist-sans)`; system stack is fallback only. (Supersedes the old "system fonts only" rule — see Typography invariant.)
+4. **One vermillion accent, spent once per surface.** Locked ramp (DESIGN_SYSTEM.md §2.3): accent `#E8491D` (icons/selected/large text, 3.89:1), **filled CTA background `#C93E17` (5.02:1 AA)**, press `#B23511` (6.16:1). The single primary action on a surface (Upload, Sign in, Post, Buy) carries it. Legacy orange `#FF6A00` (2.87:1, AA fail) is banned.
 5. **Frosted glass for overlays on video only.** Product tags and any element sitting *on top of* video use `rgba(255,255,255,0.12)` + `backdrop-filter: blur(20px)`. Never use glassmorphism on solid backgrounds.
-6. **Conventional color signals.** Like = `#FE2C55` (TikTok red). Verified = `#1DA1F2` (Twitter blue). Don't invent new conventions.
+6. **Conventional color signals.** Like = `#FE2C55` (TikTok red). Verified = neutral grey `#D7D9DE` (no blue anywhere). Don't invent new conventions.
 
 ## Tokens
 
@@ -22,9 +22,9 @@
 | `--text-2` | `rgba(255,255,255,0.70)` | Secondary text (captions sub, creator sub) |
 | `--text-3` | `rgba(255,255,255,0.45)` | Tertiary text (inactive nav) |
 | `--line` | `rgba(255,255,255,0.10)` | Hairline borders, nav top border |
-| `--brand` | `#6366F1` | Upload button ONLY |
+| `--brand` | `#E8491D` | Icons/selected/large text; filled CTA bg is `#C93E17` |
 | `--like` | `#FE2C55` | Like heart (filled state) |
-| `--verified` | `#1DA1F2` | Verified badge background |
+| `--verified` | `#D7D9DE` | Verified badge (neutral grey) |
 
 ### Overlay (on-video)
 
@@ -117,6 +117,6 @@ All non-feed screens (profile, search, upload, auth, onboarding) inherit the sam
 - Pure black background
 - White text with opacity hierarchy
 - System fonts
-- Brand indigo only for primary actions (submit, upload-confirm)
+- Vermillion accent only for the single primary action per surface
 - `#FE2C55` for destructive/like, `#1DA1F2` for verified/links where applicable
 - No glassmorphism (these screens have solid backgrounds)

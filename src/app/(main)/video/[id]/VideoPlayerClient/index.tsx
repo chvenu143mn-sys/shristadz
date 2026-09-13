@@ -143,7 +143,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
       await navigator.clipboard.writeText(videoShareUrl(post.id));
       toast("Link copied to clipboard");
     } catch {
-      toast("Failed to copy link");
+      toast("Failed to copy link", "error");
     }
     fetch(`/api/videos/${encodeURIComponent(post.id)}/share`, { method: "POST" }).catch(() => {});
   };
@@ -186,7 +186,9 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
           isLiked={isLiked}
           isSaved={isSaved}
           onCreatorProfile={() => router.push(`/creator/${post.creator.id}`)}
-          onProductTag={() => router.push(`/video/${post.id}/product`)}
+          onProductTag={
+            post.product.id ? () => router.push(`/product/${post.product.id}`) : undefined
+          }
           onLike={handleLike}
           onComments={() => router.push(`/video/${post.id}/comments`)}
           onShare={handleShare}

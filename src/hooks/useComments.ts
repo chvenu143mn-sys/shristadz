@@ -120,14 +120,14 @@ export function useComments(videoId: string) {
           return false;
         }
         if (!res.ok) {
-          toast("Could not delete comment");
+          toast("Could not delete comment", "error");
           return false;
         }
         setComments((prev) => (prev ?? []).filter((c) => c.id !== commentId));
         toast("Comment deleted");
         return true;
       } catch {
-        toast("Could not delete comment");
+        toast("Could not delete comment", "error");
         return false;
       }
     },

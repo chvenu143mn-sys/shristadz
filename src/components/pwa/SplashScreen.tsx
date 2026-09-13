@@ -2,10 +2,10 @@
 import { useEffect, useState } from "react";
 
 const ORBS = [
-  { left: "-18%", top: "6%", size: 320, color: "#FF6A00", opacity: 0.26, delay: "0ms" },
+  { left: "-18%", top: "6%", size: 320, color: "#E8491D", opacity: 0.26, delay: "0ms" },
   { left: "62%", top: "-8%", size: 260, color: "#FE2C55", opacity: 0.15, delay: "140ms" },
   { left: "-12%", bottom: "10%", size: 280, color: "#7A4B2A", opacity: 0.2, delay: "90ms" },
-  { left: "58%", bottom: "-6%", size: 300, color: "#FF6A00", opacity: 0.13, delay: "200ms" },
+  { left: "58%", bottom: "-6%", size: 300, color: "#E8491D", opacity: 0.13, delay: "200ms" },
   { left: "28%", bottom: "22%", size: 180, color: "#D7D9DE", opacity: 0.06, delay: "260ms" },
 ];
 
@@ -154,7 +154,7 @@ export function SplashScreen() {
           style={{
             height: "100%",
             width: "100%",
-            background: "#FF6A00",
+            background: "#E8491D",
             borderRadius: 999,
             transformOrigin: "left center",
             animation: "gn-splash-bar 1100ms cubic-bezier(0.65,0,0.35,1) both",

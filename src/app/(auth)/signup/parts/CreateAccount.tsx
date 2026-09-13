@@ -33,7 +33,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const router = useRouter();
-  const { signIn } = useApp();
+  const { signIn, onboarded } = useApp();
   const { toast } = useToast();
 
   const clearError = (key: keyof typeof errors) =>
@@ -65,7 +65,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
         } catch {}
       }
       toast("Check your email to confirm your account, then sign in.");
-      router.replace("/login");
+      router.replace("/auth/verify-email");
       return;
     }
     if (result?.error) {
@@ -76,7 +76,9 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       signIn(name.trim());
       void claimReferral(refParam);
       toast("Welcome to Getnayi");
-      router.replace("/feed");
+      // First run: frame the product (video → product taps) and collect
+      // interests before dropping a brand-new user into a full-bleed feed.
+      router.replace(onboarded ? "/feed" : "/onboarding");
     }
   };
 

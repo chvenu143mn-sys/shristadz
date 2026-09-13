@@ -8,9 +8,9 @@
   --pd-ink-3: rgba(255,255,255,.48);
   --pd-line: rgba(255,255,255,.08);
   --pd-line-strong: rgba(255,255,255,.12);
-  --pd-accent: #FF6A00;
-  --pd-accent-cta: #FF6A00;
-  --pd-accent-press: #CC5500;
+  --pd-accent: #E8491D;
+  --pd-accent-cta: #C93E17;
+  --pd-accent-press: #B23511;
   --pd-accent-soft: rgba(255,106,0,.16);
   --pd-radius: 12px;
   --pd-radius-lg: 16px;
@@ -61,7 +61,7 @@
 }
 
 .pd-coupon--copy:hover {
-  border-color: var(--pd-accent, #FF6A00);
+  border-color: var(--pd-accent, #E8491D);
 }
 
 .pd-coupon-action {
@@ -72,7 +72,7 @@
   gap: 4px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--pd-accent, #FF6A00);
+  color: var(--pd-accent, #E8491D);
 }
 
 .pd-clicks {

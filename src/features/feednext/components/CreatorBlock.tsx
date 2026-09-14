@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, BarChart3, ChevronRight } from "lucide-react";
 import { formatCount } from "@/utils/format";
@@ -29,6 +30,8 @@ export function CreatorBlock({
   const isOwn = viewerId === creator.id;
   const clicks = video.products.reduce((sum, p) => sum + (p.clickCount ?? 0), 0);
   const showDescription = video.description && video.description.trim() !== video.title.trim();
+  const [copyExpanded, setCopyExpanded] = useState(false);
+  const copyNeedsToggle = `${video.title} ${showDescription ? video.description : ""}`.length > 130;
 
   return (
     <div className="fn-content" style={style}>
@@ -88,15 +91,33 @@ export function CreatorBlock({
           </button>
         )}
       </div>
-      {video.title && (
-        <p className="fn-title">
-          <HashtagText text={video.title} />
-        </p>
+      {(video.title || showDescription) && (
+        <div
+          data-testid="feed-copy-well"
+          className={`fn-copy-well ${copyExpanded ? "fn-copy-well--expanded" : "fn-copy-well--clamped"}`}
+        >
+          {video.title && (
+            <p className={copyExpanded ? "fn-title fn-title--expanded" : "fn-title"}>
+              <HashtagText text={video.title} />
+            </p>
+          )}
+          {showDescription && (
+            <p className={copyExpanded ? "fn-desc fn-desc--expanded" : "fn-desc"}>
+              <HashtagText text={video.description} />
+            </p>
+          )}
+        </div>
       )}
-      {showDescription && (
-        <p className="fn-desc">
-          <HashtagText text={video.description} />
-        </p>
+      {copyNeedsToggle && (
+        <button
+          type="button"
+          className="fn-copy-toggle"
+          aria-expanded={copyExpanded}
+          aria-label={copyExpanded ? "Collapse video text" : "Show full video text"}
+          onClick={() => setCopyExpanded((expanded) => !expanded)}
+        >
+          {copyExpanded ? "Less" : "More"}
+        </button>
       )}
       {video.category && (
         <div className="fn-chip-row">

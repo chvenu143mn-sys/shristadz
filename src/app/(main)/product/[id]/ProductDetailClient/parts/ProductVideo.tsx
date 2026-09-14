@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import type { ProductDetail } from "@/features/products/productDetail";
 import { Eye, Heart, MessageCircle } from "lucide-react";
@@ -27,34 +28,50 @@ function formatDuration(totalSeconds: number): string {
 }
 
 export function ProductVideo({ video, creator, following, toggle, isOwn, busy }: ProductVideoProps) {
+  const [titleExpanded, setTitleExpanded] = useState(false);
+  const titleNeedsToggle = (video?.title.length ?? 0) > 72;
+
   return (
     <>
       {video && (
-        <Link href={`/video/${video.id}`} className="pd-video-card">
-          {video.thumbnailUrl && (
-            <div className="pd-video-thumb">
-              <OptimizedImage src={video.thumbnailUrl} alt="" aspectRatio="16/9" />
+        <div className="pd-video-card">
+          <Link href={`/video/${video.id}`} className="pd-video-link">
+            {video.thumbnailUrl && (
+              <div className="pd-video-thumb">
+                <OptimizedImage src={video.thumbnailUrl} alt="" aspectRatio="16/9" />
+              </div>
+            )}
+            <div className="pd-video-meta">
+              <p className={titleNeedsToggle ? `pd-video-title ${titleExpanded ? "pd-video-title--expanded" : "pd-video-title--clamped"}` : "pd-video-title"}>{video.title}</p>
+              <div className="pd-video-stats">
+                {video.duration != null && <span>{formatDuration(video.duration)}</span>}
+                <span>
+                  <Eye size={12} strokeWidth={1.75} />
+                  {formatCount(video.viewCount)}
+                </span>
+                <span>
+                  <Heart size={12} strokeWidth={1.75} />
+                  {formatCount(video.likeCount)}
+                </span>
+                <span>
+                  <MessageCircle size={12} strokeWidth={1.75} />
+                  {formatCount(video.commentCount)}
+                </span>
+              </div>
             </div>
+          </Link>
+          {titleNeedsToggle && (
+            <button
+              type="button"
+              className="pd-text-toggle pd-video-title-toggle"
+              aria-expanded={titleExpanded}
+              aria-label={titleExpanded ? "Collapse video title" : "Show full video title"}
+              onClick={() => setTitleExpanded((expanded) => !expanded)}
+            >
+              {titleExpanded ? "Less" : "More"}
+            </button>
           )}
-          <div className="pd-video-meta">
-            <p className="pd-video-title">{video.title}</p>
-            <div className="pd-video-stats">
-              {video.duration != null && <span>{formatDuration(video.duration)}</span>}
-              <span>
-                <Eye size={12} strokeWidth={1.75} />
-                {formatCount(video.viewCount)}
-              </span>
-              <span>
-                <Heart size={12} strokeWidth={1.75} />
-                {formatCount(video.likeCount)}
-              </span>
-              <span>
-                <MessageCircle size={12} strokeWidth={1.75} />
-                {formatCount(video.commentCount)}
-              </span>
-            </div>
-          </div>
-        </Link>
+        </div>
       )}
 
       {creator && (

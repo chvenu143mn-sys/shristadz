@@ -100,21 +100,23 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
         )}
         <span className="fn-product-meta">
           <span className="fn-product-title">{product.title}</span>
-          <span className="fn-product-sub">
-            <span className="fn-product-store">{store}</span>
-            {(price || showMrp) && (
-              <>
-                <span aria-hidden>·</span>
-                {showMrp && <s className="fn-product-mrp">{formatPrice(product.mrp)}</s>}
-                {price && <span className="fn-product-price">{price}</span>}
-              </>
-            )}
-            {discount != null && <span className="fn-product-discount">{discount}% off</span>}
-            {product.couponCode && <CouponCopy code={product.couponCode} size="sm" />}
-          </span>
-          <span className="fn-product-clicks">
-            <MousePointerClick size={10} strokeWidth={2} aria-hidden />
-            {formatCount(Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0))} opens
+          <span className="fn-product-facts">
+            <span className="fn-product-sub">
+              <span className="fn-product-store">{store}</span>
+              {(price || showMrp) && (
+                <>
+                  <span aria-hidden>·</span>
+                  {showMrp && <s className="fn-product-mrp">{formatPrice(product.mrp)}</s>}
+                  {price && <span className="fn-product-price">{price}</span>}
+                </>
+              )}
+              {discount != null && <span className="fn-product-discount">{discount}% off</span>}
+              {product.couponCode && <CouponCopy code={product.couponCode} size="sm" />}
+            </span>
+            <span className="fn-product-clicks">
+              <MousePointerClick size={10} strokeWidth={2} aria-hidden />
+              {formatCount(Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0))} opens
+            </span>
           </span>
         </span>
         <span className="fn-product-cta">

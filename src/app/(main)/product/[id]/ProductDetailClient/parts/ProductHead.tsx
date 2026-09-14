@@ -16,6 +16,8 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
   const priceNum = product.price ? Number.parseFloat(product.price) : null;
   const showMrp = mrpNum != null && Number.isFinite(mrpNum) && (priceNum == null || priceNum < mrpNum);
   const [copied, setCopied] = useState(false);
+  const [titleExpanded, setTitleExpanded] = useState(false);
+  const [descExpanded, setDescExpanded] = useState(false);
   const [freshClicks, setFreshClicks] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -24,6 +26,8 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
   }, []);
   useEffect(() => {
     setCopied(false);
+    setTitleExpanded(false);
+    setDescExpanded(false);
     setFreshClicks(null);
     let alive = true;
     fetch(`/api/products/${encodeURIComponent(product.id)}/clicks`, { cache: "no-store" })
@@ -51,11 +55,24 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
   };
   const discountNum = product.discountPercent ? Number.parseFloat(product.discountPercent) : NaN;
   const showDiscount = Number.isFinite(discountNum);
+  const titleNeedsToggle = product.title.length > 72;
+  const descNeedsToggle = (product.description?.length ?? 0) > 140;
 
   return (
     <>
       <div className="pd-head">
-        <h1 className="pd-title">{product.title}</h1>
+        <h1 className={titleNeedsToggle ? `pd-title ${titleExpanded ? "pd-title--expanded" : "pd-title--clamped"}` : "pd-title"}>{product.title}</h1>
+        {titleNeedsToggle && (
+          <button
+            type="button"
+            className="pd-text-toggle"
+            aria-expanded={titleExpanded}
+            aria-label={titleExpanded ? "Collapse product title" : "Show full product title"}
+            onClick={() => setTitleExpanded((expanded) => !expanded)}
+          >
+            {titleExpanded ? "Less" : "More"}
+          </button>
+        )}
         {(product.price || showMrp) && (
           <p className="pd-price-row">
             {product.price && <span className="pd-price">{formatPrice(product.price)}</span>}
@@ -68,53 +85,55 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
         <p className="pd-price-note">Price as shown by the creator — may have changed at the store</p>
       </div>
 
-      {(product.couponCode || product.couponLabel) && (
-        <button
-          type="button"
-          onClick={copyCoupon}
-          aria-live="polite"
-          aria-label={copied ? `Coupon code ${product.couponCode} copied` : `Copy coupon code ${product.couponCode ?? ""}`}
-          className="pd-coupon pd-coupon--copy"
-        >
-          {copied ? (
-            <Check size={13} strokeWidth={2.5} aria-hidden />
-          ) : (
-            <Ticket size={13} strokeWidth={1.75} aria-hidden />
-          )}
-          {product.couponLabel ? (
-            <span>
-              {product.couponLabel}
-              {product.couponCode && (
-                <strong className="pd-coupon-code"> Code: {product.couponCode}</strong>
-              )}
+      <div className="pd-fact-strip" aria-label="Product facts">
+        {(product.couponCode || product.couponLabel) && (
+          <button
+            type="button"
+            onClick={copyCoupon}
+            aria-live="polite"
+            aria-label={copied ? `Coupon code ${product.couponCode} copied` : `Copy coupon code ${product.couponCode ?? ""}`}
+            className="pd-coupon pd-coupon--copy"
+          >
+            {copied ? (
+              <Check size={13} strokeWidth={2.5} aria-hidden />
+            ) : (
+              <Ticket size={13} strokeWidth={1.75} aria-hidden />
+            )}
+            {product.couponLabel ? (
+              <span>
+                {product.couponLabel}
+                {product.couponCode && (
+                  <strong className="pd-coupon-code"> Code: {product.couponCode}</strong>
+                )}
+              </span>
+            ) : (
+              <span>
+                Coupon: <strong className="pd-coupon-code">{product.couponCode}</strong>
+              </span>
+            )}
+            <span className="pd-coupon-action">
+              {copied ? <Check size={12} strokeWidth={2.5} aria-hidden /> : <Copy size={12} strokeWidth={2} aria-hidden />}
+              {copied ? "Copied" : "Copy"}
             </span>
-          ) : (
-            <span>
-              Coupon: <strong className="pd-coupon-code">{product.couponCode}</strong>
+          </button>
+        )}
+
+        <span className="pd-clicks">
+          <MousePointerClick size={13} strokeWidth={1.75} aria-hidden />
+          {formatCount(clickCount)} {clickCount === 1 ? "person opened" : "people opened"} this product link
+        </span>
+
+        {product.isAffiliate && <span className="pd-affiliate-note">Affiliate link — the creator may earn a commission</span>}
+
+        {nonAffiliateDisclosure && (
+          <span className="pd-disclosure">
+            <span className="pd-chip">
+              <ShieldCheck size={12} strokeWidth={1.75} />
+              {nonAffiliateDisclosure}
             </span>
-          )}
-          <span className="pd-coupon-action">
-            {copied ? <Check size={12} strokeWidth={2.5} aria-hidden /> : <Copy size={12} strokeWidth={2} aria-hidden />}
-            {copied ? "Copied" : "Copy"}
           </span>
-        </button>
-      )}
-
-      <p className="pd-clicks">
-        <MousePointerClick size={13} strokeWidth={1.75} aria-hidden />
-        {formatCount(clickCount)} {clickCount === 1 ? "person opened" : "people opened"} this product link
-      </p>
-
-      {product.isAffiliate && <p className="pd-affiliate-note">Affiliate link — the creator may earn a commission</p>}
-
-      {nonAffiliateDisclosure && (
-        <div className="pd-disclosure">
-          <span className="pd-chip">
-            <ShieldCheck size={12} strokeWidth={1.75} />
-            {nonAffiliateDisclosure}
-          </span>
-        </div>
-      )}
+        )}
+      </div>
 
       {(product.goodFor || product.skipIf) && (
         <div className="pd-verdict">
@@ -131,7 +150,22 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
         </div>
       )}
 
-      {product.description && <p className="pd-desc">{product.description}</p>}
+      {product.description && (
+        <>
+          <p className={descNeedsToggle ? `pd-desc ${descExpanded ? "pd-desc--expanded" : "pd-desc--clamped"}` : "pd-desc"}>{product.description}</p>
+          {descNeedsToggle && (
+            <button
+              type="button"
+              className="pd-text-toggle pd-text-toggle--description"
+              aria-expanded={descExpanded}
+              aria-label={descExpanded ? "Collapse product description" : "Show full product description"}
+              onClick={() => setDescExpanded((expanded) => !expanded)}
+            >
+              {descExpanded ? "Less" : "More"}
+            </button>
+          )}
+        </>
+      )}
 
       {linkUnavailable && <p className="pd-unavailable">The product link for this item is no longer available.</p>}
     </>

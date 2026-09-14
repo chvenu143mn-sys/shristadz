@@ -98,9 +98,10 @@ export type FeedGeometryInput = {
    *  When present it replaces the 48+safe guess so the dock sits exactly
    *  above the actual nav — no hardcoded CSS insets. */
   chromeHeight?: number | null;
-  /** Real measured height of the in-video product dock (dots + card). The
-   *  dock's own content can wrap taller than the constant, so geometry must
-   *  reserve the measured box or creator content overlaps it. */
+  /** Legacy measured dock height. Ignored on purpose: the in-video dock is a
+   *  fixed 96px shell and variable product facts scroll sideways inside it,
+   *  so geometry must never reserve extra vertical space or the overlay
+   *  pushes into the video. Kept in the input type for call-site compat. */
   dockHeight?: number | null;
 };
 
@@ -154,10 +155,7 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
     ? Math.max(0, height - bottomInset)
     : navTop;
   const hasProduct = input.isDesktop ? false : input.hasProduct;
-  const dockHeight =
-    input.dockHeight && input.dockHeight > 0
-      ? Math.min(input.dockHeight, 160)
-      : c.dockHeight;
+  const dockHeight = c.dockHeight;
   const dockBottom = hasProduct ? Math.max(0, anchorTop - c.dockGap) : null;
   const dockTop = dockBottom === null ? null : Math.max(0, dockBottom - dockHeight);
   const contentBlockMaxBottom =
@@ -331,10 +329,10 @@ export function useFeedStage(): FeedStageMeasure {
     };
   }, []);
 
-  // Measure the in-video product dock so geometry reserves its real box.
-  // The dock can wrap taller than the constant (coupon / long store names),
-  // and an unmeasured dock sat under the creator text. The dock mounts with
-  // the first hydrated slide, so we watch the stage subtree for it.
+  // Observe the in-video product dock's rendered height for diagnostics only.
+  // The dock is a fixed 96px shell (variable facts scroll sideways inside
+  // it), so deriveFeedGeometry intentionally ignores this measurement and
+  // keeps a fixed reservation — content can never push into the video.
   useEffect(() => {
     let ro: ResizeObserver | null = null;
     let current: Element | null = null;

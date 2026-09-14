@@ -62,7 +62,7 @@
   --sh-accent-press: var(--color-accent-press);
   width:100%;
   display:flex;justify-content:center;
-  background:var(--sh-bg);
+  background:transparent;
 }
 @media(min-width:768px){.sh-nav{display:none}}
 .sh-nav-list{

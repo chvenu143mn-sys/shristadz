@@ -2,7 +2,9 @@
 
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { Check, AlertCircle, Info } from "lucide-react";
+import { haptics } from "@/lib/haptics";
 import "@/features/ui/ui.css";
+import "@/features/native/native.css";
 
 type ToastVariant = "success" | "error" | "info";
 
@@ -43,6 +45,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const toast = useCallback(
     (message: string, variant: ToastVariant = "success") => {
       const id = ++counter.current;
+      if (variant === "error") haptics.error();
+      else haptics.success();
       setToasts((prev) => [...prev, { id, message, variant }]);
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -58,18 +62,59 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => {
           const Icon = VARIANT_ICON[t.variant];
           return (
-            <div
+            <SwipeableToast
               key={t.id}
-              className="ui-toast animate-slide-up"
-              onClick={() => dismiss(t.id)}
-              style={{ cursor: "pointer" }}
-            >
-              <Icon size={16} strokeWidth={2} style={{ color: VARIANT_COLOR[t.variant], flex: "none" } as React.CSSProperties} />
-              <span style={{ fontSize: 13, color: "#FFFFFF" }}>{t.message}</span>
-            </div>
+              message={t.message}
+              variant={t.variant}
+              onDismiss={() => dismiss(t.id)}
+            />
           );
         })}
       </div>
     </ToastContext.Provider>
+  );
+}
+
+function SwipeableToast({
+  message,
+  variant,
+  onDismiss,
+}: {
+  message: string;
+  variant: ToastVariant;
+  onDismiss: () => void;
+}) {
+  const Icon = VARIANT_ICON[variant];
+  const startX = useRef<number | null>(null);
+  const [offsetX, setOffsetX] = useState(0);
+  return (
+    <div
+      className="ui-toast animate-slide-up ntv-toast-swipe ntv-pressable-sm ntv-material-thin"
+      onClick={onDismiss}
+      style={{
+        cursor: "pointer",
+        transform: offsetX !== 0 ? `translateX(${offsetX}px)` : undefined,
+        opacity: Math.abs(offsetX) > 96 ? 0 : 1,
+      }}
+      onTouchStart={(e) => {
+        startX.current = e.touches[0]?.clientX ?? null;
+      }}
+      onTouchMove={(e) => {
+        if (startX.current == null) return;
+        const dx = (e.touches[0]?.clientX ?? 0) - startX.current;
+        setOffsetX(dx);
+      }}
+      onTouchEnd={() => {
+        if (Math.abs(offsetX) > 72) {
+          haptics.dismiss();
+          onDismiss();
+        }
+        startX.current = null;
+        setOffsetX(0);
+      }}
+    >
+      <Icon size={16} strokeWidth={2} style={{ color: VARIANT_COLOR[variant], flex: "none" } as React.CSSProperties} />
+      <span style={{ fontSize: 13, color: "#FFFFFF" }}>{message}</span>
+    </div>
   );
 }

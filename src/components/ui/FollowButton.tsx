@@ -1,5 +1,7 @@
 import { cn } from "@/utils/cn";
+import { haptics } from "@/lib/haptics";
 import "@/features/ui/ui.css";
+import "@/features/native/native.css";
 
 type FollowButtonProps = {
   following: boolean;
@@ -12,10 +14,15 @@ export function FollowButton({ following, onToggle, className }: FollowButtonPro
     <button
       type="button"
       aria-pressed={following}
-      onClick={onToggle}
-      className={cn("ui-follow", following ? "ui-follow--on" : "ui-follow--off", className)}
+      onClick={() => {
+        haptics.toggle();
+        onToggle();
+      }}
+      className={cn("ui-follow ntv-pressable ntv-pressable-sm", following ? "ui-follow--on" : "ui-follow--off", className)}
     >
-      {following ? "Following" : "Follow"}
+      <span key={following ? "on" : "off"} className="ntv-crossfade">
+        {following ? "Following" : "Follow"}
+      </span>
     </button>
   );
 }

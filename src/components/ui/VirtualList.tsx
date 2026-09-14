@@ -34,6 +34,29 @@ export function VirtualList<T>({
   const [sizes, setSizes] = useState<number[]>([]);
   const endFiredRef = useRef(false);
   const observersRef = useRef<Map<number, ResizeObserver>>(new Map());
+  const rafRef = useRef(0);
+  const pendingTopRef = useRef<number | null>(null);
+
+  // Coalesce scroll events to one state update per frame: a fast fling can
+  // fire dozens of scroll events per frame, each one re-rendering the list.
+  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    pendingTopRef.current = e.currentTarget.scrollTop;
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      if (pendingTopRef.current !== null) {
+        setScrollTop(pendingTopRef.current);
+        pendingTopRef.current = null;
+      }
+    });
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    },
+    []
+  );
 
   const offsets = useMemo(() => {
     const off: number[] = [0];
@@ -84,7 +107,11 @@ export function VirtualList<T>({
   }, [offsets, scrollTop, viewportH, items.length, overscan]);
 
   const measure = useCallback((el: HTMLDivElement | null, index: number) => {
-    if (!el) return;
+    if (!el) {
+      observersRef.current.get(index)?.disconnect();
+      observersRef.current.delete(index);
+      return;
+    }
     const set = (h: number) =>
       setSizes((prev) => {
         if (prev[index] === h) return prev;
@@ -120,7 +147,7 @@ export function VirtualList<T>({
   return (
     <div
       ref={scrollRef}
-      onScroll={(e) => setScrollTop((e.target as HTMLDivElement).scrollTop)}
+      onScroll={handleScroll}
       className={cn("overflow-y-auto", className)}
       style={{ height }}
     >

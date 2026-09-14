@@ -1612,13 +1612,25 @@
   background: var(--fn-surface);
   padding: 14px;
   gap: 12px;
-  cursor: pointer;
   text-align: left;
   transition: border-color 150ms ease, background 150ms ease;
 }
 .fn-dt-product:hover {
   border-color: var(--fn-line);
   background: var(--fn-surface-2);
+}
+.fn-dt-product-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 .fn-dt-product-img {
   width: 100%;

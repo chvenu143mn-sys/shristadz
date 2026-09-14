@@ -74,7 +74,8 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
               ))}
             </div>
           )}
-          <button type="button" className="fn-dt-product" onClick={() => openProduct(primary.id)} aria-label={`View product: ${primary.title}`}>
+          <div className="fn-dt-product">
+            <button type="button" className="fn-dt-product-main" onClick={() => openProduct(primary.id)} aria-label={`View product: ${primary.title}`}>
             {(() => {
               const image = primary.realImageUrl || primary.imageUrl;
               return image ? (
@@ -102,35 +103,19 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
                 ) : null;
               })()}
             </span>
-            {primary.couponCode && (
-              <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                <CouponCopy code={primary.couponCode} />
-              </span>
-            )}
             <span className="fn-dt-product-clicks">
               <MousePointerClick size={11} strokeWidth={2} aria-hidden />
               {formatCount(Math.max(freshClicks ?? 0, primary.clickCount ?? 0))} link {Math.max(freshClicks ?? 0, primary.clickCount ?? 0) === 1 ? "open" : "opens"}
             </span>
-            <span
-              className="fn-dt-product-cta"
-              onClick={(e) => {
-                e.stopPropagation();
-                openStore();
-              }}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  openStore();
-                }
-              }}
-            >
+            </button>
+            {primary.couponCode && (
+              <CouponCopy code={primary.couponCode} className="fn-dt-product-coupon" />
+            )}
+            <button type="button" className="fn-dt-product-cta" onClick={openStore}>
               View product
               <ExternalLink size={13} strokeWidth={2.2} aria-hidden />
-            </span>
-          </button>
+            </button>
+          </div>
           {products.length > 1 && (
             <button type="button" className="fn-dt-product-more" onClick={() => openProduct()}>
               View all {products.length} products

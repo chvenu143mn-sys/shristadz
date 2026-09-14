@@ -28,6 +28,8 @@ export function PullToRefresh() {
   const [refreshing, setRefreshing] = useState(false);
   const gesture = useRef({ startY: 0, active: false, dist: 0 });
   const refreshingRef = useRef(false);
+  const rafRef = useRef(0);
+  const pendingPullRef = useRef<number | null>(null);
   const enabled = !BLOCKED_ROUTES.some((re) => re.test(pathname));
 
   useEffect(() => {
@@ -37,6 +39,26 @@ export function PullToRefresh() {
     const atTop = () => (document.scrollingElement?.scrollTop ?? 0) <= 0;
     const inLockedSurface = (target: EventTarget | null) =>
       !!(target as Element | null)?.closest?.(".fn-snap, .fn-stage, .vp-stage, .fn-sheet, [data-no-ptr], .ui-sheet-panel, .up-sheetOverlay");
+
+    // Coalesce touchmove handling to one state update per frame.
+    const queuePull = (v: number) => {
+      pendingPullRef.current = v;
+      if (rafRef.current) return;
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = 0;
+        if (pendingPullRef.current !== null) {
+          setPull(pendingPullRef.current);
+          pendingPullRef.current = null;
+        }
+      });
+    };
+    const cancelQueuedPull = () => {
+      pendingPullRef.current = null;
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
+    };
 
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1 || refreshingRef.current) return;
@@ -51,16 +73,19 @@ export function PullToRefresh() {
       g.dist = e.touches[0].clientY - g.startY;
       if (g.dist <= 0 || !atTop()) {
         if (g.dist < -8) g.active = false;
-        setPull(0);
+        queuePull(0);
         return;
       }
       if (e.cancelable) e.preventDefault();
-      setPull(Math.min(g.dist * 0.45, MAX_PULL));
+      queuePull(Math.min(g.dist * 0.45, MAX_PULL));
     };
 
     const onTouchEnd = () => {
       if (!g.active) return;
       g.active = false;
+      // Drop any still-queued pull value first: otherwise a pending rAF
+      // would repaint a stale pull distance after the gesture ended.
+      cancelQueuedPull();
       const reached = g.dist * 0.45 >= THRESHOLD;
       setPull(0);
       if (!reached) return;
@@ -80,6 +105,7 @@ export function PullToRefresh() {
     document.addEventListener("touchend", onTouchEnd, { passive: true });
     document.addEventListener("touchcancel", onTouchEnd, { passive: true });
     return () => {
+      cancelQueuedPull();
       document.removeEventListener("touchstart", onTouchStart);
       document.removeEventListener("touchmove", onTouchMove);
       document.removeEventListener("touchend", onTouchEnd);

@@ -190,6 +190,7 @@ function FeedContent({
             soundOn={soundOn}
             viewerId={userId ?? viewerId}
             interactions={interactions}
+            authState={authState}
             showEndCard={showEndCard}
             sheetOpen={!!sheet || !!shareVideo}
             snapRef={snapRef}

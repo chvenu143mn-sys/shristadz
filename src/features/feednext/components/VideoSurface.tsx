@@ -26,6 +26,8 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   const startedRef = useRef(false);
   const pausedByUserRef = useRef(false);
   const blockedRef = useRef(false);
+  const netRetryRef = useRef(0);
+  const mediaRetryRef = useRef(0);
   const pctRef = useRef(0);
   const progressSentRef = useRef(false);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -80,22 +82,37 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
         setFailed(true);
         return;
       }
+      netRetryRef.current = 0;
+      mediaRetryRef.current = 0;
       const hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
       hls.loadSource(url);
       hls.attachMedia(video);
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (!data.fatal) return;
+        const fail = () => {
+          hls.destroy();
+          hlsRef.current = null;
+          setFailed(true);
+        };
         switch (data.type) {
           case Hls.ErrorTypes.NETWORK_ERROR:
-            hls.startLoad();
+            if (netRetryRef.current < 3) {
+              netRetryRef.current += 1;
+              hls.startLoad();
+            } else {
+              fail();
+            }
             break;
           case Hls.ErrorTypes.MEDIA_ERROR:
-            hls.recoverMediaError();
+            if (mediaRetryRef.current < 2) {
+              mediaRetryRef.current += 1;
+              hls.recoverMediaError();
+            } else {
+              fail();
+            }
             break;
           default:
-            hls.destroy();
-            hlsRef.current = null;
-            setFailed(true);
+            fail();
             break;
         }
       });

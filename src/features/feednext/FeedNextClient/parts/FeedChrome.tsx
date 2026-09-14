@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import type { FeedGeometry } from "../../geometry";
 import { FEED_CONSTANTS } from "../../geometry";
 import { TopBar } from "../../components/TopBar";
@@ -13,7 +14,7 @@ type FeedChromeProps = {
   safeBottom: number;
 };
 
-export function FeedChrome({ tab, onTabChange, soundOn, onToggleSound, chromeGeom }: FeedChromeProps) {
+function FeedChromeView({ tab, onTabChange, soundOn, onToggleSound, chromeGeom }: FeedChromeProps) {
   return (
     <TopBar
       tab={tab}
@@ -24,3 +25,16 @@ export function FeedChrome({ tab, onTabChange, soundOn, onToggleSound, chromeGeo
     />
   );
 }
+
+function areChromePropsEqual(prev: FeedChromeProps, next: FeedChromeProps) {
+  // onTabChange/onToggleSound are stable useCallbacks; the inline style
+  // derives from the compared chromeGeom, so it is intentionally not compared.
+  return (
+    prev.tab === next.tab &&
+    prev.soundOn === next.soundOn &&
+    prev.chromeGeom === next.chromeGeom &&
+    prev.safeBottom === next.safeBottom
+  );
+}
+
+export const FeedChrome = memo(FeedChromeView, areChromePropsEqual);

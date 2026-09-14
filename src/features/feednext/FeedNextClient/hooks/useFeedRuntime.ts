@@ -56,7 +56,7 @@ export function useFeedRuntime({
 
   const controller = useFeedController(initialTab, mergedVideos, initialCursor);
   const { videos, isLoading, isPaginating, error, hasMore } = controller.state;
-  const { loadInitialFeed, loadMore, retry, setActiveIndex, ensureDeepLinkVideo } = controller;
+  const { loadInitialFeed, loadMore, retry, ensureDeepLinkVideo } = controller;
 
   const videosRef = useRef(videos);
   videosRef.current = videos;
@@ -194,7 +194,6 @@ export function useFeedRuntime({
     if (liveIndex >= videos.length) return;
     const video = videos[liveIndex];
     if (!video) return;
-    if (controller.state.activeIndex !== liveIndex) setActiveIndex(liveIndex);
     if (!viewedRef.current.has(video.id)) {
       viewedRef.current.add(video.id);
       sendFeedEvents([{ type: "view", targetId: video.id }]);
@@ -205,7 +204,7 @@ export function useFeedRuntime({
       } catch {}
     }
     if (liveIndex >= videos.length - 3) loadMore();
-  }, [liveIndex, videos, controller.state.activeIndex, setActiveIndex, loadMore]);
+  }, [liveIndex, videos, loadMore]);
 
   useEffect(() => {
     if (targetVideoId || videos.length === 0 || restoreRef.current === "restored") return;

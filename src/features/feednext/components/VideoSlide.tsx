@@ -1,14 +1,15 @@
 "use client";
 
+import { memo } from "react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import type { FeedGeometry } from "../geometry";
-import type { CreatorInteractionState, VideoInteractionState } from "../interactions";
+import type { CreatorInteractionState, FeedAuthState, VideoInteractionState } from "../interactions";
 import { VideoSurface } from "./VideoSurface";
 import { CreatorBlock } from "./CreatorBlock";
 import { ActionRail } from "./ActionRail";
 import { ProductDock } from "./ProductDock";
 
-type VideoSlideProps = {
+export type VideoSlideProps = {
   video: FeedVideo;
   index: number;
   active: boolean;
@@ -18,6 +19,7 @@ type VideoSlideProps = {
   viewerId: string | null;
   videoState: VideoInteractionState;
   creatorState: CreatorInteractionState;
+  authState: FeedAuthState;
   onLike: () => void;
   onSave: () => void;
   onShare: () => void;
@@ -29,7 +31,7 @@ type VideoSlideProps = {
   onAutoplayBlocked: () => void;
 };
 
-export function VideoSlide({
+export function VideoSlideView({
   video,
   index,
   active,
@@ -116,3 +118,28 @@ export function VideoSlide({
     </section>
   );
 }
+
+export function areSlidePropsEqual(prev: VideoSlideProps, next: VideoSlideProps) {  // Function props are intentionally NOT compared: they close over stable
+  // callbacks (useState setters, useCallback fns) plus `video` / `authState`,
+  // both compared below — so behavior is identical when this returns true.
+  // `authState` is compared explicitly because the report action reads it.
+  return (
+    prev.video === next.video &&
+    prev.index === next.index &&
+    prev.active === next.active &&
+    prev.shouldMountVideo === next.shouldMountVideo &&
+    prev.geometry === next.geometry &&
+    prev.soundOn === next.soundOn &&
+    prev.viewerId === next.viewerId &&
+    prev.authState === next.authState &&
+    prev.videoState.liked === next.videoState.liked &&
+    prev.videoState.likeCount === next.videoState.likeCount &&
+    prev.videoState.saved === next.videoState.saved &&
+    prev.videoState.saveCount === next.videoState.saveCount &&
+    prev.videoState.commentCount === next.videoState.commentCount &&
+    prev.creatorState.following === next.creatorState.following &&
+    prev.creatorState.followerCount === next.creatorState.followerCount
+  );
+}
+
+export const VideoSlide = memo(VideoSlideView, areSlidePropsEqual);

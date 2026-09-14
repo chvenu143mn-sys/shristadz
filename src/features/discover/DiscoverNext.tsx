@@ -44,10 +44,18 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
       </div>
 
       {categories?.length > 0 && (
-        <div className="dc-chips" role="list">
+        <div className="dc-cats" role="list">
           {categories.slice(0, 6).map((c: any) => (
-            <button key={c.id} className="dc-chip" onClick={() => router.push(`/category/${c.id}`)}>
-              {c.label}
+            <button key={c.id} className="dc-cat" onClick={() => router.push(`/category/${c.id}`)}>
+              <span className="dc-cat-img" aria-hidden>
+                {c.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.imageUrl} alt="" loading="lazy" />
+                ) : (
+                  <span className="dc-cat-fallback">{String(c.label ?? "?").charAt(0).toUpperCase()}</span>
+                )}
+              </span>
+              <span className="dc-cat-label">{c.label}</span>
             </button>
           ))}
         </div>

@@ -45,7 +45,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       imageUrl = await uploadCategoryImage(id, bytes);
     } catch (err) {
       console.error("Category image upload error:", err);
-      return NextResponse.json({ error: "Image upload failed" }, { status: 502 });
+      const reason = err instanceof Error ? err.message : "unknown error";
+      if (reason === "Unsupported image type") {
+        return NextResponse.json(
+          { error: "That photo format isn't supported — use JPG, PNG, WebP or GIF" },
+          { status: 400 }
+        );
+      }
+      return NextResponse.json(
+        { error: `Image upload failed (${reason}). Check BUNNY_STORAGE_ZONE and BUNNY_STORAGE_API_KEY.` },
+        { status: 502 }
+      );
     }
 
     const { data: updated, error: updateErr } = await admin

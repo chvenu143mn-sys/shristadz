@@ -4,12 +4,12 @@ import { CategorySection } from "./CategorySection";
 import type { UploadCategory } from "../hooks/useCategories";
 
 const categories: UploadCategory[] = [
-  { id: "beauty", name: "Beauty", slug: "beauty", icon: null },
-  { id: "tech", name: "Tech", slug: "tech", icon: null },
+  { id: "beauty", name: "Beauty", slug: "beauty", icon: null, imageUrl: "https://cdn/x/beauty.jpg" },
+  { id: "tech", name: "Tech", slug: "tech", icon: null, imageUrl: null },
 ];
 
 describe("CategorySection", () => {
-  it("renders categories as a dropdown", () => {
+  it("renders a compact trigger instead of the native popup", () => {
     render(
       <CategorySection
         categories={categories}
@@ -18,15 +18,13 @@ describe("CategorySection", () => {
         onCategoryChange={vi.fn()}
       />
     );
-    const dropdown = screen.getByRole("combobox", { name: /category/i });
-    expect(dropdown).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Beauty" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Tech" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByRole("button", { name: /choose category/i })).toBeInTheDocument();
   });
 
-  it("notifies when the shopper picks a category", () => {
+  it("opens a mini menu with thumbnails and picks a category", () => {
     const onCategoryChange = vi.fn();
-    render(
+    const { container } = render(
       <CategorySection
         categories={categories}
         loading={false}
@@ -34,13 +32,18 @@ describe("CategorySection", () => {
         onCategoryChange={onCategoryChange}
       />
     );
-    fireEvent.change(screen.getByRole("combobox", { name: /category/i }), {
-      target: { value: "tech" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: /choose category/i }));
+    expect(screen.getByRole("listbox", { name: "Category" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Beauty" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Tech" })).toBeInTheDocument();
+    expect(container.querySelectorAll("img.up-cat-thumb").length).toBe(1);
+
+    fireEvent.click(screen.getByRole("option", { name: "Tech" }));
     expect(onCategoryChange).toHaveBeenCalledWith("tech");
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 
-  it("reflects the selected category", () => {
+  it("reflects the selected category on the trigger", () => {
     render(
       <CategorySection
         categories={categories}
@@ -49,7 +52,22 @@ describe("CategorySection", () => {
         onCategoryChange={vi.fn()}
       />
     );
-    expect(screen.getByRole("combobox", { name: /category/i })).toHaveValue("beauty");
+    expect(screen.getByRole("button", { name: /beauty/i })).toBeInTheDocument();
+  });
+
+  it("closes the menu on Escape", () => {
+    render(
+      <CategorySection
+        categories={categories}
+        loading={false}
+        category=""
+        onCategoryChange={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /choose category/i }));
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("button", { name: /choose category/i }), { key: "Escape" });
+    expect(screen.queryByRole("listbox")).toBeNull();
   });
 
   it("handles loading and empty states", () => {

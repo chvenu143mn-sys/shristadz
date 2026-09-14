@@ -123,6 +123,10 @@ export default function CategoriesPage() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!catId || !file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      window.alert("Image must be smaller than 5 MB");
+      return;
+    }
     setBusy(true);
     try {
       const fd = new FormData();
@@ -182,7 +186,7 @@ export default function CategoriesPage() {
         </Button>
       </PageHeader>
 
-      <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onImageChosen} />
+      <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={onImageChosen} />
 
       {loading ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading categories…</p>

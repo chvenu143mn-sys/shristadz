@@ -43,7 +43,6 @@ export function UploadNext() {
   const [skinTypes, setSkinTypes] = useState<string[]>([]);
   const [concerns, setConcerns] = useState<string[]>([]);
   const [priceBand, setPriceBand] = useState<string | null>(null);
-  const [categoryOpen, setCategoryOpen] = useState(false);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const captionInputRef = useRef<HTMLInputElement>(null);
@@ -54,7 +53,6 @@ export function UploadNext() {
   useEffect(() => {
     if (!category && adminCategories.length > 0) {
       setCategory(adminCategories[0].slug);
-      setCategoryOpen(false);
     }
   }, [adminCategories, category]);
 
@@ -314,8 +312,6 @@ export function UploadNext() {
               loading={categoriesLoading}
               category={category}
               onCategoryChange={setCategory}
-              moreOpen={categoryOpen}
-              onToggleMore={() => setCategoryOpen((v) => !v)}
             />
           </div>
 

@@ -1,5 +1,6 @@
 "use client";
 import { Avatar } from "@/components/ui/Avatar";
+import { VerifiedBadge } from "@/components/ui/Badge";
 import type { TabId } from "../types";
 
 type ProfileHeaderProps = {
@@ -8,9 +9,16 @@ type ProfileHeaderProps = {
   handle: string;
   bio: string | null;
   counts: { posts: number; liked: number; saved: number };
+  onStatSelect?: (tab: TabId) => void;
 };
 
-export function ProfileHeader({ me, displayName, handle, bio, counts }: ProfileHeaderProps) {
+export function ProfileHeader({ me, displayName, handle, bio, counts, onStatSelect }: ProfileHeaderProps) {
+  const verified = !!(me?.isVerified ?? me?.verified);
+  const stats: Array<{ id: TabId; value: number; label: string }> = [
+    { id: "posts", value: counts.posts, label: "Posts" },
+    { id: "liked", value: counts.liked, label: "Liked" },
+    { id: "saved", value: counts.saved, label: "Saved" },
+  ];
   return (
     <>
       <div className="pf-identity">
@@ -18,29 +26,35 @@ export function ProfileHeader({ me, displayName, handle, bio, counts }: ProfileH
           {me?.image ? (
             <img src={me.image} alt={displayName} />
           ) : (
-            <span style={{ fontSize: 14, fontWeight: 700, color: "var(--pf-ink)" }}>
-              {displayName.slice(0, 1).toUpperCase()}
-            </span>
+            <span>{displayName.slice(0, 1).toUpperCase()}</span>
           )}
         </div>
         <div className="pf-identityText">
-          <div className="pf-name">{displayName}</div>
+          <div className="pf-nameRow">
+            <div className="pf-name">{displayName}</div>
+            {verified && <VerifiedBadge size={15} />}
+          </div>
           <div className="pf-handle">{handle}</div>
           <div className="pf-meta">
-            <span className="pf-metaItem">
-              <span className="pf-metaNum">{counts.posts}</span>
-              <span className="pf-metaLabel">posts</span>
-            </span>
-            <span className="pf-metaDot" aria-hidden />
-            <span className="pf-metaItem">
-              <span className="pf-metaNum">{counts.liked}</span>
-              <span className="pf-metaLabel">liked</span>
-            </span>
-            <span className="pf-metaDot" aria-hidden />
-            <span className="pf-metaItem">
-              <span className="pf-metaNum">{counts.saved}</span>
-              <span className="pf-metaLabel">saved</span>
-            </span>
+            {stats.map((s) =>
+              onStatSelect ? (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="pf-metaItem"
+                  onClick={() => onStatSelect(s.id)}
+                  aria-label={`Show ${s.label.toLowerCase()}`}
+                >
+                  <span className="pf-metaNum">{s.value}</span>
+                  <span className="pf-metaLabel">{s.label}</span>
+                </button>
+              ) : (
+                <span key={s.id} className="pf-metaItem">
+                  <span className="pf-metaNum">{s.value}</span>
+                  <span className="pf-metaLabel">{s.label}</span>
+                </span>
+              )
+            )}
           </div>
         </div>
       </div>

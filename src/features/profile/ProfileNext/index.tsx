@@ -28,7 +28,7 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
   return (
     <div className="pf-root">
       <header className="pf-topbar">
-        <span className="pf-topbar-title">Profile</span>
+        <h1 className="pf-topbar-title">Profile</h1>
         <span style={{ display: "flex", alignItems: "center", gap: 2 }}>
           <button
             type="button"
@@ -51,7 +51,13 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
       </header>
 
       <div className="pf-shell">
-        <ProfileHeader me={me} displayName={displayName} handle={handle} bio={bio} counts={counts} />
+        <ProfileHeader me={me} displayName={displayName} handle={handle} bio={bio} counts={counts} onStatSelect={setTab} />
+
+        <div className="pf-ctaRow">
+          <button type="button" className="pf-ctaEdit" onClick={() => router.push("/profile/edit")}>
+            Edit profile
+          </button>
+        </div>
 
         <ProfileCompletionCard
           hasAvatar={!!me?.image}

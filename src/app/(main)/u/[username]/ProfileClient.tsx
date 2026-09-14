@@ -29,6 +29,7 @@ export function PublicProfilePage({
   const share = useShare();
   const [user, setUser] = useState<Creator | null | undefined>(initialUser);
   const [videos, setVideos] = useState<VideoPost[]>([]);
+  const [videosLoading, setVideosLoading] = useState(true);
   const { following, setFollowing, toggle, isOwn, busy } = useFollow(user?.id);
 
   useEffect(() => {
@@ -36,7 +37,10 @@ export function PublicProfilePage({
     fetch(`/api/users/by-username/${encodeURIComponent(username)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
-        if (cancelled || !json?.user) return;
+        if (cancelled || !json?.user) {
+          if (!cancelled) setVideosLoading(false);
+          return;
+        }
         const mapped = apiCreator(json.user);
         setUser(mapped);
         setFollowing(!!json.user.isFollowing);
@@ -46,8 +50,11 @@ export function PublicProfilePage({
       .then((json) => {
         if (cancelled) return;
         setVideos((json?.videos ?? []).map(apiVideo));
+        setVideosLoading(false);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setVideosLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -56,8 +63,20 @@ export function PublicProfilePage({
   if (user === undefined) {
     return (
       <main className="pf-public-root">
-        <div className="pf-public-center">
-          <p className="pf-public-centerSub">Loading…</p>
+        <div className="pf-public-skel" aria-label="Loading profile">
+          <div className="pf-public-skelRow" aria-hidden>
+            <div className="pf-public-skelAvatar" />
+            <div className="pf-public-skelLines">
+              <div className="pf-public-skelLine" style={{ width: "45%" }} />
+              <div className="pf-public-skelLine" style={{ width: "30%" }} />
+              <div className="pf-public-skelLine" style={{ width: "60%" }} />
+            </div>
+          </div>
+          <div className="pf-public-skelGrid" aria-hidden>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="pf-public-skelTile" />
+            ))}
+          </div>
         </div>
       </main>
     );
@@ -104,7 +123,9 @@ export function PublicProfilePage({
 
       <div className="pf-public-shell">
         <div className="pf-public-head">
-          <Avatar src={user.avatarUrl} alt={user.displayName} size={80} />
+          <span className="pf-public-avatarRing">
+            <Avatar src={user.avatarUrl} alt={user.displayName} size={80} />
+          </span>
           <div className="pf-public-headText">
             <div className="pf-public-nameRow">
               <h1 className="pf-public-name">{user.displayName}</h1>
@@ -150,28 +171,39 @@ export function PublicProfilePage({
       </div>
 
       <div className="pf-public-tabs">
-        <Grid3x3 size={15} strokeWidth={1.75} style={{ color: "var(--pf-ink2)" }} />
-        <span className="pf-public-tabsLabel">Videos</span>
+        <Grid3x3 size={15} strokeWidth={1.75} style={{ color: "var(--pf-ink2)" }} aria-hidden />
+        <span className="pf-public-tabsLabel">Videos{videos.length > 0 ? ` · ${videos.length}` : ""}</span>
       </div>
 
-      <div className="pf-public-grid">
-        {videos.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            onClick={() => router.push(`/feed?v=${v.id}`)}
-            className="pf-public-tile"
-          >
-            <OptimizedImage src={v.posterUrl} alt="" />
-            <span className="pf-public-tileScrim">
-              <Heart size={10} strokeWidth={2} fill="currentColor" style={{ color: "var(--pf-like)" }} />
-              <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>
-            </span>
-          </button>
-        ))}
-      </div>
+      {videosLoading ? (
+        <div className="pf-public-skel" aria-label="Loading videos">
+          <div className="pf-public-skelGrid" aria-hidden>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="pf-public-skelTile" />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="pf-public-grid">
+          {videos.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              onClick={() => router.push(`/feed?v=${v.id}`)}
+              className="pf-public-tile"
+              aria-label="Open video"
+            >
+              <OptimizedImage src={v.posterUrl} alt="" />
+              <span className="pf-public-tileScrim">
+                <Heart size={11} strokeWidth={2} fill="currentColor" style={{ color: "var(--pf-like)" }} />
+                <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
 
-      {videos.length === 0 && (
+      {!videosLoading && videos.length === 0 && (
         <div className="pf-public-center">
           <p className="pf-public-centerTitle">No videos yet</p>
           <p className="pf-public-centerSub">Check back soon.</p>

@@ -98,7 +98,6 @@
   overflow: hidden;
   background: var(--fn-bg);
   scroll-snap-align: start;
-  scroll-snap-stop: always;
 }
 
 .fn-video {

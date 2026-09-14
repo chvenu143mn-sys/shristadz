@@ -3,7 +3,7 @@
 import { useEffect, type RefObject } from "react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import type { FeedGeometry } from "../../geometry";
-import type { FeedInteractions } from "../../interactions";
+import type { FeedAuthState, FeedInteractions } from "../../interactions";
 import { VideoSlide } from "../../components/VideoSlide";
 import { EndCard } from "../../components/EndCard";
 
@@ -15,6 +15,7 @@ type FeedSnapProps = {
   soundOn: boolean;
   viewerId: string | null;
   interactions: FeedInteractions;
+  authState: FeedAuthState;
   showEndCard: boolean;
   sheetOpen: boolean;
   snapRef: RefObject<HTMLDivElement | null>;
@@ -35,6 +36,7 @@ export function FeedSnap({
   soundOn,
   viewerId,
   interactions,
+  authState,
   showEndCard,
   sheetOpen,
   snapRef,
@@ -73,6 +75,7 @@ export function FeedSnap({
           viewerId={viewerId}
           videoState={interactions.getVideoState(video)}
           creatorState={interactions.getCreatorState(video)}
+          authState={authState}
           onLike={() => interactions.toggleLike(video)}
           onSave={() => interactions.toggleSave(video)}
           onShare={() => onShareVideo(video)}

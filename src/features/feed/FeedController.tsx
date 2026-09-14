@@ -8,7 +8,6 @@ export type FeedTab = "for-you" | "following";
 
 type FeedState = {
   videos: FeedVideo[];
-  activeIndex: number;
   isLoading: boolean;
   isPaginating: boolean;
   error: string | null;
@@ -24,7 +23,6 @@ export function useFeedController(
   const { fetchFeed, ensureVideoInFeed } = useFeedDataSource();
   const [state, setState] = useState<FeedState>({
     videos: initialVideos,
-    activeIndex: 0,
     isLoading: initialVideos.length === 0,
     isPaginating: false,
     error: null,
@@ -66,7 +64,6 @@ export function useFeedController(
 
       setState({
         videos: merged,
-        activeIndex: 0,
         isLoading: false,
         isPaginating: false,
         error: null,
@@ -118,20 +115,11 @@ export function useFeedController(
     loadInitialFeed();
   }, [loadInitialFeed]);
 
-  const setActiveIndex = useCallback((index: number) => {
-    setState((prev) => {
-      const next = Math.max(0, Math.min(index, prev.videos.length - 1));
-      if (prev.activeIndex === next) return prev;
-      return { ...prev, activeIndex: next };
-    });
-  }, []);
-
   return {
     state,
     loadInitialFeed,
     loadMore,
     retry,
-    setActiveIndex,
     ensureDeepLinkVideo: ensureVideoInFeed,
   };
 }

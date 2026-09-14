@@ -1,5 +1,6 @@
 "use client";
-import { Heart } from "lucide-react";
+import { Bookmark, Heart, Video } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { formatCount } from "@/utils/format";
 
@@ -9,7 +10,14 @@ type ProfileGridProps = {
   onOpenVideo: (id: string) => void;
 };
 
+const EMPTY_COPY: Record<ProfileGridProps["tab"], { Icon: typeof Video; title: string; sub: string; cta: string; href: string }> = {
+  posts: { Icon: Video, title: "No reviews yet", sub: "Share your first product review and it will show up here.", cta: "Create a review", href: "/upload" },
+  liked: { Icon: Heart, title: "No liked videos", sub: "Tap the heart on any video and it will show up here.", cta: "Discover videos", href: "/discover" },
+  saved: { Icon: Bookmark, title: "Nothing saved", sub: "Save videos to find them here later.", cta: "Discover videos", href: "/discover" },
+};
+
 export function ProfileGrid({ activeVideos, tab, onOpenVideo }: ProfileGridProps) {
+  const router = useRouter();
   if (activeVideos.length > 0) {
     return (
       <div className="pf-grid">
@@ -24,7 +32,7 @@ export function ProfileGrid({ activeVideos, tab, onOpenVideo }: ProfileGridProps
             />
             {typeof v.likes === "number" && v.likes > 0 && (
               <span className="pf-cardScrim">
-                <Heart size={10} strokeWidth={2} fill="currentColor" style={{ color: "#fff" }} />
+                <Heart size={11} strokeWidth={2} fill="currentColor" style={{ color: "var(--pf-like)" }} />
                 {formatCount(v.likes)}
               </span>
             )}
@@ -33,16 +41,18 @@ export function ProfileGrid({ activeVideos, tab, onOpenVideo }: ProfileGridProps
       </div>
     );
   }
+  const empty = EMPTY_COPY[tab];
+  const EmptyIcon = empty.Icon;
   return (
     <div className="pf-empty">
-      <p className="pf-emptyTitle">Nothing here yet</p>
-      <p className="pf-emptySub">
-        {tab === "posts"
-          ? "Videos you post will show up here."
-          : tab === "liked"
-            ? "Videos you like will show up here."
-            : "Videos you save will show up here."}
-      </p>
+      <span className="pf-emptyIcon" aria-hidden>
+        <EmptyIcon size={24} strokeWidth={1.75} />
+      </span>
+      <p className="pf-emptyTitle">{empty.title}</p>
+      <p className="pf-emptySub">{empty.sub}</p>
+      <button type="button" className="pf-emptyCta" onClick={() => router.push(empty.href)}>
+        {empty.cta}
+      </button>
     </div>
   );
 }

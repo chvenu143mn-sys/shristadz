@@ -159,6 +159,19 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   const newItems = items.filter((n) => !n.isRead);
   const earlierItems = items.filter((n) => n.isRead);
 
+  const markAllRead = useCallback(async () => {
+    const unread = items.filter((n) => !n.isRead).map((n) => n.id);
+    if (unread.length === 0) return;
+    setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    try {
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationIds: unread.slice(0, 50) }),
+      });
+    } catch {}
+  }, [items]);
+
   const open = (item: NotificationItem) => {
     if (item.href) router.push(item.href);
     else if (item.actor?.username) router.push(`/u/${item.actor.username}`);
@@ -170,36 +183,49 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
         <button type="button" onClick={goBack} className="op-backbtn" aria-label="Back">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
-        <h1 className="ac-topbar-title">Activity</h1>
-        <span style={{ width: 44 }} aria-hidden />
+        <h1 className="ac-topbar-title">
+          Activity
+          {newItems.length > 0 && (
+            <span className="ac-count" aria-label={`${newItems.length} unread`}>
+              {newItems.length > 99 ? "99+" : newItems.length}
+            </span>
+          )}
+        </h1>
+        {newItems.length > 0 ? (
+          <button type="button" onClick={markAllRead} className="ac-markread">
+            Mark all read
+          </button>
+        ) : (
+          <span style={{ width: 44 }} aria-hidden />
+        )}
       </header>
 
       <div className="ac-list">
         {userId === null ? (
           <div className="ac-empty">
-            <div className="ac-empty-icon">
-              <Bell size={24} strokeWidth={1.75} />
-            </div>
-            <p className="ac-empty-title">Sign in to see your activity</p>
-            <p className="ac-empty-sub">Likes, comments, and follows will show up here.</p>
-            <Link href="/login?redirect=%2Factivity" className="op-btn-accent">
+            <span className="ac-empty-ring" aria-hidden>
+              <Bell size={26} strokeWidth={1.75} />
+            </span>
+            <p className="ac-empty-title">See what&rsquo;s happening</p>
+            <p className="ac-empty-sub">Likes, comments, new followers, and price drops on things you saved — all in one place.</p>
+            <Link href="/login?redirect=%2Factivity" className="ac-cta">
               Sign in
             </Link>
           </div>
         ) : items.length === 0 && !loading ? (
           <div className="ac-empty">
-            <div className="ac-empty-icon">
-              <Bell size={24} strokeWidth={1.75} />
-            </div>
+            <span className="ac-empty-ring" aria-hidden>
+              <Bell size={26} strokeWidth={1.75} />
+            </span>
             <p className="ac-empty-title">No activity yet</p>
-            <p className="ac-empty-sub">Likes, comments, and follows will show up here.</p>
+            <p className="ac-empty-sub">When creators and shoppers interact with you, it will show up here.</p>
           </div>
         ) : (
           <>
             {newItems.length > 0 && (
-              <Group title="New" items={newItems} onOpen={open} />
+              <Group title="New" count={newItems.length} items={newItems} onOpen={open} />
             )}
-            <Group title={earlierItems.length > 0 && newItems.length > 0 ? "Earlier" : "This month"} items={earlierItems} onOpen={open} />
+            <Group title={earlierItems.length > 0 && newItems.length > 0 ? "Earlier" : "This month"} count={earlierItems.length} items={earlierItems} onOpen={open} />
           </>
         )}
 
@@ -235,11 +261,14 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   );
 }
 
-function Group({ title, items, onOpen }: { title: string; items: NotificationItem[]; onOpen: (i: NotificationItem) => void }) {
+function Group({ title, count, items, onOpen }: { title: string; count: number; items: NotificationItem[]; onOpen: (i: NotificationItem) => void }) {
   if (items.length === 0) return null;
   return (
-    <section>
-      <h2 className={title === "New" ? "ac-group-head" : "ac-group-head ac-group-head--muted"}>{title}</h2>
+    <section aria-label={`${title}, ${count} items`}>
+      <h2 className={title === "New" ? "ac-group-head" : "ac-group-head ac-group-head--muted"}>
+        {title}
+        <span className="ac-group-count" aria-hidden>{count}</span>
+      </h2>
       {items.map((item) => (
         <Row key={item.id} item={item} onOpen={onOpen} />
       ))}
@@ -254,57 +283,49 @@ function Row({ item, onOpen }: { item: NotificationItem; onOpen: (i: Notificatio
   const thumb = item.video?.thumbnailUrl;
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpen(item)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen(item);
-        }
-      }}
-      className={`ac-row ${!item.isRead ? "ac-row--unread" : ""}`}
-      aria-label={item.title}
-    >
-      <span className="ac-avatar">
-        {item.actor?.image ? (
-          <Avatar src={item.actor.image} alt={actorName} size={44} />
-        ) : (
-          <span className="ac-avatar-fallback">{actorName.charAt(0).toUpperCase()}</span>
+    <div className={`ac-row ${!item.isRead ? "ac-row--unread" : ""}`}>
+      <button
+        type="button"
+        className="ac-main"
+        onClick={() => onOpen(item)}
+        aria-label={item.title}
+      >
+        <span className="ac-avatar" aria-hidden>
+          {item.actor?.image ? (
+            <Avatar src={item.actor.image} alt="" size={48} />
+          ) : (
+            <span className="ac-avatar-fallback">{actorName.charAt(0).toUpperCase()}</span>
+          )}
+          <span className={`ac-badge ${className}`}>
+            <Icon size={12} strokeWidth={2.2} fill={fill && item.kind === "like" ? "currentColor" : "none"} />
+          </span>
+        </span>
+
+        <span className="ac-body">
+          <span className={`ac-text ${item.isRead ? "ac-text--dim" : ""}`}>
+            <strong>{actorName}</strong>{" "}
+            {item.kind === "like" && "liked your video"}
+            {item.kind === "comment" && (item.body ? `commented: ${item.body}` : "commented on your video")}
+            {item.kind === "follow" && "started following you"}
+            {item.kind === "mention" && "mentioned you"}
+            {item.kind === "legal" && (item.title || "sent a legal update")}
+            {item.kind === "system" && (item.title || "sent an update")}
+          </span>
+          <span className="ac-time">{timeAgo(item.createdAt)}</span>
+        </span>
+
+        {!showFollowBack && thumb && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={thumb} alt="" className="ac-thumb" loading="lazy" />
         )}
-        <span className={`ac-badge ${className}`}>
-          <Icon size={12} strokeWidth={2.2} fill={fill && item.kind === "like" ? "currentColor" : "none"} />
-        </span>
-      </span>
+        {!showFollowBack && !thumb && (
+          <span className="ac-thumb-fallback" aria-hidden>
+            <Icon size={18} strokeWidth={1.75} />
+          </span>
+        )}
+      </button>
 
-      <span className="ac-body">
-        <span className={`ac-text ${item.isRead ? "ac-text--dim" : ""}`}>
-          <strong>{actorName}</strong>{" "}
-          {item.kind === "like" && "liked your video"}
-          {item.kind === "comment" && (item.body ? `commented: ${item.body}` : "commented on your video")}
-          {item.kind === "follow" && "started following you"}
-          {item.kind === "mention" && "mentioned you"}
-          {item.kind === "legal" && (item.title || "sent a legal update")}
-          {item.kind === "system" && (item.title || "sent an update")}
-        </span>
-        <span className="ac-time">{timeAgo(item.createdAt)}</span>
-      </span>
-
-      {showFollowBack ? (
-        <FollowBackButton actorId={item.actor!.id} actorName={actorName} />
-      ) : thumb ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={thumb} alt="" className="ac-thumb" loading="lazy" />
-      ) : item.video ? (
-        <span className="ac-thumb-fallback">
-          <Icon size={16} strokeWidth={1.75} />
-        </span>
-      ) : (
-        <span className="ac-thumb-fallback">
-          <Icon size={16} strokeWidth={1.75} />
-        </span>
-      )}
+      {showFollowBack && <FollowBackButton actorId={item.actor!.id} actorName={actorName} />}
     </div>
   );
 }

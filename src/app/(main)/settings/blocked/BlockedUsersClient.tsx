@@ -2,6 +2,7 @@
 
 import { Search, X, UserX, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Sheet } from "@/components/ui/Sheet";
@@ -35,6 +36,7 @@ function timeAgo(iso: string): string {
 
 export default function BlockedUsersClient({ initialBlocked }: { initialBlocked: BlockedUser[] }) {
   const router = useRouter();
+  const goBack = useBack();
   const { toast } = useToast();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 200);
@@ -68,7 +70,7 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">Blocked users</h1>

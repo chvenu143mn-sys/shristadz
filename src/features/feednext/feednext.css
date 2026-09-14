@@ -1,25 +1,25 @@
 .fn-root {
-  --fn-bg: #000000;
-  --fn-surface: #111318;
-  --fn-surface-2: #18191f;
-  --fn-elevated: #1f2128;
-  --fn-accent: #E8491D;
-  --fn-accent-cta: #C93E17;
-  --fn-accent-hover: #E8491D;
-  --fn-accent-active: #B23511;
-  --fn-accent-soft: rgba(232, 73, 29, 0.16);
-  --fn-like: #fe2c55;
-  --fn-save: #f5c518;
-  --fn-verified: #d7d9de;
-  --fn-ink: #ffffff;
-  --fn-ink-2: rgba(255, 255, 255, 0.72);
-  --fn-ink-3: rgba(255, 255, 255, 0.48);
-  --fn-ink-4: rgba(255, 255, 255, 0.32);
-  --fn-line: rgba(255, 255, 255, 0.1);
-  --fn-line-soft: rgba(255, 255, 255, 0.06);
-  --fn-frost: rgba(255, 255, 255, 0.12);
-  --fn-frost-strong: rgba(255, 255, 255, 0.18);
-  --fn-scrim: rgba(0, 0, 0, 0.55);
+  --fn-bg: var(--color-bg);
+  --fn-surface: var(--color-surface);
+  --fn-surface-2: var(--color-surface2);
+  --fn-elevated: var(--color-surface-elevated);
+  --fn-accent: var(--color-accent);
+  --fn-accent-cta: var(--color-accent-cta);
+  --fn-accent-hover: var(--color-accent);
+  --fn-accent-active: var(--color-accent-press);
+  --fn-accent-soft: var(--color-accent-soft);
+  --fn-like: var(--color-like);
+  --fn-save: var(--color-save);
+  --fn-verified: var(--color-verified);
+  --fn-ink: var(--color-ink);
+  --fn-ink-2: var(--color-ink2);
+  --fn-ink-3: var(--color-ink3);
+  --fn-ink-4: var(--color-ink4);
+  --fn-line: var(--color-line);
+  --fn-line-soft: var(--color-line-soft);
+  --fn-frost: var(--color-glass-fill);
+  --fn-frost-strong: var(--color-line-strong);
+  --fn-scrim: var(--color-scrim);
   --fn-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
   --fn-rmd: 12px;
   --fn-r-lg: 16px;
@@ -500,6 +500,14 @@
   min-height: 28px;
   transition: transform 120ms ease, border-color 150ms ease, color 150ms ease, background 150ms ease;
 }
+
+.fn-follow-btn::after {
+  content: "";
+  position: absolute;
+  inset: -8px -10px;
+}
+
+.fn-follow-btn { position: relative; }
 
 .fn-follow-btn:active {
   transform: scale(0.96);
@@ -1720,6 +1728,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fn-root {
+    scroll-snap-type: y proximity;
+  }
   .fn-root *,
   .fn-root *::before,
   .fn-root *::after {

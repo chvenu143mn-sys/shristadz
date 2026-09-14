@@ -41,23 +41,30 @@ export function Field({
   error?: string;
   trailing?: React.ReactNode;
 }) {
+  const errorId = error ? `au-field-error-${placeholder}` : undefined;
   return (
     <div className="au-field">
       <div className={error ? "au-fieldBox au-fieldBox--error" : "au-fieldBox"}>
-        <span className="au-fieldIcon">{icon}</span>
+        <span className="au-fieldIcon" aria-hidden="true">{icon}</span>
         <input
           type={type}
           placeholder={placeholder}
+          aria-label={placeholder}
           autoComplete={autoComplete}
           value={value}
           aria-invalid={!!error}
+          aria-describedby={errorId}
           spellCheck={false}
           onChange={(e) => onChange(e.target.value)}
           className="au-input"
         />
         {trailing}
       </div>
-      {error && <p className="au-fieldError">{error}</p>}
+      {error && (
+        <p id={errorId} className="au-fieldError" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

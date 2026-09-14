@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { Search, X, ChevronLeft, Compass, Upload, Bell, User, Bookmark, Video } from "lucide-react";
 import type { Creator } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
@@ -14,6 +15,7 @@ import "@/features/profile/profile.css";
 
 function FollowRow({ creator }: { creator: Creator }) {
   const router = useRouter();
+  const goBack = useBack();
   const [following, setFollowing] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -74,6 +76,7 @@ function FollowRow({ creator }: { creator: Creator }) {
 
 export default function FollowersPage() {
   const router = useRouter();
+  const goBack = useBack();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 200);
   const [list, setList] = useState<Creator[]>([]);
@@ -107,7 +110,7 @@ export default function FollowersPage() {
     <main className="pf-list-root">
       <div className="pf-topbar">
         <div className="pf-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => router.back()} className="pf-backbtn">
+          <button type="button" aria-label="Back" onClick={goBack} className="pf-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <span className="pf-topbar-title">Followers</span>

@@ -21,6 +21,7 @@ jobs:
       - run: npm run lint
       - run: npm run verify:css
       - run: npm run verify:illustrations
+      - run: npm run verify:tokens
       - run: npm test
       - name: Typecheck admin app
         run: npm ci && npm run typecheck

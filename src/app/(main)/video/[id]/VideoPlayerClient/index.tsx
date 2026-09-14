@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { videoShareUrl } from "@/lib/share";
 import { useOptimisticLike } from "@/hooks/useOptimisticLike";
 import { useOptimisticSave } from "@/hooks/useOptimisticSave";
+import { useBack } from "@/hooks/useBack";
 import type { SocialProof } from "../VideoPlayerPageClient";
 import { PlayerSurface } from "./parts/PlayerSurface";
 import { PlayerOverlay } from "./parts/PlayerOverlay";
@@ -22,6 +23,7 @@ interface VideoPlayerClientProps {
 export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const goBack = useBack();
   const like = useOptimisticLike(post.id, post.liked, post.likes);
   const isLiked = like.liked;
   const likeCount = like.likeCount;
@@ -165,6 +167,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
           isMuted={isMuted}
           videoError={videoError}
           videoReady={videoReady}
+          captionSrc={post.captionTrackUrl ?? null}
           onToggleCreatorInfo={() => setShowCreatorInfo((prev) => !prev)}
           onVideoError={() => {
             setVideoError(true);
@@ -175,7 +178,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
           onRetry={retryVideo}
         />
 
-        <PlayerOverlay post={post} onBack={() => router.back()} />
+        <PlayerOverlay post={post} onBack={goBack} />
 
         <PlayerContent
           post={post}

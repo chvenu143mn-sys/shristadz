@@ -2,6 +2,7 @@
 
 import { BarChart3, Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { useCallback, useState } from "react";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
@@ -59,6 +60,7 @@ function StatusChip({ status }: { status: string }) {
 
 export function MediaSettingsClient({ videos: initial, userId }: Props) {
   const router = useRouter();
+  const goBack = useBack();
   const { toast } = useToast();
   const [videos, setVideos] = useState(initial);
   const [pendingDelete, setPendingDelete] = useState<MediaVideo | null>(null);
@@ -123,7 +125,7 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">Your videos</h1>

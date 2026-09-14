@@ -1,4 +1,4 @@
-.pf-root{--pf-bg:#000000;--pf-surface:#111318;--pf-surface2:#18191F;--pf-surface3:#1E1F26;--pf-ink:#FFFFFF;--pf-ink2:rgba(255,255,255,.72);--pf-ink3:rgba(255,255,255,.48);--pf-line:rgba(255,255,255,.08);--pf-line-strong:rgba(255,255,255,.12);--pf-accent:#E8491D;--pf-accent-cta:#C93E17;--pf-accent-press:#B23511;--pf-like:#FE2C55;--pf-radius:12px;--pf-radius-lg:16px;--pf-radius-pill:999px;--pf-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;background:var(--pf-bg);color:var(--pf-ink);font-family:var(--pf-font);min-height:100dvh;padding-bottom:calc(68px + env(safe-area-inset-bottom) + 12px);-webkit-font-smoothing:antialiased}
+.pf-root{--pf-bg: var(--color-bg);--pf-surface: var(--color-surface);--pf-surface2: var(--color-surface2);--pf-surface3: var(--color-surface3);--pf-ink: var(--color-ink);--pf-ink2: var(--color-ink2);--pf-ink3: var(--color-ink3);--pf-line: var(--color-line);--pf-line-strong: var(--color-line-strong);--pf-accent: var(--color-accent);--pf-accent-cta: var(--color-accent-cta);--pf-accent-press: var(--color-accent-press);--pf-like: var(--color-like);--pf-radius:12px;--pf-radius-lg:16px;--pf-radius-pill:999px;--pf-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;background:var(--pf-bg);color:var(--pf-ink);font-family:var(--pf-font);min-height:100dvh;padding-bottom:calc(68px + env(safe-area-inset-bottom) + 12px);-webkit-font-smoothing:antialiased}
 .pf-root *{box-sizing:border-box}
 .pf-root button{font-family:inherit}
 .pf-root a{color:inherit;text-decoration:none}
@@ -38,7 +38,7 @@
 .pf-emptySub{margin-top:4px;font-size:13px;line-height:1.5;color:var(--pf-ink3);max-width:280px;margin-left:auto;margin-right:auto}
 
 /* edit profile – isolated */
-.pf-edit-root{--pf-bg:#000000;--pf-surface:#111318;--pf-surface2:#18191F;--pf-ink:#FFFFFF;--pf-ink2:rgba(255,255,255,.72);--pf-ink3:rgba(255,255,255,.48);--pf-line:rgba(255,255,255,.08);--pf-line-strong:rgba(255,255,255,.12);--pf-accent:#E8491D;--pf-accent-cta:#C93E17;--pf-accent-press:#B23511;--pf-radius:12px;--pf-radius-pill:999px;--pf-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--pf-bg);color:var(--pf-ink);font-family:var(--pf-font);min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+.pf-edit-root{--pf-bg: var(--color-bg);--pf-surface: var(--color-surface);--pf-surface2: var(--color-surface2);--pf-ink: var(--color-ink);--pf-ink2: var(--color-ink2);--pf-ink3: var(--color-ink3);--pf-line: var(--color-line);--pf-line-strong: var(--color-line-strong);--pf-accent: var(--color-accent);--pf-accent-cta: var(--color-accent-cta);--pf-accent-press: var(--color-accent-press);--pf-radius:12px;--pf-radius-pill:999px;--pf-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--pf-bg);color:var(--pf-ink);font-family:var(--pf-font);min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 .pf-edit-root *{box-sizing:border-box}
 .pf-edit-root button{font-family:inherit}
 .pf-edit-body{padding:16px 16px 0;max-width:720px;margin:0 auto}
@@ -77,7 +77,7 @@
 @media(min-width:768px){.pf-edit-discardBackdrop{align-items:center;padding:16px}.pf-edit-discardSheet{border-radius:16px;padding-bottom:20px}}
 
 /* followers / following – isolated */
-.pf-list-root{--pf-bg:#000000;--pf-surface:#111318;--pf-surface2:#18191F;--pf-ink:#FFFFFF;--pf-ink2:rgba(255,255,255,.72);--pf-ink3:rgba(255,255,255,.48);--pf-line:rgba(255,255,255,.08);--pf-line-strong:rgba(255,255,255,.12);--pf-radius-pill:999px;--pf-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--pf-bg);color:var(--pf-ink);font-family:var(--pf-font);min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+.pf-list-root{--pf-bg: var(--color-bg);--pf-surface: var(--color-surface);--pf-surface2: var(--color-surface2);--pf-ink: var(--color-ink);--pf-ink2: var(--color-ink2);--pf-ink3: var(--color-ink3);--pf-line: var(--color-line);--pf-line-strong: var(--color-line-strong);--pf-radius-pill:999px;--pf-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--pf-bg);color:var(--pf-ink);font-family:var(--pf-font);min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 .pf-list-root *{box-sizing:border-box}
 .pf-list-root button{font-family:inherit}
 .pf-searchWrap{flex:none;padding:8px 16px 0}
@@ -108,7 +108,7 @@
 .pf-emptySub{margin-top:6px;font-size:13px;line-height:1.5;color:var(--pf-ink3);max-width:320px}
 
 /* public profile u/[username] – isolated */
-.pf-public-root{--pf-bg:#000000;--pf-surface:#111318;--pf-surface2:#18191F;--pf-ink:#FFFFFF;--pf-ink2:rgba(255,255,255,.72);--pf-ink3:rgba(255,255,255,.48);--pf-line:rgba(255,255,255,.08);--pf-line-strong:rgba(255,255,255,.12);--pf-like:#FE2C55;--pf-radius:12px;--pf-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--pf-bg);color:var(--pf-ink);font-family:var(--pf-font);min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+.pf-public-root{--pf-bg: var(--color-bg);--pf-surface: var(--color-surface);--pf-surface2: var(--color-surface2);--pf-ink: var(--color-ink);--pf-ink2: var(--color-ink2);--pf-ink3: var(--color-ink3);--pf-line: var(--color-line);--pf-line-strong: var(--color-line-strong);--pf-like: var(--color-like);--pf-radius:12px;--pf-font:var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--pf-bg);color:var(--pf-ink);font-family:var(--pf-font);min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 .pf-public-root *{box-sizing:border-box}
 .pf-public-root button{font-family:inherit}
 .pf-public-shell{padding:8px 16px 0}

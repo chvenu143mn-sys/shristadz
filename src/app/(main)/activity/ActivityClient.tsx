@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { Bell, Heart, MessageCircle, UserPlus, MessageSquareQuote, Scale, ChevronLeft } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { useFollow } from "@/hooks/useFollow";
@@ -61,6 +62,7 @@ const iconFor = {
 
 export function ActivityClient({ initial, initialNextCursor, userId }: { initial: NotificationItem[]; initialNextCursor?: string; userId: string | null }) {
   const router = useRouter();
+  const goBack = useBack();
   const [items, setItems] = useState<NotificationItem[]>(initial);
   const [nextCursor, setNextCursor] = useState<string | undefined>(initialNextCursor);
   const [loading, setLoading] = useState(false);
@@ -165,7 +167,7 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   return (
     <div className="ac-root">
       <header className="ac-topbar">
-        <button type="button" onClick={() => router.back()} className="op-backbtn" aria-label="Back">
+        <button type="button" onClick={goBack} className="op-backbtn" aria-label="Back">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
         <h1 className="ac-topbar-title">Activity</h1>

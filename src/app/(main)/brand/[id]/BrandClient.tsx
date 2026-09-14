@@ -2,6 +2,7 @@
 
 
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { Share2, Heart } from "lucide-react";
 import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
@@ -23,6 +24,7 @@ export default function BrandProfilePage({
   initialFollowing: boolean;
 }) {
   const router = useRouter();
+  const goBack = useBack();
   const share = useShare();
   const { following, toggle, isOwn, busy } = useFollow(brand?.id, {
     initial: initialFollowing,
@@ -34,7 +36,7 @@ export default function BrandProfilePage({
       <div className="br-root">
         <div className="br-notfound">
           <p className="br-notfound-title">Brand not found</p>
-          <button type="button" onClick={() => router.back()} className="br-notfound-btn">
+          <button type="button" onClick={goBack} className="br-notfound-btn">
             Go back
           </button>
         </div>
@@ -46,7 +48,7 @@ export default function BrandProfilePage({
     <div className="br-root">
       <header className="br-topbar">
         <div className="br-topbar-left">
-          <button type="button" onClick={() => router.back()} className="br-backbtn" aria-label="Back">
+          <button type="button" onClick={goBack} className="br-backbtn" aria-label="Back">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
           <span className="br-topbar-title">{brand.name}</span>

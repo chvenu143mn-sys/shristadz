@@ -67,6 +67,7 @@ export function VideoSlide({
         videoId={video.id}
         src={video.videoUrl}
         poster={video.thumbnailUrl}
+        captionSrc={video.captionTrackUrl ?? null}
         active={active}
         shouldMount={shouldMountVideo}
         soundOn={soundOn}

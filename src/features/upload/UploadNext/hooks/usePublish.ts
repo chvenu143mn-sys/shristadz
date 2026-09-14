@@ -18,11 +18,28 @@ type UsePublishArgs = {
   concerns: string[];
   priceBand: string | null;
   coverFile: File | null;
+  captionFile: File | null;
   products: ProductData[];
   audience: "public" | "followers";
   toast: (message: string) => void;
   router: AppRouter;
 };
+
+function srtToVtt(srt: string): string {
+  const body = srt
+    .replace(/\r+/g, "")
+    .replace(/^\uFEFF/, "")
+    .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2")
+    .replace(/^\d+\s*$/gm, "")
+    .trim();
+  return `WEBVTT\n\n${body}\n`;
+}
+
+async function captionToVttFile(file: File): Promise<File> {
+  if (file.name.toLowerCase().endsWith(".vtt") || file.type === "text/vtt") return file;
+  const text = await file.text();
+  return new File([srtToVtt(text)], `${file.name.replace(/\.srt$/i, "")}.vtt`, { type: "text/vtt" });
+}
 
 export function usePublish(args: UsePublishArgs) {
   const [phase, setPhase] = useState<PublishPhase>("idle");
@@ -38,7 +55,7 @@ export function usePublish(args: UsePublishArgs) {
   }, [phase]);
 
   const publish = async () => {
-    const { videoFile, idempotencyKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, toast, router } = args;
+    const { videoFile, idempotencyKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, captionFile, products, audience, toast, router } = args;
     const canPublish =
       caption.trim().length > 0 &&
       !!videoFile &&
@@ -102,6 +119,14 @@ export function usePublish(args: UsePublishArgs) {
       if (concerns.length > 0) fd.set("concerns", concerns.join(","));
       if (priceBand) fd.set("priceBand", priceBand);
       if (coverFile) fd.set("cover", coverFile);
+      if (captionFile) {
+        try {
+          const vtt = await captionToVttFile(captionFile);
+          fd.set("captions", vtt);
+        } catch {
+          // Malformed caption file must not kill the publish; server would reject it anyway.
+        }
+      }
       fd.set("products", JSON.stringify(products.map((p) => ({
         title: p.title.trim(),
         url: p.url.trim(),

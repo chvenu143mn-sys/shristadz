@@ -1,13 +1,13 @@
 .vp-root {
-  --vp-bg: #000000;
-  --vp-surface: #111318;
-  --vp-surface-2: #18191F;
-  --vp-ink: #FFFFFF;
-  --vp-ink-2: rgba(255,255,255,.72);
-  --vp-ink-3: rgba(255,255,255,.46);
-  --vp-line: rgba(255,255,255,.10);
-  --vp-line-soft: rgba(255,255,255,.08);
-  --vp-accent: #E8491D;
+  --vp-bg: var(--color-bg);
+  --vp-surface: var(--color-surface);
+  --vp-surface-2: var(--color-surface2);
+  --vp-ink: var(--color-ink);
+  --vp-ink-2: var(--color-ink2);
+  --vp-ink-3: var(--color-ink3);
+  --vp-line: var(--color-line);
+  --vp-line-soft: var(--color-line);
+  --vp-accent: var(--color-accent);
   --vp-radius: 12px;
   --vp-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: var(--vp-bg);
@@ -24,8 +24,8 @@
   max-width: none !important;
   padding: 0 !important;
   margin: 0 !important;
-  width: 100vw;
-  margin-left: calc(-50vw + 50%);
+  width: 100%;
+  margin-left: 0;
 }
 .sh-main:has(.vp-root) + .sh-nav,
 .sh-root:has(.vp-root) .sh-nav {
@@ -210,13 +210,13 @@
 
 /* Comments page - isolated within vp- prefix but task-dense */
 .vp-cm-root {
-  --cm-bg: #000000;
-  --cm-surface: #111318;
-  --cm-surface-2: #18191F;
-  --cm-ink: #FFFFFF;
-  --cm-ink-2: rgba(255,255,255,.72);
-  --cm-ink-3: rgba(255,255,255,.48);
-  --cm-line: rgba(255,255,255,.08);
+  --cm-bg: var(--color-bg);
+  --cm-surface: var(--color-surface);
+  --cm-surface-2: var(--color-surface2);
+  --cm-ink: var(--color-ink);
+  --cm-ink-2: var(--color-ink2);
+  --cm-ink-3: var(--color-ink3);
+  --cm-line: var(--color-line);
   --cm-radius: 12px;
   display: flex; flex-direction: column; min-height: 100dvh; background: var(--cm-bg); color: var(--cm-ink);
   padding-bottom: calc(76px + env(safe-area-inset-bottom));

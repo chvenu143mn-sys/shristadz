@@ -3,17 +3,31 @@
 import * as React from "react";
 import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/utils/cn";
-import "@/features/ui/ui.css";
 
 type SheetProps = React.ComponentPropsWithoutRef<typeof SheetPrimitive.Root> & {
   showHandle?: boolean;
+  title?: string; // accessible name for the dialog; falls back to an invisible default
 };
 
 const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
-  ({ open, onOpenChange, showHandle = true, children, ...props }, ref) => {
+  ({ open, onOpenChange, showHandle = true, children, title = "Sheet", ...props }, ref) => {
     const [dragY, setDragY] = React.useState(0);
     const dragStartRef = React.useRef<number | null>(null);
-    const panelRef = React.useRef<HTMLDivElement | null>(null);
+    const triggerRef = React.useRef<HTMLElement | null>(null);
+
+    // Capture the element that had focus before open so we can restore it on
+    // close (Radix Content would restore the trigger automatically if it were
+    // inside Root; our trigger lives outside, so we manage it here).
+    React.useEffect(() => {
+      if (open) {
+        triggerRef.current = document.activeElement as HTMLElement;
+      } else if (triggerRef.current) {
+        // Restore focus to the trigger after close.
+        const t = triggerRef.current;
+        triggerRef.current = null;
+        requestAnimationFrame(() => t?.focus());
+      }
+    }, [open]);
 
     React.useEffect(() => {
       if (!open) return;
@@ -58,16 +72,31 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
       <SheetPrimitive.Root open={open} onOpenChange={onOpenChange} {...props}>
         {open ? (
           <SheetPrimitive.Portal>
-            <div className="ui-sheet-overlay" onClick={() => onOpenChange?.(false)} aria-hidden />
-            <div
+            <SheetPrimitive.Overlay className="ui-sheet-overlay" onClick={() => onOpenChange?.(false)} />
+            <SheetPrimitive.Content
               ref={(node) => {
-                panelRef.current = node;
                 if (typeof ref === "function") ref(node);
                 else if (ref) ref.current = node;
               }}
+              aria-modal
+              aria-labelledby={undefined as unknown as string}
               className={cn("ui-sheet-panel no-scrollbar", dragY > 0 ? "" : "animate-slide-up")}
               style={{ transform: dragY > 0 ? `translateY(${dragY}px)` : undefined }}
+              onOpenAutoFocus={(e) => {
+                // Focus the first focusable control inside the sheet (or the
+                // panel itself) instead of the close button / back button.
+                const node = e.currentTarget as HTMLElement;
+                const target =
+                  node.querySelector<HTMLElement>(
+                    "[data-autofocus], button:not([aria-disabled='true']), input, select, textarea, [tabindex]:not([tabindex='-1'])"
+                  ) ?? node;
+                target.focus({ preventScroll: true });
+                e.preventDefault();
+              }}
             >
+              {/* Radix needs an accessible name; inject a visually hidden one
+                  so sheets without a visible h2 still announce sensibly. */}
+              <SheetPrimitive.Title className="ui-visually-hidden">{title}</SheetPrimitive.Title>
               {showHandle && (
                 <div
                   data-handle
@@ -80,7 +109,7 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
                 />
               )}
               {children}
-            </div>
+            </SheetPrimitive.Content>
           </SheetPrimitive.Portal>
         ) : null}
       </SheetPrimitive.Root>
@@ -89,4 +118,4 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
 );
 Sheet.displayName = SheetPrimitive.Root.displayName;
 
-export { Sheet }
+export { Sheet };

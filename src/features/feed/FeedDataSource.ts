@@ -10,6 +10,7 @@ export type FeedVideo = {
   description: string;
   videoUrl: string;
   thumbnailUrl: string;
+  captionTrackUrl?: string | null;
   duration: number | null;
   likeCount: number;
   commentCount: number;

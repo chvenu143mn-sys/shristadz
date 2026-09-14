@@ -39,7 +39,10 @@ export default function SavedPage() {
         setSaved(items.map(apiVideo));
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load saved videos");
+        if (!cancelled) {
+          console.error("[saved] failed to load:", err);
+          setError("Something went wrong. Try again.");
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

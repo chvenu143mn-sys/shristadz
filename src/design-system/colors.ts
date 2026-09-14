@@ -3,10 +3,13 @@ export const colors = {
   surface: "#111318",           // Premium charcoal (was rgba(255,255,255,0.06))
   surface2: "#18191F",          // Lighter charcoal (was rgba(255,255,255,0.10))
   surface3: "#1E1F26",          // Even lighter (was rgba(255,255,255,0.12))
+  surfaceElevated: "#1F2128",   // Highest plane (sheets, menus above surface3)
   ink: "#FFFFFF",
   ink2: "rgba(255,255,255,0.70)",
   ink3: "rgba(255,255,255,0.48)",
+  ink4: "rgba(255,255,255,0.32)",
   line: "rgba(255,255,255,0.10)",
+  lineSoft: "rgba(255,255,255,0.06)",
   lineStrong: "rgba(255,255,255,0.18)",
   // Locked accent ramp (DESIGN_SYSTEM.md §2.3) — vermillion. The bright
   // accent is icons/large-text only (3.89:1); filled CTAs must use
@@ -20,10 +23,12 @@ export const colors = {
   accentSoft: "rgba(232,73,29,0.16)",
   error: "#E5484D",             // Destructive actions
   success: "#30A46C",           // Success feedback
+  save: "#F5C518",              // Bookmark/save actions (amber, distinct from like pink)
   like: "#FE2C55",              // Pink for likes/heart actions
   verified: "#D7D9DE",          // NEUTRAL grey-blue (was blue #1DA1F2)
   glassFill: "rgba(255,255,255,0.12)",
   glassBorder: "rgba(255,255,255,0.15)",
+  scrim: "rgba(0,0,0,0.55)",        // Dark gradient blocker behind sheets/overlays
 } as const;
 
 export type ColorToken = keyof typeof colors;

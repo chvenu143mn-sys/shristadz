@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import {
   ChevronLeft,
   Shield,
@@ -42,6 +43,7 @@ type Props = {
 
 export function SettingsClient({ me, blockedCount }: Props) {
   const router = useRouter();
+  const goBack = useBack();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -142,7 +144,7 @@ export function SettingsClient({ me, blockedCount }: Props) {
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">Settings</h1>

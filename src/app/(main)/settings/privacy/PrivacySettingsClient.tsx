@@ -2,6 +2,7 @@
 
 import { Check, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { useRef, useState } from "react";
 import "@/features/settings/settings.css";
 
@@ -53,6 +54,7 @@ const VISIBILITY_OPTIONS: {
 
 export function PrivacySettingsClient({ initial }: { initial: PrivacySettings }) {
   const router = useRouter();
+  const goBack = useBack();
   const [privacy, setPrivacy] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">Privacy</h1>

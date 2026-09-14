@@ -2,19 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { haptics } from "@/lib/haptics";
+import "@/features/native/native.css";
 
-/**
- * Instant navigation feedback: a thin orange progress bar at the top edge
- * that appears the moment an in-app link is tapped (before any server
- * round-trip), and clears on the next paint of the new route. This replaces
- * the old freeze-then-flash feel of tab switches with immediate feedback,
- * matching what TikTok/Instagram do during route transitions.
- */
+function replayPageEnter(): void {
+  if (typeof document === "undefined") return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const els = Array.from(document.querySelectorAll("[data-page-enter]"));
+  for (const el of els) {
+    el.classList.remove("ntv-page-enter");
+    void (el as HTMLElement).offsetWidth;
+    el.classList.add("ntv-page-enter");
+  }
+}
+
 export function RouteTransition() {
   const pathname = usePathname() ?? "";
   const [visible, setVisible] = useState(false);
 
-  // Show the bar on link taps that change the route.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -25,13 +30,17 @@ export function RouteTransition() {
       const target = href.split("?")[0].replace(/\/+$/, "") || "/";
       const current = pathname.split("?")[0].replace(/\/+$/, "") || "/";
       if (target === current) return;
+      haptics.select();
       setVisible(true);
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, [pathname]);
 
-  // Clear as soon as the new route's DOM commits (double rAF = painted).
+  useEffect(() => {
+    replayPageEnter();
+  }, [pathname]);
+
   useEffect(() => {
     if (!visible) return;
     let cleared = false;
@@ -44,7 +53,6 @@ export function RouteTransition() {
     const raf1 = requestAnimationFrame(() => {
       requestAnimationFrame(clear);
     });
-    // Safety: never show longer than 1.2s (e.g. navigation cancelled).
     timeout = setTimeout(clear, 1200);
     return () => {
       cancelAnimationFrame(raf1);

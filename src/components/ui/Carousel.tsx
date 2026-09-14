@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/utils/cn";
+import "@/features/native/native.css";
 
 type CarouselProps<T> = {
   items: T[];
@@ -36,7 +37,7 @@ export function Carousel<T>({ items, renderItem, ariaLabel, className }: Carouse
       tabIndex={0}
       onKeyDown={onKeyDown}
       className={cn(
-        "no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-px-4 px-4",
+        "no-scrollbar ntv-carousel flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-px-4 px-4",
         className
       )}
     >

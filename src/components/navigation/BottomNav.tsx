@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Search, Plus, Bell, User, Bookmark } from "lucide-react";
 import { useUnreadCount } from "@/hooks";
+import { haptics } from "@/lib/haptics";
 import "@/features/shell/shell.css";
 import "@/features/feednext/feednext.css";
+import "@/features/native/native.css";
 
 const items = [
   { href: "/feed", label: "Home", icon: Home },
@@ -63,6 +65,7 @@ export function SideNav() {
                 prefetch={!active}
                 className={active ? "sh-sidenav-link active" : "sh-sidenav-link"}
                 aria-current={active ? "page" : undefined}
+                onClick={() => haptics.select()}
               >
                 <Icon size={20} strokeWidth={active ? 2 : 1.75} />
                 {label}
@@ -75,7 +78,7 @@ export function SideNav() {
         })}
       </ul>
       <div className="sh-sidenav-spacer" />
-      <Link href="/upload" className="sh-sidenav-create">
+      <Link href="/upload" className="sh-sidenav-create" onClick={() => haptics.toggle()}>
         <Plus size={17} strokeWidth={2.4} style={{ marginRight: 7 }} />
         Create
       </Link>
@@ -100,7 +103,13 @@ export function BottomNav({ variant: _variant = "shell", safeBottom: _safeBottom
           if (primary) {
             return (
               <li key={href} className="sh-nav-li sh-nav-li--primary">
-                <Link href={href} className="sh-nav-create" aria-label={label} title={label}>
+                <Link
+                  href={href}
+                  className="sh-nav-create ntv-pressable"
+                  aria-label={label}
+                  title={label}
+                  onClick={() => haptics.toggle()}
+                >
                   <Icon size={24} strokeWidth={2} />
                 </Link>
               </li>
@@ -111,11 +120,14 @@ export function BottomNav({ variant: _variant = "shell", safeBottom: _safeBottom
               <Link
                 href={href}
                 prefetch={!active}
-                className={active ? "sh-nav-link active" : "sh-nav-link"}
+                className={active ? "sh-nav-link active ntv-pressable-sm ntv-pressable" : "sh-nav-link ntv-pressable-sm ntv-pressable"}
                 aria-current={active ? "page" : undefined}
                 title={label}
+                onClick={() => haptics.select()}
               >
-                <Icon size={22} strokeWidth={active ? 2 : 1.75} style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }} />
+                <span key={active ? "on" : "off"} className={active ? "ntv-pop inline-flex" : "inline-flex"}>
+                  <Icon size={22} strokeWidth={active ? 2 : 1.75} style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }} />
+                </span>
                 {label === "Activity" && unreadCount > 0 && (
                   <span className="sh-nav-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
                 )}

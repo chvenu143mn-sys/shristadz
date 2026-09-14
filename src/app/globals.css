@@ -5,6 +5,7 @@
 :root {
   color-scheme: dark;
   accent-color: var(--color-accent-cta);
+  --kb-h: 0px;
 }
 
 /* Dark-mode form controls: Chrome/Safari paint white/yellow autofill otherwise */
@@ -43,6 +44,7 @@ body {
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scroll-padding-bottom: calc(env(safe-area-inset-bottom) + var(--kb-h, 0px) + 16px);
 }
 
 * {

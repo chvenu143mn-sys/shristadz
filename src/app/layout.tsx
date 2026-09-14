@@ -15,6 +15,7 @@ import { PullToRefresh } from "@/components/pwa/PullToRefresh";
 import { PersistentChrome } from "@/components/navigation/PersistentChrome";
 import { RouteTransition } from "@/components/navigation/RouteTransition";
 import "@/features/shell/shell.css";
+import "@/features/native/native.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),

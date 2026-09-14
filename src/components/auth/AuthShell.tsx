@@ -34,7 +34,7 @@ export function AuthShell({
       </div>
 
       <div className="au-outer" data-testid="auth-shell-outer">
-        <div className="au-shell" data-testid="auth-shell-inner">
+        <div className="au-shell" data-testid="auth-shell-inner" data-page-enter>
           <div className="au-header" data-testid="auth-header">
             {eyebrow && (
               <p className="au-eyebrow" data-testid="auth-eyebrow">

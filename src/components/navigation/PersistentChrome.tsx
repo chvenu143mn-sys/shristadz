@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BottomNav } from "@/components/navigation/BottomNav";
+import "@/features/native/native.css";
 
 /**
  * Persistent navigation chrome: renders the bottom nav ONCE for every app
@@ -74,7 +75,7 @@ export function PersistentChrome() {
   if (hidden) return null;
 
   return (
-    <div className="chrome-bottom">
+    <div className="chrome-bottom ntv-tabbar">
       <BottomNav variant="shell" safeBottom={safeBottom} />
     </div>
   );

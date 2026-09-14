@@ -76,5 +76,16 @@ export function useUnreadCount() {
   // Reconnect gaps close when the app returns to a live state.
   useOnLive(throttledFetch);
 
+  // The activity page broadcasts this after successfully marking items
+  // read, so the nav + home-screen badges clear instantly instead of
+  // going stale until the next minute tick.
+  useEffect(() => {
+    const onRead = () => {
+      void fetchCount();
+    };
+    window.addEventListener("gn:notifications-read", onRead);
+    return () => window.removeEventListener("gn:notifications-read", onRead);
+  }, [fetchCount]);
+
   return { count, loading, refetch: fetchCount };
 }

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { Bell, Heart, MessageCircle, UserPlus, MessageSquareQuote, Scale, ChevronLeft } from "lucide-react";
+import { Bell, CheckCheck, Heart, MessageCircle, UserPlus, MessageSquareQuote, Scale, ChevronLeft } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { useFollow } from "@/hooks/useFollow";
 import { useToast } from "@/components/ui/Toast";
@@ -67,16 +67,17 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   const [nextCursor, setNextCursor] = useState<string | undefined>(initialNextCursor);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [readSent, setReadSent] = useState(false);
+  const [markTick, setMarkTick] = useState(0);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
 
-  // Mark unread as read once, after the page has been seen briefly
+  // Marks whatever is currently unread ~1.2s after it appears. Success-gated
+  // with a delayed retry on failure, and re-arms when new items arrive while
+  // viewing. Cleanup only clears the pending timer, so React StrictMode's
+  // setup-cleanup-setup cycle reschedules instead of swallowing the PATCH.
   useEffect(() => {
-    if (readSent) return;
     const unread = items.filter((n) => !n.isRead).map((n) => n.id);
     if (unread.length === 0) return;
-    setReadSent(true);
     const t = setTimeout(() => {
       fetch("/api/notifications", {
         method: "PATCH",
@@ -84,12 +85,16 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
         body: JSON.stringify({ notificationIds: unread.slice(0, 50) }),
       })
         .then((res) => {
-          if (res.ok) setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
+          if (!res.ok) throw new Error("mark-read failed");
+          setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
+          window.dispatchEvent(new Event("gn:notifications-read"));
         })
-        .catch(() => {});
+        .catch(() => {
+          setTimeout(() => setMarkTick((x) => x + 1), 8000);
+        });
     }, 1200);
     return () => clearTimeout(t);
-  }, [items, readSent]);
+  }, [items, markTick]);
 
   const loadMore = useCallback(async () => {
     if (loading || !nextCursor) return;
@@ -164,13 +169,17 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
     if (unread.length === 0) return;
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
-      await fetch("/api/notifications", {
+      const res = await fetch("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notificationIds: unread.slice(0, 50) }),
       });
-    } catch {}
-  }, [items]);
+      if (!res.ok) throw new Error("mark-read failed");
+      window.dispatchEvent(new Event("gn:notifications-read"));
+    } catch {
+      void refresh();
+    }
+  }, [items, refresh]);
 
   const open = (item: NotificationItem) => {
     if (item.href) router.push(item.href);
@@ -255,7 +264,14 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
         )}
 
         {nextCursor && !loading && !error && <div ref={sentinelRef} className="ac-sentinel">Loading more…</div>}
-        {!nextCursor && items.length > 0 && <div className="ac-sentinel" style={{ height: 40 }}>You&apos;re all caught up</div>}
+        {!nextCursor && items.length > 0 && (
+          <div className="ac-sentinel" style={{ height: 40 }}>
+            <span className="ac-sentinel-done">
+              <CheckCheck size={14} strokeWidth={2} aria-hidden />
+              You&apos;re all caught up
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -320,7 +336,7 @@ function Row({ item, onOpen }: { item: NotificationItem; onOpen: (i: Notificatio
         )}
         {!showFollowBack && !thumb && (
           <span className="ac-thumb-fallback" aria-hidden>
-            <Icon size={18} strokeWidth={1.75} />
+            <Icon size={20} strokeWidth={1.75} />
           </span>
         )}
       </button>

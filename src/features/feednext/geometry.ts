@@ -4,10 +4,10 @@ export const FEED_CONSTANTS = {
   safeAreaTop: 8,
   safeAreaBottom: 16,
   navHeightContent: 48,
-  // Real rendered dock box (dots row 12 + gap 6 + product card 78), pinned by
-  // .fn-dock's fixed `height: 96px` in feednext.css so the box can never grow
+  // Real rendered dock box (dots row 12 + gap 6 + product card 70), pinned by
+  // .fn-dock's fixed `height: 88px` in feednext.css so the box can never grow
   // past the reserved space. CHANGE BOTH TOGETHER.
-  dockHeight: 96,
+  dockHeight: 88,
   dockGap: 6,
   railGapToDock: 8,
   topBarHeight: 36,
@@ -99,7 +99,7 @@ export type FeedGeometryInput = {
    *  above the actual nav — no hardcoded CSS insets. */
   chromeHeight?: number | null;
   /** Legacy measured dock height. Ignored on purpose: the in-video dock is a
-   *  fixed 96px shell and variable product facts scroll sideways inside it,
+   *  fixed 88px shell and variable product facts scroll sideways inside it,
    *  so geometry must never reserve extra vertical space or the overlay
    *  pushes into the video. Kept in the input type for call-site compat. */
   dockHeight?: number | null;
@@ -330,7 +330,7 @@ export function useFeedStage(): FeedStageMeasure {
   }, []);
 
   // Observe the in-video product dock's rendered height for diagnostics only.
-  // The dock is a fixed 96px shell (variable facts scroll sideways inside
+  // The dock is a fixed 88px shell (variable facts scroll sideways inside
   // it), so deriveFeedGeometry intentionally ignores this measurement and
   // keeps a fixed reservation — content can never push into the video.
   useEffect(() => {

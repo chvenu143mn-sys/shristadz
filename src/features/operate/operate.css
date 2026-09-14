@@ -248,7 +248,7 @@
 .ac-markread:active{color:var(--op-ink)}
 @media(hover:hover){.ac-markread:hover{color:var(--op-ink)}}
 .ac-list{max-width:720px;margin:0 auto}
-.ac-group-head{display:flex;align-items:center;gap:8px;margin:0;padding:20px 16px 8px;font-size:13px;font-weight:700;color:var(--op-ink)}
+.ac-group-head{display:flex;align-items:center;gap:8px;margin:0;padding:14px 16px 8px;font-size:13px;font-weight:700;color:var(--op-ink);position:sticky;top:56px;z-index:10;background:var(--op-bg)}
 .ac-group-head--muted{color:var(--op-ink-3)}
 .ac-group-count{font-size:12px;font-weight:600;color:var(--op-ink-3);font-variant-numeric:tabular-nums}
 .ac-row{display:flex;align-items:center;gap:4px;width:100%;padding:6px 8px 6px 4px;border:0;background:transparent;color:inherit}
@@ -263,12 +263,13 @@
 .ac-badge{position:absolute;right:-2px;bottom:-2px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--op-surface-2);border:2px solid var(--op-bg);color:var(--op-ink-2)}
 .ac-badge--like{background:var(--op-like);border-color:var(--op-bg);color:#fff}
 .ac-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.ac-text{font-size:14px;line-height:1.45;color:var(--op-ink)}
+.ac-text{font-size:14px;line-height:1.45;color:var(--op-ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ac-text strong{font-weight:700;color:var(--op-ink)}
 .ac-text--dim{color:var(--op-ink-2)}
 .ac-time{font-size:12px;color:var(--op-ink-3);font-variant-numeric:tabular-nums}
 .ac-thumb{flex:none;width:52px;height:68px;border-radius:8px;object-fit:cover;background:var(--op-surface-2);border:1px solid var(--op-line)}
-.ac-thumb-fallback{flex:none;width:52px;height:68px;border-radius:8px;background:var(--op-surface-2);border:1px solid var(--op-line);display:flex;align-items:center;justify-content:center;color:var(--op-ink-3)}
+.ac-thumb-fallback{flex:none;width:52px;height:68px;border-radius:8px;background:var(--op-surface-2);border:1px solid var(--op-line);display:flex;align-items:center;justify-content:center;color:var(--op-ink-2)}
+.ac-sentinel-done{display:inline-flex;align-items:center;gap:6px}
 .ac-follow{position:relative;flex:none;height:40px;min-height:40px;padding:0 18px;margin-right:8px;border-radius:999px;border:0;background:var(--op-accent-cta);color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:background 150ms ease,transform 120ms ease}
 .ac-follow::after{content:"";position:absolute;inset:-4px}
 .ac-follow:active{transform:scale(0.97)}

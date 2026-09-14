@@ -17,15 +17,18 @@ function Toggle({
   checked,
   onChange,
   disabled,
+  label,
 }: {
   checked: boolean;
   onChange: () => void;
   disabled?: boolean;
+  label: string;
 }) {
   return (
     <button
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       onClick={onChange}
       disabled={disabled}
       className={`st-toggle ${checked ? "st-toggle--on" : ""}`}
@@ -60,6 +63,7 @@ export function ToggleGroup({ section, prefs, updatePref, saving }: ToggleGroupP
               checked={prefs?.[field.key] ?? true}
               onChange={() => updatePref(field.key, !(prefs?.[field.key] ?? true))}
               disabled={saving}
+              label={field.label}
             />
           </div>
         ))}

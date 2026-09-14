@@ -21,7 +21,7 @@
 - `npm run lint` — lint
 - `npm run verify:css` — CSS structural gate (strict brace/paren scan over all tracked stylesheets; also runs in pre-commit on staged CSS + in CI — tsc/eslint do not parse CSS, this is what catches Vercel-only stylesheet breakage)
 - `npm run verify:illustrations` — illustration gate. Enforces the "no custom illustrations" rule below, which no compiler or linter checks. Fails on: illustration-named files under `src/`/`public/`, raster art under `src/`, non-metadata `.svg` under `src/`, Lottie/undraw-style deps, and CSS `background-image` pointing at a local art file. Lucide icons, brand marks, favicons/PWA icons, `public/splash/`, and real content imagery (posters/avatars/product photos) are all allowed. Also runs in pre-commit + CI.
-- `npm run test:visual` — screenshot-diffing over static routes (mobile + desktop baselines in `visual/*.spec.ts-snapshots/`); after an intentional redesign run `npm run test:visual:update` and commit the new PNGs
+- `npm run test:visual` — screenshot-diffing over static routes (mobile + desktop baselines in `visual/*.spec.ts-snapshots/`). COMPULSORY after any change that can affect rendering (CSS, design tokens, layout, components, fonts, brand): run it and do not report the work complete until it passes. After an intentional redesign ONLY: run `npm run test:visual:update`, inspect every changed PNG, and commit the new baselines together with the code. NEVER run `:update` to silence a diff you did not intend — an unexpected diff is a regression, not a stale baseline.
 - Schema changes: hand-authored files in `supabase/migrations/`, applied via Supabase SQL editor / MCP. Never run ORM-style pushes — unmodeled tables (`VideoUpload`, `security_events`, `push_delivery_queue`, …) would be dropped by schema-sync tooling.
 - `cd apps/admin && npm run dev` — admin app dev server (:3001)
 - Admin typecheck/lint: `cd apps/admin && npm run typecheck` / `npm run lint`
@@ -88,6 +88,13 @@ One layout system across the whole app; feed is NOT special-cased anymore.
 - Empty/loading/error states use monochrome Lucide icons + title + body — no custom illustrations (enforced by `npm run verify:illustrations`)
 - Frosted glass overlays on video: `rgba(255,255,255,0.12)` + `backdrop-filter: blur(20px)`
 - No glassmorphism on solid bg, no uppercase labels, no colored CTAs on product cards
+
+## Completion gate (mandatory — no exceptions)
+
+- After ANY change that can affect rendering, `npm run test:visual` MUST pass before the task is reported complete. "It should be identical" is a claim; the suite is the proof.
+- Refactor/token/CSS work that must be pixel-identical (e.g. design-token aliasing): `test:visual` must pass with ZERO updated snapshots. If it fails, fix the code — never touch the baselines.
+- `:update` is allowed ONLY for an intentional redesign, and only with: (1) every changed PNG inspected, (2) new baselines committed in the same commit as the code. Forgetting the PNGs breaks CI for the next run — treat missing baselines as an incomplete task.
+- The full gate before sign-off: `typecheck` + `lint` + `verify:css` + `verify:illustrations` + `verify:tokens` + `test:visual` (+ `npm run build` in the temp copy for structural CSS/token changes).
 
 ## Conventions
 - Server components by default; `"use client"` only when needed

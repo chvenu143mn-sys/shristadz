@@ -13,6 +13,7 @@ import { recordCommercialDisclosure } from "@/lib/legal";
 import { ipKey, rateLimit, rateLimitedResponse, PUBLISH } from "@/lib/rate-limit";
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
+const MAX_CAPTION_BYTES = 256 * 1024;
 
 function isHttpsUrl(value: string): boolean {
   try {
@@ -257,6 +258,34 @@ export async function POST(request: Request) {
     const urlCheckedLegacy = String(formData.get("urlChecked") ?? "").trim() === "true";
     const legacyImageUrl = pProducts ? null : (String(formData.get("productImage") ?? "").trim().slice(0, 2048) || null);
     const legacyRealImageUrl = pProducts ? null : (String(formData.get("productRealImage") ?? "").trim().slice(0, 2048) || null);
+
+    // Caption track (optional WebVTT) → Bunny Storage → captionUrl on the video row.
+    let captionUrl: string | null = null;
+    const captions = formData.get("captions") as File | null;
+    if (captions && captions.size > 0) {
+      if (captions.size > MAX_CAPTION_BYTES) {
+        if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Caption file must be smaller than 256 KB" } },
+          { status: 400 }
+        );
+      }
+      try {
+        const text = await captions.text();
+        const normalized = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+        const looksLikeVtt = /^\s*WEBVTT/i.test(normalized) && /-->/.test(normalized);
+        if (!looksLikeVtt) throw new Error("not vtt");
+        const clean = `captions/${guid}.vtt`;
+        captionUrl = await uploadStorageFile(clean, new File([normalized], `${guid}.vtt`, { type: "text/vtt" }), "text/vtt");
+      } catch {
+        if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Caption file must be a valid .vtt with timed cues" } },
+          { status: 400 }
+        );
+      }
+    }
+
     for (const img of [legacyImageUrl, legacyRealImageUrl]) {
       if (img && !isHttpsUrl(img)) {
         if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
@@ -292,6 +321,7 @@ export async function POST(request: Request) {
       p_price_band: effectivePriceBand,
       p_products: pProducts,
       p_audience: audience,
+      p_caption_url: captionUrl,
     });
 
     if (error) {

@@ -2,6 +2,7 @@
 
 import { Eye, EyeOff, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import "@/features/settings/settings.css";
@@ -74,6 +75,7 @@ function PasswordField({
 
 export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
   const router = useRouter();
+  const goBack = useBack();
   const { toast } = useToast();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -128,7 +130,7 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn">
+          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">Security</h1>

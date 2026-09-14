@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { recordLiked } from "@/lib/pwa/engagement";
 import {
@@ -100,6 +100,8 @@ export function useFeedInteractions(options: {
   const { authState, onRequireAuth } = options;
   const [videoOverrides, setVideoOverrides] = useState<Record<string, VideoOverride>>({});
   const [, setFollowVersion] = useState(0);
+  const pendingLike = useRef<Set<string>>(new Set());
+  const pendingSave = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     return subscribeFollow(() => setFollowVersion((v) => v + 1));
@@ -137,6 +139,8 @@ export function useFeedInteractions(options: {
         onRequireAuth("like", video.id);
         return;
       }
+      if (pendingLike.current.has(video.id)) return;
+      pendingLike.current.add(video.id);
       const next = !current.liked;
       setVideoOverrides((prev) => ({
         ...prev,
@@ -157,14 +161,17 @@ export function useFeedInteractions(options: {
           if (!res.ok) throw new Error("Failed");
           return res.json();
         })
-        .then((data: { liked?: boolean }) => {
+        .then((data: { liked?: boolean; likeCount?: number }) => {
           if (typeof data.liked === "boolean" && data.liked !== next) {
             setVideoOverrides((prev) => ({
               ...prev,
               [video.id]: {
                 ...prev[video.id],
                 liked: data.liked,
-                likeCount: Math.max(0, current.likeCount + (data.liked ? 1 : -1)),
+                likeCount:
+                  typeof data.likeCount === "number"
+                    ? data.likeCount
+                    : Math.max(0, current.likeCount + (data.liked ? 1 : -1)),
               },
             }));
           }
@@ -178,6 +185,9 @@ export function useFeedInteractions(options: {
               likeCount: current.likeCount,
             },
           }));
+        })
+        .finally(() => {
+          pendingLike.current.delete(video.id);
         });
     },
     [authState, getVideoState, onRequireAuth]
@@ -190,6 +200,8 @@ export function useFeedInteractions(options: {
         onRequireAuth("save", video.id);
         return;
       }
+      if (pendingSave.current.has(video.id)) return;
+      pendingSave.current.add(video.id);
       const next = !current.saved;
       setVideoOverrides((prev) => ({
         ...prev,
@@ -209,14 +221,17 @@ export function useFeedInteractions(options: {
           if (!res.ok) throw new Error("Failed");
           return res.json();
         })
-        .then((data: { saved?: boolean }) => {
+        .then((data: { saved?: boolean; saveCount?: number }) => {
           if (typeof data.saved === "boolean" && data.saved !== next) {
             setVideoOverrides((prev) => ({
               ...prev,
               [video.id]: {
                 ...prev[video.id],
                 saved: data.saved,
-                saveCount: Math.max(0, current.saveCount + (data.saved ? 1 : -1)),
+                saveCount:
+                  typeof data.saveCount === "number"
+                    ? data.saveCount
+                    : Math.max(0, current.saveCount + (data.saved ? 1 : -1)),
               },
             }));
           }
@@ -230,6 +245,9 @@ export function useFeedInteractions(options: {
               saveCount: current.saveCount,
             },
           }));
+        })
+        .finally(() => {
+          pendingSave.current.delete(video.id);
         });
     },
     [authState, getVideoState, onRequireAuth]

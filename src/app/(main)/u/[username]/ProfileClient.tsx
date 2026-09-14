@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { Share2, Heart, Grid3x3, ChevronLeft, Lock } from "lucide-react";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
@@ -24,6 +25,7 @@ export function PublicProfilePage({
   initialUser: Creator | null;
 }) {
   const router = useRouter();
+  const goBack = useBack();
   const share = useShare();
   const [user, setUser] = useState<Creator | null | undefined>(initialUser);
   const [videos, setVideos] = useState<VideoPost[]>([]);
@@ -78,7 +80,7 @@ export function PublicProfilePage({
     <main className="pf-public-root">
       <div className="pf-topbar">
         <div className="pf-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => router.back()} className="pf-backbtn">
+          <button type="button" aria-label="Back" onClick={goBack} className="pf-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <span className="pf-topbar-title">{user.displayName}</span>

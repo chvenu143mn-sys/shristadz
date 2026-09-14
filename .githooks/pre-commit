@@ -69,4 +69,22 @@ if [ -n "$ART_STAGED" ]; then
     echo "WARNING: node not found — skipping illustration check." >&2
   fi
 fi
+
+# Design-token drift guard. Feature CSS custom properties must alias
+# design-system tokens (var(--color-*)), never raw hex; tokens.css must be
+# fresh against src/design-system/*.ts. Prevents the "three accents at once"
+# class of drift from coming back.
+TOKENS_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- \
+  'src/design-system/*' 'src/features/**/*.css' 'src/app/globals.css')
+if [ -n "$TOKENS_STAGED" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node scripts/verify-tokens.mjs --staged
+    if [ $? -ne 0 ]; then
+      echo "BLOCKED: staged change bypasses design tokens (raw color in custom property, or stale tokens.css). Run 'npm run design:tokens' and alias var(--color-*)." >&2
+      exit 1
+    fi
+  else
+    echo "WARNING: node not found — skipping token drift check." >&2
+  fi
+fi
 exit 0

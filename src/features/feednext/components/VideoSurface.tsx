@@ -10,6 +10,7 @@ type VideoSurfaceProps = {
   videoId: string;
   src: string | null;
   poster: string | null;
+  captionSrc?: string | null;
   active: boolean;
   /** Only slides within the active window mount a real <video>; others show
    *  the poster image. Old/low-end phones cannot decode many HLS streams at
@@ -19,7 +20,7 @@ type VideoSurfaceProps = {
   onAutoplayBlocked: () => void;
 };
 
-export function VideoSurface({ videoId, src, poster, active, shouldMount, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
+export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldMount, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const startedRef = useRef(false);
@@ -34,6 +35,18 @@ export function VideoSurface({ videoId, src, poster, active, shouldMount, soundO
   const isHls = src?.includes(".m3u8") ?? false;
   const effectiveSoundOn = soundOn && !blockedRef.current;
   const watchedRef = useRef<string | null>(null);
+  const reducedMotionRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotionRef.current = mq.matches;
+    const onChange = (e: MediaQueryListEvent) => {
+      reducedMotionRef.current = e.matches;
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     if (active) {
@@ -124,6 +137,7 @@ export function VideoSurface({ videoId, src, poster, active, shouldMount, soundO
     const tryPlay = async () => {
       if (startedRef.current || pausedByUserRef.current) return;
       startedRef.current = true;
+      if (reducedMotionRef.current) return;
       try {
         await video.play();
         if (watchedRef.current !== videoId) {
@@ -198,7 +212,11 @@ export function VideoSurface({ videoId, src, poster, active, shouldMount, soundO
           poster={poster ?? undefined}
           onClick={togglePlay}
           aria-hidden
-        />
+        >
+          {captionSrc && (
+            <track kind="captions" src={captionSrc} srcLang="en" label="English" default={false} />
+          )}
+        </video>
       ) : poster ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={poster} alt="" className="fn-video" aria-hidden />

@@ -34,18 +34,18 @@ export function ActionRail({ state, soundOn, onToggleSound, onLike, onOpenCommen
           onLike();
         }}
         aria-pressed={state.liked}
-        aria-label={state.liked ? "Unlike" : "Like"}
+        aria-label={state.liked ? `Unlike, ${formatCount(state.likeCount)} likes` : `Like, ${formatCount(state.likeCount)} likes`}
       >
         <span key={likePop} className={state.liked ? "fn-rail-icon liked pop" : "fn-rail-icon"}>
           <Heart size={iconSize} strokeWidth={stroke} fill={state.liked ? "currentColor" : "none"} />
         </span>
-        <span className="fn-rail-count">{formatCount(state.likeCount)}</span>
+        <span className="fn-rail-count" aria-live="polite">{formatCount(state.likeCount)}</span>
       </button>
-      <button type="button" className="fn-rail-btn" onClick={onOpenComments} aria-label="Comments">
+      <button type="button" className="fn-rail-btn" onClick={onOpenComments} aria-label={`Comments, ${formatCount(state.commentCount)}`}>
         <span className="fn-rail-icon">
           <MessageCircle size={iconSize} strokeWidth={stroke} />
         </span>
-        <span className="fn-rail-count">{formatCount(state.commentCount)}</span>
+        <span className="fn-rail-count" aria-live="polite">{formatCount(state.commentCount)}</span>
       </button>
       <button
         type="button"
@@ -55,12 +55,12 @@ export function ActionRail({ state, soundOn, onToggleSound, onLike, onOpenCommen
           onSave();
         }}
         aria-pressed={state.saved}
-        aria-label={state.saved ? "Remove from saved" : "Save"}
+        aria-label={state.saved ? `Remove from saved, ${formatCount(state.saveCount)} saves` : `Save, ${formatCount(state.saveCount)} saves`}
       >
         <span key={savePop} className={state.saved ? "fn-rail-icon saved pop" : "fn-rail-icon"}>
           <Bookmark size={iconSize} strokeWidth={stroke} fill={state.saved ? "currentColor" : "none"} />
         </span>
-        <span className="fn-rail-count">{formatCount(state.saveCount)}</span>
+        <span className="fn-rail-count" aria-live="polite">{formatCount(state.saveCount)}</span>
       </button>
       <button type="button" className="fn-rail-btn" onClick={onShare} aria-label="Share">
         <span className="fn-rail-icon">

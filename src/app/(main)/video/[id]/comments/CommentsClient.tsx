@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import type { Comment, VideoPost } from "@/types";
 import { useToast } from "@/components/ui/Toast";
 import { useComments } from "@/hooks/useComments";
+import { useBack } from "@/hooks/useBack";
 import { CommentsTopbar } from "./parts/CommentsTopbar";
 import { CommentsBody } from "./parts/CommentsBody";
 import { CommentsComposer } from "./parts/CommentsComposer";
@@ -31,6 +32,7 @@ export function CommentsClient() {
   const params = useParams<{ id: string }>();
   const id = params?.id ?? "";
   const router = useRouter();
+  const goBack = useBack();
   const { toast } = useToast();
 
   const [video, setVideo] = useState<VideoPost | null>(null);
@@ -151,7 +153,7 @@ export function CommentsClient() {
   return (
     <div className="vp-cm-root">
       <CommentsTopbar
-        onBack={() => router.back()}
+        onBack={goBack}
         total={displayTotal}
         sort={sort}
         onSortChange={setSort}

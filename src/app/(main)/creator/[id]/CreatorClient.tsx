@@ -2,6 +2,7 @@
 
 
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { Share2, Grid3x3, ArrowUpRight, Heart, User } from "lucide-react";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -52,6 +53,7 @@ export default function CreatorProfilePage({
   initialFollowing: boolean;
 }) {
   const router = useRouter();
+  const goBack = useBack();
   const share = useShare();
   const { toast } = useToast();
   const { following, toggle, isOwn, busy } = useFollow(creator?.id, {
@@ -64,7 +66,7 @@ export default function CreatorProfilePage({
       <div className="cr-root">
         <div className="cr-notfound">
           <p className="cr-notfound-title">Creator not found</p>
-          <button type="button" onClick={() => router.back()} className="cr-notfound-btn">
+          <button type="button" onClick={goBack} className="cr-notfound-btn">
             Go back
           </button>
         </div>
@@ -76,7 +78,7 @@ export default function CreatorProfilePage({
     <div className="cr-root">
       <header className="cr-topbar">
         <div className="cr-topbar-left">
-          <button type="button" onClick={() => router.back()} className="cr-backbtn" aria-label="Back">
+          <button type="button" onClick={goBack} className="cr-backbtn" aria-label="Back">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
           <span className="cr-topbar-title">{creator.displayName}</span>

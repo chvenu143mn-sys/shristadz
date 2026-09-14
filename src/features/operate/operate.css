@@ -1,18 +1,18 @@
 .op-root {
-  --op-bg: #000000;
-  --op-surface: #111318;
-  --op-surface-2: #18191F;
-  --op-surface-3: #1E1F26;
-  --op-ink: #FFFFFF;
-  --op-ink-2: rgba(255,255,255,.72);
-  --op-ink-3: rgba(255,255,255,.48);
-  --op-line: rgba(255,255,255,.08);
-  --op-line-strong: rgba(255,255,255,.12);
-  --op-accent: #E8491D;
-  --op-accent-cta: #C93E17;
-  --op-accent-press: #B23511;
-  --op-accent-soft: rgba(255,106,0,.16);
-  --op-like: #FE2C55;
+  --op-bg: var(--color-bg);
+  --op-surface: var(--color-surface);
+  --op-surface-2: var(--color-surface2);
+  --op-surface-3: var(--color-surface3);
+  --op-ink: var(--color-ink);
+  --op-ink-2: var(--color-ink2);
+  --op-ink-3: var(--color-ink3);
+  --op-line: var(--color-line);
+  --op-line-strong: var(--color-line-strong);
+  --op-accent: var(--color-accent);
+  --op-accent-cta: var(--color-accent-cta);
+  --op-accent-press: var(--color-accent-press);
+  --op-accent-soft: var(--color-accent-soft);
+  --op-like: var(--color-like);
   --op-radius: 12px;
   --op-radius-lg: 16px;
   --op-radius-pill: 999px;
@@ -223,7 +223,6 @@
   display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--op-ink);
 }
 .op-saved-like { color: var(--op-like); }
-@media (max-width: 480px) { .op-saved-grid { gap: 1px; } }
 /* Desktop (>=1024px): universal app measure — 720px narrow shell */
 @media (min-width: 1024px) {
   .op-root { padding-bottom: 32px; }

@@ -1,16 +1,16 @@
 .sr-root {
-  --sr-bg: #000000;
-  --sr-surface: #111318;
-  --sr-surface-2: #18191F;
-  --sr-surface-3: #1E1F26;
-  --sr-ink: #FFFFFF;
-  --sr-ink-2: rgba(255,255,255,.72);
-  --sr-ink-3: rgba(255,255,255,.48);
-  --sr-line: rgba(255,255,255,.08);
-  --sr-line-strong: rgba(255,255,255,.12);
-  --sr-accent: #E8491D;
-  --sr-accent-cta: #C93E17;
-  --sr-accent-press: #B23511;
+  --sr-bg: var(--color-bg);
+  --sr-surface: var(--color-surface);
+  --sr-surface-2: var(--color-surface2);
+  --sr-surface-3: var(--color-surface3);
+  --sr-ink: var(--color-ink);
+  --sr-ink-2: var(--color-ink2);
+  --sr-ink-3: var(--color-ink3);
+  --sr-line: var(--color-line);
+  --sr-line-strong: var(--color-line-strong);
+  --sr-accent: var(--color-accent);
+  --sr-accent-cta: var(--color-accent-cta);
+  --sr-accent-press: var(--color-accent-press);
   --sr-radius: 12px;
   --sr-radius-pill: 999px;
   --sr-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;

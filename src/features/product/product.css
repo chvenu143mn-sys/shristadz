@@ -1,17 +1,17 @@
 .pd-root {
-  --pd-bg: #000000;
-  --pd-surface: #111318;
-  --pd-surface-2: #18191F;
-  --pd-surface-3: #1E1F26;
-  --pd-ink: #FFFFFF;
-  --pd-ink-2: rgba(255,255,255,.72);
-  --pd-ink-3: rgba(255,255,255,.48);
-  --pd-line: rgba(255,255,255,.08);
-  --pd-line-strong: rgba(255,255,255,.12);
-  --pd-accent: #E8491D;
-  --pd-accent-cta: #C93E17;
-  --pd-accent-press: #B23511;
-  --pd-accent-soft: rgba(255,106,0,.16);
+  --pd-bg: var(--color-bg);
+  --pd-surface: var(--color-surface);
+  --pd-surface-2: var(--color-surface2);
+  --pd-surface-3: var(--color-surface3);
+  --pd-ink: var(--color-ink);
+  --pd-ink-2: var(--color-ink2);
+  --pd-ink-3: var(--color-ink3);
+  --pd-line: var(--color-line);
+  --pd-line-strong: var(--color-line-strong);
+  --pd-accent: var(--color-accent);
+  --pd-accent-cta: var(--color-accent-cta);
+  --pd-accent-press: var(--color-accent-press);
+  --pd-accent-soft: var(--color-accent-soft);
   --pd-radius: 12px;
   --pd-radius-lg: 16px;
   --pd-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
@@ -28,6 +28,16 @@
 .pd-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
 
 .pd-shell { max-width: 720px; margin: 0 auto; }
+
+.pd-backbtn {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--pd-ink-2); cursor: pointer; margin: 4px 0 0 4px;
+  transition: background 150ms ease, color 150ms ease;
+}
+.pd-backbtn:active { color: var(--pd-ink); }
+@media(hover:hover){ .pd-backbtn:hover { background: var(--pd-surface-2); color: var(--pd-ink); } }
 .pd-hero { aspect-ratio: 1; width: 100%; background: var(--pd-surface-2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .pd-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pd-hero-fallback { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--pd-ink-3); }
@@ -107,9 +117,6 @@
 .pd-photo-strip-item { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .pd-photo-strip-item .pd-hero { aspect-ratio: 1; }
 .pd-photo-strip-caption { font-size: 11px; color: var(--pd-ink-3); line-height: 1.4; }
-@media (max-width: 420px) {
-  .pd-photo-strip { grid-template-columns: 1fr; }
-}
 
 .pd-price-note { margin-top: 4px; font-size: 12px; color: var(--pd-ink-3); }
 .pd-affiliate-note { padding: 8px 16px 0; font-size: 12px; color: var(--pd-ink-3); }

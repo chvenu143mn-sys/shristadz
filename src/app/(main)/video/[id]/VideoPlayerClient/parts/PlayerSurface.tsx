@@ -9,6 +9,7 @@ type PlayerSurfaceProps = {
   isMuted: boolean;
   videoError: boolean;
   videoReady: boolean;
+  captionSrc?: string | null;
   onToggleCreatorInfo: () => void;
   onVideoError: () => void;
   onVideoReady: () => void;
@@ -22,6 +23,7 @@ export function PlayerSurface({
   isMuted,
   videoError,
   videoReady,
+  captionSrc,
   onToggleCreatorInfo,
   onVideoError,
   onVideoReady,
@@ -38,11 +40,22 @@ export function PlayerSurface({
           ref={videoRef}
           className="vp-video"
           poster={post.posterUrl || undefined}
+          aria-label={post.caption ? `Video: ${post.caption}` : "Video"}
+          tabIndex={0}
           onClick={onToggleCreatorInfo}
+          onKeyDown={(e) => {
+            if (e.key === " " || e.key === "k") {
+              e.preventDefault();
+              const target = e.target as HTMLVideoElement;
+              if (target.paused) void target.play();
+              else target.pause();
+            }
+          }}
           autoPlay
           loop
           muted={isMuted}
           playsInline
+          crossOrigin="anonymous"
           onError={() => {
             onVideoError();
           }}
@@ -57,7 +70,11 @@ export function PlayerSurface({
               target.muted = isMuted;
             }
           }}
-        />
+        >
+          {captionSrc && (
+            <track kind="captions" src={captionSrc} srcLang="en" label="English" default={false} />
+          )}
+        </video>
       )}
       {!videoReady && !videoError && (
         <div className="vp-loading">

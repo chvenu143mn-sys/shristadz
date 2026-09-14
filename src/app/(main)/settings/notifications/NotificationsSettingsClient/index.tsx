@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { ChevronLeft } from "lucide-react";
 import {
   isPushSupported,
@@ -193,12 +194,13 @@ export function NotificationsSettingsClient({
   }, [pushPermission]);
 
   const router = useRouter();
+  const goBack = useBack();
 
   return (
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => router.back()} className="st-backbtn" style={{ display: "flex" }}>
+          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn" style={{ display: "flex" }}>
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">Notifications</h1>

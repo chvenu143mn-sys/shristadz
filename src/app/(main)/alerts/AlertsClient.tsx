@@ -32,7 +32,8 @@ export default function AlertsClient() {
       })
       .catch((e) => {
         if (!cancelled) {
-          setErr(String(e?.message ?? e));
+          console.error("[alerts] failed to load:", e);
+          setErr("Something went wrong. Try again.");
           setAlerts([]);
         }
       });
@@ -47,7 +48,8 @@ export default function AlertsClient() {
       if (!res.ok) throw new Error(`Failed (${res.status})`);
       setAlerts((prev) => (prev ?? []).filter((a) => a.id !== id));
     } catch (e) {
-      setErr(String(e instanceof Error ? e.message : e));
+      console.error("[alerts] failed to remove:", e);
+      setErr("Something went wrong. Try again.");
     }
   };
 

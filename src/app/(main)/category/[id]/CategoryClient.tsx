@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { ChevronDown, ChevronLeft } from "lucide-react";
 import type { Category, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
@@ -25,6 +26,7 @@ export default function CategoryClient({
   videos: VideoPost[];
 }) {
   const router = useRouter();
+  const goBack = useBack();
   const [sort, setSort] = useState<SortOption>("popular");
   const [sortOpen, setSortOpen] = useState(false);
 
@@ -47,7 +49,7 @@ export default function CategoryClient({
       <div className="ct-root">
         <div className="ct-notfound">
           <p className="ct-notfound-title">Category not found</p>
-          <button type="button" onClick={() => router.back()} className="ct-notfound-btn">
+          <button type="button" onClick={goBack} className="ct-notfound-btn">
             Go back
           </button>
         </div>
@@ -61,7 +63,7 @@ export default function CategoryClient({
     <div className="ct-root">
       <header className="ct-topbar">
         <div className="ct-topbar-left">
-          <button type="button" onClick={() => router.back()} className="ct-backbtn" aria-label="Back">
+          <button type="button" onClick={goBack} className="ct-backbtn" aria-label="Back">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           {category.imageUrl && (

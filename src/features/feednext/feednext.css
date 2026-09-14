@@ -809,10 +809,14 @@
 .fn-product-facts::-webkit-scrollbar {
   display: none;
 }
-.fn-product-facts .fn-product-sub,
-.fn-product-facts .fn-product-clicks {
+.fn-product-facts .fn-product-sub {
   flex: none;
   max-width: 100%;
+}
+.fn-product-meta > .fn-product-clicks {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .fn-product-store {

@@ -113,10 +113,10 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
               {discount != null && <span className="fn-product-discount">{discount}% off</span>}
               {product.couponCode && <CouponCopy code={product.couponCode} size="sm" />}
             </span>
-            <span className="fn-product-clicks">
-              <MousePointerClick size={10} strokeWidth={2} aria-hidden />
-              {formatCount(Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0))} opens
-            </span>
+          </span>
+          <span className="fn-product-clicks">
+            <MousePointerClick size={10} strokeWidth={2} aria-hidden />
+            {formatCount(Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0))} opens
           </span>
         </span>
         <span className="fn-product-cta">

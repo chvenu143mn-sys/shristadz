@@ -40,6 +40,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   }, []);
 
   const [copied, setCopied] = useState(false);
+  const [titleExpanded, setTitleExpanded] = useState(false);
   const [extraOpens, setExtraOpens] = useState(0);
   const [freshClicks, setFreshClicks] = useState<number | null>(null);
   const productId = product?.id ?? null;
@@ -47,6 +48,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   useEffect(() => {
     setExtraOpens(0);
     setCopied(false);
+    setTitleExpanded(false);
     setFreshClicks(null);
     if (!productId) return;
     let alive = true;
@@ -79,6 +81,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   const disclosure = video.disclosure ?? (product.isAffiliate ? "AFFILIATE" : null);
   const checked = checkedLabel(product.urlCheckedAt);
   const ctaLabel = allowed ? (store?.ctaLabel ?? `Open ${storeName}`) : "Link unavailable";
+  const titleNeedsToggle = product.title.length > 72;
 
   const copyCoupon = async () => {
     if (!product.couponCode) return;
@@ -129,30 +132,43 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
                 <span className="fn-ps-img" aria-hidden />
               )}
               <div className="fn-ps-meta">
-                <span className="fn-ps-title">{product.title}</span>
-                <span className="fn-ps-store">{storeName}</span>
-                {(price || showMrp) && (
-                  <span className="fn-ps-price-row">
-                    {price && <span className="fn-ps-price">{price}</span>}
-                    {showMrp && <s className="fn-ps-mrp">{formatPrice(product.mrp)}</s>}
-                    {discount != null && <span className="fn-ps-discount">{discount}% off</span>}
-                  </span>
-                )}
-                {product.couponCode && (
+                <span className={titleNeedsToggle ? `fn-ps-title ${titleExpanded ? "fn-ps-title--expanded" : "fn-ps-title--clamped"}` : "fn-ps-title"}>{product.title}</span>
+                {titleNeedsToggle && (
                   <button
                     type="button"
-                    onClick={copyCoupon}
-                    aria-live="polite"
-                    aria-label={copied ? `Coupon code ${product.couponCode} copied` : `Copy coupon code ${product.couponCode}`}
-                    className="fn-ps-coupon"
+                    className="fn-ps-text-toggle"
+                    aria-expanded={titleExpanded}
+                    aria-label={titleExpanded ? "Collapse product title" : "Show full product title"}
+                    onClick={() => setTitleExpanded((expanded) => !expanded)}
                   >
-                    {copied ? <Check size={13} strokeWidth={2.5} aria-hidden /> : <Copy size={13} strokeWidth={2} aria-hidden />}
-                    {copied ? "Copied" : product.couponCode}
+                    {titleExpanded ? "Less" : "More"}
                   </button>
                 )}
-                <span className="fn-ps-clicks">
-                  <MousePointerClick size={12} strokeWidth={2} aria-hidden />
-                  {formatCount(Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens))} link {Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens) === 1 ? "open" : "opens"}
+                <span className="fn-ps-store">{storeName}</span>
+                <span className="fn-ps-facts" aria-label="Product facts">
+                  {(price || showMrp) && (
+                    <span className="fn-ps-price-row">
+                      {price && <span className="fn-ps-price">{price}</span>}
+                      {showMrp && <s className="fn-ps-mrp">{formatPrice(product.mrp)}</s>}
+                      {discount != null && <span className="fn-ps-discount">{discount}% off</span>}
+                    </span>
+                  )}
+                  {product.couponCode && (
+                    <button
+                      type="button"
+                      onClick={copyCoupon}
+                      aria-live="polite"
+                      aria-label={copied ? `Coupon code ${product.couponCode} copied` : `Copy coupon code ${product.couponCode}`}
+                      className="fn-ps-coupon"
+                    >
+                      {copied ? <Check size={13} strokeWidth={2.5} aria-hidden /> : <Copy size={13} strokeWidth={2} aria-hidden />}
+                      {copied ? "Copied" : product.couponCode}
+                    </button>
+                  )}
+                  <span className="fn-ps-clicks">
+                    <MousePointerClick size={12} strokeWidth={2} aria-hidden />
+                    {formatCount(Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens))} link {Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens) === 1 ? "open" : "opens"}
+                  </span>
                 </span>
               </div>
             </div>

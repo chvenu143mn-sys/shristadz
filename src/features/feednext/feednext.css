@@ -597,6 +597,44 @@
   opacity: 0.92;
 }
 
+.fn-copy-well {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.fn-copy-well--clamped {
+  max-height: 64px;
+  overflow: hidden;
+}
+.fn-copy-well--expanded {
+  max-height: 132px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.fn-copy-well--expanded::-webkit-scrollbar {
+  display: none;
+}
+.fn-title--expanded,
+.fn-desc--expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.fn-copy-toggle {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  min-height: 28px;
+  color: var(--fn-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
 .fn-chip-row {
   display: flex;
   flex-wrap: wrap;
@@ -749,12 +787,32 @@
 .fn-product-sub {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 5px;
   min-width: 0;
+  overflow: hidden;
   font-size: 11px;
   color: var(--fn-ink-3);
   line-height: 1.2;
+}
+
+.fn-product-facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+.fn-product-facts::-webkit-scrollbar {
+  display: none;
+}
+.fn-product-facts .fn-product-sub,
+.fn-product-facts .fn-product-clicks {
+  flex: none;
+  max-width: 100%;
 }
 
 .fn-product-store {
@@ -1105,6 +1163,53 @@
   line-height: 1.35;
 }
 
+.fn-ps-title--clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fn-ps-title--expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  max-height: 120px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.fn-ps-title--expanded::-webkit-scrollbar {
+  display: none;
+}
+.fn-ps-text-toggle {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  min-height: 28px;
+  color: var(--fn-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fn-ps-facts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.fn-ps-facts::-webkit-scrollbar {
+  display: none;
+}
+.fn-ps-facts .fn-ps-price-row,
+.fn-ps-facts .fn-ps-coupon,
+.fn-ps-facts .fn-ps-clicks {
+  flex: none;
+}
+
 .fn-ps-store {
   font-size: 12px;
   color: var(--fn-ink-3);
@@ -1119,7 +1224,7 @@
 .fn-ps-price-row {
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 7px;
 }
 

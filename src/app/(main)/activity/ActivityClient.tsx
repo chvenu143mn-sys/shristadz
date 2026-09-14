@@ -67,34 +67,8 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   const [nextCursor, setNextCursor] = useState<string | undefined>(initialNextCursor);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [markTick, setMarkTick] = useState(0);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const { toast } = useToast();
-
-  // Marks whatever is currently unread ~1.2s after it appears. Success-gated
-  // with a delayed retry on failure, and re-arms when new items arrive while
-  // viewing. Cleanup only clears the pending timer, so React StrictMode's
-  // setup-cleanup-setup cycle reschedules instead of swallowing the PATCH.
-  useEffect(() => {
-    const unread = items.filter((n) => !n.isRead).map((n) => n.id);
-    if (unread.length === 0) return;
-    const t = setTimeout(() => {
-      fetch("/api/notifications", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notificationIds: unread.slice(0, 50) }),
-      })
-        .then((res) => {
-          if (!res.ok) throw new Error("mark-read failed");
-          setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
-          window.dispatchEvent(new Event("gn:notifications-read"));
-        })
-        .catch(() => {
-          setTimeout(() => setMarkTick((x) => x + 1), 8000);
-        });
-    }, 1200);
-    return () => clearTimeout(t);
-  }, [items, markTick]);
 
   const loadMore = useCallback(async () => {
     if (loading || !nextCursor) return;
@@ -182,6 +156,18 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   }, [items, refresh]);
 
   const open = (item: NotificationItem) => {
+    if (!item.isRead) {
+      setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)));
+      fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationIds: [item.id] }),
+      })
+        .then((res) => {
+          if (res.ok) window.dispatchEvent(new Event("gn:notifications-read"));
+        })
+        .catch(() => {});
+    }
     if (item.href) router.push(item.href);
     else if (item.actor?.username) router.push(`/u/${item.actor.username}`);
   };

@@ -287,8 +287,8 @@
   border: 0;
   background: none;
   color: var(--fn-ink-2);
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: -0.02em;
   cursor: pointer;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
@@ -296,6 +296,11 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+}
+
+.fn-tab.active {
+  font-size: 17px;
+  font-weight: 700;
 }
 
 .fn-tab.active {
@@ -308,7 +313,7 @@
   left: 50%;
   bottom: 4px;
   transform: translateX(-50%);
-  width: 16px;
+  width: 20px;
   height: 2px;
   border-radius: 2px;
   background: var(--fn-ink);
@@ -321,7 +326,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 14px;
+  gap: 16px;
   width: 44px;
   padding-right: 0;
 }
@@ -330,7 +335,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   padding: 0;
   border: 0;
   background: none;
@@ -381,7 +386,7 @@
 }
 
 .fn-rail-count {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.01em;
@@ -467,7 +472,7 @@
 
 .fn-creator-name {
   max-width: 100%;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.015em;
@@ -576,9 +581,9 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
   letter-spacing: -0.01em;
   color: var(--fn-ink);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
@@ -774,7 +779,7 @@
 }
 
 .fn-product-title {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.01em;
@@ -826,7 +831,7 @@
 }
 
 .fn-product-price {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--fn-ink);
@@ -1141,8 +1146,8 @@
 
 .fn-ps-img {
   flex: none;
-  width: 88px;
-  height: 88px;
+  width: 104px;
+  height: 104px;
   border-radius: var(--fn-rmd);
   object-fit: cover;
   background: var(--fn-surface-2);

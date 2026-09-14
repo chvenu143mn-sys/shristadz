@@ -21,8 +21,8 @@ type ActionRailProps = {
 export function ActionRail({ state, soundOn, onToggleSound, onLike, onOpenComments, onSave, onShare, onReport, style }: ActionRailProps) {
   const [likePop, setLikePop] = useState(0);
   const [savePop, setSavePop] = useState(0);
-  const iconSize = 24;
-  const stroke = 2;
+  const iconSize = 26;
+  const stroke = 1.8;
 
   return (
     <div className="fn-rail" style={style}>

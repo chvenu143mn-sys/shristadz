@@ -8,7 +8,7 @@ export function storageConfigured(): boolean {
   );
 }
 
-export function detectImageType(bytes: ArrayBuffer): "jpg" | "png" | "webp" | null {
+export function detectImageType(bytes: ArrayBuffer): "jpg" | "png" | "webp" | "gif" | null {
   const b = new Uint8Array(bytes.slice(0, 12));
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
@@ -18,13 +18,15 @@ export function detectImageType(bytes: ArrayBuffer): "jpg" | "png" | "webp" | nu
   ) {
     return "webp";
   }
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return "gif";
   return null;
 }
 
-const MIME: Record<"jpg" | "png" | "webp", string> = {
+const MIME: Record<"jpg" | "png" | "webp" | "gif", string> = {
   jpg: "image/jpeg",
   png: "image/png",
   webp: "image/webp",
+  gif: "image/gif",
 };
 
 export async function uploadCategoryImage(id: string, bytes: ArrayBuffer): Promise<string> {

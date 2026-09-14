@@ -127,7 +127,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
             <div className="fn-ps-head">
               {image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={image} alt="" className="fn-ps-img" width={88} height={88} />
+                <img src={image} alt="" className="fn-ps-img" width={104} height={104} />
               ) : (
                 <span className="fn-ps-img" aria-hidden />
               )}

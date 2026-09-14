@@ -285,6 +285,44 @@
 .up-chevronRot{transition:transform 150ms ease}
 .up-chevronRot--open{transform:rotate(180deg)}
 
+/* Category dropdown: compact dark menu attached to its own box — never the
+   OS-native white popup. Thumbnails come from the admin-uploaded image. */
+.up-cat{position:relative}
+.up-cat-btn{
+  display:flex;align-items:center;gap:10px;
+  width:100%;min-height:52px;
+  padding:8px 12px;
+  border:1px solid var(--up-line-strong);background:var(--up-surface-2);border-radius:12px;
+  cursor:pointer;text-align:left;color:var(--up-ink);
+  font-size:14px;font-weight:600;transition:border-color 150ms ease;
+}
+.up-cat-btn:hover{border-color:rgba(255,255,255,.28)}
+.up-cat-btn--open{border-color:rgba(255,255,255,.32)}
+.up-cat-btn-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-cat-btn-placeholder{color:var(--up-ink-3);font-weight:500}
+.up-cat-thumb{flex:none;border-radius:8px;object-fit:cover;background:var(--up-surface-3)}
+.up-cat-thumb--fallback{display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--up-ink-2);border:1px solid var(--up-line)}
+.up-cat-chev{flex:none;color:var(--up-ink-3);transition:transform 150ms ease}
+.up-cat-btn--open .up-cat-chev{transform:rotate(180deg)}
+.up-cat-menu{
+  position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;
+  max-height:264px;overflow-y:auto;overscroll-behavior:contain;
+  margin:0;padding:6px;list-style:none;
+  border:1px solid var(--up-line-strong);border-radius:12px;background:var(--up-surface-2);
+  box-shadow:0 16px 48px rgba(0,0,0,.55);
+}
+.up-cat-item{
+  display:flex;align-items:center;gap:10px;
+  width:100%;min-height:48px;
+  padding:6px 10px;
+  border:0;border-radius:8px;background:transparent;color:var(--up-ink);
+  font-size:14px;font-weight:500;cursor:pointer;text-align:left;
+}
+.up-cat-item:hover{background:rgba(255,255,255,.06)}
+.up-cat-item[data-active="true"]{background:rgba(255,255,255,.08)}
+.up-cat-item-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-cat-check{flex:none;color:var(--up-ink-2)}
+
 .up-photoGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .up-photoBox{
   position:relative;aspect-ratio:1;

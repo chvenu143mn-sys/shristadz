@@ -67,6 +67,28 @@
 .dc-cancel:hover { color: var(--dc-ink); }
 .dc-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 12px 16px; }
 .dc-chips::-webkit-scrollbar { display: none; }
+/* Category rail: rounded image tiles, ecommerce style. The photo is the
+   admin-uploaded category image; the initial disc is the fallback. */
+.dc-cats { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 14px 16px 12px; }
+.dc-cats::-webkit-scrollbar { display: none; }
+.dc-cat {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 68px; border: 0; background: transparent; padding: 0; cursor: pointer;
+  min-height: 44px;
+}
+.dc-cat-img {
+  display: flex; align-items: center; justify-content: center;
+  width: 60px; height: 60px; border-radius: 50%; overflow: hidden;
+  background: var(--dc-surface-2); border: 1px solid var(--dc-line);
+}
+.dc-cat-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dc-cat-fallback { font-size: 22px; font-weight: 700; color: var(--dc-ink-2); }
+.dc-cat-label {
+  max-width: 68px; font-size: 11px; font-weight: 600; line-height: 1.25; text-align: center;
+  color: var(--dc-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dc-cat:active .dc-cat-img { transform: scale(0.96); }
+.dc-cat-img { transition: transform 120ms ease; }
 .dc-chip {
   flex: none; height: 44px; min-height: 44px; padding: 0 14px; border-radius: 999px;
   border: 1px solid var(--dc-line); background: var(--dc-surface); color: var(--dc-ink-2);

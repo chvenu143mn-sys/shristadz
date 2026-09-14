@@ -7,6 +7,7 @@ export type UploadCategory = {
   name: string;
   slug: string;
   icon: string | null;
+  imageUrl: string | null;
 };
 
 let cache: UploadCategory[] | null = null;
@@ -23,7 +24,7 @@ async function loadCategories(): Promise<UploadCategory[]> {
           .filter((c: unknown): c is UploadCategory =>
             !!c && typeof (c as UploadCategory).slug === "string" && typeof (c as UploadCategory).name === "string"
           )
-          .map((c: UploadCategory) => ({ id: c.slug, name: c.name, slug: c.slug, icon: c.icon ?? null }));
+          .map((c: UploadCategory) => ({ id: c.slug, name: c.name, slug: c.slug, icon: c.icon ?? null, imageUrl: c.imageUrl ?? null }));
         cache = parsed;
         return parsed;
       })

@@ -7,8 +7,14 @@
 
 STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
 
-# Never allow these paths even when they changed intentionally
+# Never allow these paths even when they changed intentionally.
+# `.env.example` is the exception: it is a committed template of EMPTY
+# placeholders documenting required vars (already tracked in the repo). Every
+# other `.env*` (local, vercel, backups, stale copies) carries real values and
+# stays blocked. A template must never grow a real value — the gitleaks /
+# pattern scan below still runs over its diff and will catch one.
 BLOCKED='(^|/)(\.env(\..*)?|opencode-venu\.json|.*\.pem|.*\.p12|.*\.key|id_rsa)$'
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR | grep -Ev '(^|/)\.env\.example$')
 if echo "$STAGED" | grep -Eiq "$BLOCKED"; then
   echo "BLOCKED: secret-bearing filename staged:" >&2
   echo "$STAGED" | grep -Ei "$BLOCKED" >&2

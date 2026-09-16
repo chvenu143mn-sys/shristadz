@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import {
   capViewProgress,
   extractViewIds,
+  filterThrottledProductEvents,
   filterThrottledViews,
   sanitizeEvents,
   toRpcEvents,
@@ -104,6 +105,79 @@ describe("filterThrottledViews", () => {
     const { allowed, droppedThrottled } = await filterThrottledViews([guid(1)], "9.9.9.9", async () => ({ ok: true as const }));
     expect(allowed).toEqual([guid(1)]);
     expect(droppedThrottled).toBe(0);
+  });
+});
+
+describe("filterThrottledProductEvents", () => {
+  const productEvent = (type: "product_open" | "store_click", productId: string, at = 1) => ({
+    type,
+    targetId: guid(1),
+    at,
+    meta: { productId },
+  });
+
+  it("drops product events rejected by the limiter", async () => {
+    const consume = vi.fn(async (key: string) => ({ ok: !key.endsWith(guid(9)) }));
+    const { kept, droppedThrottled } = await filterThrottledProductEvents(
+      [productEvent("store_click", guid(9)), productEvent("store_click", guid(8))],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(1);
+    expect(droppedThrottled).toBe(1);
+    expect(consume).toHaveBeenCalledWith(`events:product:1.2.3.4:${guid(9)}`);
+  });
+
+  it("passes non-commerce events through untouched", async () => {
+    const consume = vi.fn(async () => ({ ok: false }));
+    const { kept, droppedThrottled } = await filterThrottledProductEvents(
+      [
+        { type: "view", targetId: guid(1), at: 1 },
+        { type: "like", targetId: guid(2), at: 2 },
+      ],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(2);
+    expect(droppedThrottled).toBe(0);
+    expect(consume).not.toHaveBeenCalled();
+  });
+
+  it("drops commerce events that carry no productId", async () => {
+    const consume = vi.fn(async () => ({ ok: true }));
+    const { kept, droppedThrottled } = await filterThrottledProductEvents(
+      [{ type: "store_click", targetId: guid(1), at: 1 }],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(0);
+    expect(droppedThrottled).toBe(1);
+    expect(consume).not.toHaveBeenCalled();
+  });
+
+  it("consumes one budget per product so alternating types cannot double it", async () => {
+    const consume = vi.fn(async () => ({ ok: true }));
+    const { kept } = await filterThrottledProductEvents(
+      [
+        productEvent("product_open", guid(4), 1),
+        productEvent("store_click", guid(4), 2),
+        productEvent("product_open", guid(4), 3),
+      ],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(3);
+    expect(consume).toHaveBeenCalledTimes(1);
+  });
+
+  it("throttles each product independently", async () => {
+    const consume = vi.fn(async () => ({ ok: true }));
+    await filterThrottledProductEvents(
+      [productEvent("store_click", guid(1), 1), productEvent("store_click", guid(2), 2)],
+      "1.2.3.4",
+      consume
+    );
+    expect(consume).toHaveBeenCalledTimes(2);
   });
 });
 

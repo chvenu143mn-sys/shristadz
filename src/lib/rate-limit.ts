@@ -69,4 +69,6 @@ export const PUBLISH = { limit: 10, windowMs: 60_000 } as const;
 export const REPORT = { limit: 10, windowMs: 3600_000 } as const;
 export const SEARCH = { limit: 30, windowMs: 60_000 } as const;
 export const SEARCH_HOUR = { limit: 300, windowMs: 3600_000 } as const;
+export const PASSWORD_CHANGE = { limit: 5, windowMs: 3600_000 } as const;
+export const OAUTH_START = { limit: 20, windowMs: 3600_000 } as const;
 export const ADMIN = { limit: 20, windowMs: 60_000 } as const;

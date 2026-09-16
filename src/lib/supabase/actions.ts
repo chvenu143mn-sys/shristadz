@@ -13,6 +13,8 @@ import {
   LOGIN,
   LOGIN_DAY,
   LOGIN_HOUR,
+  OAUTH_START,
+  PASSWORD_CHANGE,
   RESET,
   SIGNUP,
   SIGNUP_DAY,
@@ -215,6 +217,12 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   if (password.length < 12) return { error: "Password must be at least 12 characters." };
   if (password.length > 256) return { error: "Password must be at most 256 characters." };
 
+  // H9: a password change was previously unthrottled, unlike every other
+  // credential path. Cap attempts per IP so the endpoint cannot be hammered.
+  if (await isRateLimited("password-change", [PASSWORD_CHANGE])) {
+    return { error: "Too many attempts. Try again later." };
+  }
+
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
@@ -228,6 +236,12 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
 }
 
 export async function signInWithGoogle(redirectPath?: string) {
+  // H9: throttle OAuth start so the redirect endpoint cannot be used to
+  // generate unbounded provider traffic or enumerate state params.
+  if (await isRateLimited("oauth-start", [OAUTH_START])) {
+    redirect("/login?error=rate");
+  }
+
   const supabase = await createClient();
   const origin = await requestOrigin();
   const safeRedirect = redirectPath && isSafeRedirectPath(redirectPath) ? redirectPath : "/feed";

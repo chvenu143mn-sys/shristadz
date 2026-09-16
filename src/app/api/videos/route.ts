@@ -75,6 +75,27 @@ export async function POST(request: Request) {
       );
     }
 
+    // M5: the guid must belong to a pending upload session owned by this user
+    // BEFORE anything is written to storage. Previously the cover/caption were
+    // uploaded first and ownership was only validated inside publish_video,
+    // which meant an authenticated user could trigger transient writes to
+    // covers/<any-format-valid-guid>.* (the path is cleaned up on failure, but
+    // the write happened, and the ordering was wrong).
+    const { data: session, error: sessionErr } = await supabase
+      .from("VideoUpload")
+      .select("guid,status")
+      .eq("guid", guid)
+      .eq("userId", user.id)
+      .eq("status", "pending")
+      .maybeSingle();
+    if (sessionErr) throw sessionErr;
+    if (!session) {
+      return NextResponse.json(
+        { error: { code: "UNAUTHORIZED", message: "Upload session not found for this account" } },
+        { status: 403 }
+      );
+    }
+
     const DISCLOSURES = ["SELF_PURCHASED", "AFFILIATE", "PAID_PARTNERSHIP"] as const;
     const effectiveDisclosure = legacyPaidPartnership ? "PAID_PARTNERSHIP" : disclosure;
     if (effectiveDisclosure && !(DISCLOSURES as readonly string[]).includes(effectiveDisclosure)) {

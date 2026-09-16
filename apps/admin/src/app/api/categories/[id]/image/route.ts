@@ -53,7 +53,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         );
       }
       return NextResponse.json(
-        { error: `Image upload failed (${reason}). Check BUNNY_STORAGE_ZONE and BUNNY_STORAGE_API_KEY.` },
+        {
+          error: `Image upload failed (${reason}). Use the Storage Zone PASSWORD (Storage → FTP & API Access), not the account/Stream API key, and set BUNNY_STORAGE_ENDPOINT to the regional hostname if the zone is outside DE.`,
+        },
         { status: 502 }
       );
     }

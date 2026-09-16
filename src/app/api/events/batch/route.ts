@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import {
   capViewProgress,
   extractViewIds,
+  filterThrottledProductEvents,
   filterThrottledViews,
   sanitizeEvents,
   toRpcEvents,
@@ -71,7 +73,13 @@ export async function POST(request: NextRequest) {
   const candidateViewIds = extractViewIds(kept);
   const { allowed } = await filterThrottledViews(candidateViewIds, ip);
   const allowedViews = new Set(allowed);
-  const finalEvents = kept.filter((e) => e.type !== "view" || allowedViews.has(e.targetId));
+  const throttledViews = kept.filter((e) => e.type !== "view" || allowedViews.has(e.targetId));
+  if (throttledViews.length === 0) return new NextResponse(null, { status: 204 });
+
+  // Money-relevant events (product_open / store_click) are throttled per
+  // IP + product. They were previously unthrottled, which let a caller inflate
+  // creator CTR, per-product clicks and the earnings ledger.
+  const { kept: finalEvents } = await filterThrottledProductEvents(throttledViews, ip);
   if (finalEvents.length === 0) return new NextResponse(null, { status: 204 });
 
   const viewIds = extractViewIds(finalEvents);
@@ -84,8 +92,12 @@ export async function POST(request: NextRequest) {
   ];
 
   if (viewIds.length > 0) {
+    // increment_views_batch is service_role-only: exposing it to anon let
+    // anyone inflate any video's viewCount directly via PostgREST, bypassing
+    // this route's rate limit, origin check and per-video view throttle.
+    const admin = createAdminClient();
     promises.push(
-      Promise.resolve(supabase.rpc("increment_views_batch", { p_ids: viewIds })).then(() => {})
+      Promise.resolve(admin.rpc("increment_views_batch", { p_ids: viewIds })).then(() => {})
     );
   }
 

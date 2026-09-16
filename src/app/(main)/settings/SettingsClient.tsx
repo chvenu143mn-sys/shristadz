@@ -14,7 +14,8 @@ import {
   Film,
   FileText,
   Download,
-  ChevronRight,
+ChevronRight,
+Gauge,
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
@@ -65,6 +66,12 @@ export function SettingsClient({ me, blockedCount }: Props) {
       icon: <Film size={20} />,
       label: "Your videos",
       href: "/settings/media",
+    },
+    {
+      id: "billing",
+          icon: <Gauge size={20} />,
+      label: "Plan & billing",
+      href: "/settings/billing",
     },
   ];
 

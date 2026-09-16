@@ -101,8 +101,8 @@ Vertical full-bleed video, snap-scroll. Per card:
 
 ## What We Don't Do
 
-- ❌ Web fonts (Sora, Plus Jakarta, Inter, Manrope) — system stack only
-- ❌ Brand color in feed UI — indigo is Upload-button-exclusive
+- ❌ Web fonts beyond Geist (Sora, Plus Jakarta, Inter, Manrope) — Geist Sans is the only webfont, per principle 3
+- ❌ Brand color in feed UI — vermillion is Upload-button-exclusive
 - ❌ Uppercase labels with letter-spacing
 - ❌ Colored CTA buttons on product cards
 - ❌ Glassmorphism on solid backgrounds
@@ -116,7 +116,7 @@ Vertical full-bleed video, snap-scroll. Per card:
 All non-feed screens (profile, search, upload, auth, onboarding) inherit the same tokens:
 - Pure black background
 - White text with opacity hierarchy
-- System fonts
+- Geist Sans, per principle 3
 - Vermillion accent only for the single primary action per surface
-- `#FE2C55` for destructive/like, `#1DA1F2` for verified/links where applicable
+- `#FE2C55` for likes. Verified is neutral grey `#D7D9DE` — no blue anywhere.
 - No glassmorphism (these screens have solid backgrounds)

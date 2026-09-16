@@ -22,6 +22,9 @@ type UserRow = {
   status: string;
   isVerified: boolean;
   isAdmin: boolean;
+  plan: string;
+  planStatus: string;
+  planRenewsAt: string | null;
   followers: number;
   videos: number;
   joined: string;
@@ -40,6 +43,11 @@ export default function UsersPage() {
   const [promoteBusy, setPromoteBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const [actionBusyId, setActionBusyId] = useState("");
+  const [planEditing, setPlanEditing] = useState<UserRow | null>(null);
+  const [planChoice, setPlanChoice] = useState("PRO");
+  const [planReason, setPlanReason] = useState("");
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planError, setPlanError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -91,6 +99,41 @@ export default function UsersPage() {
     },
     [actionBusyId, load]
   );
+
+  const updatePlan = useCallback(async () => {
+    if (planBusy) return;
+    if (!planEditing) return;
+    if (planReason.trim().length < 3) {
+      setPlanError("Reason must be at least 3 characters");
+      return;
+    }
+    setPlanBusy(true);
+    setPlanError("");
+    try {
+      const res = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: planEditing.id,
+          plan: planChoice,
+          reason: planReason.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPlanError(data?.error ?? "Request failed");
+        return;
+      }
+      setPlanEditing(null);
+      setPlanReason("");
+      load();
+    } catch (err) {
+      console.error(err);
+      setPlanError("Request failed — check your connection and try again");
+    } finally {
+      setPlanBusy(false);
+    }
+  }, [planEditing, planChoice, planReason, planBusy, load]);
 
   const requestPromotion = useCallback(async () => {
     if (promoteBusy) return;
@@ -144,14 +187,42 @@ export default function UsersPage() {
       width: 90,
       render: (u) => <Badge variant="muted">{u.isAdmin ? "admin" : u.role}</Badge>,
     },
+    {
+      key: "plan",
+      header: "Plan",
+      width: 120,
+      render: (u) => (
+        <span className="flex items-center gap-2">
+          <Badge variant="muted">{u.plan}</Badge>
+          {u.plan !== "FREE" && u.planStatus !== "ACTIVE" && (
+            <span className="text-micro text-ink-3">{u.planStatus.toLowerCase()}</span>
+          )}
+        </span>
+      ),
+    },
     { key: "status", header: "Status", width: 100, render: (u) => <StatusBadge status={u.status} /> },
     { key: "joined", header: "Joined", width: 120, render: (u) => <span className="text-ink-3">{u.joined}</span> },
     {
       key: "actions",
       header: "",
-      width: 170,
+      width: 250,
       render: (u) => (
         <div className="flex items-center justify-end gap-2">
+          {!u.isAdmin && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                setPlanChoice(u.plan === "FREE" ? "PRO" : "FREE");
+                setPlanReason("");
+                setPlanError("");
+                setPlanEditing(u);
+              }}
+            >
+              {u.plan === "FREE" ? "Grant plan" : "Change plan"}
+            </Button>
+          )}
           {!u.isAdmin && u.status === "active" && (
             <Button
               variant="ghost"
@@ -263,6 +334,76 @@ export default function UsersPage() {
                 {selected.status === "active" ? "Suspend user" : "Reinstate user"}
               </Button>
             </div>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={!!planEditing} onOpenChange={() => { setPlanEditing(null); setPlanReason(""); setPlanError(""); }}>
+        {planEditing && (
+          <div className="flex flex-col gap-4 px-5 pb-8">
+            <div className="flex items-center gap-3">
+              <Avatar alt={planEditing.name} size={48} />
+              <div>
+                <p className="text-body font-semibold text-ink">{planEditing.name}</p>
+                <p className="text-label text-ink-2">{planEditing.handle}</p>
+              </div>
+            </div>
+
+            <p className="text-label text-ink-2">
+              Manual subscription change. Validated against the subscription state machine and
+              recorded in the plan audit trail with your admin id.
+            </p>
+
+            <div className="rounded-rsm border border-line bg-surface-2 p-3 text-label">
+              <p className="text-micro text-ink-3">Current</p>
+              <p className="pt-0.5 text-ink">
+                {planEditing.plan} · {planEditing.planStatus.toLowerCase()}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5 text-label">
+              <span className="text-micro text-ink-3">New plan</span>
+              <div className="flex gap-1.5">
+                {["FREE", "PRO", "ELITE"].map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPlanChoice(p)}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
+                      planChoice === p
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-line bg-surface text-ink-2 hover:text-ink"
+                    )}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className="flex flex-col gap-1.5 text-label">
+              <span className="text-micro text-ink-3">Reason (required, recorded in the audit log)</span>
+              <textarea
+                value={planReason}
+                onChange={(e) => setPlanReason(e.target.value)}
+                rows={3}
+                maxLength={500}
+                placeholder="e.g. Paid via UPI on 16 Sep, ref 12345"
+                className="rounded-rsm border border-line bg-surface-2 p-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+              />
+              <span className="text-micro text-ink-3">{planReason.trim().length}/500</span>
+            </label>
+
+            {planError && <p className="text-label text-like">{planError}</p>}
+
+            <Button variant="primary" fullWidth disabled={planBusy} onClick={updatePlan}>
+              {planBusy
+                ? "Applying…"
+                : planChoice === "FREE"
+                  ? "Revoke paid plan"
+                  : `Grant ${planChoice}`}
+            </Button>
           </div>
         )}
       </Sheet>

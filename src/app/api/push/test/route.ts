@@ -25,11 +25,22 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: profile } = await admin
     .from("User")
-    .select("admin_role,isAdmin")
+    .select("admin_role,isAdmin,role")
     .eq("id", user.id)
     .single();
 
-  if (!profile?.isAdmin && !profile?.admin_role) {
+  // H6: this route previously accepted ANY admin_role value (LEGAL_EDITOR,
+  // CONTENT_ADMIN, MODERATOR), while the admin panel requires
+  // `isAdmin || role === "ADMIN"`. Two different answers to "is this user an
+  // admin?" is how privilege gaps appear. Align to the panel's authority:
+  // full admins only, since this sends a real push to another account.
+  const isAdminUser =
+    profile?.isAdmin === true ||
+    profile?.role === "ADMIN" ||
+    profile?.admin_role === "SUPER_ADMIN" ||
+    profile?.admin_role === "ADMIN";
+
+  if (!isAdminUser) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

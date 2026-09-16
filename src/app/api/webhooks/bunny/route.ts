@@ -3,9 +3,13 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStreamVideo } from "@/lib/bunny";
 import { isValidGuid } from "@/lib/validate";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 const ENCODE_DONE = new Set([3, 4]);
 const ENCODE_FAILED = new Set([5]);
+
+/** M6: ceiling on a single video's duration (10 minutes). */
+const MAX_DURATION_SECONDS = 600;
 
 const SIGNATURE_VERSION = "v1";
 const SIGNATURE_ALGORITHM = "hmac-sha256";
@@ -67,6 +71,12 @@ export async function POST(request: Request) {
     );
   }
 
+  // M7: throttle before the HMAC check. A flood of well-formed requests with
+  // bad signatures otherwise burns CPU on every delivery; the allowlist above
+  // is the cheap filter, this bounds the work that follows it.
+  const rl = await rateLimit({ key: `bunny-webhook:${ipKey(request)}`, limit: 120, windowMs: 60_000 });
+  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+
   const raw = await request.text();
   const signature = request.headers.get("x-bunnystream-signature");
   if (!signature) {
@@ -117,6 +127,12 @@ export async function POST(request: Request) {
         const duration = Number(info?.length ?? 0);
         if (!(duration > 0)) {
           error_message = "Encoding finished but stream has no playable duration";
+          resolved = false;
+        } else if (duration > MAX_DURATION_SECONDS) {
+          // M6: no upper bound existed, so an oversized upload consumed
+          // transcoding and delivery budget with no ceiling. Flag it for
+          // review instead of silently accepting it.
+          error_message = `Duration ${Math.round(duration)}s exceeds the ${MAX_DURATION_SECONDS}s limit`;
           resolved = false;
         }
       } catch (err) {

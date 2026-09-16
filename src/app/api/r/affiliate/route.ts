@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isAllowedProductUrl } from "@/lib/product-url";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 async function recordClick(to: string, productId: string | null) {
   if (!productId) return;
@@ -61,6 +62,12 @@ function decorate(to: string, productId: string | null): URL | null {
  * WebView, so in-app clicks now beacon via POST and open the store directly.
  */
 export async function GET(request: NextRequest) {
+  // H4: this route is unauthenticated and writes click rows, so it must be
+  // rate limited. Without it a caller could inflate click counts (and the
+  // earnings ledger) by looping the redirect.
+  const limit = await rateLimit({ key: `affiliate:${ipKey(request)}`, limit: 60, windowMs: 60_000 });
+  if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
+
   const to = request.nextUrl.searchParams.get("to");
   const productId = request.nextUrl.searchParams.get("productId");
   if (!to) return NextResponse.json({ error: "Missing to" }, { status: 400 });
@@ -78,6 +85,9 @@ export async function GET(request: NextRequest) {
  * without ever navigating same-origin.
  */
 export async function POST(request: NextRequest) {
+  const limit = await rateLimit({ key: `affiliate:${ipKey(request)}`, limit: 60, windowMs: 60_000 });
+  if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
+
   let to: string | null = null;
   let productId: string | null = null;
   try {

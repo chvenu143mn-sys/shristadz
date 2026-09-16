@@ -38,3 +38,15 @@ Pentest-Swarm-AI/
 # visual/*.spec.ts-snapshots/ ARE committed on purpose — they are the test.
 visual/test-results/
 visual/playwright-report/
+
+# Reticle dev-tool session state (local only, never part of the app)
+.reticle/
+
+# Design-lab scratch app (local experimentation; not a deployed Vercel project)
+apps/design-lab/
+
+# TypeScript incremental build info
+*.tsbuildinfo
+
+# Playwright MCP tool artifacts (screenshots, snapshots, console logs)
+.playwright-mcp/

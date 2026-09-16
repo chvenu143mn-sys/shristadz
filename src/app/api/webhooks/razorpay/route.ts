@@ -1,0 +1,238 @@
+import { createHmac, timingSafeEqual } from "crypto";
+import { NextResponse } from "next/server";
+import {
+  applyPlanEvent,
+  claimProviderEvent,
+  configForPlan,
+  findUserByPlanRef,
+  settleProviderEvent,
+  type PlanEventInput,
+} from "@/lib/subscriptions";
+import { logSecurityEvent } from "@/lib/security-log";
+import type { PlanId, PlanStatus } from "@/lib/entitlements";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const SOURCE = "razorpay";
+
+/** Constant-time hex compare so a bad signature cannot be timed out. */
+function safeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  try {
+    return timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
+  } catch {
+    return false;
+  }
+}
+
+type RazorpayEntity = Record<string, unknown>;
+
+function entityOf(payload: RazorpayEntity, key: string): RazorpayEntity | null {
+  const wrapper = payload[key] as RazorpayEntity | undefined;
+  const entity = wrapper?.entity as RazorpayEntity | undefined;
+  return entity ?? null;
+}
+
+function str(v: unknown): string | null {
+  return typeof v === "string" && v ? v : null;
+}
+
+function num(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+type TransitionResult =
+  | { kind: "ignore" }
+  | { kind: "reject"; reason: string }
+  | {
+      kind: "apply";
+      event: PlanEventInput["event"];
+      toStatus: PlanStatus;
+      toPlan?: PlanId;
+    };
+
+/**
+ * Map a Razorpay event to our internal transition.
+ *
+ * The plan is ALWAYS derived from the configured Razorpay plan id via the
+ * server-side catalog — never from metadata supplied in the payload. A
+ * plan-bearing event whose plan id we did not configure is REJECTED (recorded
+ * for reconciliation), not silently ignored.
+ */
+function transitionFor(event: string, subscription: RazorpayEntity): TransitionResult {
+  switch (event) {
+    case "subscription.activated":
+    case "subscription.charged": {
+      const planId = str(subscription.plan_id);
+      const config = planId ? configForPlan(planId) : null;
+      if (!config) return { kind: "reject", reason: `unconfigured plan ${planId ?? "?"}` };
+      const isRenewal = event === "subscription.charged";
+      return {
+        kind: "apply",
+        event: isRenewal ? "RENEWED" : "ACTIVATED",
+        toStatus: "ACTIVE",
+        toPlan: config.plan,
+      };
+    }
+    case "subscription.halted":
+      return { kind: "apply", event: "PAST_DUE", toStatus: "PAST_DUE" };
+    case "subscription.cancelled":
+      return { kind: "apply", event: "CANCELLED", toStatus: "CANCELLED" };
+    case "subscription.completed":
+      return { kind: "apply", event: "EXPIRED", toStatus: "EXPIRED" };
+    case "payment.failed":
+      return { kind: "apply", event: "PAST_DUE", toStatus: "PAST_DUE" };
+    case "refund.created":
+    case "refund.processed":
+      return { kind: "apply", event: "REFUNDED", toStatus: "REFUNDED" };
+    default:
+      return { kind: "ignore" };
+  }
+}
+
+export async function POST(request: Request) {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!secret) {
+    // Fail closed: without a secret we cannot authenticate anything.
+    return NextResponse.json({ error: "Webhook not configured" }, { status: 503 });
+  }
+
+  const signature = request.headers.get("x-razorpay-signature") ?? "";
+  if (!signature) {
+    return NextResponse.json({ error: "Missing signature" }, { status: 401 });
+  }
+
+  // Signature is over the RAW body — parse only after verifying.
+  const raw = await request.text();
+  const expected = createHmac("sha256", secret).update(raw, "utf8").digest("hex");
+  if (!safeEqualHex(signature, expected)) {
+    await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
+      reason: "invalid_signature",
+    }).catch(() => {});
+    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+  }
+
+  let body: RazorpayEntity;
+  try {
+    body = JSON.parse(raw) as RazorpayEntity;
+  } catch {
+    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
+  }
+
+  const event = str(body.event);
+  if (!event) return NextResponse.json({ error: "Missing event" }, { status: 400 });
+
+  // Razorpay nests entities under `payload` (payload.subscription.entity etc.).
+  const payload = (body.payload as RazorpayEntity | undefined) ?? {};
+  const subscription = entityOf(payload, "subscription");
+  const payment = entityOf(payload, "payment");
+
+  // Idempotency key: prefer Razorpay's own event id header, else derive a
+  // stable fingerprint from the event + entity ids.
+  const headerEventId = request.headers.get("x-razorpay-event-id");
+  const derivedId = [
+    event,
+    str(subscription?.id) ?? "-",
+    str(payment?.id) ?? "-",
+    str(body.created_at) ?? "-",
+  ].join(":");
+  const providerEventId = headerEventId || createHmac("sha256", secret).update(derivedId).digest("hex");
+
+  let claimed = false;
+  try {
+    claimed = await claimProviderEvent(SOURCE, providerEventId, body);
+  } catch (err) {
+    console.error("[razorpay] claim failed", err);
+    return NextResponse.json({ error: "Processing error" }, { status: 500 });
+  }
+  if (!claimed) {
+    // Duplicate delivery: acknowledge without repeating any business effect.
+    return NextResponse.json({ ok: true, duplicate: true });
+  }
+
+  try {
+    const transition = transitionFor(event, subscription ?? {});
+    if (transition.kind === "ignore") {
+      await settleProviderEvent(SOURCE, providerEventId);
+      return NextResponse.json({ ok: true, ignored: event });
+    }
+    if (transition.kind === "reject") {
+      // Recorded (not resolved silently) so reconciliation can surface a plan
+      // id we do not recognise. Never activates anything.
+      await settleProviderEvent(SOURCE, providerEventId, transition.reason);
+      await logSecurityEvent("plan_transition_rejected", "main", "razorpay", {
+        reason: transition.reason,
+        event,
+      }).catch(() => {});
+      return NextResponse.json({ ok: true, rejected: "unconfigured_plan" });
+    }
+
+    // Resolve the local user. notes.userId is set by us when creating the
+    // subscription link; the planRef lookup is the cross-check so a forged
+    // note cannot attach a payment to the wrong account.
+    const subscriptionId = str(subscription?.id);
+    const notesUserId = str((subscription?.notes as RazorpayEntity | undefined)?.userId);
+
+    let userId: string | null = null;
+    if (subscriptionId) {
+      const byRef = await findUserByPlanRef(subscriptionId);
+      if (byRef) userId = byRef.userId;
+    }
+    if (!userId && notesUserId) userId = notesUserId;
+
+    if (!userId) {
+      await settleProviderEvent(SOURCE, providerEventId, `no user for subscription ${subscriptionId ?? "?"}`);
+      console.error("[razorpay] could not resolve user", { event, subscriptionId });
+      return NextResponse.json({ ok: true, unresolved: true });
+    }
+
+    // Amount + currency validation against OUR catalog. Only enforced when we
+    // can see a payment and the target plan is a paid one.
+    if (payment && transition.toPlan && transition.toPlan !== "FREE") {
+      const planId = str(subscription?.plan_id);
+      const config = planId ? configForPlan(planId) : null;
+      if (!config) {
+        await settleProviderEvent(SOURCE, providerEventId, `unconfigured plan ${planId ?? "?"}`);
+        return NextResponse.json({ ok: true, rejected: "unconfigured_plan" });
+      }
+      const amount = num(payment.amount);
+      const currency = str(payment.currency);
+      if (amount !== config.amountPaise || currency !== config.currency) {
+        await settleProviderEvent(
+          SOURCE,
+          providerEventId,
+          `amount/currency mismatch: got ${amount} ${currency}, expected ${config.amountPaise} ${config.currency}`
+        );
+        await logSecurityEvent("payment_mismatch", "main", "razorpay", {
+          expected: config.amountPaise,
+          got: amount,
+          currency,
+        }).catch(() => {});
+        // Never activate on inconsistent payment data.
+        return NextResponse.json({ ok: true, rejected: "amount_mismatch" });
+      }
+    }
+
+    await applyPlanEvent({
+      userId,
+      event: transition.event,
+      toPlan: transition.toPlan ?? null,
+      toStatus: transition.toStatus,
+      reason: event,
+      actor: "razorpay",
+      providerRef: subscriptionId,
+      meta: { razorpayEvent: event, providerEventId },
+    });
+
+    await settleProviderEvent(SOURCE, providerEventId);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "unknown error";
+    await settleProviderEvent(SOURCE, providerEventId, message).catch(() => {});
+    console.error("[razorpay] processing failed", message);
+    // 500 so Razorpay retries; the event stays claimed and unresolved for
+    // reconciliation rather than silently activating anything.
+    return NextResponse.json({ error: "Processing error" }, { status: 500 });
+  }
+}

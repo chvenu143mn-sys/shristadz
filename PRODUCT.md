@@ -17,10 +17,10 @@ India, mobile-first. Rupee pricing (₹). Many users on mid-range Android device
 3. **Design system documentation** — 15 pages
 
 ## Design authority
-DESIGN.md (locked). Pure black #000, system fonts, indigo #6366F1 on primary actions only, like #FE2C55, verified #1DA1F2. Frosted glass on video overlays only. No glassmorphism on solid bg, no uppercase labels, no colored CTAs on product cards.
+DESIGN.md (locked) + `src/design-system/` tokens. Pure black #000, Geist Sans, vermillion accent ramp (#E8491D accent / #C93E17 filled CTA) on the single primary action per surface, like #FE2C55, verified neutral grey #D7D9DE. No blue anywhere. Frosted glass on video overlays only. No glassmorphism on solid bg, no uppercase labels, no colored CTAs on product cards.
 
 ## Admin panel design
-Admin uses the same tokens but in Operate mode: solid #000 bg, white text, dense tables, sidebar navigation, no glassmorphism, no decorative elements. Function over form. Indigo for primary actions and active states.
+Admin uses the same tokens but in Operate mode: solid #000 bg, white text, dense tables, sidebar navigation, no glassmorphism, no decorative elements. Function over form. Vermillion for primary actions and active states.
 
 ## Revenue model
 Brand fees, affiliate commissions (future). Free for users.

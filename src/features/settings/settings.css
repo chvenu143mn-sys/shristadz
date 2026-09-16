@@ -1,4 +1,4 @@
-.st-root{
+﻿.st-root{
   --st-bg: var(--color-bg);
   --st-surface: var(--color-surface);
   --st-surface-2: var(--color-surface2);
@@ -191,7 +191,7 @@
 }
 .st-searchClear:hover{background:var(--st-surface-2);color:var(--st-ink)}
 
-/* toggle / switch – 44px hit area */
+/* toggle / switch â€“ 44px hit area */
 .st-toggleRow{
   display:flex;align-items:center;gap:16px;
   padding:0 16px;min-height:56px;
@@ -221,7 +221,7 @@
   width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex:none;
 }
 
-/* notif-style toggle variant (pill) – explicit 44 hit wrapper */
+/* notif-style toggle variant (pill) â€“ explicit 44 hit wrapper */
 .st-notifToggle{
   display:flex;align-items:center;justify-content:space-between;
   min-height:56px;padding:0 16px;
@@ -407,7 +407,7 @@
   .st-searchWrap{max-width:720px;margin:0 auto;width:100%}
 }
 
-/* ── Account ownership & control (lifecycle) ───────────────────────────── */
+/* â”€â”€ Account ownership & control (lifecycle) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .st-list{display:flex;flex-direction:column;gap:6px;padding-top:8px}
 .st-list li{position:relative;padding-left:18px;font-size:14px;line-height:1.55;color:var(--st-ink-2)}
 .st-list li::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:999px;background:var(--st-ink-3)}
@@ -420,3 +420,352 @@
 .st-row--btn{width:100%;text-align:left}
 .st-row--danger .st-row-title{color:var(--st-error)}
 .st-row--danger .st-icon-circle{background:rgba(229,72,77,.12)}
+
+/* â”€â”€ Plan & billing â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.st-planShell{padding-top:16px;padding-bottom:32px;display:flex;flex-direction:column;gap:24px}
+.st-planLabel{margin:0 0 10px;font-size:12px;font-weight:500;color:var(--st-ink-3)}
+
+/* current-plan hero â€” the peak of the surface */
+.st-planHero{
+  border:1px solid var(--st-line-strong);
+  background:var(--st-surface-2);
+  border-radius:var(--st-radius-lg);
+  padding:18px;
+}
+.st-planHeroTop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.st-planHeroName{margin:0;font-size:23px;font-weight:700;letter-spacing:-0.02em;line-height:1.1;color:var(--st-ink)}
+.st-planHeroMeta{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
+
+.st-planStatus{
+  display:inline-flex;align-items:center;flex:none;
+  height:26px;padding:0 10px;border-radius:999px;
+  font-size:11px;font-weight:600;
+  background:var(--st-surface-3);color:var(--st-ink-3);
+}
+.st-planStatus--ok{color:var(--st-success)}
+.st-planStatus--bad{color:var(--st-error)}
+
+.st-planQuota{margin-top:20px}
+.st-planQuotaTop{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.st-planQuotaLabel{font-size:12px;color:var(--st-ink-3)}
+.st-planQuotaValue{font-size:12px;font-weight:600;color:var(--st-ink-2);font-variant-numeric:tabular-nums}
+.st-planQuotaTrack{margin-top:9px;height:6px;border-radius:999px;background:var(--st-surface-3);overflow:hidden}
+.st-planQuotaFill{height:100%;border-radius:999px;background:var(--st-ink);transition:width 320ms var(--ease-calm)}
+.st-planQuotaFill--full{background:var(--st-error)}
+.st-planQuotaHint{margin-top:10px;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
+
+/* plan comparison cards */
+.st-planStack{display:flex;flex-direction:column;gap:10px}
+.st-planCard{
+  border:1px solid var(--st-line);
+  background:var(--st-surface);
+  border-radius:var(--st-radius);
+  padding:16px;
+}
+.st-planCard--current{border-color:var(--st-line-strong);background:var(--st-surface-2)}
+.st-planCardTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.st-planCardName{margin:0;font-size:15px;font-weight:700;line-height:1.25;color:var(--st-ink)}
+.st-planCardPrice{margin:0;font-size:15px;font-weight:700;color:var(--st-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.st-planCardCadence{margin-left:5px;font-size:11.5px;font-weight:500;color:var(--st-ink-3)}
+.st-planCardTag{margin:4px 0 0;font-size:11.5px;font-weight:600;color:var(--st-ink-3)}
+.st-planFeatures{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+.st-planFeature{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.45;color:var(--st-ink-2)}
+.st-planFeature svg{flex:none;margin-top:2px;color:var(--st-ink-3)}
+.st-planAction{margin-top:16px}
+.st-planAction .st-btn{width:100%}
+.st-planNote{margin:14px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
+
+.st-planFoot{margin:0;padding:0 2px;font-size:11.5px;line-height:1.55;color:var(--st-ink-3)}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Pricing surface — device-specific, deliberately asymmetric.
+
+   The research finding this responds to: "when every column has the same
+   width, same colour, same feature density and same CTA weight, the page
+   signals that every option is interchangeable." So the three tiers are NOT
+   equal: the target tier is physically larger, has its own plane, and owns the
+   only accent button. Free and Elite are supporting cast.
+
+   Two genuinely different layouts, not one layout that reflows:
+     mobile  (<768)  — one tier at a time behind a segmented switch, CTA pinned
+     desktop (>=1024)— three tiers side by side, target tier raised above the row
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes gn-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes gn-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.st-rise{animation:gn-rise 520ms var(--ease-calm) both}
+.st-rise--1{animation-delay:70ms}
+.st-rise--2{animation-delay:140ms}
+.st-rise--3{animation-delay:210ms}
+@media(prefers-reduced-motion:reduce){
+  .st-rise{animation:none}
+  .st-cmpFill{animation:none}
+}
+
+.st-price{padding-top:20px;padding-bottom:40px}
+
+/* ── Hero: type does the work, not a card ──────────────────────────────── */
+.st-priceHero{padding:6px 2px 0}
+.st-priceEyebrow{
+  display:inline-flex;align-items:center;gap:7px;
+  height:28px;padding:0 11px;border-radius:999px;
+  background:var(--st-surface-2);color:var(--st-ink-2);
+  font-size:12px;font-weight:600;
+}
+.st-priceH1{
+  margin:16px 0 0;
+  font-size:34px;font-weight:700;letter-spacing:-0.04em;line-height:1.06;
+  color:var(--st-ink);text-wrap:balance;
+}
+.st-priceSub{
+  margin:14px 0 0;max-width:52ch;
+  font-size:15px;line-height:1.55;color:var(--st-ink-2);
+}
+.st-priceHeroRule{
+  height:1px;background:var(--st-line);margin-top:24px;
+}
+
+/* ── Tier grid ─────────────────────────────────────────────────────────── */
+.st-priceGrid{display:flex;flex-direction:column;gap:12px;margin-top:24px}
+
+.st-priceTier{
+  position:relative;
+  display:flex;flex-direction:column;
+  border:1px solid var(--st-line);
+  border-radius:var(--st-radius-lg);
+  background:var(--st-surface);
+  padding:20px 18px;
+}
+
+/* The target tier: taller, brighter plane, accent edge. This asymmetry is the
+   entire point — without it the page reads as three interchangeable options. */
+.st-priceTier--target{
+  border-color:var(--st-accent);
+  background:var(--st-surface-2);
+  padding:26px 18px;
+  box-shadow:0 18px 44px rgba(0,0,0,.5);
+}
+.st-priceTierBadge{
+  position:absolute;top:-11px;left:18px;
+  display:inline-flex;align-items:center;gap:5px;
+  height:22px;padding:0 10px;border-radius:999px;
+  background:var(--st-accent-cta);color:#fff;
+  font-size:11px;font-weight:700;
+}
+.st-priceTierHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.st-priceTierName{
+  margin:0;font-size:16px;font-weight:700;letter-spacing:-0.01em;color:var(--st-ink);
+}
+.st-priceTier--target .st-priceTierName{font-size:18px}
+.st-priceTierFor{
+  margin:6px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-ink-3);max-width:34ch;
+}
+
+.st-priceAmount{
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  margin:18px 0 0;
+}
+.st-priceNum{
+  font-size:32px;font-weight:700;letter-spacing:-0.04em;
+  color:var(--st-ink);font-variant-numeric:tabular-nums;line-height:1;
+}
+.st-priceTier--target .st-priceNum{font-size:42px}
+.st-priceWas{font-size:14px;color:var(--st-ink-4);text-decoration:line-through}
+.st-pricePer{font-size:12.5px;color:var(--st-ink-3)}
+
+.st-priceSave{
+  display:inline-flex;align-items:center;gap:5px;
+  margin-top:11px;height:24px;padding:0 9px;border-radius:999px;
+  background:var(--st-surface-3);color:var(--st-ink-2);
+  font-size:11.5px;font-weight:600;
+}
+
+.st-priceList{
+  margin:20px 0 0;padding:0;list-style:none;
+  display:flex;flex-direction:column;gap:11px;
+}
+.st-priceItem{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;line-height:1.45;color:var(--st-ink-2)}
+.st-priceItem svg{flex:none;margin-top:2px;color:var(--st-ink-3)}
+.st-priceTier--target .st-priceItem{color:var(--st-ink)}
+.st-priceTier--target .st-priceItem svg{color:var(--st-ink)}
+
+.st-priceTierCta{margin-top:auto;padding-top:22px}
+.st-priceTierCta .st-btn{width:100%}
+.st-priceTier--target .st-priceTierCta .st-btn{height:52px;font-size:15px;border-radius:14px}
+.st-priceTierHint{margin:10px 0 0;font-size:11.5px;color:var(--st-ink-3);text-align:center}
+.st-priceTierNote{margin:auto 0 0;padding-top:22px;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
+
+/* ── Mobile: one tier at a time behind a segmented switch ──────────────── */
+.st-priceSwitch{
+  display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
+  gap:4px;padding:4px;margin-top:22px;
+  border-radius:999px;background:var(--st-surface-2);
+}
+.st-priceSwitchBtn{
+  height:38px;border:0;border-radius:999px;background:transparent;
+  color:var(--st-ink-3);font-size:13px;font-weight:600;font-family:inherit;
+  cursor:pointer;transition:background 150ms ease,color 150ms ease;
+}
+.st-priceSwitchBtn--on{background:var(--st-surface-elevated,var(--st-surface-3));color:var(--st-ink)}
+
+/* Visibility toggles use classes, NOT the `hidden` attribute: Tailwind's
+   preflight declares `[hidden]{display:none !important}`, which would beat any
+   rule here and permanently hide the non-selected tiers on desktop. */
+.st-priceTier--off{display:none}
+.st-cmpTable--off{display:none}
+
+/* ── Compact comparison: short enough to read in one screen ────────────── */
+.st-cmp{margin-top:26px}
+.st-cmpHead{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;padding:0;border:0;background:transparent;cursor:pointer;
+  font-family:inherit;text-align:left;color:var(--st-ink-2);
+  font-size:13px;font-weight:600;
+}
+.st-cmpChev{color:var(--st-ink-3);transition:transform 180ms ease}
+.st-cmp[data-open="true"] .st-cmpChev{transform:rotate(180deg)}
+.st-cmpTable{
+  width:100%;border-collapse:collapse;font-size:13px;
+  margin-top:14px;border-top:1px solid var(--st-line);
+}
+.st-cmpTable[hidden]{display:none}
+.st-cmpTable th,.st-cmpTable td{padding:11px 6px;text-align:center;border-bottom:1px solid var(--st-line)}
+.st-cmpTable thead th{font-size:12px;font-weight:600;color:var(--st-ink-3)}
+.st-cmpTable tbody th{padding-left:0;text-align:left;font-weight:500;color:var(--st-ink-2)}
+.st-cmpTable td{color:var(--st-ink);font-weight:600;font-variant-numeric:tabular-nums}
+.st-cmpTable .st-cmpCurrent{background:var(--st-surface-2)}
+.st-cmpMark{display:inline-flex;color:var(--st-ink-4)}
+.st-cmpMark--on{color:var(--st-ink)}
+
+/* trust strip */
+.st-offerTrust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px}
+.st-offerTrustItem{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--st-ink-3)}
+
+/* ── Proof: horizontal on desktop, stacked on mobile ───────────────────── */
+.st-quotes{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.st-quote{
+  border:1px solid var(--st-line);border-radius:var(--st-radius);
+  background:var(--st-surface);padding:18px;
+}
+.st-quoteHead{display:flex;align-items:center;gap:11px}
+.st-quoteAvatar{
+  display:flex;align-items:center;justify-content:center;
+  width:40px;height:40px;flex:none;border-radius:999px;
+  background:var(--st-surface-3);color:var(--st-ink-2);
+  font-size:13px;font-weight:600;overflow:hidden;
+}
+.st-quoteAvatar img{width:100%;height:100%;object-fit:cover;display:block}
+.st-quoteWho{flex:1;min-width:0}
+.st-quoteName{font-size:13.5px;font-weight:600;color:var(--st-ink);line-height:1.3}
+.st-quoteHandle{font-size:11.5px;color:var(--st-ink-3);line-height:1.4}
+.st-quoteBody{margin:13px 0 0;font-size:14px;line-height:1.6;color:var(--st-ink-2)}
+.st-quoteResult{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-top:13px;height:26px;padding:0 10px;border-radius:999px;
+  background:var(--st-surface-2);color:var(--st-ink);
+  font-size:11.5px;font-weight:600;
+}
+.st-sampleTag{
+  display:inline-flex;align-items:center;margin-left:7px;
+  height:20px;padding:0 7px;border-radius:999px;
+  border:1px solid var(--st-line-strong);color:var(--st-ink-3);
+  font-size:10px;font-weight:600;
+}
+
+/* ── ROI: the one calculator this product earns ────────────────────────── */
+.st-roi{
+  margin-top:14px;border:1px solid var(--st-line);border-radius:var(--st-radius);
+  background:var(--st-surface);padding:18px;
+}
+.st-roiRow{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  padding:10px 0;border-bottom:1px solid var(--st-line);
+}
+.st-roiLabel{font-size:13px;color:var(--st-ink-2)}
+.st-roiValue{font-size:13px;font-weight:600;color:var(--st-ink);font-variant-numeric:tabular-nums}
+.st-roiNet{
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  margin-top:14px;padding-top:15px;border-top:1px solid var(--st-line-strong);
+}
+.st-roiNetLabel{font-size:13px;font-weight:600;color:var(--st-ink)}
+.st-roiNetValue{font-size:26px;font-weight:700;letter-spacing:-0.03em;color:var(--st-ink);font-variant-numeric:tabular-nums}
+.st-roiBasis{margin:13px 0 0;font-size:11.5px;line-height:1.55;color:var(--st-ink-3)}
+
+/* ── Objections ────────────────────────────────────────────────────────── */
+.st-faq{display:flex;flex-direction:column;margin-top:14px;border-top:1px solid var(--st-line)}
+.st-faqItem{border-bottom:1px solid var(--st-line)}
+.st-faqQ{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:54px;padding:14px 0;cursor:pointer;list-style:none;
+  font-size:14px;font-weight:600;color:var(--st-ink);
+}
+.st-faqQ::-webkit-details-marker{display:none}
+.st-faqQ::after{
+  content:"";flex:none;width:8px;height:8px;
+  border-right:1.5px solid var(--st-ink-3);border-bottom:1.5px solid var(--st-ink-3);
+  transform:rotate(45deg) translateY(-2px);transition:transform 150ms ease;
+}
+.st-faqItem[open] .st-faqQ::after{transform:rotate(-135deg) translateY(-2px)}
+.st-faqA{margin:0;padding:0 0 16px;font-size:13px;line-height:1.65;color:var(--st-ink-2);max-width:60ch}
+
+/* ── Sticky mobile CTA ─────────────────────────────────────────────────── */
+.st-priceSticky{
+  position:fixed;left:0;right:0;bottom:0;z-index:var(--z-nav);
+  display:none;align-items:center;gap:12px;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:var(--st-bg);border-top:1px solid var(--st-line);
+}
+.st-priceStickyBody{flex:1;min-width:0}
+.st-priceStickyPrice{font-size:15px;font-weight:700;color:var(--st-ink);font-variant-numeric:tabular-nums}
+.st-priceStickyMeta{margin:2px 0 0;font-size:11.5px;color:var(--st-ink-3)}
+.st-priceSticky .st-btn{flex:none;min-width:148px}
+
+/* ── Current subscriber: a receipt, not a sales page ───────────────────── */
+.st-priceCurrent{
+  border:1px solid var(--st-line);border-radius:var(--st-radius-lg);
+  background:var(--st-surface);padding:20px 18px;
+}
+.st-priceCurrentTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.st-priceCurrentName{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.03em;color:var(--st-ink)}
+.st-priceCurrentMeta{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
+.st-priceBar{margin-top:22px;height:6px;border-radius:999px;background:var(--st-surface-3);overflow:hidden}
+.st-priceBarFill{height:100%;border-radius:999px;background:var(--st-ink);transform-origin:left;animation:gn-grow 700ms var(--ease-calm) both}
+.st-priceBarFill--full{background:var(--st-error)}
+.st-priceBarTop{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.st-priceBarLabel{font-size:12.5px;color:var(--st-ink-3)}
+.st-priceBarValue{font-size:12.5px;font-weight:600;color:var(--st-ink-2);font-variant-numeric:tabular-nums}
+.st-priceBarHint{margin:11px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
+
+/* ── Desktop: three across, target tier raised above the row ───────────── */
+@media(min-width:768px){
+  .st-priceGrid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:16px;
+    align-items:start;
+  }
+  /* The raised plane IS the hierarchy signal. Uses margin, not transform:
+     `st-rise` finishes on `transform:none` with fill-mode both, and an
+     animation's final value beats a regular declaration, so a transform here
+     would be silently discarded. */
+  .st-priceTier--target{margin-top:-14px}
+  /* The mobile switch is gone, so every tier must show regardless of which one
+     the switch had selected — otherwise desktop silently loses two tiers. */
+  .st-priceTier--off{display:flex}
+  .st-cmpTable--off{display:table}
+  .st-priceSwitch{display:none}
+  .st-priceH1{font-size:42px}
+  .st-quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .st-priceSticky{display:none}
+}
+@media(min-width:1024px){
+  .st-priceH1{font-size:50px}
+  .st-priceTier{padding:24px 22px}
+  .st-priceTier--target{padding:30px 22px}
+}
+@media(max-width:767px){
+  .st-priceSticky{display:flex}
+  .st-price{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+  .st-priceH1{font-size:30px}
+}
+

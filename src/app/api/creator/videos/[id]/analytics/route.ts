@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { canViewAnalytics } from "@/lib/entitlements";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function GET(
@@ -14,6 +15,20 @@ export async function GET(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  // Analytics is a paid entitlement. Enforced server-side from the user's own
+  // subscription row — the client cannot influence this. Ownership is enforced
+  // separately inside get_video_analytics() (creatorId = auth.uid()).
+  if (!(await canViewAnalytics(user.id))) {
+    return NextResponse.json(
+      {
+        error: "Analytics is a Creator Pro feature",
+        code: "PLAN_REQUIRED",
+        upgrade: "/settings/billing",
+      },
+      { status: 403 }
+    );
+  }
 
   const { id } = await params;
   const { data, error } = await supabase.rpc("get_video_analytics", { p_video_id: id });

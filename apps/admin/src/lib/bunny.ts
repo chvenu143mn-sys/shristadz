@@ -29,18 +29,27 @@ const MIME: Record<"jpg" | "png" | "webp" | "gif", string> = {
   gif: "image/gif",
 };
 
+function storageEndpoint(): string {
+  const raw = (process.env.BUNNY_STORAGE_ENDPOINT ?? "").trim().replace(/\/+$/, "");
+  if (raw) return raw.startsWith("http") ? raw : `https://${raw}`;
+  return STORAGE_BASE;
+}
+
 export async function uploadCategoryImage(id: string, bytes: ArrayBuffer): Promise<string> {
   const ext = detectImageType(bytes);
   if (!ext) throw new Error("Unsupported image type");
-  const zone = process.env.BUNNY_STORAGE_ZONE!;
-  const apiKey = process.env.BUNNY_STORAGE_API_KEY!;
-  const cdnHost = process.env.BUNNY_STORAGE_CDN_HOSTNAME!;
+  const zone = (process.env.BUNNY_STORAGE_ZONE ?? "").trim();
+  const apiKey = (process.env.BUNNY_STORAGE_API_KEY ?? "").trim();
+  const cdnHost = (process.env.BUNNY_STORAGE_CDN_HOSTNAME ?? "").trim();
   const path = `categories/${id}/${Date.now()}.${ext}`;
-  const res = await fetch(`${STORAGE_BASE}/${zone}/${path}`, {
+  const res = await fetch(`${storageEndpoint()}/${zone}/${path}`, {
     method: "PUT",
     headers: { AccessKey: apiKey, "Content-Type": MIME[ext] },
     body: Buffer.from(bytes),
   });
-  if (!res.ok) throw new Error(`Bunny storage upload failed: ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`Bunny storage upload failed: ${res.status}${body ? ` ${body.slice(0, 200)}` : ""}`);
+  }
   return `https://${cdnHost}/${path}`;
 }

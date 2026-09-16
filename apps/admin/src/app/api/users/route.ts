@@ -3,6 +3,9 @@ import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, USER_ROLES } from "@/lib/validate";
+import { ipKey, rateLimit, rateLimitedResponse, ADMIN_API } from "@/lib/rate-limit";
+
+const PLANS = new Set(["FREE", "PRO", "ELITE"]);
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,7 +18,7 @@ export async function GET(request: NextRequest) {
 
     let query = admin
       .from("User")
-      .select('id, name, username, email, role, isVerified, isAdmin, followerCount, videoCount, createdAt, "accountStatus", "purgeAt", "deletedAt"')
+      .select('id, name, username, email, role, isVerified, isAdmin, followerCount, videoCount, createdAt, "accountStatus", "purgeAt", "deletedAt", plan, "planStatus", "planRenewsAt"')
       .order("createdAt", { ascending: false })
       .limit(200);
     if (suspended === "true") query = query.eq("role", "SUSPENDED");
@@ -48,6 +51,9 @@ export async function GET(request: NextRequest) {
           purgeAt: (row.purgeAt as string | null) ?? null,
           isVerified: row.isVerified as boolean,
           isAdmin: row.isAdmin as boolean,
+          plan: (row.plan as string) ?? "FREE",
+          planStatus: (row.planStatus as string) ?? "NONE",
+          planRenewsAt: (row.planRenewsAt as string | null) ?? null,
           followers: (row.followerCount as number) ?? 0,
           videos: (row.videoCount as number) ?? 0,
           joined: createdAt ? new Date(createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
@@ -68,8 +74,15 @@ export async function PATCH(request: NextRequest) {
   try {
     const auth = await requireAdminOrResponse(request);
     if ("error" in auth) return auth.error;
+
+    // H5: subscription/role mutations are high-impact. Apply the dedicated
+    // ADMIN_API limit (previously defined but never used) on top of the
+    // proxy and session guards.
+    const rl = await rateLimit({ key: `admin-users-patch:${ipKey(request)}`, ...ADMIN_API });
+    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+
     const admin = createAdminClient();
-    const { id, role, isVerified } = await request.json();
+    const { id, role, isVerified, plan } = await request.json();
     if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
     if (id === auth.user.id) {
       return NextResponse.json({ error: "cannot change own status" }, { status: 400 });
@@ -112,5 +125,71 @@ export async function PATCH(request: NextRequest) {
   } catch (error) {
     console.error("Admin user update error:", error);
     return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
+  }
+}
+
+/**
+ * POST — manual subscription grant/revoke (first-100-Pros workflow).
+ *
+ * Goes through apply_plan_event() so the change is validated against the
+ * subscription state machine and always writes a PlanEvent audit row. A reason
+ * is mandatory: every manual entitlement must be traceable (audit Phase 28).
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const auth = await requireAdminOrResponse(request);
+    if ("error" in auth) return auth.error;
+
+    const rl = await rateLimit({ key: `admin-users-plan:${ipKey(request)}`, ...ADMIN_API });
+    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+
+    const body = await request.json();
+    const id = typeof body?.id === "string" ? body.id : null;
+    const plan = typeof body?.plan === "string" ? body.plan.toUpperCase() : null;
+    const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
+
+    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!plan || !isInSet(plan, PLANS)) {
+      return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
+    }
+    if (reason.length < 3) {
+      return NextResponse.json({ error: "A reason is required (min 3 characters)" }, { status: 400 });
+    }
+
+    const admin = createAdminClient();
+    const { data: before, error: readErr } = await admin
+      .from("User")
+      .select('plan, "planStatus"')
+      .eq("id", id)
+      .maybeSingle();
+    if (readErr) throw readErr;
+    if (!before) return NextResponse.json({ error: "User not found" }, { status: 404 });
+
+    const isRevoke = plan === "FREE";
+    const { error: rpcErr } = await admin.rpc("apply_plan_event", {
+      p_user_id: id,
+      p_event: isRevoke ? "MANUAL_REVOKE" : "MANUAL_GRANT",
+      p_to_plan: plan,
+      p_to_status: isRevoke ? "EXPIRED" : "ACTIVE",
+      p_reason: reason,
+      p_actor: auth.user.id,
+      p_provider_ref: null,
+      p_meta: { source: "admin_manual", adminId: auth.user.id },
+    });
+    if (rpcErr) throw rpcErr;
+
+    await logAdminAction({
+      action: isRevoke ? "user.plan.revoke" : "user.plan.grant",
+      resourceType: "User",
+      resourceId: id,
+      before: { plan: before.plan, status: before.planStatus },
+      after: { plan, status: isRevoke ? "EXPIRED" : "ACTIVE" },
+      request,
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("Admin plan update error:", error);
+    return NextResponse.json({ error: "Failed to update plan" }, { status: 500 });
   }
 }

@@ -39,12 +39,16 @@ const nextConfig = {
   async headers() {
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
+      // Turnstile (challenges.cloudflare.com) must be allowed in script-src,
+      // frame-src and connect-src or the widget is blocked by our own CSP.
+      // Turnstile is opt-in (enabled only when both keys are set), but the
+      // policy must permit it whenever it is switched on.
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://challenges.cloudflare.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "media-src 'self' blob: https:",
-      "connect-src 'self' https: wss: https://vitals.vercel-insights.com",
-      "frame-src 'self' https://iframe.mediadelivery.net",
+      "connect-src 'self' https: wss: https://vitals.vercel-insights.com https://challenges.cloudflare.com",
+      "frame-src 'self' https://iframe.mediadelivery.net https://challenges.cloudflare.com",
       "font-src 'self' data:",
       "object-src 'none'",
       "base-uri 'self'",

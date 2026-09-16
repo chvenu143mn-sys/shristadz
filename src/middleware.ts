@@ -54,7 +54,16 @@ async function maintenanceEnabled(): Promise<boolean> {
 
 // The API is same-origin. Explicitly deny cross-origin calls unless the origin
 // is on the allowlist (CORS_ALLOWED_ORIGINS) — no default `*` is ever emitted.
+//
+// H8: the previous form allowed any request with NO Origin header, which is the
+// documented CSRF bypass (non-browser clients and some legacy browsers omit it).
+// `Sec-Fetch-Site` is sent by every modern browser, so it closes the cross-site
+// case even when Origin is missing, without breaking server-to-server callers
+// (Bunny/Razorpay webhooks, Vercel cron) which send neither header.
 function allowedOrigin(request: NextRequest): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  if (site === "cross-site") return false;
+
   const origin = request.headers.get("origin");
   if (!origin) return true;
   const host = request.headers.get("host");

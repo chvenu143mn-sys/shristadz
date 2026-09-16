@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { createStreamVideo, deleteStreamVideo, isStreamConfigured, streamUrls } from "@/lib/bunny";
+import { gateVideoUpload, releaseVideoUpload } from "@/lib/entitlements";
 import { ipKey, rateLimit, rateLimitedResponse, UPLOAD } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { isValidGuid } from "@/lib/validate";
@@ -161,8 +162,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const bunnyTitle = `[UPLOAD] ${title.slice(0, MAX_TITLE_LENGTH - 8)}`;
-    const guid = await createStreamVideo(bunnyTitle.trim() || "[UPLOAD]");
+    // Plan entitlement gate: approval (config-driven) + atomic monthly quota
+    // reservation. The client cannot influence either — the plan and limit are
+    // resolved server-side from the database. The slot is released on every
+    // failure path below so an abandoned upload never consumes quota.
+    const gate = await gateVideoUpload(user.id);
+    if (!gate.ok) {
+      return NextResponse.json(
+        { error: { code: gate.code, message: gate.message } },
+        { status: gate.code === "UPLOAD_LIMIT_REACHED" ? 429 : 403 }
+      );
+    }
+
+    let guid: string;
+    try {
+      const bunnyTitle = `[UPLOAD] ${title.slice(0, MAX_TITLE_LENGTH - 8)}`;
+      guid = await createStreamVideo(bunnyTitle.trim() || "[UPLOAD]");
+    } catch (err) {
+      await releaseVideoUpload(user.id).catch(() => {});
+      throw err;
+    }
 
     // Ownership binding: the server-minted guid must be recorded against this user
     // before any TUS upload begins. publish_video rejects guids without a pending session.
@@ -172,6 +191,7 @@ export async function POST(request: Request) {
     });
     if (bindError || !bound) {
       await deleteStreamVideo(guid).catch(() => {});
+      await releaseVideoUpload(user.id).catch(() => {});
       console.error(
         "[create-upload] session bind failed",
         bindError?.message ?? "session rejected"

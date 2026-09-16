@@ -37,7 +37,11 @@ export async function logAdminAction({
   after,
   request,
 }: AdminAuditInput): Promise<void> {
-  if (action.endsWith(".view")) return;
+  // M3: `.view` actions were silently dropped, so read access was invisible.
+  // Views are not sensitive like mutations, but they still belong in the
+  // trail (an audit trail that hides reads cannot prove who saw what).
+  // Gate it only to avoid flooding on high-frequency views.
+  if (action.endsWith(".view") && !isViewWorthLogging(action)) return;
   try {
     const admin = createAdminClient();
     const { error } = await admin.from("admin_audit_log").insert({
@@ -54,4 +58,21 @@ export async function logAdminAction({
   } catch (error) {
     console.error("[admin-audit] failed to write audit log:", error);
   }
+}
+
+// Sensitive-view allowlist: only record the views that carry compliance or
+// abuse-review weight, not routine dashboard pings.
+const VIEW_ACTIONS = new Set([
+  "user.view",
+  "payment.view",
+  "subscription.view",
+  "refund.view",
+  "earnings.view",
+  "billing.view",
+  "reports.view",
+  "security-events.view",
+]);
+
+function isViewWorthLogging(action: string): boolean {
+  return VIEW_ACTIONS.has(action);
 }

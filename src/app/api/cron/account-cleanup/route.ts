@@ -1,9 +1,18 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { processMediaCleanupBatch } from "@/lib/account-purge";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+/** Constant-time bearer compare so the secret cannot be probed byte by byte. */
+function safeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a, "utf8");
+  const bb = Buffer.from(b, "utf8");
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
+}
 
 // Tier-2 cleanup worker: Bunny CDN object deletes + Supabase auth identity
 // deletes, driven by the media_cleanup_queue. pg_cron (tier 1) purges data and
@@ -14,8 +23,8 @@ export async function GET(request: Request) {
   if (!secret) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const auth = request.headers.get("authorization");
-  if (auth !== `Bearer ${secret}`) {
+  const auth = request.headers.get("authorization") ?? "";
+  if (!safeEqual(auth, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

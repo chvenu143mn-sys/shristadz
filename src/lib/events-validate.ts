@@ -120,6 +120,52 @@ export async function filterThrottledViews(
   return { allowed, droppedThrottled };
 }
 
+async function defaultProductConsume(key: string): Promise<{ ok: boolean }> {
+  return rateLimit({ key, limit: 10, windowMs: 60_000 });
+}
+
+/**
+ * `product_open` and `store_click` are money-relevant: they feed creator CTR,
+ * per-product click counts and the `creator_earnings` ledger. Unlike `view`
+ * they were previously unthrottled, so a caller could inflate another
+ * creator's numbers (or their own earnings) at will.
+ *
+ * Throttle per IP + product, counting both event types together so an
+ * attacker cannot alternate types to double the budget. 10/min is generous
+ * for real shopping behaviour and caps automated inflation.
+ */
+export async function filterThrottledProductEvents(
+  events: BatchEvent[],
+  ip: string,
+  consume: ThrottleConsume = defaultProductConsume
+): Promise<{ kept: BatchEvent[]; droppedThrottled: number }> {
+  const kept: BatchEvent[] = [];
+  const decided = new Map<string, boolean>();
+  let droppedThrottled = 0;
+
+  for (const event of events) {
+    if (event.type !== "product_open" && event.type !== "store_click") {
+      kept.push(event);
+      continue;
+    }
+    const productId = typeof event.meta?.productId === "string" ? event.meta.productId : "";
+    if (!productId) {
+      droppedThrottled += 1;
+      continue;
+    }
+    let allowed = decided.get(productId);
+    if (allowed === undefined) {
+      const result = await consume(`events:product:${ip}:${productId}`);
+      allowed = result.ok;
+      decided.set(productId, allowed);
+    }
+    if (allowed) kept.push(event);
+    else droppedThrottled += 1;
+  }
+
+  return { kept, droppedThrottled };
+}
+
 export function toRpcEvents(events: BatchEvent[]): Record<string, unknown>[] {
   return events.map((event) => {
     const base: Record<string, unknown> = { type: event.type };

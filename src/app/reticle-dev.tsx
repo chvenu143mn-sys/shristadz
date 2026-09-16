@@ -1,16 +1,25 @@
 'use client';
 import { useEffect } from 'react';
 
+type ReticleDevProps = {
+  /**
+   * Passed from the server layout, NOT read from a NEXT_PUBLIC_ var.
+   * A NEXT_PUBLIC_ prefix inlines the value into the client bundle for every
+   * build where it is set; passing it as a prop keeps the token server-side
+   * and only ever sends it when this dev-only component actually renders.
+   */
+  token?: string;
+  root?: string;
+};
+
 /** Dev-only: connect Reticle + install the React adapter, after hydration. */
-export function ReticleDev() {
+export function ReticleDev({ token, root }: ReticleDevProps) {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'development') return;
     void import('@reticlehq/react').then(({ reticle, install, registerCapabilities }) => {
       install();
-      // Both provided by withReticle() in next.config. The bridge rejects a connect with no token;
+      // Both supplied by withReticle() in next.config. The bridge rejects a connect with no token;
       // the root makes source paths repo-relative instead of absolute.
-      const token = process.env.NEXT_PUBLIC_RETICLE_TOKEN;
-      const root = process.env.NEXT_PUBLIC_RETICLE_ROOT;
       reticle.connect({ projectId: 'shristy-16d94bce', ...(token ? { token } : {}), ...(root ? { root } : {}) });
 
       // ── Start with ONE flow. ──────────────────────────────────────────────────────────────────
@@ -24,6 +33,6 @@ export function ReticleDev() {
         stores: [], // the keys you registered above
       });
     });
-  }, []);
+  }, [token, root]);
   return null;
 }

@@ -24,7 +24,13 @@ export async function logSecurityEvent(
     | "admin_login_failed"
     | "admin_login"
     | "new_device_login"
-    | "password_changed",
+    | "password_changed"
+    | "webhook_signature_invalid"
+    | "payment_mismatch"
+    | "plan_transition_rejected"
+    | "subscription_activated"
+    | "subscription_denied"
+    | "subscription_reconciled",
   scope: "main" | "admin",
   key: string,
   detail: Record<string, unknown> = {},

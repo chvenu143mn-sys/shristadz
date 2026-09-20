@@ -5,7 +5,7 @@
 -- gates get_feed_videos applies — so trending cannot leak private/followers-only/
 -- only_me or soft-deleted videos via the public weekly cache.
 
-create or replace function public.get_weekly_trending_videos(p_since timestamptz)
+create or replace function public.get_weekly_trending_videos(p_since timestamptz default (now() - interval '7 days'))
 returns jsonb
 language plpgsql
 security definer

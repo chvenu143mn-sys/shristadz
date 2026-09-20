@@ -11,10 +11,11 @@ export async function GET() {
     return NextResponse.json({ videos: [] }, { headers: sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 }) });
   }
 
+  const videos = (data as { videos?: unknown[] } | null)?.videos ?? [];
   const weekId = `${new Date().getFullYear()}-W${Math.ceil((new Date().getDate() + new Date(new Date().getFullYear(), 0, 1).getDay()) / 7)}`;
 
   return NextResponse.json(
-    { weekId, theme: "Before you buy this week", videos: data ?? [] },
+    { weekId, theme: "Before you buy this week", videos },
     { headers: sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 }) }
   );
 }

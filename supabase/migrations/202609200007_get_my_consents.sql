@@ -19,7 +19,7 @@ as $function$
     'status', status,
     'granted_at', granted_at,
     'withdrawn_at', withdrawn_at,
-    'version', version
+    'updated_at', updated_at
   ) order by purpose) filter (where purpose is not null), '[]'::jsonb)
   from public.user_consents
   where user_id = auth.uid()::text;

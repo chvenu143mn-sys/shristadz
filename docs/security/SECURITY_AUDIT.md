@@ -24,7 +24,7 @@ Supplied findings were treated as claims and verified; several were refuted.
 
 ## Controls verified present
 
-- **Admin auth**: gate ticket (HMAC, UA-bound), Supabase session, admin role from DB, TOTP MFA cookie, idle timeout — all in `apps/admin/src/proxy.ts`. Statically verified; runtime verification blocked (needs seeded admin).
+- **Admin auth**: gate ticket (HMAC, UA-bound), Supabase session, admin role from DB, TOTP MFA cookie, idle timeout — all in `apps/admin/src/proxy.ts`. **Runtime-verified 2026-09-20** on a live dev server: anon pages/APIs redirect to `/login`, valid admin reaches `/dashboard`, wrong password stays on `/login`, non-admin is bounced, removed `/earnings` 404s. Gate-ticket + TOTP steps remain untested locally (key unset, TOTP off).
 - **CSP + headers**: enforced CSP + report-only CSP with `report-uri`, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP — both apps.
 - **Bunny webhook**: fail-closed secret, HMAC-SHA256 timing-safe, signature metadata check, rate limit, replay guard, duration/playability ceiling.
 - **Razorpay webhook**: HMAC, idempotency via `webhook_events`, server-side plan catalog, amount/currency validation, no client-trusted price.
@@ -46,7 +46,7 @@ Supplied findings were treated as claims and verified; several were refuted.
 | `/admin*` returns 404 (no redirect) | Low | Documented; implement deliberately if needed | Product decision |
 | `script-src 'unsafe-inline'` in CSP | Low | Report-only CSP collects telemetry; nonce build is future work | Eng (P2) |
 | Bunny allowlist may be empty in prod | Low | HMAC is primary control | Ops: set `BUNNY_WEBHOOK_ALLOWED_IPS` |
-| Admin auth not runtime-tested here | Medium | Static verification only | Eng: run with seeded admin |
+| Admin auth not runtime-tested here | Resolved | Static + runtime verified | Optional: test gate-ticket + TOTP with `ADMIN_ACCESS_KEY` set |
 
 ## Not claimed
 

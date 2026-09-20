@@ -47,12 +47,50 @@ errors: `Cannot find name 'type'`, invalid `NotificationKind` value, actor-shape
 mismatch). Not part of this work; left untouched. It is the sole cause of the
 production-build failure when present, and the build passes once it is excluded.
 
-## Blocked tests
+## Admin auth runtime test — NOW EXECUTED (was blocked)
 
-| Test | Blocker |
+Executed 2026-09-20 against a live admin dev server (`apps/admin`, `next dev -p 3001`)
+with a purpose-created test admin (`e2e.admin.test@getnayi.test`, `role=ADMIN`,
+`isAdmin=true`, `totpEnabled=false`). Note: `ADMIN_ACCESS_KEY` is unset locally, so
+the gate-ticket step is bypassed in dev by design; the session/role/MFA/idle chain
+runs.
+
+| Test | Expected | Actual | Result |
+|---|---|---|---|
+| anon GET `/dashboard` | redirect to `/login` | 307 → `/login` | PASS |
+| anon GET `/` | redirect to `/dashboard` | 307 → `/dashboard` | PASS |
+| anon GET `/login` | 200 | 200 | PASS |
+| anon GET `/users` | redirect to `/login` | 307 → `/login` | PASS |
+| anon GET `/api/counts` | redirect to `/login` (no data) | 307 → `/login` | PASS |
+| anon GET `/api/users` | redirect to `/login` (no data) | 307 → `/login` | PASS |
+| valid admin login | lands on `/dashboard` | `/dashboard` 200 | PASS |
+| authenticated `/dashboard` | 200 | 200 | PASS |
+| wrong password | stays on `/login` | `/login` | PASS |
+| non-admin login | bounced to main site | redirected away | PASS |
+| removed `/earnings` | not a 200 page | 404 | PASS |
+
+**This is direct runtime proof that `apps/admin/src/proxy.ts` executes** — which
+refutes the supplied audit's "dead code" claim.
+
+## Blocked / not-automated tests
+
+| Test | Status |
 |---|---|
-| Admin auth chain E2E (gate → session → MFA → idle timeout) | Needs a seeded admin user with `totpEnabled` and `ADMIN_ACCESS_KEY` set; not available in this environment. Verified statically in `docs/audit/ADMIN_AUTH.md`. |
+| Gate-ticket step (`ADMIN_ACCESS_KEY` set) | Not run locally — key is unset in `apps/admin/.env.local` (dev intentionally skips the gate). Set the key and visit `/gate?key=...` to exercise. |
+| TOTP MFA challenge | Not run — the test admin has `totpEnabled=false`. Enroll TOTP on an admin to exercise `/login/mfa`. |
+| Idle timeout expiry | Not run — requires waiting `ADMIN_IDLE_TIMEOUT_SECONDS`. Logic is in `proxy.ts` (verified by reading). |
 | Razorpay webhook integration | Requires live provider signature; unit coverage exists (`src/app/api/webhooks/razorpay/route.test.ts`, 13 tests PASS). |
+
+## Test accounts created for this run (NOT committed; delete when done)
+
+| Email | Role | Purpose |
+|---|---|---|
+| `e2e.admin.test@getnayi.test` | ADMIN | Admin auth runtime test |
+| `e2e.nonadmin.test@getnayi.test` | USER | Non-admin bounce test |
+
+Passwords were generated at creation time and shared only in the session; they are
+not stored in any repo file. Delete via Supabase dashboard → Authentication → Users,
+or `admin.auth.admin.deleteUser(id)`.
 
 ## Commands actually executed
 
@@ -67,6 +105,12 @@ npm run verify:css           -> PASS
 npm run verify:illustrations -> PASS
 npm run verify:tokens        -> PASS
 npm run build (temp copy)    -> PASS (72/72), fails only if the untracked WIP file is included
+# admin runtime (apps/admin dev on :3001)
+curl anon /dashboard,/users,/api/counts,/api/users -> 307 -> /login
+curl anon /login                                   -> 200
+playwright admin login (valid)                     -> /dashboard 200
+playwright admin login (wrong password)            -> stays /login
+playwright non-admin login                         -> bounced away
 ```
 
 No failing test was weakened, skipped, or deleted.

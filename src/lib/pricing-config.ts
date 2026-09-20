@@ -1,7 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { LAUNCH_PRICE_PAISE } from "@/lib/subscriptions";
-import type { PricingConfig, Testimonial, RoiConfig, PricingPlanOverride } from "@/lib/pricing-types";
+import type { PricingConfig, Testimonial, PricingPlanOverride } from "@/lib/pricing-types";
 
 /**
  * Pricing-surface configuration, editable from the admin panel without a deploy.
@@ -52,16 +52,6 @@ const SAMPLE_TESTIMONIALS: Testimonial[] = [
   },
 ];
 
-const SAMPLE_ROI: RoiConfig = {
-  // Illustrative only. Replace with measured figures before this is shown
-  // without the sample label.
-  earningsPerThousandClicks: 150,
-  clicksPerMonth: 800,
-  basis:
-    "Illustrative. Update with your measured clicks-per-creator and commission rate in the admin panel.",
-  isSample: true,
-};
-
 const DEFAULT_PRICING_CONFIG: PricingConfig = {
   eyebrow: "Launch price · limited period",
   headline: "Publish every day. Not four times a month.",
@@ -70,6 +60,8 @@ const DEFAULT_PRICING_CONFIG: PricingConfig = {
   ctaLabel: "Start Creator Pro",
   targetPlan: "PRO",
   ctaReassurance: "Cancel anytime · UPI AutoPay",
+  defaultCycle: "monthly",
+  annualNote: "Two months free when you pay for a year.",
   plans: [
     {
       id: "FREE",
@@ -86,6 +78,10 @@ const DEFAULT_PRICING_CONFIG: PricingConfig = {
       name: "Creator Pro",
       pricePaise: LAUNCH_PRICE_PAISE,
       wasPricePaise: 39900,
+      // Set a real annual price in the admin panel to reveal the yearly option.
+      // While this is null the monthly/annual switch stays hidden.
+      annualPricePaise: null,
+      annualWasPricePaise: 39900 * 12,
       cadence: "per month",
       summary: "For creators who publish on a schedule and watch what converts.",
       badge: "Recommended",
@@ -104,7 +100,6 @@ const DEFAULT_PRICING_CONFIG: PricingConfig = {
   ],
   testimonials: SAMPLE_TESTIMONIALS,
   proofStats: [],
-  roi: SAMPLE_ROI,
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -137,10 +132,6 @@ function mergeConfig(stored: unknown): PricingConfig {
     ? (stored.proofStats.filter(isRecord) as unknown as PricingConfig["proofStats"])
     : base.proofStats;
 
-  const roi = isRecord(stored.roi)
-    ? ({ ...base.roi, ...stored.roi } as RoiConfig)
-    : base.roi;
-
   return {
     eyebrow: typeof stored.eyebrow === "string" ? stored.eyebrow : base.eyebrow,
     headline: typeof stored.headline === "string" ? stored.headline : base.headline,
@@ -149,10 +140,14 @@ function mergeConfig(stored: unknown): PricingConfig {
     targetPlan: (stored.targetPlan as PricingConfig["targetPlan"]) ?? base.targetPlan,
     ctaReassurance:
       typeof stored.ctaReassurance === "string" ? stored.ctaReassurance : base.ctaReassurance,
+    defaultCycle:
+      stored.defaultCycle === "annual" || stored.defaultCycle === "monthly"
+        ? stored.defaultCycle
+        : base.defaultCycle,
+    annualNote: typeof stored.annualNote === "string" ? stored.annualNote : base.annualNote,
     plans,
     testimonials,
     proofStats,
-    roi,
   };
 }
 
@@ -185,4 +180,4 @@ export async function getPricingConfig(): Promise<PricingConfig> {
   }
 }
 
-export { DEFAULT_PRICING_CONFIG, SAMPLE_ROI, SAMPLE_TESTIMONIALS };
+export { DEFAULT_PRICING_CONFIG, SAMPLE_TESTIMONIALS };

@@ -672,25 +672,6 @@
   font-size:10px;font-weight:600;
 }
 
-/* ── ROI: the one calculator this product earns ────────────────────────── */
-.st-roi{
-  margin-top:14px;border:1px solid var(--st-line);border-radius:var(--st-radius);
-  background:var(--st-surface);padding:18px;
-}
-.st-roiRow{
-  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
-  padding:10px 0;border-bottom:1px solid var(--st-line);
-}
-.st-roiLabel{font-size:13px;color:var(--st-ink-2)}
-.st-roiValue{font-size:13px;font-weight:600;color:var(--st-ink);font-variant-numeric:tabular-nums}
-.st-roiNet{
-  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
-  margin-top:14px;padding-top:15px;border-top:1px solid var(--st-line-strong);
-}
-.st-roiNetLabel{font-size:13px;font-weight:600;color:var(--st-ink)}
-.st-roiNetValue{font-size:26px;font-weight:700;letter-spacing:-0.03em;color:var(--st-ink);font-variant-numeric:tabular-nums}
-.st-roiBasis{margin:13px 0 0;font-size:11.5px;line-height:1.55;color:var(--st-ink-3)}
-
 /* ── Objections ────────────────────────────────────────────────────────── */
 .st-faq{display:flex;flex-direction:column;margin-top:14px;border-top:1px solid var(--st-line)}
 .st-faqItem{border-bottom:1px solid var(--st-line)}
@@ -735,6 +716,61 @@
 .st-priceBarLabel{font-size:12.5px;color:var(--st-ink-3)}
 .st-priceBarValue{font-size:12.5px;font-weight:600;color:var(--st-ink-2);font-variant-numeric:tabular-nums}
 .st-priceBarHint{margin:11px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
+
+/* ── Cycle switcher: sliding pill, so the change reads as one control ───── */
+.st-cycleWrap{margin-top:24px}
+.st-cycle{
+  position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;
+  gap:0;padding:4px;border-radius:999px;background:var(--st-surface-2);
+  max-width:340px;
+}
+.st-cyclePill{
+  position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);
+  border-radius:999px;background:var(--st-surface-elevated,var(--st-surface-3));
+  transition:transform var(--dur-sheet) var(--ease-spring);
+  pointer-events:none;
+}
+.st-cyclePill[data-annual="true"]{transform:translateX(100%)}
+.st-cycleBtn{
+  position:relative;z-index:1;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:40px;border:0;border-radius:999px;background:transparent;
+  color:var(--st-ink-3);font-size:13.5px;font-weight:600;font-family:inherit;
+  cursor:pointer;transition:color var(--dur-state) ease;
+}
+.st-cycleBtn--on{color:var(--st-ink)}
+.st-cycleSave{
+  display:inline-flex;align-items:center;height:19px;padding:0 6px;
+  border-radius:999px;background:var(--st-accent-cta);color:#fff;
+  font-size:10.5px;font-weight:700;
+}
+.st-cycleNote{margin:10px 0 0;font-size:12px;color:var(--st-ink-3)}
+.st-pricePerMonth{margin:7px 0 0;font-size:12px;color:var(--st-ink-3)}
+
+/* ── Dunning: the recovery action, not just a status label ─────────────── */
+.st-dun{
+  display:flex;gap:14px;
+  border:1px solid var(--st-line-strong);
+  border-radius:var(--st-radius-lg);
+  background:var(--st-surface-2);
+  padding:18px;
+}
+.st-dunIcon{
+  display:flex;align-items:center;justify-content:center;
+  width:38px;height:38px;flex:none;border-radius:999px;
+  background:var(--st-surface-3);color:var(--st-error);
+}
+.st-dunBody{flex:1;min-width:0}
+.st-dunTitle{margin:0;font-size:15px;font-weight:700;color:var(--st-ink);line-height:1.3}
+.st-dunText{margin:7px 0 0;font-size:13px;line-height:1.55;color:var(--st-ink-2);max-width:52ch}
+.st-dunActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.st-dunActions .st-btn{flex:1 1 auto;min-width:140px}
+
+/* Hover lift on desktop only — pointer devices, never touch. */
+@media(min-width:768px) and (hover:hover){
+  .st-priceTier{transition:border-color var(--dur-state) ease,background var(--dur-state) ease}
+  .st-priceTier:not(.st-priceTier--target):hover{border-color:var(--st-line-strong)}
+}
 
 /* ── Desktop: three across, target tier raised above the row ───────────── */
 @media(min-width:768px){

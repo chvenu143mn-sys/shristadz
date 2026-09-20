@@ -19,7 +19,7 @@ export default function BrandDashboardPage() {
 
   return (
     <>
-      <PageHeader title="Brand dashboard" description="Per-product views / affiliate clicks / CTR (last 30d). Brands see why Getnayi converts." />
+      <PageHeader title="Brand dashboard" description="Per-product views (last 30d). Brands see why Getnayi converts." />
       {err && <p className="rounded-rsm border border-danger/30 bg-danger/10 px-3 py-2 text-label text-danger">Failed: {err}</p>}
       {!rows ? (
         <p className="py-10 text-center text-micro text-ink-3">Loading…</p>
@@ -55,7 +55,7 @@ export default function BrandDashboardPage() {
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard label="Rows" value={rows ? String(rows.length) : "—"} />
         <StatCard label="Top CTR" value={rows && rows.length ? `${Math.max(...rows.map((r) => r.ctr))}%` : "—"} />
-        <StatCard label="Source" value="view + r/affiliate" />
+        <StatCard label="Source" value="product views" />
       </div>
     </>
   );

@@ -36,22 +36,14 @@ export type ProofStat = {
   isSample: boolean;
 };
 
-export type RoiConfig = {
-  /** Rupees a creator earns per 1,000 product-link clicks, if known. */
-  earningsPerThousandClicks: number | null;
-  /** Average product-link clicks a Pro creator gets per month, if known. */
-  clicksPerMonth: number | null;
-  /** Human note shown next to the math, e.g. how the figure was measured. */
-  basis: string;
-  isSample: boolean;
-};
-
 export type PlanFeatureFlag =
   | "videoLimit"
   | "maxResolution"
   | "priorityModeration"
   | "analytics"
   | "verifiedBadge";
+
+export type BillingCycle = "monthly" | "annual";
 
 export type PricingPlanOverride = {
   id: PlanId;
@@ -61,6 +53,13 @@ export type PricingPlanOverride = {
   pricePaise?: number | null;
   /** Pre-discount price in paise, for the anchor. */
   wasPricePaise?: number | null;
+  /**
+   * Annual price in paise. Undefined/null means this plan has NO annual option,
+   * and the cycle switcher hides itself when no visible plan offers one.
+   */
+  annualPricePaise?: number | null;
+  /** Pre-discount annual price in paise, for the anchor. */
+  annualWasPricePaise?: number | null;
   /** Short line under the price, e.g. "per month". */
   cadence?: string;
   /** Extra marketing bullets appended to the derived entitlement list. */
@@ -86,8 +85,11 @@ export type PricingConfig = {
   targetPlan: PlanId;
   /** Reassurance under the CTA, e.g. "Cancel anytime · UPI AutoPay". */
   ctaReassurance: string;
+  /** Which cycle is preselected when both are offered. */
+  defaultCycle: BillingCycle;
+  /** Note under the cycle switch, e.g. "Two months free paying yearly". */
+  annualNote: string;
   plans: PricingPlanOverride[];
   testimonials: Testimonial[];
   proofStats: ProofStat[];
-  roi: RoiConfig;
 };

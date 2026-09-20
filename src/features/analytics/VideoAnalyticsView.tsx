@@ -18,7 +18,6 @@ export type VideoAnalytics = {
   saves: number;
   shares: number;
   comments: number;
-  earningsPaise: number;
   retention: {
     avgPercent: number;
     completedCount: number;
@@ -36,13 +35,6 @@ export type VideoAnalytics = {
 };
 
 const compact = new Intl.NumberFormat("en", { notation: "compact" });
-
-function formatINR(paise: number): string {
-  const rupees = paise / 100;
-  if (rupees >= 100000) return `₹${(rupees / 100000).toFixed(1)}L`;
-  if (rupees >= 1000) return `₹${(rupees / 1000).toFixed(1)}k`;
-  return `₹${Math.round(rupees).toLocaleString("en-IN")}`;
-}
 
 function pct(n: number, d: number): string {
   if (!d) return "—";
@@ -169,7 +161,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
         >
           {[
             { label: "Views", value: compact.format(analytics.views), sub: `${compact.format(analytics.uniqueViewers)} unique` },
-            { label: "Store clicks", value: compact.format(analytics.storeClicks), sub: `${formatINR(analytics.earningsPaise)} earned` },
+            { label: "Store clicks", value: compact.format(analytics.storeClicks), sub: "outbound to store" },
             { label: "Outbound CTR", value: pct(analytics.storeClicks, analytics.views), sub: "clicks ÷ views" },
             { label: "Hook rate (3s)", value: pct(retention.hookCount, analytics.uniqueViewers || analytics.views), sub: "past 15% mark" },
           ].map((kpi) => (

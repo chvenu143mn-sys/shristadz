@@ -15,40 +15,14 @@ import { VerifiedBadge } from "@/components/ui/Badge";
 import { openExternalUrl } from "@/lib/external-link";
 import "@/features/creator/creator.css";
 
-export type EarningsSummary = {
-  totalClicks: number;
-  totalProductOpens: number;
-  totalViews: number;
-  earningsPaise: number;
-  paidPaise: number;
-  isCreator100: boolean;
-};
-
-function mapEarnings(raw: any): EarningsSummary {
-  return {
-    totalClicks: Number(raw?.totalClicks ?? 0),
-    totalProductOpens: Number(raw?.totalProductOpens ?? 0),
-    totalViews: Number(raw?.totalViews ?? 0),
-    earningsPaise: Number(raw?.earningsPaise ?? 0),
-    paidPaise: Number(raw?.paidPaise ?? 0),
-    isCreator100: !!raw?.isCreator100,
-  };
-}
-
-function formatRupees(paise: number) {
-  return `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
-}
-
 export default function CreatorProfilePage({
   creator,
   videos,
-  earnings,
   viewerId,
   initialFollowing,
 }: {
   creator: Creator | null;
   videos: VideoPost[];
-  earnings: EarningsSummary | null;
   viewerId: string | null;
   initialFollowing: boolean;
 }) {
@@ -123,34 +97,6 @@ export default function CreatorProfilePage({
           <span>Following</span>
         </div>
       </div>
-
-      {earnings && (
-        <div className="cr-impact">
-          <div className="cr-impact-head">
-            <span className="cr-impact-title">Your impact</span>
-            {earnings.isCreator100 && <span className="cr-badge-creator100">Creator 100</span>}
-          </div>
-          <div className="cr-impact-grid">
-            <div>
-              <strong>{formatCount(earnings.totalViews)}</strong>
-              <span>Views</span>
-            </div>
-            <div>
-              <strong>{formatCount(earnings.totalClicks)}</strong>
-              <span>Store clicks</span>
-            </div>
-            <div>
-              <strong>{formatRupees(earnings.earningsPaise)}</strong>
-              <span>Earned</span>
-            </div>
-          </div>
-          {earnings.paidPaise > 0 && (
-            <p className="cr-impact-foot">
-              <strong>{formatRupees(earnings.paidPaise)}</strong> paid out so far
-            </p>
-          )}
-        </div>
-      )}
 
       {!isOwn && (
         <button

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   CalendarX,
   Check,
   ChevronDown,
@@ -13,8 +14,13 @@ import {
   TrendingUp,
 } from "lucide-react";
 import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
-import { planDisplayName, type PlanOffer } from "@/lib/plan-presentation";
-import type { PricingConfig } from "@/lib/pricing-types";
+import {
+  annualPerMonth,
+  planDisplayName,
+  rupees,
+  type PlanOffer,
+} from "@/lib/plan-presentation";
+import type { BillingCycle, PricingConfig } from "@/lib/pricing-types";
 import "@/features/settings/settings.css";
 
 type BillingClientProps = {
@@ -24,6 +30,8 @@ type BillingClientProps = {
   entitlements: Entitlements;
   quota: { used: number; limit: number; remaining: number };
   links: { PRO: string | null; ELITE: string | null };
+  annualLinks: { PRO: string | null; ELITE: string | null };
+  dunning: { retryUrl: string | null; supportEmail: string } | null;
   plans: PlanOffer[];
   config: PricingConfig;
 };
@@ -54,7 +62,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "How does the monthly payment work?",
-    a: "You approve a UPI AutoPay mandate once, and Razorpay charges the same amount every month. Your plan never lapses because you forgot to renew.",
+    a: "You approve a UPI AutoPay mandate once, and Razorpay charges the same amount each cycle. Your plan never lapses because you forgot to renew.",
   },
   {
     q: "What happens when I use my monthly uploads?",
@@ -104,6 +112,8 @@ export default function BillingClient({
   entitlements,
   quota,
   links,
+  annualLinks,
+  dunning,
   plans,
   config,
 }: BillingClientProps) {
@@ -115,23 +125,28 @@ export default function BillingClient({
 
   const target = plans.find((p) => p.id === config.targetPlan);
   const free = plans.find((p) => p.id === "FREE");
-  const targetLink = config.targetPlan === "PRO" ? links.PRO : links.ELITE;
-  const canBuyTarget = Boolean(targetLink) && PLAN_RANK[config.targetPlan] > PLAN_RANK[plan];
 
   const multiple =
     free && target && free.videoLimit > 0
       ? Math.round(target.videoLimit / free.videoLimit)
       : null;
 
-  const roi = config.roi;
-  const monthlyEarnings =
-    roi.earningsPerThousandClicks !== null && roi.clicksPerMonth !== null
-      ? Math.round((roi.earningsPerThousandClicks * roi.clicksPerMonth) / 1000)
-      : null;
-
-  // Mobile shows one tier at a time; start on the one being sold.
   const [activeTier, setActiveTier] = useState<PlanId>(config.targetPlan);
   const [cmpOpen, setCmpOpen] = useState(false);
+  const [cycle, setCycle] = useState<BillingCycle>(config.defaultCycle);
+
+  /** A cycle is only sellable when BOTH a price and a payment link exist. */
+  function linkFor(cardId: PlanId, c: BillingCycle): string | null {
+    if (cardId === "FREE") return null;
+    if (c === "annual") return annualLinks[cardId as "PRO" | "ELITE"];
+    return links[cardId as "PRO" | "ELITE"];
+  }
+
+  const annualSellable = plans.some(
+    (p) => p.hasAnnual && Boolean(linkFor(p.id, "annual"))
+  );
+  // If nothing can actually be bought yearly, never present the option.
+  const effectiveCycle: BillingCycle = annualSellable && cycle === "annual" ? "annual" : "monthly";
 
   const hero = exhausted
     ? {
@@ -145,11 +160,12 @@ export default function BillingClient({
           title: "Your Pro features are paused.",
           sub: "Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.",
         }
-      : {
-          eyebrow: config.eyebrow,
-          title: config.headline,
-          sub: config.subhead,
-        };
+      : { eyebrow: config.eyebrow, title: config.headline, sub: config.subhead };
+
+  const targetCycleLink = target ? linkFor(target.id, effectiveCycle) : null;
+  const targetMonthlyLink = target ? linkFor(target.id, "monthly") : null;
+  const canBuyTarget =
+    Boolean(targetCycleLink ?? targetMonthlyLink) && PLAN_RANK[config.targetPlan] > PLAN_RANK[plan];
 
   return (
     <div className="st-root">
@@ -163,8 +179,43 @@ export default function BillingClient({
       </header>
 
       <div className="st-shell st-price">
+        {/* Dunning: a paused payment needs a way out, not just a label. */}
+        {status === "PAST_DUE" && (
+          <section className="st-dun st-rise" role="alert">
+            <span className="st-dunIcon">
+              <AlertTriangle size={18} strokeWidth={2.2} aria-hidden />
+            </span>
+            <div className="st-dunBody">
+              <h2 className="st-dunTitle">Your last payment didn&apos;t go through</h2>
+              <p className="st-dunText">
+                Paid features are paused until it does. Your videos, analytics and uploads are all
+                still there — nothing was deleted.
+              </p>
+              <div className="st-dunActions">
+                {dunning?.retryUrl ? (
+                  <a href={dunning.retryUrl} rel="noopener" className="st-btn st-btn--primary">
+                    Retry payment
+                  </a>
+                ) : (
+                  <a
+                    href={`mailto:${dunning?.supportEmail ?? "support@getnayi.com"}?subject=Payment%20issue`}
+                    className="st-btn st-btn--primary"
+                  >
+                    Contact support
+                  </a>
+                )}
+                <a
+                  href={`mailto:${dunning?.supportEmail ?? "support@getnayi.com"}?subject=Payment%20issue`}
+                  className="st-btn st-btn--secondary"
+                >
+                  Get help
+                </a>
+              </div>
+            </div>
+          </section>
+        )}
+
         {isEntitled ? (
-          /* An active subscriber gets a receipt, not a sales pitch. */
           <section className="st-priceCurrent st-rise" aria-labelledby="current-plan">
             <div className="st-priceCurrentTop">
               <div>
@@ -224,7 +275,38 @@ export default function BillingClient({
           </section>
         )}
 
-        {/* Mobile-only tier switcher: one decision on screen at a time. */}
+        {!isEntitled && annualSellable && (
+          <div className="st-cycleWrap st-rise">
+            <div className="st-cycle" role="tablist" aria-label="Billing period">
+              <span className="st-cyclePill" data-annual={effectiveCycle === "annual"} aria-hidden />
+              {(["monthly", "annual"] as BillingCycle[]).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  role="tab"
+                  aria-selected={effectiveCycle === c}
+                  className={`st-cycleBtn${effectiveCycle === c ? " st-cycleBtn--on" : ""}`}
+                  onClick={() => setCycle(c)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      setCycle(c === "monthly" ? "annual" : "monthly");
+                    }
+                  }}
+                >
+                  {c === "monthly" ? "Monthly" : "Yearly"}
+                  {c === "annual" && target?.annualSavePercent ? (
+                    <span className="st-cycleSave">−{target.annualSavePercent}%</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+            {effectiveCycle === "annual" && config.annualNote && (
+              <p className="st-cycleNote">{config.annualNote}</p>
+            )}
+          </div>
+        )}
+
         <div className="st-priceSwitch" role="tablist" aria-label="Choose a plan">
           {plans.map((p) => (
             <button
@@ -232,10 +314,18 @@ export default function BillingClient({
               type="button"
               role="tab"
               aria-selected={activeTier === p.id}
-              className={`st-priceSwitchBtn${
-                activeTier === p.id ? " st-priceSwitchBtn--on" : ""
-              }`}
+              className={`st-priceSwitchBtn${activeTier === p.id ? " st-priceSwitchBtn--on" : ""}`}
               onClick={() => setActiveTier(p.id)}
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                e.preventDefault();
+                const i = plans.findIndex((x) => x.id === p.id);
+                const next =
+                  e.key === "ArrowRight"
+                    ? plans[(i + 1) % plans.length]
+                    : plans[(i - 1 + plans.length) % plans.length];
+                setActiveTier(next.id);
+              }}
             >
               {p.nameOverride ?? p.name}
             </button>
@@ -246,10 +336,34 @@ export default function BillingClient({
           {plans.map((card, i) => {
             const isCurrent = card.id === plan;
             const isTarget = card.id === config.targetPlan;
-            const paymentHref = card.id === "FREE" ? null : links[card.id as "PRO" | "ELITE"];
+            const monthlyHref = linkFor(card.id, "monthly");
+            const annualHref = linkFor(card.id, "annual");
+            const useAnnual = effectiveCycle === "annual" && Boolean(annualHref) && card.hasAnnual;
+            const paymentHref = useAnnual ? annualHref : monthlyHref;
             const href = paymentHref ?? (card.id === "ELITE" ? "/contact" : null);
             const canAct = Boolean(href) && PLAN_RANK[card.id] > PLAN_RANK[plan];
             const features = [...card.features, ...(card.extraFeatures ?? [])];
+
+            const showAnnual = useAnnual && card.annualPricePaise !== null;
+            const amount = showAnnual ? rupees(card.annualPricePaise as number) : card.price;
+            const was = showAnnual
+              ? card.annualWasPricePaise
+                ? rupees(card.annualWasPricePaise)
+                : null
+              : card.wasPrice;
+            const per = showAnnual ? "per year" : card.cadence;
+            const perMonthHint =
+              showAnnual && card.annualPricePaise !== null
+                ? `≈ ${rupees(annualPerMonth(card.annualPricePaise))}/month`
+                : null;
+            // Never render a "Save null%" — a yearly price that is not actually
+            // cheaper than 12 monthly payments simply shows no saving claim.
+            const saveLabel =
+              showAnnual && card.annualSavePercent !== null
+                ? `Save ${card.annualSavePercent}% vs paying monthly`
+                : !showAnnual && card.savePercent !== null
+                  ? `Save ${card.savePercent}% at the launch price`
+                  : null;
 
             return (
               <article
@@ -263,22 +377,21 @@ export default function BillingClient({
                 )}
 
                 <div className="st-priceTierHead">
-                  <h3 className="st-priceTierName">
-                    {card.nameOverride ?? card.name}
-                  </h3>
+                  <h3 className="st-priceTierName">{card.nameOverride ?? card.name}</h3>
                 </div>
                 <p className="st-priceTierFor">{card.summary ?? TIER_FOR[card.id]}</p>
 
                 <div className="st-priceAmount">
-                  {card.wasPrice && <span className="st-priceWas">{card.wasPrice}</span>}
-                  <span className="st-priceNum">{card.price}</span>
-                  <span className="st-pricePer">{card.cadence}</span>
+                  {was && <span className="st-priceWas">{was}</span>}
+                  <span className="st-priceNum">{amount}</span>
+                  <span className="st-pricePer">{per}</span>
                 </div>
+                {perMonthHint && <p className="st-pricePerMonth">{perMonthHint}</p>}
 
-                {isTarget && !isCurrent && card.savePercent !== null && (
+                {isTarget && !isCurrent && saveLabel && (
                   <span className="st-priceSave">
                     <TrendingUp size={12} strokeWidth={2.4} aria-hidden />
-                    Save {card.savePercent}% at the launch price
+                    {saveLabel}
                   </span>
                 )}
 
@@ -322,7 +435,6 @@ export default function BillingClient({
           })}
         </div>
 
-        {/* Trust, stated once, where the decision happens. */}
         <div className="st-offerTrust" style={{ marginTop: 26, justifyContent: "flex-start" }}>
           <span className="st-offerTrustItem">
             <ShieldCheck size={14} strokeWidth={2} aria-hidden />
@@ -337,33 +449,6 @@ export default function BillingClient({
             Cancel anytime
           </span>
         </div>
-
-        {monthlyEarnings !== null && (
-          <section className="st-rise st-rise--2">
-            <div className="st-roi">
-              <div className="st-roiRow">
-                <span className="st-roiLabel">Product-link clicks per creator, per month</span>
-                <span className="st-roiValue">
-                  {roi.clicksPerMonth?.toLocaleString("en-IN")}
-                </span>
-              </div>
-              <div className="st-roiRow" style={{ borderBottom: 0 }}>
-                <span className="st-roiLabel">
-                  Earned per 1,000 clicks
-                  {roi.isSample && <span className="st-sampleTag">Sample</span>}
-                </span>
-                <span className="st-roiValue">₹{roi.earningsPerThousandClicks}</span>
-              </div>
-              <div className="st-roiNet">
-                <span className="st-roiNetLabel">Estimated monthly earnings</span>
-                <span className="st-roiNetValue">
-                  ₹{monthlyEarnings.toLocaleString("en-IN")}
-                </span>
-              </div>
-              <p className="st-roiBasis">{roi.basis}</p>
-            </div>
-          </section>
-        )}
 
         {config.testimonials.length > 0 && (
           <section className="st-rise st-rise--2">
@@ -402,7 +487,6 @@ export default function BillingClient({
           </section>
         )}
 
-        {/* Comparison collapsed by default — a table nobody reads is not transparency. */}
         <section className="st-cmp st-rise st-rise--3" data-open={cmpOpen}>
           <button
             type="button"
@@ -420,11 +504,7 @@ export default function BillingClient({
                   Feature
                 </th>
                 {plans.map((c) => (
-                  <th
-                    key={c.id}
-                    scope="col"
-                    className={c.id === plan ? "st-cmpCurrent" : ""}
-                  >
+                  <th key={c.id} scope="col" className={c.id === plan ? "st-cmpCurrent" : ""}>
                     {c.nameOverride ?? c.name}
                   </th>
                 ))}
@@ -492,16 +572,20 @@ export default function BillingClient({
         </p>
       </div>
 
-      {canBuyTarget && target && (
+      {canBuyTarget && target && targetCycleLink && (
         <div className="st-priceSticky">
           <div className="st-priceStickyBody">
             <p className="st-priceStickyPrice">
-              {target.price}
-              <span className="st-pricePer">{target.cadence}</span>
+              {effectiveCycle === "annual" && target.annualPricePaise !== null
+                ? rupees(target.annualPricePaise)
+                : target.price}
+              <span className="st-pricePer">
+                {effectiveCycle === "annual" ? "per year" : target.cadence}
+              </span>
             </p>
             <p className="st-priceStickyMeta">{config.ctaReassurance}</p>
           </div>
-          <a href={targetLink as string} rel="noopener" className="st-btn st-btn--primary">
+          <a href={targetCycleLink} rel="noopener" className="st-btn st-btn--primary">
             {config.ctaLabel}
           </a>
         </div>

@@ -67,7 +67,6 @@ const VIEW_ACTIONS = new Set([
   "payment.view",
   "subscription.view",
   "refund.view",
-  "earnings.view",
   "billing.view",
   "reports.view",
   "security-events.view",

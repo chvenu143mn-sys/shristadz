@@ -1,7 +1,7 @@
 # Getnayi — Video-First Social Commerce (Phase 1)
 
 ## Stack
-- Next.js 14 (App Router) + TypeScript + Tailwind CSS
+- Next.js 15 (App Router) + TypeScript + Tailwind CSS
 - Supabase Postgres + Supabase Auth (email/password + Google OAuth)
 - Bunny.net Stream (video upload, transcode, HLS delivery)
 - Vercel (hosting)
@@ -10,9 +10,10 @@
 ## Repo layout (two Vercel projects, one repo)
 - `/` — main app → getnayi.com (Vercel Root Directory = `/`)
 - `apps/admin/` — standalone admin app → admin.getnayi.com (Vercel Root Directory = `apps/admin`)
-  - Next.js 15, own package.json/env; Supabase service-role client for all admin reads/writes (Prisma-free)
+  - Next.js 16, own package.json/env; Supabase service-role client for all admin reads/writes (Prisma-free)
   - Runs on port 3001 locally (`npm run dev` in `apps/admin`); uses the same Supabase project + auth as the main app
   - Session cookie is per-domain: admin app has its own `/login`; non-admins bounced to the main site
+  - Next.js 16 renamed `middleware` → `proxy`: the admin gate lives in `apps/admin/src/proxy.ts` with `export async function proxy` (NOT `middleware.ts`)
 
 ## Commands
 - `npm run dev` — start dev server (main app, :3000)
@@ -28,7 +29,7 @@
 
 ## Architecture
 - `src/app/(main)/` — public app routes (feed, search, profile, upload)
-- `src/app/(auth)/` — auth routes (login, register, onboarding)
+- `src/app/(auth)/` — auth routes (login, signup, forgot-password, reset-password, onboarding)
 - `src/app/api/` — REST API routes (main app, user-session Supabase client)
 - `src/components/` — shared React components
 - `src/features/feed/` — feed components + mappers (no mock data — all real API data)
@@ -37,7 +38,7 @@
 - `apps/admin/src/app/api/` — admin REST API routes (service-role Supabase client, server-only)
 - `apps/admin/src/lib/supabase/admin.ts` — `createAdminClient()` (service-role, `server-only` guard)
 - `apps/admin/src/lib/supabase/actions.ts` — signInAsAdmin / signOutAdmin server actions
-- `apps/admin/src/middleware.ts` — admin-gates every route; no session → `/login`, non-admin → main site
+- `apps/admin/src/proxy.ts` — Next.js 16 proxy (middleware) that gates every admin route; no session → `/login`, non-admin → main site. Also enforces the gate ticket, TOTP MFA, and idle timeout.
 
 ## Env (admin app, apps/admin/.env.local)
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
@@ -46,7 +47,7 @@
 - `ADMIN_IDLE_TIMEOUT_SECONDS` — idle timeout (default 28800 = 8h); proxy force-ends sessions and clears `sb-` cookies.
 - `ALERT_WEBHOOK_URL` — optional webhook fired on security events (rate-limit blocks, failed admin logins) from `src/lib/security-log.ts`.
 - `CORS_ALLOWED_ORIGINS` — comma-separated extra origins allowed to call `/api` (default: same-origin only, enforced in proxy).
-- Main app: `NEXT_PUBLIC_ADMIN_URL=https://admin.getnayi.com` gates the `/admin*` → subdomain redirect (unset in dev/prod until admin is deployed)
+- Main app: `NEXT_PUBLIC_ADMIN_URL` is documented here as gating a `/admin*` → subdomain redirect, but **no such redirect exists in `src/middleware.ts` today and the var is absent from `.env.example`**. `/admin*` returns 404. If the redirect is wanted, implement it deliberately (with open-redirect protection) before setting the var.
 
 ## Env (main app, .env.local — security)
 - `BUNNY_WEBHOOK_ALLOWED_IPS` — comma-separated IP allowlist for the Bunny Stream webhook route (empty = allow all).
@@ -61,7 +62,7 @@
 
 ## Deploy notes
 - `service_role` was granted SELECT/INSERT/UPDATE/DELETE on all 15 public tables (migration `grant_service_role_admin_tables`) — required for admin API routes; keep service-role confined to server code in `apps/admin` only
-- Old `/admin*` routes removed from the main app; middleware 307-redirects them to `NEXT_PUBLIC_ADMIN_URL` (preserves query string, 307 non-cached so rollback is instant)
+- Old `/admin*` routes were removed from the main app, but the documented 307 redirect to `NEXT_PUBLIC_ADMIN_URL` was **never implemented** (verified 2026-09-20: no `/admin` branch in `src/middleware.ts`, var absent from `.env.example`). `/admin*` returns 404 today.
 - OneDrive `.next` EINVAL: build in a temp copy (`C:\Users\venug\AppData\Local\Temp\opencode\buildcheck`) — proven approach
 
 ## Responsive composition (UNIVERSAL — 3 device classes, never mixed)

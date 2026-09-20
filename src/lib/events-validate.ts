@@ -125,10 +125,10 @@ async function defaultProductConsume(key: string): Promise<{ ok: boolean }> {
 }
 
 /**
- * `product_open` and `store_click` are money-relevant: they feed creator CTR,
- * per-product click counts and the `creator_earnings` ledger. Unlike `view`
+ * `product_open` and `store_click` are money-relevant: they feed creator CTR
+ * and per-product click counts. Unlike `view`
  * they were previously unthrottled, so a caller could inflate another
- * creator's numbers (or their own earnings) at will.
+ * creator's numbers at will.
  *
  * Throttle per IP + product, counting both event types together so an
  * attacker cannot alternate types to double the budget. 10/min is generous

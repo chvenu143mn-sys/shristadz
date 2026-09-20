@@ -13,6 +13,8 @@ type PricingPlan = {
   name?: string;
   pricePaise?: number | null;
   wasPricePaise?: number | null;
+  annualPricePaise?: number | null;
+  annualWasPricePaise?: number | null;
   cadence?: string;
   extraFeatures?: string[];
   badge?: string | null;
@@ -32,32 +34,31 @@ type Testimonial = {
 };
 
 type Config = {
+  eyebrow: string;
   headline: string;
   subhead: string;
   ctaLabel: string;
   targetPlan: PlanId;
   ctaReassurance: string;
+  defaultCycle: "monthly" | "annual";
+  annualNote: string;
   plans: PricingPlan[];
   testimonials: Testimonial[];
   proofStats: { id: string; label: string; value: string; isSample: boolean }[];
-  roi: {
-    earningsPerThousandClicks: number | null;
-    clicksPerMonth: number | null;
-    basis: string;
-    isSample: boolean;
-  };
 };
 
 const EMPTY: Config = {
+  eyebrow: "",
   headline: "",
   subhead: "",
   ctaLabel: "Start Creator Pro",
   targetPlan: "PRO",
   ctaReassurance: "Cancel anytime · UPI AutoPay",
+  defaultCycle: "monthly",
+  annualNote: "Two months free when you pay for a year.",
   plans: [],
   testimonials: [],
   proofStats: [],
-  roi: { earningsPerThousandClicks: null, clicksPerMonth: null, basis: "", isSample: true },
 };
 
 function toRupees(paise?: number | null): string {
@@ -216,6 +217,32 @@ export default function AdminPricingPage() {
               onChange={(e) => patch({ ctaLabel: e.target.value })}
             />
           </Field>
+          <Field label="Eyebrow (small label above headline)">
+            <input
+              type="text"
+              className={inputClass}
+              value={cfg.eyebrow}
+              onChange={(e) => patch({ eyebrow: e.target.value })}
+            />
+          </Field>
+          <Field label="Default billing period">
+            <select
+              className={inputClass}
+              value={cfg.defaultCycle}
+              onChange={(e) => patch({ defaultCycle: e.target.value as "monthly" | "annual" })}
+            >
+              <option value="monthly">Monthly</option>
+              <option value="annual">Yearly</option>
+            </select>
+          </Field>
+          <Field label="Yearly note (shown under the switch)">
+            <input
+              type="text"
+              className={inputClass}
+              value={cfg.annualNote}
+              onChange={(e) => patch({ annualNote: e.target.value })}
+            />
+          </Field>
           <Field label="Headline">
             <input
               type="text"
@@ -301,6 +328,26 @@ export default function AdminPricingPage() {
                     className={inputClass}
                     value={toRupees(p.wasPricePaise)}
                     onChange={(e) => patchPlan(i, { wasPricePaise: toPaise(e.target.value) })}
+                  />
+                </Field>
+                <Field label="Yearly price (₹)">
+                  <input
+                    type="text"
+                    className={inputClass}
+                    value={toRupees(p.annualPricePaise)}
+                    onChange={(e) => patchPlan(i, { annualPricePaise: toPaise(e.target.value) })}
+                    placeholder="blank = no yearly"
+                  />
+                </Field>
+                <Field label="Yearly was price (₹)">
+                  <input
+                    type="text"
+                    className={inputClass}
+                    value={toRupees(p.annualWasPricePaise)}
+                    onChange={(e) =>
+                      patchPlan(i, { annualWasPricePaise: toPaise(e.target.value) })
+                    }
+                    placeholder="optional anchor"
                   />
                 </Field>
                 <Field label="Cadence">
@@ -447,56 +494,6 @@ export default function AdminPricingPage() {
           {cfg.testimonials.length === 0 && (
             <p className="text-micro text-ink-3">None yet. The proof section is hidden until you add one.</p>
           )}
-        </div>
-      </section>
-
-      <section className="mt-4 rounded-rmd border border-line bg-surface p-5">
-        <h2 className="pb-1 text-body font-semibold text-ink">Earnings illustration</h2>
-        <p className="pb-4 text-micro text-ink-3">
-          Only enter measured figures. Leave blank to hide the section entirely. If Sample is on,
-          the public page labels the numbers as sample.
-        </p>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Clicks per creator / month">
-            <input
-              type="text"
-              className={inputClass}
-              value={cfg.roi.clicksPerMonth ?? ""}
-              onChange={(e) =>
-                patch({ roi: { ...cfg.roi, clicksPerMonth: Number(e.target.value) || null } })
-              }
-            />
-          </Field>
-          <Field label="Earned per 1,000 clicks (₹)">
-            <input
-              type="text"
-              className={inputClass}
-              value={cfg.roi.earningsPerThousandClicks ?? ""}
-              onChange={(e) =>
-                patch({
-                  roi: { ...cfg.roi, earningsPerThousandClicks: Number(e.target.value) || null },
-                })
-              }
-            />
-          </Field>
-          <label className="flex items-center justify-between self-end rounded-rsm border border-line bg-surface-2 px-3 py-2.5">
-            <span className="text-label text-ink">Sample data</span>
-            <input
-              type="checkbox"
-              checked={cfg.roi.isSample}
-              onChange={(e) => patch({ roi: { ...cfg.roi, isSample: e.target.checked } })}
-            />
-          </label>
-        </div>
-        <div className="pt-4">
-          <Field label="How this figure was measured">
-            <input
-              type="text"
-              className={inputClass}
-              value={cfg.roi.basis}
-              onChange={(e) => patch({ roi: { ...cfg.roi, basis: e.target.value } })}
-            />
-          </Field>
         </div>
       </section>
 

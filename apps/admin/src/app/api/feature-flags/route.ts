@@ -3,7 +3,7 @@ import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
-const FLAGS = ["live_shopping", "ai_product_tagger", "creator_affiliate", "brand_campaigns", "one_tap_checkout"] as const;
+const FLAGS = ["live_shopping", "ai_product_tagger", "brand_campaigns", "one_tap_checkout"] as const;
 
 export async function GET(request: Request) {
   const auth = await requireAdminOrResponse(request);

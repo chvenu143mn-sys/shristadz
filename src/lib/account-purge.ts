@@ -117,7 +117,7 @@ export async function purgeIfDue(userId: string): Promise<boolean> {
 }
 
 // ── Purge: idempotent; text-FK rows (AuditLog, security_events,
-// creator_earnings, commercial_disclosures, admin_audit_log, Report) are
+// commercial_disclosures, admin_audit_log, Report) are
 // intentionally retained for legal/security/financial reasons and survive
 // because the User row is anonymized, never hard-deleted. ──────────────────
 export async function purgeAccount(userId: string): Promise<PurgeResult> {

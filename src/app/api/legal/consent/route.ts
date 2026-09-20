@@ -10,11 +10,7 @@ export async function GET() {
     const user = await requireAuth();
     const supabase = await createClient();
 
-    const { data, error } = await supabase
-      .from("user_consents")
-      .select("purpose, status, granted_at, withdrawn_at")
-      .eq("user_id", user.id)
-      .order("purpose");
+    const { data, error } = await supabase.rpc("get_my_consents");
 
     if (error) throw error;
 

@@ -13,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
-  return <div className="lg-root">{children}</div>;
+  return <main className="lg-root">{children}</main>;
 }

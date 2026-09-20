@@ -10,15 +10,11 @@ export default async function ConsentPage() {
   if (!user) redirect("/login");
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("user_consents")
-    .select("purpose, status, granted_at, withdrawn_at")
-    .eq("user_id", user.id)
-    .order("purpose");
+  const { data, error } = await supabase.rpc("get_my_consents");
 
   if (error) console.error("[settings/legal/consent] load failed:", error.message);
 
-  const rows = (data ?? []).map((c) => ({
+  const rows = (data ?? []).map((c: Record<string, unknown>) => ({
     purpose: String(c.purpose ?? ""),
     status: String(c.status ?? ""),
     granted_at: (c.granted_at as string | null) ?? null,

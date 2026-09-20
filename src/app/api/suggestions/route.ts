@@ -37,11 +37,10 @@ export async function GET(request: NextRequest) {
 
     let excludeIds: string[] | null = null;
     if (user) {
-      const { data: follows } = await supabase
-        .from("Follow")
-        .select("followingId")
-        .eq("followerId", user.id);
-      excludeIds = follows?.map((f) => f.followingId) ?? null;
+      const { data: followIds, error: followErr } = await supabase.rpc("get_my_following_ids");
+      if (!followErr && followIds) {
+        excludeIds = followIds as string[];
+      }
     }
 
     const { data, error } = await supabase.rpc("get_suggestions_data", {

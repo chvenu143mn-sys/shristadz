@@ -4,16 +4,8 @@ import { sharedCacheHeaders } from "@/lib/http";
 
 export async function GET() {
   const supabase = await createClient();
-  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  const { data, error } = await supabase
-    .from("Video")
-    .select("id, title, thumbnailUrl, viewCount, likeCount, createdAt")
-    .eq("status", "PUBLISHED")
-    .gte("createdAt", since)
-    .order("viewCount", { ascending: false })
-    .limit(10);
-
+  const { data, error } = await supabase.rpc("get_weekly_trending_videos");
   if (error) {
     console.error("weekly", error);
     return NextResponse.json({ videos: [] }, { headers: sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 }) });

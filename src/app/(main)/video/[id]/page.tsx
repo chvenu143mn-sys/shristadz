@@ -36,19 +36,8 @@ const loadVideo = cache(async function loadVideo(id: string) {
     isLiked?: boolean;
     isSaved?: boolean;
   };
-  try {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      const [{ data: likeRow }, { data: saveRow }] = await Promise.all([
-        supabase.from("Like").select("id").eq("userId", user.id).eq("videoId", id).maybeSingle(),
-        supabase.from("Save").select("id").eq("userId", user.id).eq("videoId", id).maybeSingle(),
-      ]);
-      signed.isLiked = !!likeRow;
-      signed.isSaved = !!saveRow;
-    }
-  } catch {}
+  signed.isLiked = !!(raw.isLiked === true || raw.isLiked === "true");
+  signed.isSaved = !!(raw.isSaved === true || raw.isSaved === "true");
   return apiVideo(signed);
 });
 

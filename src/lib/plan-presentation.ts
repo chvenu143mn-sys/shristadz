@@ -1,4 +1,5 @@
 import type { Entitlements, PlanId } from "@/lib/entitlements";
+import type { BillingCycle } from "@/lib/pricing-types";
 
 /**
  * Presentation helpers for the pricing surface.
@@ -52,6 +53,22 @@ export function featuresFor(e: Entitlements): string[] {
   return out;
 }
 
+/** Whole-percent saving of an annual price vs 12 monthly payments. */
+export function annualSavingPercent(
+  monthlyPaise: number | null,
+  annualPaise: number | null
+): number | null {
+  if (!monthlyPaise || !annualPaise) return null;
+  const full = monthlyPaise * 12;
+  if (annualPaise >= full) return null;
+  return Math.round((1 - annualPaise / full) * 100);
+}
+
+/** Equivalent monthly cost of an annual price, so the two cycles compare. */
+export function annualPerMonth(annualPaise: number): number {
+  return Math.round(annualPaise / 12);
+}
+
 export type PlanOffer = {
   id: PlanId;
   name: string;
@@ -66,6 +83,15 @@ export type PlanOffer = {
   verifiedBadge: boolean;
   /** Whole-percent saving vs the standard price, or null when not discounted. */
   savePercent: number | null;
+  /** Raw paise values so the cycle switcher can re-render without the server. */
+  pricePaise: number | null;
+  wasPricePaise: number | null;
+  annualPricePaise: number | null;
+  annualWasPricePaise: number | null;
+  /** Percent saved paying yearly, or null when there is no annual option. */
+  annualSavePercent: number | null;
+  /** Whether this plan can be bought on the annual cycle. */
+  hasAnnual: boolean;
   /** Admin-authored one-liner describing who the plan is for. */
   summary?: string;
   /** Admin-authored badge, e.g. "Most popular". */
@@ -85,6 +111,10 @@ export type PlanOfferSource = {
   pricePaise: number | null;
   /** Pre-discount price in paise, when a launch price is active. */
   wasPricePaise: number | null;
+  /** Annual price in paise, or null when this plan has no annual option. */
+  annualPricePaise?: number | null;
+  /** Pre-discount annual price in paise, for the anchor. */
+  annualWasPricePaise?: number | null;
 };
 
 export function toPlanOffer(source: PlanOfferSource): PlanOffer {
@@ -93,6 +123,7 @@ export function toPlanOffer(source: PlanOfferSource): PlanOffer {
     source.wasPricePaise && source.pricePaise && source.wasPricePaise > source.pricePaise
       ? Math.round((1 - source.pricePaise / source.wasPricePaise) * 100)
       : null;
+  const annualPricePaise = source.annualPricePaise ?? null;
   return {
     id: source.id,
     name: PLAN_NAMES[source.id],
@@ -106,5 +137,11 @@ export function toPlanOffer(source: PlanOfferSource): PlanOffer {
     priorityModeration: source.entitlements.priorityModeration,
     verifiedBadge: source.entitlements.verifiedBadge,
     savePercent: discount,
+    pricePaise: source.pricePaise,
+    wasPricePaise: source.wasPricePaise,
+    annualPricePaise,
+    annualWasPricePaise: source.annualWasPricePaise ?? null,
+    annualSavePercent: annualSavingPercent(source.pricePaise, annualPricePaise),
+    hasAnnual: annualPricePaise !== null,
   };
 }

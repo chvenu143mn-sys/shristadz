@@ -44,6 +44,8 @@ export default async function BillingPage() {
       entitlements: planEntitlements(id),
       pricePaise,
       wasPricePaise,
+      annualPricePaise: override?.annualPricePaise ?? null,
+      annualWasPricePaise: override?.annualWasPricePaise ?? null,
     });
 
     return {
@@ -65,6 +67,24 @@ export default async function BillingPage() {
     ELITE: process.env.RAZORPAY_LINK_ELITE ?? null,
   };
 
+  // Annual links are separate Razorpay plans; empty means the yearly cycle is
+  // simply not purchasable, and the switcher hides itself when no plan has one.
+  const annualLinks = {
+    PRO: process.env.RAZORPAY_LINK_PRO_ANNUAL ?? null,
+    ELITE: process.env.RAZORPAY_LINK_ELITE_ANNUAL ?? null,
+  };
+
+  // A lapsed payment needs a way OUT, not just a status label. This is the
+  // difference between a churned subscriber and a recovered one.
+  const dunning =
+    subscription.status === "PAST_DUE"
+      ? {
+          /** Where the user goes to retry payment / update the mandate. */
+          retryUrl: process.env.RAZORPAY_UPDATE_LINK ?? links.PRO,
+          supportEmail: process.env.SUPPORT_EMAIL ?? "support@getnayi.com",
+        }
+      : null;
+
   return (
     <BillingClient
       plan={subscription.plan}
@@ -73,6 +93,8 @@ export default async function BillingPage() {
       entitlements={entitlements}
       quota={quota}
       links={links}
+      annualLinks={annualLinks}
+      dunning={dunning}
       plans={plans}
       config={config}
     />

@@ -128,6 +128,68 @@ function wantsMarkdownFallback(request: NextRequest, pathname: string): boolean 
   return isAgent(request) || acceptsMarkdown(request);
 }
 
+// Legacy `/admin*` on the main domain → the standalone admin subdomain.
+//
+// Returns null (no redirect) unless the target is safe:
+//  - NEXT_PUBLIC_ADMIN_URL set and parseable
+//  - http(s) scheme only (blocks javascript:, data:, etc.)
+//  - not the same host as this request (loop guard)
+// The `/admin` prefix is stripped so `/admin/users` → `<admin>/users`, matching
+// the admin app's route table (which has no `/admin` prefix). Path and query
+// are preserved; the target origin is fixed by config, never by user input, so
+// this cannot become an open redirect.
+function adminRedirectTarget(request: NextRequest): URL | null {
+  const configured = process.env.NEXT_PUBLIC_ADMIN_URL;
+  if (!configured) return null;
+
+  let base: URL;
+  try {
+    base = new URL(configured);
+  } catch {
+    return null;
+  }
+  if (base.protocol !== "https:" && base.protocol !== "http:") return null;
+
+  const { pathname, search } = request.nextUrl;
+  let rest = pathname.replace(/^\/admin(?=\/|$)/, "");
+  if (!rest.startsWith("/")) rest = `/${rest}`;
+
+  const target = new URL(`${rest}${search}`, base);
+
+  // Loop guard: never redirect onto the host we are already serving.
+  const requestHost = request.headers.get("host");
+  if (requestHost && target.host === requestHost) return null;
+
+  return target;
+}
+
+// Per-request Content-Security-Policy with a nonce.
+//
+// script-src uses 'nonce-...' + 'strict-dynamic' so legitimate Next.js scripts
+// (and scripts they inject) run while inline attacker scripts without the
+// nonce are blocked. 'unsafe-inline' is NOT emitted; 'unsafe-eval' only in dev
+// (React Fast Refresh). origins required by the app are allowlisted exactly:
+// Vercel Analytics/Speed Insights, Cloudflare Turnstile, Bunny Stream embeds.
+function buildCsp(nonce: string, reportUri: string): string {
+  const isDev = process.env.NODE_ENV === "development";
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://va.vercel-scripts.com https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "connect-src 'self' https: wss: https://vitals.vercel-insights.com https://challenges.cloudflare.com",
+    "frame-src 'self' https://iframe.mediadelivery.net https://challenges.cloudflare.com",
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'self'",
+    "form-action 'self'",
+    "upgrade-insecure-requests",
+    `report-uri ${reportUri}`,
+  ].join("; ");
+}
+
 export async function middleware(request: NextRequest) {
   const rid = crypto.randomUUID();
   const requestHeaders = new Headers(request.headers);
@@ -135,6 +197,14 @@ export async function middleware(request: NextRequest) {
   // x-pathname stamp: server components (requireAuth in src/lib/routes.ts)
   // redirect back to the originally requested page after login.
   requestHeaders.set("x-pathname", request.nextUrl.pathname);
+
+  // Per-request CSP nonce. Next.js reads the CSP from the REQUEST header and
+  // stamps the nonce onto its own <script> tags; the browser reads the same
+  // policy from the RESPONSE header. This lets script-src drop 'unsafe-inline'.
+  const nonce = btoa(crypto.randomUUID());
+  requestHeaders.set("x-nonce", nonce);
+  const csp = buildCsp(nonce, `${request.nextUrl.origin}/api/csp-report`);
+  requestHeaders.set("Content-Security-Policy", csp);
 
   if (request.method === "OPTIONS") {
     if (!allowedOrigin(request)) {
@@ -151,6 +221,18 @@ export async function middleware(request: NextRequest) {
     const redirect = NextResponse.redirect(new URL("/feed", request.url), 307);
     redirect.headers.set("x-gn-rid", rid);
     return redirect;
+  }
+
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    const target = adminRedirectTarget(request);
+    if (target) {
+      // 307 keeps the method; no-store so a mis-set env cannot be cached.
+      const redirect = NextResponse.redirect(target, 307);
+      redirect.headers.set("Cache-Control", "no-store");
+      redirect.headers.set("x-gn-rid", rid);
+      return redirect;
+    }
+    // No safe target configured: fall through to normal handling (404 today).
   }
 
   if (pathname.startsWith("/api/")) {
@@ -198,6 +280,7 @@ export async function middleware(request: NextRequest) {
   }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy", csp);
   const existingVary = response.headers.get("Vary");
   const varyParts = new Set(
     (existingVary ? existingVary.split(",") : [])

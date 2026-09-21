@@ -37,37 +37,13 @@ const nextConfig = {
     NEXT_PUBLIC_SITE_URL: SITE_URL,
   },
   async headers() {
-    const csp = [
-      "default-src 'self'",
-      // Turnstile (challenges.cloudflare.com) must be allowed in script-src,
-      // frame-src and connect-src or the widget is blocked by our own CSP.
-      // Turnstile is opt-in (enabled only when both keys are set), but the
-      // policy must permit it whenever it is switched on.
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com https://challenges.cloudflare.com",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https:",
-      "media-src 'self' blob: https:",
-      "connect-src 'self' https: wss: https://vitals.vercel-insights.com https://challenges.cloudflare.com",
-      "frame-src 'self' https://iframe.mediadelivery.net https://challenges.cloudflare.com",
-      "font-src 'self' data:",
-      "object-src 'none'",
-      "base-uri 'self'",
-      "frame-ancestors 'self'",
-      "form-action 'self'",
-    ];
-    if (SITE_URL) {
-      csp.push(`report-uri ${SITE_URL}/api/csp-report`);
-    }
+    // CSP is set per-request by src/middleware.ts (nonce-based, so script-src
+    // no longer needs 'unsafe-inline'). It is NOT set here: a static header
+    // would conflict with the per-request nonce.
     return [
       {
         source: "/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: csp.join("; ") },
-          // Phase 0 toward a strict policy: report-only mirror of the enforced
-          // header. Collects violation telemetry via /api/csp-report without
-          // blocking anything; required before any tightening (Next.js needs
-          // inline scripts unless a nonce architecture is built first).
-          { key: "Content-Security-Policy-Report-Only", value: csp.join("; ") },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },

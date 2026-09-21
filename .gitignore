@@ -50,3 +50,6 @@ apps/design-lab/
 
 # Playwright MCP tool artifacts (screenshots, snapshots, console logs)
 .playwright-mcp/
+
+.vercel
+.env*

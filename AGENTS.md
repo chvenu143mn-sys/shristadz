@@ -121,12 +121,15 @@ One layout system across the whole app; feed is NOT special-cased anymore.
 
 ## Bunny Image CDN (pull zones — PARTIALLY ACTIVE)
 - `src/lib/image.ts` rewrites avatar/thumbnail URLs through Bunny Optimizer pull zones ONLY when `NEXT_PUBLIC_BUNNY_{STORAGE,STREAM}_IMAGE_CDN` are set; otherwise all URLs pass through unchanged.
-- ACTIVE: `shristyz.b-cdn.net` (pull zone, storage origin) serves avatars with the Image Optimizer ENABLED (via API, 2026-08-08). `NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN=shristyz.b-cdn.net` in `.env.local`.
+- ACTIVE: `shristyz.b-cdn.net` (pull zone id 6295025, storage origin) serves avatars with the Image Optimizer ENABLED (via API, 2026-08-08). `NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN=shristyz.b-cdn.net` in `.env.local`. Referer allowlist updated (2026-09-21): `getnayi.com, www.getnayi.com, localhost:3000, 127.0.0.1` — local dev + preview now works.
 - Transforms use Bunny's Dynamic Images API — QUERY params, NOT path segments: `?width=100&height=100&aspect_ratio=1:1&quality=85&format=webp` (path-style `/width=100/...` is legacy and 404s). `fit: "cover"` maps to `aspect_ratio=W:H` (center crop).
 - **TWO zones, TWO SEPARATE referer allowlists — do not assume one covers both (QA-2 audit 2026-09-13):**
   - STREAM zone `vz-7dd18b9a-902.b-cdn.net` (pull zone id 6223762, library 714270): NO token auth — REFERER protection (`AllowedReferrers: getnayi.com, www.getnayi.com, localhost:3000, shristadz.vercel.app` + `BlockNoneReferrer: true`). Referer-less requests (curl, node fetch, hotlinkers) get 403; browser requests carry the site referer so playback/thumbnails work.
-  - STORAGE zone `onelasttry.b-cdn.net` (pull zone `shristyz`, id 6295025, storage origin id 1692733): **independently referer-allowlisted and did NOT honour localhost/127.0.0.1** — local dev and preview deployments get 403 + ORB-blocked images (avatars, covers, product photos render as text-only). `localhost:3000`/`127.0.0.1:*` and preview hosts must be added to THIS zone's AllowedReferrers in the Bunny dashboard; adding them to the Stream zone does nothing for storage assets.
+  - STORAGE zone `ONELASTTRY.b-cdn.net` (pull zone id 6223755, storage origin id 1692733): optimizer OFF. Referer allowlist: `getnayi.com, www.getnayi.com, localhost:3000, 127.0.0.1`. Leave optimizer OFF unless bandwidth exceeds ~10GB/month (break-even on $9.50/mo optimizer fee).
+  - STORAGE zone `shristyz.b-cdn.net` (pull zone id 6295025, storage origin id 1692733): **optimizer-enabled** zone for image rewriting. `OptimizerEnabled: true`. Use this as the `NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN` target.
 - Stream thumbnails stay native: `NEXT_PUBLIC_BUNNY_STREAM_IMAGE_CDN` is EMPTY, so signed `?token=&expires=` thumbnail URLs pass through unchanged. Signed URLs are inert-but-harmless. Bunny Stream video status 4 = ENCODING FINISHED (5+ = failed) — `dece3860-894a-4211-bc15-f775c6a41b25` (48s test clip) is finished; thumbnail.jpg (85KB) + playlist.m3u8 verified 200.
+- Webhook IPs: `BUNNY_WEBHOOK_ALLOWED_IPS=188.114.96.0/20,2a06:4840::/30` set in `.env.local` (verified via API 2026-09-21).
+- `next.config.js` mirrors server-side `BUNNY_*_CDN_HOSTNAME` → `NEXT_PUBLIC_BUNNY_*_CDN_HOSTNAME` at build time so `image.ts` (client-safe) can match origin hostnames.
 - Dashboard/API access: API key + Stream key stored in conversation only (NOT in repo). To re-verify: `GET https://api.bunny.net/pullzone/6295025` with `AccessKey` header → `OptimizerEnabled: true`.
 
 ## Rate-limit store (Upstash)

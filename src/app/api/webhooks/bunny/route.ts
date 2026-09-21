@@ -49,11 +49,11 @@ export async function POST(request: Request) {
   // whose address is not on it. Bunny Stream signs webhooks from its own
   // hosts, so the allowlist is a cheap second factor against leaked secrets.
   const allowlist = process.env.BUNNY_WEBHOOK_ALLOWED_IPS;
+  const ip = clientIp(request);
   if (allowlist) {
     const allowed = new Set(
       allowlist.split(",").map((s) => s.trim()).filter(Boolean)
     );
-    const ip = clientIp(request);
     if (!ip || !allowed.has(ip)) {
       return NextResponse.json(
         { error: { code: "UNAUTHORIZED", message: "Forbidden caller" } },

@@ -35,6 +35,25 @@ const nextConfig = {
     // Pin the inlined site URL through the same guard so client-side code
     // (share.ts) can never see a preview/origin-mismatched value in prod.
     NEXT_PUBLIC_SITE_URL: SITE_URL,
+    // Mirror Bunny CDN hostnames into NEXT_PUBLIC_* so src/lib/image.ts (client-safe)
+    // can rewrite avatar/thumbnail URLs through the Image Optimizer pull zones.
+    // Empty string disables rewriting (URLs pass through unchanged).
+    NEXT_PUBLIC_BUNNY_STORAGE_CDN_HOSTNAME:
+      process.env.NEXT_PUBLIC_BUNNY_STORAGE_CDN_HOSTNAME ||
+      process.env.BUNNY_STORAGE_CDN_HOSTNAME ||
+      "",
+    NEXT_PUBLIC_BUNNY_STREAM_CDN_HOSTNAME:
+      process.env.NEXT_PUBLIC_BUNNY_STREAM_CDN_HOSTNAME ||
+      process.env.BUNNY_STREAM_CDN_HOSTNAME ||
+      "",
+    NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN:
+      process.env.NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN ||
+      process.env.BUNNY_STORAGE_IMAGE_CDN ||
+      "",
+    NEXT_PUBLIC_BUNNY_STREAM_IMAGE_CDN:
+      process.env.NEXT_PUBLIC_BUNNY_STREAM_IMAGE_CDN ||
+      process.env.BUNNY_STREAM_IMAGE_CDN ||
+      "",
   },
   async headers() {
     // CSP is set per-request by src/middleware.ts (nonce-based, so script-src

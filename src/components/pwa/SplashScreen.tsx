@@ -65,7 +65,7 @@ export function SplashScreen() {
         overflow: "hidden",
         opacity: fading ? 0 : 1,
         transition: fading ? "opacity 420ms ease" : undefined,
-        pointerEvents: fading ? "none" : "auto",
+        pointerEvents: "none",
       }}
     >
       {/* ambient product-color field */}

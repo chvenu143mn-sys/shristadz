@@ -21,6 +21,7 @@ export default async function globalSetup(config: Config) {
 
   await warm("/feed");
   await warm("/feed?tab=following");
+  await warm("/become-creator");
 
   const feedRes = await warm("/api/feed?limit=1");
   if (feedRes?.ok) {

@@ -1,86 +1,13 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { PlanId, PlanStatus, Entitlements, Subscription } from "@/lib/entitlements/types";
+import { PlanEntitlements, planEntitlements, isPlanId } from "@/lib/entitlements/types";
 
-/**
- * The single authoritative source of plan entitlements.
- *
- * Nothing else may compute limits. The client may DISPLAY these values but
- * must never be trusted to supply them: no request body, query param, cookie,
- * localStorage value or React state is ever accepted as authoritative for
- * plan, quota, or feature access.
- */
-
-export type PlanId = "FREE" | "PRO" | "ELITE";
-
-export type PlanStatus =
-  | "NONE"
-  | "ACTIVE"
-  | "PAST_DUE"
-  | "CANCELLED"
-  | "EXPIRED"
-  | "REFUNDED"
-  | "CHARGEBACK";
-
-export type Entitlements = {
-  /** Max video uploads per calendar month (UTC). */
-  videoLimit: number;
-  /** Whether creator analytics are readable. */
-  analytics: boolean;
-  /** Max upload resolution tier. */
-  maxResolution: "720p" | "1080p";
-  /** Priority moderation queue. */
-  priorityModeration: boolean;
-  /** Verified creator badge. */
-  verifiedBadge: boolean;
-};
-
-export type Subscription = {
-  plan: PlanId;
-  status: PlanStatus;
-  startedAt: string | null;
-  renewsAt: string | null;
-  providerRef: string | null;
-};
-
-/**
- * Plan configuration. ONE place. If a limit changes, it changes here and
- * nowhere else — this is what prevents entitlement drift between the upload
- * gate, the UI, and the admin panel.
- */
-const PLAN_ENTITLEMENTS: Record<PlanId, Entitlements> = {
-  FREE: {
-    videoLimit: 4,
-    analytics: false,
-    maxResolution: "720p",
-    priorityModeration: false,
-    verifiedBadge: false,
-  },
-  PRO: {
-    videoLimit: 20,
-    analytics: true,
-    maxResolution: "1080p",
-    priorityModeration: true,
-    verifiedBadge: true,
-  },
-  ELITE: {
-    videoLimit: 1000,
-    analytics: true,
-    maxResolution: "1080p",
-    priorityModeration: true,
-    verifiedBadge: true,
-  },
-};
+export type { PlanId, PlanStatus, Entitlements, Subscription };
+export { planEntitlements, isPlanId };
 
 /** Statuses that grant paid entitlements. Everything else falls back to FREE. */
 const ENTITLED_STATUSES: ReadonlySet<PlanStatus> = new Set<PlanStatus>(["ACTIVE"]);
-
-export function planEntitlements(plan: PlanId): Entitlements {
-  return PLAN_ENTITLEMENTS[plan] ?? PLAN_ENTITLEMENTS.FREE;
-}
-
-export function isPlanId(value: unknown): value is PlanId {
-  return value === "FREE" || value === "PRO" || value === "ELITE";
-}
 
 /**
  * Resolve a user's subscription from the database. Server-only.
@@ -114,7 +41,7 @@ export async function getSubscription(userId: string): Promise<Subscription> {
 
 /** Entitlements for a resolved subscription, downgrading non-entitled statuses. */
 export function entitlementsFor(sub: Subscription): Entitlements {
-  if (!ENTITLED_STATUSES.has(sub.status)) return PLAN_ENTITLEMENTS.FREE;
+  if (!ENTITLED_STATUSES.has(sub.status)) return PlanEntitlements.FREE;
   return planEntitlements(sub.plan);
 }
 

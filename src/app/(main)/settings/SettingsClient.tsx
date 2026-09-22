@@ -14,12 +14,15 @@ import {
   Film,
   FileText,
   Download,
-ChevronRight,
-Gauge,
+  ChevronRight,
+  Gauge,
+  Sparkles,
+  Upload,
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
 import { Sheet } from "@/components/ui/Sheet";
+import type { Entitlements, PlanId, PlanStatus, Subscription } from "@/lib/entitlements";
 import "@/features/settings/settings.css";
 
 interface SettingItem {
@@ -39,10 +42,14 @@ type Me = {
 
 type Props = {
   me: Me;
+  role: string;
   blockedCount: number;
+  subscription: Subscription;
+  entitlements: Entitlements;
+  quota: { used: number; limit: number; remaining: number };
 };
 
-export function SettingsClient({ me, blockedCount }: Props) {
+export function SettingsClient({ me, role, blockedCount, subscription, entitlements, quota }: Props) {
   const router = useRouter();
   const goBack = useBack();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -68,8 +75,15 @@ export function SettingsClient({ me, blockedCount }: Props) {
       href: "/settings/media",
     },
     {
+      id: "creator",
+      icon: <Sparkles size={20} />,
+      label: role === "CREATOR" ? "Creator workspace" : "Become a creator",
+      value: role === "CREATOR" ? `${quota.remaining}/${quota.limit} uploads left` : undefined,
+      href: role === "CREATOR" ? "/creator/workspace" : "/become-creator",
+    },
+    {
       id: "billing",
-          icon: <Gauge size={20} />,
+      icon: <Gauge size={20} />,
       label: "Plan & billing",
       href: "/settings/billing",
     },

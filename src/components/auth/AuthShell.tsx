@@ -7,7 +7,7 @@ import "@/features/auth/auth.css";
 type AuthShellProps = {
   eyebrow?: string;
   title: string;
-  subhead?: string;
+  subhead?: React.ReactNode;
   showBack?: boolean;
   onBack?: () => void;
   children?: React.ReactNode;

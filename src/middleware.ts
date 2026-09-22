@@ -93,6 +93,7 @@ const NO_MARKDOWN_PREFIXES = [
   "/product",
   "/brand",
   "/creator",
+  "/become-creator",
   "/offline",
   "/legal",
   "/gate",

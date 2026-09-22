@@ -1,6 +1,9 @@
 ﻿import { requireAuth } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
+import { getSubscription, getRemainingVideoQuota, entitlementsFor } from "@/lib/entitlements";
 import { SettingsClient } from "./SettingsClient";
+
+export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const user = await requireAuth();
@@ -8,6 +11,12 @@ export default async function SettingsPage() {
 
   const { data: blocks } = await supabase.rpc("get_my_blocked_users");
   const blockedCount = Array.isArray(blocks) ? blocks.length : 0;
+
+  const [subscription, quota] = await Promise.all([
+    getSubscription(user.id),
+    getRemainingVideoQuota(user.id),
+  ]);
+  const entitlements = entitlementsFor(subscription);
 
   return (
     <SettingsClient
@@ -17,7 +26,11 @@ export default async function SettingsPage() {
         name: user.name,
         image: user.image,
       }}
+      role={user.role}
       blockedCount={blockedCount}
+      subscription={subscription}
+      entitlements={entitlements}
+      quota={quota}
     />
   );
 }

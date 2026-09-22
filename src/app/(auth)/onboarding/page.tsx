@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
+import { Eye, ShieldCheck, ShoppingBag, Sparkles, PlusCircle, ChevronRight } from "lucide-react";
 import { useApp } from "@/store";
 
 import { storageService } from "@/services/storage";
@@ -36,6 +36,7 @@ const slides = [
 ];
 
 const PICKER_STEP = slides.length;
+const CREATOR_STEP = PICKER_STEP + 1;
 
 function ChipToggle({
   label,
@@ -63,15 +64,17 @@ export default function OnboardingPage() {
   const router = useRouter();
   const { completeOnboarding } = useApp();
 
-  const finish = () => {
+  const finish = (redirectTo: string = "/feed") => {
     storageService.set(BEAUTY_PROFILE_KEY, profile);
     completeOnboarding();
-    router.replace("/feed");
+    router.replace(redirectTo);
   };
 
   const next = () => {
     if (step < PICKER_STEP) {
       setStep(step + 1);
+    } else if (step === PICKER_STEP) {
+      finish();
     } else {
       finish();
     }
@@ -92,8 +95,8 @@ export default function OnboardingPage() {
     }));
   };
 
-  const isPicker = step === PICKER_STEP;
-  const slide = isPicker ? null : slides[step];
+  const isPicker = step === PICKER_STEP || step === CREATOR_STEP;
+  const slide = step === PICKER_STEP ? null : step === CREATOR_STEP ? null : slides[step];
 
   return (
     <main className="au-onboardingMain">
@@ -109,6 +112,35 @@ export default function OnboardingPage() {
             </div>
             <h1 className="au-onboardingTitle">{slide.title}</h1>
             <p className="au-onboardingBodyText">{slide.body}</p>
+          </div>
+        ) : step === CREATOR_STEP ? (
+          <div key={step}>
+            <div className="au-onboardingIcon">
+              <PlusCircle size={24} strokeWidth={1.75} />
+            </div>
+            <h1 className="au-onboardingTitle">Want to create content?</h1>
+            <p className="au-onboardingBodyText">
+              You can also share your own product reviews on Getnayi. Apply to become a creator to start uploading.
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 24 }}>
+              <button
+                type="button"
+                onClick={() => finish("/become-creator")}
+                className="au-btn au-btn--primary"
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
+              >
+                Apply to be a creator
+                <ChevronRight size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => finish("/feed")}
+                className="au-btn au-btn--ghost"
+              >
+                Just watching for now
+              </button>
+            </div>
           </div>
         ) : (
           <div>
@@ -183,15 +215,17 @@ export default function OnboardingPage() {
         )}
 
         <div className="au-onboardingFooter">
-          <div className="au-dots" role="status" aria-label={`Step ${step + 1} of ${PICKER_STEP + 1}`}>
-            {Array.from({ length: PICKER_STEP + 1 }).map((_, i) => (
+          <div className="au-dots" role="status" aria-label={`Step ${step + 1} of ${CREATOR_STEP + 1}`}>
+            {Array.from({ length: CREATOR_STEP + 1 }).map((_, i) => (
               <span key={i} className={i === step ? "au-dot au-dot--active" : "au-dot"} />
             ))}
           </div>
-          <p className="au-onboardingStep">Step {step + 1} of {PICKER_STEP + 1}</p>
-          <button type="button" onClick={next} className="au-btn au-btn--primary">
-            {isPicker ? "See my feed" : "Continue"}
-          </button>
+          <p className="au-onboardingStep">Step {step + 1} of {CREATOR_STEP + 1}</p>
+          {step === CREATOR_STEP ? null : (
+            <button type="button" onClick={next} className="au-btn au-btn--primary">
+              {isPicker ? "See my feed" : "Continue"}
+            </button>
+          )}
         </div>
       </div>
     </main>

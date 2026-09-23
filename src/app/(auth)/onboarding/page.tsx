@@ -24,6 +24,7 @@ export default async function OnboardingPage() {
     <OnboardingClient
       resumeStep={state.nextOnboardingStep ?? "welcome"}
       role={state.role ?? "USER"}
+      currentUsername={state.username}
     />
   );
 }

@@ -59,6 +59,12 @@ export async function POST(request: Request) {
     const priceBand = String(formData.get("priceBand") ?? "").trim().toUpperCase();
     const audience = String(formData.get("audience") ?? "").trim().toLowerCase() === "followers" ? "followers" : "everyone";
 
+    const hashtagsRaw = String(formData.get("hashtags") ?? "").trim();
+    const pHashtags = hashtagsRaw
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter((t) => t.length > 0 && t.length <= 100);
+
     const legacyPaidPartnership = formData.get("paidPartnership") != null
       && String(formData.get("paidPartnership") ?? "").trim() === "true";
 
@@ -343,6 +349,7 @@ export async function POST(request: Request) {
       p_products: pProducts,
       p_audience: audience,
       p_caption_url: captionUrl,
+      p_hashtags: pHashtags.length > 0 ? pHashtags : null,
     });
 
     if (error) {
@@ -374,6 +381,17 @@ export async function POST(request: Request) {
         });
       } catch (disclosureError) {
         console.error("[publish] disclosure record failed", disclosureError);
+      }
+    }
+
+    if (pHashtags.length > 0 && data?.id) {
+      try {
+        await supabase.rpc("assign_tags_to_video", {
+          p_video_id: data.id,
+          p_tags: pHashtags,
+        });
+      } catch (tagErr: unknown) {
+        console.error("[publish] hashtag assignment failed:", (tagErr as Error).message);
       }
     }
 

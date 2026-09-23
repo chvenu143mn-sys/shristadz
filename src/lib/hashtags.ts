@@ -1,5 +1,17 @@
 export const HASHTAG_REGEX = /#[\w\u00C0-\u024F\u1E00-\u1EFF]+/g;
 
+const MAX_HASHTAG_LENGTH = 100;
+
+export function validateHashtag(tag: string): boolean {
+  const cleaned = tag.replace(/^#/, "").trim();
+  if (cleaned.length === 0 || cleaned.length > MAX_HASHTAG_LENGTH) return false;
+  return /^[\w\u00C0-\u024F\u1E00-\u1EFF]+$/.test(cleaned);
+}
+
+export function normalizeHashtag(tag: string): string {
+  return tag.replace(/^#/, "").trim().toLowerCase();
+}
+
 export function extractHashtags(text: string): string[] {
   if (!text) return [];
   const matches = text.match(HASHTAG_REGEX);

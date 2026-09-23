@@ -1,20 +1,13 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, ShieldCheck, ShoppingBag, Sparkles, PlusCircle, ChevronRight } from "lucide-react";
+import { Eye, ShieldCheck, ShoppingBag, Sparkles, PlusCircle, ChevronRight, Check, X } from "lucide-react";
 
-import {
-  SKIN_TYPES,
-  SKIN_CONCERNS,
-  HAIR_CONCERNS,
-  PRICE_BANDS,
-  BEAUTY_PROFILE_KEY,
-  defaultBeautyProfile,
-  type BeautyProfile,
-} from "@/lib/constants";
+import { VIDEO_CONTENT_TYPES } from "@/lib/constants";
 import { storageService } from "@/services/storage";
 import { completeOnboarding, saveOnboardingStep } from "@/lib/supabase/flow-actions";
+import { useDebouncedValue } from "@/hooks";
 import type { OnboardingStep } from "@/lib/flow/state";
 
 const slides = [
@@ -35,10 +28,22 @@ const slides = [
   },
 ];
 
-const PICKER_STEP = slides.length;
-const CREATOR_STEP = PICKER_STEP + 1;
+const SLIDES_COUNT = slides.length;
+// Step indices: 0-2 = welcome slides, 3 = content prefs, 4 = username, 5 = creator-intent
+const PREFStep = SLIDES_COUNT;
+const USERNAME_STEP = PREFStep + 1;
+const CREATOR_STEP = USERNAME_STEP + 1;
 
-const STEP_IDS: OnboardingStep[] = ["welcome", "interests", "creator-intent"];
+const STEP_IDS: OnboardingStep[] = [
+  "welcome",
+  "welcome",
+  "welcome",
+  "interests",
+  "username",
+  "creator-intent",
+];
+
+const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 
 function stepIndexFor(step: OnboardingStep): number {
   const idx = STEP_IDS.indexOf(step);
@@ -65,26 +70,65 @@ function ChipToggle({
   );
 }
 
-/**
- * Required onboarding = the "interests" step (the feed's personalisation input).
- * The intro slides are informational and the creator prompt is optional, so
- * neither blocks the user. Every step writes real state: the answers go to the
- * authoritative `beautyProfile` column and progress goes to `onboardingStep`,
- * so an interrupted flow resumes at the right place on any device.
- */
 export default function OnboardingClient({
   resumeStep,
   role,
+  currentUsername,
 }: {
   resumeStep: OnboardingStep;
   role: string;
+  currentUsername?: string | null;
 }) {
-  const [step, setStep] = useState(() => stepIndexFor(resumeStep));
-  const [profile, setProfile] = useState<BeautyProfile>(defaultBeautyProfile);
+  const [step, setStep] = useState(() => Math.max(stepIndexFor(resumeStep), SLIDES_COUNT));
+  const [contentPrefs, setContentPrefs] = useState<string[]>([]);
+  const [username, setUsername] = useState(currentUsername ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const persisted = useRef<Set<OnboardingStep>>(new Set());
+
+  const debouncedUsername = useDebouncedValue(username.trim(), 300);
+  const [usernameCheck, setUsernameCheck] = useState<{
+    checking: boolean;
+    available: boolean | null;
+    message: string;
+  }>({ checking: false, available: null, message: "" });
+
+  useEffect(() => {
+    if (debouncedUsername.length === 0) {
+      setUsernameCheck({ checking: false, available: null, message: "" });
+      return;
+    }
+
+    if (debouncedUsername.length < 3) {
+      setUsernameCheck({ checking: false, available: false, message: "At least 3 characters." });
+      return;
+    }
+
+    if (debouncedUsername.length > 30) {
+      setUsernameCheck({ checking: false, available: false, message: "Up to 30 characters." });
+      return;
+    }
+
+    if (!USERNAME_PATTERN.test(debouncedUsername)) {
+      setUsernameCheck({ checking: false, available: false, message: "Lowercase, numbers, underscores only." });
+      return;
+    }
+
+    setUsernameCheck({ checking: true, available: null, message: "" });
+    fetch(`/api/username/availability?username=${encodeURIComponent(debouncedUsername)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        setUsernameCheck({
+          checking: false,
+          available: d.available ?? false,
+          message: d.reason ?? (d.available ? "Available!" : "Already taken"),
+        });
+      })
+      .catch(() => {
+        setUsernameCheck({ checking: false, available: false, message: "Unable to check." });
+      });
+  }, [debouncedUsername]);
 
   const checkpoint = useCallback((id: OnboardingStep) => {
     if (persisted.current.has(id)) return;
@@ -96,11 +140,14 @@ export default function OnboardingClient({
     if (saving) return;
     setSaving(true);
     setError(null);
-    // Local copy keeps the feed's first paint instant; the server copy is what
-    // the flow gate and cross-device resume read.
-    storageService.set(BEAUTY_PROFILE_KEY, profile);
-    const result = await completeOnboarding(profile);
+
+    const result = await completeOnboarding(
+      undefined,
+      username || undefined,
+      contentPrefs.length > 0 ? contentPrefs : undefined,
+    );
     setSaving(false);
+
     if (!result.ok) {
       setError(result.error ?? "We couldn't save your preferences.");
       return;
@@ -110,31 +157,51 @@ export default function OnboardingClient({
   };
 
   const next = () => {
-    if (step < PICKER_STEP) {
-      checkpoint(STEP_IDS[step + 1] ?? "interests");
+    if (step < SLIDES_COUNT - 1) {
       setStep(step + 1);
       return;
     }
-    if (step === PICKER_STEP) {
-      void finish();
+    if (step === SLIDES_COUNT - 1) {
+      checkpoint("interests");
+      setStep(SLIDES_COUNT);
+      return;
+    }
+    if (step === PREFStep) {
+      checkpoint("username");
+      setStep(USERNAME_STEP);
+      return;
+    }
+    if (step === USERNAME_STEP) {
+      if (!username || !usernameCheck.available) {
+        return;
+      }
+      checkpoint("creator-intent");
+      setStep(CREATOR_STEP);
       return;
     }
     void finish();
   };
 
-  const skip = () => void finish("/feed");
-
-  const toggleConcern = (id: string) => {
-    setProfile((p) => ({
-      ...p,
-      concerns: p.concerns.includes(id)
-        ? p.concerns.filter((c) => c !== id)
-        : [...p.concerns, id].slice(0, 5),
-    }));
+  const skip = () => {
+    if (step === USERNAME_STEP) {
+      if (!usernameCheck.available) return;
+    }
+    void finish("/feed");
   };
 
-  const isPicker = step === PICKER_STEP || step === CREATOR_STEP;
-  const slide = step === PICKER_STEP ? null : step === CREATOR_STEP ? null : slides[step];
+  const togglePref = (id: string) => {
+    setContentPrefs((p) =>
+      p.includes(id) ? p.filter((c) => c !== id) : [...p, id].slice(0, 5),
+    );
+  };
+
+  const isContentPref = step >= SLIDES_COUNT && step < USERNAME_STEP;
+  const isUsername = step === USERNAME_STEP;
+  const isCreator = step === CREATOR_STEP;
+  const isWelcome = step < SLIDES_COUNT;
+  const slide = isWelcome ? slides[step] : null;
+
+  const totalSteps = CREATOR_STEP + 1;
 
   return (
     <main className="au-onboardingMain">
@@ -143,16 +210,90 @@ export default function OnboardingClient({
       </button>
 
       <div className="au-onboardingBody">
-        {slide ? (
+        {isWelcome ? (
           <div key={step}>
             <div className="au-onboardingIcon">
-              <slide.icon size={24} strokeWidth={1.75} />
+              {slide && <slide.icon size={24} strokeWidth={1.75} />}
             </div>
-            <h1 className="au-onboardingTitle">{slide.title}</h1>
-            <p className="au-onboardingBodyText">{slide.body}</p>
+            <h1 className="au-onboardingTitle">{slide?.title}</h1>
+            <p className="au-onboardingBodyText">{slide?.body}</p>
           </div>
-        ) : step === CREATOR_STEP ? (
-          <div key={step}>
+        ) : isContentPref ? (
+          <div key="prefs">
+            <div className="au-onboardingIcon">
+              <Sparkles size={24} strokeWidth={1.75} />
+            </div>
+            <h1 className="au-onboardingTitle">What kind of content do you want to see?</h1>
+            <p className="au-onboardingBodyText">
+              We&apos;ll show you more videos like these. Tap to select — you can change this anytime.
+            </p>
+
+            <div className="au-onboardingSection">
+              <p className="au-onboardingLabel">Content types (up to 5)</p>
+              <div className="au-chipRow">
+                {VIDEO_CONTENT_TYPES.map((c) => (
+                  <ChipToggle
+                    key={c.id}
+                    label={c.label}
+                    active={contentPrefs.includes(c.id)}
+                    onClick={() => togglePref(c.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : isUsername ? (
+          <div key="username">
+            <div className="au-onboardingIcon">
+              <PlusCircle size={24} strokeWidth={1.75} />
+            </div>
+            <h1 className="au-onboardingTitle">Pick a username</h1>
+            <p className="au-onboardingBodyText">
+              This will be your handle — @username. You can change it later in settings.
+            </p>
+
+            <div className="au-onboardingSection">
+              <div className="au-field">
+                <label className="au-label">Username</label>
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                  <span style={{ position: "absolute", left: 12, fontSize: 16, opacity: 0.5 }}>@</span>
+                  <input
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                    placeholder="e.g. yourname"
+                    maxLength={30}
+                    minLength={3}
+                    className="au-input"
+                    style={{ paddingLeft: 36 }}
+                    aria-label="Username"
+                  />
+                  {debouncedUsername.length > 0 && !usernameCheck.checking && usernameCheck.available !== null && (
+                    <span
+                      style={{
+                        position: "absolute",
+                        right: 12,
+                        color: usernameCheck.available ? "#22c55e" : "#ef4444",
+                      }}
+                    >
+                      {usernameCheck.available ? <Check size={16} /> : <X size={16} />}
+                    </span>
+                  )}
+                </div>
+                <div className="au-hint">
+                  {usernameCheck.message || "3-30 characters, lowercase letters, numbers, and underscores."}
+                </div>
+              </div>
+
+              {usernameCheck.available === false && !usernameCheck.checking && (
+                <p className="au-error" role="alert">
+                  That username is taken. Try another.
+                </p>
+              )}
+            </div>
+          </div>
+        ) : isCreator ? (
+          <div key="creator">
             <div className="au-onboardingIcon">
               <PlusCircle size={24} strokeWidth={1.75} />
             </div>
@@ -184,75 +325,7 @@ export default function OnboardingClient({
             </div>
           </div>
         ) : (
-          <div>
-            <div className="au-onboardingIcon">
-              <Sparkles size={24} strokeWidth={1.75} />
-            </div>
-            <h1 className="au-onboardingTitle">Tell us about you</h1>
-            <p className="au-onboardingBodyText">
-              We&apos;ll show videos for skin like yours, in your budget. You can change this anytime.
-            </p>
-
-            <div className="au-onboardingSection">
-              <p className="au-onboardingLabel">Skin type</p>
-              <div className="au-chipRow">
-                {SKIN_TYPES.map((s) => (
-                  <ChipToggle
-                    key={s.id}
-                    label={s.label}
-                    active={profile.skinType === s.id}
-                    onClick={() =>
-                      setProfile((p) => ({ ...p, skinType: p.skinType === s.id ? null : s.id }))
-                    }
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="au-onboardingSection">
-              <p className="au-onboardingLabel">Skin concerns (up to 5 total)</p>
-              <div className="au-chipRow">
-                {SKIN_CONCERNS.map((c) => (
-                  <ChipToggle
-                    key={c.id}
-                    label={c.label}
-                    active={profile.concerns.includes(c.id)}
-                    onClick={() => toggleConcern(c.id)}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="au-onboardingSection">
-              <p className="au-onboardingLabel">Hair concerns</p>
-              <div className="au-chipRow">
-                {HAIR_CONCERNS.map((c) => (
-                  <ChipToggle
-                    key={c.id}
-                    label={c.label}
-                    active={profile.concerns.includes(c.id)}
-                    onClick={() => toggleConcern(c.id)}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="au-onboardingSection">
-              <p className="au-onboardingLabel">Usual budget</p>
-              <div className="au-chipRow">
-                {PRICE_BANDS.map((b) => (
-                  <ChipToggle
-                    key={b.id}
-                    label={b.label}
-                    active={profile.priceBand === b.id}
-                    onClick={() =>
-                      setProfile((p) => ({ ...p, priceBand: p.priceBand === b.id ? null : b.id }))
-                    }
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
+          <div />
         )}
 
         <div className="au-onboardingFooter">
@@ -261,17 +334,22 @@ export default function OnboardingClient({
               {error}
             </p>
           ) : null}
-          <div className="au-dots" role="status" aria-label={`Step ${step + 1} of ${CREATOR_STEP + 1}`}>
-            {Array.from({ length: CREATOR_STEP + 1 }).map((_, i) => (
+          <div className="au-dots" role="status" aria-label={`Step ${step + 1} of ${totalSteps}`}>
+            {Array.from({ length: totalSteps }).map((_, i) => (
               <span key={i} className={i === step ? "au-dot au-dot--active" : "au-dot"} />
             ))}
           </div>
           <p className="au-onboardingStep">
-            Step {step + 1} of {CREATOR_STEP + 1}
+            Step {step + 1} of {totalSteps}
           </p>
-          {step === CREATOR_STEP ? null : (
-            <button type="button" onClick={next} disabled={saving} className="au-btn au-btn--primary">
-              {saving ? "Saving..." : isPicker ? "See my feed" : "Continue"}
+          {isCreator ? null : (
+            <button
+              type="button"
+              onClick={next}
+              disabled={saving || (isUsername && (!username || !usernameCheck.available))}
+              className="au-btn au-btn--primary"
+            >
+              {saving ? "Saving..." : isCreator ? null : isUsername ? "Continue" : "Next"}
             </button>
           )}
         </div>

@@ -19,7 +19,7 @@ export type FlowActionResult = {
   destination?: string | null;
 };
 
-const STEP_IDS: ReadonlySet<string> = new Set<OnboardingStep>(["welcome", "interests", "creator-intent"]);
+const STEP_IDS: ReadonlySet<string> = new Set<OnboardingStep>(["welcome", "interests", "username", "creator-intent"]);
 
 function validProfile(profile: unknown): Record<string, unknown> | null {
   if (profile === null || profile === undefined) return null;
@@ -34,10 +34,24 @@ function validProfile(profile: unknown): Record<string, unknown> | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
-export async function completeOnboarding(profile?: unknown): Promise<FlowActionResult> {
+function validContentPreferences(prefs: unknown): unknown {
+  if (prefs === null || prefs === undefined) return null;
+  if (!Array.isArray(prefs)) return null;
+  const valid = new Set(["REVIEW", "DUPE", "HAUL", "GRWM", "TUTORIAL", "DEMO"]);
+  const filtered = prefs.filter((p): p is string => typeof p === "string" && valid.has(p));
+  return filtered.length > 0 ? filtered : null;
+}
+
+export async function completeOnboarding(
+  profile?: unknown,
+  username?: string,
+  contentPreferences?: unknown,
+): Promise<FlowActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("complete_my_onboarding", {
     p_profile: validProfile(profile),
+    p_username: username?.trim() || null,
+    p_content_preferences: validContentPreferences(contentPreferences),
   });
   if (error) {
     console.error("[flow] complete_my_onboarding failed:", error.message);

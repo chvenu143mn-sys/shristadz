@@ -25,7 +25,7 @@ export function HashtagText({ text, className }: HashtagTextProps) {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              router.push(`/search/results?q=${encodeURIComponent(part.tag!)}&type=videos`);
+              router.push(`/h/${encodeURIComponent(part.tag!)}`);
             }}
             className="hashtag-link"
             style={{

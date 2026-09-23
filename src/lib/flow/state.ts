@@ -23,23 +23,23 @@ export type FlowStatus =
   | "CREATOR_SETUP_REQUIRED"
   | "CREATOR_ACTIVE";
 
-export type OnboardingStep = "welcome" | "interests" | "creator-intent";
+export type OnboardingStep = "welcome" | "interests" | "username" | "creator-intent";
 
-export const ONBOARDING_STEPS: readonly OnboardingStep[] = ["welcome", "interests", "creator-intent"];
+export const ONBOARDING_STEPS: readonly OnboardingStep[] = ["welcome", "interests", "username", "creator-intent"];
 
 /**
- * Required onboarding is deliberately narrow. The intro slides are marketing and
- * the creator prompt is optional, so neither may block a user. Only the
- * personalisation step ("interests") is required, because the feed's ranking
- * depends on it — and it is completable in one tap ("Skip for now" counts),
- * so the gate can never dead-end.
+ * Required onboarding steps: interests (content-type preferences for feed algo)
+ * and username (unique handle needed for profile URLs, @mentions, etc.).
+ * The intro slides are marketing and the creator prompt is optional — neither
+ * blocks a user. "Skip for now" on interests counts as completion.
  */
-export const REQUIRED_ONBOARDING_STEPS: readonly OnboardingStep[] = ["interests"];
+export const REQUIRED_ONBOARDING_STEPS: readonly OnboardingStep[] = ["interests", "username"];
 
 export type FlowState = {
   status: FlowStatus;
   userId: string | null;
   role: string | null;
+  username: string | null;
   onboardingStep: OnboardingStep | null;
   nextOnboardingStep: OnboardingStep | null;
   plan: string;
@@ -54,6 +54,7 @@ export const INITIAL_FLOW_STATE: FlowState = {
   status: "AUTH_UNKNOWN",
   userId: null,
   role: null,
+  username: null,
   onboardingStep: null,
   nextOnboardingStep: null,
   plan: "FREE",

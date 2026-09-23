@@ -29,7 +29,7 @@ const AUTH_TIMEOUT_MS = 5_000;
 const STATE_TIMEOUT_MS = 5_000;
 const ENTITLEMENT_TIMEOUT_MS = 5_000;
 
-const ONBOARDING_STEP_IDS = new Set<string>(["welcome", "interests", "creator-intent"]);
+const ONBOARDING_STEP_IDS = new Set<string>(["welcome", "interests", "username", "creator-intent"]);
 
 class FlowTimeoutError extends Error {}
 
@@ -63,6 +63,7 @@ async function hasSessionCookie(): Promise<boolean> {
 
 type FlowRow = {
   userId: string;
+  username: string | null;
   role: string | null;
   "onboardingCompletedAt": string | null;
   "onboardingStep": string | null;
@@ -180,6 +181,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     status,
     userId: authUserId,
     role,
+    username: row.username ?? null,
     onboardingStep: (row["onboardingStep"] as OnboardingStep | null) ?? null,
     nextOnboardingStep: nextOnboardingStep(row),
     plan,

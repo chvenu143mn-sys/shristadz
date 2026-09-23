@@ -43,6 +43,7 @@ export function UploadNext() {
   const [skinTypes, setSkinTypes] = useState<string[]>([]);
   const [concerns, setConcerns] = useState<string[]>([]);
   const [priceBand, setPriceBand] = useState<string | null>(null);
+  const [hashtags, setHashtags] = useState<string[]>([]);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const captionInputRef = useRef<HTMLInputElement>(null);
@@ -79,7 +80,7 @@ export function UploadNext() {
     toast("Shared content added to caption");
   }, [toast]);
 
-  const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, captionFile, products, audience, toast, router });
+  const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, captionFile, products, audience, hashtags, toast, router });
 
   const publishing = phase !== "idle";
   const productsIncomplete = products.some(
@@ -329,7 +330,12 @@ export function UploadNext() {
             <>
               <div className="up-divider" />
               <div data-up-anchor="caption">
-                <CaptionSection caption={caption} onCaptionChange={setCaption} />
+                <CaptionSection
+                  caption={caption}
+                  onCaptionChange={setCaption}
+                  hashtags={hashtags}
+                  onHashtagsChange={setHashtags}
+                />
               </div>
 
               <div className="up-divider" />

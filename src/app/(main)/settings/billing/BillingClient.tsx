@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/Toast";
+import { useBack } from "@/hooks/useBack";
 import {
   AlertTriangle,
   CalendarX,
@@ -11,6 +14,7 @@ import {
   Minus,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
@@ -22,6 +26,9 @@ import {
 } from "@/lib/plan-presentation";
 import type { BillingCycle, PricingConfig } from "@/lib/pricing-types";
 import "@/features/settings/settings.css";
+import "@/features/auth/auth.css";
+
+type CategoryOpt = { id: string; name: string };
 
 type BillingClientProps = {
   plan: PlanId;
@@ -34,6 +41,10 @@ type BillingClientProps = {
   dunning: { retryUrl: string | null; supportEmail: string } | null;
   plans: PlanOffer[];
   config: PricingConfig;
+  intent: "creator" | null;
+  isCreator: boolean;
+  creatorSetupComplete: boolean;
+  pendingCheckout: { planId: string | null; since: string | null } | null;
 };
 
 const PLAN_RANK: Record<PlanId, number> = { FREE: 0, PRO: 1, ELITE: 2 };
@@ -105,6 +116,429 @@ function initials(name: string): string {
     .join("");
 }
 
+function CreatorApplication({
+  subscriptionPlan,
+  subscriptionStatus,
+  onSubmitted,
+}: {
+  subscriptionPlan: string;
+  subscriptionStatus: string;
+  onSubmitted: () => void;
+}) {
+  const router = useRouter();
+  const { toast } = useToast();
+  type Phase = "plan" | "form" | "submitted";
+  const [phase, setPhase] = useState<Phase>("plan");
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>(
+    subscriptionPlan === "FREE" ? "PRO" : (subscriptionPlan as PlanId)
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<CategoryOpt[]>([]);
+  const [existingApplication, setExistingApplication] = useState<any>(null);
+
+  const [displayName, setDisplayName] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [bio, setBio] = useState("");
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [instagramHandle, setInstagramHandle] = useState("");
+  const [youtubeHandle, setYoutubeHandle] = useState("");
+  const [websiteUrl, setWebsiteUrl] = useState("");
+  const [contentSampleUrl, setContentSampleUrl] = useState("");
+  const [contentSampleType, setContentSampleType] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadApplication() {
+      try {
+        const res = await fetch("/api/creator/application", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.application) {
+            setExistingApplication(json.application);
+            if (json.application.status === "APPROVED") {
+              setPhase("submitted");
+              onSubmitted();
+            } else if (json.application.status === "REJECTED") {
+              setPhase("form");
+            }
+          }
+        }
+      } catch {
+        // silent
+      }
+    }
+
+    async function loadCategories() {
+      try {
+        const res = await fetch("/api/categories", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          setCategories(json.categories ?? []);
+        }
+      } catch {
+        // silent
+      }
+    }
+
+    void loadApplication();
+    void loadCategories();
+  }, [onSubmitted]);
+
+  const handlePlanSelect = (plan: PlanId) => {
+    setSelectedPlan(plan);
+    setError(null);
+
+    if (plan === "FREE") {
+      setPhase("form");
+      return;
+    }
+
+    if (subscriptionPlan === plan && subscriptionStatus === "ACTIVE") {
+      setPhase("form");
+      return;
+    }
+
+    if (plan === "PRO") {
+      router.push("/settings/billing");
+      return;
+    }
+
+    setPhase("form");
+  };
+
+  const handleApply = async () => {
+    if (!displayName.trim() || displayName.trim().length < 2) {
+      setError("Display name must be at least 2 characters.");
+      return;
+    }
+    if (displayName.trim().length > 50) {
+      setError("Display name must be 50 characters or less.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/creator/application", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          displayName: displayName.trim(),
+          tagline: tagline.trim() || null,
+          bio: bio.trim() || null,
+          categoryId: categoryId || null,
+          instagramHandle: instagramHandle.trim() || null,
+          youtubeHandle: youtubeHandle.trim() || null,
+          websiteUrl: websiteUrl.trim() || null,
+          contentSampleUrl: contentSampleUrl.trim() || null,
+          contentSampleType: contentSampleType,
+        }),
+      });
+
+      const json = await res.json();
+
+      if (!res.ok) {
+        setError(json?.error?.message || "Could not submit your application.");
+        setSubmitting(false);
+        return;
+      }
+
+      setPhase("submitted");
+      onSubmitted();
+      toast("Your creator application is under review.");
+    } catch {
+      setError("Network error. Please try again.");
+      setSubmitting(false);
+    }
+  };
+
+  if (phase === "submitted") {
+    return null;
+  }
+
+  if (phase === "form") {
+    return (
+      <section className="st-rise st-rise--3">
+        <h2 className="au-title" style={{ margin: 0, marginBottom: 4 }}>
+          {existingApplication?.status === "REJECTED"
+            ? "Update your application"
+            : "Apply to be a creator"}
+        </h2>
+        <p className="au-sub" style={{ marginTop: 4, marginBottom: 16 }}>
+          {existingApplication?.status === "REJECTED"
+            ? "Update your details so we can re-review your application."
+            : "Fill in your details so we can verify your account and get you publishing."}
+        </p>
+
+        <div className="au-form">
+          <div className="au-field">
+            <input
+              type="text"
+              className="au-fieldBox"
+              placeholder="Display name"
+              value={displayName || existingApplication?.displayName || ""}
+              onChange={(e) => setDisplayName(e.target.value)}
+              maxLength={50}
+            />
+            {error && <p className="au-fieldError">{error}</p>}
+          </div>
+
+          <div className="au-field">
+            <input
+              type="text"
+              className="au-fieldBox"
+              placeholder="Tagline (e.g. Beauty reviews & hauls)"
+              value={tagline || existingApplication?.tagline || ""}
+              onChange={(e) => setTagline(e.target.value)}
+              maxLength={80}
+            />
+          </div>
+
+          <div className="au-field">
+            <textarea
+              className="au-fieldBox"
+              placeholder="Bio"
+              value={bio || existingApplication?.bio || ""}
+              onChange={(e) => setBio(e.target.value)}
+              rows={3}
+              maxLength={300}
+              style={{ resize: "vertical" }}
+            />
+          </div>
+
+          <div className="au-field">
+            <select
+              className="au-fieldBox"
+              value={categoryId || existingApplication?.categoryId || ""}
+              onChange={(e) => setCategoryId(e.target.value || null)}
+            >
+              <option value="">Select a content category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="au-field">
+            <input
+              type="text"
+              className="au-fieldBox"
+              placeholder="Instagram handle"
+              value={instagramHandle || existingApplication?.instagramHandle || ""}
+              onChange={(e) => setInstagramHandle(e.target.value)}
+            />
+          </div>
+
+          <div className="au-field">
+            <input
+              type="text"
+              className="au-fieldBox"
+              placeholder="YouTube handle"
+              value={youtubeHandle || existingApplication?.youtubeHandle || ""}
+              onChange={(e) => setYoutubeHandle(e.target.value)}
+            />
+          </div>
+
+          <div className="au-field">
+            <input
+              type="url"
+              className="au-fieldBox"
+              placeholder="Website URL (optional)"
+              value={websiteUrl || existingApplication?.websiteUrl || ""}
+              onChange={(e) => setWebsiteUrl(e.target.value)}
+            />
+          </div>
+
+          <div className="au-field">
+            <input
+              type="url"
+              className="au-fieldBox"
+              placeholder="Content sample URL"
+              value={contentSampleUrl || existingApplication?.contentSampleUrl || ""}
+              onChange={(e) => setContentSampleUrl(e.target.value)}
+            />
+          </div>
+
+          <div className="au-field">
+            <select
+              className="au-fieldBox"
+              value={contentSampleType || ""}
+              onChange={(e) => setContentSampleType(e.target.value || null)}
+            >
+              <option value="">Content type</option>
+              <option value="video">Video review</option>
+              <option value="haul">Haul</option>
+              <option value="demo">Demo/tutorial</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="au-onboardingFooter">
+          <button
+            type="button"
+            onClick={handleApply}
+            disabled={submitting}
+            className="au-btn au-btn--primary"
+          >
+            {submitting
+              ? "Submitting…"
+              : existingApplication
+                ? "Update application"
+                : "Submit application"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPhase("plan")}
+            className="au-btn au-btn--ghost"
+            style={{ marginTop: 8 }}
+          >
+            Back to plans
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  // Plan selection phase — shown when the user is not yet a creator
+  const planOffers = [
+    {
+      id: "FREE" as PlanId,
+      name: "Free",
+      tagline: "Start sharing right away",
+      price: "Free",
+      features: ["4 videos per month", "720p uploads", "Standard review queue"],
+      recommended: false,
+      applied: subscriptionPlan === "FREE",
+      active: subscriptionPlan === "FREE",
+    },
+    {
+      id: "PRO" as PlanId,
+      name: "Creator Pro",
+      tagline: "Best for active creators",
+      price:
+        subscriptionPlan === "PRO" && subscriptionStatus === "ACTIVE"
+          ? "Active"
+          : rupees(39900),
+      features: [
+        "20 videos per month",
+        "1080p uploads",
+        "Priority review queue",
+        "Full analytics",
+        "Verified badge",
+      ],
+      recommended: true,
+      applied: subscriptionPlan === "PRO",
+      active: subscriptionPlan === "PRO" && subscriptionStatus === "ACTIVE",
+    },
+  ];
+
+  return (
+    <section className="st-rise st-rise--3" id="become-creator">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+        <div>
+          <h2 className="au-title" style={{ margin: 0 }}>
+            Become a creator
+          </h2>
+          <p className="au-sub" style={{ marginTop: 4 }}>
+            Choose a plan to unlock your creator workspace and start publishing product videos.
+          </p>
+        </div>
+        <div style={{ fontSize: 14, color: "var(--au-ink-2)" }}>
+          Current: {subscriptionPlan} ({subscriptionStatus})
+        </div>
+      </div>
+
+      <div style={{ width: "100%", marginTop: 16 }}>
+        {planOffers.map((plan) => (
+          <button
+            key={plan.id}
+            type="button"
+            onClick={() => handlePlanSelect(plan.id)}
+            className="au-card"
+            style={{
+              border: selectedPlan === plan.id ? "1px solid var(--au-accent)" : "1px solid var(--au-line)",
+              marginBottom: 12,
+              cursor: "pointer",
+              textAlign: "left",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+              <div>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: 15,
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  {plan.name}
+                  {plan.recommended && (
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        padding: "2px 8px",
+                        borderRadius: 999,
+                        background: "rgba(255,106,0,0.15)",
+                        color: "var(--au-accent)",
+                      }}
+                    >
+                      Recommended
+                    </span>
+                  )}
+                </h3>
+                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--au-ink-2)" }}>
+                  {plan.tagline}
+                </p>
+              </div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: "var(--au-ink)" }}>
+                {plan.price}
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 12 }}>
+              {plan.features.map((f) => (
+                <div
+                  key={f}
+                  style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}
+                >
+                  <Check size={14} style={{ color: "var(--au-success)" }} />
+                  <span>{f}</span>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ marginTop: 12 }}>
+              {plan.applied && plan.active ? (
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    background: "rgba(255,106,0,0.15)",
+                    color: "var(--au-accent)",
+                  }}
+                >
+                  Active plan
+                </span>
+              ) : plan.applied ? (
+                <span style={{ fontSize: 12, color: "var(--au-ink-2)" }}>Applied</span>
+              ) : null}
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function BillingClient({
   plan,
   status,
@@ -116,7 +550,14 @@ export default function BillingClient({
   dunning,
   plans,
   config,
+  intent,
+  isCreator,
+  creatorSetupComplete,
+   pendingCheckout,
 }: BillingClientProps) {
+  const [applicationSubmitted, setApplicationSubmitted] = useState(false);
+  const goBack = useBack("/settings");
+  const { toast } = useToast();
   const isEntitled = status === "ACTIVE" && plan !== "FREE";
   const isPaidLapsed = plan !== "FREE" && !isEntitled;
   const exhausted = quota.remaining === 0;
@@ -134,6 +575,10 @@ export default function BillingClient({
   const [activeTier, setActiveTier] = useState<PlanId>(config.targetPlan);
   const [cmpOpen, setCmpOpen] = useState(false);
   const [cycle, setCycle] = useState<BillingCycle>(config.defaultCycle);
+  const [checkoutPlan, setCheckoutPlan] = useState<PlanId | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [cancelState, setCancelState] = useState<"idle" | "confirming" | "processing" | "done">("idle");
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   /** A cycle is only sellable when BOTH a price and a payment link exist. */
   function linkFor(cardId: PlanId, c: BillingCycle): string | null {
@@ -162,19 +607,72 @@ export default function BillingClient({
         }
       : { eyebrow: config.eyebrow, title: config.headline, sub: config.subhead };
 
-  const targetCycleLink = target ? linkFor(target.id, effectiveCycle) : null;
-  const targetMonthlyLink = target ? linkFor(target.id, "monthly") : null;
-  const canBuyTarget =
-    Boolean(targetCycleLink ?? targetMonthlyLink) && PLAN_RANK[config.targetPlan] > PLAN_RANK[plan];
+  const canBuyTarget = PLAN_RANK[config.targetPlan] > PLAN_RANK[plan];
+
+  async function handleCheckout(targetPlan: PlanId) {
+    setCheckoutPlan(targetPlan);
+    setCheckoutError(null);
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId: targetPlan, cycle: effectiveCycle }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setCheckoutError(body?.error?.message ?? "Could not start checkout");
+        return;
+      }
+      // Redirect to the checkout URL (Razorpay hosted page or Subscription Link)
+      window.location.href = body.checkoutUrl;
+    } catch {
+      setCheckoutError("Network error. Please try again.");
+    } finally {
+      setCheckoutPlan(null);
+    }
+  }
+
+  async function handleCancel() {
+    setCancelState("processing");
+    setCancelError(null);
+    try {
+      const res = await fetch("/api/billing/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cancelAtPeriodEnd: true }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setCancelError(body?.error?.message ?? "Could not cancel subscription");
+        setCancelState("confirming");
+        return;
+      }
+      setCancelState("done");
+      toast("Subscription will be cancelled at the end of the billing period.");
+    } catch {
+      setCancelError("Network error. Please try again.");
+      setCancelState("confirming");
+    }
+  }
+
+  // Show "Payment processing" state when a pending checkout exists
+  const isProcessing = Boolean(pendingCheckout);
 
   return (
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <Link href="/settings" aria-label="Back" className="st-backbtn">
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Back to settings"
+            className="st-backbtn"
+          >
             <ChevronLeft size={22} strokeWidth={2} />
-          </Link>
-          <h1 className="st-topbar-title">Plan &amp; billing</h1>
+          </button>
+          <h1 className="st-topbar-title">
+            {isCreator || intent === "creator" ? "Creator &amp; billing" : "Plan &amp; billing"}
+          </h1>
         </div>
       </header>
 
@@ -211,6 +709,20 @@ export default function BillingClient({
                   Get help
                 </a>
               </div>
+            </div>
+          </section>
+        )}
+
+        {isProcessing && (
+          <section className="st-processing st-rise" role="status" aria-live="polite">
+            <span className="st-processingIcon">
+              <Sparkles size={18} strokeWidth={2.2} aria-hidden />
+            </span>
+            <div className="st-processingBody">
+              <h2 className="st-processingTitle">Payment in progress</h2>
+              <p className="st-processingText">
+                Your subscription checkout is being set up. The page will update automatically once payment is confirmed.
+              </p>
             </div>
           </section>
         )}
@@ -265,6 +777,59 @@ export default function BillingClient({
                   : `${quota.remaining} ${quota.remaining === 1 ? "upload" : "uploads"} left this month.`}
               </p>
             </div>
+
+            {isEntitled && (cancelState === "idle" || cancelState === "confirming") && (
+              <div className="st-cancelSection">
+                <button
+                  type="button"
+                  onClick={() => setCancelState("confirming")}
+                  className="st-btn st-btn--secondary"
+                  style={{ width: "100%" }}
+                >
+                  Cancel subscription
+                </button>
+              </div>
+            )}
+
+            {(cancelState === "confirming" || cancelState === "processing") && (
+              <div className="st-cancelConfirm st-rise">
+                <p className="st-cancelText">
+                  Your subscription will remain active until the end of the billing period.
+                  You will not be charged again.
+                </p>
+                <div className="st-cancelActions">
+                  <button
+                    type="button"
+                    onClick={handleCancel}
+                    disabled={cancelState === "processing"}
+                    className="st-btn st-btn--primary"
+                    style={{ flex: 1 }}
+                  >
+                    {cancelState === "processing" ? "Cancelling…" : "Confirm cancellation"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCancelState("idle")}
+                    className="st-btn st-btn--secondary"
+                    style={{ flex: 1 }}
+                  >
+                    Keep subscription
+                  </button>
+                </div>
+                {cancelError && (
+                  <p className="st-priceTierHint" style={{ color: "var(--au-error)" }}>
+                    {cancelError}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {cancelState === "done" && (
+              <div className="st-cancelDone">
+                <Check size={16} strokeWidth={2.5} style={{ color: "var(--au-success)" }} />
+                <span>Subscription will be cancelled at the end of the billing period.</span>
+              </div>
+            )}
           </section>
         ) : (
           <section className="st-priceHero st-rise">
@@ -406,20 +971,26 @@ export default function BillingClient({
 
                 {canAct ? (
                   <div className="st-priceTierCta">
-                    {paymentHref ? (
-                      <a
-                        href={paymentHref}
-                        rel="noopener"
-                        className={`st-btn ${isTarget ? "st-btn--primary" : "st-btn--secondary"}`}
-                      >
-                        {isTarget ? config.ctaLabel : "Request Elite"}
-                      </a>
-                    ) : (
+                    {card.id === "FREE" ? (
                       <Link href={href as string} className="st-btn st-btn--secondary">
                         Request Elite
                       </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleCheckout(card.id)}
+                        disabled={checkoutPlan === card.id}
+                        className={`st-btn ${isTarget ? "st-btn--primary" : "st-btn--secondary"}`}
+                      >
+                        {checkoutPlan === card.id ? "Starting…" : isTarget ? config.ctaLabel : "Request Elite"}
+                      </button>
                     )}
                     {isTarget && <p className="st-priceTierHint">{config.ctaReassurance}</p>}
+                    {checkoutError && card.id === checkoutPlan && (
+                      <p className="st-priceTierHint" style={{ color: "var(--au-error)" }}>
+                        {checkoutError}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <p className="st-priceTierNote">
@@ -572,7 +1143,7 @@ export default function BillingClient({
         </p>
       </div>
 
-      {canBuyTarget && target && targetCycleLink && (
+      {canBuyTarget && target && (
         <div className="st-priceSticky">
           <div className="st-priceStickyBody">
             <p className="st-priceStickyPrice">
@@ -584,10 +1155,30 @@ export default function BillingClient({
               </span>
             </p>
             <p className="st-priceStickyMeta">{config.ctaReassurance}</p>
+            {checkoutError && checkoutPlan === config.targetPlan && (
+              <p className="st-priceTierHint" style={{ color: "var(--au-error)", marginTop: 4 }}>
+                {checkoutError}
+              </p>
+            )}
           </div>
-          <a href={targetCycleLink} rel="noopener" className="st-btn st-btn--primary">
-            {config.ctaLabel}
-          </a>
+          <button
+            type="button"
+            onClick={() => handleCheckout(config.targetPlan)}
+            disabled={checkoutPlan === config.targetPlan}
+            className="st-btn st-btn--primary"
+          >
+            {checkoutPlan === config.targetPlan ? "Starting…" : config.ctaLabel}
+          </button>
+        </div>
+      )}
+
+      {!isCreator && !applicationSubmitted && (
+        <div className="st-rise st-rise--3" style={{ padding: "24px 16px" }}>
+          <CreatorApplication
+            subscriptionPlan={plan}
+            subscriptionStatus={status}
+            onSubmitted={() => setApplicationSubmitted(true)}
+          />
         </div>
       )}
     </div>

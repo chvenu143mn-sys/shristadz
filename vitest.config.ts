@@ -5,13 +5,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      // Next's build-time server guard is not a runtime dep; stub it so tests
-      // can import server-only modules. The real guard still runs at build.
-      'server-only': fileURLToPath(new URL('./vitest-server-only-stub.ts', import.meta.url)),
+      'server-only': fileURLToPath(new URL('./vitest-stub.js', import.meta.url)),
     },
-  },
-  esbuild: {
-    jsx: 'automatic',
   },
   test: {
     environment: 'happy-dom',

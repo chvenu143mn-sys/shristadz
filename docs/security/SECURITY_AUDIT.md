@@ -53,3 +53,41 @@ Supplied findings were treated as claims and verified; several were refuted.
 No vulnerability is marked "fixed" merely because code changed. Each fix has a
 reproduction (migration applied + verified by query; code removal verified by grep +
 build route table; push validation behind the existing auth gate).
+
+## Razorpay billing security (2026-09-23)
+
+### Verified controls
+
+- **Checkout initiation (`POST /api/billing/checkout`)**: The client sends only `planId` ("PRO" | "ELITE") and `cycle`. The server resolves the Razorpay plan_id and expected amount from the server-side `razorpayPlanCatalog()`. The client never sends a trusted amount, price, or plan_id. Idempotency key is generated server-side (user-scoped) to prevent duplicate subscriptions on double-click or multiple tabs.
+- **Webhook verification (`POST /api/webhooks/razorpay`)**: HMAC-SHA256 signature validated over the raw request body using `timingSafeEqual` (constant-time). Malformed payloads are rejected with 400. Replay protection via unique index on `webhook_events(event_id)`. Unknown event types are rejected (fail-closed).
+- **Identity binding**: The primary user resolution is `find_user_by_plan_ref(subscriptionId)` — the Razorpay `sub_XXX` id stored in `User.planRef`. The `notes.userId` / `notes.getnayi_user_id` in the webhook payload is a **fallback only**, never trusted for identity.
+- **Plan/amount validation**: The webhook validates `payment.amount` and `payment.currency` against the configured `RazorpayPlanConfig.amountPaise` and `currency`. A mismatch is rejected with a `payment_mismatch` security event logged.
+- **State machine**: Plan transitions are enforced by `applyPlanEvent()` (SQL function) which validates the transition and writes the audit row in one transaction. The client cannot trigger an invalid transition.
+- **Pending subscription columns**: `User.pendingSubscriptionId`, `pendingPlanId`, `pendingSinceAt` — NOT authoritative for entitlements. Cleared on `subscription.activated` webhook or after 24h stale (reconciled by status endpoint). Prevents duplicate checkouts during in-flight processing.
+- **Server-side entitlements**: `entitlementsFor(sub)` checks `planStatus === "ACTIVE"` AND `plan !== "FREE"`. The browser response alone never grants creator access — every API route calls `getSubscription(user.id)` to read from the database.
+- **Cancellation (`POST /api/billing/cancel`)**: Authenticated (session required), authorized (ownership verified by `planRef`), rate-limited (IP + user, 5/hour), idempotent (Razorpay idempotency key — cancelling an already-cancelled sub is a no-op). The cancel endpoint validates the user owns the subscription before calling Razorpay's API.
+- **Plan changes (`POST /api/billing/plan-change`)**: The client sends only `toPlanId`. The server resolves the new plan_id from the catalog and validates ownership. No client-supplied amount or price is trusted.
+- **Rate limiting**: `BILLING_CHECKOUT` (3/min per IP + 3/min per user), `BILLING_CANCEL` (5/hour per user), `BILLING_STATUS` (10/min per IP), `BILLING_PLAN_CHANGE` (3/hour per user). Webhooks are **not** rate-limited (they use idempotency + HMAC).
+- **Environment separation**: Test mode uses `rzp_test_*` keys; production uses `rzp_live_*` keys. All server-side only. Webhook secrets are per-environment.
+
+### Secrets handling
+
+- `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` are server-side only (never sent to client, never in `NEXT_PUBLIC_` vars).
+- `RAZORPAY_WEBHOOK_SECRET` (or `RAZORPAY_WEBHOOK_SECRET_TEST_PROD`) is server-side only.
+- `RAZORPAY_PLAN_PRO_MONTHLY`, `RAZORPAY_PLAN_PRO_ANNUAL`, `RAZORPAY_PLAN_ELITE_MONTHLY`, `RAZORPAY_PLAN_ELITE_ANNUAL` — plan IDs from the Razorpay dashboard; server-side only.
+- `RAZORPAY_LINK_PRO`, `RAZORPAY_LINK_ELITE`, `RAZORPAY_LINK_PRO_ANNUAL`, `RAZORPAY_LINK_ELITE_ANNUAL` — Subscription Link fallbacks for when API credentials are not configured.
+- All billing-related secrets are in `.env.local` (gitignored) or Vercel environment variables.
+
+### Audit trail
+
+- `PlanEvent` table is append-only: every plan transition (activation, renewal, cancellation, refund) writes a row with `event`, `from_status`, `to_status`, `provider_event_id`, `created_at`.
+- `webhook_events` table deduplicates incoming webhooks by `event_id` (unique constraint).
+- `subscription_activated`, `subscription_denied`, `plan_transition_rejected`, `payment_mismatch` security events are logged via `src/lib/security-log.ts` for monitoring.
+
+### Remaining billing risks
+
+| Risk | Severity | Mitigation |
+|---|---|---|
+| Webhook processing failure leaves pending state | Low | Status endpoint cleans stale pending (>24h) |
+| Race: user clicks checkout twice before redirect | Low | Idempotency key on User row blocks duplicate |
+| Plan change during active checkout | Low | Pending columns prevent checkout while in-flight |

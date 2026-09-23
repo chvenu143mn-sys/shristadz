@@ -1,5 +1,8 @@
-import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/session";
+import { getUserSubscriptionStatus } from "@/lib/razorpay";
+import { enforceFlow, getFlowState } from "@/lib/flow/server";
+import { isCreatorRole } from "@/lib/flow/state";
 import {
   getSubscription,
   getRemainingVideoQuota,
@@ -15,16 +18,45 @@ export const dynamic = "force-dynamic";
 
 const PLAN_ORDER: PlanId[] = ["FREE", "PRO", "ELITE"];
 
-export default async function BillingPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+export default async function BillingPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  // The resolver owns access here: a signed-in user with required onboarding
+  // outstanding is sent to onboarding (not to /login, which is what the old
+  // `if (!user) redirect("/login")` degraded into whenever the profile read
+  // returned null), and a lapsed creator is kept here on purpose.
+  const pathname = (await headers()).get("x-pathname") ?? "/settings/billing";
+  await enforceFlow(pathname);
 
-  const [subscription, quota, config] = await Promise.all([
-    getSubscription(user.id),
-    getRemainingVideoQuota(user.id),
+  const [user, state, params] = await Promise.all([
+    getCurrentUser(),
+    getFlowState(),
+    searchParams,
+  ]);
+  if (!user) {
+    const { redirect } = await import("next/navigation");
+    redirect(`/login?redirect=${encodeURIComponent(pathname)}`);
+  }
+
+  const intentParam = params.intent;
+  const intent = intentParam === "creator" ? "creator" : null;
+
+  const [subscription, quota, config, dbStatus] = await Promise.all([
+    getSubscription(user!.id),
+    getRemainingVideoQuota(user!.id),
     getPricingConfig(),
+    getUserSubscriptionStatus(user!.id),
   ]);
   const entitlements = entitlementsFor(subscription);
+
+  const pendingCheckout = dbStatus.pendingSubscriptionId
+    ? {
+        planId: dbStatus.pendingPlanId,
+        since: dbStatus.pendingSinceAt,
+      }
+    : null;
 
   // Limits are authoritative from PLAN_ENTITLEMENTS. Names, prices, badges and
   // summaries are display config. Merging here keeps the two concerns separate
@@ -59,16 +91,14 @@ export default async function BillingPage() {
     };
   }).filter((p) => p.visible !== false);
 
-  // Subscription links are created in the Razorpay dashboard. They are public
-  // URLs (not secrets) but are still read server-side and passed as props so
-  // nothing payment-related is baked into the client bundle.
+  // The client will call /api/billing/checkout to get a checkout URL.
+  // The server resolves the plan from the server-side catalog so the
+  // client can never influence the price or plan_id.
   const links = {
     PRO: process.env.RAZORPAY_LINK_PRO ?? null,
     ELITE: process.env.RAZORPAY_LINK_ELITE ?? null,
   };
 
-  // Annual links are separate Razorpay plans; empty means the yearly cycle is
-  // simply not purchasable, and the switcher hides itself when no plan has one.
   const annualLinks = {
     PRO: process.env.RAZORPAY_LINK_PRO_ANNUAL ?? null,
     ELITE: process.env.RAZORPAY_LINK_ELITE_ANNUAL ?? null,
@@ -97,6 +127,10 @@ export default async function BillingPage() {
       dunning={dunning}
       plans={plans}
       config={config}
+      intent={intent}
+      isCreator={isCreatorRole(state.role)}
+      creatorSetupComplete={state.creatorSetupComplete}
+      pendingCheckout={pendingCheckout}
     />
   );
 }

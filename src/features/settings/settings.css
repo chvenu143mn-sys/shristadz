@@ -805,3 +805,64 @@
   .st-priceH1{font-size:30px}
 }
 
+/* ── Payment processing banner ───────────────────────────────────────────── */
+.st-processing{
+  display:flex;gap:14px;
+  border:1px solid var(--st-accent);
+  border-radius:var(--st-radius-lg);
+  background:rgba(255,106,0,.08);
+  padding:18px;
+}
+.st-processingIcon{
+  display:flex;align-items:center;justify-content:center;
+  width:38px;height:38px;flex:none;
+  border-radius:999px;
+  background:var(--st-surface-2);color:var(--st-accent-cta);
+}
+.st-processingBody{flex:1;min-width:0}
+.st-processingTitle{margin:0;font-size:15px;font-weight:700;color:var(--st-ink);line-height:1.3}
+.st-processingText{margin:7px 0 0;font-size:13px;line-height:1.55;color:var(--st-ink-2);max-width:52ch}
+
+/* ── Cancel subscription ─────────────────────────────────────────────────── */
+.st-cancelSection{
+  margin-top:20px;
+  border-top:1px solid var(--st-line);
+  padding-top:18px;
+}
+.st-cancelSection .st-btn{
+  width:100%;
+  border-color:var(--st-line);
+  color:var(--st-ink-2);
+}
+.st-cancelSection .st-btn:hover{
+  background:var(--st-surface-2);
+  border-color:var(--st-line);
+  color:var(--st-ink);
+}
+.st-cancelConfirm{
+  margin-top:20px;
+  border:1px solid var(--st-line-strong);
+  border-radius:var(--st-radius-lg);
+  background:var(--st-surface-2);
+  padding:18px;
+}
+.st-cancelText{
+  margin:0 0 16px;font-size:13px;line-height:1.55;color:var(--st-ink-2);max-width:52ch
+}
+.st-cancelActions{
+  display:flex;gap:12px;
+}
+.st-cancelActions .st-btn{
+  flex:1;
+}
+.st-cancelDone{
+  display:flex;align-items:center;gap:8px;
+  margin-top:16px;
+  padding:12px 14px;
+  border-radius:10px;
+  background:rgba(74,222,128,.10);
+}
+.st-cancelDone span{
+  font-size:13px;line-height:1.5;color:var(--st-success);font-weight:500
+}
+

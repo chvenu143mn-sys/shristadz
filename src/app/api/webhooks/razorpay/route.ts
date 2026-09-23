@@ -1,13 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
-import {
-  applyPlanEvent,
-  claimProviderEvent,
-  configForPlan,
-  findUserByPlanRef,
-  settleProviderEvent,
-  type PlanEventInput,
-} from "@/lib/subscriptions";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { applyPlanEvent, claimProviderEvent, configForPlan, findUserByPlanRef, settleProviderEvent, type PlanEventInput } from "@/lib/subscriptions";
 import { logSecurityEvent } from "@/lib/security-log";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
 
@@ -168,11 +162,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, rejected: "unconfigured_plan" });
     }
 
-    // Resolve the local user. notes.userId is set by us when creating the
-    // subscription link; the planRef lookup is the cross-check so a forged
-    // note cannot attach a payment to the wrong account.
+    // Resolve the local user. We check both `notes.userId` (legacy subscription links)
+    // and `notes.getnayi_user_id` (server-side API subscriptions). The planRef lookup
+    // is the primary binding so a forged note cannot attach a payment to the wrong account.
     const subscriptionId = str(subscription?.id);
-    const notesUserId = str((subscription?.notes as RazorpayEntity | undefined)?.userId);
+    const notes = subscription?.notes as RazorpayEntity | undefined;
+    const notesUserId = str(notes?.userId) ?? str(notes?.getnayi_user_id);
 
     let userId: string | null = null;
     if (subscriptionId) {
@@ -224,6 +219,20 @@ export async function POST(request: Request) {
       providerRef: subscriptionId,
       meta: { razorpayEvent: event, providerEventId },
     });
+
+    // Clear any pending subscription record now that the webhook confirmed activation.
+    // This releases the checkout guard so the user can change plans later.
+    if (transition.event === "ACTIVATED" && subscriptionId) {
+      const admin = createAdminClient();
+      await admin
+        .from("User")
+        .update({
+          pendingSubscriptionId: null,
+          pendingPlanId: null,
+          pendingSinceAt: null,
+        })
+        .eq("id", userId);
+    }
 
     await settleProviderEvent(SOURCE, providerEventId);
     return NextResponse.json({ ok: true });

@@ -15,12 +15,16 @@ import type { PlanId, PlanStatus } from "@/lib/entitlements";
  *    the state transition and writes the audit row in one transaction.
  */
 
+export type BillingCycle = "monthly" | "annual";
+
 export type RazorpayPlanConfig = {
   /** Our plan this Razorpay plan grants. */
   plan: PlanId;
   /** Expected charge in paise. Must match the webhook or we reject. */
   amountPaise: number;
   currency: string;
+  /** Billing cycle for this plan variant. */
+  cycle: BillingCycle;
 };
 
 /**
@@ -34,10 +38,16 @@ export function razorpayPlanCatalog(): Record<string, RazorpayPlanConfig> {
   const catalog: Record<string, RazorpayPlanConfig> = {};
 
   const pro = process.env.RAZORPAY_PLAN_PRO_MONTHLY;
-  if (pro) catalog[pro] = { plan: "PRO", amountPaise: 39900, currency: "INR" };
+  if (pro) catalog[pro] = { plan: "PRO", amountPaise: 39900, currency: "INR", cycle: "monthly" };
+
+  const proAnnual = process.env.RAZORPAY_PLAN_PRO_ANNUAL;
+  if (proAnnual) catalog[proAnnual] = { plan: "PRO", amountPaise: 39900, currency: "INR", cycle: "annual" };
 
   const elite = process.env.RAZORPAY_PLAN_ELITE_MONTHLY;
-  if (elite) catalog[elite] = { plan: "ELITE", amountPaise: 99900, currency: "INR" };
+  if (elite) catalog[elite] = { plan: "ELITE", amountPaise: 99900, currency: "INR", cycle: "monthly" };
+
+  const eliteAnnual = process.env.RAZORPAY_PLAN_ELITE_ANNUAL;
+  if (eliteAnnual) catalog[eliteAnnual] = { plan: "ELITE", amountPaise: 99900, currency: "INR", cycle: "annual" };
 
   return catalog;
 }

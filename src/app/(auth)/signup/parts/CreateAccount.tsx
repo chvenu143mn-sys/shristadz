@@ -6,6 +6,7 @@ import { ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
 import { useToast } from "@/components/ui/Toast";
 import { signUpWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
+import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
 import { SignupFormFields } from "./SignupFormFields";
@@ -33,7 +34,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const router = useRouter();
-  const { signIn, onboarded } = useApp();
+  const { signIn } = useApp();
   const { toast } = useToast();
 
   const clearError = (key: keyof typeof errors) =>
@@ -78,7 +79,10 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       toast("Welcome to Getnayi");
       // First run: frame the product (video → product taps) and collect
       // interests before dropping a brand-new user into a full-bleed feed.
-      router.replace(onboarded ? "/feed" : "/onboarding");
+      // The server owns whether onboarding is owed — never a local flag.
+      const destination = await resolvePostAuthDestination(null);
+      router.replace(destination);
+      router.refresh();
     }
   };
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { Upload, BarChart3, Settings, FileText, Clock, ChevronRight, Activity, ChevronLeft } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
@@ -18,7 +19,8 @@ type CreatorWorkspaceClientProps = {
   };
   entitlements: Entitlements;
   quota: { used: number; limit: number; remaining: number };
-  subscription: { plan: string };
+  subscription: { plan: string; status: string };
+  creatorSetupComplete: boolean;
 };
 
 type QuickStat = {
@@ -32,9 +34,11 @@ export default function CreatorWorkspaceClient({
   entitlements,
   quota,
   subscription,
+  creatorSetupComplete,
 }: CreatorWorkspaceClientProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const goBack = useBack("/feed");
 
   const [activeTab, setActiveTab] = useState<"overview" | "analytics">("overview");
 
@@ -73,7 +77,7 @@ export default function CreatorWorkspaceClient({
   return (
     <main className="au-root">
       <div className="au-backRow">
-        <button type="button" onClick={() => router.back()} aria-label="Back" className="au-backBtn">
+        <button type="button" onClick={goBack} aria-label="Back" className="au-backBtn">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
       </div>
@@ -116,6 +120,43 @@ export default function CreatorWorkspaceClient({
 
           {activeTab === "overview" && (
             <>
+              {!creatorSetupComplete ? (
+                <div
+                  className="au-card"
+                  style={{ padding: 16, marginBottom: 20, textAlign: "left" }}
+                  role="status"
+                >
+                  <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--au-ink)" }}>
+                    Finish your setup
+                  </h2>
+                  <p style={{ margin: "6px 0 12px", fontSize: 13, color: "var(--au-ink-2)" }}>
+                    Add your creator profile so viewers know who made the video.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => router.push("/creator/setup")}
+                    className="au-btn au-btn--primary"
+                  >
+                    Continue setup
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className="au-card"
+                  style={{ padding: 16, marginBottom: 20, textAlign: "left" }}
+                  role="status"
+                >
+                  <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--au-ink)" }}>
+                    Your creator workspace is ready
+                  </h2>
+                  <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--au-ink-2)" }}>
+                    {quota.remaining > 0
+                      ? `${quota.remaining} of ${quota.limit} uploads left this month.`
+                      : "You've used all your uploads this month — manage your plan to publish more."}
+                  </p>
+                </div>
+              )}
+
               <div
                 style={{
                   display: "grid",

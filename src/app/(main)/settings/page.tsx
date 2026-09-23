@@ -1,4 +1,4 @@
-﻿import { requireAuth } from "@/lib/routes";
+﻿import { requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getSubscription, getRemainingVideoQuota, entitlementsFor } from "@/lib/entitlements";
 import { SettingsClient } from "./SettingsClient";

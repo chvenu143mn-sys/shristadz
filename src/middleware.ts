@@ -1,12 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
+import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
+import { updateSession } from "@/lib/supabase/middleware";
 
 // Security + routing chain for the main app.
 // Next 15 resolves src/middleware.ts ONLY (src/proxy.ts is the Next 16
 // convention and is dead code here). This file merges the former proxy.ts
 // security chain (maintenance gate, CORS denial, rate limit, markdown
 // rewrite) with the x-pathname stamp server components rely on.
+//
+// SESSION REFRESH (flow repair 2026-09-23): updateSession() existed in
+// src/lib/supabase/middleware.ts but was NEVER called, so @supabase/ssr never
+// rotated the access token. Once the ~1h token expired, server components saw
+// no user and redirected to /login while the browser still held a valid
+// refresh token — the duplicate-login / "returns to login" defect. It now runs
+// here for every request that carries a session cookie.
+
+const SESSION_COOKIE_RE = /^sb-.*-auth-token/;
+const SESSION_REFRESH_TIMEOUT_MS = 4_000;
 
 const PROXY = { limit: 300, windowMs: 60_000 } as const;
 const MAINTENANCE_CACHE_MS = 30_000;
@@ -191,6 +203,56 @@ function buildCsp(nonce: string, reportUri: string): string {
   ].join("; ");
 }
 
+/**
+ * Rotates the Supabase session when (and only when) a session cookie is
+ * present, then republishes the fresh cookies onto BOTH the downstream request
+ * (so this same render sees the new token) and the outgoing response (so the
+ * browser stores it).
+ *
+ * Never throws: a refresh failure must not break the request chain, and must
+ * not be mistaken for a sign-out — src/lib/flow/server.ts decides that from the
+ * cookie jar, not from this hint.
+ */
+async function refreshAuthSession(
+  request: NextRequest,
+  requestHeaders: Headers
+): Promise<ResponseCookie[] | null> {
+  if (!request.cookies.getAll().some((c) => SESSION_COOKIE_RE.test(c.name))) return null;
+  try {
+    const sessionResponse = await Promise.race([
+      updateSession(request),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), SESSION_REFRESH_TIMEOUT_MS)),
+    ]);
+    if (!sessionResponse) {
+      console.error("[middleware] session refresh timed out");
+      return null;
+    }
+    const refreshed = sessionResponse.cookies.getAll();
+    if (refreshed.length === 0) return null;
+
+    // updateSession() mutates request.cookies; mirror that into the headers
+    // Next.js forwards to the RSC render for this request.
+    const cookieHeader = request.cookies
+      .getAll()
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
+    if (cookieHeader) requestHeaders.set("cookie", cookieHeader);
+
+    return refreshed;
+  } catch (err) {
+    console.error("[middleware] session refresh failed:", err instanceof Error ? err.message : String(err));
+    return null;
+  }
+}
+
+/** Single exit point so refreshed auth cookies land on every response shape. */
+function respond(response: NextResponse, authCookies: ResponseCookie[] | null): NextResponse {
+  if (authCookies) {
+    for (const cookie of authCookies) response.cookies.set(cookie);
+  }
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   const rid = crypto.randomUUID();
   const requestHeaders = new Headers(request.headers);
@@ -207,13 +269,17 @@ export async function middleware(request: NextRequest) {
   const csp = buildCsp(nonce, `${request.nextUrl.origin}/api/csp-report`);
   requestHeaders.set("Content-Security-Policy", csp);
 
+  // Refresh before anything else reads cookies, so downstream server
+  // components in THIS request see a valid token.
+  const authCookies = await refreshAuthSession(request, requestHeaders);
+
   if (request.method === "OPTIONS") {
     if (!allowedOrigin(request)) {
-      return new NextResponse(null, { status: 403, headers: { "x-gn-rid": rid } });
+      return respond(new NextResponse(null, { status: 403, headers: { "x-gn-rid": rid } }), authCookies);
     }
     const ok = NextResponse.next({ request: { headers: requestHeaders } });
     ok.headers.set("x-gn-rid", rid);
-    return ok;
+    return respond(ok, authCookies);
   }
 
   const { pathname } = request.nextUrl;
@@ -221,7 +287,7 @@ export async function middleware(request: NextRequest) {
   if (pathname === "/") {
     const redirect = NextResponse.redirect(new URL("/feed", request.url), 307);
     redirect.headers.set("x-gn-rid", rid);
-    return redirect;
+    return respond(redirect, authCookies);
   }
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
@@ -231,22 +297,28 @@ export async function middleware(request: NextRequest) {
       const redirect = NextResponse.redirect(target, 307);
       redirect.headers.set("Cache-Control", "no-store");
       redirect.headers.set("x-gn-rid", rid);
-      return redirect;
+      return respond(redirect, authCookies);
     }
     // No safe target configured: fall through to normal handling (404 today).
   }
 
   if (pathname.startsWith("/api/")) {
     if (!allowedOrigin(request)) {
-      return NextResponse.json(
-        { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
-        { status: 403, headers: { "x-gn-rid": rid } }
+      return respond(
+        NextResponse.json(
+          { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
+          { status: 403, headers: { "x-gn-rid": rid } }
+        ),
+        authCookies
       );
     }
     if (await maintenanceEnabled()) {
-      return NextResponse.json(
-        { error: { code: "MAINTENANCE", message: "Getnayi is temporarily unavailable" } },
-        { status: 503, headers: { "Retry-After": "3600", "x-gn-rid": rid } }
+      return respond(
+        NextResponse.json(
+          { error: { code: "MAINTENANCE", message: "Getnayi is temporarily unavailable" } },
+          { status: 503, headers: { "Retry-After": "3600", "x-gn-rid": rid } }
+        ),
+        authCookies
       );
     }
   }
@@ -267,17 +339,24 @@ export async function middleware(request: NextRequest) {
     );
     const blocked = rateLimitedResponse(result.retryAfterMs ?? PROXY.windowMs);
     blocked.headers.set("x-gn-rid", rid);
-    return blocked;
+    return respond(blocked, authCookies);
   }
 
   if (wantsMarkdown(request, pathname) || wantsMarkdownFallback(request, pathname)) {
     const mdHeaders = new Headers(request.headers);
     mdHeaders.set("x-gn-rid", rid);
     mdHeaders.set("x-markdown-path", pathname);
-    return NextResponse.rewrite(new URL("/api/markdown", request.url), {
-      request: { headers: mdHeaders },
-      headers: { Vary: "User-Agent, Accept", "x-gn-rid": rid },
-    });
+    if (authCookies) {
+      const cookieHeader = request.cookies.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
+      if (cookieHeader) mdHeaders.set("cookie", cookieHeader);
+    }
+    return respond(
+      NextResponse.rewrite(new URL("/api/markdown", request.url), {
+        request: { headers: mdHeaders },
+        headers: { Vary: "User-Agent, Accept", "x-gn-rid": rid },
+      }),
+      authCookies
+    );
   }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
@@ -298,7 +377,7 @@ export async function middleware(request: NextRequest) {
   }
   response.headers.set("Vary", Array.from(varyParts).join(", "));
   response.headers.set("x-gn-rid", rid);
-  return response;
+  return respond(response, authCookies);
 }
 
 export const config = {

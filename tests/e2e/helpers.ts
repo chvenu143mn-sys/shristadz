@@ -24,6 +24,31 @@ let lastCreatedUserId: string | null = null;
  *
  * Requires NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in .env.local.
  */
+export async function installSessionCookie(
+  context: BrowserContext,
+  email: string,
+  password: string,
+  baseUrl = "http://localhost:3000"
+): Promise<void> {
+  loadEnv({ path: join(process.cwd(), ".env.local") });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    throw new Error("installSessionCookie requires NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local");
+  }
+  const admin = createServiceClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: signIn, error: signInError } = await admin.auth.signInWithPassword({ email, password });
+  if (signInError || !signIn.session) throw new Error(`signIn failed: ${signInError?.message}`);
+
+  const projectRef = new URL(url).hostname.split(".")[0];
+  const cookieName = `sb-${projectRef}-auth-token`;
+  const cookieValue = `base64-${base64url(JSON.stringify(signIn.session))}`;
+
+  await context.addCookies([{ name: cookieName, value: cookieValue, url: baseUrl, sameSite: "Lax" }]);
+}
+
 export async function loginAsFreshUser(context: BrowserContext, baseUrl = "http://localhost:3000"): Promise<void> {
   loadEnv({ path: join(process.cwd(), ".env.local") });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

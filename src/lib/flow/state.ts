@@ -1,0 +1,239 @@
+/**
+ * CANONICAL FLOW STATE + ROUTE RESOLUTION
+ *
+ * ONE decision process answers "where should this user go right now?".
+ * Before this module the answer was computed independently in four places
+ * (middleware `/` -> /feed, /auth/callback -> /feed, LoginForm -> /onboarding,
+ * each page's own redirect), which is what produced the login duplication,
+ * the onboarding bypass and the /creator <-> /billing style loops.
+ *
+ * This file is pure and import-safe for both server and client. The
+ * authoritative inputs come from src/lib/flow/server.ts (server) or
+ * /api/flow/state (client). Nothing here reads localStorage.
+ */
+
+export type FlowStatus =
+  | "AUTH_UNKNOWN"
+  | "AUTH_LOADING"
+  | "AUTH_ERROR"
+  | "UNAUTHENTICATED"
+  | "ONBOARDING_REQUIRED"
+  | "ONBOARDING_COMPLETE"
+  | "CREATOR_SUBSCRIPTION_REQUIRED"
+  | "CREATOR_SETUP_REQUIRED"
+  | "CREATOR_ACTIVE";
+
+export type OnboardingStep = "welcome" | "interests" | "creator-intent";
+
+export const ONBOARDING_STEPS: readonly OnboardingStep[] = ["welcome", "interests", "creator-intent"];
+
+/**
+ * Required onboarding is deliberately narrow. The intro slides are marketing and
+ * the creator prompt is optional, so neither may block a user. Only the
+ * personalisation step ("interests") is required, because the feed's ranking
+ * depends on it — and it is completable in one tap ("Skip for now" counts),
+ * so the gate can never dead-end.
+ */
+export const REQUIRED_ONBOARDING_STEPS: readonly OnboardingStep[] = ["interests"];
+
+export type FlowState = {
+  status: FlowStatus;
+  userId: string | null;
+  role: string | null;
+  onboardingStep: OnboardingStep | null;
+  nextOnboardingStep: OnboardingStep | null;
+  plan: string;
+  planStatus: string;
+  quota: { used: number; limit: number; remaining: number } | null;
+  creatorSetupComplete: boolean;
+  /** Human-readable reason, only set for AUTH_ERROR. */
+  error?: string;
+};
+
+export const INITIAL_FLOW_STATE: FlowState = {
+  status: "AUTH_UNKNOWN",
+  userId: null,
+  role: null,
+  onboardingStep: null,
+  nextOnboardingStep: null,
+  plan: "FREE",
+  planStatus: "NONE",
+  quota: null,
+  creatorSetupComplete: false,
+};
+
+/** Routes a guest may browse. Everything else requires a session. */
+const PUBLIC_EXACT = new Set([
+  "/",
+  "/feed",
+  "/search",
+  "/trending",
+  "/discover",
+  "/about",
+  "/contact",
+  "/privacy",
+  "/legal",
+  "/offline",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+  "/waitlist",
+  "/onboarding",
+]);
+
+const PUBLIC_PREFIXES = [
+  "/video/",
+  "/u/",
+  "/category/",
+  "/product/",
+  "/brand/",
+  "/legal/",
+  "/auth/",
+  "/api/",
+  "/_next/",
+];
+
+/**
+ * Routes still reachable while required onboarding is unfinished.
+ * Account deletion and sign-out MUST stay reachable, otherwise the gate traps
+ * the user in a flow they cannot leave.
+ */
+const ONBOARDING_ALLOWED_EXACT = new Set([
+  "/onboarding",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+  "/offline",
+  "/privacy",
+  "/about",
+  "/contact",
+  "/legal",
+  "/logout",
+  "/settings/delete",
+]);
+
+const ONBOARDING_ALLOWED_PREFIXES = ["/auth/", "/api/", "/legal/", "/_next/"];
+
+export function normalizePath(pathname: string): string {
+  if (!pathname) return "/";
+  let p = pathname.split("?")[0].split("#")[0];
+  if (!p.startsWith("/")) p = `/${p}`;
+  if (p.length > 1 && p.endsWith("/")) p = p.replace(/\/+$/, "");
+  return p || "/";
+}
+
+function matches(pathname: string, exact: Set<string>, prefixes: readonly string[]): boolean {
+  return exact.has(pathname) || prefixes.some((p) => pathname.startsWith(p));
+}
+
+export function isPublicPath(pathname: string): boolean {
+  return matches(normalizePath(pathname), PUBLIC_EXACT, PUBLIC_PREFIXES);
+}
+
+export function isOnboardingAllowedPath(pathname: string): boolean {
+  return matches(normalizePath(pathname), ONBOARDING_ALLOWED_EXACT, ONBOARDING_ALLOWED_PREFIXES);
+}
+
+export function loginPathFor(pathname: string): string {
+  const p = normalizePath(pathname);
+  if (p === "/" || isPublicPath(p)) return "/login";
+  return `/login?redirect=${encodeURIComponent(p)}`;
+}
+
+/**
+ * THE canonical resolver. Pure and idempotent: for a fixed state, applying it
+ * twice yields the same destination, and every destination it returns is itself
+ * allowed for that state (which is what makes redirect loops impossible).
+ *
+ * Returns null when the user should stay where they are.
+ */
+export function resolveDestination(state: FlowState, pathname: string): string | null {
+  const path = normalizePath(pathname);
+
+  // While auth is unresolved we must NOT redirect to /login. Treating "not
+  // loaded yet" as "logged out" was a direct cause of the duplicate-login bug.
+  if (state.status === "AUTH_UNKNOWN" || state.status === "AUTH_LOADING" || state.status === "AUTH_ERROR") {
+    return null;
+  }
+
+  if (state.status === "UNAUTHENTICATED") {
+    return isPublicPath(path) ? null : loginPathFor(path);
+  }
+
+  // ---- Authenticated from here on ----------------------------------------
+  const home = authenticatedHome(state);
+
+  // The auth forms and the onboarding flow are never re-shown to a user who has
+  // already moved past them. This is what makes "open /login while signed in"
+  // land on the real destination instead of asking for credentials twice.
+  if (path === "/login" || path === "/signup") return home;
+  if (path === "/onboarding") return state.status === "ONBOARDING_REQUIRED" ? null : home;
+
+  if (state.status === "ONBOARDING_REQUIRED") {
+    return isOnboardingAllowedPath(path) ? null : "/onboarding";
+  }
+
+  if (state.status === "CREATOR_SUBSCRIPTION_REQUIRED") {
+    if (isOnboardingAllowedPath(path)) return null;
+    if (path === "/settings/billing" || path === "/become-creator" || path === "/creator/setup") return null;
+    return CREATOR_BILLING_PATH;
+  }
+
+  if (state.status === "CREATOR_SETUP_REQUIRED") {
+    if (isOnboardingAllowedPath(path)) return null;
+    if (path === "/creator/setup" || path === "/settings/billing" || path === "/become-creator") return null;
+    return "/creator/setup";
+  }
+
+  if (state.status === "CREATOR_ACTIVE") {
+    if (path === "/become-creator" || path === "/creator/setup") return "/creator/workspace";
+    return null;
+  }
+
+  // ONBOARDING_COMPLETE — a normal, fully onboarded user with nothing pending.
+  return null;
+}
+
+export const CREATOR_BILLING_PATH = "/settings/billing?intent=creator";
+
+/**
+ * The one place that answers "where does this authenticated user belong?".
+ * Every other redirect target in the app is derived from this, so the creator
+ * journey (become creator -> plan & billing -> creator setup -> workspace) has
+ * exactly one definition.
+ */
+export function authenticatedHome(state: FlowState): string {
+  switch (state.status) {
+    case "ONBOARDING_REQUIRED":
+      return "/onboarding";
+    case "CREATOR_SUBSCRIPTION_REQUIRED":
+      return CREATOR_BILLING_PATH;
+    case "CREATOR_SETUP_REQUIRED":
+      return "/creator/setup";
+    case "CREATOR_ACTIVE":
+      return "/creator/workspace";
+    default:
+      return "/feed";
+  }
+}
+
+/** Landing destination after an explicit auth event (login, signup, callback). */
+export function postAuthDestination(state: FlowState, requested?: string | null): string {
+  const home = authenticatedHome(state);
+  if (!requested) return home;
+  const requestedPath = normalizePath(requested);
+  // A requested path only wins when it is legal for this state — so an explicit
+  // ?redirect= can never fight the resolver into a loop. Pending flow steps
+  // (onboarding, billing, creator setup) always outrank it.
+  if (home !== "/feed") return home;
+  const resolved = resolveDestination(state, requestedPath);
+  return resolved === null ? requestedPath : resolved;
+}
+
+export function isCreatorRole(role: string | null): boolean {
+  return role === "CREATOR" || role === "ADMIN";
+}

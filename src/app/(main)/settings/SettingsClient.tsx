@@ -75,17 +75,11 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
       href: "/settings/media",
     },
     {
-      id: "creator",
+      id: "creator-billing",
       icon: <Sparkles size={20} />,
-      label: role === "CREATOR" ? "Creator workspace" : "Become a creator",
+      label: role === "CREATOR" ? "Creator workspace & billing" : "Become a creator",
       value: role === "CREATOR" ? `${quota.remaining}/${quota.limit} uploads left` : undefined,
-      href: role === "CREATOR" ? "/creator/workspace" : "/become-creator",
-    },
-    {
-      id: "billing",
-      icon: <Gauge size={20} />,
-      label: "Plan & billing",
-      href: "/settings/billing",
+      href: role === "CREATOR" ? "/creator/workspace" : "/settings/billing",
     },
   ];
 

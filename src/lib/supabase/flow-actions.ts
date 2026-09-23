@@ -1,0 +1,107 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getFlowState } from "@/lib/flow/server";
+import { postAuthDestination, resolveDestination, type FlowState, type OnboardingStep } from "@/lib/flow/state";
+
+/**
+ * Flow-state mutations. Each one goes through an auth-scoped, security-definer
+ * RPC that is pinned to auth.uid(), so a client can never write onboarding or
+ * creator state for another user, and can never forge entitlement — plan and
+ * quota remain server-owned and read-only from here.
+ */
+
+export type FlowActionResult = {
+  ok: boolean;
+  error?: string;
+  /** Canonical next destination, computed from the post-write authoritative state. */
+  destination?: string | null;
+};
+
+const STEP_IDS: ReadonlySet<string> = new Set<OnboardingStep>(["welcome", "interests", "creator-intent"]);
+
+function validProfile(profile: unknown): Record<string, unknown> | null {
+  if (profile === null || profile === undefined) return null;
+  if (typeof profile !== "object" || Array.isArray(profile)) return null;
+  const p = profile as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  if (typeof p.skinType === "string" || p.skinType === null) out.skinType = p.skinType ?? null;
+  if (Array.isArray(p.concerns)) {
+    out.concerns = p.concerns.filter((c): c is string => typeof c === "string").slice(0, 10);
+  }
+  if (typeof p.budget === "string" || p.budget === null) out.budget = p.budget ?? null;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+export async function completeOnboarding(profile?: unknown): Promise<FlowActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("complete_my_onboarding", {
+    p_profile: validProfile(profile),
+  });
+  if (error) {
+    console.error("[flow] complete_my_onboarding failed:", error.message);
+    return { ok: false, error: "We couldn't save your preferences. Please try again." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, destination: nextDestinationFor(await getFlowState()) };
+}
+
+export async function saveOnboardingStep(step: string): Promise<FlowActionResult> {
+  if (!STEP_IDS.has(step)) return { ok: false, error: "Unknown onboarding step." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_my_onboarding_step", { p_step: step });
+  if (error) {
+    console.error("[flow] set_my_onboarding_step failed:", error.message);
+    return { ok: false, error: "We couldn't save your progress." };
+  }
+  return { ok: true };
+}
+
+export async function saveCreatorProfile(input: {
+  displayName: string;
+  tagline?: string | null;
+  categoryId?: string | null;
+  socialLinks?: Record<string, string> | null;
+}): Promise<FlowActionResult> {
+  const displayName = String(input.displayName ?? "").trim();
+  if (!displayName) return { ok: false, error: "Enter a display name." };
+  if (displayName.length > 60) return { ok: false, error: "Use at most 60 characters." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_my_creator_profile", {
+    p_display_name: displayName,
+    p_tagline: input.tagline?.trim() ? input.tagline.trim().slice(0, 120) : null,
+    p_category_id: input.categoryId ?? null,
+    p_social_links: input.socialLinks ?? null,
+  });
+  if (error) {
+    console.error("[flow] save_my_creator_profile failed:", error.message);
+    return { ok: false, error: "We couldn't save your creator profile. Please try again." };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, destination: nextDestinationFor(await getFlowState()) };
+}
+
+function nextDestinationFor(state: FlowState): string | null {
+  return resolveDestination(state, "/creator/workspace") ?? null;
+}
+
+/**
+ * The ONE post-authentication destination decision.
+ *
+ * Login and signup used to compute this from a localStorage `onboarded` flag,
+ * which is why a brand-new browser (no storage) sent an already-onboarded user
+ * through /onboarding again and again. The answer now comes from authoritative
+ * server state, so it is the same answer no matter which device or tab asks.
+ */
+export async function resolvePostAuthDestination(requested?: string | null): Promise<string> {
+  const state = await getFlowState();
+  if (state.status === "AUTH_ERROR") {
+    // Never bounce to login on an unresolved read; /feed is public and the
+    // server guard will re-route once state is readable again.
+    console.error("[flow] post-auth destination unresolved:", state.error);
+    return "/feed";
+  }
+  return postAuthDestination(state, requested ?? null);
+}

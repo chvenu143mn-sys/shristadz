@@ -3,22 +3,29 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { storageService, STORAGE_KEYS } from "@/services/storage";
 
+/**
+ * Local UI state ONLY.
+ *
+ * This store deliberately does NOT track onboarding completion. That used to be
+ * an `onboarded` flag in localStorage, which made required onboarding both
+ * skippable (nothing server-side enforced it) and unreliable (a fresh browser
+ * made an onboarded user redo it). Onboarding, creator status, plan and quota
+ * are owned by the server — see src/lib/flow/state.ts and src/lib/flow/server.ts.
+ */
 type AppState = {
-  onboarded: boolean;
   guest: boolean;
   signedIn: boolean;
   userName: string | null;
 };
 
 type AppContextValue = AppState & {
-  completeOnboarding: () => void;
   signIn: (name: string) => void;
   continueAsGuest: () => void;
   signOut: () => void;
 };
 export type { AppContextValue };
 
-const defaults: AppState = { onboarded: false, guest: false, signedIn: false, userName: null };
+const defaults: AppState = { guest: false, signedIn: false, userName: null };
 
 const AppContext = createContext<AppContextValue | null>(null);
 export { AppContext };
@@ -33,7 +40,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(defaults);
 
   useEffect(() => {
-    queueMicrotask(() => setState(storageService.get(STORAGE_KEYS.appState, defaults)));
+    queueMicrotask(() => {
+      const stored = storageService.get<Partial<AppState>>(STORAGE_KEYS.appState, defaults);
+      setState({
+        guest: stored.guest === true,
+        signedIn: stored.signedIn === true,
+        userName: stored.userName ?? null,
+      });
+    });
   }, []);
 
   const persist = (next: AppState) => {
@@ -41,14 +55,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     storageService.set(STORAGE_KEYS.appState, next);
   };
 
-  const completeOnboarding = () => persist({ ...state, onboarded: true });
   const signIn = (name: string) =>
-    persist({ ...state, onboarded: true, signedIn: true, guest: false, userName: name });
-  const continueAsGuest = () => persist({ ...state, onboarded: true, guest: true, signedIn: false });
+    persist({ ...state, signedIn: true, guest: false, userName: name });
+  const continueAsGuest = () => persist({ ...state, guest: true, signedIn: false });
   const signOut = () => persist({ ...defaults });
 
   return (
-    <AppContext.Provider value={{ ...state, completeOnboarding, signIn, continueAsGuest, signOut }}>
+    <AppContext.Provider value={{ ...state, signIn, continueAsGuest, signOut }}>
       {children}
     </AppContext.Provider>
   );

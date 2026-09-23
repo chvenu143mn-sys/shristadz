@@ -8,6 +8,7 @@ import { useApp } from "@/store";
 import { useToast } from "@/components/ui/Toast";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
+import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { isSafeRedirectPath } from "@/lib/redirect";
 import { claimReferral, EMAIL_RE, Field, GoogleIcon } from "@/features/auth/AuthShared";
 
@@ -23,7 +24,7 @@ export function LoginForm() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signIn, continueAsGuest, onboarded } = useApp();
+  const { signIn, continueAsGuest } = useApp();
   const { toast } = useToast();
 
   const rawRedirect = searchParams.get("redirect") ?? searchParams.get("next") ?? "/feed";
@@ -53,10 +54,12 @@ export function LoginForm() {
       signIn(email.split("@")[0]);
       void claimReferral(null);
       toast("Welcome back");
-      // First-run users with no explicit destination get the intro; an
-      // explicit ?redirect= always wins (return-path intent is sacred).
-      const firstRun = !onboarded && redirect === "/feed";
-      router.replace(firstRun ? "/onboarding" : redirect);
+      // The destination is decided by authoritative server state, never by the
+      // local `onboarded` flag (which is what forced re-onboarding on a fresh
+      // browser and caused the duplicate login screens).
+      const destination = await resolvePostAuthDestination(redirect);
+      router.replace(destination);
+      router.refresh();
     }
   };
 

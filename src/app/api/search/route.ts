@@ -30,6 +30,8 @@ export async function GET(request: NextRequest) {
     const priceBand = searchParams.get("priceBand");
     const contentType = searchParams.get("contentType");
     const limit = clampLimit(searchParams.get("limit"));
+    const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10));
+    const offset = (page - 1) * limit;
 
     // search_all filters video visibility via auth.uid() — logged-in results are
     // viewer-dependent (per-viewer cache key); anonymous results are shared.
@@ -38,14 +40,32 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getUser();
     const viewerKey = user?.id ?? "anon";
 
-    const rKey = cacheKey("search:v1", { viewer: viewerKey, q, type, categoryId, limit, skinType, concern, priceBand, contentType });
-    const result = await cachedJson<Record<string, unknown[]>>(rKey, 60, async () => {
+    // Cache key includes page so each page is cached independently; the RPC
+    // itself fetches limit items (sliced server-side) rather than recomputing offsets.
+    const rKey = cacheKey("search:v1", {
+      page,
+      viewer: viewerKey,
+      q,
+      type,
+      categoryId,
+      limit,
+      skinType,
+      concern,
+      priceBand,
+      contentType,
+    });
+    const result = await cachedJson<Record<string, unknown[]>>(rKey, 120, async () => {
+      // Fetch a window large enough to fill the current page. Since search_all
+      // uses LIMIT (not OFFSET), we fetch up to (offset + limit) rows per type
+      // and slice on the API side. For page 1, offset=0 so we just fetch `limit`.
+      const fetchLimit = limit + offset;
       const { data, error } = await withTimeout(
         supabase.rpc("search_all", {
           p_query: q,
           p_type: type,
           p_category_id: categoryId,
-          p_limit: limit,
+          p_limit: fetchLimit,
+          p_cursor: null,
           p_skin_type: skinType,
           p_concern: concern,
           p_price_band: priceBand,
@@ -57,6 +77,15 @@ export async function GET(request: NextRequest) {
       return (data ?? {}) as Record<string, unknown[]>;
     });
 
+    // Slice each result type to the requested page.
+    const sliced: Record<string, unknown[]> = {};
+    let hasNext = false;
+    for (const [key, arr] of Object.entries(result)) {
+      const list = Array.isArray(arr) ? arr : [];
+      sliced[key] = list.slice(offset, offset + limit);
+      if (list.length > offset + limit) hasNext = true;
+    }
+
     const total = Object.values(result).reduce(
       (sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0),
       0
@@ -67,7 +96,10 @@ export async function GET(request: NextRequest) {
       ).catch(() => {});
     }
 
-    return applyHeaders(NextResponse.json(result), viewerKey === "anon" ? ANON_CACHE : USER_CACHE);
+    return applyHeaders(
+      NextResponse.json({ ...sliced, nextPage: page + 1, hasNext }),
+      viewerKey === "anon" ? ANON_CACHE : USER_CACHE
+    );
   } catch (error) {
     console.error("Search API error:", error);
     return NextResponse.json({ error: "Search failed" }, { status: 500 });

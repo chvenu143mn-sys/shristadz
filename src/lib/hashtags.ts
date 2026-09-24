@@ -47,3 +47,28 @@ export function parseHashtags(text: string): Array<{ type: "text" | "hashtag"; v
   if (parts.length === 0) parts.push({ type: "text", value: text });
   return parts;
 }
+
+export function highlightMatch(
+  text: string,
+  query: string
+): Array<{ text: string; match: boolean }> {
+  if (!text || !query || !query.trim()) {
+    return [{ text: text || "", match: false }];
+  }
+  const lower = text.toLowerCase();
+  const q = query.toLowerCase();
+  const result: Array<{ text: string; match: boolean }> = [];
+  let lastIndex = 0;
+  let idx: number;
+  while ((idx = lower.indexOf(q, lastIndex)) !== -1) {
+    if (idx > lastIndex) {
+      result.push({ text: text.slice(lastIndex, idx), match: false });
+    }
+    result.push({ text: text.slice(idx, idx + query.length), match: true });
+    lastIndex = idx + query.length;
+  }
+  if (lastIndex < text.length) {
+    result.push({ text: text.slice(lastIndex), match: false });
+  }
+  return result.length > 0 ? result : [{ text, match: false }];
+}

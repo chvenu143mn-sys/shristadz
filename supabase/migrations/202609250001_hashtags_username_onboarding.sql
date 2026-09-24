@@ -212,6 +212,9 @@ as $function$
     select 1 from public."User"
     where lower("username") = lower(trim(both '#' from p_username))
     and "username" is not null and "username" != ''
+    -- A user's own username is available to them (existing users are reset
+    -- through onboarding and must be able to keep the handle they already have).
+    and "id" <> coalesce(auth.uid()::text, '')
   );
 $function$;
 

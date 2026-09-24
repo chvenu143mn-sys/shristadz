@@ -1,265 +1,778 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { ChevronLeft, Search, X, TrendingUp, Clock, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import "./search.css";
+import { trendingSearches } from "@/lib/constants";
+import { highlightMatch } from "@/lib/hashtags";
+import { openStoreLink } from "@/lib/open-store";
+import { isAllowedProductUrl, destinationDomain } from "@/lib/product-url";
+import { cn } from "@/utils/cn";
+
+const SEARCH_LIMIT = 16;
+const DEBOUNCE_MS = 300;
+const RECENT_STORAGE_KEY = "getnayi:search-history";
+const MAX_RECENT = 8;
+
+const SEARCH_TABS = [
+  { id: "all", label: "All" },
+  { id: "videos", label: "Videos" },
+  { id: "products", label: "Products" },
+  { id: "hashtags", label: "Hashtags" },
+  { id: "creators", label: "Creators" },
+  { id: "brands", label: "Brands" },
+] as const;
+
+type TabId = (typeof SEARCH_TABS)[number]["id"];
+
+interface VideoResult {
+  id: string;
+  title: string;
+  thumbnailUrl: string | null;
+  duration: number | null;
+  viewCount: number;
+  creator?: { username: string; name: string | null; image: string | null; isVerified: boolean } | null;
+}
+
+interface ProductResult {
+  id: string;
+  title: string;
+  url: string;
+  price: string | null;
+  imageUrl: string | null;
+}
+
+interface HashtagResult {
+  tag: string;
+  videoCount: number;
+  viewCount: number;
+}
+
+interface CreatorResult {
+  id: string;
+  username: string;
+  name: string | null;
+  image: string | null;
+  isVerified: boolean;
+  role: string;
+}
+
+interface SearchResponse {
+  videos: VideoResult[];
+  products: ProductResult[];
+  hashtags: HashtagResult[];
+  creators: CreatorResult[];
+  brands: CreatorResult[];
+  categories: unknown[];
+  nextPage: number | null;
+  hasNext: boolean;
+}
+
+// Single-flight: concurrent identical queries share one network request
+const inFlight = new Map<string, Promise<SearchResponse | { error: string }>>();
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debounced;
+}
+
+function useRecentSearches(): {
+  queries: string[];
+  add: (q: string) => void;
+  remove: (q: string) => void;
+  clear: () => void;
+} {
+  const [queries, setQueries] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(RECENT_STORAGE_KEY);
+      if (raw) setQueries(JSON.parse(raw));
+    } catch {}
+  }, []);
+
+  const persist = (newQueries: string[]) => {
+    try {
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(newQueries.slice(0, MAX_RECENT)));
+    } catch {}
+    setQueries(newQueries.slice(0, MAX_RECENT));
+  };
+
+  const add = useCallback((q: string) => {
+    const trimmed = q.trim();
+    if (!trimmed) return;
+    setQueries((prev) => {
+      const next = [trimmed, ...prev.filter((x) => x !== trimmed)];
+      persist(next);
+      return next.slice(0, MAX_RECENT);
+    });
+  }, []);
+
+  const remove = useCallback((q: string) => {
+    setQueries((prev) => {
+      const next = prev.filter((x) => x !== q);
+      persist(next);
+      return next;
+    });
+  }, []);
+
+  const clear = useCallback(() => persist([]), []);
+
+  return { queries, add, remove, clear };
+}
+
+function fetchSearch(query: string, tab: TabId, page: number): Promise<SearchResponse | { error: string }> {
+  const cacheKey = `${query}:${tab}:${page}`;
+  const existing = inFlight.get(cacheKey);
+  if (existing) return existing;
+
+  const params = new URLSearchParams({
+    q: query,
+    type: tab,
+    limit: String(SEARCH_LIMIT),
+    page: String(page),
+  });
+  const promise = fetch(`/api/search?${params}`, {
+    signal: AbortSignal.timeout(10_000),
+  })
+    .then(async (r) => {
+      if (!r.ok) {
+        const data = await r.json().catch(() => null);
+        throw new Error(data?.error?.message || `Search failed (${r.status})`);
+      }
+      return (r.json() as Promise<SearchResponse>) ?? { error: "Unexpected response" };
+    })
+    .catch((err) => ({ error: err instanceof Error ? err.message : String(err) }));
+
+  inFlight.set(cacheKey, promise);
+  promise.finally(() => inFlight.delete(cacheKey));
+  return promise;
+}
+
+/* ─── Presentational sub-components ─── */
+
+function SearchBar({
+  value,
+  onChange,
+  onClear,
+  autoFocus = false,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onClear: () => void;
+  autoFocus?: boolean;
+}) {
+  return (
+    <div className="sr-searchField">
+      <Search size={18} strokeWidth={1.75} className="sr-searchIcon" aria-hidden />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Search products, creators, hashtags"
+        className="sr-input"
+        autoFocus={autoFocus}
+        aria-label="Search"
+        spellCheck={false}
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={onClear}
+          className="sr-inputClear"
+          aria-label="Clear search"
+          tabIndex={-1}
+        >
+          <X size={18} strokeWidth={1.75} />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function HighlightedText({ text, query }: { text: string; query: string }) {
+  if (!query.trim() || !text) return <>{text || ""}</>;
+  const parts = highlightMatch(text, query);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.match ? (
+          <mark key={i} className="sr-highlight">
+            {part.text}
+          </mark>
+        ) : (
+          <span key={i}>{part.text}</span>
+        )
+      )}
+    </>
+  );
+}
+
+function VideoCard({ v, query }: { v: VideoResult; query: string }) {
+  const creator = v.creator;
+  const duration =
+    v.duration != null
+      ? `${Math.floor(v.duration / 60)}:${String(Math.floor(v.duration % 60)).padStart(2, "0")}`
+      : null;
+  return (
+    <Link href={`/feed?v=${v.id}`} className="sr-card">
+      {v.thumbnailUrl ? (
+        <img
+          src={v.thumbnailUrl}
+          alt={v.title}
+          loading="lazy"
+          sizes="(max-width: 768px) 50vw, 240px"
+        />
+      ) : (
+        <div className="sr-card-scrim" style={{ background: "#111318" }} />
+      )}
+      {duration && <span className="sr-card-duration">{duration}</span>}
+      <div className="sr-card-meta">
+        <div className="sr-card-creator">
+          {creator?.image ? (
+            <img src={creator.image} alt={creator.username} width={18} height={18} loading="lazy" />
+          ) : null}
+          <span>{creator?.username || "unknown"}</span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function ProductCard({ p, query }: { p: ProductResult; query: string }) {
+  const store = p.url ? destinationDomain(p.url) : null;
+  const isExternal = p.url && isAllowedProductUrl(p.url) && store;
+
+  return (
+    <div className="sr-product-card" onClick={() => isExternal && openStoreLink(p.url)}>
+      <div className="sr-product-img">
+        {p.imageUrl ? (
+          <img src={p.imageUrl} alt={p.title} loading="lazy" sizes="(max-width: 768px) 50vw, 240px" />
+        ) : null}
+      </div>
+      <div className="sr-product-meta">
+        <h3 className="sr-product-title">
+          <HighlightedText text={p.title} query={query} />
+        </h3>
+        {store && <span className="sr-product-brand">{store}</span>}
+        {p.price && <span className="sr-product-price">{p.price}</span>}
+      </div>
+    </div>
+  );
+}
+
+function HashtagRow({ h, query, onClick }: { h: HashtagResult; query: string; onClick: () => void }) {
+  return (
+    <button type="button" className="sr-row" onClick={onClick}>
+      <div className="sr-hashtag-dot">
+        <span className="sr-hashtag-hash" aria-hidden>
+          #
+        </span>
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="sr-title">
+          <HighlightedText text={h.tag} query={query} />
+        </div>
+        <div className="sr-sub">{h.videoCount} video{h.videoCount !== 1 ? "s" : ""}</div>
+      </div>
+      <ChevronRight size={18} className="sr-chevron" />
+    </button>
+  );
+}
+
+function CreatorRow({ u, query, href }: { u: CreatorResult; query: string; href: string }) {
+  const displayName = u.name || u.username;
+  return (
+    <Link href={href} className="sr-row">
+      <div className="sr-avatar-placeholder">
+        {u.image ? (
+          <img src={u.image} alt={displayName} className="sr-avatar-img" loading="lazy" />
+        ) : (
+          <span className="sr-avatar-initial">{u.username?.[0]?.toUpperCase() || "?"}</span>
+        )}
+        {u.isVerified && <span className="sr-verified-check" aria-label="Verified" title="Verified" />}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="sr-title">
+          <HighlightedText text={displayName} query={query} />
+        </div>
+        <div className="sr-sub">@{u.username}</div>
+      </div>
+      <ChevronRight size={18} className="sr-chevron" />
+    </Link>
+  );
+}
+
+function SectionHeader({ title, count }: { title: string; count?: number }) {
+  return (
+    <div className="sr-section" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <h2 className="sr-h2" style={{ margin: 0 }}>{title}</h2>
+      {count !== undefined && count > 0 && (
+        <span className="sr-h2" style={{ color: "var(--sr-ink-3)", fontWeight: 500 }}>{count} result{count !== 1 ? "s" : ""}</span>
+      )}
+    </div>
+  );
+}
+
+function SkeletonRow({ count = 5 }: { count?: number }) {
+  return (
+    <>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="sr-row">
+          <div className="sr-skel sr-skel-avatar" />
+          <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+            <div className="sr-skel-line" style={{ height: 14, width: "60%", borderRadius: 6 }} />
+            <div className="sr-skel-line" style={{ height: 12, width: "40%", borderRadius: 6 }} />
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function VideoSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="sr-grid">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="sr-card">
+          <div className="sr-skel" style={{ aspectRatio: "3/4", width: "100%" }} />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function SearchNext() {
   const params = useSearchParams();
-  const q = (params.get("q") ?? "").trim();
+  const initialQuery = params.get("q") ?? "";
+  const initialTabRaw = params.get("tab") ?? "all";
+  const initialTab = SEARCH_TABS.some((t) => t.id === initialTabRaw) ? (initialTabRaw as TabId) : "all";
   const router = useRouter();
-  const [tab, setTab] = useState("all");
-  const [videos, setVideos] = useState<any[]>([]);
-  const [creators, setCreators] = useState<any[]>([]);
-  const [brands, setBrands] = useState<any[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
+
+  const [query, setQuery] = useState(initialQuery);
+  const [tab, setTab] = useState<TabId>(initialTab);
+  const [page, setPage] = useState(1);
+  const [results, setResults] = useState<Record<TabId, unknown[]>>({
+    all: [],
+    videos: [],
+    products: [],
+    hashtags: [],
+    creators: [],
+    brands: [],
+  });
+  const [hasNext, setHasNext] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [draft, setDraft] = useState(q);
+  const [error, setError] = useState<string | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
+  const debouncedQuery = useDebounce(query, DEBOUNCE_MS);
+  const { queries: recent, add: addRecent, remove: removeRecent, clear: clearRecent } = useRecentSearches();
+  const hasQuery = debouncedQuery.trim().length > 0 && query.trim().length > 0;
+
+  // Sync URL with tab + query (push to history only when user interacts)
+  const updateUrl = useCallback(
+    (newQuery: string, newTab: TabId) => {
+      const newParams = new URLSearchParams();
+      const trimmed = newQuery.trim();
+      if (trimmed) newParams.set("q", trimmed);
+      newParams.set("tab", newTab);
+      router.replace(`/search/results?${newParams.toString()}`, { scroll: false });
+    },
+    [router]
+  );
+
+  // Reset pagination when query or tab changes
   useEffect(() => {
-    setDraft(q);
-  }, [q]);
+    setPage(1);
+    setResults({
+      all: [],
+      videos: [],
+      products: [],
+      hashtags: [],
+      creators: [],
+      brands: [],
+    });
+    setHasNext(false);
+  }, [debouncedQuery, tab]);
 
+  // Fetch results
   useEffect(() => {
-    if (!q) return;
-    // Abort the previous request on every q change — otherwise a slow older
-    // response can resolve last and clobber the UI with stale results while
-    // the header already shows the new query.
-    const controller = new AbortController();
-    setLoading(true);
-    setFailed(false);
-    fetch(`/api/search?q=${encodeURIComponent(q)}&type=all`, { signal: controller.signal })
-      .then(async (r) => {
-        // 429/5xx must render an error state, not a fake "No results":
-        // j.videos etc. are undefined on error payloads and ?? [] would
-        // silently turn an outage into an empty catalogue.
-        if (!r.ok) throw new Error(`Search failed (${r.status})`);
-        const j = await r.json();
-        setVideos(j.videos ?? []);
-        setCreators(j.creators ?? []);
-        setBrands(j.brands ?? []);
-        setProducts(j.products ?? []);
-      })
-      .catch((err) => {
-        if (controller.signal.aborted) return;
-        setFailed(true);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [q]);
+    const doFetch = async () => {
+      if (!debouncedQuery.trim()) {
+        setResults({ all: [], videos: [], products: [], hashtags: [], creators: [], brands: [] });
+        setLoading(false);
+        setError(null);
+        return;
+      }
 
-  const retry = () => {
-    setFailed(false);
-    setLoading(true);
-    fetch(`/api/search?q=${encodeURIComponent(q)}&type=all`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`Search failed (${r.status})`);
-        const j = await r.json();
-        setVideos(j.videos ?? []);
-        setCreators(j.creators ?? []);
-        setBrands(j.brands ?? []);
-        setProducts(j.products ?? []);
-      })
-      .catch(() => setFailed(true))
-      .finally(() => setLoading(false));
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetchSearch(debouncedQuery, tab, page);
+        if ("error" in res) {
+          setError(res.error || "Search failed");
+        } else {
+          const videos = (res.videos ?? []) as VideoResult[];
+          const products = (res.products ?? []) as ProductResult[];
+          const hashtags = (res.hashtags ?? []) as HashtagResult[];
+          const creators = (res.creators ?? []) as CreatorResult[];
+          const brands = (res.brands ?? []) as CreatorResult[];
+
+          if (page === 1) {
+            setResults({
+              all: videos,
+              videos,
+              products,
+              hashtags,
+              creators,
+              brands,
+            });
+          } else {
+            setResults((prev) => ({
+              all: [...(prev.all as VideoResult[]), ...videos],
+              videos: [...(prev.videos as VideoResult[]), ...videos],
+              products: [...(prev.products as ProductResult[]), ...products],
+              hashtags: [...(prev.hashtags as HashtagResult[]), ...hashtags],
+              creators: [...(prev.creators as CreatorResult[]), ...creators],
+              brands: [...(prev.brands as CreatorResult[]), ...brands],
+            }));
+          }
+          setHasNext(res.hasNext ?? false);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    void doFetch();
+  }, [debouncedQuery, tab, page]);
+
+  // Infinite scroll via IntersectionObserver on the sentinel
+  useEffect(() => {
+    if (!hasNext || !debouncedQuery.trim()) return;
+
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !loading && !error) {
+          setPage((p) => p + 1);
+        }
+      },
+      { root: null, rootMargin: "200px", threshold: 0 }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasNext, loading, error, debouncedQuery]);
+
+  const handleSearchSubmit = () => {
+    addRecent(query.trim());
+    updateUrl(query, tab);
   };
 
-  const tabs = ["all", "videos", "creators", "brands", "products"];
+  const handleTabChange = (newTab: TabId) => {
+    setTab(newTab);
+    updateUrl(query, newTab);
+  };
 
-  const goBack = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/feed");
+  const clearSearch = () => {
+    setQuery("");
+    setPage(1);
+  };
+
+  const videos = results.videos as VideoResult[];
+  const products = results.products as ProductResult[];
+  const hashtags = results.hashtags as HashtagResult[];
+  const creators = results.creators as CreatorResult[];
+  const brands = results.brands as CreatorResult[];
+
+  const visibleResults = useMemo(() => {
+    switch (tab) {
+      case "videos":
+        return { videos, count: videos.length };
+      case "products":
+        return { products: products, count: products.length };
+      case "hashtags":
+        return { hashtags, count: hashtags.length };
+      case "creators":
+        return { creators, count: creators.length };
+      case "brands":
+        return { brands, count: brands.length };
+      default:
+        return { all: true, count: videos.length + products.length + hashtags.length + creators.length + brands.length };
     }
-  };
-
-  const submitDraft = () => {
-    const next = draft.trim();
-    if (!next) return;
-    if (next === q) return;
-    router.push(`/search/results?q=${encodeURIComponent(next)}`);
-  };
-
-  const showVideos = tab === "all" || tab === "videos";
-  const showCreators = tab === "all" || tab === "creators";
-  const showBrands = tab === "all" || tab === "brands";
-  const showProducts = tab === "all" || tab === "products";
-  const hasAny = videos.length > 0 || creators.length > 0 || brands.length > 0 || products.length > 0;
-  const tabEmpty =
-    !loading &&
-    hasAny &&
-    ((tab === "videos" && videos.length === 0) ||
-      (tab === "creators" && creators.length === 0) ||
-      (tab === "brands" && brands.length === 0) ||
-      (tab === "products" && products.length === 0));
+  }, [tab, videos, products, hashtags, creators, brands]);
 
   return (
     <div className="sr-root">
-      <div className="sr-topbar">
-        <button type="button" onClick={goBack} className="sr-backbtn" aria-label="Back">
-          <ChevronLeft size={22} strokeWidth={2} />
-        </button>
-        <div className="sr-searchField">
-          <span className="sr-searchIcon" aria-hidden>
-            <Search size={16} strokeWidth={1.75} />
-          </span>
-          <input
-            className="sr-input"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                submitDraft();
-              }
-            }}
-            placeholder="Products, creators, brands"
-            aria-label="Search"
+      <div className="sr-shell">
+        {/* ── TopBar: back button + search bar ── */}
+        <div className="sr-topbar">
+          <button
+            type="button"
+            onClick={() => router.push("/discover")}
+            className="sr-backbtn"
+            aria-label="Back"
+          >
+            <ChevronLeft size={22} strokeWidth={2} />
+          </button>
+          <SearchBar
+            value={query}
+            onChange={setQuery}
+            onClear={clearSearch}
+            autoFocus={!initialQuery}
           />
-          {draft.length > 0 && (
+          {query.trim() && (
             <button
               type="button"
-              className="sr-inputClear"
-              aria-label="Clear search"
-              onClick={() => setDraft("")}
+              onClick={handleSearchSubmit}
+              className="sr-topbar-action"
+              aria-label="Search"
             >
-              <X size={16} strokeWidth={2} />
+              <Search size={20} strokeWidth={1.75} />
             </button>
           )}
         </div>
-      </div>
 
-      <div className="sr-tabs" role="tablist" aria-label="Search filters">
-        {tabs.map((t) => (
-          <button key={t} className={tab === t ? "sr-tab active" : "sr-tab"} onClick={() => setTab(t)} role="tab" aria-selected={tab === t}>
-            {t}
-          </button>
-        ))}
-      </div>
+        {/* ── Tab filters ── */}
+        <div className="sr-tabs">
+          {SEARCH_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={cn("sr-tab", tab === t.id && "active")}
+              onClick={() => handleTabChange(t.id)}
+              aria-pressed={tab === t.id}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
 
-      <div className="sr-query">
-        {q ? (
-          <>
-            Results for <strong>“{q}”</strong>
-          </>
+        {/* ── Main content ── */}
+        {!debouncedQuery.trim() ? (
+          // Empty state: recent searches + trending
+          <div style={{ padding: "12px 16px 0" }}>
+            {recent.length > 0 && (
+              <>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                  <h2 className="sr-h2">Recent</h2>
+                  <button
+                    type="button"
+                    onClick={clearRecent}
+                    className="sr-clear-all"
+                    aria-label="Clear all recent searches"
+                  >
+                    Clear all
+                  </button>
+                </div>
+                <div className="sr-recent-list">
+                  {recent.map((r) => (
+                    <div key={r} className="sr-recent-chip">
+                      <Clock size={14} className="sr-recent-icon" />
+                      <button
+                        type="button"
+                        className="sr-recent-chip-btn"
+                        onClick={() => setQuery(r)}
+                      >
+                        {r}
+                      </button>
+                      <button
+                        type="button"
+                        className="sr-recent-remove"
+                        onClick={() => removeRecent(r)}
+                        aria-label={`Remove ${r}`}
+                      >
+                        <X size={14} strokeWidth={1.75} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <div style={{ marginTop: recent.length > 0 ? 24 : 0 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                <TrendingUp size={16} color="rgba(255,255,255,.56)" />
+                <h2 className="sr-h2" style={{ margin: 0 }}>Trending</h2>
+              </div>
+              <div className="sr-trending-list">
+                {trendingSearches.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className="sr-trending-chip"
+                    onClick={() => setQuery(t)}
+                  >
+                    #{t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         ) : (
-          <span>Type to search</span>
+          // Results
+          <>
+            {error ? (
+              <div className="sr-empty">
+                <div className="sr-empty-icon">
+                  <X size={24} />
+                </div>
+                <h3 className="sr-empty-title">Search failed</h3>
+                <p className="sr-empty-sub">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => setPage(1)}
+                  className="sr-retry-btn"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : loading && page === 1 ? (
+              // Initial load skeleton
+              tab === "videos" ? (
+                <VideoSkeleton count={4} />
+              ) : (
+                <SkeletonRow count={5} />
+              )
+            ) : visibleResults.count === 0 ? (
+              // No results
+              <div className="sr-empty">
+                <div className="sr-empty-icon">
+                  <Search size={24} />
+                </div>
+                <h3 className="sr-empty-title">No results for &quot;{debouncedQuery}&quot;</h3>
+                <p className="sr-empty-sub">Try searching for products, creators, or hashtags on Getnayi.</p>
+                <button
+                  type="button"
+                  onClick={clearSearch}
+                  className="sr-retry-btn"
+                >
+                  Clear search
+                </button>
+              </div>
+            ) : (
+              // Render results by tab
+              <>
+                {tab === "all" || tab === "videos" ? (
+                  <div>
+                    {(tab === "all" && videos.length > 0) && (
+                      <SectionHeader title="Videos" count={tab === "all" ? videos.length : undefined} />
+                    )}
+                    {videos.length > 0 && (
+                      <div className="sr-grid">
+                        {videos.map((v) => (
+                          <VideoCard key={v.id} v={v} query={debouncedQuery} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+
+                {tab === "all" || tab === "products" ? (
+                  <div>
+                    {(tab === "all" && products.length > 0) && (
+                      <SectionHeader title="Products" count={products.length} />
+                    )}
+                    {products.length > 0 && (
+                      <>
+                        <div className="sr-product-grid">
+                          {products.map((p) => (
+                            <ProductCard key={p.id} p={p} query={debouncedQuery} />
+                          ))}
+                        </div>
+                        {tab !== "all" && (
+                          <div style={{ padding: "0 16px 12px" }}>
+                            <span className="sr-sub" style={{ fontSize: 12 }}>
+                              {products.length} product{products.length !== 1 ? "s" : ""}
+                            </span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ) : null}
+
+                {tab === "all" || tab === "hashtags" ? (
+                  <div>
+                    {(tab === "all" && hashtags.length > 0) && (
+                      <SectionHeader title="Hashtags" count={hashtags.length} />
+                    )}
+                    {hashtags.map((h) => (
+                      <HashtagRow
+                        key={h.tag}
+                        h={h}
+                        query={debouncedQuery}
+                        onClick={() => router.push(`/h/${encodeURIComponent(h.tag)}`)}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+
+                {tab === "all" || tab === "creators" ? (
+                  <div>
+                    {(tab === "all" && creators.length > 0) && (
+                      <SectionHeader title="Creators" count={creators.length} />
+                    )}
+                    {creators.map((u) => (
+                      <CreatorRow
+                        key={u.id}
+                        u={u}
+                        query={debouncedQuery}
+                        href={`/creator/${u.username}`}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+
+                {tab === "all" || tab === "brands" ? (
+                  <div>
+                    {(tab === "all" && brands.length > 0) && (
+                      <SectionHeader title="Brands" count={brands.length} />
+                    )}
+                    {brands.map((u) => (
+                      <CreatorRow
+                        key={u.id}
+                        u={u}
+                        query={debouncedQuery}
+                        href={`/brand/${u.username}`}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            )}
+
+            {/* Load more / End of results */}
+            {loading && page > 1 ? (
+              tab === "videos" ? (
+                <VideoSkeleton count={4} />
+              ) : (
+                <SkeletonRow count={3} />
+              )
+            ) : null}
+
+            {!loading && !hasNext && debouncedQuery.trim() && visibleResults.count > 0 ? (
+              <div className="sr-end">
+                <div className="sr-end-line" />
+                <span className="sr-end-text">End of results</span>
+                <div className="sr-end-line" />
+              </div>
+            ) : null}
+
+            {/* Infinite scroll sentinel */}
+            <div ref={sentinelRef} />
+          </>
         )}
       </div>
-
-      {loading ? (
-        <div aria-busy="true" aria-label="Loading results">
-          <div className="sr-grid" aria-hidden>
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="sr-card sr-skel" />
-            ))}
-          </div>
-          <div style={{ borderTop: "1px solid var(--sr-line)", marginTop: 16 }} aria-hidden>
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="sr-row">
-                <div className="sr-avatar sr-skel" />
-                <div style={{ flex: 1 }}>
-                  <div className="sr-skel-line" style={{ width: "42%" }} />
-                  <div className="sr-skel-line" style={{ width: "28%", marginTop: 6 }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : failed ? (
-        <div className="sr-empty">
-          <h3 className="sr-empty-title">Something went wrong</h3>
-          <p className="sr-empty-sub">Search hit a snag — please try again.</p>
-          <button type="button" className="sr-tab active" onClick={retry} style={{ marginTop: 12 }}>
-            Retry
-          </button>
-        </div>
-      ) : !hasAny ? (
-        <div className="sr-empty">
-          <h3 className="sr-empty-title">No results</h3>
-          <p className="sr-empty-sub">Nothing matches “{q}”.</p>
-        </div>
-      ) : tabEmpty ? (
-        <div className="sr-empty">
-          <h3 className="sr-empty-title">No {tab} for “{q}”</h3>
-          <p className="sr-empty-sub">Try “all” to see everything we found.</p>
-        </div>
-      ) : (
-        <>
-          {showVideos && videos.length > 0 && (
-            <section className="sr-section">
-              <h2 className="sr-h2">Videos</h2>
-              <div className="sr-grid">
-                {videos.slice(0, 6).map((v: any) => (
-                  <button key={v.id} className="sr-card" onClick={() => router.push(`/feed?v=${v.id}`)}>
-                    <img src={v.thumbnailUrl || v.posterUrl} alt="" />
-                    <span className="sr-card-scrim" />
-                    <span className="sr-card-meta">
-                      <span className="sr-card-creator">
-                        <span>{v.creator?.displayName ?? v.creator?.username ?? ""}</span>
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          {showCreators && creators.length > 0 && (
-            <section className="sr-section">
-              <h2 className="sr-h2">Creators</h2>
-              <div style={{ borderTop: "1px solid var(--sr-line)" }}>
-                {creators.slice(0, 5).map((c: any) => (
-                  <button key={c.id} type="button" className="sr-row" onClick={() => router.push(`/creator/${c.id}`)} style={{ width: "100%", border: 0, background: "transparent", cursor: "pointer", textAlign: "left" }}>
-                    <img src={c.avatarUrl || c.image} alt="" className="sr-avatar" />
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span className="sr-title" style={{ display: "block" }}>{c.displayName || c.username}</span>
-                      <span className="sr-sub" style={{ display: "block" }}>@{c.username}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          {showBrands && brands.length > 0 && (
-            <section className="sr-section">
-              <h2 className="sr-h2">Brands</h2>
-              <div style={{ borderTop: "1px solid var(--sr-line)" }}>
-                {brands.slice(0, 5).map((b: any) => (
-                  <button key={b.id} type="button" className="sr-row" onClick={() => router.push(`/brand/${b.id}`)} style={{ width: "100%", border: 0, background: "transparent", cursor: "pointer", textAlign: "left" }}>
-                    <img src={b.image || b.brandProfile?.logo} alt="" className="sr-avatar" />
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span className="sr-title" style={{ display: "block" }}>{b.brandProfile?.brandName || b.displayName || b.username}</span>
-                      <span className="sr-sub" style={{ display: "block" }}>@{b.username}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-          {showProducts && products.length > 0 && (
-            <section className="sr-section">
-              <h2 className="sr-h2">Products</h2>
-              <div className="sr-product-grid">
-                {products.slice(0, 6).map((p: any) => (
-                  <button key={p.id} type="button" className="sr-product-card" onClick={() => router.push(`/product/${p.id}`)}>
-                    <span className="sr-product-img">
-                      {p.imageUrl ? <img src={p.imageUrl} alt="" /> : null}
-                    </span>
-                    <span className="sr-product-meta">
-                      <span className="sr-product-title">{p.title}</span>
-                      {p.price ? <span className="sr-product-price">₹{p.price}</span> : null}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-        </>
-      )}
     </div>
   );
 }

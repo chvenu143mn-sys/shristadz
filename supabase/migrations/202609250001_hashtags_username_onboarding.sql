@@ -442,7 +442,7 @@ begin
          "updatedAt" = now()
    where "id" = v_uid
      and "onboardingCompletedAt" is null;
-end
+end;
 $function$;
 
 revoke all on function public.set_my_onboarding_step(text) from public;

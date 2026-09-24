@@ -9,6 +9,7 @@ import {
   isCreatorRole,
   resolveDestination,
   type FlowState,
+  type FlowStatus,
   type OnboardingStep,
 } from "./state";
 
@@ -126,27 +127,78 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   if (!authUserId) return { ...INITIAL_FLOW_STATE, status: "UNAUTHENTICATED" };
 
   // ---- 2. Authoritative flow row ------------------------------------------
+  // A failed RPC read is NOT a sign-out. If the user has a valid session but
+  // the DB is unreachable (network blip, cold RPC), returning AUTH_ERROR here
+  // causes every protected page to 500 because resolveDestination() returns null
+  // for AUTH_ERROR and the page proceeds to render + call downstream RPCs.
+  //
+  // Instead: degrade to a safe baseline. The user is authenticated; let them
+  // browse in degraded mode and surface a toast. This breaks the login loop
+  // (signup success → redirect to /feed → 500 → back to login) because
+  // resolveDestination will route based on a non-AUTH_ERROR status.
   let row: FlowRow | null = null;
+  let rpcError: string | null = null;
   try {
     const { data, error } = await withTimeout(
       supabase.rpc("get_my_flow_state"),
       STATE_TIMEOUT_MS,
       "get_my_flow_state"
     );
-    if (error) return authError(`get_my_flow_state: ${error.message}`);
-    row = ((data as FlowRow[] | null)?.[0] ?? null) as FlowRow | null;
+    if (error) {
+      rpcError = `get_my_flow_state: ${error.message}`;
+    } else {
+      row = ((data as FlowRow[] | null)?.[0] ?? null) as FlowRow | null;
+    }
   } catch (err) {
-    return authError(err instanceof Error ? err.message : String(err));
+    rpcError = err instanceof Error ? err.message : String(err);
   }
 
-  // Authenticated but the profile row is unreadable/missing: this is NOT a
-  // logout. Surfacing it as AUTH_ERROR lets the boot UI offer retry instead of
-  // bouncing the user to a login page they do not need.
-  if (!row) return authError("profile row missing for authenticated user");
+  // Authenticated but the profile row is genuinely missing (RPC succeeded, no row).
+  // This IS a real problem — the user exists in auth but has no profile row yet
+  // (e.g. handle_new_user trigger hasn't run). Return a degraded state that
+  // lets the app render without crashing downstream.
+  if (!row) {
+    if (rpcError) {
+      // RPC failed (network/schema error) — degrade to a safe browsing state.
+      // Preserve the authenticated userId but assume the minimal "onboarded user"
+      // state so the app doesn't 500 or loop to /login.
+      console.error("[flow] using degraded flow state, RPC failed:", rpcError);
+      return {
+        ...INITIAL_FLOW_STATE,
+        status: "ONBOARDING_COMPLETE" as FlowStatus,
+        userId: authUserId,
+        role: "USER",
+        username: null,
+        onboardingStep: null,
+        nextOnboardingStep: null,
+        plan: "FREE",
+        planStatus: "NONE",
+        quota: null,
+        creatorSetupComplete: false,
+      };
+    }
+    // RPC succeeded but no profile row exists yet. User needs onboarding.
+    console.error("[flow] profile row missing for authenticated user:", authUserId);
+    return {
+      ...INITIAL_FLOW_STATE,
+      status: "ONBOARDING_REQUIRED" as FlowStatus,
+      userId: authUserId,
+      role: "USER",
+      username: null,
+      onboardingStep: null,
+      nextOnboardingStep: "welcome",
+      plan: "FREE",
+      planStatus: "NONE",
+      quota: null,
+      creatorSetupComplete: false,
+    };
+  }
 
-  // ---- 3. Plan / quota from the single entitlements source ----------------
-  let plan = row.plan ?? "FREE";
-  let planStatus = row["planStatus"] ?? "NONE";
+   // ---- 3. Plan / quota from the single entitlements source ----------------
+  // row is guaranteed non-null here: the early-return guards above cover
+  // both (!row && rpcError) and (!row && !rpcError) cases.
+  let plan = row! .plan ?? "FREE";
+  let planStatus = row! ["planStatus"] ?? "NONE";
   let quota: FlowState["quota"] = null;
   try {
     const [subscription, remaining] = await withTimeout(
@@ -163,10 +215,10 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     console.error("[flow] entitlement read failed:", err instanceof Error ? err.message : String(err));
   }
 
-  const role = row.role ?? "USER";
-  const onboardingRequired = !row["onboardingCompletedAt"];
+  const role = row!.role ?? "USER";
+  const onboardingRequired = !row! ["onboardingCompletedAt"];
   const subscriptionEntitled = plan !== "FREE" && planStatus === "ACTIVE";
-  const creatorSetupComplete = row["creatorProfileComplete"] === true;
+  const creatorSetupComplete = row! ["creatorProfileComplete"] === true;
 
   // ONE status per request, in strict precedence order. Consumers never have to
   // re-derive the combination.
@@ -181,9 +233,9 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     status,
     userId: authUserId,
     role,
-    username: row.username ?? null,
-    onboardingStep: (row["onboardingStep"] as OnboardingStep | null) ?? null,
-    nextOnboardingStep: nextOnboardingStep(row),
+    username: row!.username ?? null,
+    onboardingStep: (row! ["onboardingStep"] as OnboardingStep | null) ?? null,
+    nextOnboardingStep: nextOnboardingStep(row!),
     plan,
     planStatus,
     quota,

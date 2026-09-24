@@ -53,3 +53,30 @@ apps/design-lab/
 
 .vercel
 .env*
+
+# Local scratch/dev variants (should never be committed)
+*-venu.*
+-venu.gitignore
+AGENTS-venu.md
+ARCHITECTURE-venu.md
+DESIGN-venu.md
+PRODUCT-venu.md
+eslint.config-venu.mjs
+next.config-venu.js
+playwright.config-venu.ts
+playwright.config.9002.ts
+tsconfig-venu.json
+vitest.config-venu.ts
+package-venu.json
+package-lock-venu.json
+.mimosa/
+.playwright-cli/
+graphify-out/cache/
+node-v20.18.1-win-x64/
+schema-audit.txt
+gn-feed-err.html
+scripts/tmp-*.cjs
+docs/strategic-gap-analysis.html
+docs/superpowers/specs/2026-09-25-onboarding-oauth-hashtags-design.md
+docs/superpowers/specs/2026-09-25-onboarding-oauth-hashtags-plan.md
+nul

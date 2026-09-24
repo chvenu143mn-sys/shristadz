@@ -1,17 +1,14 @@
 "use client";
 
-import { Volume2, VolumeX } from "lucide-react";
 import type { FeedTab } from "@/features/feed/FeedController";
 
 type TopBarProps = {
   tab: FeedTab;
   onTabChange: (tab: FeedTab) => void;
-  soundOn: boolean;
-  onToggleSound: () => void;
   style?: React.CSSProperties;
 };
 
-export function TopBar({ tab, onTabChange, soundOn, onToggleSound, style }: TopBarProps) {
+export function TopBar({ tab, onTabChange, style }: TopBarProps) {
   return (
     <header className="fn-topbar fn-topbar--centered" style={style}>
       <div className="fn-topbar-side" aria-hidden />
@@ -33,17 +30,7 @@ export function TopBar({ tab, onTabChange, soundOn, onToggleSound, style }: TopB
           Following
         </button>
       </nav>
-      <div className="fn-topbar-side right">
-        <button
-          type="button"
-          className={soundOn ? "fn-iconbtn" : "fn-iconbtn muted-pill"}
-          onClick={onToggleSound}
-          aria-label={soundOn ? "Mute sound" : "Unmute sound"}
-          aria-pressed={soundOn}
-        >
-          {soundOn ? <Volume2 size={18} strokeWidth={2} /> : <VolumeX size={18} strokeWidth={2} />}
-        </button>
-      </div>
+      <div className="fn-topbar-side right" aria-hidden />
     </header>
   );
 }

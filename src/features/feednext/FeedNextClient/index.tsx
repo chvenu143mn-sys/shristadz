@@ -218,8 +218,6 @@ function FeedContent({
         <FeedChrome
           tab={initialTab}
           onTabChange={handleTabChange}
-          soundOn={soundOn}
-          onToggleSound={toggleSound}
           chromeGeom={chromeGeom}
           safeBottom={stage.safeBottom}
         />

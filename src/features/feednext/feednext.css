@@ -240,41 +240,7 @@
   justify-content: flex-end;
 }
 
-/* Sound lives in the top bar on every viewport (the top strip already pays
-   for that space), so the mobile rail stays at five buttons and covers less
-   video. The rail keeps its own sound toggle only where the rail is the
-   roomier surface (tablet/desktop keep both, as before). */
-@media (max-width: 767px) {
-  .fn-rail-btn--sound {
-    display: none;
-  }
-}
-
-.fn-iconbtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  border: 1px solid rgba(255,255,255,.22);
-  border-radius: 50%;
-  background: #000000;
-  color: var(--fn-ink);
-  cursor: pointer;
-  text-decoration: none;
-  transition: transform 120ms ease, border-color 150ms ease;
-}
-
-.fn-iconbtn:active {
-  transform: scale(0.92);
-}
-
-.fn-iconbtn.muted-pill {
-  background: #000000;
-  border-color: rgba(255,255,255,.22);
-}
+/* Sound toggle lives only in the action rail — no duplicate in the top bar. */
 
 .fn-tabs {
   display: flex;

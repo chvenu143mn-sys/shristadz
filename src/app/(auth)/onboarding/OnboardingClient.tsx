@@ -162,12 +162,11 @@ export default function OnboardingClient({
       return;
     }
     if (step === SLIDES_COUNT - 1) {
-      checkpoint("interests");
       setStep(SLIDES_COUNT);
       return;
     }
     if (step === PREFStep) {
-      checkpoint("username");
+      checkpoint("interests");
       setStep(USERNAME_STEP);
       return;
     }
@@ -175,7 +174,7 @@ export default function OnboardingClient({
       if (!username || !usernameCheck.available) {
         return;
       }
-      checkpoint("creator-intent");
+      checkpoint("username");
       setStep(CREATOR_STEP);
       return;
     }

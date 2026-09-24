@@ -446,15 +446,24 @@ revoke all on function public.set_my_onboarding_step(text) from public;
 grant execute on function public.set_my_onboarding_step(text) to authenticated, service_role;
 
 -- =============================================================================
--- 10. Reset onboardingCompletedAt for users without a username
+-- 10. Reset onboardingCompletedAt for every existing user
 -- =============================================================================
 
--- Users who never set a real username are treated as not-onboarded. The
--- on-create trigger auto-generates placeholder usernames; those users must
--- pick a real one before the app is unlocked.
+-- Onboarding is mandatory for ALL users. The 2026-09-23 migration grandfathered
+-- every pre-existing account (onboardingCompletedAt = createdAt), which let
+-- them bypass the new required steps (content preferences + username). Reset
+-- them so everyone goes through onboarding.
+--
+-- Exclusions:
+--   * admins — must never be locked out of the panel by an unfinished flow
+--   * soft-deleted accounts — purged, must not be resurrected into onboarding
+--
+-- Re-running is idempotent: already-reset rows have onboardingCompletedAt = null
+-- and no longer match.
 
 update public."User"
    set "onboardingCompletedAt" = null,
        "onboardingStep" = 'welcome'
  where "onboardingCompletedAt" is not null
-   and ("username" is null or "username" = '');
+   and coalesce("isAdmin", false) = false
+   and coalesce("accountStatus", 'ACTIVE') <> 'DELETED';

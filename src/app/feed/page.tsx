@@ -55,7 +55,14 @@ export default async function FeedPage({
   // skipAuth=true renders the feed without viewer personalization (isLiked/isSaved
   // stay false). Only safe for anonymous users; authenticated users get a
   // personalized server render so the client never needs a duplicate refetch.
-  const { videos, viewerId, nextCursor } = await loadFeed(feedParams, !hasSession);
+  //
+  // RPC failure must not 500 the feed — degrade to an empty list so the page
+  // renders (with a retry affordance on the client) instead of crashing.
+  const fallback = { videos: [], viewerId: null, nextCursor: undefined };
+  const { videos, viewerId, nextCursor } = (await loadFeed(feedParams, !hasSession).catch((err) => {
+    console.error("[feed/page] loadFeed failed, rendering empty:", err instanceof Error ? err.message : String(err));
+    return fallback;
+  })) ?? fallback;
 
   return (
     <>

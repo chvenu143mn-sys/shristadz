@@ -1,4 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 // Visual regression suite — the "security camera" for the app's appearance.
 // typecheck/lint/verify:css catch broken code; these tests catch pages that
@@ -18,8 +20,14 @@ export default defineConfig({
   testDir: ".",
   testMatch: "**/*.visual.spec.ts",
   fullyParallel: true,
-  reporter: [["html", { outputFolder: "playwright-report", open: "never" }]],
-  outputDir: "test-results",
+  // Artifacts live OUTSIDE the app tree on purpose. Playwright rewrites these
+  // on every run; when they sit under the app dir Next's dev watcher treats the
+  // writes as source changes and recompiles while the suite is running. That
+  // re-emits the 6.6 MB dev `layout.js` mid-download, Chromium gets a truncated
+  // chunk (`SyntaxError: Invalid or unexpected token`), React never hydrates,
+  // SplashScreen never dismisses and every screenshot captures the splash.
+  reporter: [["html", { outputFolder: path.join(tmpdir(), "getnayi-visual", "report"), open: "never" }]],
+  outputDir: path.join(tmpdir(), "getnayi-visual", "test-results"),
   use: {
     baseURL: "http://localhost:3110",
     trace: "retain-on-failure",

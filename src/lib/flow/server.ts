@@ -67,6 +67,7 @@ type FlowRow = {
   userId: string;
   username: string | null;
   role: string | null;
+  isAdmin: boolean | null;
   "onboardingCompletedAt": string | null;
   "onboardingStep": string | null;
   plan: string | null;
@@ -222,6 +223,10 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   const onboardingRequired = !row! ["onboardingCompletedAt"];
   const subscriptionEntitled = plan !== "FREE" && planStatus === "ACTIVE";
   const creatorSetupComplete = row! ["creatorProfileComplete"] === true;
+  // An admin is never subject to the creator journey: isCreatorRole() treats
+  // ADMIN as a creator, so without this exemption an admin without a paid plan
+  // was funneled to billing on every single route.
+  const isAdminAccount = row!.isAdmin === true || role === "ADMIN";
 
   // ---- 2b. Second factor -----------------------------------------------------
   // A password-verified session is not a signed-in session when a second factor
@@ -262,12 +267,14 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   }
 
   // ONE status per request, in strict precedence order. Consumers never have to
-  // re-derive the combination.
+  // re-derive the combination. Admins skip the two creator gates (they are
+  // never made to subscribe or finish creator setup to use the app) but an
+  // admin who IS an entitled, set-up creator still resolves to CREATOR_ACTIVE.
   let status: FlowState["status"];
   if (onboardingRequired) status = "ONBOARDING_REQUIRED";
   else if (!isCreatorRole(role)) status = "ONBOARDING_COMPLETE";
-  else if (!subscriptionEntitled) status = "CREATOR_SUBSCRIPTION_REQUIRED";
-  else if (!creatorSetupComplete) status = "CREATOR_SETUP_REQUIRED";
+  else if (!subscriptionEntitled) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SUBSCRIPTION_REQUIRED";
+  else if (!creatorSetupComplete) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
   else status = "CREATOR_ACTIVE";
 
   return {

@@ -198,16 +198,23 @@ export function resolveDestination(state: FlowState, pathname: string): string |
     return isOnboardingAllowedPath(path) ? null : "/onboarding";
   }
 
+  // A pending creator step is a nudge, never a cage. Only the creator-journey
+  // surfaces are routed, so the journey keeps its order (plan -> setup ->
+  // workspace) and login still lands there; every other route stays reachable.
+  // Routing EVERY route here locked an un-subscribed creator to a single page
+  // with no way to reach feed, search or settings.
   if (state.status === "CREATOR_SUBSCRIPTION_REQUIRED") {
     if (isOnboardingAllowedPath(path)) return null;
     if (path === "/settings/billing" || path === "/become-creator" || path === "/creator/setup") return null;
-    return CREATOR_BILLING_PATH;
+    if (path === "/creator/workspace" || path === "/") return CREATOR_BILLING_PATH;
+    return null;
   }
 
   if (state.status === "CREATOR_SETUP_REQUIRED") {
     if (isOnboardingAllowedPath(path)) return null;
     if (path === "/creator/setup" || path === "/settings/billing" || path === "/become-creator") return null;
-    return "/creator/setup";
+    if (path === "/creator/workspace" || path === "/") return "/creator/setup";
+    return null;
   }
 
   if (state.status === "CREATOR_ACTIVE") {

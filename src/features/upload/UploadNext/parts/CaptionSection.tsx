@@ -1,7 +1,16 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { X } from "lucide-react";
-import { extractHashtags, validateHashtag, normalizeHashtag } from "@/lib/hashtags";
+import { extractHashtags, validateHashtag, normalizeHashtag, suggestHashtags } from "@/lib/hashtags";
+import Link from "next/link";
+
+// A small set of recent / suggested tags for autocomplete.
+// In production this could come from user's recent tags or the trending API.
+const LOCAL_SUGGESTIONS = [
+  "makeup", "skincare", "lipstick", "foundation",
+  "eyeliner", "eyeshadow", "blush", "highlighter",
+  "primer", "concealer", "mascara", "bronzer",
+];
 
 export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsChange }: {
   caption: string;
@@ -10,6 +19,8 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
   onHashtagsChange?: (tags: string[]) => void;
 }) {
   const [inputValue, setInputValue] = useState("");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const suggestionsRef = useRef<HTMLDivElement | null>(null);
 
   const syncHashtagsFromCaption = useCallback(
     (text: string) => {
@@ -45,10 +56,10 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
   };
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === " " && inputValue.trim()) {
+    if (e.key === " " && inputValue.trim() && !inputValue.trim().startsWith("#")) {
       e.preventDefault();
       addHashtag(inputValue);
-    } else if (e.key === "Enter" && inputValue.trim()) {
+    } else if (e.key === "Enter" && inputValue.trim() && !inputValue.trim().startsWith("#")) {
       e.preventDefault();
       addHashtag(inputValue);
     } else if (e.key === "Backspace" && !inputValue && (hashtags?.length ?? 0) > 0) {
@@ -92,17 +103,98 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
                   </button>
                 </span>
               ))}
-              <input
-                type="text"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={handleInputKeyDown}
-                placeholder="Type and press space to add..."
-                maxLength={100}
-                aria-label="Add hashtag"
-                className="up-input"
-                style={{ flex: 1, minWidth: 120, border: "1px solid var(--up-line)", borderRadius: 12, padding: "6px 10px", fontSize: 13, background: "transparent", color: "inherit" }}
-              />
+              <div style={{ position: "relative" }}>
+                <input
+                  type="text"
+                  value={inputValue}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setInputValue(v);
+                    // Show suggestions when typing after "#"
+                    const afterHash = v.match(/^#([\w\u00C0-\u024F\u1E00-\u1EFF]*)$/i);
+                    if (afterHash && afterHash[1].length > 0) {
+                      setShowSuggestions(true);
+                    } else {
+                      setShowSuggestions(false);
+                    }
+                  }}
+                  onKeyDown={handleInputKeyDown}
+                  onFocus={() => {
+                    const v = inputValue;
+                    const afterHash = v.match(/^#([\w\u00C0-\u024F\u1E00-\u1EFF]*)$/i);
+                    setShowSuggestions(!!afterHash && afterHash[1].length > 0);
+                  }}
+                  onBlur={() => {
+                    // Delay hiding so clicks on suggestions register
+                    setTimeout(() => setShowSuggestions(false), 150);
+                  }}
+                  placeholder="Type # and tag name..."
+                  maxLength={100}
+                  aria-label="Add hashtag"
+                  aria-autocomplete="list"
+                  className="up-input"
+                  style={{ flex: 1, minWidth: 120, border: "1px solid var(--up-line)", borderRadius: 12, padding: "6px 10px", fontSize: 13, background: "transparent", color: "inherit" }}
+                />
+                {showSuggestions && (
+                  <div
+                    ref={suggestionsRef}
+                    className="up-hashtag-suggestions"
+                    style={{
+                      position: "absolute", top: "100%", left: 0, right: 0,
+                      zIndex: 10, maxHeight: 240, overflowY: "auto",
+                      background: "var(--up-surface)", border: "1px solid var(--up-line)",
+                      borderRadius: 12, boxShadow: "0 4px 24px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.05)",
+                    }}
+                  >
+                    {(() => {
+                      const afterHash = inputValue.match(/^#([\w\u00C0-\u024F\u1E00-\u1EFF]*)$/i);
+                      const q = afterHash ? afterHash[1] : "";
+                      const suggestions = suggestHashtags(q, LOCAL_SUGGESTIONS, 6).filter(
+                        t => !(hashtags ?? []).includes(t)
+                      );
+                      if (!q) {
+                        return <div style={{ padding: "8px 12px", fontSize: 12, color: "var(--up-ink-3)" }}>Type # followed by a tag name</div>;
+                      }
+                      if (suggestions.length === 0) {
+                        return <div style={{ padding: "8px 12px", fontSize: 12, color: "var(--up-ink-3)" }}>No matching hashtags</div>;
+                      }
+                      return suggestions.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          className="up-hashtag-suggestion-item"
+                          onClick={() => {
+                            const fullInput = inputValue;
+                            // Insert the selected tag at the cursor position
+                            const afterHashIdx = fullInput.lastIndexOf("#");
+                            const before = fullInput.slice(0, afterHashIdx);
+                            const newValue = caption.replace(
+                              new RegExp(`(^|\\s)#${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+                              `$1#${tag}`
+                            );
+                            setInputValue(newValue);
+                            onCaptionChange(newValue);
+                            setShowSuggestions(false);
+                            // Also add to hashtags list if not already there
+                            if (!hashtags?.includes(tag)) {
+                              addHashtag(tag);
+                            }
+                          }}
+                          style={{
+                            width: "100%", padding: "8px 12px", textAlign: "left",
+                            border: "none", background: "transparent",
+                            color: "inherit", cursor: "pointer", fontSize: 13,
+                            display: "flex", alignItems: "center", gap: 8,
+                          }}
+                        >
+                          <span style={{ color: "var(--brand)", fontWeight: 600 }}>#</span>
+                          <span>{tag}</span>
+                        </button>
+                      ));
+                    })()}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="up-hint" style={{ fontSize: 12, color: "var(--up-ink-3)", marginTop: 4 }}>
               Hashtags from your caption are detected automatically. Add more by typing and pressing space.

@@ -212,6 +212,7 @@ export async function purgeAccount(userId: string): Promise<PurgeResult> {
       totpEnabled: false,
       totpConfirmedAt: null,
       totpRecoveryCodes: [],
+      mfaEmailEnabled: false,
       lastLoginIp: null,
       lastLoginUa: null,
       videoCount: 0,

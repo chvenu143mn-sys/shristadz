@@ -1,0 +1,50 @@
+import "server-only";
+
+import { cookies } from "next/headers";
+import {
+  MFA_COOKIE_BASE,
+  MFA_PENDING_COOKIE,
+  MFA_PENDING_TTL_SECONDS,
+  MFA_VERIFIED_COOKIE,
+  MFA_VERIFIED_TTL_SECONDS,
+  mintTicket,
+  verifyTicket,
+} from "@/lib/mfa-ticket";
+
+/**
+ * Server-side (Node) accessors for the second-factor cookies. The ticket
+ * crypto lives in src/lib/mfa-ticket.ts so the Edge middleware can verify the
+ * exact same format; this module only owns the cookie jar reads/writes.
+ */
+
+export async function issuePendingMfaSession(userId: string): Promise<void> {
+  (await cookies()).set(MFA_PENDING_COOKIE, await mintTicket(userId, MFA_PENDING_TTL_SECONDS), {
+    ...MFA_COOKIE_BASE,
+    maxAge: MFA_PENDING_TTL_SECONDS,
+  });
+}
+
+export async function readPendingMfaSession(): Promise<string | null> {
+  const store = await cookies();
+  return verifyTicket(store.get(MFA_PENDING_COOKIE)?.value);
+}
+
+export async function clearPendingMfaSession(): Promise<void> {
+  (await cookies()).delete(MFA_PENDING_COOKIE);
+}
+
+export async function issueVerifiedMfaSession(userId: string): Promise<void> {
+  (await cookies()).set(MFA_VERIFIED_COOKIE, await mintTicket(userId, MFA_VERIFIED_TTL_SECONDS), {
+    ...MFA_COOKIE_BASE,
+    maxAge: MFA_VERIFIED_TTL_SECONDS,
+  });
+}
+
+export async function readVerifiedMfaSession(userId: string): Promise<boolean> {
+  const store = await cookies();
+  return (await verifyTicket(store.get(MFA_VERIFIED_COOKIE)?.value, userId)) !== null;
+}
+
+export async function clearVerifiedMfaSession(): Promise<void> {
+  (await cookies()).delete(MFA_VERIFIED_COOKIE);
+}

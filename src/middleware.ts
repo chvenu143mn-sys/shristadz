@@ -3,6 +3,7 @@ import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 import { updateSession } from "@/lib/supabase/middleware";
+import { MFA_PENDING_COOKIE, verifyTicket } from "@/lib/mfa-ticket";
 
 // Security + routing chain for the main app.
 // Next 15 resolves src/middleware.ts ONLY (src/proxy.ts is the Next 16
@@ -320,6 +321,31 @@ export async function middleware(request: NextRequest) {
         ),
         authCookies
       );
+    }
+
+    // Second factor in progress. The password step minted a signed PENDING
+    // ticket and the code has not been entered yet, so the session is only
+    // half-authenticated. Page navigation is redirected to the challenge by
+    // src/lib/flow/server.ts, but API routes bypass that guard — refuse them
+    // here. The check is a local HMAC verify (no DB read) and fails OPEN on a
+    // misconfigured key, so it can never take the whole API down.
+    let pendingUserId: string | null = null;
+    try {
+      pendingUserId = await verifyTicket(request.cookies.get(MFA_PENDING_COOKIE)?.value);
+    } catch {
+      pendingUserId = null;
+    }
+    if (pendingUserId) {
+      const exempt = pathname.startsWith("/api/auth/mfa") || pathname.startsWith("/api/flow/");
+      if (!exempt) {
+        return respond(
+          NextResponse.json(
+            { error: { code: "MFA_REQUIRED", message: "Two-factor verification required" } },
+            { status: 403, headers: { "x-gn-rid": rid } }
+          ),
+          authCookies
+        );
+      }
     }
   }
 

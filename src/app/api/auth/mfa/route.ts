@@ -1,0 +1,250 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { requireAuth } from "@/lib/session";
+import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-log";
+import { generateSecret, otpauthUri } from "@/lib/totp";
+
+
+const MFA_SETUP = { limit: 5, windowMs: 600_000 } as const;
+const MFA_VERIFY = { limit: 10, windowMs: 600_000 } as const;
+
+export async function GET(request: NextRequest) {
+  const user = await requireAuth().catch(() => null);
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const adminLimit = await rateLimit({ key: `mfa-setup:user:${user.id}`, ...MFA_SETUP });
+  if (!adminLimit.ok) return rateLimitedResponse(adminLimit.retryAfterMs ?? 60_000);
+
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("User")
+    .select("totpEnabled, totpSecret")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return NextResponse.json({
+    enabled: profile?.totpEnabled ?? false,
+    hasSecret: Boolean(profile?.totpSecret),
+  });
+}
+
+export async function POST(request: NextRequest) {
+  const user = await requireAuth().catch(() => null);
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const [ipLimit] = await Promise.all([
+    rateLimit({ key: `mfa-setup:ip:${ipKey(request)}`, ...MFA_SETUP }),
+    rateLimit({ key: `mfa-setup:user:${user.id}`, ...MFA_SETUP }),
+  ]);
+  if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? 60_000);
+
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("User")
+    .select("email, totpEnabled, totpSecret, mfaEmailEnabled")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!profile) {
+    return NextResponse.json({ error: "Account not found" }, { status: 404 });
+  }
+
+  if (profile.totpEnabled && profile.totpSecret) {
+    return NextResponse.json({
+      enabled: true,
+      emailOtpEnabled: profile.mfaEmailEnabled ?? false,
+      otpauthUrl: otpauthUri(profile.totpSecret, profile.email ?? user.email),
+    });
+  }
+
+  // Start setup: generate and store a secret
+  const secret = generateSecret();
+  const email = profile.email ?? user.email ?? "";
+  const { error } = await supabase.from("User").update({ totpSecret: secret }).eq("id", user.id);
+  if (error) return NextResponse.json({ error: "Could not start MFA setup" }, { status: 500 });
+
+  return NextResponse.json({
+    secret,
+    otpauthUrl: otpauthUri(secret, email),
+    emailOtpEnabled: profile.mfaEmailEnabled ?? false,
+  });
+}
+
+export async function PATCH(request: NextRequest) {
+  const user = await requireAuth().catch(() => null);
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body = await request.json().catch(() => ({}));
+  const action = body.action;
+
+  if (action === "verify") {
+    // Verify a code during setup or generate recovery codes
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+    if (!code) return NextResponse.json({ error: "Enter a 6-digit code" }, { status: 400 });
+
+    const verifyLimit = await rateLimit({ key: `mfa-verify:user:${user.id}`, ...MFA_VERIFY });
+    if (!verifyLimit.ok) return rateLimitedResponse(verifyLimit.retryAfterMs ?? 60_000);
+
+    const supabase = await createClient();
+    const { data: profile } = await supabase
+      .from("User")
+      .select("totpSecret, totpEnabled, totpRecoveryCodes")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!profile?.totpSecret) return NextResponse.json({ error: "Start setup first" }, { status: 400 });
+
+    // Import verifyTotp inline to avoid edge runtime issues
+    const { verifyTotp } = await import("@/lib/totp");
+
+    if (!verifyTotp(profile.totpSecret, code)) {
+      return NextResponse.json({ error: "That code isn't valid. Try again." }, { status: 400 });
+    }
+
+    if (profile.totpEnabled) {
+      // Already enabled — this is for recovery code generation
+      return NextResponse.json({ requiresExistingCode: true });
+    }
+
+    // Enable TOTP
+    const { error } = await supabase
+      .from("User")
+      .update({ totpEnabled: true, totpConfirmedAt: new Date().toISOString() })
+      .eq("id", user.id);
+    if (error) return NextResponse.json({ error: "Could not enable MFA" }, { status: 500 });
+
+    void logSecurityEvent("mfa_enabled", "main", user.id, { at: new Date().toISOString() });
+
+    return NextResponse.json({ success: true, enabled: true });
+  }
+
+  if (action === "disable") {
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+    const supabase = await createClient();
+
+    const { data: profile } = await supabase
+      .from("User")
+      .select("totpEnabled, totpSecret")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!profile?.totpEnabled) return NextResponse.json({ error: "MFA is not enabled" }, { status: 400 });
+
+    if (!code) return NextResponse.json({ error: "Enter a 6-digit code to confirm" }, { status: 400 });
+
+    if (profile.totpSecret) {
+      const { verifyTotp } = await import("@/lib/totp");
+      if (!verifyTotp(profile.totpSecret, code)) {
+        return NextResponse.json({ error: "That code isn't valid. Try again." }, { status: 400 });
+      }
+    }
+
+    const { error } = await supabase
+      .from("User")
+      .update({ totpEnabled: false, totpConfirmedAt: null, totpSecret: null })
+      .eq("id", user.id);
+    if (error) return NextResponse.json({ error: "Could not disable MFA" }, { status: 500 });
+
+    void logSecurityEvent("mfa_disabled", "main", user.id, { at: new Date().toISOString() });
+
+    return NextResponse.json({ success: true, enabled: false });
+  }
+
+  if (action === "recovery-codes") {
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+
+    const rcLimit = await rateLimit({ key: `mfa-recovery:user:${user.id}`, ...MFA_VERIFY });
+    if (!rcLimit.ok) return rateLimitedResponse(rcLimit.retryAfterMs ?? 60_000);
+
+    const supabase = await createClient();
+    const { data: profile } = await supabase
+      .from("User")
+      .select("totpEnabled, totpSecret")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!profile?.totpEnabled) return NextResponse.json({ error: "Enable two-factor authentication first" }, { status: 400 });
+
+    if (!code || !profile.totpSecret) {
+      return NextResponse.json({ error: "Enter a valid 6-digit code to confirm" }, { status: 400 });
+    }
+
+    const { verifyTotp } = await import("@/lib/totp");
+    if (!verifyTotp(profile.totpSecret, code)) {
+      return NextResponse.json({ error: "That code isn't valid. Try again." }, { status: 400 });
+    }
+
+    const { generateRecoveryCodes } = await import("@/lib/recovery-codes");
+    const { plaintext, stored } = generateRecoveryCodes();
+
+    const { error: saveErr } = await supabase
+      .from("User")
+      .update({ totpRecoveryCodes: stored })
+      .eq("id", user.id);
+    if (saveErr) return NextResponse.json({ error: "Could not save recovery codes" }, { status: 500 });
+
+    return NextResponse.json({ codes: plaintext });
+  }
+
+  if (action === "email-enable-start") {
+    // Email factor needs only the account address, but we still prove the
+    // inbox works before turning it on so nobody is locked out by an
+    // undeliverable factor. Sends via Supabase Auth (the only configured
+    // mail path in Phase 1).
+    const sendLimit = await rateLimit({ key: `mfa-email-send:user:${user.id}`, ...MFA_SETUP });
+    if (!sendLimit.ok) return rateLimitedResponse(sendLimit.retryAfterMs ?? 60_000);
+
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithOtp({
+      email: user.email,
+      options: { shouldCreateUser: false },
+    });
+    if (error) {
+      console.error("[mfa] email-enable-start failed:", error.message);
+      return NextResponse.json({ error: "Could not send a code right now" }, { status: 502 });
+    }
+    return NextResponse.json({ success: true, sent: true });
+  }
+
+  if (action === "email-enable" || action === "email-disable") {
+    const code = typeof body.code === "string" ? body.code.trim() : "";
+    if (!/^\d{6}$/.test(code)) {
+      return NextResponse.json({ error: "Enter the 6-digit code" }, { status: 400 });
+    }
+
+    const verifyLimit = await rateLimit({ key: `mfa-verify:user:${user.id}`, ...MFA_VERIFY });
+    if (!verifyLimit.ok) return rateLimitedResponse(verifyLimit.retryAfterMs ?? 60_000);
+
+    const supabase = await createClient();
+    const { data: verified, error: verifyErr } = await supabase.auth.verifyOtp({
+      email: user.email,
+      token: code,
+      type: "email",
+    });
+    if (verifyErr || verified.user?.id !== user.id) {
+      return NextResponse.json({ error: "That code isn't valid. Try again." }, { status: 400 });
+    }
+
+    const enable = action === "email-enable";
+    const { error } = await supabase
+      .from("User")
+      .update({ mfaEmailEnabled: enable })
+      .eq("id", user.id);
+    if (error) {
+      return NextResponse.json(
+        { error: enable ? "Could not enable email codes" : "Could not disable email codes" },
+        { status: 500 }
+      );
+    }
+
+    void logSecurityEvent(enable ? "mfa_enabled" : "mfa_disabled", "main", user.id, {
+      at: new Date().toISOString(),
+      factor: "email",
+    });
+
+    return NextResponse.json({ success: true, emailOtpEnabled: enable });
+  }
+
+  return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+}

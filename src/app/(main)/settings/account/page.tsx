@@ -19,6 +19,7 @@ export default async function AccountDataPage() {
     <AccountControlClient
       status={status?.accountStatus ?? "ACTIVE"}
       purgeAt={status?.purgeAt ?? null}
+      currentEmail={user.email}
     />
   );
 }

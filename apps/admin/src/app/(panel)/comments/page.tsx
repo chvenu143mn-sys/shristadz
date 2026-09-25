@@ -46,6 +46,10 @@ export default function CommentsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<"delete" | "restore" | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkError, setBulkError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -139,6 +143,32 @@ export default function CommentsPage() {
     },
     [load]
   );
+
+  const applyBulkCommentAction = useCallback(async () => {
+    if (!bulkAction || selectedRows.size === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setBulkError("");
+    try {
+      const res = await fetch("/api/comments/bulk", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: Array.from(selectedRows), action: bulkAction }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setBulkError(`Bulk action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+        return;
+      }
+      await load();
+      setSelectedRows(new Set());
+      setBulkAction(null);
+    } catch (err) {
+      console.error(err);
+      setBulkError("Bulk action failed. Check your connection and try again.");
+    } finally {
+      setBulkBusy(false);
+    }
+  }, [bulkAction, selectedRows, bulkBusy, load]);
 
   const columns: Column<CommentRow>[] = [
     {
@@ -250,7 +280,43 @@ export default function CommentsPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading comments…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} virtual />
+          {selectedRows.size > 0 && (
+            <div className="mb-3 rounded-rsm border border-line bg-surface-2 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-label text-ink">{selectedRows.size} comment(s) selected</span>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={bulkAction ?? ""}
+                    onChange={(e) => setBulkAction(e.target.value ? (e.target.value as any) : null)}
+                    className="rounded-rsm border border-line bg-surface px-2.5 py-1 text-micro text-ink"
+                  >
+                    <option value="">Bulk action…</option>
+                    <option value="delete">Delete</option>
+                    <option value="restore">Restore</option>
+                  </select>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={!bulkAction || selectedRows.size === 0 || bulkBusy}
+                    onClick={applyBulkCommentAction}
+                  >
+                    {bulkBusy ? "Applying…" : "Apply"}
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setSelectedRows(new Set())}>
+                    Clear
+                  </Button>
+                </div>
+              </div>
+              {bulkError && (
+                <p role="alert" className="mt-2 text-micro text-like">{bulkError}</p>
+              )}
+            </div>
+          )}
+          <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} virtual
+            selectable
+            selectedRows={selectedRows}
+            onSelectionChange={setSelectedRows}
+          />
           <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
             <p className="text-micro text-ink-3">
               Showing {rows.length} of {total} comments {totalPages > 1 ? `· page ${page} of ${totalPages}` : ""}

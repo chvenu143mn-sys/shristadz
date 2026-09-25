@@ -17,6 +17,7 @@ export type FlowStatus =
   | "AUTH_LOADING"
   | "AUTH_ERROR"
   | "UNAUTHENTICATED"
+  | "MFA_REQUIRED"
   | "ONBOARDING_REQUIRED"
   | "ONBOARDING_COMPLETE"
   | "CREATOR_SUBSCRIPTION_REQUIRED"
@@ -82,6 +83,7 @@ const PUBLIC_EXACT = new Set([
   "/verify-email",
   "/waitlist",
   "/onboarding",
+  "/login/mfa",
 ]);
 
 const PUBLIC_PREFIXES = [
@@ -115,6 +117,7 @@ const ONBOARDING_ALLOWED_EXACT = new Set([
   "/legal",
   "/logout",
   "/settings/delete",
+  "/login/mfa",
 ]);
 
 const ONBOARDING_ALLOWED_PREFIXES = ["/auth/", "/api/", "/legal/", "/_next/"];
@@ -165,6 +168,23 @@ export function resolveDestination(state: FlowState, pathname: string): string |
     return isPublicPath(path) ? null : loginPathFor(path);
   }
 
+  // ---- Second factor still outstanding -----------------------------------
+  // A session exists (password verified) but the user has not passed the OTP
+  // gate. Everything funnels to the challenge; no other authenticated route is
+  // reachable until it clears. /login itself also routes to the challenge so a
+  // back-navigation cannot reveal the credential form again.
+  if (state.status === "MFA_REQUIRED") {
+    if (path === "/login/mfa") return null;
+    if (path === "/login" || path === "/signup") return "/login/mfa";
+    // Escape hatches: a user whose PENDING ticket expired (or who reached this
+    // state via OAuth) must still be able to sign out or delete their account.
+    // Without these the funnel is a trap that no guard can release.
+    if (path === "/logout" || path === "/settings/delete" || path === "/account/pending" || path === "/account/reactivate") {
+      return null;
+    }
+    return "/login/mfa";
+  }
+
   // ---- Authenticated from here on ----------------------------------------
   const home = authenticatedHome(state);
 
@@ -209,6 +229,8 @@ export const CREATOR_BILLING_PATH = "/settings/billing?intent=creator";
  */
 export function authenticatedHome(state: FlowState): string {
   switch (state.status) {
+    case "MFA_REQUIRED":
+      return "/login/mfa";
     case "ONBOARDING_REQUIRED":
       return "/onboarding";
     case "CREATOR_SUBSCRIPTION_REQUIRED":

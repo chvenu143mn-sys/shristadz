@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useState } from "react";
 import { useToast } from "@/components/ui/Toast";
+import { MfaClient } from "@/features/settings/MfaClient";
 import "@/features/settings/settings.css";
 
 const COMMON = new Set([
@@ -184,6 +185,8 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
             </form>
           )}
         </section>
+
+        <MfaClient />
       </div>
     </div>
   );

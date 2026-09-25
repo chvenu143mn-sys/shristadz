@@ -4,6 +4,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getRemainingVideoQuota, getSubscription } from "@/lib/entitlements";
+import { readVerifiedMfaSession } from "@/lib/mfa-session";
 import {
   INITIAL_FLOW_STATE,
   isCreatorRole,
@@ -73,6 +74,8 @@ type FlowRow = {
   "applicationStatus": string | null;
   "creatorProfileComplete": boolean | null;
 };
+
+type MfaRow = { totpEnabled: boolean | null; emailOtpEnabled: boolean | null };
 
 /**
  * Required onboarding is unfinished when the authoritative column is NULL.
@@ -219,6 +222,44 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   const onboardingRequired = !row! ["onboardingCompletedAt"];
   const subscriptionEntitled = plan !== "FREE" && planStatus === "ACTIVE";
   const creatorSetupComplete = row! ["creatorProfileComplete"] === true;
+
+  // ---- 2b. Second factor -----------------------------------------------------
+  // A password-verified session is not a signed-in session when a second factor
+  // is active: the user must also hold the short-lived verified-MFA cookie. This
+  // is the only non-authoritative input in this function, so it fails CLOSED — a
+  // missing or unreadable cookie means "not verified", which routes to the
+  // challenge rather than silently admitting the user.
+  let mfa: MfaRow | null = null;
+  try {
+    const { data, error } = await withTimeout(
+      supabase.rpc("get_my_mfa_state"),
+      STATE_TIMEOUT_MS,
+      "get_my_mfa_state"
+    );
+    if (!error) mfa = ((data as MfaRow[] | null)?.[0] ?? null) as MfaRow | null;
+  } catch (err) {
+    // Fail OPEN on a read failure: an unavailable MFA RPC must not lock every
+    // user out of the app. The factor flags still fail closed when readable.
+    console.error("[flow] get_my_mfa_state failed:", err instanceof Error ? err.message : String(err));
+  }
+
+  if (mfa && (mfa.totpEnabled === true || mfa.emailOtpEnabled === true)) {
+    const verified = await readVerifiedMfaSession(authUserId);
+    if (!verified) {
+      return {
+        status: "MFA_REQUIRED",
+        userId: authUserId,
+        role,
+        username: row!.username ?? null,
+        onboardingStep: (row! ["onboardingStep"] as OnboardingStep | null) ?? null,
+        nextOnboardingStep: null,
+        plan,
+        planStatus,
+        quota: null,
+        creatorSetupComplete: false,
+      };
+    }
+  }
 
   // ONE status per request, in strict precedence order. Consumers never have to
   // re-derive the combination.

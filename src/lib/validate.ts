@@ -8,6 +8,12 @@ export function clampLimit(value: string | null | undefined, max = 50, fallback 
   return clampInt(value, fallback, 1, max);
 }
 
+export function clampOffset(value: string | null | undefined, fallback = 0, max = 1000): number {
+  const n = Number.parseInt(value ?? "", 10);
+  if (Number.isNaN(n)) return fallback;
+  return Math.min(Math.max(n, 0), max);
+}
+
 /** Sanitize a free-text search `q` for safe interpolation into a PostgREST `.or()` filter string. */
 export function sanitizeFilter(value: string): string {
   return value

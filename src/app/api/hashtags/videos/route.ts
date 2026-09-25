@@ -13,6 +13,7 @@ export async function GET(request: Request) {
   const tag = (searchParams.get("tag") ?? "").trim();
   const limit = Math.min(Math.max(parseInt(searchParams.get("limit") ?? "20"), 1), 50);
   const cursor = searchParams.get("cursor") || null;
+  const sort = searchParams.get("sort") === "recent" ? "recent" : "top";
 
   if (!tag) {
     return NextResponse.json({ videos: [], nextCursor: null });
@@ -25,9 +26,10 @@ export async function GET(request: Request) {
         p_tag: tag,
         p_limit: limit,
         p_cursor: cursor ? new Date(cursor) : null,
+        p_sort: sort,
       }),
       5_000,
-      "videos_by_hashtag",
+      "videos_by_hashtag"
     );
 
     if (error) {

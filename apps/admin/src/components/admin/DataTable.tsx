@@ -21,6 +21,9 @@ type DataTableProps<T> = {
   maxHeight?: number | string;
   rowHeight?: number;
   overscan?: number;
+  selectable?: boolean;
+  selectedRows?: Set<string>;
+  onSelectionChange?: (selected: Set<string>) => void;
 };
 
 export function DataTable<T>({
@@ -33,6 +36,9 @@ export function DataTable<T>({
   maxHeight = "70vh",
   rowHeight = 56,
   overscan = 8,
+  selectable = false,
+  selectedRows,
+  onSelectionChange,
 }: DataTableProps<T>) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -70,6 +76,25 @@ export function DataTable<T>({
         <table className={cn("w-full border-collapse text-left", virtual && "table-fixed min-w-[640px]")}>
           <thead>
             <tr className="border-b border-line">
+              {selectable && (
+                <th className="px-4 py-3 text-micro font-semibold text-ink-3" style={{ width: 44 }}>
+                  <div className="flex items-center justify-center">
+                    <input
+                      type="checkbox"
+                      checked={rows.length > 0 && rows.every((r) => selectedRows?.has(rowKey(r)))}
+                      onChange={(e) => {
+                        if (!onSelectionChange) return;
+                        if (e.target.checked) {
+                          onSelectionChange(new Set(rows.map((r) => rowKey(r))));
+                        } else {
+                          onSelectionChange(new Set());
+                        }
+                      }}
+                      aria-label="Select all"
+                    />
+                  </div>
+                </th>
+              )}
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -88,7 +113,7 @@ export function DataTable<T>({
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-10 text-center text-label text-ink-3">
+                <td colSpan={columns.length + (selectable ? 1 : 0)} className="px-4 py-10 text-center text-label text-ink-3">
                   {empty}
                 </td>
               </tr>
@@ -101,9 +126,31 @@ export function DataTable<T>({
                 style={virtual ? { height: rowHeight } : undefined}
                 className={cn(
                   "border-b border-line last:border-0 transition-colors duration-state ease-calm",
-                  onRowClick && "cursor-pointer hover:bg-white/4"
+                  onRowClick && "cursor-pointer hover:bg-white/4",
+                  selectedRows?.has(rowKey(row)) && "bg-white/4"
                 )}
               >
+                {selectable && (
+                  <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center justify-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedRows?.has(rowKey(row)) ?? false}
+                        onChange={(e) => {
+                          if (!onSelectionChange) return;
+                          const next = new Set(selectedRows ?? []);
+                          if (e.target.checked) {
+                            next.add(rowKey(row));
+                          } else {
+                            next.delete(rowKey(row));
+                          }
+                          onSelectionChange(next);
+                        }}
+                        aria-label={`Select ${rowKey(row)}`}
+                      />
+                    </div>
+                  </td>
+                )}
                 {columns.map((col) => (
                   <td
                     key={col.key}

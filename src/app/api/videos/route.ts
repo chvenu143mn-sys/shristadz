@@ -58,6 +58,8 @@ export async function POST(request: Request) {
       .slice(0, 5);
     const priceBand = String(formData.get("priceBand") ?? "").trim().toUpperCase();
     const audience = String(formData.get("audience") ?? "").trim().toLowerCase() === "followers" ? "followers" : "everyone";
+    const scheduledAtRaw = String(formData.get("scheduledAt") ?? "").trim();
+    const scheduledAt = scheduledAtRaw ? new Date(scheduledAtRaw).toISOString() : null;
 
     const hashtagsRaw = String(formData.get("hashtags") ?? "").trim();
     const pHashtags = hashtagsRaw
@@ -350,6 +352,7 @@ export async function POST(request: Request) {
       p_audience: audience,
       p_caption_url: captionUrl,
       p_hashtags: pHashtags.length > 0 ? pHashtags : null,
+      p_scheduled_at: scheduledAt ? new Date(scheduledAt) : null,
     });
 
     if (error) {

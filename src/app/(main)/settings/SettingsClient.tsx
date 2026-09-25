@@ -18,6 +18,7 @@ import {
   Gauge,
   Sparkles,
   Upload,
+  HelpCircle,
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
@@ -118,6 +119,12 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
       icon: <FileText size={20} />,
       label: "Legal & policies",
       href: "/settings/legal",
+    },
+    {
+      id: "help",
+      icon: <HelpCircle size={20} />,
+      label: "Help & support",
+      href: "/help",
     },
   ];
 

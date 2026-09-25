@@ -1,6 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isSafeRedirectPath } from "@/lib/redirect";
+import {
+  MFA_COOKIE_BASE,
+  MFA_PENDING_COOKIE,
+  MFA_PENDING_TTL_SECONDS,
+  MFA_VERIFIED_COOKIE,
+  MFA_VERIFIED_TTL_SECONDS,
+  mintTicket,
+  verifyTicket,
+} from "@/lib/mfa-ticket";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -8,6 +17,7 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type");
   const rawNext = searchParams.get("next") ?? "/feed";
   const next = isSafeRedirectPath(rawNext) ? new URL(rawNext, origin).pathname + new URL(rawNext, origin).search : "/feed";
+  const isMfaChallenge = next.startsWith("/login/mfa");
 
   console.log("[auth-callback]", { type, next, hasCode: !!code });
 
@@ -52,6 +62,50 @@ export async function GET(request: NextRequest) {
   } catch (err) {
     console.error("[auth-callback] crash:", err);
     return NextResponse.redirect(`${origin}/login?error=callback_error`);
+  }
+
+  // Email second-factor via magic link: the link itself proves inbox control.
+  // Only promote to VERIFIED when a PENDING ticket for THIS user exists, so a
+  // link generated for a password-reset or OAuth flow can never satisfy the
+  // gate. Without this, clicking the emailed link would loop at the challenge.
+  if (isMfaChallenge) {
+    const pending = await verifyTicket(request.cookies.get(MFA_PENDING_COOKIE)?.value);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (pending && user?.id === pending) {
+      response.cookies.set(MFA_VERIFIED_COOKIE, await mintTicket(user.id, MFA_VERIFIED_TTL_SECONDS), {
+        ...MFA_COOKIE_BASE,
+        maxAge: MFA_VERIFIED_TTL_SECONDS,
+      });
+      response.cookies.delete(MFA_PENDING_COOKIE);
+    }
+    return response;
+  }
+
+  // Any other sign-in path (Google OAuth, magic link used as a first factor)
+  // must still be challenged when a second factor is active. The flow guard
+  // funnels them to /login/mfa, but that page needs a PENDING ticket — without
+  // one it would terminate the session. Mint it here, where the provider has
+  // just proven the first factor.
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const { data: mfaData } = await supabase.rpc("get_my_mfa_state");
+      const mfa = (mfaData as { totpEnabled: boolean; emailOtpEnabled: boolean }[] | null)?.[0];
+      if (mfa && (mfa.totpEnabled || mfa.emailOtpEnabled)) {
+        response.cookies.set(MFA_PENDING_COOKIE, await mintTicket(user.id, MFA_PENDING_TTL_SECONDS), {
+          ...MFA_COOKIE_BASE,
+          maxAge: MFA_PENDING_TTL_SECONDS,
+        });
+      }
+    }
+  } catch (err) {
+    // Never block a completed OAuth exchange on the second-factor hand-off; the
+    // flow guard still refuses protected routes when no verified ticket exists.
+    console.error("[auth-callback] mfa hand-off failed:", err instanceof Error ? err.message : String(err));
   }
 
   return response;

@@ -72,3 +72,28 @@ export function highlightMatch(
   }
   return result.length > 0 ? result : [{ text, match: false }];
 }
+
+export function suggestHashtags(
+  query: string,
+  localTrending: string[],
+  limit: number = 8
+): string[] {
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed || localTrending.length === 0) return [];
+
+  // Match: starts with the typed text, or contains it.
+  // Sort: localTrending priority first (index 0 = highest), then alphabetical.
+  const matches = localTrending
+    .filter((tag) => {
+      const t = tag.toLowerCase();
+      return t.startsWith(trimmed) || t.includes(trimmed);
+    })
+    .sort((a, b) => {
+      const ai = localTrending.indexOf(a);
+      const bi = localTrending.indexOf(b);
+      if (ai !== bi) return ai - bi;
+      return a.localeCompare(b);
+    });
+
+  return matches.slice(0, limit);
+}

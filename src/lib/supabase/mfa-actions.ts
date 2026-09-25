@@ -1,0 +1,195 @@
+"use server";
+
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { ipKeyFromHeaders, rateLimit } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-log";
+import { hashRecoveryCode, findUnusedIndex, type RecoveryCode } from "@/lib/recovery-codes";
+import {
+  clearPendingMfaSession,
+  issueVerifiedMfaSession,
+  readPendingMfaSession,
+} from "@/lib/mfa-session";
+import type { AuthResult } from "@/lib/supabase/actions";
+
+const CHALLENGE_SEND = { limit: 6, windowMs: 600_000 } as const;
+const CHALLENGE_VERIFY = { limit: 10, windowMs: 600_000 } as const;
+
+async function limited(
+  prefix: string,
+  bucket: { limit: number; windowMs: number },
+  userKey?: string
+): Promise<boolean> {
+  const hdrs = await headers();
+  const ip = ipKeyFromHeaders(hdrs);
+  const checks = [rateLimit({ key: `${prefix}:ip:${ip}`, ...bucket })];
+  if (userKey) checks.push(rateLimit({ key: `${prefix}:user:${userKey}`, ...bucket }));
+  const results = await Promise.all(checks);
+  return results.some((r) => !r.ok);
+}
+
+function siteOrigin(): string {
+  const url = process.env.NEXT_PUBLIC_SITE_URL;
+  return (url ?? "http://localhost:3000").replace(/\/$/, "");
+}
+
+/**
+ * Send (or resend) the email second-factor code.
+ *
+ * Only reachable while a valid PENDING ticket is held — i.e. after the password
+ * step actually succeeded. That is the property that stops this endpoint being
+ * used to spam codes to arbitrary addresses or to bypass the password.
+ */
+export async function sendEmailMfaCode(): Promise<AuthResult> {
+  const pendingUserId = await readPendingMfaSession();
+  if (!pendingUserId) {
+    return { error: "Your sign-in expired. Please sign in again.", signedOut: true };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || user.id !== pendingUserId || !user.email) {
+    await clearPendingMfaSession();
+    return { error: "Your sign-in expired. Please sign in again.", signedOut: true };
+  }
+
+  if (await limited("mfa-send", CHALLENGE_SEND, pendingUserId)) {
+    return { error: "Too many codes requested. Wait a few minutes and try again." };
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email: user.email,
+    options: {
+      shouldCreateUser: false,
+      // If the project's email template sends a link rather than showing the
+      // 6-digit token, clicking it lands on the callback, which mints the
+      // verified ticket for an already-pending session.
+      emailRedirectTo: `${siteOrigin()}/auth/callback?next=/login/mfa`,
+    },
+  });
+
+  if (error) {
+    console.error("[mfa] signInWithOtp failed:", error.message);
+    return { error: "We couldn't send the code. Try again." };
+  }
+
+  return { success: true };
+}
+
+/**
+ * Verify the second factor: email code, authenticator code, or a recovery code.
+ * On success, exchanges the PENDING ticket for a VERIFIED one.
+ */
+export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
+  const pendingUserId = await readPendingMfaSession();
+  if (!pendingUserId) {
+    return { error: "Your sign-in expired. Please sign in again.", signedOut: true };
+  }
+
+  const code = String(formData.get("code") ?? "").replace(/\s+/g, "");
+  if (code.length < 6) return { error: "Enter the 6-digit code." };
+
+  if (await limited("mfa-verify", CHALLENGE_VERIFY, pendingUserId)) {
+    return { error: "Too many attempts. Wait a few minutes and try again." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || user.id !== pendingUserId) {
+    await clearPendingMfaSession();
+    return { error: "Your sign-in expired. Please sign in again.", signedOut: true };
+  }
+
+  const { data: mfaData } = await supabase.rpc("get_my_mfa_state");
+  const mfa = (mfaData as { totpEnabled: boolean; emailOtpEnabled: boolean }[] | null)?.[0] ?? null;
+
+  let accepted = false;
+  let method: "email" | "totp" | "recovery" = "email";
+
+  // 1. Email code — Supabase verifies the token it emailed.
+  if (!accepted && mfa?.emailOtpEnabled && user.email && /^\d{6}$/.test(code)) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: user.email,
+      token: code,
+      type: "email",
+    });
+    if (!error && data.user?.id === pendingUserId) {
+      accepted = true;
+      method = "email";
+    }
+  }
+
+  // 2. Authenticator app (TOTP).
+  if (!accepted && mfa?.totpEnabled) {
+    const { data: profile } = await supabase
+      .from("User")
+      .select("totpSecret")
+      .eq("id", pendingUserId)
+      .maybeSingle();
+    if (profile?.totpSecret) {
+      const { verifyTotp } = await import("@/lib/totp");
+      if (/^\d{6}$/.test(code) && verifyTotp(profile.totpSecret, code)) {
+        accepted = true;
+        method = "totp";
+      }
+    }
+  }
+
+  // 3. Recovery code — single use, consumed atomically-ish by rewriting the row.
+  if (!accepted) {
+    const { data: profile } = await supabase
+      .from("User")
+      .select("totpRecoveryCodes")
+      .eq("id", pendingUserId)
+      .maybeSingle();
+    const stored = Array.isArray(profile?.totpRecoveryCodes)
+      ? (profile.totpRecoveryCodes as RecoveryCode[])
+      : [];
+    if (stored.length > 0) {
+      const idx = findUnusedIndex(stored, hashRecoveryCode(code));
+      if (idx >= 0) {
+        const next = stored.map((c, i) => (i === idx ? { ...c, usedAt: new Date().toISOString() } : c));
+        const { error: consumeErr } = await supabase
+          .from("User")
+          .update({ totpRecoveryCodes: next })
+          .eq("id", pendingUserId);
+        if (!consumeErr) {
+          accepted = true;
+          method = "recovery";
+        }
+      }
+    }
+  }
+
+  if (!accepted) {
+    return { error: "That code isn't valid. Try again." };
+  }
+
+  await clearPendingMfaSession();
+  await issueVerifiedMfaSession(pendingUserId);
+
+  void logSecurityEvent("new_device_login", "main", pendingUserId, {
+    at: new Date().toISOString(),
+    method,
+    second_factor: true,
+  });
+
+  revalidatePath("/", "layout");
+
+  const raw = String(formData.get("redirect") ?? "");
+  const safe = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/feed";
+  return { success: true, redirectTo: safe };
+}
+
+/** Abandon the challenge (wrong account). Clears pending + signs out. */
+export async function abandonMfaChallenge(): Promise<void> {
+  const supabase = await createClient();
+  await clearPendingMfaSession();
+  await supabase.auth.signOut();
+  revalidatePath("/", "layout");
+}

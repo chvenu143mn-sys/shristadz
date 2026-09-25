@@ -10,6 +10,11 @@ import { isSafeRedirectPath } from "@/lib/redirect";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
 import {
+  clearPendingMfaSession,
+  clearVerifiedMfaSession,
+  issuePendingMfaSession,
+} from "@/lib/mfa-session";
+import {
   LOGIN,
   LOGIN_DAY,
   LOGIN_HOUR,
@@ -22,7 +27,16 @@ import {
   rateLimit,
 } from "@/lib/rate-limit";
 
-export type AuthResult = { error?: string; success?: boolean; requiresEmailConfirmation?: boolean; signedOut?: boolean };
+export type AuthResult = {
+  error?: string;
+  success?: boolean;
+  requiresEmailConfirmation?: boolean;
+  signedOut?: boolean;
+  /** Password accepted but a second factor is still outstanding. */
+  mfaRequired?: boolean;
+  /** Server-decided post-auth destination (only when success). */
+  redirectTo?: string;
+};
 
 function getSiteUrl(): string {
   const url = process.env.NEXT_PUBLIC_SITE_URL;
@@ -99,6 +113,26 @@ export async function signInWithPassword(
   }
 
   await recordLoginDevice(supabase, data.user?.id);
+
+  // Second factor: a password-verified session is NOT yet a signed-in session
+  // when the account has a factor enabled. Mint the short-lived PENDING ticket
+  // and hand off to the challenge; the flow guard refuses every protected route
+  // until the VERIFIED ticket is present. Clearing any stale verified ticket
+  // here means a fresh password login always re-challenges.
+  let mfa: { totpEnabled: boolean; emailOtpEnabled: boolean } | null = null;
+  try {
+    const { data: mfaData } = await supabase.rpc("get_my_mfa_state");
+    mfa = (mfaData as { totpEnabled: boolean; emailOtpEnabled: boolean }[] | null)?.[0] ?? null;
+  } catch {
+    mfa = null;
+  }
+
+  if (mfa && (mfa.totpEnabled || mfa.emailOtpEnabled) && data.user) {
+    await clearVerifiedMfaSession();
+    await issuePendingMfaSession(data.user.id);
+    revalidatePath("/", "layout");
+    return { success: true, mfaRequired: true };
+  }
 
   revalidatePath("/", "layout");
   return { success: true };
@@ -230,8 +264,11 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
     return { error: "We couldn't update your password. Please try again." };
   }
   // A password change is a high-severity event: revoke every active session
-  // (including this one) so stolen sessions die with the old password.
+  // (including this one) so stolen sessions die with the old password. The
+  // second-factor tickets are scoped to the dead session and go with it.
   await supabase.auth.signOut({ scope: "global" }).catch(() => null);
+  await clearVerifiedMfaSession();
+  await clearPendingMfaSession();
   return { signedOut: true };
 }
 
@@ -260,6 +297,10 @@ export async function signInWithGoogle(redirectPath?: string) {
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  // Second-factor tickets are per-session: drop them so the next login
+  // re-challenges instead of inheriting a verified cookie.
+  await clearVerifiedMfaSession();
+  await clearPendingMfaSession();
   revalidatePath("/", "layout");
   redirect("/login");
 }

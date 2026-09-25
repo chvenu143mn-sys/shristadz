@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, Eye, EyeOff, ChevronLeft } from "lucide-react";
@@ -31,6 +31,12 @@ export function LoginForm() {
   const redirect = isSafeRedirectPath(rawRedirect) ? rawRedirect : "/feed";
   const deleteIntent = searchParams.get("intent") === "delete";
 
+  useEffect(() => {
+    if (searchParams.get("error") === "mfa_expired") {
+      setErrors({ form: "That verification timed out. Sign in again to continue." });
+    }
+  }, [searchParams]);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const next: { email?: string; password?: string } = {};
@@ -51,6 +57,14 @@ export function LoginForm() {
       return;
     }
     if (result?.success) {
+      if (result.mfaRequired) {
+        // Never sign the client store in before the second factor clears; the
+        // challenge page owns the hand-off. Carry the original destination so
+        // the user still lands where they were headed after verifying.
+        toast("Verify it's you to continue");
+        router.replace(`/login/mfa?redirect=${encodeURIComponent(redirect)}`);
+        return;
+      }
       signIn(email.split("@")[0]);
       void claimReferral(null);
       toast("Welcome back");

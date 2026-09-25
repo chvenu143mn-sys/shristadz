@@ -31,6 +31,10 @@ export default function VideosPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<"PUBLISHED" | "FLAGGED" | "REMOVED" | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -112,6 +116,34 @@ export default function VideosPage() {
       setBusyId(null);
     }
   }, [confirmRemoveId, load]);
+
+  const applyBulkAction = useCallback(async () => {
+    if (!bulkAction || selectedRows.size === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setBulkError(null);
+    try {
+      const res = await fetch("/api/videos/bulk", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: Array.from(selectedRows), status: bulkAction }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setBulkError(`Bulk action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+        return;
+      }
+      const data = await res.json();
+      await load();
+      setSelectedRows(new Set());
+      setBulkAction(null);
+      void data; // count used implicitly via load
+    } catch (err) {
+      console.error(err);
+      setBulkError("Bulk action failed. Check your connection and try again.");
+    } finally {
+      setBulkBusy(false);
+    }
+  }, [bulkAction, selectedRows, bulkBusy, load]);
 
   const columns: Column<VideoRow>[] = [
     {
@@ -204,7 +236,48 @@ export default function VideosPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading videos…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(v) => v.id} virtual />
+          {selectedRows.size > 0 && (
+            <div className="mb-3 rounded-rsm border border-line bg-surface-2 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-label text-ink">{selectedRows.size} video(s) selected</span>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={bulkAction ?? ""}
+                    onChange={(e) => setBulkAction(e.target.value ? (e.target.value as any) : null)}
+                    className="rounded-rsm border border-line bg-surface px-2.5 py-1 text-micro text-ink"
+                  >
+                    <option value="">Bulk action…</option>
+                    <option value="PUBLISHED">Approve</option>
+                    <option value="FLAGGED">Flag</option>
+                    <option value="REMOVED">Remove</option>
+                  </select>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={!bulkAction || selectedRows.size === 0 || bulkBusy}
+                    onClick={applyBulkAction}
+                  >
+                    {bulkBusy ? "Applying…" : "Apply"}
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setSelectedRows(new Set())}>
+                    Clear
+                  </Button>
+                </div>
+              </div>
+              {bulkError && (
+                <p role="alert" className="mt-2 text-micro text-like">{bulkError}</p>
+              )}
+            </div>
+          )}
+          <DataTable
+            columns={columns}
+            rows={rows}
+            rowKey={(v) => v.id}
+            virtual
+            selectable
+            selectedRows={selectedRows}
+            onSelectionChange={setSelectedRows}
+          />
           <p className="pt-3 text-micro text-ink-3">
             Showing {rows.length} of {total} videos
           </p>

@@ -18,6 +18,8 @@ import {
   deactivateMyAccount,
   reactivateMyAccount,
 } from "@/lib/account-lifecycle";
+import { ChangeEmailClient } from "@/features/settings/ChangeEmailClient";
+import { LinkedAccountsClient } from "@/features/settings/LinkedAccountsClient";
 import { signOut } from "@/lib/supabase/actions";
 import "@/features/settings/settings.css";
 
@@ -44,9 +46,11 @@ type Stage =
 export default function AccountControlClient({
   status: initialStatus,
   purgeAt: initialPurgeAt,
+  currentEmail,
 }: {
   status: string;
   purgeAt: string | null;
+  currentEmail: string;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -234,6 +238,9 @@ export default function AccountControlClient({
                 </div>
               </section>
             )}
+
+            <ChangeEmailClient currentEmail={currentEmail} />
+            <LinkedAccountsClient />
 
             {error && <p className="st-errorText">{error}</p>}
           </div>

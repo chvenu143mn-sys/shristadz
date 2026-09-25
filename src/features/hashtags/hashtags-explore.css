@@ -1,0 +1,223 @@
+.hn-root {
+  --hn-bg: var(--bg);
+  --hn-surface: var(--color-surface);
+  --hn-surface-2: var(--color-surface2);
+  --hn-ink: var(--text);
+  --hn-ink-2: var(--text-2);
+  --hn-ink-3: var(--text-3);
+  --hn-line: var(--line);
+  --hn-brand: var(--brand);
+  background: var(--hn-bg);
+  color: var(--hn-ink);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+  min-height: 100dvh;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+.hn-root * { box-sizing: border-box; }
+.hn-root button { font-family: inherit; }
+.hn-root a { color: inherit; text-decoration: none; }
+.hn-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
+
+.hn-shell { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+
+/* ─── TopBar ─── */
+
+.hn-topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 8px;
+  height: 56px; padding: 0 8px 0 4px;
+  background: rgba(0,0,0,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--hn-line);
+}
+
+.hn-backbtn {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex: none;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--hn-ink-2); cursor: pointer;
+}
+.hn-backbtn:hover { background: var(--hn-surface-2); color: var(--hn-ink); }
+
+.hn-searchField { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
+.hn-searchIcon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--hn-ink-3); pointer-events: none; display: flex; }
+
+.hn-input {
+  width: 100%; height: 44px; padding: 0 44px 0 36px;
+  border: 1px solid var(--hn-line); background: var(--hn-surface); border-radius: 999px;
+  color: var(--hn-ink); font-size: 16px; line-height: 1.5; outline: none;
+  transition: border-color 150ms ease;
+}
+.hn-input::placeholder { color: var(--hn-ink-3); }
+.hn-input:focus { border-color: rgba(255,255,255,.28); }
+
+.hn-inputClear {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; min-width: 44px; min-height: 44px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--hn-ink-3); cursor: pointer;
+}
+.hn-inputClear:hover { background: var(--hn-surface-2); color: var(--hn-ink); }
+
+.hn-topbar-action {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex: none;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--hn-ink-2); cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+.hn-topbar-action:hover { background: var(--hn-surface-2); color: var(--hn-ink); }
+
+/* ─── Grid ─── */
+
+.hn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+}
+@media (min-width: 768px) {
+  .hn-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 1024px) {
+  .hn-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 16px 16px 0; }
+}
+
+/* ─── Cards ─── */
+
+.hn-card {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px; border-radius: 12px;
+  background: var(--hn-surface); border: 1px solid var(--hn-line);
+  cursor: pointer; text-align: left; width: 100%;
+  transition: background 150ms ease, transform 120ms ease;
+}
+.hn-card:hover { background: var(--hn-surface-2); }
+.hn-card:active { transform: scale(0.98); }
+
+.hn-card-dot {
+  display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; flex: none;
+  border-radius: 10px;
+  background: var(--hn-surface-2);
+  border: 1px solid var(--hn-line);
+  color: var(--hn-brand);
+}
+.hn-hash-icon { color: var(--hn-brand); }
+
+.hn-card-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.hn-card-tag { font-size: 14px; font-weight: 600; color: var(--hn-ink); line-height: 1.3; }
+.hn-card-stats { font-size: 12px; color: var(--hn-ink-3); line-height: 1.3; }
+
+/* ─── Recent searches ─── */
+
+.hn-recent-list {
+  display: flex; flex-direction: column; gap: 4px; margin-bottom: 24px;
+}
+
+.hn-recent-chip {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-radius: 999px;
+  background: var(--hn-surface); border: 1px solid var(--hn-line);
+  height: 44px; min-height: 44px;
+}
+.hn-recent-icon { flex: none; color: var(--hn-ink-3); }
+.hn-recent-chip-btn {
+  flex: 1; min-width: 0; text-align: left;
+  font-size: 14px; color: var(--hn-ink);
+  background: transparent; border: 0; cursor: pointer; padding: 0; outline: none;
+}
+.hn-recent-chip-btn:hover { color: var(--hn-ink); }
+.hn-recent-remove {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; flex: none;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--hn-ink-3); cursor: pointer;
+}
+.hn-recent-remove:hover { color: var(--hn-ink); }
+
+.hn-clear-all {
+  font-size: 12px; color: var(--hn-ink-3);
+  background: transparent; border: 0; cursor: pointer;
+  padding: 4px 8px; border-radius: 6px;
+}
+.hn-clear-all:hover { color: var(--hn-ink); }
+
+/* ─── Section heading ─── */
+
+.hn-h2 { font-size: 13px; font-weight: 600; color: var(--hn-ink-2); margin: 0 0 12px 16px; }
+
+/* ─── Skels ─── */
+
+.hn-skel {
+  background: linear-gradient(100deg, var(--hn-surface-2) 40%, var(--hn-surface) 50%, var(--hn-surface-2) 60%);
+  background-size: 200% 100%;
+  animation: hn-shimmer 1.2s ease-in-out infinite;
+  border-color: var(--hn-line);
+}
+.hn-skel-dot { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.hn-skel-line { height: 12px; border-radius: 6px; }
+@keyframes hn-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ─── Empty / end ─── */
+
+.hn-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 64px 24px; text-align: center; min-height: 260px; }
+.hn-empty-icon {
+  display: grid; place-items: center;
+  width: 60px; height: 60px; border-radius: 12px;
+  background: #111318; border: 1px solid rgba(255,255,255,.08);
+  color: rgba(255,255,255,.56); margin-bottom: 16px;
+}
+.hn-empty-title { font-size: 16px; font-weight: 700; color: var(--hn-ink); line-height: 1.3; }
+.hn-empty-sub { margin-top: 6px; font-size: 13px; color: var(--hn-ink-3); line-height: 1.5; max-width: 320px; }
+
+.hn-retry-btn {
+  margin-top: 16px; height: 40px; padding: 0 20px;
+  border: 0; border-radius: 999px;
+  background: var(--hn-ink); color: var(--hn-bg);
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: background 150ms ease;
+}
+.hn-retry-btn:hover { background: var(--hn-ink-2); }
+
+.hn-end { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px; color: var(--hn-ink-3); font-size: 13px; }
+.hn-end-line { flex: 1; height: 1px; background: var(--hn-line); }
+.hn-end-text { color: var(--hn-ink-3); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hn-skel { animation: none; }
+}
+
+/* ─── Hashtag detail page additions ─── */
+
+.hn-detail-row {
+  display: flex; align-items: center; gap: 16px;
+  padding: 8px 16px 0; margin-bottom: 12px;
+}
+.hn-detail-sub {
+  font-size: 12.5px; color: var(--hn-ink-3); line-height: 1.4;
+}
+
+.hn-related-list {
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.hn-related-chip {
+  height: 36px; min-height: 36px; padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hn-line);
+  background: var(--hn-surface); color: var(--hn-ink-2);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+  text-decoration: none;
+}
+.hn-related-chip:hover {
+  border-color: rgba(255,255,255,.28); color: var(--hn-ink);
+}
+.hn-related-count {
+  font-size: 11px; color: var(--hn-ink-3);
+  font-variant-numeric: tabular-nums;
+}

@@ -11,6 +11,16 @@ CREATE INDEX IF NOT EXISTS "idx_video_scheduled_due"
   WHERE "scheduledAt" IS NOT NULL AND "status" = 'PENDING';
 
 -- 3. Extend publish_video with p_scheduled_at parameter
+--
+-- The parameter list changes, so CREATE OR REPLACE creates a NEW overload
+-- instead of replacing the existing one. Two overloads make PostgREST unable
+-- to choose a candidate when a caller omits defaulted params (PGRST203), so
+-- the superseded signature is dropped first. Argument types, in order:
+DROP FUNCTION IF EXISTS public.publish_video(
+  text, text, text, text, text, text, text, text, text, text, text,
+  boolean, text, text, text, text, boolean, text, text,
+  text[], text[], text, jsonb, text, text, text[]
+);
 CREATE OR REPLACE FUNCTION public.publish_video(
   p_guid text,
   p_title text,
@@ -36,6 +46,7 @@ CREATE OR REPLACE FUNCTION public.publish_video(
   p_price_band text default null,
   p_products jsonb default null,
   p_audience text default 'everyone',
+  p_caption_url text default null,
   p_hashtags text[] default null,
   p_scheduled_at timestamp with time zone default null
 )
@@ -52,6 +63,7 @@ declare
   v_content_type text := nullif(btrim(coalesce(p_content_type, '')), '');
   v_price_band text := nullif(btrim(coalesce(p_price_band, '')), '');
   v_audience text := coalesce(nullif(btrim(coalesce(p_audience, '')), ''), 'everyone');
+  v_caption_url text := nullif(btrim(coalesce(p_caption_url, '')), '');
   v_products jsonb := p_products;
   v_consumed int;
   prod jsonb;
@@ -71,6 +83,8 @@ declare
   v_coupon_label text;
   v_is_aff boolean;
   v_url_checked boolean;
+  v_tag text;
+  v_hashtag_id uuid;
   v_scheduled_at timestamp with time zone := p_scheduled_at;
 begin
   if v_uid is null then
@@ -120,20 +134,38 @@ begin
   insert into public."Video"
     ("id","creatorId","title","description","videoUrl","thumbnailUrl","status","contentType","categoryId",
      "viewCount","likeCount","commentCount","shareCount","saveCount","isFeatured","disclosure",
-     "skinTypes","concerns","priceBand","audience","createdAt","updatedAt","scheduledAt")
+     "skinTypes","concerns","priceBand","audience","captionUrl","createdAt","updatedAt","scheduledAt")
   values
     (v_video_id, v_uid::text, p_title, p_description, p_video_url, p_thumbnail_url,
      'PENDING', v_content_type, v_category_id,
      0, 0, 0, 0, 0, false, v_disclosure,
-     coalesce(p_skin_types, '{}'), coalesce(p_concerns, '{}'), v_price_band, v_audience, now(), now(),
-     v_scheduled_at);
+     coalesce(p_skin_types, '{}'), coalesce(p_concerns, '{}'), v_price_band, v_audience, v_caption_url,
+     now(), now(), v_scheduled_at);
 
-  -- Assign hashtags if provided
+  -- Assign hashtags (idempotent): normalize the incoming labels, upsert the
+  -- tag row, link it to this video.
   if p_hashtags is not null and array_length(p_hashtags, 1) > 0 then
-    insert into public."VideoHashtag" ("videoId", "hashtagId")
-    select v_video_id, "id"
-    from public."Hashtag"
-    where "name" = any(p_hashtags);
+    delete from public."VideoHashtag" where "videoId" = v_video_id;
+
+    for v_tag in
+      select distinct lower(trim(both '#' from u.tag))
+      from unnest(p_hashtags) as u(tag)
+      where trim(both '#' from u.tag) !~ '^\s*$'
+    loop
+      if length(v_tag) > 100 then
+        continue;
+      end if;
+
+      insert into public."Hashtag"("tag", "videoCount")
+      values (v_tag, 1)
+      on conflict (lower("tag"))
+      do update set "videoCount" = "Hashtag"."videoCount" + 1
+      returning "id" into v_hashtag_id;
+
+      insert into public."VideoHashtag"("videoId", "hashtagId")
+      values (v_video_id, v_hashtag_id)
+      on conflict do nothing;
+    end loop;
   end if;
 
   -- Product handling (same as v4 — multi-product JSON path)
@@ -205,5 +237,5 @@ begin
 end;
 $function$;
 
-revoke all on function public.publish_video(text, text, text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, boolean, text, text, text[], text[], text, jsonb, text, text[], timestamp with time zone) from public;
-grant execute on function public.publish_video(text, text, text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, boolean, text, text, text[], text[], text, jsonb, text, text[], timestamp with time zone) to authenticated, service_role;
+revoke all on function public.publish_video(text, text, text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, boolean, text, text, text[], text[], text, jsonb, text, text, text[], timestamp with time zone) from public;
+grant execute on function public.publish_video(text, text, text, text, text, text, text, text, text, text, text, boolean, text, text, text, text, boolean, text, text, text[], text[], text, jsonb, text, text, text[], timestamp with time zone) to authenticated, service_role;

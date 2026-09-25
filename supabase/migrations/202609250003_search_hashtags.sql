@@ -40,7 +40,7 @@ create or replace function public.search_all(
 returns jsonb
 language plpgsql
 security definer
-set search_path to 'public', 'pg_temp'
+set search_path to 'public', 'extensions', 'pg_temp'
 as $function$
 declare
   v_q text := coalesce(p_query, '');
@@ -155,23 +155,30 @@ begin
     v_results := jsonb_set(v_results, '{hashtags}', (
       select coalesce(jsonb_agg(
         jsonb_build_object(
-          'tag', h."tag",
-          'videoCount', h."videoCount",
-          'viewCount', coalesce(sum(v."viewCount"), 0)
+          'tag', s."tag",
+          'videoCount', s."videoCount",
+          'viewCount', s."views"
         )
+        order by
+          case when v_q <> '' then similarity(s."tag", v_q) end desc nulls last,
+          s."videoCount" desc
+      ), '[]'::jsonb)
+      from (
+        select h."id", h."tag", h."videoCount",
+               coalesce(sum(v."viewCount"), 0) as "views"
+        from public."Hashtag" h
+        join public."VideoHashtag" vh on vh."hashtagId" = h."id"
+        join public."Video" v on v."id" = vh."videoId"
+        where v."status" = 'PUBLISHED'
+          and v."deletedAt" is null
+          and public.video_visibility_ok(v, v_viewer_id)
+          and (v_q = '' or h."tag" ilike '%' || v_q || '%' or similarity(h."tag", v_q) > 0.2)
+        group by h."id", h."tag", h."videoCount"
         order by
           case when v_q <> '' then similarity(h."tag", v_q) end desc nulls last,
           h."videoCount" desc
-      ), '[]'::jsonb)
-      from public."Hashtag" h
-      join public."VideoHashtag" vh on vh."hashtagId" = h."id"
-      join public."Video" v on v."id" = vh."videoId"
-      where v."status" = 'PUBLISHED'
-        and v."deletedAt" is null
-        and public.video_visibility_ok(v, v_viewer_id)
-        and (v_q = '' or h."tag" ilike '%' || v_q || '%' or similarity(h."tag", v_q) > 0.2)
-      group by h."id", h."tag", h."videoCount"
-      limit v_limit
+        limit v_limit
+      ) s
     ));
   end if;
 

@@ -56,7 +56,7 @@ create or replace function public.get_trending_hashtags(
 returns jsonb
 language plpgsql
 security definer
-set search_path to 'public', 'pg_temp'
+set search_path to 'public', 'extensions', 'pg_temp'
 as $function$
 declare
   v_limit int := greatest(least(coalesce(p_limit, 20), 50), 1);
@@ -73,25 +73,34 @@ begin
 
   -- Engagement score: videoCount * (avg viewCount + 1) — surfaces tags
   -- worth engaging with, not just "new" ones. Only hashtags on visible
-  -- published videos are returned.
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'tag', h.tag,
-    'videoCount', h.videoCount,
-    'viewCount', coalesce(sum(v.viewCount), 0)
-  ) order by
-    (h.videoCount * (coalesce(avg(v.viewCount), 0) + 1)) desc,
-    h.createdAt desc
+  -- published videos are returned. Aggregates are computed in the subquery
+  -- because Postgres rejects an aggregate call nested inside jsonb_agg().
+  select coalesce(jsonb_agg(
+    jsonb_build_object(
+      'tag', s.tag,
+      'videoCount', s."videoCount",
+      'viewCount', s.views
+    )
+    order by (s."videoCount" * (s.avg_views + 1)) desc,
+             s."createdAt" desc
   ), '[]'::jsonb)
   into v_results
-  from public."Hashtag" h
-  join public."VideoHashtag" vh on vh.hashtagId = h.id
-  join public."Video" v on v.id = vh.videoId
-  where v.status = 'PUBLISHED'
-    and v.deletedAt is null
-    and public.video_visibility_ok(v, v_viewer_id)
-    and (v_q is null or h.tag ilike '%' || v_q || '%' or similarity(h.tag, v_q) > 0.2)
-  group by h.id, h.tag, h.videoCount, h.createdAt
-  limit v_limit offset v_offset;
+  from (
+    select h.id, h.tag, h."videoCount", h."createdAt",
+           coalesce(sum(v."viewCount"), 0) as views,
+           coalesce(avg(v."viewCount"), 0) as avg_views
+    from public."Hashtag" h
+    join public."VideoHashtag" vh on vh."hashtagId" = h.id
+    join public."Video" v on v.id = vh."videoId"
+    where v.status = 'PUBLISHED'
+      and v."deletedAt" is null
+      and public.video_visibility_ok(v, v_viewer_id)
+      and (v_q is null or h.tag ilike '%' || v_q || '%' or similarity(h.tag, v_q) > 0.2)
+    group by h.id, h.tag, h."videoCount", h."createdAt"
+    order by (h."videoCount" * (coalesce(avg(v."viewCount"), 0) + 1)) desc,
+             h."createdAt" desc
+    limit v_limit offset v_offset
+  ) s;
 
   if v_results is null then
     v_results := '[]'::jsonb;
@@ -117,7 +126,7 @@ create or replace function public.get_hashtag_detail(
 returns jsonb
 language plpgsql
 security definer
-set search_path to 'public', 'pg_temp'
+set search_path to 'public', 'extensions', 'pg_temp'
 as $function$
 declare
   v_tag text := lower(trim(both '#' from coalesce(p_tag, '')));
@@ -163,13 +172,13 @@ begin
   end if;
 
   -- Tag-level stats
-  select coalesce(count(v.id), 0), coalesce(sum(v.viewCount), 0)
+  select coalesce(count(v.id), 0), coalesce(sum(v."viewCount"), 0)
   into v_video_count, v_view_count
   from public."Video" v
-  join public."VideoHashtag" vh on vh.videoId = v.id
-  where vh.hashtagId = v_hid
+  join public."VideoHashtag" vh on vh."videoId" = v.id
+  where vh."hashtagId" = v_hid
     and v.status = 'PUBLISHED'
-    and v.deletedAt is null
+    and v."deletedAt" is null
     and public.video_visibility_ok(v, v_viewer_id);
 
   -- Top creator for this hashtag (most videos on this tag)
@@ -178,28 +187,28 @@ begin
     'username', u.username,
     'name', u.name,
     'image', u.image,
-    'isVerified', u.isVerified,
-    'displayName', cp.displayName
+    'isVerified', u."isVerified",
+    'displayName', cp."displayName"
   ), null)
   into v_top_creator
   from public."VideoHashtag" vh
-  join public."Video" v on v.id = vh.videoId
-  join public."User" u on u.id = v.creatorId
-  left join public."CreatorProfile" cp on cp.userId = u.id
-  where vh.hashtagId = v_hid
+  join public."Video" v on v.id = vh."videoId"
+  join public."User" u on u.id = v."creatorId"
+  left join public."CreatorProfile" cp on cp."userId" = u.id
+  where vh."hashtagId" = v_hid
     and v.status = 'PUBLISHED'
-    and v.deletedAt is null
+    and v."deletedAt" is null
     and public.video_visibility_ok(v, v_viewer_id)
-  group by u.id, u.username, u.name, u.image, u.isVerified, cp.displayName
+  group by u.id, u.username, u.name, u.image, u."isVerified", cp."displayName"
   order by count(*) desc
   limit 1;
 
   -- Related hashtags: pg_trgm similarity > 0.2, exclude self, cap 10
   select coalesce(jsonb_agg(jsonb_build_object(
     'tag', h2.tag,
-    'videoCount', h2.videoCount,
+    'videoCount', h2."videoCount",
     'relatedScore', similarity(h2.tag, v_tag)
-  ) order by similarity(h2.tag, v_tag) desc, h2.videoCount desc), '[]'::jsonb)
+  ) order by similarity(h2.tag, v_tag) desc, h2."videoCount" desc), '[]'::jsonb)
   into v_related
   from public."Hashtag" h2
   where h2.id <> v_hid
@@ -208,22 +217,29 @@ begin
 
   -- Fallback: co-occurrence (tags appearing on the same videos)
   if v_related is null or jsonb_array_length(v_related) = 0 then
-    select coalesce(jsonb_agg(jsonb_build_object(
-      'tag', h3.tag,
-      'videoCount', h3.videoCount,
-      'relatedScore', 0.0
-    ) order by count(*) desc, h3.videoCount desc), '[]'::jsonb)
-    into v_related
-    from public."Hashtag" h3
-    join public."VideoHashtag" vh3 on vh3.hashtagId = h3.id
-    where h3.id <> v_hid
-      and vh3.videoId in (
-        select vh4.videoId
-        from public."VideoHashtag" vh4
-        where vh4.hashtagId = v_hid
+    select coalesce(jsonb_agg(
+      jsonb_build_object(
+        'tag', s.tag,
+        'videoCount', s."videoCount",
+        'relatedScore', 0.0
       )
-    group by h3.id, h3.tag, h3.videoCount
-    limit 10;
+      order by s.cooccur desc, s."videoCount" desc
+    ), '[]'::jsonb)
+    into v_related
+    from (
+      select h3.id, h3.tag, h3."videoCount", count(*) as cooccur
+      from public."Hashtag" h3
+      join public."VideoHashtag" vh3 on vh3."hashtagId" = h3.id
+      where h3.id <> v_hid
+        and vh3."videoId" in (
+          select vh4."videoId"
+          from public."VideoHashtag" vh4
+          where vh4."hashtagId" = v_hid
+        )
+      group by h3.id, h3.tag, h3."videoCount"
+      order by count(*) desc, h3."videoCount" desc
+      limit 10
+    ) s;
   end if;
 
   return jsonb_build_object(
@@ -288,53 +304,53 @@ begin
     'id', v.id,
     'title', v.title,
     'description', v.description,
-    'videoUrl', v.videoUrl,
-    'thumbnailUrl', v.thumbnailUrl,
+    'videoUrl', v."videoUrl",
+    'thumbnailUrl', v."thumbnailUrl",
     'duration', v.duration,
     'status', v.status,
-    'contentType', v.contentType,
-    'categoryId', v.categoryId,
-    'skinTypes', coalesce(v.skinTypes, '{}'),
+    'contentType', v."contentType",
+    'categoryId', v."categoryId",
+    'skinTypes', coalesce(v."skinTypes", '{}'),
     'concerns', coalesce(v.concerns, '{}'),
-    'priceBand', v.priceBand,
-    'viewCount', v.viewCount,
-    'likeCount', coalesce(v.likeCount, 0),
-    'commentCount', coalesce(v.commentCount, 0),
-    'saveCount', coalesce(v.saveCount, 0),
+    'priceBand', v."priceBand",
+    'viewCount', v."viewCount",
+    'likeCount', coalesce(v."likeCount", 0),
+    'commentCount', coalesce(v."commentCount", 0),
+    'saveCount', coalesce(v."saveCount", 0),
     'isLiked', exists (
       select 1 from public."Like" l where l."videoId" = v.id and l."userId" = v_viewer_id
     ),
     'isSaved', exists (
       select 1 from public."Save" s where s."videoId" = v.id and s."userId" = v_viewer_id
     ),
-    'createdAt', v.createdAt,
+    'createdAt', v."createdAt",
     'creator', jsonb_build_object(
-      'id', u.id, 'username', u.username, 'name', u.name, 'image', u.image, 'isVerified', u.isVerified,
-      'displayName', cp.displayName
+      'id', u.id, 'username', u.username, 'name', u.name, 'image', u.image, 'isVerified', u."isVerified",
+      'displayName', cp."displayName"
     ),
     'category', case when c.id is null then null
       else jsonb_build_object('slug', c.slug, 'name', c.name) end
   ) order by
     case
-      when v_sort = 'top' then (coalesce(v.likeCount, 0) + coalesce(v.viewCount, 0) / 100)
+      when v_sort = 'top' then (coalesce(v."likeCount", 0) + coalesce(v."viewCount", 0) / 100)
       else 0
     end desc,
-    v.createdAt desc
+    v."createdAt" desc
   ), '[]'::jsonb)
   into v_result
   from public."Video" v
-  join public."VideoHashtag" vh on vh.videoId = v.id and vh.hashtagId = v_hashtag_id
-  join public."User" u on u.id = v.creatorId
-  left join public."CreatorProfile" cp on cp.userId = u.id
-  left join public."Category" c on c.id = v.categoryId
+  join public."VideoHashtag" vh on vh."videoId" = v.id and vh."hashtagId" = v_hashtag_id
+  join public."User" u on u.id = v."creatorId"
+  left join public."CreatorProfile" cp on cp."userId" = u.id
+  left join public."Category" c on c.id = v."categoryId"
   where v.status = 'PUBLISHED'
-    and v.deletedAt is null
+    and v."deletedAt" is null
     and (v_viewer_id is null or not exists (
       select 1 from public."Block" b
-      where (b.blockerId = v_viewer_id and b.blockedId = u.id)
-         or (b.blockerId = u.id and b.blockedId = v_viewer_id)
+      where (b."blockerId" = v_viewer_id and b."blockedId" = u.id)
+         or (b."blockerId" = u.id and b."blockedId" = v_viewer_id)
     ))
-    and (p_cursor is null or v.createdAt < p_cursor)
+    and (p_cursor is null or v."createdAt" < p_cursor)
   limit v_limit + 1;
 
   if v_result is null then
@@ -342,7 +358,7 @@ begin
   end if;
 
   return jsonb_build_object(
-    'videos', (select jsonb_agg(j) from jsonb_array_elements(v_result) j limit v_limit),
+    'videos', coalesce((select jsonb_agg(j) from jsonb_array_elements(v_result) j limit v_limit), '[]'::jsonb),
     'nextCursor', case when jsonb_array_length(v_result) > v_limit
       then (
         select concat(j->>'createdAt', '|', j->>'id')

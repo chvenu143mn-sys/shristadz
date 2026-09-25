@@ -180,7 +180,7 @@ begin
   end if;
 
   return jsonb_build_object(
-    'videos', (select jsonb_agg(j) from jsonb_array_elements(v_result) j limit v_limit),
+    'videos', coalesce((select jsonb_agg(j) from jsonb_array_elements(v_result) j limit v_limit), '[]'::jsonb),
     'nextCursor', case when jsonb_array_length(v_result) > v_limit
       then (
         select concat(j->>'createdAt', '|', j->>'id')

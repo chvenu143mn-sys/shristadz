@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { GoogleIcon } from "@/features/auth/AuthShared";
 import { useToast } from "@/components/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 import { Link as LinkIcon, Unlink } from "lucide-react";
 import "@/features/settings/settings.css";
 
@@ -56,7 +57,7 @@ export function LinkedAccountsClient() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Could not start linking");
+        setError(apiErrorMessage(json.error, "Could not start linking"));
       } else {
         toast("Redirecting to Google…");
       }
@@ -80,7 +81,7 @@ export function LinkedAccountsClient() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Could not unlink");
+        setError(apiErrorMessage(json.error, "Could not unlink"));
       } else {
         toast(`${provider} unlinked`);
         await load();

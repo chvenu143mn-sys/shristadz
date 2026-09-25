@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useToast } from "@/components/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 import { Mail } from "lucide-react";
 import "@/features/settings/settings.css";
 
@@ -24,7 +25,7 @@ export function ChangeEmailClient({ currentEmail }: { currentEmail: string }) {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Could not update email.");
+        setError(apiErrorMessage(json.error, "Could not update email."));
       } else {
         toast("Confirmation sent to the new email address");
         setNewEmail("");

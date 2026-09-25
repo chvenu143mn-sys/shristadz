@@ -53,6 +53,7 @@ export const getCurrentUser = cache(
           username,
           name: authUser.user_metadata?.name ?? authUser.user_metadata?.full_name ?? username,
           image: authUser.user_metadata?.avatar_url ?? null,
+          updatedAt: new Date().toISOString(),
         });
         if (!insErr) {
           claimed = true;

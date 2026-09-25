@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Shield, ShieldOff, Copy, Check, RefreshCw, Mail } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 import "@/features/settings/settings.css";
 
 type MfaState = {
@@ -64,7 +65,7 @@ export function MfaClient() {
           otpauthUrl: json.otpauthUrl,
         });
       } else {
-        setError(json.error ?? "Could not start MFA setup");
+        setError(apiErrorMessage(json.error, "Could not start MFA setup"));
       }
     } catch {
       setError("Connection error. Try again.");
@@ -87,7 +88,7 @@ export function MfaClient() {
         setState((s) => s && { ...s, enabled: true });
         setVerifyCode("");
       } else {
-        setError(json.error ?? "Verification failed");
+        setError(apiErrorMessage(json.error, "Verification failed"));
       }
     } catch {
       setError("Connection error. Try again.");
@@ -112,7 +113,7 @@ export function MfaClient() {
         setState((s) => s && { ...s, enabled: false, secret: undefined, otpauthUrl: undefined });
         setDisableCode("");
       } else {
-        setError(json.error ?? "Could not disable MFA");
+        setError(apiErrorMessage(json.error, "Could not disable MFA"));
       }
     } catch {
       setError("Connection error. Try again.");
@@ -136,7 +137,7 @@ export function MfaClient() {
         setRecoveryCodes(json.codes);
         toast("Recovery codes generated — save them now");
       } else {
-        setError(json.error ?? "Could not generate recovery codes");
+        setError(apiErrorMessage(json.error, "Could not generate recovery codes"));
       }
     } catch {
       setError("Connection error. Try again.");
@@ -177,7 +178,7 @@ export function MfaClient() {
         });
         const json = await res.json();
         if (!res.ok) {
-          setEmailError(json.error ?? "Something went wrong");
+          setEmailError(apiErrorMessage(json.error, "Something went wrong"));
           return;
         }
         if (action === "email-enable-start") {

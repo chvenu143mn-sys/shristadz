@@ -17,11 +17,13 @@ export async function GET(request: NextRequest) {
   if (!adminLimit.ok) return rateLimitedResponse(adminLimit.retryAfterMs ?? 60_000);
 
   const supabase = await createClient();
-  const { data: profile } = await supabase
+  const { data: profile, error: profileErr } = await supabase
     .from("User")
     .select("totpEnabled, totpSecret")
     .eq("id", user.id)
     .maybeSingle();
+
+  if (profileErr) console.error("[mfa] status read failed:", profileErr.message);
 
   return NextResponse.json({
     enabled: profile?.totpEnabled ?? false,
@@ -40,11 +42,16 @@ export async function POST(request: NextRequest) {
   if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? 60_000);
 
   const supabase = await createClient();
-  const { data: profile } = await supabase
+  const { data: profile, error: profileErr } = await supabase
     .from("User")
     .select("email, totpEnabled, totpSecret, mfaEmailEnabled")
     .eq("id", user.id)
     .maybeSingle();
+
+  if (profileErr) {
+    console.error("[mfa] profile read failed:", profileErr.message);
+    return NextResponse.json({ error: "Could not read your account. Try again." }, { status: 500 });
+  }
 
   if (!profile) {
     return NextResponse.json({ error: "Account not found" }, { status: 404 });

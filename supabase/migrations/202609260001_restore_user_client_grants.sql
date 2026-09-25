@@ -1,0 +1,36 @@
+-- 202609260001 — restore public."User" SELECT/UPDATE for the client roles
+--
+-- Regression source: 202609200008_harden_user_admin_role_column.sql did
+--   REVOKE SELECT, UPDATE ON TABLE public."User" FROM anon;
+--   REVOKE SELECT, UPDATE ON TABLE public."User" FROM authenticated;
+-- which is far broader than its stated intent (hardening the admin_role
+-- COLUMN). Those two statements are also what its own rollback note
+-- ("GRANT SELECT, UPDATE ON TABLE public."User" TO … authenticated") restores.
+--
+-- Impact on the live DB (verified 2026-09-26 with the authenticated role):
+--   has_table_privilege('authenticated', 'public."User"', 'SELECT') = false
+--   select … from public."User" → ERROR: permission denied for table User
+-- so every session-client read/write of public."User" failed:
+--   * POST /api/auth/mfa ignored the error and reported data:null as 404
+--     "Account not found" — MFA setup was dead for every account
+--   * avatar, profile and other .update() calls on "User" were denied
+--   (reads through get_my_auth_profile() kept working: SECURITY DEFINER)
+--
+-- Why the admin_role hardening does NOT need a table REVOKE:
+-- Postgres has no deny-ACL. A column-level REVOKE cannot survive a
+-- table-level GRANT — re-tested here: after GRANT SELECT on the table,
+-- has_column_privilege(…, 'admin_role', 'SELECT') stays true even after
+-- REVOKE SELECT ("admin_role"). So the column REVOKE is not a usable guard.
+-- The guard that does work is the existing trigger, verified as authenticated:
+--   update public."User" set "admin_role" = 'ADMIN' …
+--   → ERROR: admin_role is protected
+-- Reads remain scoped to the caller's own row by RLS users_select_own
+--   (id = (auth.uid())::text); anon matches no row, so anon gains nothing.
+--
+-- Accepted residual: passwordHash becomes selectable on the caller's own row.
+-- It is 0/86 populated (Supabase Auth owns credentials in auth.users) and
+-- referenced by no code. Revoke it before ever writing a password hash here.
+--
+-- Rollback: REVOKE SELECT, UPDATE ON TABLE public."User" FROM anon, authenticated;
+
+GRANT SELECT, UPDATE ON TABLE public."User" TO anon, authenticated;

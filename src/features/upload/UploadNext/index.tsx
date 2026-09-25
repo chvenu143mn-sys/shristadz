@@ -9,7 +9,6 @@ import { BEAUTY_PROFILE_KEY, type BeautyProfile } from "@/lib/constants";
 import { UploadTopbar } from "./parts/UploadTopbar";
 import { VideoSection } from "./parts/VideoSection";
 import { CoverSection } from "./parts/CoverSection";
-import { CaptionUploadSection } from "./parts/CaptionUploadSection";
 import { CategorySection } from "./parts/CategorySection";
 import { AudiencePicker } from "./parts/AudiencePicker";
 import { AudienceSection } from "./parts/AudienceSection";
@@ -35,7 +34,6 @@ export function UploadNext() {
   const [videoDuration, setVideoDuration] = useState<string>("");
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
-  const [captionFile, setCaptionFile] = useState<File | null>(null);
   const [products, setProducts] = useState<ProductData[]>([]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [productSheetOpen, setProductSheetOpen] = useState(false);
@@ -48,7 +46,6 @@ export function UploadNext() {
   const [scheduledAt, setScheduledAt] = useState<string | null>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
-  const captionInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { toast } = useToast();
   const { categories: adminCategories, loading: categoriesLoading } = useCategories();
@@ -82,7 +79,7 @@ export function UploadNext() {
     toast("Shared content added to caption");
   }, [toast]);
 
-  const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, captionFile, products, audience, hashtags, scheduledAt, toast, router });
+  const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, hashtags, scheduledAt, toast, router });
 
   const publishing = phase !== "idle";
   const productsIncomplete = products.some(
@@ -193,24 +190,6 @@ export function UploadNext() {
     });
   };
 
-  const pickCaptionFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    const name = file.name.toLowerCase();
-    const okType = name.endsWith(".vtt") || name.endsWith(".srt") || file.type === "text/vtt";
-    if (!okType) {
-      setError("Captions must be a .vtt or .srt file.");
-      return;
-    }
-    if (file.size > 256 * 1024) {
-      setError("Caption file must be under 256KB.");
-      return;
-    }
-    setError(null);
-    setCaptionFile(file);
-  };
-
   const openAddProduct = () => {
     if (products.length >= 3) {
       toast("Max 3 products per video");
@@ -250,7 +229,6 @@ export function UploadNext() {
     <div className="up-root">
       <input ref={videoInputRef} type="file" accept="video/*" className="hidden" onChange={pickVideo} aria-label="Choose video" style={{ display: "none" }} />
       <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={pickCover} aria-label="Choose cover image" style={{ display: "none" }} />
-      <input ref={captionInputRef} type="file" accept=".vtt,.srt,text/vtt" className="hidden" onChange={pickCaptionFile} aria-label="Choose caption file" style={{ display: "none" }} />
 
       <UploadTopbar onDiscard={discard} />
 
@@ -301,14 +279,6 @@ export function UploadNext() {
           <CoverSection
             coverPreview={coverPreview}
             onPickCover={() => coverInputRef.current?.click()}
-          />
-
-          <div className="up-divider" />
-
-          <CaptionUploadSection
-            captionFile={captionFile}
-            onPick={() => captionInputRef.current?.click()}
-            onClear={() => setCaptionFile(null)}
           />
 
           <div className="up-divider" />

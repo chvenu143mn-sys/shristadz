@@ -21,11 +21,13 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:visual
+        env:
+          VISUAL_ARTIFACTS_DIR: ${{ runner.temp }}/getnayi-visual
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: visual-diffs
           path: |
-            visual/playwright-report/
-            visual/test-results/
+            ${{ runner.temp }}/getnayi-visual/report/
+            ${{ runner.temp }}/getnayi-visual/test-results/
           retention-days: 14

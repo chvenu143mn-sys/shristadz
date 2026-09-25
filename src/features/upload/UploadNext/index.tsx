@@ -332,18 +332,18 @@ export function UploadNext() {
             />
           </div>
 
+          <div className="up-divider" />
+          <div data-up-anchor="caption">
+            <CaptionSection
+              caption={caption}
+              onCaptionChange={setCaption}
+              hashtags={hashtags}
+              onHashtagsChange={setHashtags}
+            />
+          </div>
+
           {products.length > 0 && (
             <>
-              <div className="up-divider" />
-              <div data-up-anchor="caption">
-                <CaptionSection
-                  caption={caption}
-                  onCaptionChange={setCaption}
-                  hashtags={hashtags}
-                  onHashtagsChange={setHashtags}
-                />
-              </div>
-
               <div className="up-divider" />
               <DisclosureSection disclosure={disclosure} onDisclosureChange={setDisclosure} />
 

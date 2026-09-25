@@ -17,6 +17,15 @@ import { RouteTransition } from "@/components/navigation/RouteTransition";
 import "@/features/shell/shell.css";
 import "@/features/native/native.css";
 
+// EVERY route must render dynamically. src/middleware.ts stamps a per-request
+// nonce into the Content-Security-Policy RESPONSE header, and Next only writes
+// that nonce onto its <script> tags when it renders per request. A prerendered
+// page ships scripts with NO nonce while the header demands one, so the browser
+// blocks every script and the page hangs on the splash screen forever (seen
+// live on /signup, /forgot-password, /reset-password, /auth/verify-email and
+// /legal/*). Do not add `dynamic = "force-static"` anywhere.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {

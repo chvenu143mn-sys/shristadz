@@ -31,20 +31,39 @@ export async function GET(request: Request) {
       );
     }
 
-    const [subscription, quota, dbStatus] = await Promise.all([
+    const [subscription, quota] = await Promise.all([
       getSubscription(user.id),
       getRemainingVideoQuota(user.id),
-      getUserSubscriptionStatus(user.id),
     ]);
 
     const entitlements = entitlementsFor(subscription);
 
-    // Clean up stale pending subscriptions (>24h old) so the user can retry checkout
-    if (dbStatus.pendingSubscriptionId && dbStatus.pendingSinceAt) {
-      const pendingAge = Date.now() - new Date(dbStatus.pendingSinceAt).getTime();
-      if (pendingAge > 24 * 60 * 60 * 1000) {
-        await clearPendingSubscription(user.id);
+    // Pending-checkout state decorates this payload (and drives stale cleanup);
+    // plan + quota are the load-bearing parts. If the pending columns cannot be
+    // read, report "no pending checkout" rather than 500ing the whole status.
+    let pendingCheckout: { planId: string | null; since: string | null } | null = null;
+    try {
+      const dbStatus = await getUserSubscriptionStatus(user.id);
+
+      // Clean up stale pending subscriptions (>24h old) so the user can retry checkout
+      if (dbStatus.pendingSubscriptionId && dbStatus.pendingSinceAt) {
+        const pendingAge = Date.now() - new Date(dbStatus.pendingSinceAt).getTime();
+        if (pendingAge > 24 * 60 * 60 * 1000) {
+          await clearPendingSubscription(user.id);
+        }
       }
+
+      pendingCheckout = dbStatus.pendingSubscriptionId
+        ? {
+            planId: dbStatus.pendingPlanId,
+            since: dbStatus.pendingSinceAt,
+          }
+        : null;
+    } catch (err) {
+      console.error(
+        "[billing/status] pending-checkout read failed:",
+        err instanceof Error ? err.message : String(err)
+      );
     }
 
     return NextResponse.json({
@@ -65,12 +84,7 @@ export async function GET(request: Request) {
         limit: quota.limit,
         remaining: quota.remaining,
       },
-      pendingCheckout: dbStatus.pendingSubscriptionId
-        ? {
-            planId: dbStatus.pendingPlanId,
-            since: dbStatus.pendingSinceAt,
-          }
-        : null,
+      pendingCheckout,
     });
   } catch (err) {
     console.error("[billing/status] Error:", err);

@@ -43,20 +43,35 @@ export default async function BillingPage({
   const intentParam = params.intent;
   const intent = intentParam === "creator" ? "creator" : null;
 
-  const [subscription, quota, config, dbStatus] = await Promise.all([
+  const [subscription, config] = await Promise.all([
     getSubscription(user!.id),
-    getRemainingVideoQuota(user!.id),
     getPricingConfig(),
-    getUserSubscriptionStatus(user!.id),
   ]);
   const entitlements = entitlementsFor(subscription);
 
-  const pendingCheckout = dbStatus.pendingSubscriptionId
-    ? {
-        planId: dbStatus.pendingPlanId,
-        since: dbStatus.pendingSinceAt,
-      }
-    : null;
+  // Both reads below are INFORMATIVE, not load-bearing: usage counters and the
+  // pending-checkout flag exist only to decorate this page. A missing column or
+  // an unreadable counter must degrade to "none recorded" — it must never 500
+  // the one page whose job is to sell the plan.
+  let quota = { used: 0, limit: entitlements.videoLimit, remaining: entitlements.videoLimit };
+  try {
+    quota = await getRemainingVideoQuota(user!.id);
+  } catch (err) {
+    console.error("[billing] quota read failed:", err instanceof Error ? err.message : String(err));
+  }
+
+  let pendingCheckout: { planId: string | null; since: string | null } | null = null;
+  try {
+    const dbStatus = await getUserSubscriptionStatus(user!.id);
+    pendingCheckout = dbStatus.pendingSubscriptionId
+      ? {
+          planId: dbStatus.pendingPlanId,
+          since: dbStatus.pendingSinceAt,
+        }
+      : null;
+  } catch (err) {
+    console.error("[billing] pending-checkout read failed:", err instanceof Error ? err.message : String(err));
+  }
 
   // Limits are authoritative from PLAN_ENTITLEMENTS. Names, prices, badges and
   // summaries are display config. Merging here keeps the two concerns separate

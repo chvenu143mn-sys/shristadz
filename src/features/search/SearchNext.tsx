@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, Search, X, TrendingUp, Clock, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import "./search.css";
@@ -352,6 +353,7 @@ export function SearchNext() {
   const initialTabRaw = params.get("tab") ?? "all";
   const initialTab = SEARCH_TABS.some((t) => t.id === initialTabRaw) ? (initialTabRaw as TabId) : "all";
   const router = useRouter();
+  const goBack = useBack("/discover");
 
   const [query, setQuery] = useState(initialQuery);
   const [tab, setTab] = useState<TabId>(initialTab);
@@ -518,7 +520,7 @@ export function SearchNext() {
         <div className="sr-topbar">
           <button
             type="button"
-            onClick={() => router.push("/discover")}
+            onClick={goBack}
             className="sr-backbtn"
             aria-label="Back"
           >

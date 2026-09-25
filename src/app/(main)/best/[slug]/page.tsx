@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BEST_QUERIES, bestQueryIntro, formatCategoryLabel, parseBestSlug } from "@/lib/bestQueries";
 import { formatCount, formatPrice } from "@/utils/format";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { BackAnchor } from "@/components/navigation/BackAnchor";
 import { Avatar } from "@/components/ui/Avatar";
 import "@/features/static/static.css";
 
@@ -129,9 +130,9 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
     <div className="stc-root">
       <header className="stc-topbar">
         <div className="stc-topbar-left">
-          <Link href="/discover" aria-label="Back" className="stc-backbtn">
+          <BackAnchor href="/discover" label="Back" className="stc-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
-          </Link>
+          </BackAnchor>
           <span className="stc-topbar-title">Best {lowerLabel} under {priceLabel}</span>
         </div>
       </header>

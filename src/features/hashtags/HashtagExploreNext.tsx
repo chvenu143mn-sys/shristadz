@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, Search, X, Hash, Clock, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import "./hashtags-explore.css";
@@ -159,6 +160,7 @@ export function HashtagExploreNext() {
   const params = useSearchParams();
   const initialQuery = params.get("q") ?? "";
   const router = useRouter();
+  const goBack = useBack("/discover");
 
   const [query, setQuery] = useState(initialQuery);
   const [page, setPage] = useState(1);
@@ -260,7 +262,7 @@ export function HashtagExploreNext() {
         <div className="hn-topbar">
           <button
             type="button"
-            onClick={() => router.push("/discover")}
+            onClick={goBack}
             className="hn-backbtn"
             aria-label="Back"
           >

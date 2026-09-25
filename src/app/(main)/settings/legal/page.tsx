@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FileText, ChevronRight, ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { listPublishedLegalDocuments } from "@/lib/legal";
+import { BackAnchor } from "@/components/navigation/BackAnchor";
 import "@/features/settings/settings.css";
 
 export const dynamic = "force-dynamic";
@@ -24,9 +25,9 @@ export default async function SettingsLegalPage() {
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <Link href="/settings" aria-label="Back" className="st-backbtn" style={{ display: "flex" }}>
+          <BackAnchor href="/settings" label="Back" className="st-backbtn" style={{ display: "flex" }}>
             <ChevronLeft size={22} strokeWidth={2} />
-          </Link>
+          </BackAnchor>
           <h1 className="st-topbar-title">Legal &amp; Policies</h1>
         </div>
       </header>

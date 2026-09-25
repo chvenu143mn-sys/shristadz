@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { canViewAnalytics } from "@/lib/entitlements";
 import { VideoAnalyticsView, type VideoAnalytics } from "@/features/analytics/VideoAnalyticsView";
+import { BackAnchor } from "@/components/navigation/BackAnchor";
 import "@/features/settings/settings.css";
 
 export const dynamic = "force-dynamic";
@@ -26,9 +27,9 @@ export default async function VideoAnalyticsPage({
       <div className="st-root">
         <header className="st-topbar">
           <div className="st-topbar-left">
-            <a href="/settings/media" aria-label="Back" className="st-backbtn">
+            <BackAnchor href="/settings/media" label="Back" className="st-backbtn">
               <ChevronLeft size={22} strokeWidth={2} />
-            </a>
+            </BackAnchor>
             <h1 className="st-topbar-title">Video analytics</h1>
           </div>
         </header>
@@ -95,9 +96,9 @@ export default async function VideoAnalyticsPage({
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <a href="/settings/media" aria-label="Back" className="st-backbtn">
+          <BackAnchor href="/settings/media" label="Back" className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
-          </a>
+          </BackAnchor>
           <h1 className="st-topbar-title">Video analytics</h1>
         </div>
       </header>

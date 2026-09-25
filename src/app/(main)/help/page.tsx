@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft, Mail, Globe } from "lucide-react";
+import { BackAnchor } from "@/components/navigation/BackAnchor";
 import "@/features/settings/settings.css";
 
 export const dynamic = "force-dynamic";
@@ -44,9 +45,9 @@ export default function HelpPage() {
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <Link href="/settings" aria-label="Back" className="st-backbtn" style={{ display: "flex" }}>
+          <BackAnchor href="/settings" label="Back" className="st-backbtn" style={{ display: "flex" }}>
             <ChevronLeft size={22} strokeWidth={2} />
-          </Link>
+          </BackAnchor>
           <h1 className="st-topbar-title">Help center</h1>
         </div>
       </header>

@@ -1,17 +1,19 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, RefreshCw } from "lucide-react";
 import "./trending.css";
 
 export function TrendingNext({ videos, products, creators, brands, loadError }: any) {
   const router = useRouter();
+  const goBack = useBack("/discover");
   const hasVideos = (videos || []).length > 0;
   const hasProducts = (products || []).length > 0;
 
   return (
     <div className="tr-root">
       <div className="tr-topbar">
-        <button type="button" onClick={() => router.push("/discover")} className="tr-backbtn" aria-label="Back">
+        <button type="button" onClick={goBack} className="tr-backbtn" aria-label="Back">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
         <div className="tr-topbar-title">Trending</div>

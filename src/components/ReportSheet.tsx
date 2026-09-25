@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/utils/cn";
 import { REPORT_REASONS, getReportReasonLabel } from "@/lib/report-reasons";
 import { useToast } from "@/components/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 
 export type ReportableType = "video" | "comment" | "product" | "profile" | "creator" | "message";
 
@@ -124,7 +125,7 @@ export function ReportSheet({ open, onOpenChange, target }: ReportSheetProps) {
       }
       if (!res.ok) {
         const j = await res.json().catch(() => null);
-        setError(j?.error ?? "Couldn't submit your report. Try again.");
+        setError(apiErrorMessage(j?.error, "Couldn't submit your report. Try again."));
         return;
       }
       setStep(3);

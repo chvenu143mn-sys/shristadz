@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 import { resizeAvatarFile } from "@/lib/image";
 import { EditTopbar } from "./parts/EditTopbar";
 import { EditAvatarPicker } from "./parts/EditAvatarPicker";
@@ -93,7 +94,7 @@ export function EditProfileClient() {
         router.back();
       } else {
         const j = await res.json().catch(() => null);
-        toast(j?.error ?? "Could not update profile", "error");
+        toast(apiErrorMessage(j?.error, "Could not update profile"), "error");
       }
     } catch {
       toast("Could not update profile", "error");
@@ -115,7 +116,7 @@ export function EditProfileClient() {
         setMe((m) => (m ? { ...m, image: j.user.image } : m));
         toast("Photo updated");
       } else {
-        toast(j?.error ?? "Could not update photo", "error");
+        toast(apiErrorMessage(j?.error, "Could not update photo"), "error");
       }
     } catch {
       toast("Could not update photo", "error");

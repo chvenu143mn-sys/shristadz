@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { analytics } from "@/services/analytics";
+import { apiErrorMessage } from "@/lib/api-error";
 
 type UseFollowOptions = { initial?: boolean; viewerId?: string | null };
 
@@ -50,7 +51,7 @@ export function useFollow(targetId?: string, options: UseFollowOptions = {}) {
         }
         if (!res.ok) {
           const body = await res.json().catch(() => null);
-          toast(body?.error ?? "Failed to update follow", "error");
+          toast(apiErrorMessage(body?.error, "Failed to update follow"), "error");
           return;
         }
         const json = await res.json();

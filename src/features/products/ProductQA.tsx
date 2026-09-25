@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { MessageCircle, Send, Loader2 } from "lucide-react";
 import { COPY } from "@/lib/copy";
 import { useToast } from "@/components/ui/Toast";
+import { apiErrorMessage } from "@/lib/api-error";
 
 type QA = {
   id: string;
@@ -57,7 +58,7 @@ export function ProductQA({ productId }: { productId: string }) {
       }
       if (!res.ok) {
         const j = await res.json().catch(() => null);
-        toast(j?.error ?? "Failed to post", "error");
+        toast(apiErrorMessage(j?.error, "Failed to post"), "error");
         return;
       }
       const j = await res.json();

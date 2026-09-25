@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { ChevronDown, ChevronLeft, Video } from "lucide-react";
 import type { Category, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { COPY } from "@/lib/copy";
 import "@/features/category/category.css";
 
@@ -113,10 +114,14 @@ export default function CategoryClient({
 
       {sorted.length === 0 ? (
         <div className="ct-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+          <Video size={24} strokeWidth={1.75} className="ct-empty-icon" aria-hidden />
           <p className="ct-empty-title">{COPY.categoryEmptyTitle}</p>
           <p className="ct-empty-sub">
             {category.label} · {COPY.categoryEmptySub}
           </p>
+          <Button variant="primary" size="md" onClick={() => router.push("/upload")} style={{ marginTop: 8 }}>
+            {COPY.categoryEmptyCta}
+          </Button>
         </div>
       ) : (
         <div className="ct-grid">

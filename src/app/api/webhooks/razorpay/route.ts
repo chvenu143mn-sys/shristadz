@@ -193,14 +193,21 @@ export async function POST(request: Request) {
       }
       const amount = num(payment.amount);
       const currency = str(payment.currency);
-      if (amount !== config.amountPaise || currency !== config.currency) {
+      // Exactly the configured amounts are ever accepted: the standard price and,
+      // when present, the introductory first-cycle price. Never a client value.
+      const acceptedAmounts = [config.amountPaise, config.introAmountPaise].filter(
+        (v): v is number => typeof v === "number"
+      );
+      if (amount === null || !acceptedAmounts.includes(amount) || currency !== config.currency) {
         await settleProviderEvent(
           SOURCE,
           providerEventId,
-          `amount/currency mismatch: got ${amount} ${currency}, expected ${config.amountPaise} ${config.currency}`
+          `amount/currency mismatch: got ${amount} ${currency}, expected ${acceptedAmounts.join(
+            " or "
+          )} ${config.currency}`
         );
         await logSecurityEvent("payment_mismatch", "main", "razorpay", {
-          expected: config.amountPaise,
+          expected: acceptedAmounts,
           got: amount,
           currency,
         }).catch(() => {});
@@ -220,9 +227,11 @@ export async function POST(request: Request) {
       meta: { razorpayEvent: event, providerEventId },
     });
 
-    // Clear any pending subscription record now that the webhook confirmed activation.
-    // This releases the checkout guard so the user can change plans later.
-    if (transition.event === "ACTIVATED" && subscriptionId) {
+    // Any confirmed webhook for this subscription ends the "pending checkout"
+    // state — activated, cancelled, halted or refunded alike. Clearing only on
+    // ACTIVATED meant every other outcome left the customer locked out of
+    // checkout until the pending row went stale.
+    if (subscriptionId) {
       const admin = createAdminClient();
       await admin
         .from("User")
@@ -231,7 +240,8 @@ export async function POST(request: Request) {
           pendingPlanId: null,
           pendingSinceAt: null,
         })
-        .eq("id", userId);
+        .eq("id", userId)
+        .eq("pendingSubscriptionId", subscriptionId);
     }
 
     await settleProviderEvent(SOURCE, providerEventId);

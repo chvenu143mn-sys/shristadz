@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useBack } from "@/hooks/useBack";
@@ -20,6 +19,7 @@ import {
 import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
 import {
   annualPerMonth,
+  LAUNCH_PRICE_PAISE,
   planDisplayName,
   rupees,
   type PlanOffer,
@@ -281,7 +281,7 @@ function CreatorApplication({
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={50}
             />
-            {error && <p className="au-fieldError">{error}</p>}
+            {error && <p className="au-fieldError" role="alert">{error}</p>}
           </div>
 
           <div className="au-field">
@@ -421,7 +421,7 @@ function CreatorApplication({
       price:
         subscriptionPlan === "PRO" && subscriptionStatus === "ACTIVE"
           ? "Active"
-          : rupees(39900),
+          : rupees(LAUNCH_PRICE_PAISE),
       features: [
         "20 videos per month",
         "1080p uploads",
@@ -577,6 +577,7 @@ export default function BillingClient({
   const [cycle, setCycle] = useState<BillingCycle>(config.defaultCycle);
   const [checkoutPlan, setCheckoutPlan] = useState<PlanId | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [checkoutErrorPlan, setCheckoutErrorPlan] = useState<PlanId | null>(null);
   const [cancelState, setCancelState] = useState<"idle" | "confirming" | "processing" | "done">("idle");
   const [cancelError, setCancelError] = useState<string | null>(null);
 
@@ -612,6 +613,7 @@ export default function BillingClient({
   async function handleCheckout(targetPlan: PlanId) {
     setCheckoutPlan(targetPlan);
     setCheckoutError(null);
+    setCheckoutErrorPlan(null);
     try {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
@@ -621,12 +623,14 @@ export default function BillingClient({
       const body = await res.json();
       if (!res.ok) {
         setCheckoutError(body?.error?.message ?? "Could not start checkout");
+        setCheckoutErrorPlan(targetPlan);
         return;
       }
       // Redirect to the checkout URL (Razorpay hosted page or Subscription Link)
       window.location.href = body.checkoutUrl;
     } catch {
       setCheckoutError("Network error. Please try again.");
+      setCheckoutErrorPlan(targetPlan);
     } finally {
       setCheckoutPlan(null);
     }
@@ -671,7 +675,7 @@ export default function BillingClient({
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">
-            {isCreator || intent === "creator" ? "Creator &amp; billing" : "Plan &amp; billing"}
+            {isCreator || intent === "creator" ? "Creator & billing" : "Plan & billing"}
           </h1>
         </div>
       </header>
@@ -817,7 +821,7 @@ export default function BillingClient({
                   </button>
                 </div>
                 {cancelError && (
-                  <p className="st-priceTierHint" style={{ color: "var(--au-error)" }}>
+                  <p className="st-priceTierHint" style={{ color: "var(--st-error)" }}>
                     {cancelError}
                   </p>
                 )}
@@ -901,12 +905,9 @@ export default function BillingClient({
           {plans.map((card, i) => {
             const isCurrent = card.id === plan;
             const isTarget = card.id === config.targetPlan;
-            const monthlyHref = linkFor(card.id, "monthly");
             const annualHref = linkFor(card.id, "annual");
             const useAnnual = effectiveCycle === "annual" && Boolean(annualHref) && card.hasAnnual;
-            const paymentHref = useAnnual ? annualHref : monthlyHref;
-            const href = paymentHref ?? (card.id === "ELITE" ? "/contact" : null);
-            const canAct = Boolean(href) && PLAN_RANK[card.id] > PLAN_RANK[plan];
+            const canAct = card.id !== "FREE" && PLAN_RANK[card.id] > PLAN_RANK[plan];
             const features = [...card.features, ...(card.extraFeatures ?? [])];
 
             const showAnnual = useAnnual && card.annualPricePaise !== null;
@@ -971,23 +972,17 @@ export default function BillingClient({
 
                 {canAct ? (
                   <div className="st-priceTierCta">
-                    {card.id === "FREE" ? (
-                      <Link href={href as string} className="st-btn st-btn--secondary">
-                        Request Elite
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleCheckout(card.id)}
-                        disabled={checkoutPlan === card.id}
-                        className={`st-btn ${isTarget ? "st-btn--primary" : "st-btn--secondary"}`}
-                      >
-                        {checkoutPlan === card.id ? "Starting…" : isTarget ? config.ctaLabel : "Request Elite"}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleCheckout(card.id)}
+                      disabled={checkoutPlan === card.id}
+                      className={`st-btn ${isTarget ? "st-btn--primary" : "st-btn--secondary"}`}
+                    >
+                      {checkoutPlan === card.id ? "Starting…" : isTarget ? config.ctaLabel : "Request Elite"}
+                    </button>
                     {isTarget && <p className="st-priceTierHint">{config.ctaReassurance}</p>}
-                    {checkoutError && card.id === checkoutPlan && (
-                      <p className="st-priceTierHint" style={{ color: "var(--au-error)" }}>
+                    {checkoutError && checkoutErrorPlan === card.id && (
+                      <p className="st-priceTierHint" role="alert" style={{ color: "var(--st-error)" }}>
                         {checkoutError}
                       </p>
                     )}
@@ -998,7 +993,9 @@ export default function BillingClient({
                       ? "Your current plan."
                       : card.id === "ELITE"
                         ? "By invitation — keep earning to qualify."
-                        : "Included on every account."}
+                        : card.id !== "FREE"
+                          ? "Included in your current plan."
+                          : "Included on every account."}
                   </p>
                 )}
               </article>
@@ -1155,8 +1152,8 @@ export default function BillingClient({
               </span>
             </p>
             <p className="st-priceStickyMeta">{config.ctaReassurance}</p>
-            {checkoutError && checkoutPlan === config.targetPlan && (
-              <p className="st-priceTierHint" style={{ color: "var(--au-error)", marginTop: 4 }}>
+            {checkoutError && checkoutErrorPlan === config.targetPlan && (
+              <p className="st-priceTierHint" role="alert" style={{ color: "var(--st-error)", marginTop: 4 }}>
                 {checkoutError}
               </p>
             )}

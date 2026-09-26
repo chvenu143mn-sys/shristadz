@@ -107,7 +107,7 @@ export async function POST(request: Request) {
 
     try {
       const response = await fetch(
-        `https://api.razorpay.in/v1/subscriptions/${subscription.providerRef}/cancel${queryParam}`,
+        `https://api.razorpay.com/v1/subscriptions/${subscription.providerRef}/cancel${queryParam}`,
         {
           method: "POST",
           headers: {

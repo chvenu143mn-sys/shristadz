@@ -1,6 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
+import { LAUNCH_PRICE_PAISE } from "@/lib/plan-presentation";
+
+export { LAUNCH_PRICE_PAISE };
 
 /**
  * Razorpay subscription plumbing (server-only).
@@ -22,6 +25,12 @@ export type RazorpayPlanConfig = {
   plan: PlanId;
   /** Expected charge in paise. Must match the webhook or we reject. */
   amountPaise: number;
+  /**
+   * Optional first-cycle price in paise, for plans sold at an introductory
+   * price (the ₹99 launch) that renew at `amountPaise` (₹399). The webhook
+   * accepts ONLY these two configured amounts — never a client-chosen value.
+   */
+  introAmountPaise?: number;
   currency: string;
   /** Billing cycle for this plan variant. */
   cycle: BillingCycle;
@@ -38,7 +47,14 @@ export function razorpayPlanCatalog(): Record<string, RazorpayPlanConfig> {
   const catalog: Record<string, RazorpayPlanConfig> = {};
 
   const pro = process.env.RAZORPAY_PLAN_PRO_MONTHLY;
-  if (pro) catalog[pro] = { plan: "PRO", amountPaise: 39900, currency: "INR", cycle: "monthly" };
+  if (pro)
+    catalog[pro] = {
+      plan: "PRO",
+      amountPaise: 39900,
+      introAmountPaise: LAUNCH_PRICE_PAISE,
+      currency: "INR",
+      cycle: "monthly",
+    };
 
   const proAnnual = process.env.RAZORPAY_PLAN_PRO_ANNUAL;
   if (proAnnual) catalog[proAnnual] = { plan: "PRO", amountPaise: 39900, currency: "INR", cycle: "annual" };
@@ -59,9 +75,6 @@ export function isPurchasablePlan(razorpayPlanId: unknown): boolean {
 export function configForPlan(razorpayPlanId: string): RazorpayPlanConfig | null {
   return razorpayPlanCatalog()[razorpayPlanId] ?? null;
 }
-
-/** The launch price, exposed for the UI. Display only — never authoritative. */
-export const LAUNCH_PRICE_PAISE = 9900;
 
 export type PlanEventInput = {
   userId: string;

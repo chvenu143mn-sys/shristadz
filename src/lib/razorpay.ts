@@ -90,6 +90,39 @@ export async function hasActiveOrPendingSubscription(userId: string): Promise<bo
 }
 
 /**
+ * Statuses in which a Razorpay subscription can no longer be paid. A pending
+ * checkout row pointing at one of these is abandoned rather than in-flight.
+ */
+const UNPAYABLE_STATUSES = new Set(["cancelled", "completed", "expired", "failed"]);
+
+/**
+ * True when a stored pending subscription is no longer payable, meaning a new
+ * checkout may safely proceed. Abandoned payment pages never produce a webhook,
+ * so without this the pending row would block every retry until it goes stale.
+ *
+ * Fails CLOSED: if credentials are missing or Razorpay cannot be reached, the
+ * pending row is kept and the duplicate-checkout guard still applies.
+ */
+export async function isPendingSubscriptionUnpayable(subscriptionId: string): Promise<boolean> {
+  const key = process.env.RAZORPAY_KEY_ID;
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key || !secret) return false;
+
+  try {
+    const auth = Buffer.from(`${key}:${secret}`).toString("base64");
+    const res = await fetch(`https://api.razorpay.com/v1/subscriptions/${subscriptionId}`, {
+      headers: { Authorization: `Basic ${auth}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return false;
+    const body = (await res.json()) as { status?: unknown };
+    return typeof body.status === "string" && UNPAYABLE_STATUSES.has(body.status);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Resolve the plan id the client requested to the actual Razorpay plan config
  * AND plan_id. The client sends `planId: "PRO"` — we look up the Razorpay
  * plan_id from the server-side catalog. This prevents the client from choosing

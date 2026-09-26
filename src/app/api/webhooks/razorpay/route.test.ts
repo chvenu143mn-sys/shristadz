@@ -8,7 +8,12 @@ const mocks = vi.hoisted(() => ({
   claim: true,
   applied: [] as Record<string, unknown>[],
   settled: [] as { id: string; error?: string }[],
-  planConfig: null as null | { plan: string; amountPaise: number; currency: string },
+  planConfig: null as null | {
+    plan: string;
+    amountPaise: number;
+    introAmountPaise?: number;
+    currency: string;
+  },
   userByRef: null as null | { userId: string; plan: string; status: string },
 }));
 
@@ -26,6 +31,18 @@ vi.mock("@/lib/subscriptions", () => ({
 
 vi.mock("@/lib/security-log", () => ({
   logSecurityEvent: async () => {},
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: () => ({
+      update: () => ({
+        eq: () => ({
+          eq: async () => ({ error: null }),
+        }),
+      }),
+    }),
+  }),
 }));
 
 function sign(body: string, secret = SECRET): string {
@@ -154,6 +171,33 @@ describe("POST /api/webhooks/razorpay — payment validation", () => {
 
   it("rejects a currency mismatch", async () => {
     const body = chargedPayload({ currency: "USD" });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect((await res.json()).rejected).toBe("amount_mismatch");
+    expect(mocks.applied).toHaveLength(0);
+  });
+
+  it("accepts the introductory first-cycle price when one is configured", async () => {
+    mocks.planConfig = {
+      plan: "PRO",
+      amountPaise: 39900,
+      introAmountPaise: 9900,
+      currency: "INR",
+    };
+    const body = chargedPayload({ amount: 9900 });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.applied).toHaveLength(1);
+  });
+
+  it("rejects an amount that is neither the standard nor the intro price", async () => {
+    mocks.planConfig = {
+      plan: "PRO",
+      amountPaise: 39900,
+      introAmountPaise: 9900,
+      currency: "INR",
+    };
+    const body = chargedPayload({ amount: 19900 });
     const res = await post(body, sign(body));
     expect(res.status).toBe(200);
     expect((await res.json()).rejected).toBe("amount_mismatch");

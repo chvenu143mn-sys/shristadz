@@ -20,6 +20,13 @@ export const STANDARD_PRICE_PAISE: Record<PlanId, number | null> = {
   ELITE: null,
 };
 
+/**
+ * The launch price actually advertised and charged for PRO.
+ * Lives here (not in `subscriptions.ts`) so client components can import it —
+ * that module is `server-only`. The payment catalog validates against this value.
+ */
+export const LAUNCH_PRICE_PAISE = 9900;
+
 export function rupees(paise: number): string {
   return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
 }

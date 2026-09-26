@@ -5,6 +5,8 @@ import { logSecurityEvent } from "@/lib/security-log";
 import {
   getUserSubscriptionStatus,
   hasActiveOrPendingSubscription,
+  isPendingSubscriptionUnpayable,
+  clearPendingSubscription,
   resolveRazorpayPlan,
   type CheckoutResult,
 } from "@/lib/razorpay";
@@ -39,6 +41,23 @@ function getSubscriptionLink(planId: PlanId): string | null {
 }
 
 /**
+ * Optional first-cycle discount offer for a plan. Subscription offers can only
+ * be created from the Razorpay dashboard (POST /v1/offers returns 405), so this
+ * is configuration only: when unset, no offer is attached and the first cycle is
+ * charged at the plan's full price.
+ */
+function getPlanOfferId(planId: PlanId): string | null {
+  switch (planId) {
+    case "PRO":
+      return process.env.RAZORPAY_OFFER_PRO_INTRO ?? null;
+    case "ELITE":
+      return process.env.RAZORPAY_OFFER_ELITE_INTRO ?? null;
+    default:
+      return null;
+  }
+}
+
+/**
  * Create a subscription via the Razorpay Subscriptions API.
  * Stores the pending subscription id on the User row for duplicate detection.
  */
@@ -65,21 +84,29 @@ async function createRazorpaySubscription(
   // Basic auth: api_key: as username, empty password
   const auth = Buffer.from(`${razorpayKey}:${razorpaySecret}`).toString("base64");
 
+  const offerId = getPlanOfferId(planId);
+
   const subscriptionPayload = {
     plan_id: razorpayPlanId,
-    total_count: 0, // 0 = recurring until cancelled
-    customer_details: {
-      name: "Getnayi Creator",
-    },
+    // Razorpay requires a positive cycle count (0 is rejected, and this account
+    // has perpetual subscriptions disabled). 1200 months = the 100-year ceiling,
+    // so in practice the subscription runs until the customer cancels.
+    total_count: 1200,
+    // Give the payment page a finite life. Without it an abandoned checkout
+    // stays payable forever, which is what stranded the pending row behind it.
+    expire_by: Math.floor(Date.now() / 1000) + 30 * 60,
+    ...(offerId ? { offer_id: offerId } : {}),
+    // Razorpay 400s on `customer_details` and `notify` as unknown fields, which
+    // is what pushed every API checkout into the link fallback and then a 500.
+    customer_notify: 1,
     notes: {
       getnayi_user_id: userId,
       getnayi_plan: planId,
       getnayi_checkout_id: idempotencyKey,
     },
-    notify: true,
   };
 
-  const response = await fetch("https://api.razorpay.in/v1/subscriptions", {
+  const response = await fetch("https://api.razorpay.com/v1/subscriptions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -181,22 +208,36 @@ export async function POST(request: Request) {
     // Check for pending checkout (race condition defense)
     const hasPending = await hasActiveOrPendingSubscription(user.id);
     if (hasPending) {
-      await logSecurityEvent(
-        "subscription_activated",
-        "main",
-        user.id,
-        { reason: "checkout_blocked_existing_subscription", planId }
-      ).catch(() => {});
+      // An abandoned payment page never fires a webhook, so the pending row it
+      // wrote outlives the checkout itself. Reconcile with Razorpay before
+      // refusing: a cancelled or expired subscription must not lock the customer
+      // out until the 24h staleness window lapses. An in-flight checkout still
+      // blocks, so the duplicate guard is unchanged.
+      const current = await getUserSubscriptionStatus(user.id);
+      const abandoned =
+        current.pendingSubscriptionId !== null &&
+        (await isPendingSubscriptionUnpayable(current.pendingSubscriptionId));
 
-      return NextResponse.json(
-        {
-          error: {
-            code: "CHECKOUT_IN_PROGRESS",
-            message: "A subscription is already being set up. Please wait for confirmation.",
+      if (!abandoned) {
+        await logSecurityEvent(
+          "subscription_activated",
+          "main",
+          user.id,
+          { reason: "checkout_blocked_existing_subscription", planId }
+        ).catch(() => {});
+
+        return NextResponse.json(
+          {
+            error: {
+              code: "CHECKOUT_IN_PROGRESS",
+              message: "A subscription is already being set up. Please wait for confirmation.",
+            },
           },
-        },
-        { status: 409 }
-      );
+          { status: 409 }
+        );
+      }
+
+      await clearPendingSubscription(user.id);
     }
 
     // Try server-side subscription creation if Razorpay API credentials are available

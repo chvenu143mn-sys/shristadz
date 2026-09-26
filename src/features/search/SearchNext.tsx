@@ -729,7 +729,7 @@ export function SearchNext() {
                         key={u.id}
                         u={u}
                         query={debouncedQuery}
-                        href={`/creator/${u.username}`}
+                        href={`/creator/${u.id}`}
                       />
                     ))}
                   </div>
@@ -745,7 +745,7 @@ export function SearchNext() {
                         key={u.id}
                         u={u}
                         query={debouncedQuery}
-                        href={`/brand/${u.username}`}
+                        href={`/brand/${u.id}`}
                       />
                     ))}
                   </div>

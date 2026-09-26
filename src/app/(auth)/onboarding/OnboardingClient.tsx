@@ -79,55 +79,68 @@ export default function OnboardingClient({
   role: string;
   currentUsername?: string | null;
 }) {
-  const [step, setStep] = useState(() => Math.max(stepIndexFor(resumeStep), SLIDES_COUNT));
+  const [step, setStep] = useState(() => stepIndexFor(resumeStep));
   const [contentPrefs, setContentPrefs] = useState<string[]>([]);
   const [username, setUsername] = useState(currentUsername ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const persisted = useRef<Set<OnboardingStep>>(new Set());
+  const checkSeq = useRef(0);
 
   const debouncedUsername = useDebouncedValue(username.trim(), 300);
   const [usernameCheck, setUsernameCheck] = useState<{
     checking: boolean;
     available: boolean | null;
     message: string;
-  }>({ checking: false, available: null, message: "" });
+    taken: boolean;
+  }>({ checking: false, available: null, message: "", taken: false });
 
   useEffect(() => {
     if (debouncedUsername.length === 0) {
-      setUsernameCheck({ checking: false, available: null, message: "" });
+      setUsernameCheck({ checking: false, available: null, message: "", taken: false });
       return;
     }
 
     if (debouncedUsername.length < 3) {
-      setUsernameCheck({ checking: false, available: false, message: "At least 3 characters." });
+      setUsernameCheck({ checking: false, available: false, message: "At least 3 characters.", taken: false });
       return;
     }
 
     if (debouncedUsername.length > 30) {
-      setUsernameCheck({ checking: false, available: false, message: "Up to 30 characters." });
+      setUsernameCheck({ checking: false, available: false, message: "Up to 30 characters.", taken: false });
       return;
     }
 
     if (!USERNAME_PATTERN.test(debouncedUsername)) {
-      setUsernameCheck({ checking: false, available: false, message: "Lowercase, numbers, underscores only." });
+      setUsernameCheck({ checking: false, available: false, message: "Lowercase, numbers, underscores only.", taken: false });
       return;
     }
 
-    setUsernameCheck({ checking: true, available: null, message: "" });
-    fetch(`/api/username/availability?username=${encodeURIComponent(debouncedUsername)}`)
+    setUsernameCheck({ checking: true, available: null, message: "", taken: false });
+    const seq = ++checkSeq.current;
+    const controller = new AbortController();
+    fetch(`/api/username/availability?username=${encodeURIComponent(debouncedUsername)}`, {
+      signal: controller.signal,
+    })
       .then((r) => r.json())
       .then((d) => {
+        // Only the newest check may write: a slow earlier response (e.g. the
+        // prefilled handle) must not overwrite the result for what is now in
+        // the field — that is how "Available!" ended up showing for "admin".
+        if (seq !== checkSeq.current) return;
         setUsernameCheck({
           checking: false,
           available: d.available ?? false,
           message: d.reason ?? (d.available ? "Available!" : "Already taken"),
+          taken: d.available === false,
         });
       })
-      .catch(() => {
-        setUsernameCheck({ checking: false, available: false, message: "Unable to check." });
+      .catch((err) => {
+        if (seq !== checkSeq.current || err?.name === "AbortError") return;
+        setUsernameCheck({ checking: false, available: false, message: "Unable to check.", taken: false });
       });
+    return () => controller.abort();
   }, [debouncedUsername]);
 
   const checkpoint = useCallback((id: OnboardingStep) => {
@@ -279,16 +292,14 @@ export default function OnboardingClient({
                     </span>
                   )}
                 </div>
-                <div className="au-hint">
+                <div
+                  className="au-hint"
+                  role={usernameCheck.taken ? "alert" : undefined}
+                  style={usernameCheck.taken ? { color: "#ef4444" } : undefined}
+                >
                   {usernameCheck.message || "3-30 characters, lowercase letters, numbers, and underscores."}
                 </div>
               </div>
-
-              {usernameCheck.available === false && !usernameCheck.checking && (
-                <p className="au-error" role="alert">
-                  That username is taken. Try another.
-                </p>
-              )}
             </div>
           </div>
         ) : isCreator ? (

@@ -24,6 +24,7 @@ import { AlertCircle, LogIn, RotateCw } from "lucide-react";
  */
 
 const REQUEST_TIMEOUT_MS = 6_000;
+const RETRY_TIMEOUT_MS = 3_000;
 const HARD_TIMEOUT_MS = 9_000;
 
 type BootPhase = "resolving" | "ready" | "failed";
@@ -46,6 +47,7 @@ export function AppBoot() {
   const retry = useCallback(() => {
     setDetail(null);
     setPhase("resolving");
+    ran.current = false;
     setAttempt((n) => n + 1);
   }, []);
 
@@ -65,7 +67,7 @@ export function AppBoot() {
       setDetail("This is taking longer than expected.");
     }, HARD_TIMEOUT_MS);
 
-    const softStop = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const softStop = setTimeout(() => controller.abort(), attempt === 0 ? REQUEST_TIMEOUT_MS : RETRY_TIMEOUT_MS);
 
     void (async () => {
       try {
@@ -94,6 +96,11 @@ export function AppBoot() {
         setPhase("ready");
       } catch (err) {
         if (cancelled) return;
+        if (attempt === 0) {
+          ran.current = false;
+          setAttempt(1);
+          return;
+        }
         const message = err instanceof Error ? err.message : String(err);
         console.error("[boot] resolution failed:", message);
         setPhase("failed");

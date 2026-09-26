@@ -170,6 +170,11 @@ function adminRedirectTarget(request: NextRequest): URL | null {
 
   const target = new URL(`${rest}${search}`, base);
 
+  // Defence in depth: `rest` could in principle be a network-path reference
+  // (`//evil.com`) which would swap the origin. Next normalises `//` before this
+  // runs, but the redirect must never depend on that.
+  if (target.origin !== base.origin) return null;
+
   // Loop guard: never redirect onto the host we are already serving.
   const requestHost = request.headers.get("host");
   if (requestHost && target.host === requestHost) return null;

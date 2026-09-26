@@ -226,7 +226,7 @@ export default function BecomeCreatorClient({
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={50}
             />
-            {error && <p className="au-fieldError">{error}</p>}
+            {error && <p className="au-fieldError" role="alert">{error}</p>}
           </div>
 
           <div className="au-field">

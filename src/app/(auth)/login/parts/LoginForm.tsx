@@ -154,7 +154,7 @@ export function LoginForm() {
               </Link>
             </div>
 
-            {errors.form && <p className="au-error">{errors.form}</p>}
+            {errors.form && <p className="au-error" role="alert">{errors.form}</p>}
 
             <Turnstile onToken={setTurnstileToken} />
 

@@ -88,7 +88,7 @@ export default function ForgotPasswordPage() {
                   className="au-input"
                 />
               </div>
-              {error && <p className="au-fieldError">{error}</p>}
+              {error && <p className="au-fieldError" role="alert">{error}</p>}
             </div>
             <button type="submit" disabled={loading} className="au-btn au-btn--primary">
               {loading ? "Sending..." : "Send reset link"}

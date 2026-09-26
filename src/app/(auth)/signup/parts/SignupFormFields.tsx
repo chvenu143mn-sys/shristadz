@@ -173,10 +173,10 @@ export function SignupFormFields({
             </Link>
           </span>
         </label>
-        {errors.terms && <p className="au-fieldError">{errors.terms}</p>}
+        {errors.terms && <p className="au-fieldError" role="alert">{errors.terms}</p>}
       </div>
 
-      {errors.form && <p className="au-error">{errors.form}</p>}
+      {errors.form && <p className="au-error" role="alert">{errors.form}</p>}
 
       <Turnstile onToken={setTurnstileToken} />
 

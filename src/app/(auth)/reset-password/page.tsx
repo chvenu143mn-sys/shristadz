@@ -165,7 +165,7 @@ function ResetPasswordForm() {
                 />
               </div>
             </div>
-            {error && <p className="au-error">{error}</p>}
+            {error && <p className="au-error" role="alert">{error}</p>}
             <button type="submit" disabled={loading} className="au-btn au-btn--primary">
               {loading ? "Updating..." : "Update password"}
             </button>

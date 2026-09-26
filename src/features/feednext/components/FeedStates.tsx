@@ -18,6 +18,7 @@ export function FeedLoadingState({ poster }: { poster?: string | null }) {
 export function FeedErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="fn-state">
+      <img src="/illustrations/assets/error/error-generic.svg" alt="" width="100" height="100" aria-hidden="true" />
       <p className="fn-state-title" style={{ margin: 0 }}>
         Couldn&apos;t load videos
       </p>
@@ -35,9 +36,7 @@ export function FeedErrorState({ message, onRetry }: { message: string; onRetry:
 export function FeedEmptyState({ tab }: { tab: "for-you" | "following" }) {
   return (
     <div className="fn-state">
-      <div style={{ width: 64, height: 64, borderRadius: 16, display: "grid", placeItems: "center", background: "#111318", border: "1px solid rgba(255,255,255,.08)", marginBottom: 8 }} aria-hidden>
-        <Video size={28} strokeWidth={1.75} style={{ color: "rgba(255,255,255,0.56)" }} />
-      </div>
+      <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" style={{ marginBottom: 8 }} />
       <p className="fn-state-title" style={{ margin: 0 }}>
         No videos yet
       </p>

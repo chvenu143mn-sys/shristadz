@@ -45,7 +45,7 @@ export default function CategoriesClient({ categories }: { categories: Category[
           </div>
         </header>
         <div className="ct-empty">
-          <GridIcon size={56} className="ct-empty-icon" />
+          <img src="/illustrations/assets/empty/empty-categories.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="ct-empty-title">No categories yet</p>
           <p className="ct-empty-sub">Categories will appear here as creators tag their videos.</p>
         </div>

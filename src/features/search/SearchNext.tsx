@@ -625,9 +625,7 @@ export function SearchNext() {
           <>
             {error ? (
               <div className="sr-empty">
-                <div className="sr-empty-icon">
-                  <X size={24} />
-                </div>
+                <img src="/illustrations/assets/error/error-generic.svg" alt="" width="140" height="140" aria-hidden="true" />
                 <h3 className="sr-empty-title">Search failed</h3>
                 <p className="sr-empty-sub">{error}</p>
                 <button
@@ -648,9 +646,7 @@ export function SearchNext() {
             ) : visibleResults.count === 0 ? (
               // No results
               <div className="sr-empty">
-                <div className="sr-empty-icon">
-                  <Search size={24} />
-                </div>
+                <img src="/illustrations/assets/empty/empty-search.svg" alt="" width="140" height="140" aria-hidden="true" />
                 <h3 className="sr-empty-title">No results for &quot;{debouncedQuery}&quot;</h3>
                 <p className="sr-empty-sub">Try searching for products, creators, or hashtags on Getnayi.</p>
                 <button

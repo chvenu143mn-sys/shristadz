@@ -39,6 +39,7 @@ export default function CreatorProfilePage({
     return (
       <div className="cr-root">
         <div className="cr-notfound">
+          <img src="/illustrations/assets/error/error-notfound.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="cr-notfound-title">Creator not found</p>
           <button type="button" onClick={goBack} className="cr-notfound-btn">
             Go back
@@ -149,7 +150,7 @@ export default function CreatorProfilePage({
 
       {videos.length === 0 && (
         <div className="cr-empty">
-          <div style={{width:50,height:50,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><User size={23} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+          <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="cr-empty-title">No videos yet</p>
           <p className="cr-empty-sub">Check back soon.</p>
         </div>

@@ -45,10 +45,11 @@ export default function CategoryClient({
     return list;
   }, [videos, sort]);
 
-  if (!category) {
+    if (!category) {
     return (
       <div className="ct-root">
         <div className="ct-notfound">
+          <img src="/illustrations/assets/error/error-notfound.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="ct-notfound-title">Category not found</p>
           <button type="button" onClick={goBack} className="ct-notfound-btn">
             Go back
@@ -114,7 +115,7 @@ export default function CategoryClient({
 
       {sorted.length === 0 ? (
         <div className="ct-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <Video size={24} strokeWidth={1.75} className="ct-empty-icon" aria-hidden />
+          <img src="/illustrations/assets/empty/empty-categories.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="ct-empty-title">{COPY.categoryEmptyTitle}</p>
           <p className="ct-empty-sub">
             {category.label} · {COPY.categoryEmptySub}

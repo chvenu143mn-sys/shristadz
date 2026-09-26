@@ -67,6 +67,7 @@ export default function SavedPage() {
         <SavedGridSkeleton />
       ) : error ? (
         <div className="op-empty">
+          <img src="/illustrations/assets/error/error-generic.svg" alt="" width="120" height="120" aria-hidden="true" />
           <p className="op-empty-title">Something went wrong</p>
           <p className="op-empty-sub">{error}</p>
           <button type="button" onClick={() => window.location.reload()} className="op-btn-accent" style={{marginTop:16}}>
@@ -75,6 +76,7 @@ export default function SavedPage() {
         </div>
       ) : saved.length === 0 ? (
         <div className="op-empty">
+          <img src="/illustrations/assets/empty/empty-saved.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="op-empty-title">No saved videos</p>
           <p className="op-empty-sub">Tap Bookmark on any video — it will appear here.</p>
         </div>

@@ -9,6 +9,7 @@ export default function NotFound() {
   const router = useRouter();
   return (
     <main className="lg-root" style={{ display: "flex", minHeight: "100dvh", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: "24px 24px calc(24px + env(safe-area-inset-bottom))", textAlign: "center" }}>
+      <img src="/illustrations/assets/error/error-notfound.svg" alt="" width="140" height="140" aria-hidden="true" />
       <p aria-hidden="true" style={{ margin: 0, fontSize: 48, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.03em", color: "var(--lg-ink)" }}>
         404
       </p>

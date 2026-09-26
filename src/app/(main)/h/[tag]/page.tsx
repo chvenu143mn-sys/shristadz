@@ -108,6 +108,7 @@ export default async function HashtagPage({
           <h1 className="sr-tag-title">#{tag}</h1>
         </div>
         <div className="sr-empty">
+          <img src="/illustrations/assets/error/error-generic.svg" alt="" width="140" height="140" aria-hidden="true" />
           <h3 className="sr-empty-title">Something went wrong</h3>
           <p className="sr-empty-sub">Couldn&apos;t load videos for #{tag}. Please try again.</p>
         </div>
@@ -161,6 +162,7 @@ export default async function HashtagPage({
 
       {mapped.length === 0 && !nextCursor && !error ? (
         <div className="sr-empty">
+          <img src="/illustrations/assets/empty/empty-tag.svg" alt="" width="140" height="140" aria-hidden="true" />
           <h3 className="sr-empty-title">No videos yet</h3>
           <p className="sr-empty-sub">
             No videos have been tagged #{tag}. Be the first to post!

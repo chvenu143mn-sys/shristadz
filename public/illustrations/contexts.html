@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Getnayi — illustrations in context</title>
+<meta name="color-scheme" content="dark" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; color: #fff;
+         font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         padding: 40px 44px 64px; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+  .sub { color: rgba(255,255,255,.48); font-size: 13px; margin: 8px 0 6px; max-width: 82ch; }
+  .sub code { color: rgba(255,255,255,.7); font-size: 12px; }
+  .rule { margin: 18px 0 28px; padding: 14px 18px; border: 1px solid rgba(255,255,255,.10);
+          border-radius: 12px; background: #111318; color: rgba(255,255,255,.6); font-size: 13px; max-width: 82ch; }
+  .rule strong { color: rgba(255,255,255,.85); }
+  h3 { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.48);
+       letter-spacing: .04em; margin: 34px 0 14px; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: rgba(255,255,255,.4); font-size: 12px; padding-top: 10px; max-width: 390px; }
+  figcaption code { font-size: 11px; color: rgba(255,255,255,.55); }
+
+  /* ---- phone ---- */
+  .phone { width: 390px; background: #000; border: 1px solid rgba(255,255,255,.14);
+           border-radius: 44px; overflow: hidden; display: flex; flex-direction: column; }
+  .statusbar { display: flex; justify-content: space-between; padding: 14px 28px 6px;
+               font-size: 12px; font-weight: 600; color: rgba(255,255,255,.85); }
+  .screen { min-height: 560px; display: flex; flex-direction: column; }
+  .bottomnav { display: flex; justify-content: space-around; align-items: center;
+               border-top: 1px solid rgba(255,255,255,.10); padding: 10px 8px 22px;
+               font-size: 10px; color: rgba(255,255,255,.45); }
+  .bottomnav .up { width: 46px; height: 32px; border-radius: 10px; background: #C93E17; }
+  .bottomnav .ic { width: 20px; height: 20px; border-radius: 6px; background: rgba(255,255,255,.22); margin: 0 auto 3px; }
+
+  /* ---- app empty-state anatomy, verbatim structure ---- */
+  .st { flex: 1; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; text-align: center; gap: 12px; padding: 48px 24px; }
+  .st img { width: 148px; }
+  .st .t { font-size: 16px; font-weight: 700; }
+  .st .s { font-size: 13px; color: rgba(255,255,255,.55); max-width: 30ch; line-height: 1.5; }
+  .cta { margin-top: 8px; background: #C93E17; color: #fff; font-size: 14px; font-weight: 600;
+         padding: 12px 28px; border-radius: 12px; border: 0; }
+  .ctaghost { margin-top: 8px; background: transparent; color: rgba(255,255,255,.75); font-size: 14px;
+         font-weight: 600; padding: 11px 28px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); }
+
+  /* ---- desktop ---- */
+  .desk { width: 100%; max-width: 1180px; background: #000; border: 1px solid rgba(255,255,255,.14);
+          border-radius: 16px; overflow: hidden; display: flex; }
+  .sidenav { width: 232px; flex: none; border-right: 1px solid rgba(255,255,255,.10);
+             padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .sidenav .lg { width: 92px; height: 26px; border-radius: 6px; background: rgba(255,255,255,.85); margin-bottom: 8px; }
+  .sidenav .ni { height: 12px; border-radius: 6px; background: rgba(255,255,255,.14); }
+  .sidenav .ni.on { background: rgba(232,73,29,.55); }
+  .deskbody { flex: 1; min-height: 520px; display: flex; flex-direction: column; align-items: center;
+              justify-content: center; text-align: center; gap: 12px; padding: 48px; }
+  .deskbody img { width: 168px; }
+  .deskbody .t { font-size: 17px; font-weight: 700; }
+  .deskbody .s { font-size: 14px; color: rgba(255,255,255,.55); max-width: 44ch; }
+
+  /* ---- admin ---- */
+  .admin { width: 100%; max-width: 860px; background: #000; border: 1px solid rgba(255,255,255,.14);
+           border-radius: 16px; overflow: hidden; }
+  .admin .bar { padding: 14px 20px; border-bottom: 1px solid rgba(255,255,255,.10);
+                font-size: 13px; font-weight: 600; color: rgba(255,255,255,.8); }
+  .admin .tbl { padding: 28px 20px; text-align: center; color: rgba(255,255,255,.45); font-size: 13px; }
+  .admin .tbl img { width: 120px; margin: 0 auto 12px; }
+  .admin .thead { display: flex; gap: 12px; padding: 10px 20px; border-bottom: 1px solid rgba(255,255,255,.10);
+                  font-size: 11px; color: rgba(255,255,255,.4); }
+  .admin .thead span { flex: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,.08); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Illustrations in context — one composition per page structure</h1>
+  <p class="sub">Same 31 assets, mounted in the real containers with copy taken word-for-word from the
+  code. 12 phone compositions (several routes share containers, so 31 illustrations collapse to 12
+  distinct structures) + 2 desktop variants. Nothing here is wired into the app.</p>
+  <p class="rule"><strong>Accent budget (your call, option 1):</strong> the illustration's dot is inline
+  detail; the CTA carries the surface. Each composition below is the evidence — one small dot plus one
+  primary button, and the button still reads as the single action.</p>
+
+  <h3>MOBILE — PROFILE / FOLLOWING (pf-empty, no CTA in code)</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/empty/empty-following.svg" alt="">
+        <div class="t">Not following anyone yet</div>
+        <div class="s">When you follow creators, they&rsquo;ll show up here.</div>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>profile/following — <code>empty-following</code>. Faithful: code renders no CTA here.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — SEARCH RESULTS (sr-empty)</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/empty/empty-search.svg" alt="">
+        <div class="t">No results for &ldquo;wireless earbuds&rdquo;</div>
+        <div class="s">Try searching for products, creators, or hashtags on Getnayi.</div>
+        <button class="ctaghost" type="button">Clear search</button>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>search/results — <code>empty-search</code>. Ghost CTA matches the code's retry-btn.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — FEED FOLLOWING TAB (fn-state)</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/empty/empty-feed.svg" alt="">
+        <div class="t">No videos yet</div>
+        <div class="s">Follow some creators to see their videos here.</div>
+        <button class="cta" type="button">Find creators</button>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>feed following — <code>empty-feed</code>. Dot + primary CTA side by side: the budget test.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — SAVED (op-empty, no CTA in code)</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/empty/empty-saved.svg" alt="">
+        <div class="t">No saved videos</div>
+        <div class="s">Tap Bookmark on any video — it will appear here.</div>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>saved — <code>empty-saved</code>. Faithful: code renders no CTA here.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — CATEGORY (ct-empty, no CTA in code)</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/empty/empty-feed.svg" alt="">
+        <div class="t">Nothing here yet</div>
+        <div class="s">Skincare · No videos in this category yet — check back soon!</div>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>category/[id] — <code>empty-feed</code>, current HEAD copy. The patch (Desktop) adds the CTA.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — COMMENTS SHEET (vp-cm-empty)</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/empty/empty-comments.svg" alt="">
+        <div class="t">No comments yet</div>
+        <div class="s">Be the first to share your thoughts.</div>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>video comments — <code>empty-comments</code>. No CTA in code.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — BLOCKED USERS (st-empty)</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/empty/empty-blocked.svg" alt="">
+        <div class="t">No blocked users</div>
+        <div class="s">Users you block will appear here. They won&rsquo;t be able to message you or see your videos.</div>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>settings/blocked — <code>empty-blocked</code>.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — ACTIVITY (ac-empty)</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/empty/empty-activity.svg" alt="">
+        <div class="t">No activity yet</div>
+        <div class="s">When creators and shoppers interact with you, it will show up here.</div>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>activity — <code>empty-activity</code>.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — GENERIC ERROR (error.tsx)</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/error/error-generic.svg" alt="">
+        <div class="t">Something went wrong</div>
+        <div class="s">Please try again.</div>
+        <button class="cta" type="button">Try again</button>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>route error boundary — <code>error-generic</code>. Covers discover/trending/hashtag/saved inline errors.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — OFFLINE</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/error/error-offline.svg" alt="">
+        <div class="t">You are offline</div>
+        <div class="s">Content will return when you reconnect.</div>
+        <button class="cta" type="button">Try again</button>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>/offline — <code>error-offline</code>.</figcaption>
+  </figure></div>
+
+  <h3>MOBILE — ONBOARDING SLIDE 2</h3>
+  <div class="row"><figure>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>5G · 100%</span></div>
+      <div class="screen"><div class="st">
+        <img src="assets/page/page-see-it.svg" alt="">
+        <div class="t">See it before you buy it</div>
+        <div class="s">Watch real reviews, demos, and tutorials from creators who actually use the products.</div>
+      </div></div>
+      <div class="bottomnav"><span><div class="ic"></div>Home</span><span><div class="ic"></div>Discover</span><span><div class="up"></div></span><span><div class="ic"></div>Saved</span><span><div class="ic"></div>Profile</span></div>
+    </div>
+    <figcaption>onboarding — <code>page-see-it</code>. Slide 1 takes <code>page-video-to-product</code>, slide 3 <code>page-trust</code>.</figcaption>
+  </figure></div>
+
+  <h3>DESKTOP — FEED (SideNav + stage)</h3>
+  <div class="row"><figure>
+    <div class="desk">
+      <div class="sidenav"><div class="lg"></div><div class="ni on"></div><div class="ni"></div><div class="ni"></div><div class="ni"></div><div class="ni"></div></div>
+      <div class="deskbody">
+        <img src="assets/empty/empty-feed.svg" alt="">
+        <div class="t">No videos yet</div>
+        <div class="s">Follow some creators to see their videos here.</div>
+        <button class="cta" type="button">Find creators</button>
+      </div>
+    </div>
+    <figcaption>feed ≥1024px — SideNav clears the chrome; illustration scales with the stage.</figcaption>
+  </figure></div>
+
+  <h3>DESKTOP — SEARCH (SideNav + 960 content)</h3>
+  <div class="row"><figure>
+    <div class="desk">
+      <div class="sidenav"><div class="lg"></div><div class="ni"></div><div class="ni on"></div><div class="ni"></div><div class="ni"></div><div class="ni"></div></div>
+      <div class="deskbody">
+        <img src="assets/empty/empty-search.svg" alt="">
+        <div class="t">No results for &ldquo;wireless earbuds&rdquo;</div>
+        <div class="s">Try searching for products, creators, or hashtags on Getnayi.</div>
+        <button class="ctaghost" type="button">Clear search</button>
+      </div>
+    </div>
+    <figcaption>search ≥1024px — tablet uses this same system; bottom nav hidden.</figcaption>
+  </figure></div>
+
+  <h3>ADMIN — DATATABLE EMPTY</h3>
+  <div class="row"><figure>
+    <div class="admin">
+      <div class="bar">Audit logs</div>
+      <div class="thead"><span></span><span></span><span></span><span></span></div>
+      <div class="tbl">
+        <img src="assets/admin/admin-table.svg" alt="">
+        <div>No audit entries yet</div>
+      </div>
+    </div>
+    <figcaption>admin tables — <code>admin-table</code>. Dense operate tool: art stays small, text leads.</figcaption>
+  </figure></div>
+</div>
+</body>
+</html>

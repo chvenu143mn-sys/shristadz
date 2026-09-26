@@ -205,6 +205,7 @@ export function PublicProfilePage({
 
       {!videosLoading && videos.length === 0 && (
         <div className="pf-public-center">
+          <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="pf-public-centerTitle">No videos yet</p>
           <p className="pf-public-centerSub">Check back soon.</p>
         </div>

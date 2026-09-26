@@ -135,6 +135,7 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
 
       {videos.length === 0 ? (
         <div className="st-empty" style={{ paddingTop: 80 }}>
+          <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
           <h2 className="st-emptyTitle" style={{ marginTop: 24 }}>
             No videos yet
           </h2>

@@ -211,14 +211,15 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
 
         {videos.length === 0 && products.length === 0 && (
           <div className="stc-empty">
+            <img src="/illustrations/assets/empty/empty-products.svg" alt="" width="140" height="140" aria-hidden="true" />
             <p className="stc-emptyTitle">No results yet for {lowerLabel} under {priceLabel}</p>
-            <p className="stc-emptySub">
-              We’re still collecting creator videos for this budget. Try a broader search or check back — new dupes land as soon as a creator posts them.
-            </p>
-            <Link href="/discover" className="stc-btn" style={{ marginTop: 16 }}>
-              Explore discover
-            </Link>
-          </div>
+          <p className="stc-emptySub">
+            We&apos;re still collecting creator videos for this budget. Try a broader search or check back — new dupes land as soon as a creator posts them.
+          </p>
+          <Link href="/discover" className="stc-btn" style={{ marginTop: 16 }}>
+            Explore discover
+          </Link>
+        </div>
         )}
 
         <div className="stc-howBox">

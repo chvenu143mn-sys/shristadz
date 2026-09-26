@@ -99,12 +99,10 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
 
       {blocked.length === 0 ? (
         <div className="st-empty">
-          <span className="st-emptyIcon">
-            <UserX size={28} strokeWidth={1.75} />
-          </span>
+          <img src="/illustrations/assets/empty/empty-blocked.svg" alt="" width="140" height="140" aria-hidden="true" />
           <h2 className="st-emptyTitle">No blocked users</h2>
           <p className="st-emptySub st-emptySub--narrow">
-            Users you block will appear here. They won&rsquo;t be able to message you or see your videos.
+            Users you block will appear here. They won&apos;t be able to message you or see your videos.
           </p>
         </div>
       ) : filtered.length === 0 ? (

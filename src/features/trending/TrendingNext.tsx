@@ -21,6 +21,7 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
 
       {loadError ? (
         <div className="tr-empty">
+          <img src="/illustrations/assets/error/error-generic.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="tr-empty-title">Something went wrong</p>
           <p className="tr-empty-sub">Trending couldn&apos;t load. Check your connection and try again.</p>
           <button type="button" onClick={() => router.refresh()} className="op-btn-accent" style={{ marginTop: 16 }}>
@@ -30,6 +31,7 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
         </div>
       ) : !hasVideos ? (
         <div className="tr-empty">
+          <img src="/illustrations/assets/empty/empty-trending.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="tr-empty-title">Nothing trending yet</p>
           <p className="tr-empty-sub">Videos with the most likes land here first.</p>
         </div>

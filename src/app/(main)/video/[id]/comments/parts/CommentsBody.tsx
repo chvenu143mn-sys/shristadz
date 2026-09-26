@@ -30,9 +30,7 @@ export function CommentsBody({
         <div className="vp-cm-loading">Loading…</div>
       ) : total === 0 ? (
         <div className="vp-cm-empty">
-          <span className="vp-cm-empty-icon">
-            <MessageCircle size={24} strokeWidth={1.75} />
-          </span>
+          <img src="/illustrations/assets/empty/empty-comments.svg" alt="" width="120" height="120" aria-hidden="true" />
           <p className="vp-cm-empty-title">No comments yet</p>
           <p className="vp-cm-empty-sub">Be the first to share your thoughts.</p>
         </div>

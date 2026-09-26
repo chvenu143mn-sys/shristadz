@@ -35,6 +35,7 @@ export default function BrandProfilePage({
     return (
       <div className="br-root">
         <div className="br-notfound">
+          <img src="/illustrations/assets/error/error-notfound.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="br-notfound-title">Brand not found</p>
           <button type="button" onClick={goBack} className="br-notfound-btn">
             Go back
@@ -128,6 +129,7 @@ export default function BrandProfilePage({
 
       {videos.length === 0 && (
         <div className="br-empty">
+          <img src="/illustrations/assets/empty/empty-products.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="br-empty-title">No videos yet</p>
           <p className="br-empty-sub">Check back soon.</p>
         </div>

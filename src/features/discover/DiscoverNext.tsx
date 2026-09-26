@@ -156,6 +156,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
 
       {loadError && (!videos || videos.length === 0) && (
         <div className="dc-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px" }}>
+          <img src="/illustrations/assets/error/error-generic.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="dc-empty-title">Something went wrong</p>
           <p className="dc-empty-sub">Discover couldn&apos;t load. Check your connection and try again.</p>
           <button type="button" onClick={() => router.refresh()} className="op-btn-accent" style={{ marginTop: 16 }}>
@@ -167,6 +168,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
 
       {!loadError && (!videos || videos.length === 0) && (
         <div className="dc-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px" }}>
+          <img src="/illustrations/assets/empty/empty-discover.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="dc-empty-title">Discover is empty</p>
           <p className="dc-empty-sub">Upload a video to see it here.</p>
         </div>

@@ -49,6 +49,34 @@ export async function installSessionCookie(
   await context.addCookies([{ name: cookieName, value: cookieValue, url: baseUrl, sameSite: "Lax" }]);
 }
 
+type AdminClient = ReturnType<typeof createServiceClient>;
+
+async function setOnboarded(admin: AdminClient, userId: string): Promise<void> {
+  await admin
+    .from("User")
+    .update({ onboardingCompletedAt: new Date().toISOString(), onboardingStep: "DONE" })
+    .eq("id", userId);
+}
+
+/**
+ * Flip an already-created user past the onboarding gate. Specs that build their own
+ * user (rather than via loginAsFreshUser) need this before any protected route:
+ * handle_new_user() leaves onboardingCompletedAt NULL, which the flow resolver turns
+ * into ONBOARDING_REQUIRED and every protected page then bounces to /onboarding.
+ */
+export async function markOnboarded(userId: string): Promise<void> {
+  loadEnv({ path: join(process.cwd(), ".env.local") });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return;
+  try {
+    const admin = createServiceClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    await setOnboarded(admin, userId);
+  } catch {}
+}
+
 export async function loginAsFreshUser(context: BrowserContext, baseUrl = "http://localhost:3000"): Promise<void> {
   loadEnv({ path: join(process.cwd(), ".env.local") });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -67,6 +95,21 @@ export async function loginAsFreshUser(context: BrowserContext, baseUrl = "http:
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error || !data.user) throw new Error(`E2E createUser failed: ${error?.message}`);
   lastCreatedUserId = data.user.id;
+
+  // handle_new_user() creates the profile row, so if it is missing the trigger
+  // is gone and every downstream failure would be misleading — fail loudly here.
+  const { data: profile } = await admin.from("User").select("id").eq("id", data.user.id).maybeSingle();
+  if (!profile) {
+    throw new Error("E2E createUser produced no User row (on_auth_user_created / handle_new_user trigger missing)");
+  }
+
+  // The profile row is created with onboardingCompletedAt = NULL, which the flow
+  // resolver turns into ONBOARDING_REQUIRED — every protected route then bounces
+  // to /onboarding. These specs want a normal, fully-onboarded user, so complete
+  // onboarding here (the same grandfathering migration 202609230001 applies to
+  // pre-existing accounts). Specs that test the gate itself must use
+  // installSessionCookie(), which deliberately leaves onboarding incomplete.
+  await setOnboarded(admin, data.user.id);
 
   const { data: signIn, error: signInError } = await admin.auth.signInWithPassword({ email, password });
   if (signInError || !signIn.session) throw new Error(`E2E signIn failed: ${signInError?.message}`);
@@ -90,6 +133,10 @@ export async function cleanupE2eUser(): Promise<void> {
     const admin = createServiceClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    // Purge the app row too. Deleting only auth.users leaves an orphaned profile
+    // whose username stays reserved forever and which still shows up in every
+    // user count (observed: 78 orphaned rows from earlier runs of this suite).
+    await admin.from("User").delete().eq("id", userId);
     await admin.auth.admin.deleteUser(userId);
   } catch {}
 }

@@ -8,6 +8,11 @@ export default defineConfig({
       'server-only': fileURLToPath(new URL('./vitest-stub.js', import.meta.url)),
     },
   },
+  // Next sets tsconfig jsx to "preserve", which leaves esbuild compiling JSX to
+  // the classic runtime — every .tsx test then dies with "React is not defined".
+  esbuild: {
+    jsx: 'automatic',
+  },
   test: {
     environment: 'happy-dom',
     globals: true,

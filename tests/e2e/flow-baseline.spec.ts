@@ -51,17 +51,22 @@ test.describe("Baseline: backend-created user login journey", () => {
     }
   });
 
-  test("onboarding bypass: authenticated user lands in feed having never completed onboarding", async ({ page }) => {
+  test("onboarding is enforced: authenticated user who never onboarded is sent to /onboarding", async ({ page }) => {
     const creds = await createBackendUser();
-    // Install the real session cookie (same mechanism as loginAsFreshUser)
+    // Install the real session cookie (same mechanism as loginAsFreshUser).
+    // installSessionCookie deliberately does NOT complete onboarding, so this
+    // user is a brand-new account with no server-side onboarding state.
     const { installSessionCookie } = await import("./helpers");
     await installSessionCookie(page.context(), creds.email, creds.password);
-    // No localStorage state, no onboarding server state — user goes straight to the feed
     await page.goto("/feed", { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(1_500);
-    console.log("[BASELINE] URL after authenticated cold visit to /feed:", page.url());
-    // BASELINE-BUG: the user is in the feed without onboarding being enforced anywhere
-    expect(page.url()).toContain("/feed");
+    console.log("[FLOW] URL after authenticated cold visit to /feed:", page.url());
+    // This assertion previously read `expect(page.url()).toContain("/feed")` and was
+    // marked BASELINE-BUG: onboarding lived only in localStorage, so a fresh
+    // browser skipped it entirely. Migration 202609230001 moved the state into
+    // `User.onboardingCompletedAt` behind complete_my_onboarding(), so the gate
+    // is now authoritative and the assertion flips to the repaired behaviour.
+    expect(page.url()).toContain("/onboarding");
   });
 });
 
@@ -96,5 +101,10 @@ export async function cleanupBackendUser() {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return;
   const admin = createServiceClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  // Purge the app row too — deleting only auth.users leaves an orphaned profile
+  // whose username stays reserved forever (see helpers.cleanupE2eUser).
+  try {
+    await admin.from("User").delete().eq("id", userId);
+  } catch {}
   await admin.auth.admin.deleteUser(userId).catch(() => {});
 }

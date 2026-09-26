@@ -17,9 +17,12 @@ test.describe("Creator subscription flow", () => {
       await page.goto("/settings/billing?intent=creator", { waitUntil: "networkidle" });
       await page.waitForTimeout(1000);
 
-      // Should show the current plan (FREE for new users)
-      const currentPlan = page.locator("text=/Current plan.*/");
-      await expect(currentPlan.or(page.locator("[data-testid='billing-status']"))).toBeVisible();
+      // The page framing plus the CreatorApplication surface, which carries the
+      // plan/status line — a fresh account renders "Current: FREE (NONE)".
+      // (There is no "Current plan" heading and no [data-testid=billing-status].)
+      await expect(page.locator("h1.st-topbar-title")).toHaveText(/Creator & billing/);
+      await expect(page.locator("#become-creator")).toContainText(/Current: /);
+      await expect(page.locator("#become-creator .au-card").filter({ hasText: "4 videos per month" })).toBeVisible();
     });
 
     test("checkout API returns a checkout URL for PRO monthly", async ({ page, request }) => {

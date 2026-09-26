@@ -42,18 +42,22 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
         const admin = createServiceClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
+        // App row first — deleting only auth.users orphans the profile row
+        await admin.from("User").delete().eq("id", createdUserId);
         await admin.auth.admin.deleteUser(createdUserId);
       } catch {}
       createdUserId = null;
     }
   });
 
-  test("Onboarding flow: welcome → content prefs → username → creator intent → feed", async ({ page }) => {
-    const email = `e2e-onboarding-${Date.now()}@getnayi.test`;
-    const password = `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`;
-
+  /**
+   * Drives the real onboarding UI up to the final (creator intent) step and
+   * returns false only when Supabase is unreachable. Each caller supplies its
+   * own throwaway user; the file's afterEach purges it (app row first).
+   */
+  async function walkToCreatorIntent(page: any, email: string, password: string): Promise<boolean> {
     const userId = await tryCreateUser(email, password);
-    if (!userId) return; // Skip — environment has no Supabase access
+    if (!userId) return false; // Skip — environment has no Supabase access
 
     // Sign in through UI
     await page.goto("/login", { waitUntil: "domcontentloaded" });
@@ -65,14 +69,15 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
 
     // Welcome slide 1 → 2 → 3 → content prefs (Next button cycles through slides)
-    await expect(page.locator(".au-onboarding")).toBeVisible();
+    // The client root is <main class="au-onboardingMain"> (there is no bare .au-onboarding)
+    await expect(page.locator(".au-onboardingMain")).toBeVisible();
     const nextBtn = page.locator('.au-btn[type="button"]');
     await nextBtn.click(); // slide 1 → 2
     await nextBtn.click(); // slide 2 → 3
     await nextBtn.click(); // slide 3 → content prefs
 
     // Content preferences step
-    await expect(page.locator(".au-onboarding")).toBeVisible();
+    await expect(page.locator(".au-onboardingMain")).toBeVisible();
     await expect(page.getByText(/What kind of content/i)).toBeVisible();
 
     // Select a content preference (e.g., "Review")
@@ -84,8 +89,8 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     // Username step
     await expect(page.getByText(/Pick a username/i)).toBeVisible();
 
-    // Should be pre-filled with empty (no existing username)
-    await page.fill('input[aria-label="Username"]', "testcreator01");
+    // Fresh handle — the check must report it available before we can Continue
+    await page.fill('input[aria-label="Username"]', `e2eu${Date.now().toString().slice(-9)}`);
 
     // Wait for availability check
     await page.waitForTimeout(1500);
@@ -96,11 +101,29 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
 
     // Creator intent step
     await expect(page.getByText(/Want to create content/i)).toBeVisible();
+    return true;
+  }
 
-    // Choose "Become a creator"
+  test("Onboarding flow: welcome → content prefs → username → creator intent → plan selection", async ({ page }) => {
+    const email = `e2e-onboarding-${Date.now()}@getnayi.test`;
+    const password = `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`;
+    if (!(await walkToCreatorIntent(page, email, password))) return;
+
+    // "Become a creator" calls finish("/become-creator") — the legacy forwarder
+    // (src/app/(main)/become-creator/page.tsx) that lands on the unified creator
+    // billing surface, where plan selection lives. It does NOT go to /feed.
     await page.click('button:has-text("Become a creator")');
+    await page.waitForURL(/\/settings\/billing\?intent=creator/, { timeout: 30_000 });
+    await expect(page.locator("#become-creator .au-title")).toBeVisible({ timeout: 15_000 });
+  });
 
-    // Should be redirected to /feed after onboarding completes
+  test("Onboarding flow: 'Just watching for now' completes to the feed", async ({ page }) => {
+    const email = `e2e-watch-${Date.now()}@getnayi.test`;
+    const password = `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`;
+    if (!(await walkToCreatorIntent(page, email, password))) return;
+
+    // The other branch of the same step: a viewer completes onboarding to /feed.
+    await page.click('button:has-text("Just watching for now")');
     await page.waitForURL(/\/feed/, { timeout: 30_000 });
   });
 
@@ -125,19 +148,21 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     await nextBtn.click();
 
     // Test reserved username — client-side check, no DB needed
+    // (hint copy comes from the server: "That username is reserved." with a period,
+    //  so match by substring rather than exact text)
     await page.fill('input[aria-label="Username"]', "admin");
     await page.waitForTimeout(1500);
-    await expect(page.locator('text="That username is reserved"')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText("That username is reserved")).toBeVisible({ timeout: 5_000 });
 
     // Test short username — client-side check
     await page.fill('input[aria-label="Username"]', "ab");
     await page.waitForTimeout(1500);
-    await expect(page.locator('text="At least 3 characters"')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText("At least 3 characters")).toBeVisible({ timeout: 5_000 });
 
     // Test invalid characters — client-side check
     await page.fill('input[aria-label="Username"]', "Test User!");
     await page.waitForTimeout(1500);
-    await expect(page.locator('text="Lowercase, numbers, underscores only"')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText("Lowercase, numbers, underscores only")).toBeVisible({ timeout: 5_000 });
   });
 
   test("Username uniqueness: duplicate username rejected", async ({ page }) => {
@@ -172,7 +197,24 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
   });
 
   test("Hashtag page renders at /h/[tag]", async ({ page }) => {
-    // Visit the hashtag page as a guest — should not crash
+    // Guests are routed to login: /h/[tag] is absent from PUBLIC_EXACT /
+    // PUBLIC_PREFIXES in src/lib/flow/state.ts (unlike /brand/[id], /u/[name]
+    // and /category/[id], which stay browsable). Assert that shipped policy,
+    // then prove the page itself renders for a signed-in visitor.
+    await page.goto("/h/test", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
+
+    const email = `e2e-hashtag-${Date.now()}@getnayi.test`;
+    const password = `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`;
+    const userId = await tryCreateUser(email, password);
+    if (!userId) return; // Skip — environment has no Supabase access
+
+    const { installSessionCookie, markOnboarded } = await import("./helpers");
+    // A raw service-role user is UN-onboarded, so /h/test would bounce to
+    // /onboarding instead of rendering the page under test.
+    await markOnboarded(userId);
+    await installSessionCookie(page.context(), email, password);
+
     await page.goto("/h/test", { waitUntil: "domcontentloaded" });
 
     // Should see either the hashtag title or an empty state

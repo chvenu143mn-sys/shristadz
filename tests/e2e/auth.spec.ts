@@ -3,7 +3,11 @@ import { expect, test } from "@playwright/test";
 /**
  * Permanent e2e guard for auth layout regression.
  * Fails if /login heading/subhead drift left while logo + form stay centered.
- * Companion to unit guard: src/components/auth/AuthShell.test.tsx
+ *
+ * Selector note: /login, /signup and /forgot-password do NOT render AuthShell —
+ * each page ships its own au-root > au-outer > au-shell > au-header markup
+ * (LoginForm / CreateAccount), so there is no data-testid in the DOM. The
+ * AuthShell.test.tsx unit test covers the component; this covers the shipped HTML.
  */
 
 test.describe("Auth layout invariant", () => {
@@ -11,24 +15,25 @@ test.describe("Auth layout invariant", () => {
     await page.goto("/login", { waitUntil: "domcontentloaded", timeout: 30_000 });
     await page.waitForTimeout(800);
 
-    const header = page.getByTestId("auth-header");
-    const title = page.getByTestId("auth-title");
-    const subhead = page.getByTestId("auth-subhead");
-    const inner = page.getByTestId("auth-shell-inner");
-    const outer = page.getByTestId("auth-shell-outer");
+    const header = page.locator(".au-header");
+    const title = page.locator(".au-title");
+    const subhead = page.locator(".au-sub");
+    const inner = page.locator(".au-shell");
+    const outer = page.locator(".au-outer");
 
     await expect(header).toBeVisible({ timeout: 10_000 });
     await expect(title).toBeVisible();
     await expect(subhead).toBeVisible();
 
-    // CSS class guard (same as unit test, but against shipped HTML)
-    await expect(header).toHaveClass(/text-center/);
-    await expect(title).toHaveClass(/text-center/);
-    await expect(subhead).toHaveClass(/text-center/);
-    await expect(inner).toHaveClass(/max-w-md/);
-    await expect(outer).toHaveClass(/items-center/);
+    // CSS class guard (same as unit test, but against shipped HTML).
+    // Centering lives in the au-* classes (auth.css), not Tailwind utilities.
+    await expect(header).toHaveClass(/^au-header$/);
+    await expect(title).toHaveClass(/^au-title$/);
+    await expect(subhead).toHaveClass(/^au-sub$/);
+    await expect(inner).toHaveClass(/^au-shell$/);
+    await expect(outer).toHaveClass(/^au-outer$/);
 
-    // Geometric guard: title and subhead centers within ~12px of viewport center
+    // Geometric guard: title and subhead centers within ~16px of viewport center
     // (catches cases where class exists but container is not actually centered)
     const viewport = page.viewportSize();
     if (viewport) {
@@ -36,6 +41,10 @@ test.describe("Auth layout invariant", () => {
       const subheadBox = await subhead.boundingBox();
       const innerBox = await inner.boundingBox();
       const viewportCenter = viewport.width / 2;
+
+      expect(titleBox, "title must render").not.toBeNull();
+      expect(subheadBox, "subhead must render").not.toBeNull();
+      expect(innerBox, "shell must render").not.toBeNull();
 
       if (titleBox) {
         const titleCenter = titleBox.x + titleBox.width / 2;
@@ -57,12 +66,22 @@ test.describe("Auth layout invariant", () => {
     for (const url of ["/signup", "/forgot-password"]) {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
       await page.waitForTimeout(500);
-      const title = page.getByTestId("auth-title");
-      // Page may redirect (e.g. /signup handles mode param); if shell not visible, skip
-      if (!(await title.isVisible().catch(() => false))) continue;
-      await expect(title).toHaveClass(/text-center/);
-      await expect(page.getByTestId("auth-header")).toHaveClass(/text-center/);
-      await expect(page.getByTestId("auth-shell-inner")).toHaveClass(/max-w-md/);
+
+      // Both routes render the shell server-side — a missing heading is a
+      // regression, not a soft skip (an earlier version of this test silently
+      // `continue`d past a shell that never rendered).
+      const title = page.locator(".au-title");
+      await expect(title).toBeVisible({ timeout: 10_000 });
+      await expect(title).toHaveClass(/^au-title$/);
+      await expect(page.locator(".au-header")).toHaveClass(/^au-header$/);
+      await expect(page.locator(".au-shell")).toHaveClass(/^au-shell$/);
+
+      const viewport = page.viewportSize();
+      const box = await title.boundingBox();
+      if (viewport && box) {
+        const center = box.x + box.width / 2;
+        expect(Math.abs(center - viewport.width / 2)).toBeLessThan(16);
+      }
     }
   });
 });

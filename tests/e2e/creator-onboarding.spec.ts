@@ -37,48 +37,56 @@ test.describe("Creator onboarding flow", () => {
       await loginAsFreshUser(context);
     });
 
+    // /become-creator is a LEGACY forwarder (see its page.tsx): the plan cards and
+    // the application form both live on /settings/billing?intent=creator now, in
+    // <CreatorApplication>. These assertions target that shipped surface.
+    function planSurface(page: any) {
+      return page.locator("#become-creator");
+    }
+
+    async function openApplicationForm(page: any) {
+      await clickButton(page, /Start sharing right away/i);
+      await expect(page.getByRole("heading", { name: /Apply to be a creator/i })).toBeVisible({
+        timeout: 10_000,
+      });
+    }
+
     test("become-creator page shows plan selection", async ({ page }) => {
       await navigateToBecomeCreator(page);
 
-      const title = page.getByTestId("auth-title");
-      await expect(title).toBeVisible();
-      await expect(title).toHaveText(/Choose your plan/i);
+      await expect(page).toHaveURL(/\/settings\/billing\?intent=creator/, { timeout: 15_000 });
 
-      const applyButton = page.getByRole("button", { name: /Apply to be a creator/i });
-      await expect(applyButton).toBeVisible();
+      const title = page.locator("#become-creator .au-title");
+      await expect(title).toBeVisible();
+      await expect(title).toHaveText(/Become a creator/i);
+
+      const surface = planSurface(page);
+      await expect(surface.locator(".au-card").filter({ hasText: "Start sharing right away" })).toBeVisible();
+      await expect(surface.locator(".au-card").filter({ hasText: "Best for active creators" })).toBeVisible();
     });
 
     test("become-creator page shows current plan and quota", async ({ page }) => {
       await navigateToBecomeCreator(page);
 
-      const subhead = page.getByTestId("auth-subhead");
-      await expect(subhead).toBeVisible();
-      const subheadText = await subhead.textContent();
-      expect(subheadText).toContain("Current plan");
+      const surface = planSurface(page);
+      await expect(surface).toBeVisible();
+      await expect(surface).toContainText(/Current:/);
+      // The Free tier's monthly upload quota is the "quota" half of this claim
+      await expect(surface).toContainText("4 videos per month");
     });
 
     test("application form appears when applying", async ({ page }) => {
       await navigateToBecomeCreator(page);
-      
-      const button = page.getByRole("button", { name: /Apply to be a creator/i });
-      await expect(button).toBeVisible();
-      
-      const box = await button.boundingBox();
-      if (box) {
-        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      }
-      await page.waitForTimeout(1000);
-
-      const title = page.getByTestId("auth-title");
-      await expect(title).toHaveText(/Apply to be a creator/i, { timeout: 10000 });
+      await openApplicationForm(page);
 
       const displayName = page.getByPlaceholder("Display name");
       await expect(displayName).toBeVisible();
+      await expect(page.getByPlaceholder("Bio")).toBeVisible();
     });
 
     test("application submission works with valid data", async ({ page }) => {
       await navigateToBecomeCreator(page);
-      await clickButton(page, /Apply to be a creator/i);
+      await openApplicationForm(page);
 
       await page.getByPlaceholder("Display name").fill("Test Creator");
       await page.getByPlaceholder("Tagline (e.g. Beauty reviews & hauls)").fill("Beauty & skincare");
@@ -87,23 +95,32 @@ test.describe("Creator onboarding flow", () => {
       const submitButton = page.getByRole("button", { name: /Submit application/i });
       await expect(submitButton).toBeVisible();
 
-      await Promise.all([page.waitForResponse((r) => r.url().includes("/api/creator/application") && r.request().method() === "POST", { timeout: 15000 }), clickButton(page, /Submit application/i)]);
+      await Promise.all([
+        page.waitForResponse(
+          (r) => r.url().includes("/api/creator/application") && r.request().method() === "POST",
+          { timeout: 15000 },
+        ),
+        clickButton(page, /Submit application/i),
+      ]);
     });
 
     test("application shows error without display name", async ({ page }) => {
       await navigateToBecomeCreator(page);
-      await clickButton(page, /Apply to be a creator/i);
+      await openApplicationForm(page);
 
       await clickButton(page, /Submit application/i);
 
       const errorMsg = page.locator(".au-fieldError").first();
       await expect(errorMsg).toBeVisible();
+      await expect(errorMsg).toHaveText(/Display name/i);
     });
 
-    test("creator workspace redirects non-creators to become-creator", async ({ page }) => {
+    test("creator workspace redirects non-creators to the creator billing page", async ({ page }) => {
       await page.goto("/creator/workspace", { waitUntil: "networkidle" });
       await page.waitForTimeout(1500);
-      await expect(page).toHaveURL(/\/become-creator/, { timeout: 10_000 });
+      // CREATOR_BILLING_PATH in src/lib/flow/state.ts — /become-creator is only a
+      // legacy alias for this same destination.
+      await expect(page).toHaveURL(/\/settings\/billing\?intent=creator/, { timeout: 10_000 });
     });
 
     test("settings page has 'Become a creator' entry", async ({ page }) => {

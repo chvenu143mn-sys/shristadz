@@ -12,9 +12,12 @@ test.describe("Feed", () => {
     const authLoader = page.locator("[data-testid='auth-loading']");
     await expect(authLoader).not.toBeVisible({ timeout: 5_000 }).catch(() => {});
 
-    // Should show video shell or empty state
-    const feedContent = page.locator(".snap-container").first() || page.getByText("No videos yet");
-    await expect(feedContent).toBeVisible({ timeout: 30_000 });
+    // Should show the feed stage (or, with nothing published, its empty state).
+    // feednext markup: .fn-root > .fn-stage > .fn-snap > .fn-slide
+    const feedContent = page.locator(".fn-root").first();
+    const emptyState = page.getByText("No videos yet");
+    const rendered = (await feedContent.isVisible().catch(() => false)) || (await emptyState.isVisible().catch(() => false));
+    expect(rendered).toBe(true);
   });
 
   // TEST B — Following tab redirects anonymous to login
@@ -42,10 +45,11 @@ test.describe("Feed", () => {
     const videoId = data.videos[0].id;
     await page.goto(`/feed?v=${videoId}`);
     
-    // Should scroll to target video
-    const container = page.locator(".snap-container");
+    // Should scroll to target video (.fn-snap is the scrolling snap container)
+    const container = page.locator(".fn-snap");
+    await expect(container).toBeVisible({ timeout: 30_000 });
     const scrollTop = await container.evaluate(el => el.scrollTop);
-    
+
     // Allow some tolerance in scroll position
     expect(Math.abs(scrollTop - 0)).toBeLessThan(100);
   });
@@ -55,28 +59,29 @@ test.describe("Feed", () => {
     await page.goto("/feed");
     await page.waitForTimeout(2000);
 
-    // Find video elements
-    const videos = page.locator("article.video-card");
-    const count = await videos.count();
-    
+    // Find slides
+    const slides = page.locator(".fn-slide");
+    const count = await slides.count();
+
     if (count < 2) {
       test.skip();
       return;
     }
 
-    // Scroll to second video
+    // Scroll to the end of the feed
     await page.evaluate(() => {
-      const container = document.querySelector(".snap-container");
-      if (container) container.scrollTop = container.scrollHeight;
+      const scroller = document.querySelector<HTMLElement>(".fn-snap");
+      if (scroller) scroller.scrollTop = scroller.scrollHeight;
     });
-    
+
     await page.waitForTimeout(1000);
 
-    // Check that only one video has active class/state
-    const activeVideos = page.locator("article.video-card.active");
-    const activeCount = await activeVideos.count();
-    
-    expect(activeCount).toBeLessThanOrEqual(1);
+    // feednext mounts a real <video> only for the active window (liveIndex ± 1);
+    // every other slide renders a poster instead. All slides mounting a player
+    // simultaneously is the regression this guard exists for.
+    const mountedPlayers = await page.locator(".fn-slide video").count();
+    expect(mountedPlayers).toBeGreaterThanOrEqual(1);
+    expect(mountedPlayers).toBeLessThanOrEqual(3);
   });
 
   // TEST E — Empty state when no videos
@@ -87,9 +92,9 @@ test.describe("Feed", () => {
     await page.waitForTimeout(3000);
 
     // Should either show videos OR empty state
-    const hasVideos = await page.locator("article.video-card").count();
-    const hasEmptyState = await page.getByText("No videos yet").isVisible();
-    
+    const hasVideos = await page.locator(".fn-slide").count();
+    const hasEmptyState = await page.getByText("No videos yet").isVisible().catch(() => false);
+
     expect(hasVideos > 0 || hasEmptyState).toBe(true);
   });
 
@@ -126,7 +131,7 @@ test.describe("Feed", () => {
     await page.waitForTimeout(5000);
 
     // First video should be visible/immediately rendered
-    const firstVideo = page.locator("section.snap-item").first();
+    const firstVideo = page.locator("section.fn-slide").first();
     await expect(firstVideo).toBeVisible({ timeout: 10_000 });
   });
 });

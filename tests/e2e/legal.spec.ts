@@ -50,13 +50,15 @@ test.describe("Legal routes (guest)", () => {
 });
 
 test.describe("Legal workflow (guest-safe)", () => {
+  test.describe.configure({ timeout: 120_000 });
+
   test("popup manager does not block the anonymous feed", async ({ page }) => {
     await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
     const authLoader = page.locator("[data-testid='auth-loading']");
     await expect(authLoader).not.toBeVisible({ timeout: 5_000 }).catch(() => {});
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).not.toBeVisible({ timeout: 5_000 }).catch(() => {});
-    const feedContent = page.locator(".snap-container").first();
-    await expect(feedContent).toBeVisible({ timeout: 30_000 }).catch(() => {});
+    const feedContent = page.locator(".fn-root").first();
+    await expect(feedContent).toBeVisible({ timeout: 60_000 });
   });
 });

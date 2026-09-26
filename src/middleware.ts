@@ -264,8 +264,11 @@ export async function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-gn-rid", rid);
   // x-pathname stamp: server components (requireAuth in src/lib/routes.ts)
-  // redirect back to the originally requested page after login.
-  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  // redirect back to the originally requested page after login. The search
+  // string rides along, because a landing page selected by query string
+  // (?intent=creator) has to survive that hop; every consumer normalizes the
+  // path itself before making a routing decision.
+  requestHeaders.set("x-pathname", request.nextUrl.pathname + request.nextUrl.search);
 
   // Per-request CSP nonce. Next.js reads the CSP from the REQUEST header and
   // stamps the nonce onto its own <script> tags; the browser reads the same

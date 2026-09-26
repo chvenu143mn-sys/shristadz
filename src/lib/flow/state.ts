@@ -12,6 +12,8 @@
  * /api/flow/state (client). Nothing here reads localStorage.
  */
 
+import { isSafeRedirectPath } from "@/lib/redirect";
+
 export type FlowStatus =
   | "AUTH_UNKNOWN"
   | "AUTH_LOADING"
@@ -131,6 +133,28 @@ export function normalizePath(pathname: string): string {
   return p || "/";
 }
 
+/**
+ * Query keys allowed to survive a login hop. `?redirect=` is an open-redirect
+ * boundary (src/lib/redirect.ts), so anything unrecognised is dropped rather
+ * than passed through — `intent` only preselects a tab, it is never a
+ * destination, and letting arbitrary keys ride along would re-open the hole
+ * normalizePath deliberately closes.
+ */
+const LOGIN_QUERY_ALLOWLIST = new Set(["intent"]);
+
+/** Rebuild `to` carrying only the allowlisted query keys copied from `from`. */
+function carryQuery(to: string, from: string): string {
+  const at = from.indexOf("?");
+  if (at < 0) return to;
+  const kept = new URLSearchParams();
+  for (const [key, value] of new URLSearchParams(from.slice(at + 1).split("#")[0])) {
+    if (LOGIN_QUERY_ALLOWLIST.has(key) && value) kept.append(key, value);
+  }
+  const query = kept.toString();
+  if (!query) return to;
+  return `${to}${to.includes("?") ? "&" : "?"}${query}`;
+}
+
 function matches(pathname: string, exact: Set<string>, prefixes: readonly string[]): boolean {
   return exact.has(pathname) || prefixes.some((p) => pathname.startsWith(p));
 }
@@ -146,7 +170,7 @@ export function isOnboardingAllowedPath(pathname: string): boolean {
 export function loginPathFor(pathname: string): string {
   const p = normalizePath(pathname);
   if (p === "/" || isPublicPath(p)) return "/login";
-  return `/login?redirect=${encodeURIComponent(p)}`;
+  return `/login?redirect=${encodeURIComponent(carryQuery(p, pathname))}`;
 }
 
 /**
@@ -166,7 +190,7 @@ export function resolveDestination(state: FlowState, pathname: string): string |
   }
 
   if (state.status === "UNAUTHENTICATED") {
-    return isPublicPath(path) ? null : loginPathFor(path);
+    return isPublicPath(path) ? null : loginPathFor(pathname);
   }
 
   // ---- Second factor still outstanding -----------------------------------
@@ -262,7 +286,10 @@ export function postAuthDestination(state: FlowState, requested?: string | null)
   // (onboarding, billing, creator setup) always outrank it.
   if (home !== "/feed") return home;
   const resolved = resolveDestination(state, requestedPath);
-  return resolved === null ? requestedPath : resolved;
+  if (resolved !== null) return resolved;
+  // The resolver kept the caller where they asked to go: the target must still
+  // be same-origin, and only allowlisted query keys ride along with it.
+  return isSafeRedirectPath(requested) ? carryQuery(requestedPath, requested) : home;
 }
 
 export function isCreatorRole(role: string | null): boolean {

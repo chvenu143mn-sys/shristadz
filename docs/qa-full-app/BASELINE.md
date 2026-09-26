@@ -104,6 +104,21 @@ the dead `.snap-*` removal and the `/become-creator` allowlist entry changed no
 rendered output.
 
 
+### Run 9 — closing 9g (the `?intent=creator` query)
+
+```
+typecheck ✓   lint 0 errors / 21 warnings ✓   verify:css ✓
+verify:illustrations ✓   verify:tokens ✓
+npm test 290/290 ✓   test:visual 10 passed / 0 updated ✓
+test:e2e 99 passed (8.6m) ✓   npm run build exit 0 (temp copy SHRISTY3) ✓
+```
+
+The unit count moved 282 -> **290** with the eight new `?intent=creator` guard
+tests in `src/lib/flow/state.test.ts`. `test:visual` again reported **0 updated**
+snapshots: the fix is pure redirect logic, so nothing rendered differently. The
+e2e run went against the temp copy *after* the three changed files were synced
+into it, i.e. the 99 passing tests exercised the new middleware, not the old one.
+
 ## Proof that baselines were never touched
 
 `git status --porcelain` after all runs shows only source edits —

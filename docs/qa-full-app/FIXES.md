@@ -411,27 +411,68 @@ noticing the `try` on the line above, and reported it. **No code change**; the
   **not** by itself deliver the "guest sees the journey" outcome 5.3 asked for. What
   blocks that is 9g.
 
-### 9g — `?intent=creator` is dropped on the guest journey — **OPEN, needs a decision**
+### 9g — `?intent=creator` is dropped on the guest journey — `FIXED`
 
-Discovered while verifying 9c; **not fixed in this pass**.
+Discovered while verifying 9c; **closed 2026-09-26** after the owner said go.
 
-- `resolveDestination` normalizes the pathname on entry (`state.ts:159`) and
-  `normalizePath` splits at `?`, so the resolver never sees a query string.
-  `loginPathFor` therefore emits `?redirect=%2Fsettings%2Fbilling` with the intent
-  already gone — that is the second hop in the live chain above.
-- Even if it survived there, `postAuthDestination` re-strips it at `state.ts:259`
-  (`const requestedPath = normalizePath(requested);`).
-- **User-visible effect**: `BillingClient.tsx:45` initialises
-  `tab = initialIntent === "creator" ? "plans" : "billing"`. A guest who followed
-  `/become-creator`, signed in, and reached `/settings/billing` lands on the
-  **billing** tab instead of **plans** — the "become a creator" click does not open
-  the surface that sells it. Not a security problem: nothing is exposed, only a
-  preselected tab.
-- **Why it was not fixed here**: the fix must touch `loginPathFor` **and**
-  `postAuthDestination` — both links of the `?redirect=` chain, i.e. the
-  open-redirect boundary (`isSafeRedirectPath` → canonical resolver). That is a
-  deliberate change to auth-critical code, not a hygiene fix, so it is logged for a
-  decision rather than slipped into this pass.
+**What was actually wrong** — three independent strips, not the two first written:
+
+1. `middleware.ts` stamped `x-pathname` with `request.nextUrl.pathname` **only**, so
+   the query never entered the server guard chain at all. This is the one that
+   fired: `settings/layout.tsx:6` runs `requireAuth()` **before** the page renders,
+   and `routes.ts:16-21` rebuilds the login URL from that header — which is why the
+   observed 307 read `?redirect=%2Fsettings%2Fbilling`.
+2. `resolveDestination` normalized on entry (`state.ts:160`) and handed the
+   normalized path to `loginPathFor`, so a query that *did* arrive was gone before
+   the redirect was built.
+3. `postAuthDestination` normalized again (`state.ts:259`).
+
+**User-visible effect**: `BillingClient.tsx:45` initialises
+`tab = initialIntent === "creator" ? "plans" : "billing"` — a guest who followed
+`/become-creator`, signed in, and reached `/settings/billing` landed on the
+**billing** tab instead of **plans**.
+
+**The fix — 3 files:**
+
+- `src/middleware.ts` — `x-pathname` now carries `pathname + search`. Every consumer
+  (`enforceFlow`, `requireAuth`, `requireFlowUser`, the page guards) normalizes
+  before making a routing decision and none compares the header for equality, so
+  this is safe for all of them; it also repairs query loss on any
+  settings / profile / saved / upload page, not just billing.
+- `src/lib/flow/state.ts` — new `carryQuery()` + `LOGIN_QUERY_ALLOWLIST = {intent}`.
+  `loginPathFor` encodes the safe query **inside** the `?redirect=` value,
+  `resolveDestination` passes the raw path to it, and `postAuthDestination`
+  re-attaches it only when the resolver kept the caller in place.
+- `src/lib/flow/state.test.ts` — 10 tests (was 2).
+
+**Security**: this does *not* open query strings indiscriminately. `carryQuery`
+copies only `intent` and drops everything else at the same point, so
+`?next=https://evil.example` is stripped on the way through. `postAuthDestination`
+also now refuses a non-same-origin target outright, closing a latent hole —
+previously it returned `//evil.example` raw if a caller passed it unvalidated
+(every current caller validates with `isSafeRedirectPath`, so it was unreachable,
+but it was there). Each emitted redirect is asserted to pass `isSafeRedirectPath`.
+
+**RED -> GREEN:**
+
+```
+RED    Tests 5 failed | 4 passed (9)
+GREEN  Test Files 1 passed (1), Tests 9 passed (9)  -> 10 after the round-trip test
+```
+
+**Live**, on both `:3110` (main repo) and `:3000` (e2e server):
+
+```
+GET /become-creator                  -> 307 location: /settings/billing?intent=creator
+GET /settings/billing?intent=creator -> 307 location: /login?redirect=%2Fsettings%2Fbilling%3Fintent%3Dcreator
+GET /settings/billing                -> 307 location: /login?redirect=%2Fsettings%2Fbilling
+GET /settings/billing?next=<host>    -> 307 location: /login?redirect=%2Fsettings%2Fbilling   (stripped)
+```
+
+Gates: `typecheck`, `lint` 0 errors, `verify:css`/`verify:illustrations`/`verify:tokens`,
+vitest **290/290**, `test:visual` 10 passed / **0 updated**, **`test:e2e` 99 passed (8.6m)**
+— including `onboarding-hashtags-oauth.spec.ts:107`, the
+`creator intent -> plan selection` journey that asserts `/settings/billing?intent=creator`.
 
 ### 9d — dead scroll-snap CSS — `FIXED`
 
@@ -449,9 +490,45 @@ Deleted (229 lines). `src/app/(main)/become-creator/page.tsx` is a pure
 moved, and nothing imported the component. Verified by repo-wide grep and by
 `typecheck` / `lint` after removal.
 
-### 9f — 83 orphaned `User` rows — `PENDING OWNER`
+### 9f — 83 orphaned `User` rows — `FIXED`
 
-Still open and **deliberately not run**: purging rows is destructive and the SQL is
-offered to the owner rather than executed. `FINAL_REGRESSION.md` §5.2 stays as the
-record, and the census in `FEATURE_GAP.md` / `REMAINING_ISSUES.md` is already
-corrected to 111 = 28 linked + 83 orphan.
+**Executed 2026-09-26 on owner approval**, after a fresh pre-flight rather than the
+earlier measurement — which turned out to be incomplete in one respect.
+
+Pre-flight found **34** foreign keys into `User`, not the 25 first mapped: the
+earlier pass missed the snake_case tables (`user_consents`,
+`user_notification_preferences`, `push_subscriptions`, `product_questions`,
+`legal_*`, `commercial_disclosures`). Every blocker FK (`Report.reporterId`,
+`AdminPromotionRequest.*`, `CreatorApplication.reviewedById`) was still 0.
+
+One real difference: **`Notification` owned 31 rows across the orphans** — not
+all-zero as first reported, and its FK is `ON DELETE CASCADE`, so the purge would
+silently take them.
+
+Safety net taken before deleting anything:
+
+```sql
+create table public.user_orphan_backup_20260926         as select u.* ... where orphan;
+create table public.notification_orphan_backup_20260926 as select n.* ... where orphan;
+-- verified: 83 and 31
+```
+
+Then the purge, `delete ... returning`:
+
+```json
+{"deleted_rows":83}
+{"total_users":29,"auth_users":29,"orphans_left":0,
+ "users_backuped":83,"notifs_backuped":31}
+```
+
+`total_users == auth_users == 29` — parity restored, 0 orphans left. (The linked
+count moved 28 -> 29 between measurement and execution: one genuine signup landed
+in the meantime, which is why the totals in the §5.2 block above still read
+111/28.)
+
+**Both backup tables are still in the database and are droppable**:
+
+```sql
+drop table public.user_orphan_backup_20260926;
+drop table public.notification_orphan_backup_20260926;
+```

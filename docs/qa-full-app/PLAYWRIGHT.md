@@ -20,6 +20,7 @@ Routes × viewports: `/login`, `/signup`, `/onboarding`, `/forgot-password`,
 | 3 (after the `AppBoot` fix, F6) | **10 passed (1.4 m)** | |
 | 4 (after F7 billing, F8 vitest, docs sync) | **10 passed (29.8 s)** | zero snapshot updates |
 | 5 (after F9: dead `.snap-*` CSS removed from both apps, `/become-creator` allowlist) | **10 passed (56.1 s)** | zero snapshot updates |
+| 6 (after 9g: `?intent=creator` survives the login hop) | **10 passed (29.5 s)** | zero snapshot updates |
 
 ### Run 2 — the two failures were not layout diffs
 
@@ -103,6 +104,27 @@ while signed out to assert they are refused. The
 the known OneDrive `.next` sync issue, not an application error.
 
 Final tally is also summarised in `FINAL_REGRESSION.md`.
+
+### Re-run after 9g (2026-09-26)
+
+The three files the 9g fix touches (`src/middleware.ts`, `src/lib/flow/state.ts`,
+`src/lib/flow/state.test.ts`) were synced into the temp copy first, so this run
+exercised the **new** middleware rather than the pre-fix build:
+
+```
+99 passed (8.6m)
+```
+
+Confirmed directly against that same server immediately before the run:
+
+```
+GET /settings/billing?intent=creator  -> 307 /login?redirect=%2Fsettings%2Fbilling%3Fintent%3Dcreator
+GET /settings/billing?next=<host>     -> 307 /login?redirect=%2Fsettings%2Fbilling   (stripped)
+```
+
+`onboarding-hashtags-oauth.spec.ts:107` — `creator intent -> plan selection` — is
+the spec that asserts the journey ends at `/settings/billing?intent=creator`; it
+passed in this run.
 
 ---
 

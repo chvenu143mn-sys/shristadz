@@ -122,19 +122,18 @@ BUILD EXIT=0
 None of these were in the original issue list; all are re-verified against the
 current tree and the live database.
 
-**Closed out on 2026-09-26** — four fixed, one retracted, one still waiting on the
-owner, plus one new finding opened while verifying. Full write-up with reproduction
-and evidence in `FIXES.md` §F9.
+**Closed out on 2026-09-26** — six fixed, one retracted; nothing left waiting on the
+owner. Full write-up with reproduction and evidence in `FIXES.md` §F9.
 
 | # | Finding | Outcome |
 |---|---|---|
 | 5.1 | `handle_new_user` DDL missing from `supabase/migrations` | **FIXED** — `202609260001_handle_new_user_trigger.sql`, applied, `md5(prosrc)` unchanged |
-| 5.2 | 83 orphaned `User` rows | **PENDING OWNER** — purge SQL offered, not run |
+| 5.2 | 83 orphaned `User` rows | **FIXED** — purged 2026-09-26, 83 deleted, `total_users = auth_users = 29`, 0 orphans; 31 cascade-deleted `Notification` rows were backed up first |
 | 5.3 | `/become-creator` missing from guest allowlist | **FIXED** (narrower than first written) — added to `PUBLIC_EXACT` + `state.test.ts`; see the scope note in 5.3 |
 | 5.4 | Dead `.snap-container` / `.snap-item` CSS + stale doc | **FIXED** — removed from both apps, `TEST_RESULTS.md` corrected |
 | 5.5 | Orphaned `BecomeCreatorClient.tsx` | **FIXED** — deleted (229 lines) |
 | 5.6 | Five unguarded `JSON.parse` sites | **RETRACTED** — all seven call sites were already `try`-guarded; the finding was wrong |
-| 5.7 | `?intent=creator` dropped on the guest journey | **OPEN** — new this pass, found while verifying 5.3; needs a decision |
+| 5.7 | `?intent=creator` dropped on the guest journey | **FIXED** — found while verifying 5.3; `x-pathname` now carries the query string and `loginPathFor` / `postAuthDestination` carry an allowlisted `intent` only |
 
 ### 5.1 `handle_new_user` trigger exists in the database but not in `supabase/migrations`
 
@@ -173,8 +172,24 @@ accounts can never sign in. They also produced the earlier wrong census of
 (`FEATURE_GAP.md`, `REMAINING_ISSUES.md`).
 
 - **Severity**: LOW (data hygiene) — but it inflates every user count
-- **Action**: offer, do not run unasked, a purge of rows with no `auth.users` match
-- **Status**: **PENDING OWNER** — not executed; the offer still stands
+- **Action**: purge rows with no `auth.users` match — **offered, then run on owner approval 2026-09-26**
+- **Status**: **FIXED** — see the resolution note below
+
+**Resolved 2026-09-26.** A fresh pre-flight (rather than trusting the earlier
+measurement) found **34** FKs into `User`, not 25 — the snake_case tables had been
+missed — and one real difference: **31 `Notification` rows** belonged to orphans
+on an `ON DELETE CASCADE` FK, so they would have gone silently. Both sets were
+snapshotted to backup tables first, then:
+
+```json
+{"deleted_rows":83}
+{"total_users":29,"auth_users":29,"orphans_left":0}
+```
+
+`total_users == auth_users`, 0 orphans left. Backups `user_orphan_backup_20260926`
+and `notification_orphan_backup_20260926` remain in the database, droppable on
+owner sign-off. Counts above are kept as measured (111/28) because one genuine
+signup landed between measurement and execution.
 
 ### 5.3 Guest allowlist omits the legacy creator entry point
 
@@ -255,34 +270,6 @@ build under the same key, throws inside an effect and blanks the surface.
 
 - **Severity**: LOW–MEDIUM (silent white-screen from client state)
 
-### 5.7 `?intent=creator` is dropped on the guest journey (found while verifying 5.3)
-
-**Status: OPEN — needs a decision. Not fixed in this pass.**
-
-Live, against the temp-copy server:
-
-```
-GET /become-creator                        -> 307 location: /settings/billing?intent=creator
-GET /settings/billing?intent=creator       -> 307 location: /login?redirect=%2Fsettings%2Fbilling
-GET /login?redirect=%2Fsettings%2Fbilling  -> 200
-```
-
-`resolveDestination` normalizes on entry (`state.ts:159`) and `normalizePath` splits
-at `?`, so the resolver never sees a query string; `loginPathFor` therefore emits a
-`?redirect=` with the intent already stripped. `postAuthDestination` strips it again
-at `state.ts:259` even if it survived.
-
-- **Impact**: `BillingClient.tsx:45` initialises
-  `tab = initialIntent === "creator" ? "plans" : "billing"`. A guest following
-  `/become-creator`, signing in, and reaching `/settings/billing` lands on the
-  **billing** tab, not **plans** — the "become a creator" click does not open the
-  surface that sells it. Not a security issue: only a preselected tab is lost.
-- **Why not fixed here**: closing it means editing `loginPathFor` **and**
-  `postAuthDestination` — both links of the `?redirect=` chain, i.e. the
-  open-redirect boundary (`isSafeRedirectPath` → canonical resolver). That is a
-  deliberate change to auth-critical code, not a containment fix.
-- **Severity**: LOW (UX; the destination itself is correct)
-
 **Verified correct on re-inspection (2026-09-26):**
 
 | File | Lines | Guard |
@@ -296,6 +283,50 @@ at `state.ts:259` even if it survived.
 
 The two server-side `JSON.parse` calls (`webhooks/razorpay`, `webhooks/bunny`) parse
 a body the route has already validated and are intentionally outside this finding.
+
+### 5.7 `?intent=creator` is dropped on the guest journey (found while verifying 5.3)
+
+> **RESOLVED 2026-09-26.** Fixed in the same pass as 9c-9e after the owner said go;
+> write-up plus RED/GREEN evidence in `FIXES.md` 9g.
+
+Live, **before** the fix:
+
+```
+GET /become-creator                        -> 307 location: /settings/billing?intent=creator
+GET /settings/billing?intent=creator       -> 307 location: /login?redirect=%2Fsettings%2Fbilling
+GET /login?redirect=%2Fsettings%2Fbilling  -> 200
+```
+
+Live, **after** the fix (verified on both `:3110` and the e2e server on `:3000`):
+
+```
+GET /settings/billing?intent=creator  -> 307 location: /login?redirect=%2Fsettings%2Fbilling%3Fintent%3Dcreator
+GET /settings/billing                -> 307 location: /login?redirect=%2Fsettings%2Fbilling
+GET /settings/billing?next=<host>    -> 307 location: /login?redirect=%2Fsettings%2Fbilling   (stripped)
+```
+
+**Root cause — three strips; the first is the one that fired:**
+
+| # | Where | What it dropped |
+|---|---|---|
+| 1 | `middleware.ts` stamped `x-pathname` with `request.nextUrl.pathname` **only** | the query never entered the server guard chain at all. `settings/layout.tsx:6` runs `requireAuth()` **before** the page renders, and `routes.ts:16-21` rebuilds the login URL from this header — so this is the 307 that was observed |
+| 2 | `resolveDestination` normalized on entry (`state.ts:160`) and passed the normalized path to `loginPathFor` | a query that did arrive was gone before the redirect was built |
+| 3 | `postAuthDestination` normalized again (`state.ts:259`) | re-stripped after authentication |
+
+- **Impact**: `BillingClient.tsx:45` initialises
+  `tab = initialIntent === "creator" ? "plans" : "billing"`. A guest following
+  `/become-creator`, signing in, and reaching `/settings/billing` landed on the
+  **billing** tab, not **plans**. Not a security issue: only a preselected tab.
+- **Fix**: `middleware.ts` now carries `pathname + search`; `state.ts` gains
+  `carryQuery()` + `LOGIN_QUERY_ALLOWLIST = {intent}`, used by `loginPathFor` and
+  `postAuthDestination`. Non-allowlisted keys are dropped at that same point, and
+  `postAuthDestination` now rejects a non-same-origin target outright — which also
+  closes a latent `//evil.example` passthrough that was unreachable only because
+  every current caller happens to validate with `isSafeRedirectPath`.
+- **Tests**: `src/lib/flow/state.test.ts` 2 -> 10; RED (5 failed) -> GREEN,
+  full suite 290/290. `test:visual` 10 passed / 0 updated, `test:e2e` 99 passed.
+- **Severity**: LOW (UX; the destination itself was always correct)
+
 
 ---
 

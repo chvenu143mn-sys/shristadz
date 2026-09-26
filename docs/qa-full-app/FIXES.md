@@ -334,3 +334,124 @@ The webhook's amount allowlist already accepts both prices (`amountPaise: 39900`
   executing unmocked on the paths 7e newly clears — fixed by an inert
   `vi.mock("@/lib/supabase/admin", …)` in `route.test.ts`, matching the pattern already
   used by `subscription-reconcile/route.test.ts`. **278/278 now pass.**
+
+---
+
+## F9 — the six "new findings" of `FINAL_REGRESSION.md` §5
+
+**Status: 4 `FIXED` · 1 `RETRACTED` · 1 awaiting the owner's go-ahead**
+**Plus one new finding opened while verifying (9g)** — logged, not fixed.
+
+Written test-first: each behavioural fix got a failing test before the change, and
+the suite was watched going red → green.
+
+### 9a — `handle_new_user` had no DDL in `supabase/migrations` — `FIXED`
+
+- **Verified**: the live database has the function **and** the trigger
+  `on_auth_user_created AFTER INSERT ON auth.users → handle_new_user()`
+  (`SECURITY DEFINER`, `set search_path to 'public','pg_temp'`), and **0**
+  `auth.users` rows are missing their `public."User"` row. The other four
+  `protect_*` triggers were already captured
+  (`202608090001`, `202608150001`, `20260831040000`, `202609160002`).
+- **Test (RED)**: `src/lib/db/migrations.test.ts` reads every
+  `supabase/migrations/*.sql` and asserts both the function and the trigger are
+  declared. Failed with **2 assertion errors** — no match anywhere in the tree.
+- **Fix**: `supabase/migrations/202609260001_handle_new_user_trigger.sql`. The body
+  is a verbatim `pg_get_functiondef()` of the live object (not a retype), plus an
+  idempotent `do $$ … end $$` guard so a restored project creates the trigger only
+  when absent.
+- **Applied** via MCP and re-read: `md5(prosrc)` before = after =
+  `1f1c1689bae5b67acfc2e878f998e355`, `length` 1958 = 1958, trigger count still 1 —
+  i.e. the migration is valid SQL and changed production by **nothing**.
+
+### 9b — five unguarded `JSON.parse` on persisted state — **`RETRACTED`**
+
+The finding was **wrong**. Every one of the seven client-side call sites is already
+wrapped in `try/catch {}`:
+
+| Site | Lines |
+|---|---|
+| `src/services/storage.ts` (`safeGet`) | 13–18 |
+| `src/features/search/SearchNext.tsx` | 93–96 |
+| `src/features/hashtags/HashtagExploreNext.tsx` | 46–49 |
+| `src/features/feednext/…/useFeedRuntime.ts` | 44–53, 211–221, 315–321 |
+| `src/features/feed/FeedController.tsx` | 53–61 |
+| `src/features/feed/FeedDataSource.ts` | 88–91 |
+
+The original pass grepped single lines, saw `if (raw)` / `JSON.parse(…)` without
+noticing the `try` on the line above, and reported it. **No code change**; the
+`FINAL_REGRESSION.md` §5.6 and `REMAINING_ISSUES.md` entries are corrected to say so.
+
+### 9c — `/become-creator` missing from the guest allowlist — `FIXED` (narrower than first written)
+
+- **Test (RED)**: `src/lib/flow/state.test.ts` → `isPublicPath("/become-creator")`
+  returned `false` (`expected false to be true`), plus a companion assertion that
+  `/settings/billing` is **still** gated (passed both before and after).
+- **Fix**: one entry in `PUBLIC_EXACT`. Safe because the page only performs a static
+  `redirect()` — it reads no input, and its target `/settings/billing` stays gated.
+- **What it actually changes** (corrected 2026-09-26 after measuring — the first
+  wording of this entry claimed it carries `intent=creator` through login; it does not):
+
+  1. **Already-signed-in visitor** opening `/login?redirect=%2Fbecome-creator` now
+     resolves to the legacy entry point — `login/page.tsx:30` only honours
+     `?redirect=` when `isPublicPath(requested)` — so the chain 307s on to
+     `/settings/billing?intent=creator`. Before, `postAuthDestination(state, null)`
+     swallowed it and sent them to `/feed`.
+  2. **Signed-out visitor** is *not* changed on the primary path. Measured live
+     against the temp-copy server:
+     ```
+     GET /become-creator                        -> 307 location: /settings/billing?intent=creator
+     GET /settings/billing?intent=creator       -> 307 location: /login?redirect=%2Fsettings%2Fbilling
+     GET /login?redirect=%2Fsettings%2Fbilling  -> 200
+     ```
+     The server-side `redirect()` in `page.tsx` fires before the client guard ever
+     evaluates `/become-creator`, so the allowlist entry is not consulted there.
+
+  The entry makes the allowlist consistent with the page's documented purpose; it does
+  **not** by itself deliver the "guest sees the journey" outcome 5.3 asked for. What
+  blocks that is 9g.
+
+### 9g — `?intent=creator` is dropped on the guest journey — **OPEN, needs a decision**
+
+Discovered while verifying 9c; **not fixed in this pass**.
+
+- `resolveDestination` normalizes the pathname on entry (`state.ts:159`) and
+  `normalizePath` splits at `?`, so the resolver never sees a query string.
+  `loginPathFor` therefore emits `?redirect=%2Fsettings%2Fbilling` with the intent
+  already gone — that is the second hop in the live chain above.
+- Even if it survived there, `postAuthDestination` re-strips it at `state.ts:259`
+  (`const requestedPath = normalizePath(requested);`).
+- **User-visible effect**: `BillingClient.tsx:45` initialises
+  `tab = initialIntent === "creator" ? "plans" : "billing"`. A guest who followed
+  `/become-creator`, signed in, and reached `/settings/billing` lands on the
+  **billing** tab instead of **plans** — the "become a creator" click does not open
+  the surface that sells it. Not a security problem: nothing is exposed, only a
+  preselected tab.
+- **Why it was not fixed here**: the fix must touch `loginPathFor` **and**
+  `postAuthDestination` — both links of the `?redirect=` chain, i.e. the
+  open-redirect boundary (`isSafeRedirectPath` → canonical resolver). That is a
+  deliberate change to auth-critical code, not a hygiene fix, so it is logged for a
+  decision rather than slipped into this pass.
+
+### 9d — dead scroll-snap CSS — `FIXED`
+
+`src/app/globals.css`: removed `.snap-container` + `.snap-item` and the
+`prefers-reduced-motion` override that referenced them. The identical dead block in
+`apps/admin/src/app/globals.css` was removed too (grep confirms no `.tsx` in either
+app uses either class). `docs/testing/TEST_RESULTS.md` — which asserted the feed
+suite checks those selectors — is corrected; no test in `tests/` or `src/`
+references them, while its `"No videos yet"` claim *was* valid.
+
+### 9e — orphaned `BecomeCreatorClient.tsx` — `FIXED`
+
+Deleted (229 lines). `src/app/(main)/become-creator/page.tsx` is a pure
+`redirect("/settings/billing?intent=creator")` with a comment stating the journey
+moved, and nothing imported the component. Verified by repo-wide grep and by
+`typecheck` / `lint` after removal.
+
+### 9f — 83 orphaned `User` rows — `PENDING OWNER`
+
+Still open and **deliberately not run**: purging rows is destructive and the SQL is
+offered to the owner rather than executed. `FINAL_REGRESSION.md` §5.2 stays as the
+record, and the census in `FEATURE_GAP.md` / `REMAINING_ISSUES.md` is already
+corrected to 111 = 28 linked + 83 orphan.

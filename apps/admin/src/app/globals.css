@@ -33,17 +33,6 @@ body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-.snap-container {
-  scroll-snap-type: y mandatory;
-  overflow-y: scroll;
-  height: 100dvh;
-}
-
-.snap-item {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-
 .scrim {
   background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.2) 38%, transparent 60%);
 }

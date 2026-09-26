@@ -75,7 +75,7 @@ webhook route test:
 48 files / 278 tests passed
 ```
 
-### Run 7 — final full gate (this document)
+### Run 7 — final full gate
 
 ```
 typecheck ✓   lint 0 errors / 21 warnings ✓   verify:css ✓
@@ -87,6 +87,22 @@ test:e2e 99 passed (8.3m) ✓   npm run build exit 0 ✓
 `npm run build` ran in `%TEMP%\opencode\buildcheck\SHRISTY2` (OneDrive `.next`
 `EINVAL` workaround). Its own lint pass reported the **same 21 warnings, 0 errors**,
 so the gate and the real build agree.
+
+### Run 8 — the F9 hygiene pass (this document)
+
+```
+typecheck ✓   lint 0 errors / 21 warnings ✓   verify:css ✓
+verify:illustrations ✓   verify:tokens ✓   admin typecheck ✓   admin lint ✓
+npm test 282/282 ✓   test:visual 10 passed / 0 updated ✓
+test:e2e 99 passed (7.8m) ✓   npm run build exit 0 (temp copy) ✓
+```
+
+`npm test` went 278 → **282** with the two new guard suites
+(`src/lib/db/migrations.test.ts`, `src/lib/flow/state.test.ts`). Every other number
+is unchanged from Run 7, and `test:visual` again reported **0 updated** snapshots —
+the dead `.snap-*` removal and the `/become-creator` allowlist entry changed no
+rendered output.
+
 
 ## Proof that baselines were never touched
 
@@ -114,3 +130,8 @@ What matters is what is **absent**:
 - no `test-results/`, no Playwright/auth state, no capture artifacts
   (a stray blank `qa/checkout-razorpay.png` from a failed capture was deleted),
 - `docs/qa-full-app/` is the new audit documentation (untracked until commit).
+
+The Run 8 `git status` is the same story: source and docs edits only, still **no
+`visual/*.spec.ts-snapshots/*.png` file modified or untracked**.
+
+

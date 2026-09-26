@@ -74,17 +74,6 @@ body {
 *::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
 *::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.28); }
 
-.snap-container {
-  scroll-snap-type: y mandatory;
-  overflow-y: scroll;
-  height: 100dvh;
-}
-
-.snap-item {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-
 .scrim {
   background: linear-gradient(180deg, transparent 52%, rgba(0,0,0,0.55) 75%, rgba(0,0,0,0.92) 100%);
 }
@@ -116,9 +105,6 @@ body {
   .skeleton {
     animation: none;
     background: #18191F;
-  }
-  .snap-container {
-    scroll-snap-type: y proximity;
   }
 }
 

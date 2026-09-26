@@ -19,6 +19,7 @@ Routes × viewports: `/login`, `/signup`, `/onboarding`, `/forgot-password`,
 | 2 (concurrent with a 20-route inventory) | **2 failed, 8 passed** | see below |
 | 3 (after the `AppBoot` fix, F6) | **10 passed (1.4 m)** | |
 | 4 (after F7 billing, F8 vitest, docs sync) | **10 passed (29.8 s)** | zero snapshot updates |
+| 5 (after F9: dead `.snap-*` CSS removed from both apps, `/become-creator` allowlist) | **10 passed (56.1 s)** | zero snapshot updates |
 
 ### Run 2 — the two failures were not layout diffs
 
@@ -58,6 +59,21 @@ because it reused the already-running server on `:3110`. Resolution used here:
 1. move `.next` aside → `%TEMP%\opencode\next-old2` (356 MB),
 2. start `npm run dev` on `:3000` and wait for `PORT_3000_LISTENING`,
 3. run `npm run test:e2e` — Playwright then reuses it instead of spawning one.
+
+**Re-resolved 2026-09-26 (F9 pass) more durably.** Moving `.next` aside is not
+permanent — OneDrive re-placeholder-izes it. Counted **132 of 577** files under
+`.next` carrying the `ReparsePoint` attribute (`package.json`, `prerender-manifest.json`,
+`routes-manifest.json`, all of `cache/webpack/*`), which is why `readlink` fails.
+Fix used this time: build + serve from the temp copy, which has **0** reparse points —
+
+1. `build.ps1` → copy to `%TEMP%\opencode\buildcheck\SHRISTY2` + `npm run build`
+   (`BUILD EXIT=0`, all manifests present),
+2. clear the temp `.next`, start `npm run dev` there on `:3000` (verified:
+   PID serving `SHRISTY2\node_modules\next\dist\server\lib\start-server.js`),
+3. `npm run test:e2e` from the repo — Playwright reuses `:3000`.
+
+Also cleared a leftover `nul` reserved-name artifact in the temp copy with the
+`\\?\` prefix (`[System.IO.File::Delete]`) — `Remove-Item` cannot delete it.
 
 ### Partial run (15 min, cut off by the 900 s command timeout)
 

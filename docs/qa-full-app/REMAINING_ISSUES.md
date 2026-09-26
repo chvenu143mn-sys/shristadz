@@ -226,16 +226,20 @@ not recur. See `PLAYWRIGHT.md`.
 
 ## NEW THIS PASS — six findings re-verified against the tree and the live DB
 
-Full write-ups, evidence and exact file:line in `FINAL_REGRESSION.md` §5.
+**Closed 2026-09-26: 4 fixed, 1 retracted, 1 still waiting on the owner** — plus a
+seventh row opened while verifying (5.7), which is **not** fixed.
+Full write-ups, evidence and exact file:line in `FINAL_REGRESSION.md` §5 and
+`FIXES.md` §F9.
 
-| Severity | Finding | What it needs |
+| Severity | Finding | Status |
 |---|---|---|
-| **MEDIUM** | `handle_new_user` trigger exists in the live database but has **no DDL in `supabase/migrations`** — the repo is not the source of truth for its own schema, and a freshly provisioned DB would create no `User` row on signup | Author the matching migration |
-| LOW–MEDIUM | Five **unguarded `JSON.parse`** call sites on persisted client state (`SearchNext.tsx:95`, `HashtagExploreNext.tsx:48`, `useFeedRuntime.ts:45,212,316`) — `storageService.safeGet` guards this, they do not | Wrap in `try/catch`, or route through `safeGet` |
-| LOW | **83 orphaned `User` rows** (no matching `auth.users`; all `role='USER'`, can never sign in) — also the source of the wrong `USER (83)` census in two docs, now corrected | Offer (do not run unasked) a purge |
-| LOW | **Guest allowlist omits `/become-creator`** (`PUBLIC_EXACT`, `flow/state.ts:68`) although `page.tsx` calls it the legacy entry point and `/creator/workspace` calls it "its single entry" | Product decision: public landing vs. auth-gated |
-| LOW | **Dead scroll-snap CSS** — `.snap-container` / `.snap-item` (`globals.css:77-86`, `:120-122`) used by no component and asserted by no test; `docs/testing/TEST_RESULTS.md:40` wrongly claims the feed suite asserts them | Delete 12 CSS lines, fix the doc |
-| LOW | **Orphaned `BecomeCreatorClient.tsx`** (229 lines) — `become-creator/page.tsx` is a pure `redirect()` and never imports it; nothing else does either | Delete |
+| **MEDIUM** | `handle_new_user` trigger exists in the live database but has **no DDL in `supabase/migrations`** — the repo is not the source of truth for its own schema, and a freshly provisioned DB would create no `User` row on signup | **FIXED** — `supabase/migrations/202609260001_handle_new_user_trigger.sql`, applied, `md5(prosrc)` unchanged; guarded by `src/lib/db/migrations.test.ts` |
+| ~~LOW–MEDIUM~~ | ~~Five **unguarded `JSON.parse`** call sites on persisted client state (`SearchNext.tsx:95`, `HashtagExploreNext.tsx:48`, `useFeedRuntime.ts:45,212,316`) — `storageService.safeGet` guards this, they do not~~ | **RETRACTED** — all seven client-side sites were already inside `try/catch {}`; the grep had only read single lines |
+| LOW | **83 orphaned `User` rows** (no matching `auth.users`; all `role='USER'`, can never sign in) — also the source of the wrong `USER (83)` census in two docs, now corrected | **PENDING OWNER** — purge SQL offered, deliberately not executed |
+| LOW | **Guest allowlist omits `/become-creator`** (`PUBLIC_EXACT`, `flow/state.ts:68`) although `page.tsx` calls it the legacy entry point and `/creator/workspace` calls it "its single entry" | **FIXED** — added to `PUBLIC_EXACT`; `src/lib/flow/state.test.ts` pins it *and* pins `/settings/billing` as still gated. Scope corrected: this does **not** by itself preserve `intent=creator` for a guest (see below) |
+| LOW | **`?intent=creator` is dropped on the guest journey** — `normalizePath` strips the query at `state.ts:159` and again at `:259`, so `/become-creator` → login lands on `/settings/billing` with the **billing** tab instead of **plans** (`BillingClient.tsx:45`). Found while verifying the row above | **OPEN — needs a decision.** Fixing it edits `loginPathFor` + `postAuthDestination`, the `?redirect=` open-redirect boundary |
+| LOW | **Dead scroll-snap CSS** — `.snap-container` / `.snap-item` (`globals.css:77-86`, `:120-122`) used by no component and asserted by no test; `docs/testing/TEST_RESULTS.md:40` wrongly claims the feed suite asserts them | **FIXED** — removed from the main app *and* the admin app's duplicate; `TEST_RESULTS.md` corrected |
+| LOW | **Orphaned `BecomeCreatorClient.tsx`** (229 lines) — `become-creator/page.tsx` is a pure `redirect()` and never imports it; nothing else does either | **FIXED** — deleted |
 
 ---
 

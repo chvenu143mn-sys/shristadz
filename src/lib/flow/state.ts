@@ -83,6 +83,7 @@ const PUBLIC_EXACT = new Set([
   "/verify-email",
   "/waitlist",
   "/onboarding",
+  "/become-creator",
   "/login/mfa",
 ]);
 

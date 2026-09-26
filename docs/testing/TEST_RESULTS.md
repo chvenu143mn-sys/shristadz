@@ -37,9 +37,13 @@ Root cause: server log `SyntaxError: Unexpected end of JSON input` originating i
 the suite failed **6** tests; with this work applied it failed **5** — i.e. no
 regression, if anything slightly fewer.
 
-The feed suite also asserts selectors (`.snap-container`, `section.snap-item`) and
-copy ("No videos yet") that do not match the current feed markup, and clicks a tab
-blocked by an overlay. These are pre-existing test/maintenance issues.
+An earlier revision of this note claimed the feed suite also asserts the selectors
+`.snap-container` / `section.snap-item`. It does not — no test anywhere in `tests/`
+or `src/` references either class. They were dead CSS (defined in
+`src/app/globals.css`, used by no component) and were removed on 2026-09-26, along
+with the admin app's duplicate. The `"No videos yet"` assertion is valid: that copy
+still exists (`src/features/feednext/components/FeedStates.tsx`). Clicking a tab
+blocked by an overlay remains a pre-existing test/maintenance issue.
 
 ### `src/lib/notification-feed.test.ts` — 1 failure
 Pre-existing untracked WIP file (`src/lib/notification-feed.ts` also has 5 typecheck

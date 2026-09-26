@@ -119,7 +119,7 @@ Getnayi's billing system uses Razorpay Subscriptions for recurring creator subsc
 - **Server resolves plan** from `razorpayPlanCatalog()` — never trusts client
 - **Webhook validates amount** against configured catalog
 - **Identity binding**: `find_user_by_plan_ref(subscriptionId)` — planRef is set ONLY by `applyPlanEvent()` on webhook confirmation
-- **Pending columns**: Prevent duplicate checkouts; cleared on activation or after 24h stale
+- **Pending columns**: Prevent duplicate checkouts; cleared on any applied webhook event for that subscription, when checkout reconciles an already-unpayable subscription, or after 24h stale
 - **Entitlements checked server-side**: Every API route calls `getSubscription(user.id)` — browser state never grants access
 
 ### Testing

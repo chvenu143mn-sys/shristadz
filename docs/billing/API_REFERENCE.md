@@ -239,6 +239,8 @@ When a checkout is in progress:
 - Rate limited: 30/min per IP
 - All data derived from the database (no client trust)
 - Stale pending checkouts (>24h) are cleaned up automatically
+- A pending checkout whose subscription is already cancelled/completed/expired at
+  Razorpay is cleared on the next `POST /api/billing/checkout` instead of blocking for 24h
 - `status` is read from `User."planStatus"` — only changed by webhook
 
 ---

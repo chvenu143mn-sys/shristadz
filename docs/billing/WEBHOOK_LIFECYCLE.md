@@ -107,10 +107,17 @@ JSON re-serialization changes byte order and would break the HMAC.
 Every payment-bearing event is checked against the server-side catalog:
 
 ```ts
-if (amount !== config.amountPaise || currency !== config.currency) {
+const acceptedAmounts = [config.amountPaise, config.introAmountPaise].filter(
+  (v): v is number => typeof v === "number"
+);
+if (amount === null || !acceptedAmounts.includes(amount) || currency !== config.currency) {
   return { ok: true, rejected: "amount_mismatch" };
 }
 ```
+
+`acceptedAmounts` is the standard price plus, when one is configured, the
+introductory first-cycle price — nothing else is ever accepted, and both values
+come from the catalog, never the payload.
 
 ### 3. User Resolution
 
@@ -213,19 +220,29 @@ if (!config) return { kind: "reject", reason: "unconfigured plan" };
 
 ## Pending Subscription Cleanup
 
-When a subscription is activated via webhook, the pending subscription
-columns on `User` are cleared:
+Any applied webhook event for that subscription clears the pending columns on
+`User` — not just activation:
 
 ```sql
 UPDATE "User"
 SET "pendingSubscriptionId" = NULL,
     "pendingPlanId" = NULL,
     "pendingSinceAt" = NULL
-WHERE id = :userId;
+WHERE id = :userId
+  AND "pendingSubscriptionId" = :subscriptionId;
 ```
 
-This happens inside the webhook handler, after `applyPlanEvent()` succeeds.
-It releases the checkout guard so the user can change plans later.
+This runs inside the webhook handler, after `applyPlanEvent()` succeeds. Only
+clearing on `ACTIVATED` left the guard stuck for `cancelled`, `halted`,
+`completed` and refund outcomes, locking the customer out of checkout.
 
-A cron job (`reconcile_subscriptions()`) also cleans up stale pending
-records older than 24 hours.
+Two other paths clear it:
+
+- **Checkout reconciliation** — `POST /api/billing/checkout` fetches the stored
+  subscription before refusing a duplicate; if it is already
+  `cancelled` / `completed` / `expired` / `failed` the row is dropped and the
+  checkout proceeds. Fails closed: an unreachable API or missing credentials keep
+  the block in place. Abandoned payment pages also carry `expire_by = now + 30min`
+  so they become unpayable instead of staying `created` forever.
+- **Stale cleanup** — a cron job (`reconcile_subscriptions()`) also cleans up
+  pending records older than 24 hours.

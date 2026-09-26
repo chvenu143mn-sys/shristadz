@@ -58,7 +58,7 @@ Server-side only. None of these are `NEXT_PUBLIC_`.
 A plan id absent from the catalog is simply **not purchasable**, and webhooks for it are
 rejected. There is no fallback guess.
 
-Amounts are hardcoded in `razorpayPlanCatalog()` (`PRO` 39900 paise, `ELITE` 99900 paise)
+Amounts are hardcoded in `razorpayPlanCatalog()` (`PRO` 9900 paise = the ₹99 launch price, `ELITE` 99900 paise)
 so the expected value is ours, not the payload's. **If you change a price in the Razorpay
 dashboard you must change it here too**, or every renewal webhook will be rejected as an
 amount mismatch. That is the intended failure direction — a loud rejection rather than

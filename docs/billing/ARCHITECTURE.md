@@ -86,7 +86,7 @@ Server: check_rate_limit(user.id, "checkout")
   ↓
 Server: idempotency check — does an active sub already exist?
   ↓
-Server: POST https://api.razorpay.in/v1/subscriptions
+Server: POST https://api.razorpay.com/v1/subscriptions
    • plan_id from catalog (server-side)
    • notes.userId = user.id (identity binding)
    • notes.getnayi_referral = planId + cycle

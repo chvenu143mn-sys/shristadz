@@ -14,7 +14,7 @@ about a billing fact cannot be traced to one of these rows, it is a bug.
 |---|---|---|---|---|
 | 1 | **user_id** (who is paying) | `auth.users.id` (Supabase) | Session check on every API | Session cookie |
 | 2 | **plan** the payment grants | `razorpayPlanCatalog()` — keyed by `RAZORPAY_PLAN_*` env | `configForPlan()` in webhook handler | `planId: "PRO"` (enum, not amount) |
-| 3 | **amount** for a plan | `razorpayPlanCatalog()` — `amountPaise` field | Amount check in webhook against catalog | Display only (`rupees(39900)`) |
+| 3 | **amount** for a plan | `razorpayPlanCatalog()` — `amountPaise` (+ `introAmountPaise` first-cycle price) | Two-value allowlist check in webhook against catalog | Display only (`rupees(9900)`) |
 | 4 | **currency** for a plan | `razorpayPlanCatalog()` — `currency` field | Currency check in webhook | `INR` (derived from catalog) |
 | 5 | **Razorpay plan_id** (dashboard) | Env: `RAZORPAY_PLAN_PRO_MONTHLY` | Catalog builder reads env | Never sent to client |
 | 6 | **Razorpay subscription_id** (`sub_XXX`) | `User."planRef"` (DB column) | `find_user_by_plan_ref()` RPC | Read from DB per-request |
@@ -85,11 +85,17 @@ When a `payment` object is present in the webhook payload, its `amount` and
 `currency` are checked against the catalog:
 
 ```ts
-if (amount !== config.amountPaise || currency !== config.currency) {
+const acceptedAmounts = [config.amountPaise, config.introAmountPaise].filter(
+  (v): v is number => typeof v === "number"
+);
+if (amount === null || !acceptedAmounts.includes(amount) || currency !== config.currency) {
   // record + log, refuse to activate
   return { ok: true, rejected: "amount_mismatch" };
 }
 ```
+
+`acceptedAmounts` holds the standard price and, when configured, the introductory
+first-cycle price. Both are read from the catalog.
 
 This catches:
 - Tampered payment amounts

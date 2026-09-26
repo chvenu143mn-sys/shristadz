@@ -47,7 +47,7 @@
 - `ADMIN_IDLE_TIMEOUT_SECONDS` — idle timeout (default 28800 = 8h); proxy force-ends sessions and clears `sb-` cookies.
 - `ALERT_WEBHOOK_URL` — optional webhook fired on security events (rate-limit blocks, failed admin logins) from `src/lib/security-log.ts`.
 - `CORS_ALLOWED_ORIGINS` — comma-separated extra origins allowed to call `/api` (default: same-origin only, enforced in proxy).
-- Main app: `NEXT_PUBLIC_ADMIN_URL` is documented here as gating a `/admin*` → subdomain redirect, but **no such redirect exists in `src/middleware.ts` today and the var is absent from `.env.example`**. `/admin*` returns 404. If the redirect is wanted, implement it deliberately (with open-redirect protection) before setting the var.
+- Main app: `NEXT_PUBLIC_ADMIN_URL` gates a `/admin*` → subdomain redirect in `src/middleware.ts` (`adminRedirectTarget`, line ~155). It IS in `.env.example` but is **not set in `.env.local`**, so locally the helper returns null and `/admin*` falls through to 404 — which is why the redirect looks absent. When set: origin comes from config only (never user input), scheme is restricted to http(s), a same-host loop guard applies, and now an `target.origin === base.origin` guard (added in the 2026-09-26 QA pass) as defence in depth against a network-path `rest`. Path + query are preserved and the `/admin` prefix is stripped (`/admin/users` → `<admin>/users`).
 
 ## Env (main app, .env.local — security)
 - `BUNNY_WEBHOOK_ALLOWED_IPS` — comma-separated IP allowlist for the Bunny Stream webhook route (empty = allow all).
@@ -62,7 +62,7 @@
 
 ## Deploy notes
 - `service_role` was granted SELECT/INSERT/UPDATE/DELETE on all 15 public tables (migration `grant_service_role_admin_tables`) — required for admin API routes; keep service-role confined to server code in `apps/admin` only
-- Old `/admin*` routes were removed from the main app, but the documented 307 redirect to `NEXT_PUBLIC_ADMIN_URL` was **never implemented** (verified 2026-09-20: no `/admin` branch in `src/middleware.ts`, var absent from `.env.example`). `/admin*` returns 404 today.
+- Old `/admin*` routes were removed from the main app; the 307 redirect to `NEXT_PUBLIC_ADMIN_URL` **is implemented** (`src/middleware.ts:294-304` + `adminRedirectTarget` at `:155`). Earlier notes (2026-09-20) said it did not exist because the var was missing from `.env.example` at the time — it is present now (`.env.example:98`) but still unset in `.env.local`, so `/admin*` 404s locally and only redirects where the var is configured.
 - OneDrive `.next` EINVAL: build in a temp copy (`C:\Users\venug\AppData\Local\Temp\opencode\buildcheck`) — proven approach
 
 ## Responsive composition (UNIVERSAL — 3 device classes, never mixed)

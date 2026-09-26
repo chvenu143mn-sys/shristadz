@@ -23,7 +23,8 @@ All attacks against the billing system are classified by the STRIDE model:
 - The client only sends `planId: "PRO"` (an enum value, not a price).
 - The server resolves the Razorpay plan_id and expected amount from
   `razorpayPlanCatalog()` — all server-side.
-- The webhook validates `payment.amount` against `config.amountPaise`.
+- The webhook validates `payment.amount` against the catalog's
+  `amountPaise` + optional `introAmountPaise` allowlist.
 
 **Code:** `src/app/api/billing/checkout/route.ts` + `src/lib/subscriptions.ts`
 

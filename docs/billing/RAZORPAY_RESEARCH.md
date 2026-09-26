@@ -27,7 +27,7 @@ empty password). Test mode uses `rzp_test_*` keys; live mode uses `rzp_live_*`.
 
 ### 1. Create a Customer
 ```
-POST https://api.razorpay.in/v1/customers
+POST https://api.razorpay.com/v1/customers
 ```
 **Request body:**
 ```json
@@ -41,7 +41,7 @@ POST https://api.razorpay.in/v1/customers
 
 ### 2. Create a Plan (if not using dashboard-created plans)
 ```
-POST https://api.razorpay.in/v1/plans
+POST https://api.razorpay.com/v1/plans
 ```
 **Request body:**
 ```json
@@ -61,7 +61,7 @@ POST https://api.razorpay.in/v1/plans
 
 ### 3. Create a Subscription
 ```
-POST https://api.razorpay.in/v1/subscriptions
+POST https://api.razorpay.com/v1/subscriptions
 ```
 **Request body:**
 ```json
@@ -93,11 +93,11 @@ Two options:
 
 #### Checkout Session API
 ```
-POST https://api.razorpay.in/v1/checkout/subscriptions/<subscription_id>/verify
+POST https://api.razorpay.com/v1/checkout/subscriptions/<subscription_id>/verify
 ```
 Or use the **Checkout API**:
 ```
-POST https://api.razorpay.in/v1/checkout
+POST https://api.razorpay.com/v1/checkout
 ```
 
 For server-side initiation with hosted page, the flow is:
@@ -108,7 +108,7 @@ For server-side initiation with hosted page, the flow is:
 
 ### 5. Cancel a Subscription
 ```
-POST https://api.razorpay.in/v1/subscriptions/<subscription_id>/cancel
+POST https://api.razorpay.com/v1/subscriptions/<subscription_id>/cancel
 ```
 **Query params:**
 - `cancel_at_cycle_end=1` — cancel at period end (no proration, keeps access until then)
@@ -118,7 +118,7 @@ POST https://api.razorpay.in/v1/subscriptions/<subscription_id>/cancel
 
 ### 6. Update a Subscription (Plan Change)
 ```
-POST https://api.razorpay.in/v1/subscriptions/<subscription_id>
+POST https://api.razorpay.com/v1/subscriptions/<subscription_id>
 ```
 **Request body:**
 ```json
@@ -132,7 +132,7 @@ This changes the plan going forward. Proration is handled by Razorpay.
 
 ### 7. Fetch a Subscription
 ```
-GET https://api.razorpay.in/v1/subscriptions/<subscription_id>
+GET https://api.razorpay.com/v1/subscriptions/<subscription_id>
 ```
 Returns current status, plan, customer, next charging date, etc.
 

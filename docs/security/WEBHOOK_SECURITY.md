@@ -53,13 +53,19 @@ The expected amount comes from `razorpayPlanCatalog()` in `src/lib/subscriptions
 by the configured Razorpay plan id — never from the payload.
 
 ```ts
-if (amount !== config.amountPaise || currency !== config.currency) {
+const acceptedAmounts = [config.amountPaise, config.introAmountPaise].filter(
+  (v): v is number => typeof v === "number"
+);
+if (amount === null || !acceptedAmounts.includes(amount) || currency !== config.currency) {
   // record + security log, then refuse
   return NextResponse.json({ ok: true, rejected: "amount_mismatch" });
 }
 ```
 
-A webhook claiming ₹1 for a ₹399 plan is recorded and rejected. It never activates.
+The allowlist is at most two numbers — the standard price and, when configured, the
+introductory first-cycle price (`introAmountPaise`, so a ₹99 launch offer on a ₹399 plan
+validates). It is built from the server-side catalog only. A webhook claiming ₹1 for a
+₹399 plan is recorded and rejected. It never activates.
 
 ### 5. Identity binding
 

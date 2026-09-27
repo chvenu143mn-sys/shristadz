@@ -57,16 +57,42 @@ Create via API (plans support POST; offers do not — `POST /v1/offers` returns 
 
 No Elite plan is created (admin-granted plan needs no Razorpay object).
 
+**Status 2026-09-27 (done via Razorpay CLI, test mode):**
+- All four plans created and appended to `.env.local`:
+  `RAZORPAY_PLAN_SILVER_MONTHLY=plan_TguZyc8i5f7rtL` (₹399),
+  `RAZORPAY_PLAN_SILVER_ANNUAL=plan_TguZzDlFM0JBvX` (₹3,990),
+  `RAZORPAY_PLAN_GOLD_MONTHLY=plan_TguZzlRTFCjt2X` (₹799),
+  `RAZORPAY_PLAN_GOLD_ANNUAL=plan_Tgua0GAwRHFaIQ` (₹7,990).
+- Stale test subscription `sub_TggL5N1jI8CfcK` cancelled; both old plans now have
+  **zero active subscriptions** (deletion guard satisfied).
+- Old-plan/old-offer deletion is **deferred until Production env no longer
+  references them** (post-deploy): Production still holds
+  `RAZORPAY_PLAN_PRO_MONTHLY` + `RAZORPAY_OFFER_PRO_INTRO` (both 14–15h old), so
+  deleting now would break live checkout. The CLI has no plan-delete command;
+  if no REST delete endpoint exists either, the old plans remain as harmless
+  unreferenced residue and the old offer is deactivated from the dashboard.
+
 Deletion guard: cancel all stale test subscriptions first; delete a plan only if
 Razorpay reports zero subscriptions against it, otherwise archive/leave it. Before
 touching anything, check whether Production keys are LIVE mode and whether any LIVE
 subscription exists on the old plans (see §9 Risk A).
 
-Manual dashboard steps (human partner): create the two offers; create the webhook
-`https://getnayi.com/api/webhooks/razorpay` with events `subscription.activated,
-subscription.charged, subscription.halted, subscription.cancelled,
-subscription.completed, payment.failed, refund.created, refund.processed`; copy the
-signing secret.
+Manual dashboard steps (human partner):
+- **Webhook — VERIFY ONLY, never regenerate.** `RAZORPAY_WEBHOOK_SECRET` already
+  exists in Production (set ~15h before this spec), which implies the webhook was
+  already created. Confirm it targets `https://getnayi.com/api/webhooks/razorpay`
+  with events `subscription.activated, subscription.charged, subscription.halted,
+  subscription.cancelled, subscription.completed, payment.failed, refund.created,
+  refund.processed`. Regenerating the secret would break production verification.
+  The secret cannot be pulled via `vercel env pull` (redacted to `[SENSITIVE]`);
+  local `.env.local` may leave it unset (local webhook testing only needs it).
+- **Two intro offers — dashboard only.** The offers REST API is read-only here:
+  `GET /v1/offers` works, `GET /v1/offers/{id}` → 404, `POST /v1/offers` → 405.
+  Offer 1: flat ₹300 off on the Silver monthly plan, 1 cycle, UPI-only,
+  **per-customer** redemption limit 1, auto-apply OFF, validity ~1 year.
+  Offer 2: flat ₹400 off on the Gold monthly plan, same restrictions.
+  Ids are then read back via `GET /v1/offers` and written to
+  `RAZORPAY_OFFER_SILVER_INTRO` / `RAZORPAY_OFFER_GOLD_INTRO`.
 
 ## 4. Server catalog & env
 

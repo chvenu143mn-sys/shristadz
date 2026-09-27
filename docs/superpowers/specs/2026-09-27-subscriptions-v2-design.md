@@ -77,22 +77,37 @@ Razorpay reports zero subscriptions against it, otherwise archive/leave it. Befo
 touching anything, check whether Production keys are LIVE mode and whether any LIVE
 subscription exists on the old plans (see §9 Risk A).
 
-Manual dashboard steps (human partner):
-- **Webhook — VERIFY ONLY, never regenerate.** `RAZORPAY_WEBHOOK_SECRET` already
-  exists in Production (set ~15h before this spec), which implies the webhook was
-  already created. Confirm it targets `https://getnayi.com/api/webhooks/razorpay`
-  with events `subscription.activated, subscription.charged, subscription.halted,
-  subscription.cancelled, subscription.completed, payment.failed, refund.created,
-  refund.processed`. Regenerating the secret would break production verification.
-  The secret cannot be pulled via `vercel env pull` (redacted to `[SENSITIVE]`);
+Dashboard status (verified 2026-09-27, test mode):
+- **Webhook — VERIFIED, secret untouched.** Detail page
+  `dashboard.razorpay.com/app/webhooks/TgePfmzwIllZF9`: URL
+  `https://getnayi.com/api/webhooks/razorpay`, status Enabled, **exactly the 8
+  spec events** (`subscription.activated/charged/halted/cancelled/completed`,
+  `payment.failed`, `refund.created/processed`), created 26 Sep 2026 05:05 PM by
+  the account owner. Secret shown only as "provided during webhook setup" —
+  never regenerated; `RAZORPAY_WEBHOOK_SECRET` in Production matches it.
+  It cannot be pulled via `vercel env pull` (redacted to `[SENSITIVE]`);
   local `.env.local` may leave it unset (local webhook testing only needs it).
-- **Two intro offers — dashboard only.** The offers REST API is read-only here:
-  `GET /v1/offers` works, `GET /v1/offers/{id}` → 404, `POST /v1/offers` → 405.
-  Offer 1: flat ₹300 off on the Silver monthly plan, 1 cycle, UPI-only,
-  **per-customer** redemption limit 1, auto-apply OFF, validity ~1 year.
-  Offer 2: flat ₹400 off on the Gold monthly plan, same restrictions.
-  Ids are then read back via `GET /v1/offers` and written to
-  `RAZORPAY_OFFER_SILVER_INTRO` / `RAZORPAY_OFFER_GOLD_INTRO`.
+  - ⚠ **Live mode has NO webhook** (live webhook list empty) — the config above
+    is TEST-mode only. **Post-deploy step:** create the live webhook with the
+    same URL + same 8 events + the same secret as `RAZORPAY_WEBHOOK_SECRET`
+    (secret value must be supplied by the account owner; do not invent one).
+  - Stray test webhook `https://your-production-app-domain.run.app/api/subscription/webhook`
+    (3 events, Enabled) — placeholder-domain residue, harmless, left in place
+    (no blind deletes).
+- **Two intro offers — CREATED via dashboard UI and verified** (offers REST API
+  is read-only here: `GET /v1/offers` works, `GET /v1/offers/{id}` → 404,
+  `POST /v1/offers` → 405; note `GET /v1/offers` list lags the dashboard and
+  does not show dashboard-created offers — dashboard JSON is the source of truth,
+  and attaching `offer_id` via `POST /v1/subscriptions` works regardless):
+  - `RAZORPAY_OFFER_SILVER_INTRO=offer_TguzjS57EGXLhi` — "Getnayi Silver Intro 99":
+    flat ₹300 off (`flat_cashback` 30000), min ₹399 (39900), UPI-only,
+    `redemption_type: single` (first cycle only), `product_type: subscription`,
+    no `max_offer_usage` (unlimited global; per-customer 1 comes from
+    `redemption_type: single`), `default_offer: false`, valid to 27-09-2027.
+  - `RAZORPAY_OFFER_GOLD_INTRO=offer_TgvEQ0YnK1YqBe` — "Getnayi Gold Intro 399":
+    flat ₹400 off (40000), min ₹799 (79900), same restrictions, valid to 27-09-2027.
+  - Both written to `.env.local`; both **attach-tested via the public API**
+    (test subscription created with the offer, then cancelled — free, test mode).
 
 ## 4. Server catalog & env
 

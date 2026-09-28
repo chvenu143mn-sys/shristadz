@@ -164,28 +164,58 @@ serve(async (req: Request) => {
     });
   }
 
-  if (!payload.user_id || !payload.type || !payload.title) {
+  if (!payload.user_id) {
     return new Response(
-      JSON.stringify({ error: "Missing required fields: user_id, type, title" }),
+      JSON.stringify({ error: "Missing required field: user_id" }),
       { status: 400, headers: { "Content-Type": "application/json" } }
     );
   }
 
-  // Source of truth: the persisted notification row (fallback to request body)
-  let title = payload.title;
+  // Source of truth: the persisted notification row (fallback to request body).
+  // The queue-retry caller (process_push_queue) sends ONLY notification_id +
+  // user_id + channel_hint, so type/title must be resolved from the row before
+  // validation — requiring them in the body made every retry 400, and the
+  // notification was then lost after 5 doomed attempts.
+  let title = payload.title ?? "";
   let body = payload.body ?? "";
   let data: Record<string, unknown> = payload.data ?? {};
   if (payload.notification_id) {
     const { data: row } = await supabase
       .from("Notification")
-      .select("title, body, data")
+      .select("type, title, body, data")
       .eq("id", payload.notification_id)
       .maybeSingle();
-    if (row) {
-      title = (row as { title: string }).title ?? title;
-      body = (row as { body: string | null }).body ?? body;
-      if (row.data && typeof row.data === "object") data = row.data as Record<string, unknown>;
+    if (!row) {
+      // The notification itself is gone (account purge, dedupe delete):
+      // settle the queue row instead of burning five doomed retries.
+      await supabase
+        .from("push_delivery_queue")
+        .update({ status: "skipped", last_error: "notification_missing" })
+        .eq("notification_id", payload.notification_id)
+        .eq("user_id", payload.user_id)
+        .eq("status", "pending");
+      return new Response(JSON.stringify({ ok: true, skipped: "notification_missing" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
     }
+    const nrow = row as {
+      type?: string | null;
+      title?: string | null;
+      body?: string | null;
+      data?: Record<string, unknown> | null;
+    };
+    if (!payload.type) payload.type = nrow.type ?? undefined;
+    title = nrow.title ?? title;
+    body = nrow.body ?? body;
+    if (nrow.data && typeof nrow.data === "object") data = nrow.data;
+  }
+
+  if (!payload.type) {
+    return new Response(
+      JSON.stringify({ error: "Missing required fields: user_id, type" }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
   }
 
   // Preference gate

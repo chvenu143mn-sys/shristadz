@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { applyPlanEvent, claimProviderEvent, configForPlan, findUserByPlanRef, settleProviderEvent, type PlanEventInput } from "@/lib/subscriptions";
 import { logSecurityEvent } from "@/lib/security-log";
+import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
 
 export const runtime = "nodejs";
@@ -213,6 +214,24 @@ export async function POST(request: Request) {
         }).catch(() => {});
         // Never activate on inconsistent payment data.
         return NextResponse.json({ ok: true, rejected: "amount_mismatch" });
+      }
+    }
+
+    // First activation of a NEW subscription while another plan is still
+    // active: stop the old subscription at its cycle end so two plans never
+    // charge in parallel. Only on ACTIVATED — a RENEWED arriving from a stale
+    // old subscription must never cancel the plan the customer is on now.
+    if (transition.event === "ACTIVATED" && subscriptionId) {
+      const current = await getUserSubscriptionStatus(userId);
+      if (current.planStatus === "ACTIVE" && current.planRef && current.planRef !== subscriptionId) {
+        const oldCancelled = await cancelSubscriptionAtCycleEnd(current.planRef);
+        if (!oldCancelled) {
+          await logSecurityEvent("subscription_activated", "main", "razorpay", {
+            reason: "old_plan_cycle_end_cancel_failed",
+            userId,
+            detail: current.planRef,
+          }).catch(() => {});
+        }
       }
     }
 

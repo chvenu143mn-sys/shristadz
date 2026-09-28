@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { rateLimit, rateLimitedResponse, BILLING_VERIFY } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 import { applyPlanEvent, configForPlan, findUserByPlanRef } from "@/lib/subscriptions";
-import { getUserSubscriptionStatus } from "@/lib/razorpay";
+import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -143,6 +143,21 @@ export async function POST(request: Request) {
       subscriptionId,
     }).catch(() => {});
     return NextResponse.json({ error: "Not your subscription" }, { status: 403 });
+  }
+
+  // The customer was already on a different active plan: stop that old
+  // subscription at its cycle end so two plans never charge in parallel.
+  // Best-effort — activation must not fail if Razorpay is unreachable; the
+  // failure is logged for reconciliation instead.
+  if (dbStatus.planStatus === "ACTIVE" && dbStatus.planRef && dbStatus.planRef !== subscriptionId) {
+    const oldCancelled = await cancelSubscriptionAtCycleEnd(dbStatus.planRef);
+    if (!oldCancelled) {
+      await logSecurityEvent("subscription_activated", "main", user.id, {
+        reason: "old_plan_cycle_end_cancel_failed",
+        userId: user.id,
+        detail: dbStatus.planRef,
+      }).catch(() => {});
+    }
   }
 
   let activated = true;

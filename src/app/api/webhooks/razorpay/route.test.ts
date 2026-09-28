@@ -15,6 +15,20 @@ const mocks = vi.hoisted(() => ({
     currency: string;
   },
   userByRef: null as null | { userId: string; plan: string; status: string },
+  dbStatus: {
+    planStatus: "NONE" as string,
+    planRef: null as string | null,
+    plan: "FREE" as string,
+  },
+  cancelCalls: [] as string[],
+}));
+
+vi.mock("@/lib/razorpay", () => ({
+  getUserSubscriptionStatus: async (_userId: string) => mocks.dbStatus,
+  cancelSubscriptionAtCycleEnd: async (subscriptionId: string) => {
+    mocks.cancelCalls.push(subscriptionId);
+    return true;
+  },
 }));
 
 vi.mock("@/lib/subscriptions", () => ({
@@ -98,6 +112,8 @@ beforeEach(() => {
   mocks.settled = [];
   mocks.planConfig = { plan: "PRO", amountPaise: 39900, currency: "INR" };
   mocks.userByRef = { userId: "u1", plan: "FREE", status: "NONE" };
+  mocks.dbStatus = { planStatus: "NONE", planRef: null, plan: "FREE" };
+  mocks.cancelCalls = [];
   process.env.RAZORPAY_WEBHOOK_SECRET = SECRET;
 });
 
@@ -249,5 +265,42 @@ describe("POST /api/webhooks/razorpay — lifecycle events", () => {
     expect(res.status).toBe(200);
     expect((await res.json()).ignored).toBe("invoice.something");
     expect(mocks.applied).toHaveLength(0);
+  });
+});
+
+describe("POST /api/webhooks/razorpay — switching plans while active (F-UPGRADE)", () => {
+  it("cancels the previous active subscription at cycle end when a new one activates", async () => {
+    mocks.dbStatus = { planStatus: "ACTIVE", planRef: "sub_old_plan", plan: "PRO" };
+    mocks.planConfig = { plan: "GOLD", amountPaise: 79900, currency: "INR" };
+    const body = JSON.stringify({
+      event: "subscription.activated",
+      created_at: 1700000000,
+      payload: {
+        subscription: {
+          entity: { id: "sub_123", plan_id: "plan_gold", status: "active", notes: {} },
+        },
+      },
+    });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.cancelCalls).toEqual(["sub_old_plan"]);
+    expect(mocks.applied).toHaveLength(1);
+  });
+
+  it("never cancels when a renewal arrives for the current subscription", async () => {
+    mocks.dbStatus = { planStatus: "ACTIVE", planRef: "sub_123", plan: "PRO" };
+    const body = chargedPayload();
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.cancelCalls).toEqual([]);
+    expect(mocks.applied).toHaveLength(1);
+  });
+
+  it("never cancels the current plan on a renewal from a stale old subscription", async () => {
+    mocks.dbStatus = { planStatus: "ACTIVE", planRef: "sub_current_plan", plan: "GOLD" };
+    const body = chargedPayload();
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.cancelCalls).toEqual([]);
   });
 });

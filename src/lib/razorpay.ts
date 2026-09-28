@@ -123,6 +123,34 @@ export async function isPendingSubscriptionUnpayable(subscriptionId: string): Pr
 }
 
 /**
+ * Stop a subscription at the end of its already-paid billing period. Used when
+ * the customer switches to a different plan: the old plan keeps running until
+ * its period ends, then stops — never a second ongoing charge.
+ *
+ * Best-effort by design: returns false when credentials are missing, Razorpay
+ * rejects the call (already cancelled, expired, …) or the network fails, so
+ * callers can log and continue rather than fail an activation.
+ */
+export async function cancelSubscriptionAtCycleEnd(subscriptionId: string): Promise<boolean> {
+  const key = process.env.RAZORPAY_KEY_ID;
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key || !secret || !subscriptionId) return false;
+
+  try {
+    const auth = Buffer.from(`${key}:${secret}`).toString("base64");
+    const res = await fetch(`https://api.razorpay.com/v1/subscriptions/${subscriptionId}/cancel`, {
+      method: "POST",
+      headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ cancel_at_cycle_end: true }),
+      cache: "no-store",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Resolve the plan id the client requested to the actual Razorpay plan config
  * AND plan_id. The client sends `planId: "PRO"` — we look up the Razorpay
  * plan_id from the server-side catalog. This prevents the client from choosing

@@ -168,3 +168,41 @@ describe("subscription cycle count stays inside Razorpay's payment window", () =
     );
   });
 });
+
+describe("switching plans while a subscription is active (F-UPGRADE)", () => {
+  it("allows a higher-tier checkout while an active plan runs", async () => {
+    mocks.status = { planStatus: "ACTIVE", plan: "PRO", pendingSubscriptionId: null };
+    mocks.hasPending = true;
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(200);
+    expect(lastPayload().plan_id).toBe("plan_GOLD_M");
+  });
+
+  it("still blocks when a pending checkout row is genuinely in flight", async () => {
+    mocks.status = { planStatus: "ACTIVE", plan: "PRO", pendingSubscriptionId: "sub_inflight" };
+    mocks.hasPending = true;
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(409);
+    const json = await res.json();
+    expect(json.error.code).toBe("CHECKOUT_IN_PROGRESS");
+  });
+
+  it("still refuses a same-plan re-purchase", async () => {
+    mocks.status = { planStatus: "ACTIVE", plan: "GOLD", pendingSubscriptionId: null };
+    mocks.hasPending = true;
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(409);
+    const json = await res.json();
+    expect(json.error.code).toBe("ALREADY_SUBSCRIBED");
+  });
+
+  it("still refuses a downgrade while active", async () => {
+    mocks.status = { planStatus: "ACTIVE", plan: "GOLD", pendingSubscriptionId: null };
+    mocks.hasPending = true;
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+    expect(res.status).toBe(409);
+  });
+});

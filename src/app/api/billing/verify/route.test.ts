@@ -6,7 +6,11 @@ const SECRET = "rzp_test_secret";
 
 const mocks = vi.hoisted(() => ({
   user: null as null | { id: string },
-  dbStatus: { pendingSubscriptionId: null as string | null },
+  dbStatus: {
+    pendingSubscriptionId: null as string | null,
+    planStatus: "NONE" as string,
+    planRef: null as string | null,
+  },
   userByRef: null as null | { userId: string },
   config: {
     plan: "PRO",
@@ -17,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   applied: [] as Record<string, unknown>[],
   logged: [] as { type: string; key: string; detail: Record<string, unknown> }[],
   pendingUpdates: [] as Record<string, unknown>[],
+  cancelCalls: [] as string[],
   sub: null as null | Record<string, unknown>,
   fetchStatus: 200,
 }));
@@ -51,6 +56,10 @@ vi.mock("@/lib/subscriptions", () => ({
 
 vi.mock("@/lib/razorpay", () => ({
   getUserSubscriptionStatus: async () => mocks.dbStatus,
+  cancelSubscriptionAtCycleEnd: async (subscriptionId: string) => {
+    mocks.cancelCalls.push(subscriptionId);
+    return true;
+  },
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -80,12 +89,13 @@ function post(body: Record<string, unknown>) {
 
 beforeEach(() => {
   mocks.user = { id: "u1" };
-  mocks.dbStatus = { pendingSubscriptionId: "sub_abc" };
+  mocks.dbStatus = { pendingSubscriptionId: "sub_abc", planStatus: "NONE", planRef: null };
   mocks.userByRef = null;
   mocks.config = { plan: "PRO", amountPaise: 39900, currency: "INR", cycle: "monthly" };
   mocks.applied = [];
   mocks.logged = [];
   mocks.pendingUpdates = [];
+  mocks.cancelCalls = [];
   mocks.fetchStatus = 200;
   mocks.sub = {
     id: "sub_abc",
@@ -145,7 +155,7 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
   });
 
   it("403s when the session owns neither the pending row, the notes, nor the planRef", async () => {
-    mocks.dbStatus = { pendingSubscriptionId: null };
+    mocks.dbStatus = { pendingSubscriptionId: null, planStatus: "NONE", planRef: null };
     mocks.sub = {
       id: "sub_abc",
       status: "authenticated",
@@ -163,7 +173,7 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
   });
 
   it("skips applyPlanEvent when the webhook already bound this subscription", async () => {
-    mocks.dbStatus = { pendingSubscriptionId: null };
+    mocks.dbStatus = { pendingSubscriptionId: null, planStatus: "NONE", planRef: null };
     mocks.userByRef = { userId: "u1" };
     const res = await post({
       razorpay_payment_id: "pay_1",
@@ -192,5 +202,39 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
     const json = await res.json();
     expect(json.error.code).toBe("NOT_CONFIRMED");
     expect(mocks.applied).toHaveLength(0);
+  });
+
+  it("cancels the previous active subscription at cycle end when switching plans", async () => {
+    mocks.dbStatus = {
+      pendingSubscriptionId: "sub_abc",
+      planStatus: "ACTIVE",
+      planRef: "sub_previous_plan",
+    };
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.activated).toBe(true);
+    expect(mocks.cancelCalls).toEqual(["sub_previous_plan"]);
+    expect(mocks.applied).toHaveLength(1);
+  });
+
+  it("never cancels anything when the active planRef is this same subscription", async () => {
+    mocks.dbStatus = {
+      pendingSubscriptionId: null,
+      planStatus: "ACTIVE",
+      planRef: "sub_abc",
+    };
+    mocks.userByRef = { userId: "u1" };
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.cancelCalls).toEqual([]);
   });
 });

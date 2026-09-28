@@ -63,3 +63,15 @@ export function planEntitlements(plan: PlanId): Entitlements {
 export function isPlanId(value: unknown): value is PlanId {
   return value === "FREE" || value === "PRO" || value === "GOLD" || value === "ELITE";
 }
+
+/** Ordering of the ladder: a checkout may only move upward while ACTIVE. */
+export const PlanRank: Record<PlanId, number> = {
+  FREE: 0,
+  PRO: 1,
+  GOLD: 2,
+  ELITE: 3,
+};
+
+export function planRank(plan: string): number {
+  return isPlanId(plan) ? PlanRank[plan] : -1;
+}

@@ -828,6 +828,18 @@ Report to the user:
 - What is deliberately NOT done (needs explicit instruction): committing implementation code, Vercel Production env sync (§8), live-mode webhook creation, old plan/offer cleanup, deploy.
 - Ask: commit now? push? sync env to Production?
 
+## Task 17 — upgrade-while-active fix (user-approved 2026-09-28 after F-UPGRADE)
+
+Finding: `/api/billing/checkout` returns 409 CHECKOUT_IN_PROGRESS for ANY new plan while `planStatus=ACTIVE` (hasActiveOrPendingSubscription trips on ACTIVE; pending is null so `abandoned=false`), while the UI shows a rank-upgrade CTA. `/api/billing/plan-change` has zero callers. User decision: **allow the switch; cancel the old Razorpay subscription at cycle end on activation**.
+
+1. TDD first — RED tests:
+   - checkout/route.test.ts: ACTIVE PRO → GOLD checkout succeeds (200, plan_id sent); still 409 when a pending row is in flight; still ALREADY_SUBSCRIBED same-plan; still 409 for downgrade.
+   - verify/route.test.ts: prior ACTIVE different `planRef` → `cancelSubscriptionAtCycleEnd(oldRef)` called before apply; same-ref (renewal) → not called.
+   - webhooks/razorpay/route.test.ts: ACTIVATED event while ACTIVE on a different `planRef` → old ref cancelled at cycle end; RENEWED with same ref → not called.
+2. `planRank` helper (shared FREE<PRO<GOLD<ELITE) + checkout guard exception: pendingRef===null && ACTIVE && higher rank.
+3. `cancelSubscriptionAtCycleEnd(subId)` in `src/lib/razorpay.ts` (POST cancel body `{"cancel_at_cycle_end":true}`, best-effort, logged on failure) — called from verify (after ownership, before apply) and webhook (only `transition.event === "ACTIVATED"`).
+4. Gates: typecheck + lint + verify:* + test + test:visual + buildcheck build + admin typecheck/lint. Then commit (user pre-approved committing this work).
+
 ---
 
 ## Self-review checklist (done)

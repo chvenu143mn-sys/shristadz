@@ -12,7 +12,7 @@ import {
 } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanId } from "@/lib/entitlements";
-import { isPlanId } from "@/lib/entitlements/types";
+import { isPlanId, planRank } from "@/lib/entitlements/types";
 import type { BillingCycle } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
@@ -226,8 +226,19 @@ export async function POST(request: Request) {
       const abandoned =
         current.pendingSubscriptionId !== null &&
         (await isPendingSubscriptionUnpayable(current.pendingSubscriptionId));
+      // A live higher-tier plan also trips hasActiveOrPendingSubscription —
+      // that is the customer switching plans, not a checkout in flight. The old
+      // subscription stops at its cycle end once the new one activates (see
+      // verify/webhook activation), so there is nothing to guard against when
+      // no pending row exists. Same-plan re-purchase and downgrades are
+      // refused above and below respectively.
+      const switchingPlans =
+        current.pendingSubscriptionId === null &&
+        current.planStatus === "ACTIVE" &&
+        current.plan !== planId &&
+        planRank(planId) > planRank(current.plan);
 
-      if (!abandoned) {
+      if (!abandoned && !switchingPlans) {
         await logSecurityEvent(
           "subscription_activated",
           "main",
@@ -246,7 +257,9 @@ export async function POST(request: Request) {
         );
       }
 
-      await clearPendingSubscription(user.id);
+      if (abandoned) {
+        await clearPendingSubscription(user.id);
+      }
     }
 
     // Try server-side subscription creation if Razorpay API credentials are available

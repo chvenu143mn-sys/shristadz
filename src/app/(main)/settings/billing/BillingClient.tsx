@@ -19,13 +19,13 @@ import {
 import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
 import {
   annualPerMonth,
-  STANDARD_PRICE_PAISE,
   planDisplayName,
   rupees,
   type PlanOffer,
 } from "@/lib/plan-presentation";
 import type { BillingCycle, PricingConfig } from "@/lib/pricing-types";
 import "@/features/settings/settings.css";
+import "@/features/settings/billing.css";
 import "@/features/auth/auth.css";
 
 type CategoryOpt = { id: string; name: string };
@@ -99,7 +99,7 @@ function formatDate(iso: string): string {
 
 function Mark({ on }: { on: boolean }) {
   return (
-    <span className={`st-cmpMark${on ? " st-cmpMark--on" : ""}`}>
+    <span className={`sub-cmpMark${on ? " sub-cmpMark--on" : ""}`}>
       {on ? (
         <Check size={15} strokeWidth={2.5} aria-label="Included" />
       ) : (
@@ -109,23 +109,16 @@ function Mark({ on }: { on: boolean }) {
   );
 }
 
-function initials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
 function CreatorApplication({
   subscriptionPlan,
   subscriptionStatus,
   onSubmitted,
+  plans,
 }: {
   subscriptionPlan: string;
   subscriptionStatus: string;
   onSubmitted: () => void;
+  plans: PlanOffer[];
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -409,145 +402,67 @@ function CreatorApplication({
     applied: subscriptionPlan === id,
     active: subscriptionPlan === id && subscriptionStatus === "ACTIVE",
   });
-  const planOffers = [
-    {
-      id: "FREE" as PlanId,
-      name: "Free",
-      tagline: "Start sharing right away",
-      price: "Free",
-      features: ["4 videos per month", "720p uploads", "Standard review queue"],
-      recommended: false,
-      ...planState("FREE"),
-    },
-    {
-      id: "PRO" as PlanId,
-      name: "Creator Silver",
-      tagline: "Best for active creators",
-      price: planState("PRO").active ? "Active" : rupees(STANDARD_PRICE_PAISE.PRO ?? 0),
-      features: [
-        "20 videos per month",
-        "1080p uploads",
-        "Priority review queue",
-        "Full analytics",
-        "Verified badge",
-      ],
-      recommended: true,
-      ...planState("PRO"),
-    },
-    {
-      id: "GOLD" as PlanId,
-      name: "Creator Gold",
-      tagline: "For creators who publish daily",
-      price: planState("GOLD").active ? "Active" : rupees(STANDARD_PRICE_PAISE.GOLD ?? 0),
-      features: [
-        "60 videos per month",
-        "1080p uploads",
-        "Priority review queue",
-        "Full analytics",
-        "Verified badge",
-      ],
-      recommended: false,
-      ...planState("GOLD"),
-    },
-  ];
+  const planOffers = plans
+    .filter((p) => p.id !== "ELITE")
+    .map((p) => ({
+      id: p.id,
+      name: p.nameOverride ?? p.name,
+      tagline: p.summary ?? TIER_FOR[p.id],
+      price: planState(p.id).active ? "Active" : p.id === "FREE" ? "Free" : p.price,
+      features: p.features,
+      recommended: p.id === "PRO",
+      ...planState(p.id),
+    }));
 
   return (
-    <section className="st-rise st-rise--3" id="become-creator">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+    <section className="sub-apply" id="become-creator">
+      <div className="sub-applyHead">
         <div>
-          <h2 className="au-title" style={{ margin: 0 }}>
-            Become a creator
-          </h2>
-          <p className="au-sub" style={{ marginTop: 4 }}>
+          <h2 className="sub-applyTitle">Become a creator</h2>
+          <p className="sub-applySub">
             Choose a plan to unlock your creator workspace and start publishing product videos.
           </p>
         </div>
-        <div style={{ fontSize: 14, color: "var(--au-ink-2)" }}>
-          Current: {subscriptionPlan} ({subscriptionStatus})
-        </div>
+        <p className="sub-applyCurrent">
+          Current: {planDisplayName(subscriptionPlan as PlanId)} ·{" "}
+          {STATUS_LABELS[subscriptionStatus as PlanStatus] ?? subscriptionStatus}
+        </p>
       </div>
 
-      <div style={{ width: "100%", marginTop: 16 }}>
+      <div className="sub-applyList">
         {planOffers.map((plan) => (
           <button
             key={plan.id}
             type="button"
             onClick={() => handlePlanSelect(plan.id)}
-            className="au-card"
-            style={{
-              border: selectedPlan === plan.id ? "1px solid var(--au-accent)" : "1px solid var(--au-line)",
-              marginBottom: 12,
-              cursor: "pointer",
-              textAlign: "left",
-            }}
+            className="sub-applyCard"
+            data-sel={selectedPlan === plan.id}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+            <div className="sub-applyCardTop">
               <div>
-                <h3
-                  style={{
-                    margin: 0,
-                    fontSize: 15,
-                    fontWeight: 700,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                  }}
-                >
+                <div className="sub-applyPlan">
                   {plan.name}
-                  {plan.recommended && (
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        padding: "2px 8px",
-                        borderRadius: 999,
-                        background: "rgba(255,106,0,0.15)",
-                        color: "var(--au-accent)",
-                      }}
-                    >
-                      Recommended
-                    </span>
-                  )}
-                </h3>
-                <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--au-ink-2)" }}>
-                  {plan.tagline}
-                </p>
+                  {plan.recommended && <span className="sub-applyRec">Recommended</span>}
+                </div>
+                <p className="sub-applyTag">{plan.tagline}</p>
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: "var(--au-ink)" }}>
-                {plan.price}
-              </div>
+              <div className="sub-applyPrice">{plan.price}</div>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 12 }}>
+            <div className="sub-applyFeats">
               {plan.features.map((f) => (
-                <div
-                  key={f}
-                  style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}
-                >
-                  <Check size={14} style={{ color: "var(--au-success)" }} />
+                <div key={f} className="sub-applyFeat">
+                  <Check size={14} strokeWidth={2.5} aria-hidden />
                   <span>{f}</span>
                 </div>
               ))}
             </div>
 
-            <div style={{ marginTop: 12 }}>
-              {plan.applied && plan.active ? (
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    padding: "4px 10px",
-                    borderRadius: 999,
-                    background: "rgba(255,106,0,0.15)",
-                    color: "var(--au-accent)",
-                  }}
-                >
-                  Active plan
-                </span>
-              ) : plan.applied ? (
-                <span style={{ fontSize: 12, color: "var(--au-ink-2)" }}>Applied</span>
-              ) : null}
-            </div>
+            {plan.applied && plan.active ? (
+              <div className="sub-applyState sub-applyState--active">Active plan</div>
+            ) : plan.applied ? (
+              <div className="sub-applyState sub-applyState--applied">Applied</div>
+            ) : null}
           </button>
         ))}
       </div>
@@ -610,13 +525,13 @@ export default function BillingClient({
 
   const target = plans.find((p) => p.id === config.targetPlan);
   const free = plans.find((p) => p.id === "FREE");
+  const currentOffer = plans.find((p) => p.id === plan);
 
   const multiple =
     free && target && free.videoLimit > 0
       ? Math.round(target.videoLimit / free.videoLimit)
       : null;
 
-  const [activeTier, setActiveTier] = useState<PlanId>(config.targetPlan);
   const [cmpOpen, setCmpOpen] = useState(false);
   const [cycle, setCycle] = useState<BillingCycle>(config.defaultCycle);
   const [checkoutPlan, setCheckoutPlan] = useState<PlanId | null>(null);
@@ -624,6 +539,9 @@ export default function BillingClient({
   const [checkoutErrorPlan, setCheckoutErrorPlan] = useState<PlanId | null>(null);
   const [cancelState, setCancelState] = useState<"idle" | "confirming" | "processing" | "done">("idle");
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [justUpgraded, setJustUpgraded] = useState<null | "confirmed" | "mandate" | "delayed">(
+    null
+  );
 
   /** A cycle is sellable only when the SERVER catalog resolves it. */
   function sellable(cardId: PlanId, c: BillingCycle): boolean {
@@ -635,19 +553,38 @@ export default function BillingClient({
   // If nothing can actually be bought yearly, never present the option.
   const effectiveCycle: BillingCycle = annualSellable && cycle === "annual" ? "annual" : "monthly";
 
+  const targetName = target?.nameOverride ?? target?.name ?? planDisplayName(config.targetPlan);
   const hero = exhausted
     ? {
         eyebrow: "Out of uploads",
         title: "You've used all your uploads this month.",
-        sub: `Free resets next month. Creator Silver gives you ${target?.videoLimit ?? 20} a month so a busy week never stops you publishing.`,
+        sub: `Free resets next month. ${targetName} gives you ${target?.videoLimit ?? 20} videos a month so a busy week never stops you publishing.`,
       }
-    : isPaidLapsed
+    : status === "PAST_DUE"
       ? {
           eyebrow: "Payment incomplete",
           title: "Your paid features are paused.",
-          sub: "Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.",
+          sub: "Nothing was deleted. Fix the payment above and your analytics, priority review and upload allowance come straight back.",
         }
-      : { eyebrow: config.eyebrow, title: config.headline, sub: config.subhead };
+      : status === "CANCELLED" || status === "EXPIRED"
+        ? {
+            eyebrow: "Plan ended",
+            title: "Your subscription has ended.",
+            sub: "Nothing was deleted — your videos, links and profile are exactly as you left them. Subscribe again whenever you're ready.",
+          }
+        : status === "REFUNDED" || status === "CHARGEBACK"
+          ? {
+              eyebrow: "Subscription closed",
+              title: "This subscription was closed.",
+              sub: "Your content is untouched. Start a new subscription whenever you want to publish again.",
+            }
+          : isPaidLapsed
+            ? {
+                eyebrow: "Payment incomplete",
+                title: "Your paid features are paused.",
+                sub: "Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.",
+              }
+            : { eyebrow: config.eyebrow, title: config.headline, sub: config.subhead };
 
   const canBuyTarget = PLAN_RANK[config.targetPlan] > PLAN_RANK[plan];
 
@@ -693,7 +630,7 @@ export default function BillingClient({
         subscription_id: subscriptionId,
         name: "Getnayi",
         description: `${card?.name ?? targetPlan} — ${card?.price} ${card?.cadence ?? ""}`.trim(),
-        theme: { color: "#FF6A00" },
+        theme: { color: "#C93E17" },
         prefill: { name: prefill.name ?? "", email: prefill.email },
         handler: async (response: Record<string, string | undefined>) => {
           const { razorpay_payment_id, razorpay_subscription_id, razorpay_signature } = response;
@@ -710,6 +647,9 @@ export default function BillingClient({
             setCheckoutPlan(null);
             if (vr.ok && vj.ok) {
               router.refresh();
+              setJustUpgraded(
+                vj.subscriptionStatus === "authenticated" ? "mandate" : "confirmed"
+              );
               toast(
                 vj.subscriptionStatus === "authenticated"
                   ? "Payment received. Your plan activates once the UPI mandate is approved."
@@ -718,10 +658,12 @@ export default function BillingClient({
             } else {
               // The webhook is still the primary path — never claim failure
               // of money, only of this confirmation attempt.
+              setJustUpgraded("delayed");
               toast("Payment received — confirmation is delayed; your plan activates automatically.");
             }
           } catch {
             setCheckoutPlan(null);
+            setJustUpgraded("delayed");
             toast("Payment received — confirmation is delayed; your plan activates automatically.");
           }
         },
@@ -788,32 +730,32 @@ export default function BillingClient({
       <div className="st-shell st-price">
         {/* Dunning: a paused payment needs a way out, not just a label. */}
         {status === "PAST_DUE" && (
-          <section className="st-dun st-rise" role="alert">
-            <span className="st-dunIcon">
-              <AlertTriangle size={18} strokeWidth={2.2} aria-hidden />
+          <section className="sub-alert sub-alert--bad" role="alert">
+            <span className="sub-alertIcon">
+              <AlertTriangle size={17} strokeWidth={2.2} aria-hidden />
             </span>
-            <div className="st-dunBody">
-              <h2 className="st-dunTitle">Your last payment didn&apos;t go through</h2>
-              <p className="st-dunText">
+            <div className="sub-alertBody">
+              <h2 className="sub-alertTitle">Your last payment didn&apos;t go through</h2>
+              <p className="sub-alertText">
                 Paid features are paused until it does. Your videos, analytics and uploads are all
                 still there — nothing was deleted.
               </p>
-              <div className="st-dunActions">
+              <div className="sub-alertActions">
                 {dunning?.retryUrl ? (
-                  <a href={dunning.retryUrl} rel="noopener" className="st-btn st-btn--primary">
+                  <a href={dunning.retryUrl} rel="noopener" className="sub-btn sub-btn--primary">
                     Retry payment
                   </a>
                 ) : (
                   <a
                     href={`mailto:${dunning?.supportEmail ?? "support@getnayi.com"}?subject=Payment%20issue`}
-                    className="st-btn st-btn--primary"
+                    className="sub-btn sub-btn--primary"
                   >
                     Contact support
                   </a>
                 )}
                 <a
                   href={`mailto:${dunning?.supportEmail ?? "support@getnayi.com"}?subject=Payment%20issue`}
-                  className="st-btn st-btn--secondary"
+                  className="sub-btn sub-btn--secondary"
                 >
                   Get help
                 </a>
@@ -823,52 +765,88 @@ export default function BillingClient({
         )}
 
         {isProcessing && (
-          <section className="st-processing st-rise" role="status" aria-live="polite">
-            <span className="st-processingIcon">
-              <Sparkles size={18} strokeWidth={2.2} aria-hidden />
+          <section className="sub-alert sub-alert--soft" role="status" aria-live="polite">
+            <span className="sub-alertIcon">
+              <Sparkles size={17} strokeWidth={2.2} aria-hidden />
             </span>
-            <div className="st-processingBody">
-              <h2 className="st-processingTitle">Payment in progress</h2>
-              <p className="st-processingText">
-                Your subscription checkout is being set up. The page will update automatically once payment is confirmed.
+            <div className="sub-alertBody">
+              <h2 className="sub-alertTitle">Payment in progress</h2>
+              <p className="sub-alertText">
+                Your subscription checkout is being set up. The page will update automatically once
+                payment is confirmed.
               </p>
             </div>
           </section>
         )}
 
+        {justUpgraded && (
+          <section className="sub-paid sub-in" role="status">
+            <span className="sub-paidIcon">
+              <Check size={17} strokeWidth={2.5} aria-hidden />
+            </span>
+            <div className="sub-paidBody">
+              <h2 className="sub-paidTitle">
+                {justUpgraded === "confirmed"
+                  ? "Payment confirmed"
+                  : justUpgraded === "mandate"
+                    ? "Mandate submitted"
+                    : "Payment received"}
+              </h2>
+              <p className="sub-paidText">
+                {justUpgraded === "confirmed"
+                  ? "Your subscription is active — the plan card below is now your live plan."
+                  : justUpgraded === "mandate"
+                    ? "Approve the UPI mandate in your banking app and your plan activates automatically."
+                    : "Confirmation is delayed, but your plan activates automatically the moment it lands."}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="sub-paidDismiss"
+              onClick={() => setJustUpgraded(null)}
+            >
+              Dismiss
+            </button>
+          </section>
+        )}
+
         {isEntitled ? (
-          <section className="st-priceCurrent st-rise" aria-labelledby="current-plan">
-            <div className="st-priceCurrentTop">
+          <section className="sub-hero sub-in" aria-labelledby="current-plan">
+            <div className="sub-heroTop">
               <div>
-                <h2 id="current-plan" className="st-priceCurrentName">
+                <h2 id="current-plan" className="sub-heroName">
                   {plans.find((p) => p.id === plan)?.nameOverride ?? planDisplayName(plan)}
                 </h2>
-                <p className="st-priceCurrentMeta">
-                  {renewsAt
-                    ? `Renews ${formatDate(renewsAt)}`
-                    : "Active, with no upcoming renewal date on file."}
+                <p className="sub-heroMeta">
+                  {currentOffer && (
+                    <span className="sub-heroPrice">
+                      {currentOffer.price} {currentOffer.cadence}
+                    </span>
+                  )}
+                  <span>
+                    {renewsAt
+                      ? `Renews ${formatDate(renewsAt)}`
+                      : "Active, with no upcoming renewal date on file."}
+                  </span>
                 </p>
               </div>
               <span
-                className={`st-planStatus${
-                  status === "ACTIVE" ? " st-planStatus--ok" : " st-planStatus--bad"
-                }`}
+                className={`sub-status${status === "ACTIVE" ? "" : " sub-status--bad"}`}
               >
+                <span className="sub-statusDot" aria-hidden />
                 {STATUS_LABELS[status]}
               </span>
             </div>
 
-            <div style={{ marginTop: 22 }}>
-              <div className="st-priceBarTop">
-                <span className="st-priceBarLabel">
-                  Videos this month · {entitlements.maxResolution}
-                </span>
-                <span className="st-priceBarValue">
+            <div className="sub-meter">
+              <div className="sub-meterTop">
+                <span>Videos this month · {entitlements.maxResolution}</span>
+                <span className="sub-meterValue">
                   {quota.used} / {quota.limit}
                 </span>
               </div>
               <div
-                className="st-priceBar"
+                className="sub-meterTrack"
                 role="progressbar"
                 aria-valuenow={quota.used}
                 aria-valuemin={0}
@@ -876,11 +854,11 @@ export default function BillingClient({
                 aria-label="Monthly upload allowance used"
               >
                 <div
-                  className={`st-priceBarFill${exhausted ? " st-priceBarFill--full" : ""}`}
+                  className={`sub-meterFill${exhausted ? " sub-meterFill--full" : ""}`}
                   style={{ width: `${usedPct}%` }}
                 />
               </div>
-              <p className="st-priceBarHint">
+              <p className="sub-meterHint">
                 {exhausted
                   ? "You have used your full allowance. It resets at the start of next month."
                   : `${quota.remaining} ${quota.remaining === 1 ? "upload" : "uploads"} left this month.`}
@@ -888,12 +866,11 @@ export default function BillingClient({
             </div>
 
             {isEntitled && (cancelState === "idle" || cancelState === "confirming") && (
-              <div className="st-cancelSection">
+              <div className="sub-heroActions">
                 <button
                   type="button"
                   onClick={() => setCancelState("confirming")}
-                  className="st-btn st-btn--secondary"
-                  style={{ width: "100%" }}
+                  className="sub-btn sub-btn--secondary sub-btn--full"
                 >
                   Cancel subscription
                 </button>
@@ -901,32 +878,30 @@ export default function BillingClient({
             )}
 
             {(cancelState === "confirming" || cancelState === "processing") && (
-              <div className="st-cancelConfirm st-rise">
-                <p className="st-cancelText">
+              <div className="sub-confirm">
+                <p className="sub-confirmText">
                   Your subscription will remain active until the end of the billing period.
                   You will not be charged again.
                 </p>
-                <div className="st-cancelActions">
+                <div className="sub-confirmActions">
                   <button
                     type="button"
                     onClick={handleCancel}
                     disabled={cancelState === "processing"}
-                    className="st-btn st-btn--primary"
-                    style={{ flex: 1 }}
+                    className="sub-btn sub-btn--primary"
                   >
                     {cancelState === "processing" ? "Cancelling…" : "Confirm cancellation"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setCancelState("idle")}
-                    className="st-btn st-btn--secondary"
-                    style={{ flex: 1 }}
+                    className="sub-btn sub-btn--secondary"
                   >
                     Keep subscription
                   </button>
                 </div>
                 {cancelError && (
-                  <p className="st-priceTierHint" style={{ color: "var(--st-error)" }}>
+                  <p className="sub-formError" role="alert">
                     {cancelError}
                   </p>
                 )}
@@ -934,32 +909,30 @@ export default function BillingClient({
             )}
 
             {cancelState === "done" && (
-              <div className="st-cancelDone">
-                <Check size={16} strokeWidth={2.5} style={{ color: "var(--au-success)" }} />
+              <div className="sub-done">
+                <Check size={16} strokeWidth={2.5} aria-hidden />
                 <span>Subscription will be cancelled at the end of the billing period.</span>
               </div>
             )}
           </section>
         ) : (
-          <section className="st-priceHero st-rise">
-            <span className="st-priceEyebrow">{hero.eyebrow}</span>
-            <h2 className="st-priceH1">{hero.title}</h2>
-            <p className="st-priceSub">{hero.sub}</p>
-            <div className="st-priceHeroRule" />
+          <section className="sub-mkt">
+            <p className="sub-kicker">{hero.eyebrow}</p>
+            <h2 className="sub-h1">{hero.title}</h2>
+            <p className="sub-h1sub">{hero.sub}</p>
           </section>
         )}
 
         {!isEntitled && annualSellable && (
-          <div className="st-cycleWrap st-rise">
-            <div className="st-cycle" role="tablist" aria-label="Billing period">
-              <span className="st-cyclePill" data-annual={effectiveCycle === "annual"} aria-hidden />
+          <div className="sub-segRow">
+            <div className="sub-seg" role="tablist" aria-label="Billing period">
               {(["monthly", "annual"] as BillingCycle[]).map((c) => (
                 <button
                   key={c}
                   type="button"
                   role="tab"
                   aria-selected={effectiveCycle === c}
-                  className={`st-cycleBtn${effectiveCycle === c ? " st-cycleBtn--on" : ""}`}
+                  className="sub-segBtn"
                   onClick={() => setCycle(c)}
                   onKeyDown={(e) => {
                     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -970,44 +943,19 @@ export default function BillingClient({
                 >
                   {c === "monthly" ? "Monthly" : "Yearly"}
                   {c === "annual" && target?.annualSavePercent ? (
-                    <span className="st-cycleSave">−{target.annualSavePercent}%</span>
+                    <span className="sub-segSave">−{target.annualSavePercent}%</span>
                   ) : null}
                 </button>
               ))}
             </div>
             {effectiveCycle === "annual" && config.annualNote && (
-              <p className="st-cycleNote">{config.annualNote}</p>
+              <p className="sub-segNote">{config.annualNote}</p>
             )}
           </div>
         )}
 
-        <div className="st-priceSwitch" role="tablist" aria-label="Choose a plan">
-          {plans.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTier === p.id}
-              className={`st-priceSwitchBtn${activeTier === p.id ? " st-priceSwitchBtn--on" : ""}`}
-              onClick={() => setActiveTier(p.id)}
-              onKeyDown={(e) => {
-                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-                e.preventDefault();
-                const i = plans.findIndex((x) => x.id === p.id);
-                const next =
-                  e.key === "ArrowRight"
-                    ? plans[(i + 1) % plans.length]
-                    : plans[(i - 1 + plans.length) % plans.length];
-                setActiveTier(next.id);
-              }}
-            >
-              {p.nameOverride ?? p.name}
-            </button>
-          ))}
-        </div>
-
-        <div className="st-priceGrid">
-          {plans.map((card, i) => {
+        <div className="sub-grid">
+          {plans.map((card) => {
             const isCurrent = card.id === plan;
             const isTarget = card.id === config.targetPlan;
             const annualAvailable = sellable(card.id, "annual");
@@ -1043,42 +991,43 @@ export default function BillingClient({
             return (
               <article
                 key={card.id}
-                className={`st-priceTier${isTarget && !isCurrent ? " st-priceTier--target" : ""}${
-                  activeTier === card.id ? "" : " st-priceTier--off"
-                } st-rise st-rise--${i + 1}`}
+                className={`sub-plan${isCurrent ? " sub-plan--current" : ""}${
+                  canAct || (!isCurrent && card.id === "ELITE") ? " sub-plan--interactive" : ""
+                }`}
               >
                 {isTarget && !isCurrent && card.badge && (
-                  <span className="st-priceTierBadge">{card.badge}</span>
+                  <span className="sub-planBadge">{card.badge}</span>
                 )}
 
-                <div className="st-priceTierHead">
-                  <h3 className="st-priceTierName">{card.nameOverride ?? card.name}</h3>
+                <div className="sub-planHead">
+                  <h3 className="sub-planName">{card.nameOverride ?? card.name}</h3>
+                  {isCurrent && <span className="sub-planTag">Current plan</span>}
                 </div>
-                <p className="st-priceTierFor">{card.summary ?? TIER_FOR[card.id]}</p>
+                <p className="sub-planFor">{card.summary ?? TIER_FOR[card.id]}</p>
 
-                <div className="st-priceAmount">
-                  {was && <span className="st-priceWas">{was}</span>}
-                  <span className="st-priceNum">{amount}</span>
-                  <span className="st-pricePer">{per}</span>
+                <div className="sub-amount">
+                  {was && <span className="sub-amountWas">{was}</span>}
+                  <span className="sub-amountNum">{amount}</span>
+                  <span className="sub-amountPer">{per}</span>
                 </div>
-                {perMonthHint && <p className="st-pricePerMonth">{perMonthHint}</p>}
+                {perMonthHint && <p className="sub-perMonth">{perMonthHint}</p>}
                 {!showAnnual && !isCurrent && introHints[card.id] && (
-                  <p className="st-priceTierHint">
+                  <p className="sub-introHint">
                     First month {rupees(introHints[card.id]!.firstPaise)} via UPI AutoPay, then{" "}
                     {rupees(introHints[card.id]!.thenPaise)}/month
                   </p>
                 )}
 
                 {isTarget && !isCurrent && saveLabel && (
-                  <span className="st-priceSave">
-                    <TrendingUp size={12} strokeWidth={2.4} aria-hidden />
+                  <span className="sub-saveLine">
+                    <TrendingUp size={13} strokeWidth={2.4} aria-hidden />
                     {saveLabel}
                   </span>
                 )}
 
-                <ul className="st-priceList">
+                <ul className="sub-feats">
                   {features.map((f) => (
-                    <li key={f} className="st-priceItem">
+                    <li key={f}>
                       <Check size={15} strokeWidth={2.5} aria-hidden />
                       <span>{f}</span>
                     </li>
@@ -1086,12 +1035,16 @@ export default function BillingClient({
                 </ul>
 
                 {canAct ? (
-                  <div className="st-priceTierCta">
+                  <div className="sub-planCta">
                     <button
                       type="button"
                       onClick={() => handleCheckout(card.id)}
                       disabled={checkoutPlan === card.id}
-                      className={`st-btn ${isTarget ? "st-btn--primary" : "st-btn--secondary"}`}
+                      className={`sub-btn ${
+                        isTarget && status !== "PAST_DUE"
+                          ? "sub-btn--primary"
+                          : "sub-btn--secondary"
+                      }`}
                     >
                       {checkoutPlan === card.id
                         ? "Starting…"
@@ -1099,29 +1052,29 @@ export default function BillingClient({
                           ? config.ctaLabel
                           : `Start ${card.nameOverride ?? card.name}`}
                     </button>
-                    {isTarget && <p className="st-priceTierHint">{config.ctaReassurance}</p>}
+                    {isTarget && <p className="sub-planHint">{config.ctaReassurance}</p>}
                     {checkoutError && checkoutErrorPlan === card.id && (
-                      <p className="st-priceTierHint" role="alert" style={{ color: "var(--st-error)" }}>
+                      <p className="sub-planHint sub-planHint--error" role="alert">
                         {checkoutError}
                       </p>
                     )}
                   </div>
                 ) : (
-                  <p className="st-priceTierNote">
-                    {isCurrent
-                      ? "Your current plan."
-                      : card.id === "ELITE"
+                  !isCurrent && (
+                    <p className="sub-planNote">
+                      {card.id === "ELITE"
                         ? "By invitation — keep earning to qualify."
                         : card.id !== "FREE"
                           ? "Included in your current plan."
                           : "Included on every account."}
-                  </p>
+                    </p>
+                  )
                 )}
                 {card.id === "ELITE" && !isCurrent && (
-                  <div className="st-priceTierCta">
+                  <div className="sub-planCta">
                     <a
                       href="mailto:support@getnayi.com?subject=Elite%20invite%20request"
-                      className="st-btn st-btn--secondary"
+                      className="sub-btn sub-btn--secondary"
                     >
                       Request an invite
                     </a>
@@ -1132,76 +1085,40 @@ export default function BillingClient({
           })}
         </div>
 
-        <div className="st-offerTrust" style={{ marginTop: 26, justifyContent: "flex-start" }}>
-          <span className="st-offerTrustItem">
+        <div className="sub-trust">
+          <span className="sub-trustItem">
             <ShieldCheck size={14} strokeWidth={2} aria-hidden />
             Payments secured by Razorpay
           </span>
-          <span className="st-offerTrustItem">
+          <span className="sub-trustItem">
             <Smartphone size={14} strokeWidth={2} aria-hidden />
             UPI AutoPay, cards, netbanking
           </span>
-          <span className="st-offerTrustItem">
+          <span className="sub-trustItem">
             <CalendarX size={14} strokeWidth={2} aria-hidden />
             Cancel anytime
           </span>
         </div>
 
-        {config.testimonials.length > 0 && (
-          <section className="st-rise st-rise--2">
-            <div className="st-quotes">
-              {config.testimonials.slice(0, 3).map((t) => (
-                <figure key={t.id} className="st-quote" style={{ margin: 0 }}>
-                  <div className="st-quoteHead">
-                    <span className="st-quoteAvatar">
-                      {t.avatarUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={t.avatarUrl} alt="" loading="lazy" />
-                      ) : (
-                        initials(t.name)
-                      )}
-                    </span>
-                    <figcaption className="st-quoteWho">
-                      <div className="st-quoteName">
-                        {t.name}
-                        {t.isSample && <span className="st-sampleTag">Sample</span>}
-                      </div>
-                      <div className="st-quoteHandle">{t.handle}</div>
-                    </figcaption>
-                  </div>
-                  <blockquote className="st-quoteBody" style={{ margin: "13px 0 0" }}>
-                    “{t.quote}”
-                  </blockquote>
-                  {t.result && (
-                    <span className="st-quoteResult">
-                      <TrendingUp size={13} strokeWidth={2.2} aria-hidden />
-                      {t.result}
-                    </span>
-                  )}
-                </figure>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <section className="st-cmp st-rise st-rise--3" data-open={cmpOpen}>
+        <section className="sub-cmp" data-open={cmpOpen}>
           <button
             type="button"
-            className="st-cmpHead"
+            className="sub-cmpHead"
             aria-expanded={cmpOpen}
             onClick={() => setCmpOpen((v) => !v)}
           >
             Compare plans in detail
-            <ChevronDown size={16} strokeWidth={2} className="st-cmpChev" aria-hidden />
+            <ChevronDown size={16} strokeWidth={2} className="sub-cmpChev" aria-hidden />
           </button>
-          <table className={`st-cmpTable${cmpOpen ? "" : " st-cmpTable--off"}`}>
+          <div className="sub-cmpScroll" data-open={cmpOpen}>
+            <table className="sub-cmpTable">
             <thead>
               <tr>
-                <th scope="col" style={{ textAlign: "left" }}>
+                <th scope="col">
                   Feature
                 </th>
                 {plans.map((c) => (
-                  <th key={c.id} scope="col" className={c.id === plan ? "st-cmpCurrent" : ""}>
+                  <th key={c.id} scope="col" className={c.id === plan ? "sub-cmpCurrent" : ""}>
                     {c.nameOverride ?? c.name}
                   </th>
                 ))}
@@ -1211,7 +1128,7 @@ export default function BillingClient({
               <tr>
                 <th scope="row">Videos per month</th>
                 {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "st-cmpCurrent" : ""}>
+                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
                     {c.videoLimit.toLocaleString("en-IN")}
                   </td>
                 ))}
@@ -1219,7 +1136,7 @@ export default function BillingClient({
               <tr>
                 <th scope="row">Max upload quality</th>
                 {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "st-cmpCurrent" : ""}>
+                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
                     {c.maxResolution}
                   </td>
                 ))}
@@ -1227,7 +1144,7 @@ export default function BillingClient({
               <tr>
                 <th scope="row">Priority review</th>
                 {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "st-cmpCurrent" : ""}>
+                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
                     <Mark on={c.priorityModeration} />
                   </td>
                 ))}
@@ -1235,7 +1152,7 @@ export default function BillingClient({
               <tr>
                 <th scope="row">Creator analytics</th>
                 {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "st-cmpCurrent" : ""}>
+                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
                     <Mark on={c.analytics} />
                   </td>
                 ))}
@@ -1243,46 +1160,56 @@ export default function BillingClient({
               <tr>
                 <th scope="row">Verified badge</th>
                 {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "st-cmpCurrent" : ""}>
+                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
                     <Mark on={c.verifiedBadge} />
                   </td>
                 ))}
               </tr>
             </tbody>
           </table>
+          </div>
         </section>
 
-        <section className="st-rise st-rise--3">
-          <div className="st-faq">
+        <section className="sub-faqSection">
+          <div className="sub-faq">
             {FAQ.map((item) => (
-              <details key={item.q} className="st-faqItem">
-                <summary className="st-faqQ">{item.q}</summary>
-                <p className="st-faqA">{item.a}</p>
+              <details key={item.q} className="sub-faqItem">
+                <summary className="sub-faqQ">{item.q}</summary>
+                <p className="sub-faqA">{item.a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        <p className="st-planFoot" style={{ paddingTop: 28 }}>
+        <p className="sub-foot">
           Access unlocks as soon as your payment is confirmed, and stays active until the end of the
           period you paid for. Razorpay processes the payment; card details never reach our servers.
         </p>
+
+        {!isCreator && !applicationSubmitted && (
+          <CreatorApplication
+            subscriptionPlan={plan}
+            subscriptionStatus={status}
+            onSubmitted={() => setApplicationSubmitted(true)}
+            plans={plans}
+          />
+        )}
       </div>
 
       {canBuyTarget && target && (
-        <div className="st-priceSticky">
-          <div className="st-priceStickyBody">
-            <p className="st-priceStickyPrice">
+        <div className="sub-sticky">
+          <div className="sub-stickyBody">
+            <p className="sub-stickyPrice">
               {effectiveCycle === "annual" && target.annualPricePaise !== null
                 ? rupees(target.annualPricePaise)
                 : target.price}
-              <span className="st-pricePer">
+              <span className="sub-stickyPer">
                 {effectiveCycle === "annual" ? "per year" : target.cadence}
               </span>
             </p>
-            <p className="st-priceStickyMeta">{config.ctaReassurance}</p>
+            <p className="sub-stickyMeta">{config.ctaReassurance}</p>
             {checkoutError && checkoutErrorPlan === config.targetPlan && (
-              <p className="st-priceTierHint" role="alert" style={{ color: "var(--st-error)", marginTop: 4 }}>
+              <p className="sub-stickyNote" role="alert">
                 {checkoutError}
               </p>
             )}
@@ -1291,20 +1218,10 @@ export default function BillingClient({
             type="button"
             onClick={() => handleCheckout(config.targetPlan)}
             disabled={checkoutPlan === config.targetPlan}
-            className="st-btn st-btn--primary"
+            className="sub-btn sub-btn--primary"
           >
             {checkoutPlan === config.targetPlan ? "Starting…" : config.ctaLabel}
           </button>
-        </div>
-      )}
-
-      {!isCreator && !applicationSubmitted && (
-        <div className="st-rise st-rise--3" style={{ padding: "24px 16px" }}>
-          <CreatorApplication
-            subscriptionPlan={plan}
-            subscriptionStatus={status}
-            onSubmitted={() => setApplicationSubmitted(true)}
-          />
         </div>
       )}
     </div>

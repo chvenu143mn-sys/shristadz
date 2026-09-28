@@ -8,6 +8,7 @@ import { siteUrl } from "@/lib/site";
 import { VitalsReporter } from "@/components/VitalsReporter";
 import { AppUpdater } from "@/components/pwa/AppUpdater";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import { PushPrompt } from "@/components/pwa/PushPrompt";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { PwaSelfHeal } from "@/components/pwa/PwaSelfHeal";
@@ -193,6 +194,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <VitalsReporter />
         <SpeedInsights />
         <InstallPrompt />
+        <PushPrompt />
         <OfflineIndicator />
         <PwaSelfHeal />
         <PullToRefresh />

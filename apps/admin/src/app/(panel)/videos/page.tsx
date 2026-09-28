@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
+import { PriorityBadge } from "@/components/admin/PriorityBadge";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +17,7 @@ type VideoRow = {
   caption: string;
   creator: string;
   creatorId: string;
+  priority?: boolean;
   views: number;
   likes: number;
   status: string;
@@ -157,7 +159,10 @@ export default function VideosPage() {
           </span>
           <div className="min-w-0">
             <p className="max-w-[220px] truncate font-medium text-ink">{v.caption}</p>
-            <p className="text-micro text-ink-3">{v.creator}</p>
+            <p className="flex items-center gap-1.5 text-micro text-ink-3">
+              <span className="truncate">{v.creator}</span>
+              {v.priority && <PriorityBadge />}
+            </p>
           </div>
         </div>
       ),

@@ -19,6 +19,10 @@ const KIND_MAP: Record<string, NotificationKind> = {
   CREATOR_UPDATE: "system",
   BRAND_OPPORTUNITY: "system",
   SYSTEM: "system",
+  SUBSCRIPTION: "system",
+  REPORT_UPDATE: "system",
+  MODERATION: "system",
+  ACCOUNT_UPDATE: "system",
 };
 
 function deepLink(type: string, data: Record<string, unknown> | null, actorUsername?: string | null): string | undefined {
@@ -37,6 +41,11 @@ function deepLink(type: string, data: Record<string, unknown> | null, actorUsern
       return typeof d.slug === "string" && d.slug ? `/legal/${d.slug}` : "/settings/legal";
     case "legal":
       return "/settings/legal";
+    case "SUBSCRIPTION":
+      return "/settings/billing";
+    case "MODERATION":
+    case "REPORT_UPDATE":
+      return typeof d.videoId === "string" && d.videoId ? `/video/${d.videoId}` : undefined;
     case "broadcast":
       return typeof d.destination === "string" && d.destination ? d.destination : undefined;
     default:

@@ -3,6 +3,7 @@ import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
+import { notifyUsers, videoStatusAlert } from "@/lib/notify";
 
 export async function PATCH(request: NextRequest) {
   try {
@@ -26,12 +27,39 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "No valid ids provided" }, { status: 400 });
     }
 
+    const { data: existing } = await admin
+      .from("Video")
+      .select('id, status, "creatorId", title')
+      .in("id", cleanIds);
+
     const { error } = await admin
       .from("Video")
       .update({ status: nextStatus })
       .in("id", cleanIds);
 
     if (error) throw error;
+
+    const alerts = (existing ?? [])
+      .filter(
+        (v: { status: string; creatorId: string | null }) =>
+          v.status !== nextStatus && v.creatorId
+      )
+      .map((v: { id: string; creatorId: string; title: string | null }) => {
+        const alert = videoStatusAlert(nextStatus, v.title);
+        if (!alert) return null;
+        return {
+          userId: v.creatorId,
+          type: "MODERATION" as const,
+          title: alert.title,
+          body: alert.body,
+          data:
+            nextStatus === "PUBLISHED"
+              ? { action: nextStatus, videoId: v.id }
+              : { action: nextStatus },
+        };
+      })
+      .filter((a): a is NonNullable<typeof a> => a !== null);
+    await notifyUsers(alerts);
 
     await logAdminAction({
       action: "video.bulk_status_update",

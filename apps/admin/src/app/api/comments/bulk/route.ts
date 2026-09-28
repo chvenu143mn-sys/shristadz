@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import { commentAlert, notifyUsers } from "@/lib/notify";
 
 const COMMENT_ACTIONS = new Set(["delete", "restore"]);
 
@@ -26,12 +27,31 @@ export async function PATCH(request: NextRequest) {
     }
 
     const now = new Date().toISOString();
+    const { data: existing } = await admin
+      .from("Comment")
+      .select("id, text, deletedAt, userId, videoId")
+      .in("id", cleanIds);
+
     if (action.toLowerCase() === "delete") {
       const { error } = await admin
         .from("Comment")
         .update({ deletedAt: now, deletedByUserId: auth.user.id })
         .in("id", cleanIds);
       if (error) throw error;
+
+      const alerts = (existing ?? [])
+        .filter((c: { deletedAt: string | null; userId: string | null }) => !c.deletedAt && c.userId)
+        .map((c: { userId: string; text: string | null; videoId: string | null }) => {
+          const alert = commentAlert("removed", c.text);
+          return {
+            userId: c.userId,
+            type: "MODERATION" as const,
+            title: alert.title,
+            body: alert.body,
+            data: c.videoId ? { action: "comment_removed", videoId: c.videoId } : { action: "comment_removed" },
+          };
+        });
+      await notifyUsers(alerts);
 
       await logAdminAction({
         action: "comment.bulk_soft_delete",
@@ -50,6 +70,20 @@ export async function PATCH(request: NextRequest) {
       .update({ deletedAt: null, deletedByUserId: null })
       .in("id", cleanIds);
     if (error) throw error;
+
+    const restoreAlerts = (existing ?? [])
+      .filter((c: { deletedAt: string | null; userId: string | null }) => c.deletedAt && c.userId)
+      .map((c: { userId: string; text: string | null; videoId: string | null }) => {
+        const alert = commentAlert("restored", c.text);
+        return {
+          userId: c.userId,
+          type: "MODERATION" as const,
+          title: alert.title,
+          body: alert.body,
+          data: c.videoId ? { action: "comment_restored", videoId: c.videoId } : { action: "comment_restored" },
+        };
+      });
+    await notifyUsers(restoreAlerts);
 
     await logAdminAction({
       action: "comment.bulk_restore",

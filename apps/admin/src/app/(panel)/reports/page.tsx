@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
+import { PriorityBadge } from "@/components/admin/PriorityBadge";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -40,6 +42,7 @@ type ReportRow = {
   reporter: string;
   target: string;
   targetType: "video" | "comment" | "product" | "profile" | "creator" | "message" | "account";
+  priority?: boolean;
   reason: string;
   status: keyof typeof STATUS_LABELS;
   date: string;
@@ -59,9 +62,11 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function ReportsPage() {
+  const router = useRouter();
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -76,14 +81,18 @@ export default function ReportsPage() {
       page: page.toString(),
       limit: pageSize.toString(),
     });
-    fetch(`/api/admin/reports?${params.toString()}`)
+    fetch(`/api/reports?${params.toString()}`)
       .then(async (res) => {
         if (!res.ok) throw new Error("Failed to fetch reports");
         const data = await res.json();
         setRows(data.reports || []);
         setTotal(data.total || 0);
+        setLoadError(false);
       })
-      .catch((err) => console.error(err))
+      .catch((err) => {
+        console.error(err);
+        setLoadError(true);
+      })
       .finally(() => setLoading(false));
   }, [filter, search, page, pageSize]);
 
@@ -93,7 +102,7 @@ export default function ReportsPage() {
 
   const updateStatus = useCallback(async (id: string, status: string) => {
     try {
-      const res = await fetch("/api/admin/reports", {
+      const res = await fetch("/api/reports", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status }),
@@ -170,21 +179,26 @@ export default function ReportsPage() {
                   <tr className="border-b border-line">
                     {[
                       { key: "reporter", label: "Reporter", width: 150 },
-                      { header: "Reported", width: 260 },
+                      { key: "reported", label: "Reported", width: 260 },
                       { key: "reason", label: "Reason", width: 200 },
                       { key: "status", label: "Status", width: 130 },
                       { key: "date", label: "Date", width: 130 },
                       { key: "actions", label: "", width: 180 },
-                    ].map((col) => (
+                    ].map((col) => {
+                      const sortable = col.key === "date" || col.key === "reason" || col.key === "status";
+                      return (
                       <th
                         key={col.key}
-                        className="text-left px-4 py-3 text-micro font-semibold text-ink-3 uppercase tracking-wider"
+                        className={cn(
+                          "text-left px-4 py-3 text-micro font-semibold text-ink-3 uppercase tracking-wider",
+                          sortable && "cursor-pointer select-none"
+                        )}
                         style={{ width: col.width }}
-                        onClick={() => col.key !== "actions" && handleSort(col.key as "date" | "reason" | "status")}
+                        onClick={() => sortable && handleSort(col.key as "date" | "reason" | "status")}
                       >
                         <div className="flex items-center gap-1">
-                          {col.header}
-                          {col.key !== "actions" && (
+                          {col.label}
+                          {sortable && (
                             <svg
                               width={12}
                               height={12}
@@ -202,15 +216,23 @@ export default function ReportsPage() {
                           )}
                         </div>
                       </th>
-                    ))}
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.id} className="border-t border-line hover:bg-white/2 transition-colors">
+                    <tr
+                      key={row.id}
+                      className="border-t border-line hover:bg-white/2 transition-colors cursor-pointer"
+                      onClick={() => router.push(`/reports/${row.id}`)}
+                    >
                       <td className="px-4 py-3 font-medium text-ink">{row.reporter}</td>
                       <td className="px-4 py-3">
-                        <div className="max-w-[240px] truncate text-ink">{row.target}</div>
+                        <div className="flex max-w-[240px] items-center gap-2">
+                          <div className="truncate text-ink">{row.target}</div>
+                          {row.priority && <PriorityBadge />}
+                        </div>
                         <Badge variant="muted" className="mt-1 text-xs">{row.targetType}</Badge>
                       </td>
                       <td className="px-4 py-3 text-ink-2 text-sm">{REASON_LABELS[row.reason] || row.reason}</td>
@@ -244,8 +266,17 @@ export default function ReportsPage() {
               </table>
               {rows.length === 0 && (
                 <div className="py-12 text-center text-ink-3">
-                  <p className="font-medium">No reports found</p>
-                  <p className="text-ink-3 text-sm mt-1">Try adjusting your filters</p>
+                  {loadError ? (
+                    <>
+                      <p className="font-medium">Couldn&apos;t load reports</p>
+                      <p className="text-ink-3 text-sm mt-1">Something went wrong — try refreshing the page</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-medium">No reports found</p>
+                      <p className="text-ink-3 text-sm mt-1">Try adjusting your filters</p>
+                    </>
+                  )}
                 </div>
               )}
             </>

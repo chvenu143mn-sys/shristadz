@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import { notifyUser } from "@/lib/notify";
 
 export async function GET(request: NextRequest) {
   try {
@@ -67,6 +68,25 @@ export async function PATCH(request: NextRequest) {
       after: { role },
       request,
     });
+    if (before?.role !== role) {
+      if (role === "SUSPENDED") {
+        await notifyUser({
+          userId: id,
+          type: "ACCOUNT_UPDATE",
+          title: "Account suspended",
+          body: "Your brand account has been suspended. You can't post or interact until it's reactivated.",
+          data: { action: "suspended" },
+        });
+      } else if (before?.role === "SUSPENDED") {
+        await notifyUser({
+          userId: id,
+          type: "ACCOUNT_UPDATE",
+          title: "Account reactivated",
+          body: "Your brand account has been reactivated. You can post and interact again.",
+          data: { action: "reactivated" },
+        });
+      }
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin brand update error:", error);

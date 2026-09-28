@@ -35,14 +35,20 @@ export default function NotificationsPage() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(() => {
     fetch("/api/notifications", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) setNotifications(data.notifications ?? []);
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Failed to fetch broadcasts");
+        const data = await res.json();
+        setNotifications(data.notifications ?? []);
+        setLoadError(false);
       })
-      .catch((err) => console.error(err))
+      .catch((err) => {
+        console.error(err);
+        setLoadError(true);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -147,12 +153,12 @@ export default function NotificationsPage() {
               </select>
             </Field>
             {audience === "test" && (
-              <Field label="Test user ID">
+              <Field label="Test user ID (blank = send to you)">
                 <input
                   type="text"
                   value={testUserId}
                   onChange={(e) => setTestUserId(e.target.value)}
-                  placeholder="user UUID"
+                  placeholder="blank = your own account"
                   className={inputClass}
                 />
               </Field>
@@ -189,6 +195,8 @@ export default function NotificationsPage() {
         )}
         {loading ? (
           <p className="py-8 text-center text-micro text-ink-3">Loading…</p>
+        ) : loadError ? (
+          <p className="py-8 text-center text-micro text-rose-400">Couldn&apos;t load broadcasts — try refreshing the page</p>
         ) : notifications.length === 0 ? (
           <p className="py-8 text-center text-micro text-ink-3">No broadcasts yet</p>
         ) : (

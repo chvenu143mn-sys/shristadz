@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import { commentAlert, notifyUser, notifyUsers } from "@/lib/notify";
 
 const COMMENT_STATUSES = new Set(["all", "active", "deleted"]);
 
@@ -133,6 +134,16 @@ export async function DELETE(request: NextRequest) {
       after: { deletedAt: now, deletedByUserId: auth.user.id },
       request,
     });
+    if (before.userId) {
+      const alert = commentAlert("removed", before.text);
+      await notifyUser({
+        userId: before.userId,
+        type: "MODERATION",
+        title: alert.title,
+        body: alert.body,
+        data: before.videoId ? { action: "comment_removed", videoId: before.videoId } : { action: "comment_removed" },
+      });
+    }
 
     return NextResponse.json({ ok: true, id, deletedAt: now });
   } catch (error) {
@@ -153,7 +164,7 @@ export async function PATCH(request: NextRequest) {
 
     const { data: before, error: fetchError } = await admin
       .from("Comment")
-      .select("id, text, deletedAt, deletedByUserId")
+      .select("id, text, deletedAt, deletedByUserId, userId, videoId")
       .eq("id", id)
       .maybeSingle();
     if (fetchError) throw fetchError;
@@ -174,6 +185,16 @@ export async function PATCH(request: NextRequest) {
         after: { deletedAt: null, deletedByUserId: null },
         request,
       });
+      if (before.userId) {
+        const alert = commentAlert("restored", before.text);
+        await notifyUser({
+          userId: before.userId,
+          type: "MODERATION",
+          title: alert.title,
+          body: alert.body,
+          data: before.videoId ? { action: "comment_restored", videoId: before.videoId } : { action: "comment_restored" },
+        });
+      }
       return NextResponse.json({ ok: true, id, restored: true });
     }
 
@@ -193,6 +214,16 @@ export async function PATCH(request: NextRequest) {
         after: { deletedAt: now, deletedByUserId: auth.user.id },
         request,
       });
+      if (before.userId) {
+        const alert = commentAlert("removed", before.text);
+        await notifyUser({
+          userId: before.userId,
+          type: "MODERATION",
+          title: alert.title,
+          body: alert.body,
+          data: before.videoId ? { action: "comment_removed", videoId: before.videoId } : { action: "comment_removed" },
+        });
+      }
       return NextResponse.json({ ok: true, id, deletedAt: now });
     }
 

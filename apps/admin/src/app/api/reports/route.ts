@@ -3,6 +3,8 @@ import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, REPORT_STATUSES } from "@/lib/validate";
+import { notifyUser, reportStatusAlert } from "@/lib/notify";
+import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,13 +21,10 @@ export async function GET(request: NextRequest) {
     let query = admin
       .from("Report")
       .select(`
-        id, reason, description, status, createdAt,
+        id, reason, description, status, createdAt, "commentId", "profileId", "creatorId",
         reporter:User!Report_reporterId_fkey(id, name, username, image),
-        video:Video(id, title, description),
-        product:Product(id, title),
-        comment:Comment(id, text),
-        profile:User!Report_profileId_fkey(id, username, name, image),
-        creator:User!Report_creatorId_fkey(id, username, name, image)
+        video:Video(id, title, description, creator:User!Video_creatorId_fkey(plan, "planStatus")),
+        product:ProductLink(id, title)
       `, { count: "exact" })
       .order("createdAt", { ascending: false })
       .range(offset, offset + limit - 1);
@@ -39,13 +38,49 @@ export async function GET(request: NextRequest) {
     const { data: reports, error, count } = await query;
     if (error) throw error;
 
-    const rows = (reports ?? []).map((r: any) => {
+    const rowsRaw = reports ?? [];
+    const commentIds = [...new Set(rowsRaw.map((r: any) => r.commentId).filter(Boolean))];
+    const userIds = [
+      ...new Set(rowsRaw.flatMap((r: any) => [r.profileId, r.creatorId]).filter(Boolean)),
+    ];
+
+    let comments: any[] = [];
+    let users: any[] = [];
+    if (commentIds.length) {
+      const { data, error: cErr } = await admin.from("Comment").select("id, text").in("id", commentIds);
+      if (cErr) throw cErr;
+      comments = data ?? [];
+    }
+    if (userIds.length) {
+      const { data, error: uErr } = await admin
+        .from("User")
+        .select('id, username, name, image, plan, "planStatus"')
+        .in("id", userIds);
+      if (uErr) throw uErr;
+      users = data ?? [];
+    }
+    const commentMap = new Map(comments.map((c: any) => [c.id, c]));
+    const userMap = new Map(users.map((u: any) => [u.id, u]));
+
+    const reportPriority = (r: any) => {
+      const video = Array.isArray(r.video) ? r.video?.[0] : r.video;
+      const profile = r.profileId ? userMap.get(r.profileId) : undefined;
+      const creator = r.creatorId ? userMap.get(r.creatorId) : undefined;
+      if (video?.creator) return isPriorityCreator(video.creator.plan, video.creator.planStatus);
+      if (profile?.id) return isPriorityCreator(profile.plan, profile.planStatus);
+      if (creator?.id) return isPriorityCreator(creator.plan, creator.planStatus);
+      return false;
+    };
+
+    const ordered = sortByPriority(rowsRaw, reportPriority, (r: any) => r.createdAt ?? "");
+
+    const rows = ordered.map((r: any) => {
       const reporter = Array.isArray(r.reporter) ? r.reporter[0] : r.reporter;
       const video = Array.isArray(r.video) ? r.video?.[0] : r.video;
       const product = Array.isArray(r.product) ? r.product?.[0] : r.product;
-      const comment = Array.isArray(r.comment) ? r.comment?.[0] : r.comment;
-      const profile = Array.isArray(r.profile) ? r.profile?.[0] : r.profile;
-      const creator = Array.isArray(r.creator) ? r.creator?.[0] : r.creator;
+      const comment = r.commentId ? commentMap.get(r.commentId) : undefined;
+      const profile = r.profileId ? userMap.get(r.profileId) : undefined;
+      const creator = r.creatorId ? userMap.get(r.creatorId) : undefined;
 
       let target = "Unknown";
       let targetType = "unknown";
@@ -75,6 +110,7 @@ export async function GET(request: NextRequest) {
         reporter: reporter?.name || reporter?.username || "Unknown",
         target,
         targetType,
+        priority: reportPriority(r),
         reason: r.reason,
         status: r.status.toLowerCase(),
         date: r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "",
@@ -99,7 +135,11 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
     const nextStatus = status.toUpperCase();
-    const { data: before } = await admin.from("Report").select("status").eq("id", id).maybeSingle();
+    const { data: before } = await admin
+      .from("Report")
+      .select('status, "reporterId", "videoId"')
+      .eq("id", id)
+      .maybeSingle();
     
     const updateData: Record<string, any> = { status: nextStatus };
     if (adminNote) {
@@ -118,6 +158,23 @@ export async function PATCH(request: NextRequest) {
       after: { status: nextStatus, adminNote },
       request,
     });
+    if (
+      before?.reporterId &&
+      before.status !== nextStatus &&
+      (nextStatus === "RESOLVED" || nextStatus === "DISMISSED")
+    ) {
+      const alert = reportStatusAlert(nextStatus);
+      await notifyUser({
+        userId: before.reporterId,
+        type: "REPORT_UPDATE",
+        title: alert.title,
+        body: alert.body,
+        data: {
+          action: nextStatus,
+          ...(before.videoId ? { videoId: before.videoId } : {}),
+        },
+      });
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin report update error:", error);

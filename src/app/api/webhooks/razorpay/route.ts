@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { applyPlanEvent, claimProviderEvent, configForPlan, findUserByPlanRef, settleProviderEvent, type PlanEventInput } from "@/lib/subscriptions";
 import { logSecurityEvent } from "@/lib/security-log";
+import { notifySubscriptionEvent } from "@/lib/subscription-alerts";
 import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
 
@@ -245,6 +246,17 @@ export async function POST(request: Request) {
       providerRef: subscriptionId,
       meta: { razorpayEvent: event, providerEventId },
     });
+
+    if (
+      transition.event === "ACTIVATED" ||
+      transition.event === "RENEWED" ||
+      transition.event === "CANCELLED"
+    ) {
+      await notifySubscriptionEvent({
+        userId,
+        kind: transition.event === "CANCELLED" ? "cancelled" : "payment_success",
+      });
+    }
 
     // Any confirmed webhook for this subscription ends the "pending checkout"
     // state — activated, cancelled, halted or refunded alike. Clearing only on

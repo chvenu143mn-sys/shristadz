@@ -4,7 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { normalizeText } from "@/lib/validate";
 
-const MAX_BROADCAST_RECIPIENTS = 5000;
+const MAX_BROADCAST_RECIPIENTS = 100000;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_ROUTES = [
   "/feed",
   "/discover",
@@ -88,13 +89,27 @@ export async function POST(request: NextRequest) {
     }
 
     let ids: string[] = [];
-    if (audience === "test" && testUserId && typeof testUserId === "string") {
-      ids = [testUserId];
+    if (audience === "test") {
+      const requested = typeof testUserId === "string" ? testUserId.trim() : "";
+      if (requested && !UUID_RE.test(requested)) {
+        return NextResponse.json({ error: "Test user ID must be a valid UUID" }, { status: 400 });
+      }
+      ids = [requested || auth.user.id];
     } else if (audience === "specific" && Array.isArray(userIds)) {
       ids = (userIds as string[]).filter((id): id is string => typeof id === "string").slice(0, MAX_BROADCAST_RECIPIENTS);
     } else {
-      const { data: allIds } = await admin.from("User").select("id").limit(MAX_BROADCAST_RECIPIENTS + 500);
-      ids = (allIds ?? []).map((u) => u.id);
+      const pageSize = 1000;
+      const allIds: string[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data: page, error: pageError } = await admin
+          .from("User")
+          .select("id")
+          .range(from, from + pageSize - 1);
+        if (pageError) throw pageError;
+        allIds.push(...(page ?? []).map((u) => u.id));
+        if (!page || page.length < pageSize) break;
+      }
+      ids = allIds;
     }
 
     if (ids.length === 0) return NextResponse.json({ ok: true, sent: 0 });
@@ -105,7 +120,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const dataPayload = dest ? { destination: dest } : {};
+    const batchId = crypto.randomUUID();
+    const dataPayload = dest ? { destination: dest, batchId } : { batchId };
     const chunkSize = 500;
     for (let i = 0; i < ids.length; i += chunkSize) {
       const chunk = ids.slice(i, i + chunkSize);

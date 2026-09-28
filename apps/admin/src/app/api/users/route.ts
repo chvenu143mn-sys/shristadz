@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, USER_ROLES } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, ADMIN_API } from "@/lib/rate-limit";
+import { notifyUser, planLabel } from "@/lib/notify";
 
 const PLANS = new Set(["FREE", "PRO", "GOLD", "ELITE"]);
 
@@ -121,6 +122,34 @@ export async function PATCH(request: NextRequest) {
       after: { role: patch.role, isVerified: patch.isVerified },
       request,
     });
+    if (patch.role !== undefined && before?.role !== patch.role) {
+      if (patch.role === "SUSPENDED") {
+        await notifyUser({
+          userId: id,
+          type: "ACCOUNT_UPDATE",
+          title: "Account suspended",
+          body: "Your account has been suspended. You can't post, comment or interact until it's reactivated.",
+          data: { action: "suspended" },
+        });
+      } else if (before?.role === "SUSPENDED") {
+        await notifyUser({
+          userId: id,
+          type: "ACCOUNT_UPDATE",
+          title: "Account reactivated",
+          body: "Your account has been reactivated. You can post, comment and interact again.",
+          data: { action: "reactivated" },
+        });
+      }
+    }
+    if (patch.isVerified === true && before?.isVerified === false) {
+      await notifyUser({
+        userId: id,
+        type: "ACCOUNT_UPDATE",
+        title: "You're verified",
+        body: "Your account now carries the verified badge.",
+        data: { action: "verified" },
+      });
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin user update error:", error);
@@ -185,6 +214,16 @@ export async function POST(request: NextRequest) {
       before: { plan: before.plan, status: before.planStatus },
       after: { plan, status: isRevoke ? "EXPIRED" : "ACTIVE" },
       request,
+    });
+
+    await notifyUser({
+      userId: id,
+      type: "ACCOUNT_UPDATE",
+      title: isRevoke ? "Plan ended" : "Plan activated",
+      body: isRevoke
+        ? "Your plan has been removed. You're on the Free plan now."
+        : `You're now on the ${planLabel(plan)} plan. Enjoy the new perks.`,
+      data: { action: isRevoke ? "plan_revoked" : "plan_granted", plan },
     });
 
     return NextResponse.json({ ok: true });

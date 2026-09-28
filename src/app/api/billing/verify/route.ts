@@ -6,6 +6,7 @@ import { logSecurityEvent } from "@/lib/security-log";
 import { applyPlanEvent, configForPlan, findUserByPlanRef } from "@/lib/subscriptions";
 import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifySubscriptionEvent } from "@/lib/subscription-alerts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -176,6 +177,7 @@ export async function POST(request: Request) {
         providerRef: subscriptionId,
         meta: { razorpayPaymentId: paymentId },
       });
+      await notifySubscriptionEvent({ userId: user.id, kind: "payment_success" });
     } catch (err) {
       activated = false;
       const message = err instanceof Error ? err.message : "unknown error";

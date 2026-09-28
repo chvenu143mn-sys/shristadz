@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Download, X } from "lucide-react";
 import { ENGAGED_EVENT, isEngagedForInstall } from "@/lib/pwa/engagement";
+import { PUSH_SHEET_OPENED_EVENT, PUSH_SHEET_RESOLVED_EVENT } from "@/lib/pwa/push-prompt";
 import "@/features/ui/ui.css";
+
+function fireSheetEvent(name: string) {
+  window.dispatchEvent(new Event(name));
+}
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -61,6 +66,7 @@ export function InstallPrompt() {
     const maybeShow = () => {
       if (isEngagedForInstall() && (installable.current || isIOSFallbackDevice())) {
         setVisible(true);
+        fireSheetEvent(PUSH_SHEET_OPENED_EVENT);
       }
     };
 
@@ -81,6 +87,7 @@ export function InstallPrompt() {
       markInstalled();
       setVisible(false);
       setDeferred(null);
+      fireSheetEvent(PUSH_SHEET_RESOLVED_EVENT);
     };
     window.addEventListener("appinstalled", onAppInstalled);
 
@@ -98,6 +105,7 @@ export function InstallPrompt() {
   const isIOSFallback = !deferred;
   const dismiss = () => {
     setVisible(false);
+    fireSheetEvent(PUSH_SHEET_RESOLVED_EVENT);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
     } catch {}
@@ -114,6 +122,7 @@ export function InstallPrompt() {
       markInstalled();
       setVisible(false);
       setDeferred(null);
+      fireSheetEvent(PUSH_SHEET_RESOLVED_EVENT);
     } else {
       dismiss();
     }

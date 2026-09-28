@@ -16,12 +16,10 @@ export async function GET(
       .from("Report")
       .select(`
         id, reason, description, status, createdAt, admin_note, reviewed_at, reviewed_by,
+        "commentId", "profileId", "creatorId",
         reporter:User!Report_reporterId_fkey(id, name, username, image),
         video:Video(id, title, description),
-        product:Product(id, title),
-        comment:Comment(id, text),
-        profile:User!Report_profileId_fkey(id, username, name, image),
-        creator:User!Report_creatorId_fkey(id, username, name, image),
+        product:ProductLink(id, title),
         reviewer:User!Report_reviewed_by_fkey(id, name, username)
       `)
       .eq("id", id)
@@ -32,12 +30,22 @@ export async function GET(
       return NextResponse.json({ error: "Report not found" }, { status: 404 });
     }
 
+    let comment: any = null;
+    if (report.commentId) {
+      const { data } = await admin.from("Comment").select("id, text").eq("id", report.commentId).maybeSingle();
+      comment = data;
+    }
+    const targetUserIds = [report.profileId, report.creatorId].filter(Boolean);
+    const targetUsers: any[] = targetUserIds.length
+      ? (await admin.from("User").select("id, username, name").in("id", targetUserIds)).data ?? []
+      : [];
+    const userMap = new Map(targetUsers.map((u: any) => [u.id, u]));
+
     const reporter = Array.isArray(report.reporter) ? report.reporter[0] : report.reporter;
     const video = Array.isArray(report.video) ? report.video[0] : report.video;
     const product = Array.isArray(report.product) ? report.product[0] : report.product;
-    const comment = Array.isArray(report.comment) ? report.comment[0] : report.comment;
-    const profile = Array.isArray(report.profile) ? report.profile[0] : report.profile;
-    const creator = Array.isArray(report.creator) ? report.creator[0] : report.creator;
+    const profile = report.profileId ? userMap.get(report.profileId) : undefined;
+    const creator = report.creatorId ? userMap.get(report.creatorId) : undefined;
     const reviewer = Array.isArray(report.reviewer) ? report.reviewer[0] : report.reviewer;
 
     let target = "Unknown";

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
+import { PriorityBadge } from "@/components/admin/PriorityBadge";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Play, Check, Trash2 } from "lucide-react";
@@ -15,6 +16,7 @@ type FlaggedVideo = {
   creator: string;
   views: number;
   status: string;
+  priority?: boolean;
 };
 
 type ReportRow = {
@@ -25,6 +27,7 @@ type ReportRow = {
   target: string;
   targetType: string;
   date: string;
+  priority?: boolean;
 };
 
 export default function ModerationPage() {
@@ -136,7 +139,11 @@ export default function ModerationPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-ink">{v.caption}</p>
-                <p className="pt-0.5 text-label text-ink-2">{v.creator} · {v.views.toLocaleString()} views</p>
+                <p className="flex flex-wrap items-center gap-2 pt-0.5 text-label text-ink-2">
+                  <span>{v.creator}</span>
+                  {v.priority && <PriorityBadge />}
+                  <span>· {v.views.toLocaleString()} views</span>
+                </p>
                 <div className="flex items-center gap-2 pt-2">
                   <StatusBadge status={v.status.toLowerCase()} />
                 </div>
@@ -162,7 +169,10 @@ export default function ModerationPage() {
           {openReports.map((r) => (
             <div key={r.id} className="flex flex-wrap items-center gap-4 rounded-rmd border border-line bg-surface p-4">
               <div className="min-w-0 flex-1">
-                <p className="font-medium text-ink">{r.target}</p>
+                <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
+                  <span>{r.target}</span>
+                  {r.priority && <PriorityBadge />}
+                </p>
                 <p className="pt-0.5 text-label text-ink-2">by {r.reporter} · {r.reason}</p>
                 <p className="pt-1 text-micro text-ink-3">{r.date} · {r.targetType}</p>
               </div>

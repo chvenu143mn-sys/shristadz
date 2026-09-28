@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -52,38 +52,39 @@ type AuditEntry = {
 
 export default function ReportDetailPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const reportId = searchParams.get("id");
+  const { id: reportId } = useParams<{ id: string }>();
   const [report, setReport] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [auditHistory, setAuditHistory] = useState<AuditEntry[]>([]);
   const [showNotes, setShowNotes] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<string | null>(null);
   const [adminNote, setAdminNote] = useState("");
 
   useEffect(() => {
     if (!reportId) return;
     Promise.all([
-      fetch(`/api/admin/reports/${reportId}`).then((res) => res.json()),
-      fetch(`/api/admin/reports/${reportId}/audit`).then((res) => res.json()).catch(() => ({ history: [] })),
+      fetch(`/api/reports/${reportId}`).then((res) => res.json()),
+      fetch(`/api/reports/${reportId}/audit`).then((res) => res.json()).catch(() => ({ history: [] })),
     ]).then(([reportData, auditData]) => {
       setReport(reportData.report);
       setAuditHistory(auditData.history || []);
       setLoading(false);
-    }).catch(() => router.push("/admin/reports"));
+    }).catch(() => router.push("/reports"));
   }, [reportId, router]);
 
   const updateStatus = useCallback(async (id: string, status: string) => {
     setActionLoading(true);
     try {
-      const res = await fetch("/api/admin/reports", {
+      const res = await fetch("/api/reports", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: reportId, status, adminNote: adminNote.trim() || undefined }),
       });
       if (res.ok) {
-        setReport((prev: any) => ({ ...prev, status }));
+        setReport((prev: any) => ({ ...prev, status, adminNote: adminNote.trim() || prev.adminNote }));
         setShowNotes(false);
+        setPendingStatus(null);
         setAdminNote("");
       }
     } catch (err) {
@@ -93,14 +94,11 @@ export default function ReportDetailPage() {
     }
   }, [reportId, adminNote]);
 
-  if (!report) {
-    return (
-      <div className="p-8 text-center">
-        <Loader2 className="animate-spin h-8 w-8 border-4 border-accent border-t-transparent rounded-full mx-auto mb-4" />
-        <p className="text-ink-3">Loading report...</p>
-      </div>
-    );
-  }
+  const openAction = (status: string) => {
+    setPendingStatus(status);
+    setAdminNote("");
+    setShowNotes(true);
+  };
 
   if (loading) {
     return (
@@ -111,13 +109,25 @@ export default function ReportDetailPage() {
     );
   }
 
+  if (!report) {
+    return (
+      <div className="p-8 text-center">
+        <p className="font-medium text-ink">Report not found</p>
+        <p className="text-ink-3 text-sm mt-1">It may have been removed</p>
+        <Button variant="ghost" size="sm" className="mt-4" onClick={() => router.push("/reports")}>
+          Back to reports
+        </Button>
+      </div>
+    );
+  }
+
   const reporter = report.reporter || "Unknown";
   const target = report.target || "Unknown";
   const reason = report.reason || "Unknown";
   const status = report.status || "open";
   const createdAt = report.createdAt ? new Date(report.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Unknown";
-  const reviewedAt = report.reviewed_at ? new Date(report.reviewed_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null;
-  const reviewedBy = report.reviewed_by_name || null;
+  const reviewedAt = report.reviewedAt ? new Date(report.reviewedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : null;
+  const reviewedBy = report.reviewedBy || null;
 
   return (
     <div className="p-6">
@@ -159,10 +169,10 @@ export default function ReportDetailPage() {
                   <p className="text-body text-ink">{report.description || "No additional details provided."}</p>
                 </div>
               )}
-              {report.admin_note && (
+              {report.adminNote && (
                 <div className="pt-4 border-t border-line bg-amber-500/10 rounded-lg p-3">
                   <p className="text-caption text-amber-400 mb-1">Admin Note</p>
-                  <p className="text-body text-ink">{report.admin_note}</p>
+                  <p className="text-body text-ink">{report.adminNote}</p>
                   {reviewedAt && (
                     <p className="text-caption text-ink-3 mt-1">Reviewed by {reviewedBy} on {reviewedAt}</p>
                   )}
@@ -241,7 +251,7 @@ export default function ReportDetailPage() {
               {report.status === "open" && (
                 <>
                   <Button
-                    onClick={() => { setShowNotes(true); setAdminNote(""); }}
+                    onClick={() => openAction("resolved")}
                     disabled={actionLoading}
                     className="w-full bg-accent text-white hover:bg-accent-hover"
                   >
@@ -249,7 +259,7 @@ export default function ReportDetailPage() {
                     Mark Resolved
                   </Button>
                   <Button
-                    onClick={() => { setShowNotes(true); setAdminNote(""); }}
+                    onClick={() => openAction("dismissed")}
                     disabled={actionLoading}
                     className="w-full bg-surface-2 text-ink hover:bg-surface-3"
                   >
@@ -270,7 +280,7 @@ export default function ReportDetailPage() {
               )}
               {report.status === "open" && (
 <Button
-                    onClick={() => { setShowNotes(true); setAdminNote(""); }}
+                    onClick={() => openAction("escalated")}
                     disabled={actionLoading}
                     className="w-full bg-red-600 text-white hover:bg-red-700"
                   >
@@ -301,7 +311,7 @@ export default function ReportDetailPage() {
           </div>
 
           {showNotes && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => { setShowNotes(false); setAdminNote(""); }}>
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => { setShowNotes(false); setPendingStatus(null); setAdminNote(""); }}>
               <div className="bg-surface rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
                 <h3 className="text-title font-semibold text-ink mb-4">Add Admin Note</h3>
                 <p className="text-caption text-ink-3 mb-4">This note will be attached to the report action and visible in audit history.</p>
@@ -312,11 +322,15 @@ export default function ReportDetailPage() {
                   placeholder="Add internal notes for moderation team..."
                 />
                 <div className="flex gap-2">
-                  <Button className="flex-1 bg-surface-2 text-ink hover:bg-surface-3" onClick={() => { setShowNotes(false); setAdminNote(""); }}>
+                  <Button className="flex-1 bg-surface-2 text-ink hover:bg-surface-3" onClick={() => { setShowNotes(false); setPendingStatus(null); setAdminNote(""); }}>
                     Cancel
                   </Button>
-                  <Button onClick={() => { setShowNotes(false); }} disabled={actionLoading} className="bg-accent text-white hover:bg-accent-hover">
-                    {actionLoading ? "Saving..." : "Save Note"}
+                  <Button
+                    onClick={() => { if (pendingStatus) updateStatus(report.id, pendingStatus); }}
+                    disabled={actionLoading || !pendingStatus}
+                    className="bg-accent text-white hover:bg-accent-hover"
+                  >
+                    {actionLoading ? "Saving..." : "Save"}
                   </Button>
                 </div>
               </div>

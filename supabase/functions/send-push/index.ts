@@ -59,6 +59,13 @@ function getNotificationRedirectUrl(type: string, data: Record<string, unknown>)
       return typeof data.destination === "string" && data.destination && isAllowedUrl(data.destination)
         ? data.destination
         : "/activity";
+    case "SUBSCRIPTION":
+      return "/settings/billing";
+    case "MODERATION":
+    case "REPORT_UPDATE":
+      return typeof data.videoId === "string" && data.videoId
+        ? `/video/${data.videoId}`
+        : "/activity";
     case "SECURITY":
     case "SYSTEM":
     default:

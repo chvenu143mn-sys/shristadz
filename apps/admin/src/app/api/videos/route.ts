@@ -3,6 +3,8 @@ import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
+import { notifyUser, videoStatusAlert } from "@/lib/notify";
+import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,7 +19,7 @@ export async function GET(request: NextRequest) {
       .from("Video")
       .select(`
         id, title, description, thumbnailUrl, status, viewCount, likeCount, commentCount, createdAt,
-        creator:User!Video_creatorId_fkey(id, name, username, image),
+        creator:User!Video_creatorId_fkey(id, name, username, image, plan, "planStatus"),
         category:Category(name)
       `)
       .order("createdAt", { ascending: false })
@@ -27,7 +29,20 @@ export async function GET(request: NextRequest) {
     const { data: videos, error } = await query;
     if (error) throw error;
 
-    const rows = (videos ?? [])
+    const reviewQueue =
+      status?.toLowerCase() === "pending" || status?.toLowerCase() === "flagged";
+    const ordered = reviewQueue
+      ? sortByPriority(
+          videos ?? [],
+          (v: any) => {
+            const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
+            return isPriorityCreator(creator?.plan, creator?.planStatus);
+          },
+          (v: any) => v.createdAt ?? ""
+        )
+      : (videos ?? []);
+
+    const rows = ordered
       .map((v: any) => {
         const creator = Array.isArray(v.creator) ? v.creator[0] : v.creator;
         const category = Array.isArray(v.category) ? v.category?.[0] : v.category;
@@ -36,6 +51,8 @@ export async function GET(request: NextRequest) {
           caption: v.title || v.description || "Untitled",
           creator: creator?.name || creator?.username || "Unknown",
           creatorId: creator?.id,
+          priority: isPriorityCreator(creator?.plan, creator?.planStatus),
+          category: category?.name ?? null,
           views: v.viewCount ?? 0,
           likes: v.likeCount ?? 0,
           status: v.status.toLowerCase(),
@@ -63,7 +80,11 @@ export async function PATCH(request: NextRequest) {
     }
 
     const nextStatus = status.toUpperCase();
-    const { data: before } = await admin.from("Video").select("status").eq("id", id).maybeSingle();
+    const { data: before } = await admin
+      .from("Video")
+      .select('status, "creatorId", title')
+      .eq("id", id)
+      .maybeSingle();
     const { error } = await admin.from("Video").update({ status: nextStatus }).eq("id", id);
     if (error) throw error;
     await logAdminAction({
@@ -74,6 +95,21 @@ export async function PATCH(request: NextRequest) {
       after: { status: nextStatus },
       request,
     });
+    if (before?.creatorId && before.status !== nextStatus) {
+      const alert = videoStatusAlert(nextStatus, before.title);
+      if (alert) {
+        await notifyUser({
+          userId: before.creatorId,
+          type: "MODERATION",
+          title: alert.title,
+          body: alert.body,
+          data:
+            nextStatus === "PUBLISHED"
+              ? { action: nextStatus, videoId: id }
+              : { action: nextStatus },
+        });
+      }
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin video update error:", error);

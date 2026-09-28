@@ -1,4 +1,5 @@
 ﻿import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { AdminBell } from "@/components/admin/AdminBell";
 import { Avatar } from "@/components/ui/Avatar";
 import { LogOut, Search } from "lucide-react";
 import { signOutAdmin } from "@/lib/supabase/actions";
@@ -24,6 +25,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <AdminBell />
             <span className="hidden rounded-full bg-accent-soft px-2.5 py-1 text-micro font-medium text-accent sm:inline">Super Admin</span>
             <Avatar alt="Shristy Admin" size={32} />
             <form action={signOutAdmin}>

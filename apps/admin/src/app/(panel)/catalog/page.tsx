@@ -125,8 +125,8 @@ export default function CatalogPage() {
     },
     {
       key: "clicks",
-      header: "Clicks",
-      width: 90,
+      header: "Store clicks",
+      width: 110,
       render: (r) => <span className="text-ink-2">{r.clickCount}</span>,
     },
     {

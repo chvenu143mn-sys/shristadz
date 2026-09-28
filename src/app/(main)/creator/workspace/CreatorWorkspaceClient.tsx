@@ -6,8 +6,10 @@ import { useBack } from "@/hooks/useBack";
 import { Upload, BarChart3, Settings, FileText, Clock, ChevronRight, Activity, ChevronLeft } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
+import { WorkspaceAnalytics } from "./WorkspaceAnalytics";
 import { Entitlements } from "@/lib/entitlements/types";
 import "@/features/auth/auth.css";
+import "./workspace.css";
 
 type CreatorWorkspaceClientProps = {
   user: {
@@ -83,7 +85,7 @@ export default function CreatorWorkspaceClient({
       </div>
 
       <div className="au-outer">
-        <div className="au-shell">
+        <div className="au-shell wk-shell">
           <div className="au-header" style={{ textAlign: "left" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
               <Avatar src={user.image ?? undefined} alt={user.name ?? user.username} size={40} />
@@ -98,20 +100,22 @@ export default function CreatorWorkspaceClient({
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
+          <div className="wk-tabs" role="tablist" aria-label="Workspace sections">
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "overview"}
               onClick={() => setActiveTab("overview")}
-              className={`au-btn ${activeTab === "overview" ? "au-btn--primary" : "au-btn--ghost"}`}
-              style={{ flex: 1 }}
+              className="wk-tabsBtn"
             >
               Overview
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === "analytics"}
               onClick={() => setActiveTab("analytics")}
-              className={`au-btn ${activeTab === "analytics" ? "au-btn--primary" : "au-btn--ghost"}`}
-              style={{ flex: 1 }}
+              className="wk-tabsBtn"
               disabled={!entitlements.analytics}
             >
               Analytics
@@ -221,27 +225,25 @@ export default function CreatorWorkspaceClient({
             </>
           )}
 
-          {activeTab === "analytics" && (
-            <div style={{ textAlign: "center", padding: "40px 16px" }}>
-              <BarChart3 size={48} style={{ color: "var(--au-ink-3)", marginBottom: 16 }} />
-              <h2 className="au-onboardingTitle">Analytics coming soon</h2>
-              <p className="au-onboardingBodyText">
-                {entitlements.analytics
-                  ? "Your video analytics dashboard is being prepared."
-                  : "Analytics are available on the Creator Silver plan."}
-              </p>
-              {!entitlements.analytics && (
+          {activeTab === "analytics" &&
+            (entitlements.analytics ? (
+              <WorkspaceAnalytics quota={quota} subscription={subscription} />
+            ) : (
+              <div className="wk-panel wk-state" role="status">
+                <BarChart3 size={28} className="wk-stateIcon" aria-hidden />
+                <p className="wk-stateTitle">Analytics are a paid-plan feature</p>
+                <p className="wk-stateText">
+                  The Creator Silver plan unlocks views, traffic sources and per-video performance.
+                </p>
                 <button
                   type="button"
                   onClick={() => router.push("/settings/billing")}
-                  className="au-btn au-btn--primary"
-                  style={{ marginTop: 16 }}
+                  className="wk-btn"
                 >
-                  Upgrade to Pro
+                  See Creator Silver
                 </button>
-              )}
-            </div>
-          )}
+              </div>
+            ))}
         </div>
       </div>
     </main>

@@ -43,8 +43,8 @@ export function CreatorBlock({
         >
           <BarChart3 size={13} strokeWidth={2} aria-hidden />
           <span>
-            {formatCount(video.viewCount)} views · {formatCount(clicks)} clicks
-            {video.viewCount > 0 ? ` (${((clicks / video.viewCount) * 100).toFixed(1)}% CTR)` : ""}
+            {formatCount(video.viewCount)} views · {formatCount(clicks)} store{" "}
+            {clicks === 1 ? "click" : "clicks"}
           </span>
           <ChevronRight size={13} strokeWidth={2} aria-hidden />
         </Link>

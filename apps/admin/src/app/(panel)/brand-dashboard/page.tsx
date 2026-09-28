@@ -4,7 +4,14 @@ import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 
-type Row = { productId: string; title: string | null; views: number; clicks: number; ctr: number };
+type Row = {
+  productId: string;
+  title: string | null;
+  impressions: number;
+  storeClicks: number;
+  couponCopies: number;
+  productCtr: number;
+};
 
 export default function BrandDashboardPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -19,7 +26,7 @@ export default function BrandDashboardPage() {
 
   return (
     <>
-      <PageHeader title="Brand dashboard" description="Per-product views (last 30d). Brands see why Getnayi converts." />
+      <PageHeader title="Brand dashboard" description="Per-product impressions, store clicks and coupon copies — same numbers as creator analytics." />
       {err && <p className="rounded-rsm border border-danger/30 bg-danger/10 px-3 py-2 text-label text-danger">Failed: {err}</p>}
       {!rows ? (
         <p className="py-10 text-center text-micro text-ink-3">Loading…</p>
@@ -31,9 +38,10 @@ export default function BrandDashboardPage() {
             <thead className="border-b border-line bg-surface-2 text-micro text-ink-3">
               <tr>
                 <th className="px-3 py-2 font-medium">Product</th>
-                <th className="px-3 py-2 font-medium tabular-nums">Views</th>
-                <th className="px-3 py-2 font-medium tabular-nums">Clicks</th>
-                <th className="px-3 py-2 font-medium tabular-nums">CTR</th>
+                <th className="px-3 py-2 font-medium tabular-nums">Impressions</th>
+                <th className="px-3 py-2 font-medium tabular-nums">Store clicks</th>
+                <th className="px-3 py-2 font-medium tabular-nums">Coupon copies</th>
+                <th className="px-3 py-2 font-medium tabular-nums">Product CTR</th>
               </tr>
             </thead>
             <tbody>
@@ -43,9 +51,10 @@ export default function BrandDashboardPage() {
                     <p className="truncate font-medium text-ink">{r.title ?? r.productId}</p>
                     <p className="truncate text-micro text-ink-3">{r.productId}</p>
                   </td>
-                  <td className="px-3 py-2.5 tabular-nums">{r.views}</td>
-                  <td className="px-3 py-2.5 tabular-nums">{r.clicks}</td>
-                  <td className="px-3 py-2.5 tabular-nums">{r.ctr}%</td>
+                  <td className="px-3 py-2.5 tabular-nums">{r.impressions}</td>
+                  <td className="px-3 py-2.5 tabular-nums">{r.storeClicks}</td>
+                  <td className="px-3 py-2.5 tabular-nums">{r.couponCopies}</td>
+                  <td className="px-3 py-2.5 tabular-nums">{r.impressions >= 10 ? `${r.productCtr}%` : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -54,8 +63,15 @@ export default function BrandDashboardPage() {
       )}
       <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard label="Rows" value={rows ? String(rows.length) : "—"} />
-        <StatCard label="Top CTR" value={rows && rows.length ? `${Math.max(...rows.map((r) => r.ctr))}%` : "—"} />
-        <StatCard label="Source" value="product views" />
+        <StatCard
+          label="Top Product CTR"
+          value={
+            rows && rows.some((r) => r.impressions >= 10)
+              ? `${Math.max(...rows.filter((r) => r.impressions >= 10).map((r) => r.productCtr))}%`
+              : "—"
+          }
+        />
+        <StatCard label="Source" value="interaction_events" />
       </div>
     </>
   );

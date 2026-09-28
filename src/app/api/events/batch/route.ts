@@ -5,7 +5,10 @@ import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import {
   capViewProgress,
   extractViewIds,
+  filterThrottledCouponCopies,
+  filterThrottledImpressions,
   filterThrottledProductEvents,
+  filterThrottledProfileVisits,
   filterThrottledViews,
   sanitizeEvents,
   toRpcEvents,
@@ -13,6 +16,25 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function sourceFromReferer(referer: string, host: string): string {
+  if (!referer) return "direct";
+  try {
+    const url = new URL(referer);
+    const hostname = url.hostname.replace(/^www\./, "");
+    if (hostname !== host && hostname !== host.replace(/^www\./, "")) return "external";
+    const path = url.pathname;
+    if (path.startsWith("/feed")) return "feed";
+    if (path.startsWith("/search")) return "search";
+    if (path.startsWith("/video/")) return "watch";
+    if (path.startsWith("/u/") || path.startsWith("/creator")) return "profile";
+    if (path.startsWith("/trending") || path.startsWith("/discover") || path.startsWith("/category")) return "discover";
+    if (path === "/" || path === "") return "home";
+    return "other";
+  } catch {
+    return "direct";
+  }
+}
 
 type InteractionEvent = {
   type:
@@ -26,7 +48,10 @@ type InteractionEvent = {
     | "product_open"
     | "store_click"
     | "weekly_click"
-    | "landing_view";
+    | "landing_view"
+    | "profile_visit"
+    | "product_impression"
+    | "coupon_copy";
   targetId: string;
   meta?: Record<string, unknown>;
   at: number;
@@ -82,8 +107,27 @@ export async function POST(request: NextRequest) {
   const { kept: finalEvents } = await filterThrottledProductEvents(throttledViews, ip);
   if (finalEvents.length === 0) return new NextResponse(null, { status: 204 });
 
-  const viewIds = extractViewIds(finalEvents);
-  const rpcEvents = toRpcEvents(finalEvents);
+  // profile_visit: GUID target required, 4/min/IP/profile (reload loops).
+  const { kept: profileChecked } = await filterThrottledProfileVisits(finalEvents, ip);
+  if (profileChecked.length === 0) return new NextResponse(null, { status: 204 });
+
+  // product_impression: separate 30/min/IP/product budget — impressions can
+  // never consume the commerce budget above.
+  const { kept: final2 } = await filterThrottledImpressions(profileChecked, ip);
+  if (final2.length === 0) return new NextResponse(null, { status: 204 });
+
+  // coupon_copy: its own 10/min/IP/product budget.
+  const { kept: final3 } = await filterThrottledCouponCopies(final2, ip);
+  if (final3.length === 0) return new NextResponse(null, { status: 204 });
+
+  const viewIds = extractViewIds(final3);
+  const source = sourceFromReferer(referer, host);
+  const sourced = final3.map((e) =>
+    e.meta && typeof e.meta === "object" && typeof e.meta.source === "string" && e.meta.source
+      ? e
+      : { ...e, meta: { ...(e.meta ?? {}), source } }
+  );
+  const rpcEvents = toRpcEvents(sourced);
 
   const supabase = await createClient();
 

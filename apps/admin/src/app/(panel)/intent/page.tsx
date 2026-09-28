@@ -17,6 +17,8 @@ type IntentRow = {
   views: number;
   productOpens: number;
   storeClicks: number;
+  impressions: number;
+  couponCopies: number;
   likes: number;
   saves: number;
   shares: number;
@@ -34,11 +36,12 @@ type Totals = {
   views: number;
   productOpens: number;
   storeClicks: number;
+  impressions: number;
+  couponCopies: number;
   likes: number;
-  saves: number;
-  shares: number;
-  funnelCtr: number;
-  funnelOpenRate: number;
+  productCtr: number;
+  productCtrReady: boolean;
+  openRate: number;
   total: number;
 };
 
@@ -106,6 +109,12 @@ export default function IntentPage() {
       render: (r) => <span className="font-medium text-ink">{r.views.toLocaleString()}</span>,
     },
     {
+      key: "impressions",
+      header: "Impressions",
+      width: 110,
+      render: (r) => <span className="text-ink-2">{r.impressions}</span>,
+    },
+    {
       key: "productOpens",
       header: "Product opens",
       width: 120,
@@ -118,9 +127,15 @@ export default function IntentPage() {
       render: (r) => <span className="font-medium text-ink">{r.storeClicks}</span>,
     },
     {
+      key: "couponCopies",
+      header: "Coupon copies",
+      width: 120,
+      render: (r) => <span className="text-ink-2">{r.couponCopies}</span>,
+    },
+    {
       key: "ctr",
-      header: "CTR",
-      width: 80,
+      header: "Product CTR",
+      width: 100,
       render: (r) => (
         <Badge variant={r.ctr > 5 ? "accent" : "muted"}>
           {r.ctrLabel}
@@ -156,14 +171,15 @@ export default function IntentPage() {
     <>
       <PageHeader
         title="Intent funnel"
-        description="interaction_events + watch_progress — view → product_open → store_click per video"
+        description="interaction_events + watch_progress — views, product opens, store clicks, coupon copies per video"
       />
 
-      <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-5">
         <StatCard label="Views (sample)" value={totals ? String(totals.views) : "—"} />
         <StatCard label="Product opens" value={totals ? String(totals.productOpens) : "—"} />
         <StatCard label="Store clicks" value={totals ? String(totals.storeClicks) : "—"} />
-        <StatCard label="Funnel CTR" value={totals ? `${totals.funnelCtr}%` : "—"} delta={totals ? `${totals.funnelOpenRate}% open` : undefined} />
+        <StatCard label="Product CTR" value={totals ? (totals.productCtrReady ? `${totals.productCtr}%` : "—") : "—"} delta={totals ? `${totals.openRate}% open` : undefined} />
+        <StatCard label="Coupon copies" value={totals ? String(totals.couponCopies) : "—"} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3 pb-4">

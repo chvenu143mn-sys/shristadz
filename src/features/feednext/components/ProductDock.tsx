@@ -5,15 +5,17 @@ import { ExternalLink, MousePointerClick } from "lucide-react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import { destinationDomain } from "@/lib/product-url";
 import { formatCount, formatPrice } from "@/utils/format";
+import { sendFeedEvents } from "../interactions";
 import { CouponCopy } from "@/components/ui/CouponCopy";
 
 type ProductDockProps = {
   video: FeedVideo;
+  active: boolean;
   onOpen: (productId?: string) => void;
   style?: React.CSSProperties;
 };
 
-export function ProductDock({ video, onOpen, style }: ProductDockProps) {
+export function ProductDock({ video, active, onOpen, style }: ProductDockProps) {
   const products = video.products;
   const total = products.length;
   const first = products[0];
@@ -61,6 +63,20 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
       setPage((prev) => (prev === i ? prev : Math.max(0, Math.min(total - 1, i))));
     }
   }, [total]);
+
+  // The dock only renders over the active slide, so mounting + paging IS the
+  // impression. Once per product per session keeps replay-scrolls honest.
+  useEffect(() => {
+    if (!active) return;
+    const p = products[page];
+    if (!p) return;
+    try {
+      const key = `getnayi:pi:${video.id}:${p.id}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {}
+    sendFeedEvents([{ type: "product_impression", targetId: video.id, meta: { productId: p.id } }]);
+  }, [active, page, video.id, products]);
 
   if (!first) return null;
 
@@ -111,12 +127,15 @@ export function ProductDock({ video, onOpen, style }: ProductDockProps) {
                 </>
               )}
               {discount != null && <span className="fn-product-discount">{discount}% off</span>}
-              {product.couponCode && <CouponCopy code={product.couponCode} size="sm" />}
+              {product.couponCode && (
+                <CouponCopy code={product.couponCode} size="sm" videoId={video.id} productId={product.id} />
+              )}
             </span>
           </span>
           <span className="fn-product-clicks">
             <MousePointerClick size={10} strokeWidth={2} aria-hidden />
-            {formatCount(Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0))} opens
+            {formatCount(Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0))} store{" "}
+            {Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0) === 1 ? "click" : "clicks"}
           </span>
         </span>
         <span className="fn-product-cta">

@@ -2,6 +2,7 @@
 
 import { ShieldCheck, Ticket, MousePointerClick, Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { enqueueEvent } from "@/lib/batch-events";
 import type { ProductDetailProduct } from "@/features/products/productDetail";
 import { formatCount, formatPrice } from "@/utils/format";
 
@@ -47,6 +48,14 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
     try {
       await navigator.clipboard.writeText(product.couponCode);
       setCopied(true);
+      if (product.videoId) {
+        enqueueEvent({
+          type: "coupon_copy",
+          targetId: product.videoId,
+          meta: { productId: product.id },
+          at: Date.now(),
+        });
+      }
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 1600);
     } catch {
@@ -120,7 +129,7 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
 
         <span className="pd-clicks">
           <MousePointerClick size={13} strokeWidth={1.75} aria-hidden />
-          {formatCount(clickCount)} {clickCount === 1 ? "person opened" : "people opened"} this product link
+          {formatCount(clickCount)} store {clickCount === 1 ? "click" : "clicks"}
         </span>
 
         {product.isAffiliate && <span className="pd-affiliate-note">Affiliate link — the creator may earn a commission</span>}

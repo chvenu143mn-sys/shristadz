@@ -6,6 +6,10 @@ import { Pause, Play } from "lucide-react";
 import { sendFeedEvents } from "../interactions";
 import { recordVideoWatched } from "@/lib/pwa/engagement";
 
+function currentDur(v: HTMLVideoElement | null): number | undefined {
+  return v && Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : undefined;
+}
+
 type VideoSurfaceProps = {
   videoId: string;
   src: string | null;
@@ -30,6 +34,8 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   const mediaRetryRef = useRef(0);
   const pctRef = useRef(0);
   const progressSentRef = useRef(false);
+  const secAccRef = useRef(0);
+  const lastTRef = useRef(0);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [flash, setFlash] = useState<{ kind: "play" | "pause"; id: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -56,20 +62,46 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
       blockedRef.current = false;
       pctRef.current = 0;
       progressSentRef.current = false;
+      secAccRef.current = 0;
+      lastTRef.current = 0;
       setFailed(false);
     } else {
       startedRef.current = false;
-      if (!progressSentRef.current && pctRef.current > 0.02) {
+      const sec = Math.round(secAccRef.current);
+      if ((!progressSentRef.current && pctRef.current > 0.02) || sec >= 1) {
         progressSentRef.current = true;
+        secAccRef.current = 0;
         sendFeedEvents([
           {
             type: "progress",
             targetId: videoId,
-            meta: { pct: Math.round(pctRef.current * 100) },
+            meta: {
+              pct: Math.round(pctRef.current * 100),
+              ...(sec >= 1 ? { sec, dur: currentDur(videoRef.current) } : {}),
+            },
           },
         ]);
       }
     }
+  }, [active, videoId]);
+
+  // 10s watch-time heartbeat: credits seconds only while actually playing.
+  // Server clamps each event to <=15s, so this can never outrun real time.
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => {
+      if (secAccRef.current < 2) return;
+      const sec = Math.round(secAccRef.current);
+      secAccRef.current = 0;
+      sendFeedEvents([
+        {
+          type: "progress",
+          targetId: videoId,
+          meta: { pct: Math.round(pctRef.current * 100), sec, dur: currentDur(videoRef.current) },
+        },
+      ]);
+    }, 10_000);
+    return () => clearInterval(id);
   }, [active, videoId]);
 
   useEffect(() => () => {
@@ -181,7 +213,12 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
     }
 
     const onTimeUpdate = () => {
-      if (video.duration > 0) pctRef.current = video.currentTime / video.duration;
+      const t = video.currentTime;
+      if (video.duration > 0) pctRef.current = t / video.duration;
+      const d = t - lastTRef.current;
+      // timeupdate fires ~4Hz; delta >6s means stall/seek/loop — don't credit it.
+      if (!video.paused && d > 0 && d <= 6) secAccRef.current += d;
+      lastTRef.current = t; // loop reset: currentTime drops to 0, next delta starts fresh
     };
     video.addEventListener("timeupdate", onTimeUpdate);
     video.addEventListener("error", () => setFailed(true));

@@ -12,7 +12,10 @@ export type BatchEventType =
   | "product_open"
   | "store_click"
   | "weekly_click"
-  | "landing_view";
+  | "landing_view"
+  | "profile_visit"
+  | "product_impression"
+  | "coupon_copy";
 
 const KNOWN_TYPES: ReadonlySet<string> = new Set([
   "view",
@@ -26,6 +29,9 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
   "store_click",
   "weekly_click",
   "landing_view",
+  "profile_visit",
+  "product_impression",
+  "coupon_copy",
 ]);
 
 export type BatchEvent = {
@@ -181,6 +187,8 @@ export function toRpcEvents(events: BatchEvent[]): Record<string, unknown>[] {
         break;
       case "product_open":
       case "store_click":
+      case "product_impression":
+      case "coupon_copy":
         // Client contract: targetId is the VIDEO id; the product link id
         // rides in meta.productId. Writing targetId into productLinkId
         // stored the video id as the product and left video_id null —
@@ -195,4 +203,126 @@ export function toRpcEvents(events: BatchEvent[]): Record<string, unknown>[] {
     }
     return base;
   });
+}
+
+async function defaultProfileConsume(key: string): Promise<{ ok: boolean }> {
+  return rateLimit({ key, limit: 4, windowMs: 60_000 });
+}
+
+/**
+ * `profile_visit` targets a profile id (default RPC mapping keeps it in
+ * target_id). GUID is mandatory or the visit would land on garbage rows;
+ * 4/min/IP/profile absorbs reload loops but still counts real revisits.
+ */
+export async function filterThrottledProfileVisits(
+  events: BatchEvent[],
+  ip: string,
+  consume: ThrottleConsume = defaultProfileConsume
+): Promise<{ kept: BatchEvent[]; droppedThrottled: number }> {
+  const kept: BatchEvent[] = [];
+  const decided = new Map<string, boolean>();
+  let droppedThrottled = 0;
+
+  for (const event of events) {
+    if (event.type !== "profile_visit") {
+      kept.push(event);
+      continue;
+    }
+    if (!isValidGuid(event.targetId)) {
+      droppedThrottled += 1;
+      continue;
+    }
+    let allowed = decided.get(event.targetId);
+    if (allowed === undefined) {
+      const result = await consume(`events:profile:${ip}:${event.targetId}`);
+      allowed = result.ok;
+      decided.set(event.targetId, allowed);
+    }
+    if (allowed) kept.push(event);
+    else droppedThrottled += 1;
+  }
+
+  return { kept, droppedThrottled };
+}
+
+async function defaultImpressionConsume(key: string): Promise<{ ok: boolean }> {
+  return rateLimit({ key, limit: 30, windowMs: 60_000 });
+}
+
+async function defaultCouponConsume(key: string): Promise<{ ok: boolean }> {
+  return rateLimit({ key, limit: 10, windowMs: 60_000 });
+}
+
+/**
+ * `coupon_copy` feeds the Coupon copies metric (creator + video analytics).
+ * Own 10/min/IP/product budget so it can never starve the store_click budget.
+ */
+export async function filterThrottledCouponCopies(
+  events: BatchEvent[],
+  ip: string,
+  consume: ThrottleConsume = defaultCouponConsume
+): Promise<{ kept: BatchEvent[]; droppedThrottled: number }> {
+  const kept: BatchEvent[] = [];
+  const decided = new Map<string, boolean>();
+  let droppedThrottled = 0;
+
+  for (const event of events) {
+    if (event.type !== "coupon_copy") {
+      kept.push(event);
+      continue;
+    }
+    const productId = typeof event.meta?.productId === "string" ? event.meta.productId : "";
+    if (!productId) {
+      droppedThrottled += 1;
+      continue;
+    }
+    let allowed = decided.get(productId);
+    if (allowed === undefined) {
+      const result = await consume(`events:coupon:${ip}:${productId}`);
+      allowed = result.ok;
+      decided.set(productId, allowed);
+    }
+    if (allowed) kept.push(event);
+    else droppedThrottled += 1;
+  }
+
+  return { kept, droppedThrottled };
+}
+
+/**
+ * `product_impression` is a visibility signal, not money-relevant: it gets
+ * its own generous 30/min/IP/product budget so impressions can never consume
+ * the shared product_open/store_click budget, while still capping scripted
+ * inflation (a real viewer sees a handful of cards per minute).
+ */
+export async function filterThrottledImpressions(
+  events: BatchEvent[],
+  ip: string,
+  consume: ThrottleConsume = defaultImpressionConsume
+): Promise<{ kept: BatchEvent[]; droppedThrottled: number }> {
+  const kept: BatchEvent[] = [];
+  const decided = new Map<string, boolean>();
+  let droppedThrottled = 0;
+
+  for (const event of events) {
+    if (event.type !== "product_impression") {
+      kept.push(event);
+      continue;
+    }
+    const productId = typeof event.meta?.productId === "string" ? event.meta.productId : "";
+    if (!productId) {
+      droppedThrottled += 1;
+      continue;
+    }
+    let allowed = decided.get(productId);
+    if (allowed === undefined) {
+      const result = await consume(`events:impression:${ip}:${productId}`);
+      allowed = result.ok;
+      decided.set(productId, allowed);
+    }
+    if (allowed) kept.push(event);
+    else droppedThrottled += 1;
+  }
+
+  return { kept, droppedThrottled };
 }

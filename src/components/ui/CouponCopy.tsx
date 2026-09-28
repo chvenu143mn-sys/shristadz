@@ -3,15 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import { enqueueEvent } from "@/lib/batch-events";
 
 export function CouponCopy({
   code,
   size = "md",
   className,
+  videoId,
+  productId,
 }: {
   code: string;
   size?: "sm" | "md";
   className?: string;
+  videoId?: string;
+  productId?: string;
 }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -44,6 +49,14 @@ export function CouponCopy({
     }
     if (ok) {
       setCopied(true);
+      if (videoId && productId) {
+        enqueueEvent({
+          type: "coupon_copy",
+          targetId: videoId,
+          meta: { productId },
+          at: Date.now(),
+        });
+      }
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 1600);
     } else {

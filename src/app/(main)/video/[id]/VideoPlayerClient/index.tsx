@@ -7,6 +7,7 @@ import { videoShareUrl } from "@/lib/share";
 import { useOptimisticLike } from "@/hooks/useOptimisticLike";
 import { useOptimisticSave } from "@/hooks/useOptimisticSave";
 import { useBack } from "@/hooks/useBack";
+import { enqueueEvent } from "@/lib/batch-events";
 import type { SocialProof } from "../VideoPlayerPageClient";
 import { PlayerSurface } from "./parts/PlayerSurface";
 import { PlayerOverlay } from "./parts/PlayerOverlay";
@@ -36,6 +37,11 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
   const [videoReady, setVideoReady] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const viewSentRef = useRef(false);
+  const secAccRef = useRef(0);
+  const lastTRef = useRef(0);
+  const lastDurRef = useRef(0);
+  const progressRef = useRef(0);
   const hlsRef = useRef<import("hls.js").default | null>(null);
   const netRetryRef = useRef(0);
 
@@ -120,6 +126,43 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
     setRetryKey((k) => k + 1);
   }, []);
 
+  // One view per session per video on the watch page (the feed emits its own).
+  useEffect(() => {
+    if (viewSentRef.current) return;
+    viewSentRef.current = true;
+    try {
+      const key = `getnayi:wv:${post.id}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {}
+    enqueueEvent({ type: "view", targetId: post.id, at: Date.now() });
+  }, [post.id]);
+
+  // Watch-time heartbeat: credit seconds only while playback actually moves;
+  // flush the remainder on pagehide/unmount so closing the tab keeps the time.
+  useEffect(() => {
+    const send = () => {
+      if (secAccRef.current < 1) return;
+      const sec = Math.round(secAccRef.current);
+      secAccRef.current = 0;
+      enqueueEvent({
+        type: "progress",
+        targetId: post.id,
+        meta: { pct: Math.round(progressRef.current), sec, dur: lastDurRef.current || undefined },
+        at: Date.now(),
+      });
+    };
+    const id = setInterval(() => {
+      if (secAccRef.current >= 2) send();
+    }, 10_000);
+    window.addEventListener("pagehide", send);
+    return () => {
+      window.removeEventListener("pagehide", send);
+      clearInterval(id);
+      send();
+    };
+  }, [post.id]);
+
   const toggleMute = useCallback(() => {
     const video = videoRef.current;
     const next = !isMuted;
@@ -156,6 +199,12 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
       return;
     }
     setProgress((time / duration) * 100);
+    progressRef.current = (time / duration) * 100;
+    const d = time - lastTRef.current;
+    // >6s jump = seek/stall — don't credit it as watched time.
+    if (d > 0 && d <= 6) secAccRef.current += d;
+    lastTRef.current = time;
+    lastDurRef.current = duration;
   };
 
   return (

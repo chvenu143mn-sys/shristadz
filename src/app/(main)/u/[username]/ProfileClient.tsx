@@ -2,6 +2,7 @@
 
 
 import { useEffect, useState } from "react";
+import { enqueueEvent } from "@/lib/batch-events";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { Share2, Heart, Grid3x3, ChevronLeft, Lock } from "lucide-react";
@@ -31,6 +32,17 @@ export function PublicProfilePage({
   const [videos, setVideos] = useState<VideoPost[]>([]);
   const [videosLoading, setVideosLoading] = useState(true);
   const { following, setFollowing, toggle, isOwn, busy } = useFollow(user?.id);
+
+  // One visit per session per profile; a creator's own profile never counts.
+  useEffect(() => {
+    if (!user || isOwn) return;
+    try {
+      const key = `getnayi:pv:${user.id}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {}
+    enqueueEvent({ type: "profile_visit", targetId: user.id, at: Date.now() });
+  }, [user, isOwn]);
 
   useEffect(() => {
     let cancelled = false;

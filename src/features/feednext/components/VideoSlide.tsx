@@ -107,6 +107,7 @@ export function VideoSlideView({
       {hasProduct && geometry.dockBottom !== null && (
         <ProductDock
           video={video}
+          active={active}
           onOpen={(productId) => onOpenProduct(productId)}
           style={{
             left: c.dockOuterInset,

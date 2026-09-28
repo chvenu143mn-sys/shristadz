@@ -11,6 +11,8 @@ type FunnelRow = {
   comments: number;
   productOpens: number;
   storeClicks: number;
+  impressions: number;
+  couponCopies: number;
   follows: number;
   totalEvents: number;
   ctr: number;
@@ -45,7 +47,7 @@ export async function GET(request: NextRequest) {
     }
 
     const funnelMap = new Map<string, FunnelRow>();
-    const totals = { views: 0, likes: 0, saves: 0, shares: 0, comments: 0, productOpens: 0, storeClicks: 0, follows: 0, total: 0 };
+    const totals = { views: 0, likes: 0, saves: 0, shares: 0, comments: 0, productOpens: 0, storeClicks: 0, impressions: 0, couponCopies: 0, follows: 0, total: 0 };
 
     for (const ev of (events as any[]) ?? []) {
       const vid = ev.video_id as string | null;
@@ -60,6 +62,8 @@ export async function GET(request: NextRequest) {
           comments: 0,
           productOpens: 0,
           storeClicks: 0,
+          impressions: 0,
+          couponCopies: 0,
           follows: 0,
           totalEvents: 0,
           ctr: 0,
@@ -98,6 +102,14 @@ export async function GET(request: NextRequest) {
           row.storeClicks += 1;
           totals.storeClicks += 1;
           break;
+        case "product_impression":
+          row.impressions += 1;
+          totals.impressions += 1;
+          break;
+        case "coupon_copy":
+          row.couponCopies += 1;
+          totals.couponCopies += 1;
+          break;
         case "follow":
           row.follows += 1;
           totals.follows += 1;
@@ -108,7 +120,8 @@ export async function GET(request: NextRequest) {
     }
 
     for (const row of funnelMap.values()) {
-      row.ctr = row.views ? Math.round((row.storeClicks / row.views) * 1000) / 10 : 0;
+      // Universal definition: Product CTR = store clicks ÷ product impressions.
+      row.ctr = row.impressions ? Math.round((row.storeClicks / row.impressions) * 1000) / 10 : 0;
       row.openRate = row.views ? Math.round((row.productOpens / row.views) * 1000) / 10 : 0;
     }
 
@@ -171,10 +184,12 @@ export async function GET(request: NextRequest) {
         comments: r.comments,
         productOpens: r.productOpens,
         storeClicks: r.storeClicks,
+        impressions: r.impressions,
+        couponCopies: r.couponCopies,
         follows: r.follows,
         totalEvents: r.totalEvents,
         ctr: r.ctr,
-        ctrLabel: `${r.ctr}%`,
+        ctrLabel: r.impressions >= 10 ? `${r.ctr}%` : "—",
         openRate: r.openRate,
         openRateLabel: `${r.openRate}%`,
         watchAvgPct: watch?.avgPct ?? 0,
@@ -204,8 +219,9 @@ export async function GET(request: NextRequest) {
       totalPages,
       totals: {
         ...totals,
-        funnelCtr: totals.views ? Math.round((totals.storeClicks / totals.views) * 1000) / 10 : 0,
-        funnelOpenRate: totals.views ? Math.round((totals.productOpens / totals.views) * 1000) / 10 : 0,
+        productCtr: totals.impressions >= 10 ? Math.round((totals.storeClicks / totals.impressions) * 1000) / 10 : 0,
+        productCtrReady: totals.impressions >= 10,
+        openRate: totals.views ? Math.round((totals.productOpens / totals.views) * 1000) / 10 : 0,
       },
     });
   } catch (error) {

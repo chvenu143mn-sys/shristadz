@@ -23,7 +23,10 @@ export type FeedEventType =
   | "follow"
   | "progress"
   | "product_open"
-  | "store_click";
+  | "store_click"
+  | "profile_visit"
+  | "product_impression"
+  | "coupon_copy";
 
 export function sendFeedEvents(
   events: Array<{ type: FeedEventType; targetId: string; meta?: Record<string, unknown> }>
@@ -263,7 +266,9 @@ export function useFeedInteractions(options: {
       }
       const next = !current.following;
       const optimistic = setFollowOptimistic(creator.id, next, current.followerCount);
-      sendFeedEvents([{ type: "follow", targetId: creator.id, meta: { following: next } }]);
+      sendFeedEvents([
+        { type: "follow", targetId: creator.id, meta: { following: next, videoId: video.id } },
+      ]);
       fetch(`/api/users/${creator.id}/follow`, { method: "POST" })
         .then(async (res) => {
           if (res.status === 401) {
@@ -291,10 +296,12 @@ export function useFeedInteractions(options: {
     (video: FeedVideo) => {
       const origin = typeof window !== "undefined" ? window.location.origin : "";
       const url = origin ? `${origin}/video/${video.id}` : `/video/${video.id}`;
-      sendFeedEvents([{ type: "share", targetId: video.id }]);
       const nav = typeof navigator !== "undefined" ? navigator : undefined;
       const copy = () => nav?.clipboard?.writeText(url).catch(() => {});
       const share = nav && typeof nav.share === "function" ? nav.share.bind(nav) : undefined;
+      sendFeedEvents([
+        { type: "share", targetId: video.id, meta: { channel: share ? "device" : "copy" } },
+      ]);
       let shareTitle = video.title || "Getnayi video";
       try {
         const { buildShareContext } = require("@/lib/shareCopy");

@@ -98,6 +98,9 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
       ta.remove();
     }
     setCopied(true);
+    sendFeedEvents([
+      { type: "coupon_copy", targetId: video.id, meta: { productId: product.id } },
+    ]);
     setTimeout(() => setCopied(false), 1600);
   };
 
@@ -167,7 +170,8 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
                   )}
                   <span className="fn-ps-clicks">
                     <MousePointerClick size={12} strokeWidth={2} aria-hidden />
-                    {formatCount(Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens))} link {Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens) === 1 ? "open" : "opens"}
+                    {formatCount(Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens))} store{" "}
+                    {Math.max(freshClicks ?? 0, (product.clickCount ?? 0) + extraOpens) === 1 ? "click" : "clicks"}
                   </span>
                 </span>
               </div>

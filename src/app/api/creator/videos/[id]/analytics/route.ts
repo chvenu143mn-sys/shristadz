@@ -2,6 +2,29 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { canViewAnalytics } from "@/lib/entitlements";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { groupRare } from "@/lib/analytics/threshold";
+
+type SourceRow = { source: string; views: number };
+type ChannelRow = { channel: string; shares: number };
+
+/** Privacy floor (<5 folded into Other) for the creator-facing breakdowns. */
+function thresholdSources(rows: SourceRow[]): SourceRow[] {
+  return groupRare(
+    rows.map((r) => ({ source: r.source, value: r.views })),
+    "source",
+    [],
+    5
+  ).map((r) => ({ source: r.label, views: r.value }));
+}
+
+function thresholdChannels(rows: ChannelRow[]): ChannelRow[] {
+  return groupRare(
+    rows.map((r) => ({ channel: r.channel, value: r.shares })),
+    "channel",
+    [],
+    5
+  ).map((r) => ({ channel: r.label, shares: r.value }));
+}
 
 export async function GET(
   request: NextRequest,
@@ -37,8 +60,15 @@ export async function GET(
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const analytics = data as Record<string, unknown>;
+  if (Array.isArray(analytics["sources"])) {
+    analytics["sources"] = thresholdSources(analytics["sources"] as SourceRow[]);
+  }
+  if (Array.isArray(analytics["shareChannels"])) {
+    analytics["shareChannels"] = thresholdChannels(analytics["shareChannels"] as ChannelRow[]);
+  }
   return NextResponse.json(
-    { analytics: data },
+    { analytics },
     { headers: { "Cache-Control": "no-store, private" } }
   );
 }

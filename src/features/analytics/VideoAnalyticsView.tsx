@@ -13,11 +13,28 @@ export type VideoAnalytics = {
   views: number;
   uniqueViewers: number;
   productOpens: number;
+  impressions: number;
   storeClicks: number;
+  couponCopies: number;
   likes: number;
   saves: number;
   shares: number;
   comments: number;
+  watchSec: number;
+  followsGained: number;
+  sources: Array<{ source: string; views: number }>;
+  shareChannels: Array<{ channel: string; shares: number }>;
+  funnel: {
+    views: number;
+    engagements: number;
+    productOpens: number;
+    storeClicks: number;
+  };
+  vsAverage?: {
+    avgViews?: number;
+    avgSaveRate?: number;
+    avgStoreCtr?: number;
+  };
   retention: {
     avgPercent: number;
     completedCount: number;
@@ -31,10 +48,46 @@ export type VideoAnalytics = {
     storeName: string | null;
     imageUrl: string | null;
     clicks: number;
+    impressions: number;
+    couponCopies: number;
   }>;
 };
 
 const compact = new Intl.NumberFormat("en", { notation: "compact" });
+
+function fmtSec(sec: number): string {
+  if (sec >= 3600) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.round((sec % 3600) / 60);
+    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  }
+  if (sec >= 60) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return s > 0 ? `${m}m ${s}s` : `${m}m`;
+  }
+  return `${sec}s`;
+}
+
+const SRC_LABELS: Record<string, string> = {
+  feed: "Feed",
+  search: "Search",
+  watch: "Video page",
+  profile: "Profile",
+  discover: "Discover",
+  home: "Home",
+  external: "External sites",
+  direct: "Direct",
+  other: "Other",
+  unknown: "Unclassified",
+};
+
+const CH_LABELS: Record<string, string> = {
+  device: "Device share sheet",
+  copy: "Copy link",
+  other: "Other",
+  unknown: "Unclassified",
+};
 
 function pct(n: number, d: number): string {
   if (!d) return "—";
@@ -161,8 +214,19 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
         >
           {[
             { label: "Views", value: compact.format(analytics.views), sub: `${compact.format(analytics.uniqueViewers)} unique` },
+            { label: "Watch time", value: fmtSec(analytics.watchSec ?? 0), sub: "from play heartbeats" },
+            {
+              label: "Avg watch time",
+              value: analytics.uniqueViewers > 0 ? fmtSec(Math.round((analytics.watchSec ?? 0) / analytics.uniqueViewers)) : "—",
+              sub: "per viewer",
+            },
             { label: "Store clicks", value: compact.format(analytics.storeClicks), sub: "outbound to store" },
-            { label: "Outbound CTR", value: pct(analytics.storeClicks, analytics.views), sub: "clicks ÷ views" },
+            { label: "Coupon copies", value: compact.format(analytics.couponCopies ?? 0), sub: "codes copied" },
+            {
+              label: "Product CTR",
+              value: (analytics.impressions ?? 0) >= 10 ? pct(analytics.storeClicks, analytics.impressions) : "—",
+              sub: "store clicks ÷ impressions",
+            },
             { label: "Hook rate (3s)", value: pct(retention.hookCount, analytics.uniqueViewers || analytics.views), sub: "past 15% mark" },
           ].map((kpi) => (
             <div key={kpi.label} className="st-card">
@@ -198,12 +262,133 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
       </section>
 
       <section>
-        <p className="st-section-head">Commerce funnel</p>
+        <p className="st-section-head">Conversion funnel</p>
         <div className="st-card">
           <div className="st-card-pad" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <FunnelRow label="Video views" value={analytics.views} total={analytics.views} />
-            <FunnelRow label="Product dock opens" value={analytics.productOpens} total={analytics.views} />
-            <FunnelRow label="Brand store clicks" value={analytics.storeClicks} total={analytics.views} accent />
+            <FunnelRow label="Video views" value={analytics.funnel.views} total={analytics.views} />
+            <FunnelRow label="Engagements" value={analytics.funnel.engagements} total={analytics.views} />
+            <FunnelRow label="Product opens" value={analytics.funnel.productOpens} total={analytics.views} />
+            <FunnelRow label="Store clicks" value={analytics.funnel.storeClicks} total={analytics.views} accent />
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p className="st-section-head">Traffic sources</p>
+        <div className="st-card">
+          {analytics.sources.length === 0 ? (
+            <div className="st-card-pad" style={{ fontSize: 13, color: "rgba(255,255,255,.48)" }}>
+              No views recorded for this video yet.
+            </div>
+          ) : (
+            analytics.sources.map((s, i) => (
+              <div
+                key={s.source}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  padding: "10px 14px",
+                  borderBottom: i === analytics.sources.length - 1 ? 0 : "1px solid rgba(255,255,255,.08)",
+                }}
+              >
+                <span style={{ flex: 1, fontSize: 13 }}>{SRC_LABELS[s.source] ?? s.source}</span>
+                <span style={{ fontSize: 13, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                  {compact.format(s.views)}
+                  <span style={{ fontWeight: 500, color: "rgba(255,255,255,.48)" }}>
+                    {" "}
+                    · {pct(s.views, analytics.views)}
+                  </span>
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="st-card" style={{ marginTop: 8 }}>
+          <div className="st-card-pad" style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px", fontSize: 13 }}>
+            <span style={{ color: "rgba(255,255,255,.48)", width: "100%" }}>Shared via</span>
+            {analytics.shareChannels.length === 0 ? (
+              <span style={{ color: "rgba(255,255,255,.48)" }}>No shares recorded yet.</span>
+            ) : (
+              analytics.shareChannels.map((c) => (
+                <span key={c.channel} style={{ color: "rgba(255,255,255,.72)" }}>
+                  {CH_LABELS[c.channel] ?? c.channel}:{" "}
+                  <strong style={{ color: "#fff", fontVariantNumeric: "tabular-nums" }}>
+                    {compact.format(c.shares)}
+                  </strong>
+                </span>
+              ))
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p className="st-section-head">Compared to your average</p>
+        <div className="st-card">
+          <div className="st-card-pad" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {[
+              {
+                label: "Views",
+                mine: analytics.views,
+                avg: analytics.vsAverage?.avgViews ?? 0,
+                fmt: (n: number) => compact.format(n),
+              },
+              {
+                label: "Save rate",
+                mine: analytics.views > 0 ? Math.round((analytics.saves / analytics.views) * 1000) / 10 : 0,
+                avg: analytics.vsAverage?.avgSaveRate ?? 0,
+                fmt: (n: number) => `${n}%`,
+              },
+              {
+                label: "Product CTR",
+                mine:
+                  (analytics.impressions ?? 0) >= 10
+                    ? Math.round((analytics.storeClicks / analytics.impressions) * 1000) / 10
+                    : 0,
+                avg: analytics.vsAverage?.avgStoreCtr ?? 0,
+                fmt: (n: number) => `${n}%`,
+              },
+            ].map((row) => {
+              const max = Math.max(row.mine, row.avg, 1);
+              return (
+                <div key={row.label} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+                    <span style={{ color: "rgba(255,255,255,.72)" }}>{row.label}</span>
+                    <span style={{ fontVariantNumeric: "tabular-nums" }}>
+                      <strong>This video {row.fmt(row.mine)}</strong>
+                      <span style={{ color: "rgba(255,255,255,.48)" }}>
+                        {" "}
+                        · your average {row.fmt(row.avg)}
+                      </span>
+                    </span>
+                  </div>
+                  <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
+                    <div
+                      style={{
+                        height: "100%",
+                        width: `${Math.max(2, Math.round((row.mine / max) * 100))}%`,
+                        borderRadius: 999,
+                        background: "#E8491D",
+                      }}
+                    />
+                  </div>
+                  <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,.08)", overflow: "hidden" }}>
+                    <div
+                      style={{
+                        height: "100%",
+                        width: `${Math.max(2, Math.round((row.avg / max) * 100))}%`,
+                        borderRadius: 999,
+                        background: "rgba(255,255,255,.38)",
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            <p style={{ margin: 0, fontSize: 12, color: "rgba(255,255,255,.48)" }}>
+              Orange = this video · grey = your average across videos with at least one view.
+            </p>
           </div>
         </div>
       </section>
@@ -239,8 +424,28 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
                     <div style={{ height: "100%", width: `${Math.round((p.clicks / topClicks) * 100)}%`, background: "#E8491D", borderRadius: 999 }} />
                   </div>
                 </div>
-                <span style={{ fontSize: 13, fontWeight: 700, fontVariantNumeric: "tabular-nums", flex: "none" }}>
-                  {compact.format(p.clicks)}
+                <span
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 700,
+                    fontVariantNumeric: "tabular-nums",
+                    flex: "none",
+                    textAlign: "right",
+                  }}
+                >
+                  {compact.format(p.clicks)} store {p.clicks === 1 ? "click" : "clicks"}
+                  {(p.couponCopies ?? 0) > 0 && (
+                    <span
+                      style={{
+                        display: "block",
+                        fontSize: 11.5,
+                        fontWeight: 500,
+                        color: "rgba(255,255,255,.48)",
+                      }}
+                    >
+                      {p.couponCopies} coupon {p.couponCopies === 1 ? "copy" : "copies"}
+                    </span>
+                  )}
                 </span>
               </div>
             ))}
@@ -257,6 +462,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
               ["Comments", analytics.comments],
               ["Saves", analytics.saves],
               ["Shares", analytics.shares],
+              ["Follows gained", analytics.followsGained ?? 0],
             ].map(([label, value]) => (
               <span key={label as string} style={{ color: "rgba(255,255,255,.72)" }}>
                 {label}:{" "}

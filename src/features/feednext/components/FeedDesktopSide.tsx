@@ -22,6 +22,21 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
     setPage(0);
   }, [video?.id]);
   const primary = products.length > 0 ? products[Math.min(page, products.length - 1)] : undefined;
+
+  // The right rail shows only the active slide's products; paging to the next
+  // product is its own impression. Once per product per session.
+  useEffect(() => {
+    if (!video || !primary) return;
+    try {
+      const key = `getnayi:pi:${video.id}:${primary.id}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {}
+    sendFeedEvents([
+      { type: "product_impression", targetId: video.id, meta: { productId: primary.id } },
+    ]);
+  }, [video, primary, page]);
+
   useEffect(() => {
     setFreshClicks(null);
     if (!primary) return;
@@ -105,11 +120,17 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
             </span>
             <span className="fn-dt-product-clicks">
               <MousePointerClick size={11} strokeWidth={2} aria-hidden />
-              {formatCount(Math.max(freshClicks ?? 0, primary.clickCount ?? 0))} link {Math.max(freshClicks ?? 0, primary.clickCount ?? 0) === 1 ? "open" : "opens"}
+              {formatCount(Math.max(freshClicks ?? 0, primary.clickCount ?? 0))} store{" "}
+              {Math.max(freshClicks ?? 0, primary.clickCount ?? 0) === 1 ? "click" : "clicks"}
             </span>
             </button>
             {primary.couponCode && (
-              <CouponCopy code={primary.couponCode} className="fn-dt-product-coupon" />
+              <CouponCopy
+                code={primary.couponCode}
+                className="fn-dt-product-coupon"
+                videoId={video?.id}
+                productId={primary.id}
+              />
             )}
             <button type="button" className="fn-dt-product-cta" onClick={openStore}>
               View product

@@ -2,7 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 import {
   capViewProgress,
   extractViewIds,
+  filterThrottledCouponCopies,
+  filterThrottledImpressions,
   filterThrottledProductEvents,
+  filterThrottledProfileVisits,
   filterThrottledViews,
   sanitizeEvents,
   toRpcEvents,
@@ -39,6 +42,23 @@ describe("sanitizeEvents", () => {
     ]);
     expect(valid).toHaveLength(1);
     expect(droppedInvalid).toBe(1);
+  });
+
+  it("keeps profile_visit and product_impression", () => {
+    const { valid, droppedInvalid } = sanitizeEvents([
+      { type: "profile_visit", targetId: guid(1), at: 1 },
+      { type: "product_impression", targetId: guid(2), at: 2, meta: { productId: guid(3) } },
+    ]);
+    expect(valid).toHaveLength(2);
+    expect(droppedInvalid).toBe(0);
+  });
+
+  it("keeps coupon_copy", () => {
+    const { valid, droppedInvalid } = sanitizeEvents([
+      { type: "coupon_copy", targetId: guid(1), at: 1, meta: { productId: guid(2) } },
+    ]);
+    expect(valid).toHaveLength(1);
+    expect(droppedInvalid).toBe(0);
   });
 
   it("drops non-object entries", () => {
@@ -207,5 +227,159 @@ describe("toRpcEvents", () => {
   it("carries meta through", () => {
     const rpc = toRpcEvents([{ type: "view", targetId: guid(1), at: 1, meta: { p: 1 } }]);
     expect(rpc[0]).toMatchObject({ meta: { p: 1 } });
+  });
+
+  it("maps product_impression like product_open (video + productLinkId)", () => {
+    const rpc = toRpcEvents([
+      { type: "product_impression", targetId: guid(2), at: 1, meta: { productId: guid(4) } },
+    ]);
+    expect(rpc[0]).toMatchObject({
+      type: "product_impression",
+      videoId: guid(2),
+      productLinkId: guid(4),
+    });
+  });
+
+  it("maps profile_visit to targetId (the profile owner's user id)", () => {
+    const rpc = toRpcEvents([{ type: "profile_visit", targetId: guid(3), at: 1 }]);
+    expect(rpc[0]).toMatchObject({ type: "profile_visit", targetId: guid(3) });
+    expect(rpc[0]).not.toHaveProperty("videoId");
+  });
+
+  it("maps coupon_copy like product_open (video + productLinkId)", () => {
+    const rpc = toRpcEvents([
+      { type: "coupon_copy", targetId: guid(2), at: 1, meta: { productId: guid(4) } },
+    ]);
+    expect(rpc[0]).toMatchObject({ type: "coupon_copy", videoId: guid(2), productLinkId: guid(4) });
+  });
+});
+
+describe("filterThrottledProfileVisits", () => {
+  const visit = (targetId: string) => ({ type: "profile_visit" as const, targetId, at: 1 });
+
+  it("uses its own events:profile budget key per target", async () => {
+    const consume = vi.fn(async () => ({ ok: true as const }));
+    const { kept } = await filterThrottledProfileVisits([visit(guid(1))], "1.2.3.4", consume);
+    expect(kept).toHaveLength(1);
+    expect(consume).toHaveBeenCalledWith(`events:profile:1.2.3.4:${guid(1)}`);
+  });
+
+  it("drops profile_visit without a guid targetId and never consumes budget", async () => {
+    const consume = vi.fn(async () => ({ ok: true as const }));
+    const { kept, droppedThrottled } = await filterThrottledProfileVisits(
+      [{ type: "profile_visit", targetId: "not a user id!", at: 1 }],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(0);
+    expect(droppedThrottled).toBe(1);
+    expect(consume).not.toHaveBeenCalled();
+  });
+
+  it("passes non-profile events through without consuming", async () => {
+    const consume = vi.fn(async () => ({ ok: false as const }));
+    const { kept, droppedThrottled } = await filterThrottledProfileVisits(
+      [
+        { type: "view", targetId: guid(1), at: 1 },
+        { type: "save", targetId: guid(2), at: 2 },
+      ],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(2);
+    expect(droppedThrottled).toBe(0);
+    expect(consume).not.toHaveBeenCalled();
+  });
+
+  it("dedupes repeated visits to the same profile in one batch", async () => {
+    const consume = vi.fn(async () => ({ ok: true as const }));
+    await filterThrottledProfileVisits([visit(guid(1)), visit(guid(1))], "1.2.3.4", consume);
+    expect(consume).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("filterThrottledImpressions", () => {
+  const impression = (productId: string) => ({
+    type: "product_impression" as const,
+    targetId: guid(1),
+    at: 1,
+    meta: { productId },
+  });
+
+  it("uses a separate events:impression budget so it can never starve commerce", async () => {
+    const consume = vi.fn(async () => ({ ok: true as const }));
+    const { kept } = await filterThrottledImpressions([impression(guid(4))], "1.2.3.4", consume);
+    expect(kept).toHaveLength(1);
+    expect(consume).toHaveBeenCalledWith(`events:impression:1.2.3.4:${guid(4)}`);
+  });
+
+  it("drops impressions without meta.productId", async () => {
+    const consume = vi.fn(async () => ({ ok: true as const }));
+    const { kept, droppedThrottled } = await filterThrottledImpressions(
+      [{ type: "product_impression", targetId: guid(1), at: 1 }],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(0);
+    expect(droppedThrottled).toBe(1);
+    expect(consume).not.toHaveBeenCalled();
+  });
+
+  it("leaves every other event type untouched", async () => {
+    const consume = vi.fn(async () => ({ ok: false as const }));
+    const { kept, droppedThrottled } = await filterThrottledImpressions(
+      [
+        { type: "product_open", targetId: guid(1), at: 1, meta: { productId: guid(2) } },
+        { type: "view", targetId: guid(3), at: 2 },
+      ],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(2);
+    expect(droppedThrottled).toBe(0);
+    expect(consume).not.toHaveBeenCalled();
+  });
+});
+
+describe("filterThrottledCouponCopies", () => {
+  const copy = (productId: string) => ({
+    type: "coupon_copy" as const,
+    targetId: guid(1),
+    at: 1,
+    meta: { productId },
+  });
+
+  it("uses its own events:coupon budget per product", async () => {
+    const consume = vi.fn(async () => ({ ok: true as const }));
+    const { kept } = await filterThrottledCouponCopies([copy(guid(4))], "1.2.3.4", consume);
+    expect(kept).toHaveLength(1);
+    expect(consume).toHaveBeenCalledWith(`events:coupon:1.2.3.4:${guid(4)}`);
+  });
+
+  it("drops coupon_copy without meta.productId and never consumes budget", async () => {
+    const consume = vi.fn(async () => ({ ok: true as const }));
+    const { kept, droppedThrottled } = await filterThrottledCouponCopies(
+      [{ type: "coupon_copy", targetId: guid(1), at: 1 }],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(0);
+    expect(droppedThrottled).toBe(1);
+    expect(consume).not.toHaveBeenCalled();
+  });
+
+  it("leaves every other event type untouched", async () => {
+    const consume = vi.fn(async () => ({ ok: false as const }));
+    const { kept, droppedThrottled } = await filterThrottledCouponCopies(
+      [
+        { type: "store_click", targetId: guid(1), at: 1, meta: { productId: guid(2) } },
+        { type: "view", targetId: guid(3), at: 2 },
+      ],
+      "1.2.3.4",
+      consume
+    );
+    expect(kept).toHaveLength(2);
+    expect(droppedThrottled).toBe(0);
+    expect(consume).not.toHaveBeenCalled();
   });
 });

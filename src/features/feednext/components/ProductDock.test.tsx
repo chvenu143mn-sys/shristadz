@@ -66,23 +66,23 @@ function videoFixture(): FeedVideo {
   } as unknown as FeedVideo;
 }
 
-describe("ProductDock opens count", () => {
-  it("shows the opens count without opening the product sheet", async () => {
+describe("ProductDock store clicks count", () => {
+  it("shows the store clicks count without opening the product sheet", async () => {
     render(
       <ToastProvider>
-        <ProductDock video={videoFixture()} onOpen={vi.fn()} />
+        <ProductDock video={videoFixture()} active onOpen={vi.fn()} />
       </ToastProvider>
     );
-    expect(await screen.findByText(/opens/)).toBeInTheDocument();
+    expect(await screen.findByText(/store clicks/)).toBeInTheDocument();
   });
 
-  it("keeps the opens count outside the sideways facts lane so it is never scrolled out of view", async () => {
+  it("keeps the store clicks count outside the sideways facts lane so it is never scrolled out of view", async () => {
     const { container } = render(
       <ToastProvider>
-        <ProductDock video={videoFixture()} onOpen={vi.fn()} />
+        <ProductDock video={videoFixture()} active onOpen={vi.fn()} />
       </ToastProvider>
     );
-    await screen.findByText(/opens/);
+    await screen.findByText(/store clicks/);
     expect(container.querySelectorAll(".fn-product-facts .fn-product-clicks").length).toBe(0);
     expect(container.querySelectorAll(".fn-product-meta > .fn-product-clicks").length).toBe(1);
   });

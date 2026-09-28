@@ -1,0 +1,170 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { POST } from "./route";
+
+const mocks = vi.hoisted(() => ({
+  user: null as null | { id: string },
+  resolved: null as null | { razorpayPlanId: string },
+  status: {
+    planStatus: "NONE",
+    plan: "FREE",
+    pendingSubscriptionId: null as string | null,
+  },
+  hasPending: false,
+  fetchCalls: [] as { url: string; body: Record<string, unknown> }[],
+}));
+
+vi.mock("@/lib/session", () => ({ getCurrentUser: async () => mocks.user }));
+
+vi.mock("@/lib/rate-limit", () => ({
+  ipKey: () => "1.2.3.4",
+  rateLimit: async () => ({ ok: true }),
+  rateLimitedResponse: (_ms: number, msg: string) =>
+    new Response(JSON.stringify({ error: { message: msg } }), { status: 429 }),
+  BILLING_CHECKOUT: { limit: 3, windowMs: 60_000 },
+}));
+
+vi.mock("@/lib/security-log", () => ({ logSecurityEvent: async () => {} }));
+
+vi.mock("@/lib/razorpay", () => ({
+  getUserSubscriptionStatus: async () => mocks.status,
+  hasActiveOrPendingSubscription: async () => mocks.hasPending,
+  isPendingSubscriptionUnpayable: async () => false,
+  clearPendingSubscription: async () => {},
+  resolveRazorpayPlan: () => mocks.resolved,
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: () => ({
+      update: () => ({ eq: async () => ({ error: null }) }),
+    }),
+  }),
+}));
+
+function post(body: Record<string, unknown>) {
+  return POST(
+    new Request("http://localhost/api/billing/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  );
+}
+
+function lastPayload(): Record<string, any> {
+  const call = mocks.fetchCalls[mocks.fetchCalls.length - 1];
+  expect(call).toBeDefined();
+  return call.body as Record<string, any>;
+}
+
+beforeEach(() => {
+  mocks.user = { id: "u1" };
+  mocks.resolved = { razorpayPlanId: "plan_SILVER_M" };
+  mocks.status = { planStatus: "NONE", plan: "FREE", pendingSubscriptionId: null };
+  mocks.hasPending = false;
+  mocks.fetchCalls = [];
+
+  vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_key");
+  vi.stubEnv("RAZORPAY_KEY_SECRET", "test_secret");
+  vi.stubEnv("RAZORPAY_PLAN_SILVER_MONTHLY", "plan_SILVER_M");
+  vi.stubEnv("RAZORPAY_PLAN_SILVER_ANNUAL", "plan_SILVER_Y");
+  vi.stubEnv("RAZORPAY_PLAN_GOLD_MONTHLY", "plan_GOLD_M");
+  vi.stubEnv("RAZORPAY_PLAN_GOLD_ANNUAL", "plan_GOLD_Y");
+  vi.stubEnv("RAZORPAY_OFFER_SILVER_INTRO", "offer_SILVER");
+  vi.stubEnv("RAZORPAY_OFFER_GOLD_INTRO", "offer_GOLD");
+
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: unknown, init?: { body?: string }) => {
+      mocks.fetchCalls.push({
+        url: String(_url),
+        body: JSON.parse(String(init?.body)),
+      });
+      return {
+        ok: true,
+        json: async () => ({ id: "sub_new", short_url: "https://rzp.io/l/xyz" }),
+      };
+    })
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("POST /api/billing/checkout (subscriptions v2)", () => {
+  it("attaches the Silver intro offer on a monthly checkout and returns the modal key pair", async () => {
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json).toMatchObject({
+      checkoutUrl: "https://rzp.io/l/xyz",
+      subscriptionId: "sub_new",
+      pendingPlanId: "PRO",
+    });
+    expect(json.keyId).toBe("rzp_test_key");
+    expect(lastPayload().offer_id).toBe("offer_SILVER");
+  });
+
+  it("attaches the Gold intro offer for a GOLD monthly checkout", async () => {
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(200);
+    expect(lastPayload().plan_id).toBe("plan_GOLD_M");
+    expect(lastPayload().offer_id).toBe("offer_GOLD");
+  });
+
+  it("never attaches an intro offer to an annual checkout (two months free already embedded)", async () => {
+    mocks.resolved = { razorpayPlanId: "plan_SILVER_Y" };
+    const res = await post({ planId: "PRO", cycle: "annual" });
+    expect(res.status).toBe(200);
+    expect(lastPayload().plan_id).toBe("plan_SILVER_Y");
+    expect(lastPayload().offer_id).toBeUndefined();
+  });
+
+  it("returns 404 PLAN_UNAVAILABLE for invite-only Elite", async () => {
+    mocks.resolved = null;
+    const res = await post({ planId: "ELITE", cycle: "monthly" });
+    expect(res.status).toBe(404);
+    const json = await res.json();
+    expect(json.error.code).toBe("PLAN_UNAVAILABLE");
+    expect(mocks.fetchCalls).toHaveLength(0);
+  });
+});
+
+// Razorpay's payments/create endpoint rejects any subscription whose implied
+// end_time is past 4765046400 (2121-01-01) with
+// "end_time must be between 946684800 and 4765046400" — subscription creation
+// accepts the count, then every payment 400s. 10-year horizon for both cycles.
+const RAZORPAY_PAYMENT_END_CAP = 4765046400;
+
+function impliedEndSeconds(totalCount: number, cycle: "monthly" | "annual") {
+  const maxDaysPerCycle = cycle === "annual" ? 366 : 31;
+  return Math.floor(Date.now() / 1000) + totalCount * maxDaysPerCycle * 86_400;
+}
+
+describe("subscription cycle count stays inside Razorpay's payment window", () => {
+  it("monthly checkout sends a 10-year count whose implied end is payable", async () => {
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+    expect(res.status).toBe(200);
+    const count = lastPayload().total_count;
+    expect(count).toBe(120);
+    expect(count).toBeGreaterThan(0);
+    expect(impliedEndSeconds(count, "monthly")).toBeLessThanOrEqual(
+      RAZORPAY_PAYMENT_END_CAP
+    );
+  });
+
+  it("annual checkout sends a 10-year count whose implied end is payable", async () => {
+    mocks.resolved = { razorpayPlanId: "plan_SILVER_Y" };
+    const res = await post({ planId: "PRO", cycle: "annual" });
+    expect(res.status).toBe(200);
+    const count = lastPayload().total_count;
+    expect(count).toBe(10);
+    expect(count).toBeGreaterThan(0);
+    expect(impliedEndSeconds(count, "annual")).toBeLessThanOrEqual(
+      RAZORPAY_PAYMENT_END_CAP
+    );
+  });
+});

@@ -76,6 +76,7 @@ export const ADMIN = { limit: 20, windowMs: 60_000 } as const;
 // Billing rate limits — generous enough for legitimate flows, tight enough
 // to stop abuse of checkout/cancel/plan-change.
 export const BILLING_CHECKOUT = { limit: 3, windowMs: 60_000 } as const;
+export const BILLING_VERIFY = { limit: 5, windowMs: 60_000 } as const;
 export const BILLING_CANCEL = { limit: 5, windowMs: 3_600_000 } as const;
 export const BILLING_PLAN_CHANGE = { limit: 3, windowMs: 3_600_000 } as const;
 export const BILLING_STATUS = { limit: 30, windowMs: 60_000 } as const;

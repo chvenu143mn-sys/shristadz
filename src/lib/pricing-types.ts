@@ -47,7 +47,7 @@ export type BillingCycle = "monthly" | "annual";
 
 export type PricingPlanOverride = {
   id: PlanId;
-  /** Display name, e.g. "Creator Pro". */
+  /** Display name, e.g. "Creator Silver". */
   name?: string;
   /** Price in paise. null = invite-only / not purchasable. */
   pricePaise?: number | null;

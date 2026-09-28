@@ -1,6 +1,5 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { LAUNCH_PRICE_PAISE } from "@/lib/subscriptions";
 import type { PricingConfig, Testimonial, PricingPlanOverride } from "@/lib/pricing-types";
 
 /**
@@ -56,8 +55,8 @@ const DEFAULT_PRICING_CONFIG: PricingConfig = {
   eyebrow: "Launch price · limited period",
   headline: "Publish every day. Not four times a month.",
   subhead:
-    "Creator Pro gives you 20 uploads a month, the analytics that show which videos actually drive store clicks, and priority review — at the launch price.",
-  ctaLabel: "Start Creator Pro",
+    "Creator Silver gives you 20 uploads a month, the analytics that show which videos actually drive store clicks, and priority review — at the launch price.",
+  ctaLabel: "Start Creator Silver",
   targetPlan: "PRO",
   ctaReassurance: "Cancel anytime · UPI AutoPay",
   defaultCycle: "monthly",
@@ -75,16 +74,26 @@ const DEFAULT_PRICING_CONFIG: PricingConfig = {
     },
     {
       id: "PRO",
-      name: "Creator Pro",
-      pricePaise: LAUNCH_PRICE_PAISE,
-      wasPricePaise: 39900,
-      // Set a real annual price in the admin panel to reveal the yearly option.
-      // While this is null the monthly/annual switch stays hidden.
-      annualPricePaise: null,
-      annualWasPricePaise: 39900 * 12,
+      name: "Creator Silver",
+      pricePaise: 39900,
+      wasPricePaise: null,
+      annualPricePaise: 399000,
+      annualWasPricePaise: 478800,
       cadence: "per month",
       summary: "For creators who publish on a schedule and watch what converts.",
       badge: "Recommended",
+      visible: true,
+    },
+    {
+      id: "GOLD",
+      name: "Creator Gold",
+      pricePaise: 79900,
+      wasPricePaise: null,
+      annualPricePaise: 799000,
+      annualWasPricePaise: 958800,
+      cadence: "per month",
+      summary: "For creators who publish daily and decide from the numbers.",
+      badge: null,
       visible: true,
     },
     {

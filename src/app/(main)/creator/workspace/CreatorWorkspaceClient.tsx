@@ -228,7 +228,7 @@ export default function CreatorWorkspaceClient({
               <p className="au-onboardingBodyText">
                 {entitlements.analytics
                   ? "Your video analytics dashboard is being prepared."
-                  : "Analytics are available on the Creator Pro plan."}
+                  : "Analytics are available on the Creator Silver plan."}
               </p>
               {!entitlements.analytics && (
                 <button

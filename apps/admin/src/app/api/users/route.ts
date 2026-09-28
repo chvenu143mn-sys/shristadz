@@ -5,7 +5,7 @@ import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, USER_ROLES } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, ADMIN_API } from "@/lib/rate-limit";
 
-const PLANS = new Set(["FREE", "PRO", "ELITE"]);
+const PLANS = new Set(["FREE", "PRO", "GOLD", "ELITE"]);
 
 export async function GET(request: NextRequest) {
   try {

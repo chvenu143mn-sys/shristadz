@@ -22,7 +22,7 @@ export async function GET(
   if (!(await canViewAnalytics(user.id))) {
     return NextResponse.json(
       {
-        error: "Analytics is a Creator Pro feature",
+        error: "Analytics requires a paid plan",
         code: "PLAN_REQUIRED",
         upgrade: "/settings/billing",
       },

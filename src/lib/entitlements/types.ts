@@ -1,4 +1,4 @@
-export type PlanId = "FREE" | "PRO" | "ELITE";
+export type PlanId = "FREE" | "PRO" | "GOLD" | "ELITE";
 
 export type PlanStatus =
   | "NONE"
@@ -40,8 +40,15 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
     priorityModeration: true,
     verifiedBadge: true,
   },
+  GOLD: {
+    videoLimit: 60,
+    analytics: true,
+    maxResolution: "1080p",
+    priorityModeration: true,
+    verifiedBadge: true,
+  },
   ELITE: {
-    videoLimit: 1000,
+    videoLimit: 100,
     analytics: true,
     maxResolution: "1080p",
     priorityModeration: true,
@@ -54,5 +61,5 @@ export function planEntitlements(plan: PlanId): Entitlements {
 }
 
 export function isPlanId(value: unknown): value is PlanId {
-  return value === "FREE" || value === "PRO" || value === "ELITE";
+  return value === "FREE" || value === "PRO" || value === "GOLD" || value === "ELITE";
 }

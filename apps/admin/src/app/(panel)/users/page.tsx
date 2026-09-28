@@ -364,7 +364,7 @@ export default function UsersPage() {
             <div className="flex flex-col gap-1.5 text-label">
               <span className="text-micro text-ink-3">New plan</span>
               <div className="flex gap-1.5">
-                {["FREE", "PRO", "ELITE"].map((p) => (
+                {["FREE", "PRO", "GOLD", "ELITE"].map((p) => (
                   <button
                     key={p}
                     type="button"

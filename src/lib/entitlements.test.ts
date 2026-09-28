@@ -46,11 +46,14 @@ describe("plan configuration", () => {
   it("exposes FREE as the fallback for an unknown plan", () => {
     expect(planEntitlements("FREE").videoLimit).toBe(4);
     expect(planEntitlements("PRO").videoLimit).toBe(20);
+    expect(planEntitlements("GOLD").videoLimit).toBe(60);
+    expect(planEntitlements("ELITE").videoLimit).toBe(100);
   });
 
   it("accepts only real plan ids", () => {
     expect(isPlanId("FREE")).toBe(true);
     expect(isPlanId("PRO")).toBe(true);
+    expect(isPlanId("GOLD")).toBe(true);
     expect(isPlanId("ELITE")).toBe(true);
     expect(isPlanId("free")).toBe(false);
     expect(isPlanId("SUPER")).toBe(false);

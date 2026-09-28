@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/session";
-import { getUserSubscriptionStatus } from "@/lib/razorpay";
+import { getUserSubscriptionStatus, resolveRazorpayPlan } from "@/lib/razorpay";
 import { enforceFlow, getFlowState } from "@/lib/flow/server";
 import { isCreatorRole } from "@/lib/flow/state";
 import {
@@ -11,12 +11,12 @@ import {
   type PlanId,
 } from "@/lib/entitlements";
 import { getPricingConfig } from "@/lib/pricing-config";
-import { STANDARD_PRICE_PAISE, toPlanOffer, type PlanOffer } from "@/lib/plan-presentation";
+import { INTRO_OFFERS, STANDARD_PRICE_PAISE, toPlanOffer, type PlanOffer } from "@/lib/plan-presentation";
 import BillingClient from "./BillingClient";
 
 export const dynamic = "force-dynamic";
 
-const PLAN_ORDER: PlanId[] = ["FREE", "PRO", "ELITE"];
+const PLAN_ORDER: PlanId[] = ["FREE", "PRO", "GOLD", "ELITE"];
 
 export default async function BillingPage({
   searchParams,
@@ -106,17 +106,32 @@ export default async function BillingPage({
     };
   }).filter((p) => p.visible !== false);
 
-  // The client will call /api/billing/checkout to get a checkout URL.
-  // The server resolves the plan from the server-side catalog so the
-  // client can never influence the price or plan_id.
+  // Purchase gating comes from the server catalog — links no longer decide
+  // what is sellable. ELITE is invite-only: never self-serve.
+  const purchasable = {
+    FREE: { monthly: false, annual: false },
+    PRO: {
+      monthly: resolveRazorpayPlan("PRO", "monthly") !== null,
+      annual: resolveRazorpayPlan("PRO", "annual") !== null,
+    },
+    GOLD: {
+      monthly: resolveRazorpayPlan("GOLD", "monthly") !== null,
+      annual: resolveRazorpayPlan("GOLD", "annual") !== null,
+    },
+    ELITE: { monthly: false, annual: false },
+  } satisfies Record<PlanId, { monthly: boolean; annual: boolean }>;
+
+  const introHints = {
+    FREE: null,
+    PRO: process.env.RAZORPAY_OFFER_SILVER_INTRO ? (INTRO_OFFERS.PRO ?? null) : null,
+    GOLD: process.env.RAZORPAY_OFFER_GOLD_INTRO ? (INTRO_OFFERS.GOLD ?? null) : null,
+    ELITE: null,
+  } satisfies Record<PlanId, { firstPaise: number; thenPaise: number } | null>;
+
+  // Kept only for the dunning retry fallback below — never passed to the
+  // client, which resolves sellability from the server catalog instead.
   const links = {
     PRO: process.env.RAZORPAY_LINK_PRO ?? null,
-    ELITE: process.env.RAZORPAY_LINK_ELITE ?? null,
-  };
-
-  const annualLinks = {
-    PRO: process.env.RAZORPAY_LINK_PRO_ANNUAL ?? null,
-    ELITE: process.env.RAZORPAY_LINK_ELITE_ANNUAL ?? null,
   };
 
   // A lapsed payment needs a way OUT, not just a status label. This is the
@@ -137,10 +152,11 @@ export default async function BillingPage({
       renewsAt={subscription.renewsAt}
       entitlements={entitlements}
       quota={quota}
-      links={links}
-      annualLinks={annualLinks}
       dunning={dunning}
       plans={plans}
+      purchasable={purchasable}
+      introHints={introHints}
+      prefill={{ name: user!.name ?? null, email: user!.email }}
       config={config}
       intent={intent}
       isCreator={isCreatorRole(state.role)}

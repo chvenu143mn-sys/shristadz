@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 /**
  * Change a subscription's plan (upgrade or downgrade).
  *
- * The client sends only `toPlanId: "PRO" | "ELITE"`. The server:
+ * The client sends only `toPlanId: "PRO" | "GOLD" | "ELITE"`. The server:
  * 1. Validates the plan exists in the catalog
  * 2. Verifies the user owns the subscription
  * 3. Validates that this is a legitimate plan change (not a self-change)

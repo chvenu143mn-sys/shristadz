@@ -21,9 +21,10 @@ export const dynamic = "force-dynamic";
 /**
  * Server-side Razorpay subscription checkout initiation.
  *
- * The client sends only `planId` ("PRO" or "ELITE"). The server resolves the
- * actual Razorpay plan_id and amount from the server-side catalog, so the
- * client cannot influence the price or swap in a different plan.
+ * The client sends only `planId` ("PRO", "GOLD" or "ELITE") and the billing
+ * cycle. The server resolves the actual Razorpay plan_id and amount from the
+ * server-side catalog, so the client cannot influence the price or swap in a
+ * different plan. "ELITE" is invite-only: it never resolves and 404s here.
  */
 
 /**
@@ -33,6 +34,8 @@ function getSubscriptionLink(planId: PlanId): string | null {
   switch (planId) {
     case "PRO":
       return process.env.RAZORPAY_LINK_PRO ?? null;
+    case "GOLD":
+      return process.env.RAZORPAY_LINK_GOLD ?? null;
     case "ELITE":
       return process.env.RAZORPAY_LINK_ELITE ?? null;
     default:
@@ -44,14 +47,17 @@ function getSubscriptionLink(planId: PlanId): string | null {
  * Optional first-cycle discount offer for a plan. Subscription offers can only
  * be created from the Razorpay dashboard (POST /v1/offers returns 405), so this
  * is configuration only: when unset, no offer is attached and the first cycle is
- * charged at the plan's full price.
+ * charged at the plan's full price. Intro offers are MONTHLY-only — the annual
+ * price already embeds two months free, and a discounted annual charge would
+ * fail catalog amount validation in the webhook/verify paths.
  */
-function getPlanOfferId(planId: PlanId): string | null {
+function getPlanOfferId(planId: PlanId, cycle: BillingCycle): string | null {
+  if (cycle !== "monthly") return null;
   switch (planId) {
     case "PRO":
-      return process.env.RAZORPAY_OFFER_PRO_INTRO ?? null;
-    case "ELITE":
-      return process.env.RAZORPAY_OFFER_ELITE_INTRO ?? null;
+      return process.env.RAZORPAY_OFFER_SILVER_INTRO ?? null;
+    case "GOLD":
+      return process.env.RAZORPAY_OFFER_GOLD_INTRO ?? null;
     default:
       return null;
   }
@@ -84,14 +90,17 @@ async function createRazorpaySubscription(
   // Basic auth: api_key: as username, empty password
   const auth = Buffer.from(`${razorpayKey}:${razorpaySecret}`).toString("base64");
 
-  const offerId = getPlanOfferId(planId);
+  const offerId = getPlanOfferId(planId, cycle);
 
   const subscriptionPayload = {
     plan_id: razorpayPlanId,
     // Razorpay requires a positive cycle count (0 is rejected, and this account
-    // has perpetual subscriptions disabled). 1200 months = the 100-year ceiling,
-    // so in practice the subscription runs until the customer cancels.
-    total_count: 1200,
+    // has perpetual subscriptions disabled). 10-year horizon for both cycles:
+    // payments/create rejects any implied end_time past 4765046400 (2121-01-01)
+    // with "end_time must be between 946684800 and 4765046400" — the old 1200
+    // months (a "100 years" ceiling) landed at 2126, so every payment 400'd.
+    // In practice the subscription still runs until the customer cancels.
+    total_count: cycle === "annual" ? 10 : 120,
     // Give the payment page a finite life. Without it an abandoned checkout
     // stays payable forever, which is what stranded the pending row behind it.
     expire_by: Math.floor(Date.now() / 1000) + 30 * 60,
@@ -278,7 +287,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       checkoutUrl,
-      ...(subscriptionId ? { subscriptionId } : {}),
+      // The modal needs the pair (key + subscription id); the hosted fallback
+      // path only ever gets checkoutUrl, which the client treats as redirect.
+      ...(subscriptionId ? { subscriptionId, keyId: razorpayKey } : {}),
       pendingPlanId: planId,
     });
   } catch (err) {

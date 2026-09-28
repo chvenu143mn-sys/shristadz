@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
 import { GripVertical, Plus, Trash2, AlertTriangle } from "lucide-react";
 
-type PlanId = "FREE" | "PRO" | "ELITE";
+type PlanId = "FREE" | "PRO" | "GOLD" | "ELITE";
 
 type PricingPlan = {
   id: PlanId;
@@ -51,7 +51,7 @@ const EMPTY: Config = {
   eyebrow: "",
   headline: "",
   subhead: "",
-  ctaLabel: "Start Creator Pro",
+  ctaLabel: "Start Creator Silver",
   targetPlan: "PRO",
   ctaReassurance: "Cancel anytime · UPI AutoPay",
   defaultCycle: "monthly",
@@ -205,7 +205,8 @@ export default function AdminPricingPage() {
               value={cfg.targetPlan}
               onChange={(e) => patch({ targetPlan: e.target.value as PlanId })}
             >
-              <option value="PRO">Creator Pro</option>
+              <option value="PRO">Creator Silver</option>
+              <option value="GOLD">Creator Gold</option>
               <option value="ELITE">Elite</option>
             </select>
           </Field>

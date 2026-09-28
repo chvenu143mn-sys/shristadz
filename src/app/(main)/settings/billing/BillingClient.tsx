@@ -19,7 +19,7 @@ import {
 import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
 import {
   annualPerMonth,
-  LAUNCH_PRICE_PAISE,
+  STANDARD_PRICE_PAISE,
   planDisplayName,
   rupees,
   type PlanOffer,
@@ -36,10 +36,11 @@ type BillingClientProps = {
   renewsAt: string | null;
   entitlements: Entitlements;
   quota: { used: number; limit: number; remaining: number };
-  links: { PRO: string | null; ELITE: string | null };
-  annualLinks: { PRO: string | null; ELITE: string | null };
   dunning: { retryUrl: string | null; supportEmail: string } | null;
   plans: PlanOffer[];
+  purchasable: Record<PlanId, { monthly: boolean; annual: boolean }>;
+  introHints: Record<PlanId, { firstPaise: number; thenPaise: number } | null>;
+  prefill: { name: string | null; email: string };
   config: PricingConfig;
   intent: "creator" | null;
   isCreator: boolean;
@@ -47,7 +48,7 @@ type BillingClientProps = {
   pendingCheckout: { planId: string | null; since: string | null } | null;
 };
 
-const PLAN_RANK: Record<PlanId, number> = { FREE: 0, PRO: 1, ELITE: 2 };
+const PLAN_RANK: Record<PlanId, number> = { FREE: 0, PRO: 1, GOLD: 2, ELITE: 3 };
 
 const STATUS_LABELS: Record<PlanStatus, string> = {
   NONE: "No plan",
@@ -63,6 +64,7 @@ const STATUS_LABELS: Record<PlanStatus, string> = {
 const TIER_FOR: Record<PlanId, string> = {
   FREE: "For finding out whether people buy through your videos.",
   PRO: "For creators who publish on a schedule and watch what converts.",
+  GOLD: "For creators who publish daily and decide from the numbers.",
   ELITE: "For established creators working directly with brands.",
 };
 
@@ -198,7 +200,7 @@ function CreatorApplication({
       return;
     }
 
-    if (plan === "PRO") {
+    if (plan === "PRO" || plan === "GOLD") {
       router.push("/settings/billing");
       return;
     }
@@ -403,6 +405,10 @@ function CreatorApplication({
   }
 
   // Plan selection phase — shown when the user is not yet a creator
+  const planState = (id: PlanId) => ({
+    applied: subscriptionPlan === id,
+    active: subscriptionPlan === id && subscriptionStatus === "ACTIVE",
+  });
   const planOffers = [
     {
       id: "FREE" as PlanId,
@@ -411,17 +417,13 @@ function CreatorApplication({
       price: "Free",
       features: ["4 videos per month", "720p uploads", "Standard review queue"],
       recommended: false,
-      applied: subscriptionPlan === "FREE",
-      active: subscriptionPlan === "FREE",
+      ...planState("FREE"),
     },
     {
       id: "PRO" as PlanId,
-      name: "Creator Pro",
+      name: "Creator Silver",
       tagline: "Best for active creators",
-      price:
-        subscriptionPlan === "PRO" && subscriptionStatus === "ACTIVE"
-          ? "Active"
-          : rupees(LAUNCH_PRICE_PAISE),
+      price: planState("PRO").active ? "Active" : rupees(STANDARD_PRICE_PAISE.PRO ?? 0),
       features: [
         "20 videos per month",
         "1080p uploads",
@@ -430,8 +432,22 @@ function CreatorApplication({
         "Verified badge",
       ],
       recommended: true,
-      applied: subscriptionPlan === "PRO",
-      active: subscriptionPlan === "PRO" && subscriptionStatus === "ACTIVE",
+      ...planState("PRO"),
+    },
+    {
+      id: "GOLD" as PlanId,
+      name: "Creator Gold",
+      tagline: "For creators who publish daily",
+      price: planState("GOLD").active ? "Active" : rupees(STANDARD_PRICE_PAISE.GOLD ?? 0),
+      features: [
+        "60 videos per month",
+        "1080p uploads",
+        "Priority review queue",
+        "Full analytics",
+        "Verified badge",
+      ],
+      recommended: false,
+      ...planState("GOLD"),
     },
   ];
 
@@ -539,16 +555,43 @@ function CreatorApplication({
   );
 }
 
+type RazorpayWindow = Window & {
+  Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
+};
+
+let checkoutJsPromise: Promise<void> | null = null;
+function loadCheckoutJs(): Promise<void> {
+  if (!checkoutJsPromise) {
+    checkoutJsPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector<HTMLScriptElement>("script[data-rzp-checkout]");
+      if (existing) {
+        existing.addEventListener("load", () => resolve());
+        existing.addEventListener("error", () => reject(new Error("checkout.js failed")));
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = "https://checkout.razorpay.com/v1/checkout.js";
+      s.async = true;
+      s.dataset.rzpCheckout = "";
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("checkout.js failed"));
+      document.body.appendChild(s);
+    });
+  }
+  return checkoutJsPromise;
+}
+
 export default function BillingClient({
   plan,
   status,
   renewsAt,
   entitlements,
   quota,
-  links,
-  annualLinks,
   dunning,
   plans,
+  purchasable,
+  introHints,
+  prefill,
   config,
   intent,
   isCreator,
@@ -557,6 +600,7 @@ export default function BillingClient({
 }: BillingClientProps) {
   const [applicationSubmitted, setApplicationSubmitted] = useState(false);
   const goBack = useBack("/settings");
+  const router = useRouter();
   const { toast } = useToast();
   const isEntitled = status === "ACTIVE" && plan !== "FREE";
   const isPaidLapsed = plan !== "FREE" && !isEntitled;
@@ -581,16 +625,13 @@ export default function BillingClient({
   const [cancelState, setCancelState] = useState<"idle" | "confirming" | "processing" | "done">("idle");
   const [cancelError, setCancelError] = useState<string | null>(null);
 
-  /** A cycle is only sellable when BOTH a price and a payment link exist. */
-  function linkFor(cardId: PlanId, c: BillingCycle): string | null {
-    if (cardId === "FREE") return null;
-    if (c === "annual") return annualLinks[cardId as "PRO" | "ELITE"];
-    return links[cardId as "PRO" | "ELITE"];
+  /** A cycle is sellable only when the SERVER catalog resolves it. */
+  function sellable(cardId: PlanId, c: BillingCycle): boolean {
+    if (cardId === "FREE" || cardId === "ELITE") return false;
+    return purchasable[cardId]?.[c === "annual" ? "annual" : "monthly"] ?? false;
   }
 
-  const annualSellable = plans.some(
-    (p) => p.hasAnnual && Boolean(linkFor(p.id, "annual"))
-  );
+  const annualSellable = plans.some((p) => p.hasAnnual && sellable(p.id, "annual"));
   // If nothing can actually be bought yearly, never present the option.
   const effectiveCycle: BillingCycle = annualSellable && cycle === "annual" ? "annual" : "monthly";
 
@@ -598,12 +639,12 @@ export default function BillingClient({
     ? {
         eyebrow: "Out of uploads",
         title: "You've used all your uploads this month.",
-        sub: `Free resets next month. Creator Pro gives you ${target?.videoLimit ?? 20} a month so a busy week never stops you publishing.`,
+        sub: `Free resets next month. Creator Silver gives you ${target?.videoLimit ?? 20} a month so a busy week never stops you publishing.`,
       }
     : isPaidLapsed
       ? {
           eyebrow: "Payment incomplete",
-          title: "Your Pro features are paused.",
+          title: "Your paid features are paused.",
           sub: "Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.",
         }
       : { eyebrow: config.eyebrow, title: config.headline, sub: config.subhead };
@@ -624,14 +665,78 @@ export default function BillingClient({
       if (!res.ok) {
         setCheckoutError(body?.error?.message ?? "Could not start checkout");
         setCheckoutErrorPlan(targetPlan);
+        setCheckoutPlan(null);
         return;
       }
-      // Redirect to the checkout URL (Razorpay hosted page or Subscription Link)
-      window.location.href = body.checkoutUrl;
+
+      const subscriptionId = body.subscriptionId as string | undefined;
+      const keyId = body.keyId as string | undefined;
+      const checkoutUrl = body.checkoutUrl as string;
+      const openHostedFallback = () => {
+        // Hosted page remains the fallback (script blocked, no subscription
+        // id, ctor missing). "Starting…" stays lit until the redirect starts.
+        window.location.href = checkoutUrl;
+      };
+
+      if (!subscriptionId || !keyId) return openHostedFallback();
+      try {
+        await loadCheckoutJs();
+      } catch {
+        return openHostedFallback();
+      }
+      const RazorpayCtor = (window as RazorpayWindow).Razorpay;
+      if (!RazorpayCtor) return openHostedFallback();
+
+      const card = plans.find((p) => p.id === targetPlan);
+      const rzp = new RazorpayCtor({
+        key: keyId,
+        subscription_id: subscriptionId,
+        name: "Getnayi",
+        description: `${card?.name ?? targetPlan} — ${card?.price} ${card?.cadence ?? ""}`.trim(),
+        theme: { color: "#FF6A00" },
+        prefill: { name: prefill.name ?? "", email: prefill.email },
+        handler: async (response: Record<string, string | undefined>) => {
+          const { razorpay_payment_id, razorpay_subscription_id, razorpay_signature } = response;
+          if (!razorpay_payment_id || !razorpay_subscription_id || !razorpay_signature) {
+            return openHostedFallback();
+          }
+          try {
+            const vr = await fetch("/api/billing/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ razorpay_payment_id, razorpay_subscription_id, razorpay_signature }),
+            });
+            const vj = await vr.json();
+            setCheckoutPlan(null);
+            if (vr.ok && vj.ok) {
+              router.refresh();
+              toast(
+                vj.subscriptionStatus === "authenticated"
+                  ? "Payment received. Your plan activates once the UPI mandate is approved."
+                  : "Payment received — your plan is activating"
+              );
+            } else {
+              // The webhook is still the primary path — never claim failure
+              // of money, only of this confirmation attempt.
+              toast("Payment received — confirmation is delayed; your plan activates automatically.");
+            }
+          } catch {
+            setCheckoutPlan(null);
+            toast("Payment received — confirmation is delayed; your plan activates automatically.");
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setCheckoutPlan(null);
+            toast("Checkout closed — you have not been charged.");
+          },
+        },
+      });
+      rzp.open();
+      setCheckoutPlan(null);
     } catch {
       setCheckoutError("Network error. Please try again.");
       setCheckoutErrorPlan(targetPlan);
-    } finally {
       setCheckoutPlan(null);
     }
   }
@@ -905,9 +1010,13 @@ export default function BillingClient({
           {plans.map((card, i) => {
             const isCurrent = card.id === plan;
             const isTarget = card.id === config.targetPlan;
-            const annualHref = linkFor(card.id, "annual");
-            const useAnnual = effectiveCycle === "annual" && Boolean(annualHref) && card.hasAnnual;
-            const canAct = card.id !== "FREE" && PLAN_RANK[card.id] > PLAN_RANK[plan];
+            const annualAvailable = sellable(card.id, "annual");
+            const useAnnual = effectiveCycle === "annual" && annualAvailable && card.hasAnnual;
+            const canAct =
+              card.id !== "FREE" &&
+              card.id !== "ELITE" &&
+              PLAN_RANK[card.id] > PLAN_RANK[plan] &&
+              sellable(card.id, effectiveCycle);
             const features = [...card.features, ...(card.extraFeatures ?? [])];
 
             const showAnnual = useAnnual && card.annualPricePaise !== null;
@@ -953,6 +1062,12 @@ export default function BillingClient({
                   <span className="st-pricePer">{per}</span>
                 </div>
                 {perMonthHint && <p className="st-pricePerMonth">{perMonthHint}</p>}
+                {!showAnnual && !isCurrent && introHints[card.id] && (
+                  <p className="st-priceTierHint">
+                    First month {rupees(introHints[card.id]!.firstPaise)} via UPI AutoPay, then{" "}
+                    {rupees(introHints[card.id]!.thenPaise)}/month
+                  </p>
+                )}
 
                 {isTarget && !isCurrent && saveLabel && (
                   <span className="st-priceSave">
@@ -978,7 +1093,11 @@ export default function BillingClient({
                       disabled={checkoutPlan === card.id}
                       className={`st-btn ${isTarget ? "st-btn--primary" : "st-btn--secondary"}`}
                     >
-                      {checkoutPlan === card.id ? "Starting…" : isTarget ? config.ctaLabel : "Request Elite"}
+                      {checkoutPlan === card.id
+                        ? "Starting…"
+                        : isTarget
+                          ? config.ctaLabel
+                          : `Start ${card.nameOverride ?? card.name}`}
                     </button>
                     {isTarget && <p className="st-priceTierHint">{config.ctaReassurance}</p>}
                     {checkoutError && checkoutErrorPlan === card.id && (
@@ -997,6 +1116,16 @@ export default function BillingClient({
                           ? "Included in your current plan."
                           : "Included on every account."}
                   </p>
+                )}
+                {card.id === "ELITE" && !isCurrent && (
+                  <div className="st-priceTierCta">
+                    <a
+                      href="mailto:support@getnayi.com?subject=Elite%20invite%20request"
+                      className="st-btn st-btn--secondary"
+                    >
+                      Request an invite
+                    </a>
+                  </div>
                 )}
               </article>
             );

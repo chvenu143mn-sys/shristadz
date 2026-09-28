@@ -1,0 +1,196 @@
+import { createHmac } from "crypto";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { POST } from "./route";
+
+const SECRET = "rzp_test_secret";
+
+const mocks = vi.hoisted(() => ({
+  user: null as null | { id: string },
+  dbStatus: { pendingSubscriptionId: null as string | null },
+  userByRef: null as null | { userId: string },
+  config: {
+    plan: "PRO",
+    amountPaise: 39900,
+    currency: "INR",
+    cycle: "monthly",
+  } as { plan: string; amountPaise: number; currency: string; cycle: string },
+  applied: [] as Record<string, unknown>[],
+  logged: [] as { type: string; key: string; detail: Record<string, unknown> }[],
+  pendingUpdates: [] as Record<string, unknown>[],
+  sub: null as null | Record<string, unknown>,
+  fetchStatus: 200,
+}));
+
+vi.mock("@/lib/session", () => ({ getCurrentUser: async () => mocks.user }));
+
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: async () => ({ ok: true }),
+  rateLimitedResponse: (_ms: number, msg: string) =>
+    new Response(JSON.stringify({ error: { message: msg } }), { status: 429 }),
+  BILLING_VERIFY: { limit: 5, windowMs: 60_000 },
+}));
+
+vi.mock("@/lib/security-log", () => ({
+  logSecurityEvent: async (
+    type: string,
+    _scope: string,
+    key: string,
+    detail: Record<string, unknown>
+  ) => {
+    mocks.logged.push({ type, key, detail });
+  },
+}));
+
+vi.mock("@/lib/subscriptions", () => ({
+  applyPlanEvent: async (input: Record<string, unknown>) => {
+    mocks.applied.push(input);
+  },
+  configForPlan: () => mocks.config,
+  findUserByPlanRef: async () => mocks.userByRef,
+}));
+
+vi.mock("@/lib/razorpay", () => ({
+  getUserSubscriptionStatus: async () => mocks.dbStatus,
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: () => ({
+      update: (row: Record<string, unknown>) => {
+        mocks.pendingUpdates.push(row);
+        return { eq: () => ({ eq: async () => ({ error: null }) }) };
+      },
+    }),
+  }),
+}));
+
+function sign(paymentId: string, subscriptionId: string): string {
+  return createHmac("sha256", SECRET).update(`${paymentId}|${subscriptionId}`, "utf8").digest("hex");
+}
+
+function post(body: Record<string, unknown>) {
+  return POST(
+    new Request("http://localhost/api/billing/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  );
+}
+
+beforeEach(() => {
+  mocks.user = { id: "u1" };
+  mocks.dbStatus = { pendingSubscriptionId: "sub_abc" };
+  mocks.userByRef = null;
+  mocks.config = { plan: "PRO", amountPaise: 39900, currency: "INR", cycle: "monthly" };
+  mocks.applied = [];
+  mocks.logged = [];
+  mocks.pendingUpdates = [];
+  mocks.fetchStatus = 200;
+  mocks.sub = {
+    id: "sub_abc",
+    status: "authenticated",
+    plan_id: "plan_SILVER_M",
+    notes: { getnayi_user_id: "u1" },
+  };
+
+  vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_key");
+  vi.stubEnv("RAZORPAY_KEY_SECRET", SECRET);
+
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: mocks.fetchStatus === 200,
+      status: mocks.fetchStatus,
+      json: async () => mocks.sub,
+    }))
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("POST /api/billing/verify (subscriptions v2)", () => {
+  it("activates when the signature matches and the subscription is confirmed", async () => {
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json).toEqual({ ok: true, activated: true, subscriptionStatus: "authenticated" });
+    expect(mocks.applied).toHaveLength(1);
+    expect(mocks.applied[0]).toMatchObject({
+      userId: "u1",
+      event: "ACTIVATED",
+      toStatus: "ACTIVE",
+      providerRef: "sub_abc",
+    });
+    expect(mocks.pendingUpdates).toHaveLength(1);
+  });
+
+  it("rejects a bad signature with 401 and never touches the database", async () => {
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: "0".repeat(64),
+    });
+    expect(res.status).toBe(401);
+    expect(mocks.applied).toHaveLength(0);
+    expect(mocks.pendingUpdates).toHaveLength(0);
+    expect(mocks.logged.some((l) => l.type === "webhook_signature_invalid")).toBe(true);
+  });
+
+  it("403s when the session owns neither the pending row, the notes, nor the planRef", async () => {
+    mocks.dbStatus = { pendingSubscriptionId: null };
+    mocks.sub = {
+      id: "sub_abc",
+      status: "authenticated",
+      plan_id: "plan_SILVER_M",
+      notes: { getnayi_user_id: "someone_else" },
+    };
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+    expect(res.status).toBe(403);
+    expect(mocks.applied).toHaveLength(0);
+    expect(mocks.logged.some((l) => l.detail.reason === "verify_owner_mismatch")).toBe(true);
+  });
+
+  it("skips applyPlanEvent when the webhook already bound this subscription", async () => {
+    mocks.dbStatus = { pendingSubscriptionId: null };
+    mocks.userByRef = { userId: "u1" };
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.ok).toBe(true);
+    expect(mocks.applied).toHaveLength(0);
+  });
+
+  it("400s for a subscription that is not confirmed yet (status created)", async () => {
+    mocks.sub = {
+      id: "sub_abc",
+      status: "created",
+      plan_id: "plan_SILVER_M",
+      notes: { getnayi_user_id: "u1" },
+    };
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.error.code).toBe("NOT_CONFIRMED");
+    expect(mocks.applied).toHaveLength(0);
+  });
+});

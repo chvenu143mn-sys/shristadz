@@ -1,9 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
-import { LAUNCH_PRICE_PAISE } from "@/lib/plan-presentation";
-
-export { LAUNCH_PRICE_PAISE };
+import { INTRO_OFFERS } from "@/lib/plan-presentation";
 
 /**
  * Razorpay subscription plumbing (server-only).
@@ -46,24 +44,33 @@ export type RazorpayPlanConfig = {
 export function razorpayPlanCatalog(): Record<string, RazorpayPlanConfig> {
   const catalog: Record<string, RazorpayPlanConfig> = {};
 
-  const pro = process.env.RAZORPAY_PLAN_PRO_MONTHLY;
-  if (pro)
-    catalog[pro] = {
+  const silver = process.env.RAZORPAY_PLAN_SILVER_MONTHLY;
+  if (silver)
+    catalog[silver] = {
       plan: "PRO",
       amountPaise: 39900,
-      introAmountPaise: LAUNCH_PRICE_PAISE,
+      introAmountPaise: INTRO_OFFERS.PRO?.firstPaise,
       currency: "INR",
       cycle: "monthly",
     };
 
-  const proAnnual = process.env.RAZORPAY_PLAN_PRO_ANNUAL;
-  if (proAnnual) catalog[proAnnual] = { plan: "PRO", amountPaise: 39900, currency: "INR", cycle: "annual" };
+  const silverAnnual = process.env.RAZORPAY_PLAN_SILVER_ANNUAL;
+  if (silverAnnual)
+    catalog[silverAnnual] = { plan: "PRO", amountPaise: 399000, currency: "INR", cycle: "annual" };
 
-  const elite = process.env.RAZORPAY_PLAN_ELITE_MONTHLY;
-  if (elite) catalog[elite] = { plan: "ELITE", amountPaise: 99900, currency: "INR", cycle: "monthly" };
+  const gold = process.env.RAZORPAY_PLAN_GOLD_MONTHLY;
+  if (gold)
+    catalog[gold] = {
+      plan: "GOLD",
+      amountPaise: 79900,
+      introAmountPaise: INTRO_OFFERS.GOLD?.firstPaise,
+      currency: "INR",
+      cycle: "monthly",
+    };
 
-  const eliteAnnual = process.env.RAZORPAY_PLAN_ELITE_ANNUAL;
-  if (eliteAnnual) catalog[eliteAnnual] = { plan: "ELITE", amountPaise: 99900, currency: "INR", cycle: "annual" };
+  const goldAnnual = process.env.RAZORPAY_PLAN_GOLD_ANNUAL;
+  if (goldAnnual)
+    catalog[goldAnnual] = { plan: "GOLD", amountPaise: 799000, currency: "INR", cycle: "annual" };
 
   return catalog;
 }

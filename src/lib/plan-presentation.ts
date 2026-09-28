@@ -17,15 +17,27 @@ import type { BillingCycle } from "@/lib/pricing-types";
 export const STANDARD_PRICE_PAISE: Record<PlanId, number | null> = {
   FREE: 0,
   PRO: 39900,
+  GOLD: 79900,
   ELITE: null,
 };
 
 /**
- * The launch price actually advertised and charged for PRO.
+ * Silver first-cycle intro price (offer-gated).
  * Lives here (not in `subscriptions.ts`) so client components can import it —
- * that module is `server-only`. The payment catalog validates against this value.
+ * that module is `server-only`. The payment catalog validates the discounted
+ * first charge against it; presentation never displays it as the plan price.
  */
 export const LAUNCH_PRICE_PAISE = 9900;
+
+/**
+ * Honest intro-offer data: what the FIRST cycle costs and what it renews
+ * at. The server only passes a hint down when the matching offer env var
+ * is set; the catalog validates charges against the same first amounts.
+ */
+export const INTRO_OFFERS: Partial<Record<PlanId, { firstPaise: number; thenPaise: number }>> = {
+  PRO: { firstPaise: LAUNCH_PRICE_PAISE, thenPaise: 39900 },
+  GOLD: { firstPaise: 39900, thenPaise: 79900 },
+};
 
 export function rupees(paise: number): string {
   return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
@@ -33,13 +45,15 @@ export function rupees(paise: number): string {
 
 const PLAN_NAMES: Record<PlanId, string> = {
   FREE: "Free",
-  PRO: "Creator Pro",
+  PRO: "Creator Silver",
+  GOLD: "Creator Gold",
   ELITE: "Elite",
 };
 
 const PLAN_CADENCE: Record<PlanId, string> = {
   FREE: "forever",
   PRO: "per month",
+  GOLD: "per month",
   ELITE: "by invitation",
 };
 

@@ -1,0 +1,186 @@
+import { createHmac, timingSafeEqual } from "crypto";
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/session";
+import { rateLimit, rateLimitedResponse, BILLING_VERIFY } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-log";
+import { applyPlanEvent, configForPlan, findUserByPlanRef } from "@/lib/subscriptions";
+import { getUserSubscriptionStatus } from "@/lib/razorpay";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/** Constant-time hex compare so a bad signature cannot be timed out. */
+function safeEqualHex(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  try {
+    return timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Confirm an in-app Razorpay checkout modal payment.
+ *
+ * SECURITY: the client sends only what checkout.js returned
+ * (`payment_id|subscription_id` HMAC proves Razorpay produced it for this
+ * pair), then we re-fetch the subscription server-side and re-derive plan,
+ * amounts and ownership from OUR catalog and session — never from the body.
+ * The webhook remains the primary path; both funnel through
+ * apply_plan_event(), so applying twice is a no-op (and we skip the apply
+ * entirely when the webhook already bound this subscription, because
+ * re-applying ACTIVE would re-arm planRenewsAt).
+ */
+export async function POST(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
+      { status: 401 }
+    );
+  }
+
+  const rateCheck = await rateLimit({
+    key: `billing-verify:user:${user.id}`,
+    ...BILLING_VERIFY,
+  });
+  if (!rateCheck.ok) {
+    return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many attempts");
+  }
+
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  if (!secret || !keyId) {
+    // Fail closed: without the key secret we cannot authenticate anything.
+    return NextResponse.json({ error: "Payments not configured" }, { status: 503 });
+  }
+
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const paymentId = typeof body.razorpay_payment_id === "string" ? body.razorpay_payment_id : "";
+  const subscriptionId =
+    typeof body.razorpay_subscription_id === "string" ? body.razorpay_subscription_id : "";
+  const signature = typeof body.razorpay_signature === "string" ? body.razorpay_signature : "";
+
+  if (!paymentId || !subscriptionId || !signature) {
+    return NextResponse.json(
+      { error: { code: "INVALID_PAYLOAD", message: "Missing payment confirmation fields" } },
+      { status: 400 }
+    );
+  }
+
+  const expected = createHmac("sha256", secret)
+    .update(`${paymentId}|${subscriptionId}`, "utf8")
+    .digest("hex");
+  if (!safeEqualHex(signature, expected)) {
+    await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
+      reason: "verify_signature_invalid",
+      userId: user.id,
+    }).catch(() => {});
+    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+  }
+
+  // Server-side re-fetch: the client's word for the subscription state is
+  // never trusted, only the signature over the ids.
+  const auth = Buffer.from(`${keyId}:${secret}`).toString("base64");
+  let sub: Record<string, unknown>;
+  try {
+    const res = await fetch(`https://api.razorpay.com/v1/subscriptions/${subscriptionId}`, {
+      headers: { Authorization: `Basic ${auth}` },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return NextResponse.json(
+        { error: { code: "SUBSCRIPTION_NOT_FOUND", message: "Subscription not found" } },
+        { status: 400 }
+      );
+    }
+    sub = (await res.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json(
+      { error: { code: "UPSTREAM_ERROR", message: "Could not confirm payment" } },
+      { status: 502 }
+    );
+  }
+
+  const subStatus = typeof sub.status === "string" ? sub.status : "";
+  if (subStatus !== "authenticated" && subStatus !== "active") {
+    return NextResponse.json(
+      { error: { code: "NOT_CONFIRMED", message: "Subscription is not confirmed yet" } },
+      { status: 400 }
+    );
+  }
+
+  const planId = typeof sub.plan_id === "string" ? sub.plan_id : null;
+  const config = planId ? configForPlan(planId) : null;
+  if (!config) {
+    await logSecurityEvent("plan_transition_rejected", "main", "razorpay", {
+      reason: `unconfigured plan ${planId ?? "?"}`,
+      source: "verify",
+    }).catch(() => {});
+    return NextResponse.json(
+      { error: { code: "INVALID_PLAN", message: "Unknown plan" } },
+      { status: 400 }
+    );
+  }
+
+  // Ownership: this session must be the subscriber. Any ONE of the three
+  // bindings is sufficient; all three are server-verified.
+  const dbStatus = await getUserSubscriptionStatus(user.id);
+  const pendingMatch = dbStatus.pendingSubscriptionId === subscriptionId;
+  const notes = (sub.notes ?? {}) as Record<string, unknown>;
+  const notesMatch = notes.getnayi_user_id === user.id;
+  const byRef = await findUserByPlanRef(subscriptionId);
+  if (byRef && byRef.userId !== user.id) {
+    // A valid signature for someone else's subscription must never activate
+    // this session.
+    return NextResponse.json({ error: "Not your subscription" }, { status: 403 });
+  }
+  if (!pendingMatch && !notesMatch && !byRef) {
+    await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
+      reason: "verify_owner_mismatch",
+      userId: user.id,
+      subscriptionId,
+    }).catch(() => {});
+    return NextResponse.json({ error: "Not your subscription" }, { status: 403 });
+  }
+
+  let activated = true;
+  if (!byRef) {
+    // Webhook has not bound this subscription yet — apply the same audited
+    // transition it would. If it races and fails, the webhook (primary path)
+    // still activates; we report `activated: false` honestly.
+    try {
+      await applyPlanEvent({
+        userId: user.id,
+        event: "ACTIVATED",
+        toPlan: config.plan,
+        toStatus: "ACTIVE",
+        reason: "checkout_modal",
+        actor: "verify",
+        providerRef: subscriptionId,
+        meta: { razorpayPaymentId: paymentId },
+      });
+    } catch (err) {
+      activated = false;
+      const message = err instanceof Error ? err.message : "unknown error";
+      await logSecurityEvent("subscription_activated", "main", user.id, {
+        reason: "verify_apply_failed",
+        userId: user.id,
+        detail: message,
+      }).catch(() => {});
+    }
+  }
+
+  if (activated) {
+    // Same equality guard as the webhook: only clear OUR pending row.
+    const admin = createAdminClient();
+    await admin
+      .from("User")
+      .update({ pendingSubscriptionId: null, pendingPlanId: null, pendingSinceAt: null })
+      .eq("id", user.id)
+      .eq("pendingSubscriptionId", subscriptionId);
+  }
+
+  return NextResponse.json({ ok: true, activated, subscriptionStatus: subStatus });
+}

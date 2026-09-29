@@ -101,7 +101,7 @@ describe("sendEmail degradation", () => {
   });
 
   it("skips cleanly when no API key is configured", async () => {
-    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("ZEPTOMAIL_API_KEY", "");
     const res = await sendEmail({ to: "x@y.z", subject: "s", html: "<p>hi</p>" });
     expect(res).toEqual({ ok: false, skipped: true, error: "no_api_key" });
   });

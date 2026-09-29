@@ -55,6 +55,14 @@
 - `CORS_ALLOWED_ORIGINS` — comma-separated extra origins allowed to call `/api`.
 - Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`) — OPT-IN; when both are set, login/signup server actions verify the token via `src/lib/turnstile.ts`.
 
+## Email — Zoho ZeptoMail (migrated from Resend 2026-09-29)
+- App transactional mail (subscription alerts): `src/lib/email.ts` → REST `https://cpaas.zoho.in/v1.1/email`, header `Authorization: Zoho-enczapikey <key>`. The env value may include the `Zoho-enczapikey` prefix (that's how the dashboard copy button gives it) — the code strips it, so paste as-is.
+- Env: `ZEPTOMAIL_API_KEY` + `EMAIL_FROM=Getnayi <alerts@getnayi.com>` — both set in Vercel (prod+preview, Secret) and `.env.local`. Missing key → silent skip (`ok:false, skipped:true`), alerts degrade instead of crashing. Legacy `RESEND_*` vars are inert leftovers.
+- Supabase Auth SMTP (login OTP, password reset): host `smtp.zeptomail.in`, port 587 TLS, username `emailapikey`, password = bare send-mail token (no prefix), sender `Getnayi <alerts@getnayi.com>`.
+- **India data center**: this account is on Zoho `.in` (`cpaas.zoho.in` / `smtp.zeptomail.in`) — NOT the `.com` hosts; using `.com` fails auth.
+- Live-verified 2026-09-29: REST send + SMTP reset both delivered (test subjects: "Getnayi — ZeptoMail migration live test" + password reset).
+- Gotcha: GoTrue rejects `signInWithOtp` to RFC-reserved `.test` domains ("Email address … is invalid") — e2e `@getnayi.test` accounts can never receive OTP codes; real domains unaffected.
+
 ## Admin MFA (2.6)
 - TOTP per admin, columns on `User`: `totpSecret`, `totpEnabled`, `totpConfirmedAt` (migration `202608200003_admin_mfa.sql`).
 - Two-step login: password → pending cookie (`gn_admin_mfa_pending`, 5-min) → `/login/mfa` code check → verified cookie (`gn_admin_mfa`, 30-day, HMAC-signed). The proxy gates every panel route on the verified cookie when `totpEnabled`.

@@ -1,5 +1,8 @@
 # Notification & Trust Overhaul — working plan (2026-09-28)
 
+> **Superseded (2026-09-30):** this plan's email provider decision (Resend) is historical.
+> Transactional email now runs on **Zoho ZeptoMail** — see AGENTS.md "Email — Zoho ZeptoMail".
+
 Decisions locked with user:
 - Priority review queue: BUILD it (promise exists on plan cards, not implemented)
 - Email provider: Resend (user signs up; API key handled by user, never in git)

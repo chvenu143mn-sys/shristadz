@@ -46,15 +46,25 @@ export default async function MfaChallengePage({
   }
 
   const supabase = await createClient();
-  const { data } = await supabase.rpc("get_my_mfa_state");
-  const methods: MfaMethods =
-    (data as MfaMethods[] | null)?.[0] ?? { totpEnabled: false, emailOtpEnabled: false };
+  const [{ data: { session } }, { data: rpcData, error: rpcError }] = await Promise.all([
+    supabase.auth.getSession(),
+    supabase.rpc("get_my_mfa_state"),
+  ]);
+  if (!session) {
+    redirect("/login?error=mfa_expired");
+  }
+  const methods: MfaMethods | undefined = (rpcData as MfaMethods[] | null)?.[0];
+  if (rpcError || (state.status === "MFA_REQUIRED" && !(methods?.totpEnabled || methods?.emailOtpEnabled))) {
+    throw new Error(rpcError ? `get_my_mfa_state failed: ${rpcError.message}` : "MFA methods unavailable");
+  }
+  const resolved: MfaMethods = methods ?? { totpEnabled: false, emailOtpEnabled: false };
 
   return (
     <MfaChallengeClient
       redirectTo={redirectTo}
-      emailEnabled={methods.emailOtpEnabled}
-      totpEnabled={methods.totpEnabled}
+      emailEnabled={resolved.emailOtpEnabled}
+      totpEnabled={resolved.totpEnabled}
+      email={session.user.email ?? null}
     />
   );
 }

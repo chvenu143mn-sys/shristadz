@@ -113,7 +113,7 @@ The email OTP flow uses the **Magic Link** template internally. The `{{ .Token }
 
 **No additional SMTP setup required** if you:
 - Use Supabase's email interceptor (dashboard logs show the email)
-- Use Resend/SendGrid integration (set `MAIL_SERVER_*` env vars)
+- Use custom SMTP (Supabase dashboard → Authentication → SMTP; ZeptoMail: `smtp.zeptomail.in`, port 587, username `emailapikey`)
 - Use a custom webhook endpoint
 
 ---
@@ -127,6 +127,18 @@ The email OTP flow uses the **Magic Link** template internally. The `{{ .Token }
 5. Enter correct code → should proceed to feed
 6. Verify `gn_mfa_verified` cookie exists (30-day expiry)
 7. Verify `gn_mfa_pending` cookie is cleared
+
+### Redesigned challenge screen checklist (2026-09)
+
+1. Code is **auto-sent once** on page load — **refresh the page** and confirm a second code is NOT sent (resend row shows the resumed countdown instead; `getnayi-mfa-last-sent` in sessionStorage)
+2. Six-cell OTP display fills left-to-right; non-digits are ignored (paste `abc123456` → only `123456` lands)
+3. **Resend cooldown** counts down from 45s → "Resend code" appears at 0; clicking it re-arms the countdown
+4. If the server rate-limits ("Too many codes requested"), the UI **backs off into the countdown** instead of offering another resend
+5. **Recovery mode**: "Use a recovery code" swaps the six cells for a single field; switching back clears the typed code AND any stale error message
+6. Server errors show once in the correct mode only (type a wrong code in 6-digit mode, switch to recovery → error disappears)
+7. Email address is shown under the heading when email OTP is the only factor; generic copy when unavailable
+8. Keyboard focus is visible on the recovery field and the active cell (tab through the form)
+9. Submit stays disabled until 6 characters are entered (both modes)
 
 ---
 

@@ -11,6 +11,7 @@ import {
   issueVerifiedMfaSession,
   readPendingMfaSession,
 } from "@/lib/mfa-session";
+import { isSafeRedirectPath } from "@/lib/redirect";
 import type { AuthResult } from "@/lib/supabase/actions";
 
 const CHALLENGE_SEND = { limit: 6, windowMs: 600_000 } as const;
@@ -182,7 +183,7 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
   revalidatePath("/", "layout");
 
   const raw = String(formData.get("redirect") ?? "");
-  const safe = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/feed";
+  const safe = isSafeRedirectPath(raw) ? raw : "/feed";
   return { success: true, redirectTo: safe };
 }
 

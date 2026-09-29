@@ -87,12 +87,6 @@
   align-items: center;
 }
 
-.au-shellWide {
-  width: 100%;
-  max-width: 400px;
-  margin: 0 auto;
-}
-
 .au-header {
   margin-bottom: 32px;
   text-align: center;
@@ -324,10 +318,6 @@
   margin-right: auto;
 }
 
-.au-btnIcon {
-  flex: none;
-}
-
 .au-divider {
   display: flex;
   align-items: center;
@@ -400,24 +390,6 @@
   border-radius: var(--au-radius-lg);
   border: 1px solid var(--au-line);
   background: var(--au-surface);
-}
-
-.au-cardIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--au-surface-2);
-  color: var(--au-ink);
-}
-
-.au-cardTitle {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--au-ink);
 }
 
 .au-strength {
@@ -859,4 +831,138 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.au-otpEmail {
+  font-weight: 600;
+  color: var(--au-ink);
+  overflow-wrap: anywhere;
+}
+
+.au-otpGroup {
+  position: relative;
+  width: 100%;
+}
+
+.au-otpCells {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.au-otpCell {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--au-radius);
+  border: 1px solid var(--au-line);
+  background: var(--au-surface);
+  color: var(--au-ink);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 150ms ease;
+}
+
+.au-otpCell--filled {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.au-otpCell--active {
+  border-color: rgba(255, 255, 255, 0.38);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28);
+}
+
+.au-otpShell .au-fieldBox:focus-within {
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+.au-otpInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font-size: 16px;
+  font-family: inherit;
+  cursor: text;
+}
+
+.au-otpInput:focus {
+  outline: none;
+}
+
+.au-otpInput:-webkit-autofill {
+  -webkit-text-fill-color: transparent;
+  transition: background-color 99999s;
+}
+
+.au-otpMeta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--au-ink-2);
+}
+
+.au-otpCount {
+  color: var(--au-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.au-otpResend {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--au-ink);
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.au-otpResend:hover {
+  opacity: 0.7;
+}
+
+.au-otpResend:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.28);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.au-otpShell {
+  padding-top: calc(48px + env(safe-area-inset-top));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.au-otpAltRow {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 18px;
+}
+
+.au-otpAltRow--tight {
+  margin-top: 6px;
+}
+
+.au-otpBackBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }

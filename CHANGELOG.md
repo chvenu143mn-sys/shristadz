@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-09-30 — ZeptoMail migration + MFA screen redesign
+
+**Email** — Transactional mail (payment confirmations, cancellation notices, expiry reminders) now goes through **Zoho ZeptoMail** (India data center) instead of Resend: `src/lib/email.ts` posts to `cpaas.zoho.in` with a paste-tolerant API key (accepts the `Zoho-enczapikey`/`Bearer` prefixes the dashboard hands out), validates `EMAIL_FROM` and falls back to the verified `alerts@getnayi.com` sender instead of failing every send, logs rejected responses (status + body), and aborts a hung request after 5s so payment webhooks never stall. Supabase Auth SMTP (login/reset codes) moved to `smtp.zeptomail.in`. Env: `ZEPTOMAIL_API_KEY` + `EMAIL_FROM` (set in Vercel prod + preview).
+
+**Sign-in** — The two-factor challenge screen (`/login/mfa`) was redesigned: a six-cell code display with visible keyboard focus, a recovery-code mode, a 45-second resend countdown, and the destination email shown in the copy. Refreshing the page no longer burns login-code quota — auto-send is locked per tab-session and the countdown resumes instead. Server rate-limit responses back off into the countdown, rejected actions show a retryable error instead of freezing the screen, errors clear when switching between code and recovery mode, the page loads session and MFA flags in one round-trip, and the post-verify redirect is re-validated server-side.
+
+**Security & platform** — `next` 15.5.21 → 15.5.26 (npm audit fix); the third-party `robin` GitHub workflow pinned to a signed release commit instead of floating `@main`.
+
+**Tests** — 37 new tests (18 for the mail transport contract, 19 for the MFA screen running under jsdom, since React 19 form actions don't fire under happy-dom); suite now 433 passing.
+
 ## 0.2.0 — 2026-08-24 — Growth loop (f3a58d4)
 
 **Referral** — `?ref=` captured on landing (`ReferralCapture`) and auto-claimed on signup/login (`claim_referral` RPC) via `ReferralAutoClaim` in `(main)/layout`.

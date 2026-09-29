@@ -1,5 +1,8 @@
 # Subscription Lifecycle Alerts — design spec
 
+> **Superseded (2026-09-30):** the transport details below (Resend, `RESEND_API_KEY`, `RESEND_FROM`) are historical.
+> Transactional email now runs on **Zoho ZeptoMail** — see AGENTS.md "Email — Zoho ZeptoMail".
+
 Date: 2026-09-28 · Status: awaiting user spec review
 Scope owner: Job 2 of `docs/plans/2026-09-28-notification-roadmap.md`
 

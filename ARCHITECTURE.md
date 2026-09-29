@@ -1,7 +1,7 @@
-# Architecture — Getnayi 0.2.0
+# Architecture — Getnayi 0.3.0
 
 ## Stack
-Next.js 15.5 / React 19, Supabase (auth + Postgres + RPC), Bunny Stream (video), Prisma, Vercel.
+Next.js 15.5 / React 19, Supabase (auth + Postgres + RPC, schema in `supabase/migrations/`), Bunny Stream (video), Zoho ZeptoMail (transactional email), Vercel.
 
 ## Growth loop — 14 routes/files
 | Route/file | Purpose | Cache/rate-limit |

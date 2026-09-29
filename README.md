@@ -15,11 +15,11 @@ own `package.json` and env; it uses the same Supabase project + auth as the main
 
 ## Stack
 
-- **Next.js 14** (main) / **Next.js 15** (admin) + TypeScript + Tailwind CSS
-- **Supabase** Postgres + Auth (email/password + Google OAuth)
+- **Next.js 15** (main) / **Next.js 16** (admin) + TypeScript + Tailwind CSS
+- **Supabase** Postgres + Auth (email/password + Google OAuth); schema in `supabase/migrations/` (Prisma removed)
 - **Bunny.net Stream** — video upload, transcode, HLS delivery
+- **Zoho ZeptoMail** — transactional email (see `AGENTS.md` → "Email — Zoho ZeptoMail")
 - **Vercel** — hosting
-- **Prisma** — ORM (being migrated to the Supabase client)
 
 ## Getting started
 
@@ -47,11 +47,11 @@ npm run typecheck:admin # type check (admin app)
 npm run typecheck:all   # both apps
 npm run lint            # lint
 npm test                # vitest suite
-npm run db:push         # sync Prisma schema to DB (see WARNING in AGENTS.md)
-npm run db:seed         # seed demo data
-npm run db:studio       # Prisma Studio GUI
-npm run pwa:splash      # regenerate iOS splash images
-npm run pwa:icons       # regenerate app icons
+npm run verify:css      # CSS structural gate (pre-commit + CI)
+npm run verify:tokens   # design-token gate
+npm run verify:illustrations # no-custom-illustrations gate
+npm run test:visual     # screenshot-diff suite (compulsory after rendering changes)
+npm run pwa:brand       # regenerate PWA icons, favicons, splash screens, OG card
 ```
 
 ## Documentation

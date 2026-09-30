@@ -13,6 +13,13 @@ export type SendEmailResult = {
 
 const ZOHO_KEY_PREFIX = "Zoho-enczapikey";
 const DEFAULT_SENDER = "Getnayi <alerts@getnayi.com>";
+// Live-verified 2026-09-30: every accepted send answers 201 with
+// data[0].code = EM_104 "Email request received" — an ACCEPTANCE receipt,
+// not a delivery verdict (an unroutable recipient got the identical 201/EM_104).
+// Delivery/bounce dispositions only ever arrive via ZeptoMail's async webhook,
+// never in this response, so anything other than EM_104 on a 2xx is worth an
+// ops log line but must not block the send.
+const ZOHO_ACCEPTED_CODE = "EM_104";
 const EMAIL_TIMEOUT_MS = 5_000;
 const EMAIL_ADDRESS_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -56,7 +63,19 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       console.error("[email] zeptomail rejected:", res.status, detail.slice(0, 300));
       return { ok: false, error: `zeptomail_${res.status}` };
     }
-    const json = (await res.json().catch(() => ({}))) as { request_id?: string };
+    const json = (await res.json().catch(() => ({}))) as {
+      request_id?: string;
+      data?: Array<{ code?: string; message?: string }>;
+    };
+    const disposition = json.data?.[0];
+    if (disposition?.code && disposition.code !== ZOHO_ACCEPTED_CODE) {
+      console.error(
+        "[email] zeptomail non-accept disposition:",
+        disposition.code,
+        (disposition.message ?? "").slice(0, 200),
+        json.request_id ?? ""
+      );
+    }
     return { ok: true, id: json.request_id };
   } catch (err) {
     console.error("[email] send failed:", err instanceof Error ? err.message : String(err));

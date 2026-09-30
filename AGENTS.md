@@ -62,6 +62,7 @@
 - **India data center**: this account is on Zoho `.in` (`cpaas.zoho.in` / `smtp.zeptomail.in`) — NOT the `.com` hosts; using `.com` fails auth.
 - Live-verified 2026-09-29: REST send + SMTP reset both delivered (test subjects: "Getnayi — ZeptoMail migration live test" + password reset).
 - Gotcha: GoTrue rejects `signInWithOtp` to RFC-reserved `.test` domains ("Email address … is invalid") — e2e `@getnayi.test` accounts can never receive OTP codes; real domains unaffected.
+- Response shape (live-probed 2026-09-30): an accepted send answers **201** with `{"data":[{"code":"EM_104","message":"Email request received"}],"request_id":...}` — an ACCEPTANCE receipt only: an unroutable recipient got the identical 201/EM_104. Delivery/bounce dispositions are async via ZeptoMail's webhook (NOT wired — Phase 1 has no bounce handling); `sendEmail` logs any non-EM_104 code on a 2xx as `[email] zeptomail non-accept disposition:` without failing the send.
 
 ## Admin MFA (2.6)
 - TOTP per admin, columns on `User`: `totpSecret`, `totpEnabled`, `totpConfirmedAt` (migration `202608200003_admin_mfa.sql`).

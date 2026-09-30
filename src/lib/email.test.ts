@@ -139,4 +139,39 @@ describe("sendEmail — ZeptoMail transport contract", () => {
     expect(result.ok).toBe(true);
     expect(result.id).toBeUndefined();
   });
+
+  it("accepts the live 201 EM_104 acceptance receipt without complaint", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        request_id: "req_2",
+        data: [{ code: "EM_104", additional_info: [], message: "Email request received" }],
+        message: "OK",
+        object: "email",
+      }),
+    });
+    const result = await sendEmail({ to: "a@b.c", subject: "s", html: "<p>h</p>" });
+    expect(result).toEqual({ ok: true, id: "req_2" });
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
+  });
+
+  it("logs a non-accept disposition code on a 2xx but still reports transport success", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        request_id: "req_3",
+        data: [{ code: "EM_999", message: "unexpected state" }],
+      }),
+    });
+    const result = await sendEmail({ to: "a@b.c", subject: "s", html: "<p>h</p>" });
+    expect(result).toEqual({ ok: true, id: "req_3" });
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "[email] zeptomail non-accept disposition:",
+      "EM_999",
+      "unexpected state",
+      "req_3"
+    );
+  });
 });

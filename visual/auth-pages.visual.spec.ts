@@ -1,11 +1,21 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { join } from "path";
-import { config as loadEnv } from "dotenv";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { mintTicket, MFA_PENDING_COOKIE, MFA_PENDING_TTL_SECONDS } from "../src/lib/mfa-ticket";
 
 // Must match playwright.visual.config.ts `use.baseURL` — cookies are scoped to it.
 const VISUAL_BASE_URL = "http://localhost:3110";
+
+// Node's built-in loader (dotenv is only a transitive dep here — not declared
+// in package.json, so not something to build on for CI runs). Absent file
+// (CI, secrets from the workflow env instead) throws and is swallowed.
+function loadLocalEnv(): void {
+  try {
+    process.loadEnvFile(join(process.cwd(), ".env.local"));
+  } catch {
+    /* no .env.local in this environment */
+  }
+}
 
 /**
  * Installs the full pre-challenge state for /login/mfa: a real AAL1 session
@@ -18,7 +28,7 @@ async function installMfaChallengeState(
   email: string,
   password: string
 ): Promise<void> {
-  loadEnv({ path: join(process.cwd(), ".env.local") });
+  loadLocalEnv();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
@@ -109,7 +119,7 @@ for (const route of ROUTES) {
 // cleanly where the fixture creds are absent (CI has no .env.local).
 test("visual: /login/mfa", async ({ page }) => {
   test.setTimeout(ROUTE_TIMEOUT_MS);
-  loadEnv({ path: join(process.cwd(), ".env.local") });
+  loadLocalEnv();
   const email = process.env.E2E_MFA_EMAIL;
   const password = process.env.E2E_MFA_PASSWORD;
   test.skip(

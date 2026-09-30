@@ -38,6 +38,8 @@ function num(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
+import { type BillingCycle } from "@/lib/subscriptions";
+
 type TransitionResult =
   | { kind: "ignore" }
   | { kind: "reject"; reason: string }
@@ -46,6 +48,7 @@ type TransitionResult =
       event: PlanEventInput["event"];
       toStatus: PlanStatus;
       toPlan?: PlanId;
+      billingCycle?: BillingCycle;
     };
 
 /**
@@ -69,6 +72,7 @@ function transitionFor(event: string, subscription: RazorpayEntity): TransitionR
         event: isRenewal ? "RENEWED" : "ACTIVATED",
         toStatus: "ACTIVE",
         toPlan: config.plan,
+        billingCycle: config.cycle,
       };
     }
     case "subscription.halted":
@@ -164,19 +168,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, rejected: "unconfigured_plan" });
     }
 
-    // Resolve the local user. We check both `notes.userId` (legacy subscription links)
-    // and `notes.getnayi_user_id` (server-side API subscriptions). The planRef lookup
-    // is the primary binding so a forged note cannot attach a payment to the wrong account.
+    // Resolve the local user via planRef only. We do NOT fall back to notes
+    // because those are client-controlled and could be forged to attach a
+    // payment to the wrong account. The subscription must have been created
+    // through our server-side checkout flow to have a planRef binding.
     const subscriptionId = str(subscription?.id);
-    const notes = subscription?.notes as RazorpayEntity | undefined;
-    const notesUserId = str(notes?.userId) ?? str(notes?.getnayi_user_id);
 
     let userId: string | null = null;
     if (subscriptionId) {
       const byRef = await findUserByPlanRef(subscriptionId);
       if (byRef) userId = byRef.userId;
     }
-    if (!userId && notesUserId) userId = notesUserId;
 
     if (!userId) {
       await settleProviderEvent(SOURCE, providerEventId, `no user for subscription ${subscriptionId ?? "?"}`);
@@ -244,7 +246,7 @@ export async function POST(request: Request) {
       reason: event,
       actor: "razorpay",
       providerRef: subscriptionId,
-      meta: { razorpayEvent: event, providerEventId },
+      meta: { razorpayEvent: event, providerEventId, billingCycle: transition.billingCycle },
     });
 
     if (

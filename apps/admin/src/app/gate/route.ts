@@ -10,6 +10,9 @@ const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_ATTEMPTS = 5;
 const attemptsByIp = new Map<string, { count: number; resetAt: number }>();
 
+// One-time tokens stored temporarily (in-memory for serverless, could be Redis for multi-instance)
+const pendingTokens = new Map<string, { expiresAt: number; ticketPath: string }>();
+
 async function sha256Hex(input: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -56,22 +59,84 @@ function isRateLimited(ip: string): boolean {
   return rec.count > RATE_MAX_ATTEMPTS;
 }
 
-// Secret unlock link: /gate?key=<ADMIN_ACCESS_KEY>
-// On success the visitor receives a device-bound, 24h ticket cookie. The raw
-// key is never stored in the browser - only `exp.<uaHash>.<sig>`.
-export async function GET(request: NextRequest) {
+// Generate a secure one-time token ID
+async function generateTokenId(): Promise<string> {
+  const arr = new Uint8Array(32);
+  crypto.getRandomValues(arr);
+  return [...arr].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Secret unlock endpoint: POST /gate with Authorization: Bearer <ADMIN_ACCESS_KEY>
+// This avoids putting the secret in URL query parameters which can be logged.
+// Returns a one-time token that must be exchanged for a gate cookie at /gate/claim?token=<token>
+export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   if (isRateLimited(ip)) {
-    return new NextResponse("Not found", { status: 404 });
+    return new NextResponse("Too many attempts", { status: 429 });
   }
 
-  const key = request.nextUrl.searchParams.get("key") ?? "";
+  const authHeader = request.headers.get("authorization") ?? "";
+  const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+  const providedKey = bearerMatch ? bearerMatch[1] : "";
   const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
 
-  if (!gateKey || !key || !constantTimeEqual(key, gateKey)) {
-    return new NextResponse("Not found", { status: 404 });
+  if (!gateKey || !providedKey || !constantTimeEqual(providedKey, gateKey)) {
+    return new NextResponse("Unauthorized", { status: 401 });
   }
 
+  const tokenId = await generateTokenId();
+  const now = Date.now() / 1000;
+  
+  // Store token for 5 minutes, will be exchanged for a cookie
+  pendingTokens.set(tokenId, {
+    expiresAt: now + 300, // 5 minutes
+    ticketPath: `/gate/claim?token=${tokenId}`
+  });
+
+  // Audit log
+  try {
+    const adminClient = createAdminClient();
+    await adminClient.from("admin_audit_log").insert({
+      admin_id: null,
+      action: "gate_token_generated",
+      ip,
+      resource_type: "gate",
+    });
+  } catch (err) {
+    console.error("[gate] audit log insert failed", err);
+  }
+
+  // Return the token path - this can be followed via a browser redirect
+  // or programmatically via fetch with credentials: 'include'
+  const url = new URL("/gate/claim?token=" + tokenId, request.nextUrl.origin);
+  return NextResponse.redirect(url, 303);
+}
+
+// Claim the gate cookie using a one-time token
+export async function GET(request: NextRequest) {
+  const ip = getClientIp(request);
+  const token = request.nextUrl.searchParams.get("token") ?? "";
+  
+  if (!token) {
+    return new NextResponse("Missing token", { status: 400 });
+  }
+
+  const pending = pendingTokens.get(token);
+  if (!pending) {
+    return new NextResponse("Invalid or expired token", { status: 404 });
+  }
+
+  const now = Date.now() / 1000;
+  if (now > pending.expiresAt) {
+    pendingTokens.delete(token);
+    return new NextResponse("Token expired", { status: 410 });
+  }
+
+  // Consume the one-time token
+  pendingTokens.delete(token);
+
+  // Generate the gate ticket
+  const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
   const ua = request.headers.get("user-agent") ?? "";
   const exp = Math.floor(Date.now() / 1000) + TICKET_TTL_SECONDS;
   const uaHash = await sha256Hex(ua);
@@ -96,7 +161,6 @@ export async function GET(request: NextRequest) {
       resource_type: "gate",
     });
   } catch (err) {
-    // Logging must never block the gate - the ticket is already issued.
     console.error("[gate] audit log insert failed", err);
   }
 

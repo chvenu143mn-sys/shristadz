@@ -238,9 +238,11 @@ describe("POST /api/webhooks/razorpay — payment validation", () => {
     expect(mocks.applied[0]).toMatchObject({ userId: "real_owner" });
   });
 
-  it("reports unresolved (no activation) when neither planRef nor note resolves", async () => {
+  it("reports unresolved (no activation) when planRef lookup fails", async () => {
+    // When the subscription is not found in our database, we MUST NOT fall back
+    // to notes because those are client-controlled and could be forged.
     mocks.userByRef = null;
-    const body = chargedPayload();
+    const body = chargedPayload({ notesUserId: "attacker_supplied_id" });
     const res = await post(body, sign(body));
     expect(res.status).toBe(200);
     expect((await res.json()).unresolved).toBe(true);

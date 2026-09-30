@@ -174,14 +174,35 @@ export async function verifyMfa(
   }
 
   if (recoveryIdx !== -1) {
-    stored[recoveryIdx].usedAt = new Date().toISOString();
-    const { error: consumeErr } = await adminClient
-      .from("User")
-      .update({ totpRecoveryCodes: stored })
-      .eq("id", profile.id);
+    // Use the atomic database function to consume the recovery code
+    // This prevents race conditions where concurrent requests could both
+    // consume the same code.
+    const codeHash = stored[recoveryIdx].h;
+    
+    const { data: result, error: consumeErr } = await adminClient
+      .rpc('consume_mfa_recovery_code', {
+        p_user_id: profile.id,
+        p_code_hash: codeHash,
+      });
+    
     if (consumeErr) {
-      return { error: "Could not consume the recovery code. Try again." };
+      await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
+        id: profile.id,
+        mfa: "recovery_code_rpc_error",
+        error: consumeErr.message,
+      });
+      return { error: "Could not verify the recovery code. Try again." };
     }
+    
+    if (!result?.success) {
+      await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
+        id: profile.id,
+        mfa: "recovery_code_invalid",
+        reason: result?.reason,
+      });
+      return { error: "That code was already used or is invalid. Try again." };
+    }
+    
     await logSecurityEvent("admin_login", "admin", maskEmail(profile.email ?? ""), {
       id: profile.id,
       mfa: "recovery_code",

@@ -50,13 +50,14 @@ export function PwaSelfHeal() {
     window.addEventListener("error", onError, true);
     window.addEventListener("unhandledrejection", onUnhandled);
 
-    // Clear the flag once the app has booted successfully (a route painted).
-    const t = setTimeout(() => sessionStorage.removeItem(HEAL_FLAG), 8000);
+    // The heal flag is intentionally STICKY for the tab's lifetime: clearing it
+    // after a few seconds let a persisting stale-chunk pair re-heal every ~8s
+    // (reload loop = "freezing"). One heal per tab is enough — later deploys
+    // are picked up by AppUpdater's build-id check, which reloads on hide.
 
     return () => {
       window.removeEventListener("error", onError, true);
       window.removeEventListener("unhandledrejection", onUnhandled);
-      clearTimeout(t);
     };
   }, []);
 

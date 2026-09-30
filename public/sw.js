@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v11";
+const CACHE_VERSION = "v12";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `getnayi-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
@@ -144,7 +144,7 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) {
     if (isImageRequest(request)) {
-      event.respondWith(staleWhileRevalidate(request, IMAGE_CACHE));
+      event.respondWith(staleWhileRevalidate(request, IMAGE_CACHE, 300));
     }
     return;
   }
@@ -164,7 +164,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (isImageRequest(request)) {
-    event.respondWith(staleWhileRevalidate(request, IMAGE_CACHE));
+    event.respondWith(staleWhileRevalidate(request, IMAGE_CACHE, 300));
     return;
   }
 
@@ -177,7 +177,15 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  event.respondWith(staleWhileRevalidate(request, SHELL_CACHE));
+  // RSC navigation payloads are deploy-specific: replaying a cached one after
+  // a deploy renders the old UI against new chunks. Always hit the network.
+  const acceptHeader = request.headers.get("accept") || "";
+  if (request.headers.has("rsc") || url.searchParams.has("_rsc") || acceptHeader.includes("text/x-component")) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
+  event.respondWith(staleWhileRevalidate(request, SHELL_CACHE, 60));
 });
 
 /**
@@ -240,12 +248,18 @@ async function networkFirst(request, cacheName, maxEntries) {
   }
 }
 
-async function staleWhileRevalidate(request, cacheName) {
+async function staleWhileRevalidate(request, cacheName, maxEntries) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
   const fetchPromise = fetch(request)
-    .then((response) => {
-      if (response.ok) cache.put(request, response.clone());
+    .then(async (response) => {
+      if (response.ok) {
+        await cache.put(request, response.clone());
+        // staleWhileRevalidate previously grew without bound (image and shell
+        // caches) — trim after every insert so long-lived installs can't hit
+        // browser storage eviction pressure.
+        if (maxEntries) await trimCache(cacheName, maxEntries);
+      }
       return response;
     })
     .catch(() => null);

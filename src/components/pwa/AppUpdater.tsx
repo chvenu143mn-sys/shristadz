@@ -60,6 +60,41 @@ export function AppUpdater() {
       }
     };
 
+    // Deploy-driven updates: compare the live build id against the last one
+    // this profile saw. sw.js bytes only change when CACHE_VERSION is bumped,
+    // so controllerchange never fires for app-only deploys — without this,
+    // live tabs (especially iOS PWAs) keep the old bundle indefinitely.
+    const BUILD_KEY = "getnayi:build";
+    const checkBuild = async () => {
+      try {
+        const res = await fetch("/api/version", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { build?: string };
+        const build = data.build;
+        if (!build || build === "dev") return;
+        let seen: string | null = null;
+        try {
+          seen = localStorage.getItem(BUILD_KEY);
+        } catch {}
+        if (seen === null) {
+          try {
+            localStorage.setItem(BUILD_KEY, build);
+          } catch {}
+          return; // first sighting sets the baseline — never reload on first visit
+        }
+        if (seen === build) return;
+        try {
+          localStorage.setItem(BUILD_KEY, build);
+        } catch {}
+        regRef.current?.update().catch(() => {});
+        if (regRef.current?.waiting) {
+          regRef.current.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+        pendingRef.current = true;
+        tryApply();
+      } catch {}
+    };
+
     const register = async () => {
       try {
         const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
@@ -83,11 +118,17 @@ export function AppUpdater() {
           reg.update().catch(() => {});
         };
         checkForUpdate();
+        void checkBuild();
         const onVis = () => {
           if (document.visibilityState === "hidden") {
             if (pendingRef.current) tryApply();
           } else {
             checkForUpdate();
+            void checkBuild();
+            // If a new SW took control while the tab was visible, prompt the user.
+            if (pendingRef.current && reg.waiting) {
+              void reg.waiting.postMessage({ type: "SKIP_WAITING" });
+            }
           }
         };
         document.addEventListener("visibilitychange", onVis);
@@ -105,6 +146,7 @@ export function AppUpdater() {
 
         const hourly = window.setInterval(() => {
           reg.update().catch(() => {});
+          void checkBuild();
           if (pendingRef.current) tryApply();
         }, 60 * 60 * 1000);
 

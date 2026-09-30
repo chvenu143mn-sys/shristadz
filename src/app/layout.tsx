@@ -12,6 +12,7 @@ import { PushPrompt } from "@/components/pwa/PushPrompt";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { PwaSelfHeal } from "@/components/pwa/PwaSelfHeal";
+import { StuckUserDetector } from "@/components/pwa/StuckUserDetector";
 import { PullToRefresh } from "@/components/pwa/PullToRefresh";
 import { PersistentChrome } from "@/components/navigation/PersistentChrome";
 import { RouteTransition } from "@/components/navigation/RouteTransition";
@@ -197,6 +198,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PushPrompt />
         <OfflineIndicator />
         <PwaSelfHeal />
+        <StuckUserDetector />
         <PullToRefresh />
       </body>
     </html>

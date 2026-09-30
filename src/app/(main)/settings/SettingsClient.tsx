@@ -19,6 +19,7 @@ import {
   Sparkles,
   Upload,
   HelpCircle,
+  MessageSquareQuote,
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
@@ -119,6 +120,13 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
       icon: <FileText size={20} />,
       label: "Legal & policies",
       href: "/settings/legal",
+    },
+    {
+      id: "feedback",
+      icon: <MessageSquareQuote size={20} />,
+      label: "Send feedback",
+      value: "Ideas, bugs, praise",
+      href: "/settings/feedback",
     },
     {
       id: "help",

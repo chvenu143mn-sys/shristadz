@@ -54,6 +54,7 @@
 - `MAINTENANCE_MODE` — set to "true" to force 503 maintenance mode from `src/proxy.ts` (also reads `AppSetting` key `maintenance_mode`).
 - `CORS_ALLOWED_ORIGINS` — comma-separated extra origins allowed to call `/api`.
 - Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`) — OPT-IN; when both are set, login/signup server actions verify the token via `src/lib/turnstile.ts`.
+- `FEEDBACK_EMAIL` — optional recipient for Settings → Send feedback (defaults to support@getnayi.com). `NEXT_PUBLIC_POSTHOG_KEY` (+ optional `NEXT_PUBLIC_POSTHOG_HOST`) — opt-in PostHog analytics: the SDK is lazy-loaded and silently no-ops until the key exists.
 
 ## Email — Zoho ZeptoMail (migrated from Resend 2026-09-29)
 - App transactional mail (subscription alerts): `src/lib/email.ts` → REST `https://cpaas.zoho.in/v1.1/email`, header `Authorization: Zoho-enczapikey <key>`. The env value may include the `Zoho-enczapikey` prefix (that's how the dashboard copy button gives it) — the code strips it, so paste as-is.

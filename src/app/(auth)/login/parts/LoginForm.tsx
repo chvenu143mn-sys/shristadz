@@ -35,7 +35,10 @@ export function LoginForm() {
     if (searchParams.get("error") === "mfa_expired") {
       setErrors({ form: "That verification timed out. Sign in again to continue." });
     }
-  }, [searchParams]);
+    if (searchParams.get("verified") === "1") {
+      toast("Email verified — sign in to continue.");
+    }
+  }, [searchParams, toast]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,6 +121,7 @@ export function LoginForm() {
               type="email"
               placeholder="Email"
               autoComplete="email"
+              name="email"
               value={email}
               onChange={(v) => {
                 setEmail(v);
@@ -130,6 +134,7 @@ export function LoginForm() {
               type={showPw ? "text" : "password"}
               placeholder="Password"
               autoComplete="current-password"
+              name="password"
               value={password}
               onChange={(v) => {
                 setPassword(v);

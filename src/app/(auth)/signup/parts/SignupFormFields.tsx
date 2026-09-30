@@ -5,6 +5,7 @@ import Link from "next/link";
 import { User, Mail, Lock, Eye, EyeOff, Check } from "lucide-react";
 import { Turnstile } from "@/components/ui/Turnstile";
 import { Field } from "@/features/auth/AuthShared";
+import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 
 export type SignupFormErrors = {
   name?: string;
@@ -65,6 +66,7 @@ export function SignupFormFields({
         type="text"
         placeholder="Name"
         autoComplete="name"
+        name="name"
         value={name}
         onChange={(v) => {
           setName(v);
@@ -77,6 +79,7 @@ export function SignupFormFields({
         type="email"
         placeholder="Email"
         autoComplete="email"
+        name="email"
         value={email}
         onChange={(v) => {
           setEmail(v);
@@ -89,6 +92,7 @@ export function SignupFormFields({
         type={showPw ? "text" : "password"}
         placeholder="Password"
         autoComplete="new-password"
+        name="password"
         value={password}
         onChange={(v) => {
           setPassword(v);
@@ -107,11 +111,13 @@ export function SignupFormFields({
           </button>
         }
       />
+      {password && <PasswordChecklist password={password} />}
       <Field
         icon={<Lock size={20} strokeWidth={1.75} />}
         type={showConfirm ? "text" : "password"}
         placeholder="Confirm password"
         autoComplete="new-password"
+        name="confirm-password"
         value={confirm}
         onChange={(v) => {
           setConfirm(v);

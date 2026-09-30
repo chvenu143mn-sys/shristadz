@@ -27,6 +27,7 @@ export function Field({
   type,
   placeholder,
   autoComplete,
+  name,
   value,
   onChange,
   error,
@@ -36,6 +37,7 @@ export function Field({
   type: string;
   placeholder: string;
   autoComplete?: string;
+  name?: string;
   value: string;
   onChange: (v: string) => void;
   error?: string;
@@ -51,6 +53,7 @@ export function Field({
           placeholder={placeholder}
           aria-label={placeholder}
           autoComplete={autoComplete}
+          name={name}
           value={value}
           aria-invalid={!!error}
           aria-describedby={errorId}

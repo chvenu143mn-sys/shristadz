@@ -14,6 +14,7 @@ const SECTIONS: { heading: string; paragraphs: string[] }[] = [
     heading: "What we collect",
     paragraphs: [
       "Account basics: your email, display name, username, and profile photo if you add one.",
+      "Why we ask for your email: we verify it at signup and use it for account security — password resets, two-step verification codes, and important notices about your account.",
       "Your content: videos you upload, product links you attach, likes, comments, and follows.",
       "Usage data: page views, video playback events, and crash diagnostics so we can fix problems.",
     ],
@@ -23,6 +24,7 @@ const SECTIONS: { heading: string; paragraphs: string[] }[] = [
     paragraphs: [
       "To run the service: show your feed, attribute your uploads, and personalize what you see.",
       "To keep Getnayi safe: rate limiting, abuse detection, and moderation of reported content.",
+      "To protect your account: security emails such as password changes, verification links, and sign-in codes.",
       "We never sell your personal data.",
     ],
   },

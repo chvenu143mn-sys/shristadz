@@ -25,10 +25,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=oauth`);
   }
 
+  // For signup confirmation, redirect to login (not feed) so the user
+  // can sign in fresh after verifying. The session from the verification
+  // link exchange is preserved by the cookie-setting client below.
+  const initialPath = type === "signup" ? "/login?verified=1" : "";
+
   let response = NextResponse.redirect(
     type === "recovery" || next.startsWith("/reset-password")
       ? `${origin}/reset-password`
-      : `${origin}${next}`
+      : initialPath
+        ? `${origin}${initialPath}`
+        : `${origin}${next}`
   );
 
   // Cookies are coupled to the redirect response directly (the official

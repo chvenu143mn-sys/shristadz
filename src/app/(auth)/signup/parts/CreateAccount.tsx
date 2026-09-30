@@ -6,6 +6,7 @@ import { ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
 import { useToast } from "@/components/ui/Toast";
 import { signUpWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
+import { firstUnmetRule } from "@/lib/password-policy";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
@@ -46,7 +47,8 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     if (!name.trim()) next.name = "Enter your name.";
     if (!email.trim()) next.email = "Enter your email address.";
     else if (!EMAIL_RE.test(email.trim())) next.email = "That doesn't look like a valid email address.";
-    if (password.length < 8) next.password = "Use at least 8 characters.";
+    const unmetPw = firstUnmetRule(password);
+    if (unmetPw) next.password = unmetPw;
     if (confirm !== password) next.confirm = "Passwords don't match.";
     if (!terms) next.terms = "Agree to the Terms and Privacy Policy to continue.";
     setErrors(next);
@@ -65,7 +67,10 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
           localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
         } catch {}
       }
-      toast("Check your email to confirm your account, then sign in.");
+      // The server deliberately hides whether this email already has an
+      // account (no enumeration), so the copy here — pulled from the result —
+      // stays true in both cases instead of implying a new account was made.
+      toast(result.error || "Check your inbox to continue.");
       router.replace("/auth/verify-email");
       return;
     }

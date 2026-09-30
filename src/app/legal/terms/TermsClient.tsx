@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, Shield, Gavel, AlertTriangle } from "lucide-react";
+import { ChevronDown, Shield, Gavel, AlertTriangle, Mail } from "lucide-react";
 import "@/features/legal/legal.css";
 
 interface Section {
@@ -13,6 +13,17 @@ interface Section {
 }
 
 const SECTIONS: Section[] = [
+  {
+    id: "accounts-email",
+    icon: <Mail size={18} />,
+    heading: "Accounts & Email",
+    summary: "Why we ask for your email and what we send.",
+    paragraphs: [
+      "You need a real email address to create an account — we verify it during signup so we know the account belongs to a real person.",
+      "We email you only for account security: password resets, two-step verification codes, confirmation links, and important notices about your account.",
+      "Optional product or update emails are sent only with your consent, and every message includes a way to opt out.",
+    ],
+  },
   {
     id: "acceptable-use",
     icon: <Shield size={18} />,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail, ShieldCheck, HelpCircle } from "lucide-react";
+import { VerifyEmailResend } from "./VerifyEmailResend";
 import "@/features/auth/auth.css";
 
 export const metadata: Metadata = {
@@ -17,8 +18,8 @@ export default function VerifyEmailPage() {
         </div>
         <h1 className="au-verifyTitle">Check your email</h1>
         <p className="au-verifySub">
-          We sent a confirmation link to your email address. Open it to verify your account and finish
-          setting up your profile.
+          If this address is new to Getnayi, we sent a confirmation link — open it to finish setting up your account.
+          Already have one here? Just sign in.
         </p>
 
         <div className="au-verifyCard">
@@ -41,6 +42,8 @@ export default function VerifyEmailPage() {
             Contact support
           </Link>
         </div>
+
+        <VerifyEmailResend />
 
         <div className="au-verifySupport">
           <h3 className="au-verifySupportHead">

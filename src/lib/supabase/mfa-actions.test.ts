@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { verifyMfaChallenge } from "./mfa-actions";
+import { verifyMfaChallenge, sendEmailMfaCode } from "./mfa-actions";
 import { hashRecoveryCode } from "@/lib/recovery-codes";
 import type { AuthResult } from "@/lib/supabase/actions";
 
@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   updatePayload: null as { totpRecoveryCodes: Stored } | null,
   clearCalls: 0,
   issueCalls: 0,
+  rateLimitOk: true,
+  events: [] as [string, string, Record<string, unknown>][],
 }));
 
 vi.mock("next/headers", () => ({
@@ -26,11 +28,18 @@ vi.mock("next/cache", () => ({
 
 vi.mock("@/lib/rate-limit", () => ({
   ipKeyFromHeaders: () => "test-ip",
-  rateLimit: async () => ({ ok: true }),
+  rateLimit: async () => ({ ok: mocks.rateLimitOk }),
 }));
 
 vi.mock("@/lib/security-log", () => ({
-  logSecurityEvent: async () => {},
+  logSecurityEvent: async (
+    type: string,
+    scope: string,
+    key: string,
+    detail: Record<string, unknown> = {}
+  ) => {
+    mocks.events.push([type, key, detail]);
+  },
 }));
 
 vi.mock("@/lib/mfa-session", () => ({
@@ -52,6 +61,7 @@ vi.mock("@/lib/supabase/server", () => ({
       verifyOtp: async () => {
         throw new Error("verifyOtp must not run when email OTP is disabled");
       },
+      signInWithOtp: async () => ({ data: {}, error: null }),
     },
     rpc: async () => ({ data: [{ totpEnabled: false, emailOtpEnabled: false }] }),
     from: (table: string) => {
@@ -100,6 +110,8 @@ beforeEach(() => {
   mocks.updatePayload = null;
   mocks.clearCalls = 0;
   mocks.issueCalls = 0;
+  mocks.rateLimitOk = true;
+  mocks.events = [];
 });
 
 describe("verifyMfaChallenge recovery codes (SEC-07)", () => {
@@ -115,6 +127,7 @@ describe("verifyMfaChallenge recovery codes (SEC-07)", () => {
 
     expect(result).toEqual({ success: true, redirectTo: "/feed" });
     expect(mocks.issueCalls).toBe(1);
+    expect(mocks.events).toEqual([["new_device_login", "user-1", expect.anything()]]);
     expect(mocks.eqCalls).toEqual([
       ["id", "user-1"],
       ["totpRecoveryCodes", JSON.stringify(mocks.stored)],
@@ -136,6 +149,9 @@ describe("verifyMfaChallenge recovery codes (SEC-07)", () => {
     expect(result.success).toBeUndefined();
     expect(mocks.issueCalls).toBe(0);
     expect(mocks.clearCalls).toBe(0);
+    expect(mocks.events).toEqual([
+      ["mfa_verify_failed", "user-1", expect.objectContaining({ kind: "recovery" })],
+    ]);
   });
 
   it("rejects an already-used code without issuing an update", async () => {
@@ -161,5 +177,50 @@ describe("verifyMfaChallenge recovery codes (SEC-07)", () => {
     expect(result.error).toBe("Enter the 6-digit code.");
     expect(mocks.eqCalls).toHaveLength(0);
     expect(mocks.issueCalls).toBe(0);
+    expect(mocks.events).toHaveLength(0);
+  });
+});
+
+describe("verifyMfaChallenge telemetry", () => {
+  it("logs mfa_verify_failed with an otp-shape hint when nothing accepts a 6-digit code", async () => {
+    mocks.stored = [{ h: "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", usedAt: null }];
+
+    const result = await verifyMfaChallenge({} as AuthResult, makeForm([
+      ["code", "000000"],
+      ["redirect", "/feed"],
+    ]));
+
+    expect(result.error).toBe("That code isn't valid. Try again.");
+    expect(mocks.events).toEqual([
+      ["mfa_verify_failed", "user-1", expect.objectContaining({ kind: "otp" })],
+    ]);
+    expect(mocks.events[0][2].at).toBeTruthy();
+  });
+
+  it("logs rate_limit_blocked (mfa_verify) when the verifier is locked out", async () => {
+    mocks.rateLimitOk = false;
+
+    const result = await verifyMfaChallenge({} as AuthResult, makeForm([
+      ["code", "000000"],
+      ["redirect", "/feed"],
+    ]));
+
+    expect(result.error).toBe("Too many attempts. Wait a few minutes and try again.");
+    expect(mocks.events).toEqual([
+      ["rate_limit_blocked", "user-1", { action: "mfa_verify" }],
+    ]);
+    expect(mocks.eqCalls).toHaveLength(0);
+    expect(mocks.issueCalls).toBe(0);
+  });
+
+  it("logs rate_limit_blocked (mfa_code_send) when code sends are locked out", async () => {
+    mocks.rateLimitOk = false;
+
+    const result = await sendEmailMfaCode();
+
+    expect(result.error).toBe("Too many codes requested. Wait a few minutes and try again.");
+    expect(mocks.events).toEqual([
+      ["rate_limit_blocked", "user-1", { action: "mfa_code_send" }],
+    ]);
   });
 });

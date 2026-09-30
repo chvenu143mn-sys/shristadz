@@ -58,6 +58,7 @@ export async function sendEmailMfaCode(): Promise<AuthResult> {
   }
 
   if (await limited("mfa-send", CHALLENGE_SEND, pendingUserId)) {
+    void logSecurityEvent("rate_limit_blocked", "main", pendingUserId, { action: "mfa_code_send" });
     return { error: "Too many codes requested. Wait a few minutes and try again." };
   }
 
@@ -94,6 +95,7 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
   if (code.length < 6) return { error: "Enter the 6-digit code." };
 
   if (await limited("mfa-verify", CHALLENGE_VERIFY, pendingUserId)) {
+    void logSecurityEvent("rate_limit_blocked", "main", pendingUserId, { action: "mfa_verify" });
     return { error: "Too many attempts. Wait a few minutes and try again." };
   }
 
@@ -173,6 +175,10 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
   }
 
   if (!accepted) {
+    void logSecurityEvent("mfa_verify_failed", "main", pendingUserId, {
+      at: new Date().toISOString(),
+      kind: /^\d{6}$/.test(code) ? "otp" : "recovery",
+    });
     return { error: "That code isn't valid. Try again." };
   }
 

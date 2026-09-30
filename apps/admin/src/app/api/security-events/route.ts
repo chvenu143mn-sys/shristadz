@@ -39,6 +39,9 @@ export async function GET(request: NextRequest) {
       loginFailed24h: rows
         .filter((r) => r.event_type === "admin_login_failed")
         .reduce((sum, r) => sum + r.count, 0),
+      mfaFailed24h: rows
+        .filter((r) => r.event_type === "mfa_verify_failed")
+        .reduce((sum, r) => sum + r.count, 0),
       logins24h: rows
         .filter((r) => r.event_type === "admin_login")
         .reduce((sum, r) => sum + r.count, 0),

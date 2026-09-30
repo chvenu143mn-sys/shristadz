@@ -12,7 +12,25 @@ import { beginMfaSetup, confirmMfaSetup, disableMfa, generateMfaRecoveryCodes } 
 type SecurityEvent = {
   id: string;
   time: string;
-  event_type: "rate_limit_blocked" | "gate_failed" | "admin_login_failed" | "admin_login" | "new_device_login";
+  event_type:
+    | "rate_limit_blocked"
+    | "gate_failed"
+    | "admin_login_failed"
+    | "admin_login"
+    | "new_device_login"
+    | "password_changed"
+    | "email_changed"
+    | "identity_linked"
+    | "identity_unlinked"
+    | "mfa_enabled"
+    | "mfa_disabled"
+    | "mfa_verify_failed"
+    | "webhook_signature_invalid"
+    | "payment_mismatch"
+    | "plan_transition_rejected"
+    | "subscription_activated"
+    | "subscription_denied"
+    | "subscription_reconciled";
   scope: string;
   key: string;
   count: number;
@@ -23,10 +41,31 @@ type Stats = {
   blocked24h: number;
   gateFailed24h: number;
   loginFailed24h: number;
+  mfaFailed24h: number;
   logins24h: number;
 };
 
-const eventFilters = ["all", "rate_limit_blocked", "gate_failed", "admin_login_failed", "admin_login", "new_device_login"] as const;
+const eventFilters = [
+  "all",
+  "rate_limit_blocked",
+  "gate_failed",
+  "admin_login_failed",
+  "mfa_verify_failed",
+  "admin_login",
+  "new_device_login",
+  "password_changed",
+  "email_changed",
+  "identity_linked",
+  "identity_unlinked",
+  "mfa_enabled",
+  "mfa_disabled",
+  "webhook_signature_invalid",
+  "payment_mismatch",
+  "plan_transition_rejected",
+  "subscription_activated",
+  "subscription_denied",
+  "subscription_reconciled",
+] as const;
 
 const eventLabels: Record<SecurityEvent["event_type"], string> = {
   rate_limit_blocked: "Rate limit blocked",
@@ -34,11 +73,34 @@ const eventLabels: Record<SecurityEvent["event_type"], string> = {
   admin_login_failed: "Login failed",
   admin_login: "Login success",
   new_device_login: "New device login",
+  password_changed: "Password changed",
+  email_changed: "Email changed",
+  identity_linked: "Account linked",
+  identity_unlinked: "Account unlinked",
+  mfa_enabled: "MFA enabled",
+  mfa_disabled: "MFA disabled",
+  mfa_verify_failed: "MFA verify failed",
+  webhook_signature_invalid: "Webhook signature invalid",
+  payment_mismatch: "Payment mismatch",
+  plan_transition_rejected: "Plan transition rejected",
+  subscription_activated: "Subscription activated",
+  subscription_denied: "Subscription denied",
+  subscription_reconciled: "Subscription reconciled",
 };
 
 function eventColor(type: SecurityEvent["event_type"]): string {
-  if (type === "admin_login") return "text-emerald-400";
-  if (type === "new_device_login") return "text-amber-400";
+  if (type === "admin_login" || type === "subscription_activated") return "text-emerald-400";
+  if (
+    type === "new_device_login" ||
+    type === "mfa_enabled" ||
+    type === "mfa_disabled" ||
+    type === "password_changed" ||
+    type === "email_changed" ||
+    type === "identity_linked" ||
+    type === "identity_unlinked" ||
+    type === "subscription_reconciled"
+  )
+    return "text-amber-400";
   return "text-red-400";
 }
 
@@ -55,6 +117,7 @@ export default function SecurityPage() {
     blocked24h: 0,
     gateFailed24h: 0,
     loginFailed24h: 0,
+    mfaFailed24h: 0,
     logins24h: 0,
   });
   const [loading, setLoading] = useState(true);
@@ -73,7 +136,7 @@ export default function SecurityPage() {
           return;
         }
         setEvents(data.entries ?? []);
-        setStats(data.stats ?? { blocked24h: 0, gateFailed24h: 0, loginFailed24h: 0, logins24h: 0 });
+        setStats(data.stats ?? { blocked24h: 0, gateFailed24h: 0, loginFailed24h: 0, mfaFailed24h: 0, logins24h: 0 });
       })
       .catch((err) => {
         console.error(err);
@@ -143,6 +206,7 @@ export default function SecurityPage() {
     { label: "Rate limit block events (24h)", value: stats.blocked24h, danger: true },
     { label: "Gate block events (24h)", value: stats.gateFailed24h, danger: true },
     { label: "Failed login events (24h)", value: stats.loginFailed24h, danger: true },
+    { label: "Failed MFA attempts (24h)", value: stats.mfaFailed24h, danger: true },
     { label: "Successful logins (24h)", value: stats.logins24h, danger: false },
   ];
 
@@ -152,7 +216,7 @@ export default function SecurityPage() {
 
       <MfaSection />
 
-      <div className="grid grid-cols-2 gap-3 pb-5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 pb-5 lg:grid-cols-5">
         {statCards.map((card) => (
           <div key={card.label} className="rounded-rmd border border-line bg-surface p-4">
             <p className={cn("text-body font-semibold", card.danger && card.value > 0 ? "text-red-400" : "text-ink")}>{card.value.toLocaleString("en-IN")}</p>

@@ -30,6 +30,7 @@ export async function logSecurityEvent(
     | "identity_unlinked"
     | "mfa_enabled"
     | "mfa_disabled"
+    | "mfa_verify_failed"
     | "webhook_signature_invalid"
     | "payment_mismatch"
     | "plan_transition_rejected"

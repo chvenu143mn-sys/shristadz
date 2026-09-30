@@ -966,3 +966,30 @@
   align-items: center;
   gap: 6px;
 }
+
+/* Windows High Contrast (forced-colors): the orange CTA background is stripped
+   and .au-btn ships border: 0, so primary buttons collapse to bare text, the
+   disabled state washes out via opacity, and the focused OTP cell's white
+   glow ring is invisible on the white canvas. Re-anchor to system colors -
+   only system colors survive the forced palette, and living inside the media
+   query they leave normal rendering (and the visual baselines) untouched. */
+@media (forced-colors: active) {
+  .au-btn--primary {
+    border: 1px solid ButtonBorder;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  .au-btn--primary:disabled {
+    border-color: GrayText;
+    color: GrayText;
+    opacity: 1;
+  }
+
+  .au-otpCell--active {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+}

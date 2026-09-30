@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-09-30 — Resend cooldown matches Supabase's OTP window
+
+**Sign-in** — The resend countdown on the two-factor screen now runs for **60 seconds instead of 45**, matching Supabase Auth's hard-coded 60-second per-recipient resend window (the dashboard exposes no field to lower it). Previously the first "Resend code" click could fire before Supabase would accept a second code and fail; now the button only reappears when a resend can actually succeed. Tests and the manual verification checklist updated to match.
+
 ## 0.3.0 — 2026-09-30 — ZeptoMail migration + MFA screen redesign
 
 **Email** — Transactional mail (payment confirmations, cancellation notices, expiry reminders) now goes through **Zoho ZeptoMail** (India data center) instead of Resend: `src/lib/email.ts` posts to `cpaas.zoho.in` with a paste-tolerant API key (accepts the `Zoho-enczapikey`/`Bearer` prefixes the dashboard hands out), validates `EMAIL_FROM` and falls back to the verified `alerts@getnayi.com` sender instead of failing every send, logs rejected responses (status + body), and aborts a hung request after 5s so payment webhooks never stall. Supabase Auth SMTP (login/reset codes) moved to `smtp.zeptomail.in`. Env: `ZEPTOMAIL_API_KEY` + `EMAIL_FROM` (set in Vercel prod + preview).

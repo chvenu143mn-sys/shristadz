@@ -58,6 +58,8 @@ export function ChangeEmailClient({ currentEmail }: { currentEmail: string }) {
             <span className="st-label">New email address</span>
             <input
               type="email"
+              autoComplete="email"
+              name="email"
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
               placeholder="name@example.com"

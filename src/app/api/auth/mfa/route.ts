@@ -203,6 +203,10 @@ export async function PATCH(request: NextRequest) {
     if (!sendLimit.ok) return rateLimitedResponse(sendLimit.retryAfterMs ?? 60_000);
 
     const supabase = await createClient();
+    // No emailRedirectTo: we want the OTP code, not a magic link.
+    // The MFA challenge page expects a 6-digit code from the email.
+    // SUPABASE TEMPLATE: "Email OTP" template must include {{ .Token }} in the body.
+    // See docs/EMAIL_TEMPLATES.md.
     const { error } = await supabase.auth.signInWithOtp({
       email: user.email,
       options: { shouldCreateUser: false },

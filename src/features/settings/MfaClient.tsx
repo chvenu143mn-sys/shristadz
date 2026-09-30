@@ -242,6 +242,7 @@ export function MfaClient() {
                   value={disableCode}
                   onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   pattern="[0-9]*"
                   maxLength={6}
                   placeholder="000000"
@@ -324,6 +325,7 @@ export function MfaClient() {
                 value={verifyCode}
                 onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 pattern="[0-9]*"
                 maxLength={6}
                 placeholder="000000"
@@ -380,6 +382,7 @@ export function MfaClient() {
                 value={emailCode}
                 onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 pattern="[0-9]*"
                 maxLength={6}
                 placeholder="000000"
@@ -415,6 +418,7 @@ export function MfaClient() {
                   value={emailCode}
                   onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   inputMode="numeric"
+                  autoComplete="one-time-code"
                   pattern="[0-9]*"
                   maxLength={6}
                   placeholder="000000"

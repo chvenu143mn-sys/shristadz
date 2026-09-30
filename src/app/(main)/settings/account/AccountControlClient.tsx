@@ -363,6 +363,7 @@ export default function AccountControlClient({
                     if (error) setError("");
                   }}
                   autoComplete="current-password"
+                  name="password"
                   className="st-input"
                   placeholder="Your password"
                 />

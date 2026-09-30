@@ -1,0 +1,55 @@
+# Email Template Configuration Guide
+
+## Overview
+Supabase Auth email templates are configured in the Supabase dashboard.
+This document describes the **required** template content for Getnayi's flows.
+
+## Required Templates
+
+### 1. Email OTP (for MFA email challenge + password reset code)
+**Path:** Authentication → Email Templates → "Email OTP"
+
+**Required HTML content:**
+```html
+<h2>Your Getnayi verification code</h2>
+<p>Use this code to verify it's you:</p>
+<h1 style="font-size: 32px; letter-spacing: 8px; font-weight: 700;">{{ .Token }}</h1>
+<p>This code expires in 10 minutes.</p>
+<p>If you didn't request this code, you can safely ignore this email.</p>
+```
+
+**IMPORTANT:** The template MUST include `{{ .Token }}` in the body. Using `{{ .ConfirmationURL }}` instead sends only a link, which means the user cannot see the 6-digit code needed for the MFA challenge screen.
+
+### 2. Email Change (for security settings email update)
+**Path:** Authentication → Email Templates → "Email Change"
+
+**Required HTML content:**
+```html
+<h2>Confirm your new email address</h2>
+<p>Click below to confirm your new email address:</p>
+<a href="{{ .ConfirmationURL }}" style="...">Confirm email address</a>
+<p>If you didn't request this change, you can safely ignore this email.</p>
+```
+
+### 3. Signup (for new account confirmation)
+**Path:** Authentication → Email Templates → "Signup"
+
+The default template with `{{ .ConfirmationURL }}` is correct here.
+
+---
+
+## Common Issues
+
+### "Email only has a Sign In button, no OTP code"
+This happens when the "Email OTP" template uses `{{ .ConfirmationURL }}` instead of `{{ .Token }}`.
+
+**Fix:** In the Supabase dashboard:
+1. Go to Authentication → Email Templates
+2. Select "Email OTP" from the dropdown
+3. Edit the Subject to: `Your Getnayi verification code`
+4. Edit the HTML to include `{{ .Token }}` (do NOT use `{{ .ConfirmationURL }}`)
+5. Save
+
+### MFA Email Code Not Working
+The MFA flow uses `signInWithOtp` which sends via the "Email OTP" template.
+Make sure the template includes the `{{ .Token }}` variable in an `<h1>` or `<p>` tag.

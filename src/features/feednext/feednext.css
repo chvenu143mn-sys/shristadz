@@ -99,6 +99,15 @@
   background: var(--fn-bg);
   scroll-snap-align: start;
 }
+/* Touch devices: snap to exactly one video per swipe (Instagram Reels
+   behavior). Without scroll-snap-stop, a fast fling sails over several snap
+   points and multiple videos jump at once. Scoped to coarse pointers so
+   desktop wheel/trackpad scrolling keeps its free momentum. */
+@media (pointer: coarse) {
+  .fn-slide {
+    scroll-snap-stop: always;
+  }
+}
 
 .fn-video {
   position: absolute;

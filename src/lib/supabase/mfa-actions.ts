@@ -66,9 +66,14 @@ export async function sendEmailMfaCode(): Promise<AuthResult> {
     email: user.email,
     options: {
       shouldCreateUser: false,
-      // If the project's email template sends a link rather than showing the
-      // 6-digit token, clicking it lands on the callback, which mints the
-      // verified ticket for an already-pending session.
+      // The emailRedirectTo enables the magic-link fallback path: if the user
+      // clicks the link in the email, the auth callback verifies the OTP session
+      // and mints the MFA verified cookie.
+      // BUT: the primary MFA flow expects the user to manually enter the 6-digit
+      // code from the email. The SUPABASE "Email OTP" TEMPLATE MUST include
+      // {{ .Token }} in the body for the code to be visible. If the template only
+      // has {{ .ConfirmationURL }}, the user gets a "Sign in" button with no code.
+      // See docs/EMAIL_TEMPLATES.md for required template configuration.
       emailRedirectTo: `${siteOrigin()}/auth/callback?next=/login/mfa`,
     },
   });

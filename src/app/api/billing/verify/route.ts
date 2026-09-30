@@ -177,7 +177,9 @@ export async function POST(request: Request) {
         providerRef: subscriptionId,
         meta: { razorpayPaymentId: paymentId },
       });
-      await notifySubscriptionEvent({ userId: user.id, kind: "payment_success" });
+      // Do NOT notify here — the webhook is the primary notification path.
+      // The verify endpoint is a fallback for the in-app checkout modal; sending
+      // a notification here would duplicate the one the webhook fires.
     } catch (err) {
       activated = false;
       const message = err instanceof Error ? err.message : "unknown error";

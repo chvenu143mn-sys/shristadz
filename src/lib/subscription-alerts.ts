@@ -12,6 +12,9 @@ export const EXPIRY_EMAIL_DAYS = [7, 3, 1] as const;
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ONE_HOUR_MS = 60 * 60 * 1000;
+// 24 hours: covers Razorpay's webhook retry window (up to 9 retries over ~24h).
+// Without this, a delayed webhook retry could fire a duplicate payment_success email.
+const PAYMENT_SUCCESS_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const BILLING_CTA_URL = "https://getnayi.com/settings/billing";
 
 export function istDayNumber(ms: number): number {
@@ -182,22 +185,11 @@ export async function notifySubscriptionEvent(
       user = data as AlertUser;
     }
 
+    const isPaymentSuccess = input.kind === "payment_success";
     const windowStart =
       input.kind === "expiring"
         ? new Date(istDayStartMs()).toISOString()
-        : new Date(Date.now() - ONE_HOUR_MS).toISOString();
-
-    const { data: dup } = await admin
-      .from("Notification")
-      .select("id")
-      .eq("type", SUBSCRIPTION_NOTIFICATION_TYPE)
-      .eq("userId", input.userId)
-      .contains("data", { kind: input.kind })
-      .gte("createdAt", windowStart)
-      .limit(1);
-    if (dup && dup.length > 0) {
-      return { notified: false, emailed: false, skipped: "duplicate" };
-    }
+        : new Date(Date.now() - (isPaymentSuccess ? PAYMENT_SUCCESS_WINDOW_MS : ONE_HOUR_MS)).toISOString();
 
     const plan = (user.plan ?? "FREE") as PlanId;
     const planName = planDisplayName(plan);
@@ -209,14 +201,17 @@ export async function notifySubscriptionEvent(
       endsWord,
     });
 
-    const { error: insertError } = await admin.from("Notification").insert({
-      id: crypto.randomUUID(),
-      userId: input.userId,
-      type: SUBSCRIPTION_NOTIFICATION_TYPE,
-      title: copy.title,
-      body: copy.body,
-      isRead: false,
-      data: {
+    // Atomic claim: the DB function advisory-locks user+kind, re-checks the
+    // dedup window, and inserts — all in one transaction. Concurrent callers
+    // (webhook retries, parallel providers) serialize on the lock, so only one
+    // can ever claim a window; emailing happens only for the winner.
+    const { data: claimed, error: claimError } = await admin.rpc("claim_subscription_alert", {
+      p_user_id: input.userId,
+      p_kind: input.kind,
+      p_window_start: windowStart,
+      p_title: copy.title,
+      p_body: copy.body,
+      p_data: {
         kind: input.kind,
         plan: user.plan,
         planName,
@@ -224,8 +219,11 @@ export async function notifySubscriptionEvent(
         daysLeft: input.daysLeft ?? null,
       },
     });
-    if (insertError) {
-      return { notified: false, emailed: false, error: insertError.message };
+    if (claimError) {
+      return { notified: false, emailed: false, error: claimError.message };
+    }
+    if (claimed !== true) {
+      return { notified: false, emailed: false, skipped: "duplicate" };
     }
 
     const wantsEmail =

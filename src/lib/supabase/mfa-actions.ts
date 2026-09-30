@@ -141,7 +141,10 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
     }
   }
 
-  // 3. Recovery code — single use, consumed atomically-ish by rewriting the row.
+  // 3. Recovery code — single use, consumed with a compare-and-swap: the UPDATE
+  // only lands if totpRecoveryCodes still equals the exact value we validated.
+  // A concurrent request that consumed the code first makes this match zero
+  // rows, so the code can never be accepted twice (SEC-07).
   if (!accepted) {
     const { data: profile } = await supabase
       .from("User")
@@ -155,11 +158,13 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
       const idx = findUnusedIndex(stored, hashRecoveryCode(code));
       if (idx >= 0) {
         const next = stored.map((c, i) => (i === idx ? { ...c, usedAt: new Date().toISOString() } : c));
-        const { error: consumeErr } = await supabase
+        const { data: consumed, error: consumeErr } = await supabase
           .from("User")
           .update({ totpRecoveryCodes: next })
-          .eq("id", pendingUserId);
-        if (!consumeErr) {
+          .eq("id", pendingUserId)
+          .eq("totpRecoveryCodes", JSON.stringify(stored))
+          .select("id");
+        if (!consumeErr && (consumed ?? []).length > 0) {
           accepted = true;
           method = "recovery";
         }

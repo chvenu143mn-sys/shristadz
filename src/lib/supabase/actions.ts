@@ -9,6 +9,7 @@ import { logSecurityEvent } from "@/lib/security-log";
 import { isSafeRedirectPath } from "@/lib/redirect";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
+import { firstUnmetRule, friendlyAuthError } from "@/lib/password-policy";
 import {
   clearPendingMfaSession,
   clearVerifiedMfaSession,
@@ -187,8 +188,8 @@ export async function signUpWithPassword(
   const password = String(formData.get("password") ?? "");
 
   if (!name || !email || !password) return { error: "Fill in all fields." };
-  if (password.length < 8) return { error: "Use at least 8 characters." };
-  if (password.length > 256) return { error: "Use at most 256 characters." };
+  const unmetSignup = firstUnmetRule(password);
+  if (unmetSignup) return { error: unmetSignup };
 
   if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
     return { error: "We couldn't verify you're human. Try again." };
@@ -199,18 +200,38 @@ export async function signUpWithPassword(
   }
 
   const supabase = await createClient();
+  const origin = await requestOrigin();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { name } },
+    options: {
+      data: { name },
+      emailRedirectTo: `${origin}/auth/callback?type=signup`,
+    },
   });
 
   if (error) {
     console.error("[signUp] error:", error);
-    if (error.message.toLowerCase().includes("already")) {
+    // Password-policy rejections (GoTrue demands all four character classes)
+    // get clean copy instead of the raw provider sentence.
+    const friendly = friendlyAuthError(error.message);
+    if (friendly) return { error: friendly };
+    // Supabase returns "User already registered" (or similar variants) when the
+    // email is already in use. We treat any uniqueness-related error as a
+    // "user might already exist" case and return the same message regardless,
+    // to avoid email enumeration and to guide the user to sign in or reset.
+    const msg = error.message.toLowerCase();
+    if (
+      msg.includes("already") ||
+      msg.includes("duplicate") ||
+      msg.includes("exists") ||
+      msg.includes("taken") ||
+      msg.includes("registered") ||
+      (error as { code?: string }).code === "23505" // PostgreSQL unique violation
+    ) {
       return {
         requiresEmailConfirmation: true,
-        error: "If an account exists for this email, check your inbox.",
+        error: "If this email is new, check your inbox to confirm it — otherwise, sign in to your existing account.",
       };
     }
     return { error: "We couldn't create your account. Please try again." };
@@ -248,8 +269,8 @@ export async function resetPassword(_prev: AuthResult, formData: FormData): Prom
 
 export async function updatePassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
   const password = String(formData.get("password") ?? "");
-  if (password.length < 12) return { error: "Password must be at least 12 characters." };
-  if (password.length > 256) return { error: "Password must be at most 256 characters." };
+  const unmet = firstUnmetRule(password);
+  if (unmet) return { error: unmet };
 
   // H9: a password change was previously unthrottled, unlike every other
   // credential path. Cap attempts per IP so the endpoint cannot be hammered.
@@ -261,7 +282,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     console.error("[updatePassword] error:", error);
-    return { error: "We couldn't update your password. Please try again." };
+    return { error: friendlyAuthError(error.message) ?? "We couldn't update your password. Please try again." };
   }
   // A password change is a high-severity event: revoke every active session
   // (including this one) so stolen sessions die with the old password. The

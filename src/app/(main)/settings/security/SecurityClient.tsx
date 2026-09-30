@@ -6,6 +6,8 @@ import { useBack } from "@/hooks/useBack";
 import { useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { MfaClient } from "@/features/settings/MfaClient";
+import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
+import { firstUnmetRule } from "@/lib/password-policy";
 import "@/features/settings/settings.css";
 
 const COMMON = new Set([
@@ -27,7 +29,7 @@ function assess(pw: string): Strength {
   if (!pw) return { score: 0, label: "" };
   if (COMMON.has(pw.toLowerCase())) return { score: 1, label: "Too common" };
   let pts = 0;
-  if (pw.length >= 12) pts++;
+  if (pw.length >= 8) pts++;
   if (pw.length >= 16) pts++;
   if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) pts++;
   if (/\d/.test(pw)) pts++;
@@ -43,11 +45,13 @@ function PasswordField({
   value,
   onChange,
   autoComplete,
+  name,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   autoComplete: string;
+  name: string;
 }) {
   const [show, setShow] = useState(false);
   return (
@@ -59,6 +63,7 @@ function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
+          name={name}
           className="st-input st-input--withAction"
         />
         <button
@@ -89,12 +94,13 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (next.length < 12) {
-      setError("New password must be at least 12 characters.");
+    const unmet = firstUnmetRule(next);
+    if (unmet) {
+      setError(unmet);
       return;
     }
-    if (strength.score < 2) {
-      setError("Choose a stronger password.");
+    if (COMMON.has(next.toLowerCase())) {
+      setError("That password is too common. Try something less guessable.");
       return;
     }
     if (next !== confirm) {
@@ -152,9 +158,9 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
             </div>
           ) : (
             <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 8 }}>
-              <PasswordField label="Current password" value={current} onChange={setCurrent} autoComplete="current-password" />
+              <PasswordField label="Current password" value={current} onChange={setCurrent} autoComplete="current-password" name="current-password" />
               <div>
-                <PasswordField label="New password" value={next} onChange={setNext} autoComplete="new-password" />
+                <PasswordField label="New password" value={next} onChange={setNext} autoComplete="new-password" name="new-password" />
                 {next && (
                   <div className="st-strength">
                     <div className="st-strengthBars">
@@ -166,10 +172,11 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
                       ))}
                     </div>
                     <p className="st-strengthLabel">{strength.label}</p>
+                    <PasswordChecklist password={next} />
                   </div>
                 )}
               </div>
-              <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" />
+              <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" name="confirm-password" />
 
               <p className="st-help">After changing your password, you&rsquo;ll be signed out on all devices.</p>
 

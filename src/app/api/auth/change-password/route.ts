@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, LOGIN, LOGIN_HOUR } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
+import { firstUnmetRule, friendlyAuthError } from "@/lib/password-policy";
 
 export async function POST(request: NextRequest) {
   const user = await requireAuth().catch(() => null);
@@ -30,17 +31,9 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
-  if (newPassword.length < 12) {
-    return NextResponse.json(
-      { error: "New password must be at least 12 characters." },
-      { status: 400 }
-    );
-  }
-  if (newPassword.length > 256 || currentPassword.length > 256) {
-    return NextResponse.json(
-      { error: "Password must be at most 256 characters." },
-      { status: 400 }
-    );
+  const unmet = firstUnmetRule(newPassword);
+  if (unmet) {
+    return NextResponse.json({ error: unmet }, { status: 400 });
   }
   if (newPassword === currentPassword) {
     return NextResponse.json(
@@ -72,9 +65,10 @@ export async function POST(request: NextRequest) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) {
     console.error("[/api/auth/change-password] update error:", error.message);
+    const friendly = friendlyAuthError(error.message);
     return NextResponse.json(
-      { error: "We couldn't update your password. Please try again." },
-      { status: 500 }
+      { error: friendly ?? "We couldn't update your password. Please try again." },
+      { status: friendly ? 400 : 500 }
     );
   }
 

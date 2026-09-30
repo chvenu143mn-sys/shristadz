@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Lock, Eye, EyeOff } from "lucide-react";
 
 import { updatePassword } from "@/lib/supabase/actions";
+import { firstUnmetRule } from "@/lib/password-policy";
+import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import "@/features/auth/auth.css";
 
 const COMMON = new Set([
@@ -26,15 +28,15 @@ function assess(pw: string): Strength {
   if (!pw) return { score: 0, label: "", color: "var(--au-surface-3)" };
   if (COMMON.has(pw.toLowerCase())) return { score: 1, label: "Too common", color: "var(--au-danger)" };
   let pts = 0;
-  if (pw.length >= 12) pts++;
+  if (pw.length >= 8) pts++;
   if (pw.length >= 16) pts++;
   if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) pts++;
   if (/\d/.test(pw)) pts++;
   if (/[^A-Za-z0-9]/.test(pw)) pts++;
   if (pts <= 1) return { score: 1, label: "Weak", color: "var(--au-danger)" };
-  if (pts === 2) return { score: 2, label: "Fair", color: "var(--au-ink-3)" };
-  if (pts === 3 || pts === 4) return { score: 3, label: "Good", color: "var(--au-ink-2)" };
-  return { score: 4, label: "Strong", color: "var(--au-ink)" };
+  if (pts === 2) return { score: 2, label: "Fair", color: "var(--color-accent)" };
+  if (pts === 3 || pts === 4) return { score: 3, label: "Good", color: "var(--color-accent)" };
+  return { score: 4, label: "Strong", color: "var(--color-accent)" };
 }
 
 function ResetPasswordForm() {
@@ -50,12 +52,13 @@ function ResetPasswordForm() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 12) {
-      setError("Password must be at least 12 characters.");
+    const unmet = firstUnmetRule(password);
+    if (unmet) {
+      setError(unmet);
       return;
     }
-    if (strength.score < 2) {
-      setError("Choose a stronger password.");
+    if (COMMON.has(password.toLowerCase())) {
+      setError("That password is too common. Try something less guessable.");
       return;
     }
     if (password !== confirm) {
@@ -97,7 +100,7 @@ function ResetPasswordForm() {
         <div className="au-shell">
           <div className="au-header">
             <h1 className="au-title">New password</h1>
-            <p className="au-sub">At least 12 characters. Longer is stronger.</p>
+            <p className="au-sub">At least 8 characters, up to 128. Longer is stronger.</p>
           </div>
           <form onSubmit={submit} noValidate className="au-form">
             <div className="au-field">
@@ -109,6 +112,7 @@ function ResetPasswordForm() {
                   type={showPw ? "text" : "password"}
                   placeholder="New password"
                   autoComplete="new-password"
+                  name="new-password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -141,10 +145,11 @@ function ResetPasswordForm() {
                   {strength.label && (
                     <>
                       <strong>{strength.label}</strong>
-                      {strength.score < 4 && " — use upper, lower, numbers and symbols."}
+                        {strength.score < 4 && " — add letters, numbers, and symbols."}
                     </>
                   )}
                 </p>
+                <PasswordChecklist password={password} />
               </div>
             )}
             <div className="au-field">
@@ -156,6 +161,7 @@ function ResetPasswordForm() {
                   type={showPw ? "text" : "password"}
                   placeholder="Confirm password"
                   autoComplete="new-password"
+                  name="confirm-password"
                   value={confirm}
                   onChange={(e) => {
                     setConfirm(e.target.value);

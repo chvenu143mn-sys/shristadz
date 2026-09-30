@@ -72,7 +72,12 @@ export default function AdminProfilePage() {
     const { error } = await supabase.auth.updateUser({ password: next });
     if (error) {
       console.error("[profile] update password error:", error);
-      setMessage({ text: "We couldn't update your password. Please try again.", ok: false });
+      const friendly = /should contain at least one character of each|weak_password|should be at least|should be at most/i.test(
+        error.message
+      )
+        ? "Use at least 8 characters with an uppercase letter, a lowercase letter, a number, and a symbol."
+        : null;
+      setMessage({ text: friendly ?? "We couldn't update your password. Please try again.", ok: false });
       return;
     }
     setMessage({ text: "Password updated", ok: true });
@@ -116,13 +121,13 @@ export default function AdminProfilePage() {
         <h2 className="pb-4 text-body font-semibold text-ink">Change password</h2>
         <form onSubmit={onChangePassword} className="flex max-w-sm flex-col gap-4" noValidate>
           <Field label="Current password">
-            <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} autoComplete="current-password" />
+            <input type="password" name="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} autoComplete="current-password" />
           </Field>
           <Field label="New password">
-            <input type="password" value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} autoComplete="new-password" />
+            <input type="password" name="new-password" value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} autoComplete="new-password" />
           </Field>
           <Field label="Confirm new password">
-            <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} autoComplete="new-password" />
+            <input type="password" name="confirm-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} autoComplete="new-password" />
           </Field>
           {message && (
             <p className={message.ok ? "text-label text-emerald-400" : "text-label text-like"}>{message.text}</p>

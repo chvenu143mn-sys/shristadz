@@ -22,13 +22,28 @@ test.describe("Feed", () => {
 
   // TEST B — Following tab redirects anonymous to login
   test("Following tab as guest requires login", async ({ page }) => {
+    // Warm the boot endpoint: on a cold dev server its first hit can outlast
+    // AppBoot's budget, raise the full-screen overlay, and swallow the click.
+    await page.request.get("/api/flow/state?path=%2Ffeed").catch(() => undefined);
     await page.goto("/feed");
-    
-    // Wait for hydration
-    await page.waitForTimeout(2000);
+    await page.waitForLoadState("load", { timeout: 15_000 }).catch(() => {});
+    // Hydration marker (same gate the visual suite uses) — a cold click on the
+    // tab has no handler attached yet and silently does nothing.
+    await page
+      .waitForFunction(() => sessionStorage.getItem("getnayi:splash-shown") === "1", null, { timeout: 20_000 })
+      .catch(() => {});
+    await page.waitForTimeout(1500);
+
+    const overlay = page.locator('[aria-labelledby="gn-boot-title"]');
+    if (await overlay.isVisible().catch(() => false)) {
+      await overlay.getByRole("button", { name: /try again/i }).click().catch(() => {});
+      await expect(overlay).toBeHidden({ timeout: 15_000 }).catch(() => {});
+    }
 
     await page.getByRole("button", { name: /following/i }).click();
-    await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
+    // The redirect is server-driven: on a cold dev server the RSC flight alone
+    // can take 6s+ (route compile) before the /login flight follows.
+    await expect(page).toHaveURL(/\/login/, { timeout: 45_000 });
   });
 
   // TEST C — Deep link resolution

@@ -59,14 +59,29 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     const userId = await tryCreateUser(email, password);
     if (!userId) return false; // Skip — environment has no Supabase access
 
-    // Sign in through UI
-    await page.goto("/login", { waitUntil: "domcontentloaded" });
+    // Sign in through UI — wait for full load + hydration first: clicking a
+    // cold (pre-hydration) form makes the browser do a native GET submit and
+    // the /onboarding navigation never happens.
+    await page.goto("/login", { waitUntil: "load" });
+    await page.waitForLoadState("load", { timeout: 15_000 }).catch(() => {});
+    await page.waitForTimeout(2000);
+    // Pre-compile the boot endpoint: on a cold dev server its first authenticated
+    // hit can outlast AppBoot's budget and raise the full-screen error overlay.
+    await page.request.get("/api/flow/state?path=%2Fonboarding").catch(() => undefined);
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', password);
     await page.click('button[type="submit"]');
 
     // Should land on /onboarding
     await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
+
+    // If the boot overlay still raced up (cold server), dismiss it via its own
+    // Try again — a warm endpoint resolves on the retry.
+    const overlay = page.locator('[aria-labelledby="gn-boot-title"]');
+    if (await overlay.isVisible().catch(() => false)) {
+      await overlay.getByRole("button", { name: /try again/i }).click().catch(() => {});
+      await expect(overlay).toBeHidden({ timeout: 15_000 }).catch(() => {});
+    }
 
     // Welcome slide 1 → 2 → 3 → content prefs (Next button cycles through slides)
     // The client root is <main class="au-onboardingMain"> (there is no bare .au-onboarding)
@@ -114,7 +129,7 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     // billing surface, where plan selection lives. It does NOT go to /feed.
     await page.click('button:has-text("Become a creator")');
     await page.waitForURL(/\/settings\/billing\?intent=creator/, { timeout: 30_000 });
-    await expect(page.locator("#become-creator .au-title")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("#become-creator .sub-applyTitle")).toBeVisible({ timeout: 15_000 });
   });
 
   test("Onboarding flow: 'Just watching for now' completes to the feed", async ({ page }) => {
@@ -134,7 +149,9 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     const userId = await tryCreateUser(email, password);
     if (!userId) return; // Skip — environment has no Supabase access
 
-    await page.goto("/login");
+    await page.goto("/login", { waitUntil: "load" });
+    await page.waitForLoadState("load", { timeout: 15_000 }).catch(() => {});
+    await page.waitForTimeout(2000); // hydration — a cold click submits natively and never reaches /onboarding
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', password);
     await page.click('button[type="submit"]');
@@ -172,7 +189,9 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     const userId = await tryCreateUser(email, password);
     if (!userId) return;
 
-    await page.goto("/login");
+    await page.goto("/login", { waitUntil: "load" });
+    await page.waitForLoadState("load", { timeout: 15_000 }).catch(() => {});
+    await page.waitForTimeout(2000); // hydration — cold clicks submit natively
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', password);
     await page.click('button[type="submit"]');

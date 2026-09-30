@@ -22,7 +22,7 @@ test.describe("Creator subscription flow", () => {
       // (There is no "Current plan" heading and no [data-testid=billing-status].)
       await expect(page.locator("h1.st-topbar-title")).toHaveText(/Creator & billing/);
       await expect(page.locator("#become-creator")).toContainText(/Current: /);
-      await expect(page.locator("#become-creator .au-card").filter({ hasText: "4 videos per month" })).toBeVisible();
+      await expect(page.locator("#become-creator .sub-applyCard").filter({ hasText: "4 videos per month" })).toBeVisible();
     });
 
     test("checkout API returns a checkout URL for PRO monthly", async ({ page, request }) => {

@@ -45,7 +45,12 @@ test.describe("Creator onboarding flow", () => {
     }
 
     async function openApplicationForm(page: any) {
-      await clickButton(page, /Start sharing right away/i);
+      // Shipped UI: plan cards live in .sub-applyCard; the FREE tier's quota
+      // feature is "4 videos per month" and clicking that card opens the
+      // application form directly (paid cards route to checkout instead).
+      const freeCard = page.locator(".sub-applyCard").filter({ hasText: "4 videos per month" });
+      await freeCard.waitFor({ state: "visible", timeout: 10_000 });
+      await freeCard.click({ force: true, timeout: 15_000 });
       await expect(page.getByRole("heading", { name: /Apply to be a creator/i })).toBeVisible({
         timeout: 10_000,
       });
@@ -56,13 +61,13 @@ test.describe("Creator onboarding flow", () => {
 
       await expect(page).toHaveURL(/\/settings\/billing\?intent=creator/, { timeout: 15_000 });
 
-      const title = page.locator("#become-creator .au-title");
+      const title = page.locator("#become-creator .sub-applyTitle");
       await expect(title).toBeVisible();
       await expect(title).toHaveText(/Become a creator/i);
 
       const surface = planSurface(page);
-      await expect(surface.locator(".au-card").filter({ hasText: "Start sharing right away" })).toBeVisible();
-      await expect(surface.locator(".au-card").filter({ hasText: "Best for active creators" })).toBeVisible();
+      await expect(surface.locator(".sub-applyCard").filter({ hasText: "4 videos per month" })).toBeVisible();
+      await expect(surface.locator(".sub-applyCard").filter({ hasText: "Recommended" })).toBeVisible();
     });
 
     test("become-creator page shows current plan and quota", async ({ page }) => {

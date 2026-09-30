@@ -16,8 +16,12 @@ test.describe("Baseline: backend-created user login journey", () => {
   });
 
   test("backend-created user: login once, session survives refresh + navigation, no duplicate login", async ({ page }) => {
-    // Start unauthenticated at /login
-    await page.goto("/login", { waitUntil: "domcontentloaded" });
+    // Start unauthenticated at /login — wait for FULL hydration before filling:
+    // a fill on a pre-hydration React-controlled input is wiped by the first
+    // client render, and the submit then fails validation with an empty email.
+    await page.goto("/login", { waitUntil: "load" });
+    await page.waitForLoadState("load", { timeout: 15_000 }).catch(() => {});
+    await page.waitForTimeout(2000);
     await expect(page.getByRole("button", { name: /sign in/i })).toBeVisible({ timeout: 30_000 });
 
     // Create the user server-side (as an admin backend would) and sign in through the real UI

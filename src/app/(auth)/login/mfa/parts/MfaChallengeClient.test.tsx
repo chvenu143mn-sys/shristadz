@@ -135,7 +135,7 @@ describe("MfaChallengeClient send flow", () => {
     expect(screen.queryByRole("button", { name: /resend code/i })).not.toBeInTheDocument();
   });
 
-  it("arms a 45s cooldown after a successful send, counts it down, and offers resend at zero", async () => {
+  it("arms a 60s cooldown after a successful send, counts it down, and offers resend at zero", async () => {
     vi.useFakeTimers();
     renderMfa({ emailEnabled: true, totpEnabled: false });
     await act(async () => {
@@ -144,15 +144,15 @@ describe("MfaChallengeClient send flow", () => {
 
     expect(sendEmailMfaCodeMock).toHaveBeenCalledTimes(1);
     expect(toastMock).toHaveBeenCalledWith("Code sent — check your email");
-    expect(screen.getByText("45s")).toBeInTheDocument();
+    expect(screen.getByText("60s")).toBeInTheDocument();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
-    expect(screen.getByText("44s")).toBeInTheDocument();
+    expect(screen.getByText("59s")).toBeInTheDocument();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(44_000);
+      await vi.advanceTimersByTimeAsync(59_000);
     });
     const resend = screen.getByRole("button", { name: "Resend code" });
     expect(resend).toBeInTheDocument();
@@ -162,7 +162,7 @@ describe("MfaChallengeClient send flow", () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(sendEmailMfaCodeMock).toHaveBeenCalledTimes(2);
-    expect(screen.getByText("45s")).toBeInTheDocument();
+    expect(screen.getByText("60s")).toBeInTheDocument();
   });
 
   it("keeps the request button and skips the cooldown when a non-rate-limit send fails", async () => {
@@ -207,7 +207,7 @@ describe("MfaChallengeClient send flow", () => {
   });
 
   it("offers resend without re-sending when the last send is past the cooldown but inside the lock window", async () => {
-    sessionStorage.setItem("getnayi-mfa-last-sent", String(Date.now() - 50_000));
+    sessionStorage.setItem("getnayi-mfa-last-sent", String(Date.now() - 70_000));
     renderMfa({ emailEnabled: true, totpEnabled: false });
     await act(async () => {});
 

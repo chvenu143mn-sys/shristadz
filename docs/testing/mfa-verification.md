@@ -132,7 +132,7 @@ The email OTP flow uses the **Magic Link** template internally. The `{{ .Token }
 
 1. Code is **auto-sent once** on page load — **refresh the page** and confirm a second code is NOT sent (resend row shows the resumed countdown instead; `getnayi-mfa-last-sent` in sessionStorage)
 2. Six-cell OTP display fills left-to-right; non-digits are ignored (paste `abc123456` → only `123456` lands)
-3. **Resend cooldown** counts down from 45s → "Resend code" appears at 0; clicking it re-arms the countdown
+3. **Resend cooldown** counts down from 60s → "Resend code" appears at 0; clicking it re-arms the countdown
 4. If the server rate-limits ("Too many codes requested"), the UI **backs off into the countdown** instead of offering another resend
 5. **Recovery mode**: "Use a recovery code" swaps the six cells for a single field; switching back clears the typed code AND any stale error message
 6. Server errors show once in the correct mode only (type a wrong code in 6-digit mode, switch to recovery → error disappears)

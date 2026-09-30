@@ -12,7 +12,7 @@ import {
 import type { AuthResult } from "@/lib/supabase/actions";
 import "@/features/auth/auth.css";
 
-const RESEND_COOLDOWN_SECONDS = 45;
+const RESEND_COOLDOWN_SECONDS = 60;
 const RECOVERY_MAX_LENGTH = 24;
 const OTP_LENGTH = 6;
 const AUTO_SEND_LOCK_MS = 600_000;

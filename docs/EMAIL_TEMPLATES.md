@@ -1,8 +1,29 @@
 # Email Template Configuration Guide
 
 ## Overview
-Supabase Auth email templates are configured in the Supabase dashboard.
 This document describes the **required** template content for Getnayi's flows.
+
+**Applied via the Supabase Management API (2026-10-01).** The templates below, the
+"Confirm email" setting, and the password-changed notification are all set with one
+`PATCH` — no dashboard clicking:
+
+```http
+PATCH https://api.supabase.com/v1/projects/{ref}/config/auth
+Authorization: Bearer <SUPABASE_ACCESS_TOKEN>
+```
+
+| Field | Value |
+|---|---|
+| `mailer_autoconfirm` | `false` (Confirm email ON) |
+| `mailer_subjects_magic_link` | `Your Getnayi verification code` |
+| `mailer_templates_magic_link_content` | Email OTP body below (`{{ .Token }}`) |
+| `mailer_templates_email_change_content` | Email Change body below (`{{ .ConfirmationURL }}`) |
+| `mailer_notifications_password_changed_enabled` | `true` |
+
+`SUPABASE_ACCESS_TOKEN` is a user-scoped Personal Access Token
+(dashboard → Account → Access Tokens), stored in `.env.local` / Vercel env only —
+the service-role key cannot reach `api.supabase.com`. Dashboard edits still work
+but will diverge from this file; re-run the PATCH to reconcile.
 
 ## Required Templates
 

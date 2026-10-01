@@ -429,7 +429,7 @@ export function MfaClient() {
                   </button>
                   <button
                     type="button"
-                    className="st-btn"
+                    className="st-btn st-btn--destructive"
                     onClick={() => emailCall("email-disable")}
                     disabled={emailBusy}
                   >

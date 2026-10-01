@@ -373,10 +373,17 @@ export function MfaClient() {
           </p>
         )}
 
+        {state?.emailOtpEnabled && (
+          <p className="flex items-center gap-1.5 pt-3 text-micro font-medium text-emerald-400" role="status">
+            <Check size={14} />
+            Email codes are on — a 6-digit code is emailed to you at sign-in.
+          </p>
+        )}
+
         {state?.emailOtpEnabled ? (
           <div className="pt-3">
             <label className="st-field">
-              <span className="st-label">Email code to confirm</span>
+              <span className="st-label">6-digit code</span>
               <input
                 type="text"
                 value={emailCode}

@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data: profile, error: profileErr } = await supabase
     .from("User")
-    .select("totpEnabled, totpSecret")
+    .select("totpEnabled, totpSecret, mfaEmailEnabled")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -28,6 +28,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     enabled: profile?.totpEnabled ?? false,
     hasSecret: Boolean(profile?.totpSecret),
+    emailOtpEnabled: profile?.mfaEmailEnabled ?? false,
   });
 }
 

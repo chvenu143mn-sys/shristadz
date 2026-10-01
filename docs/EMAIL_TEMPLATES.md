@@ -15,6 +15,7 @@ Authorization: Bearer <SUPABASE_ACCESS_TOKEN>
 | Field | Value |
 |---|---|
 | `mailer_autoconfirm` | `false` (Confirm email ON) |
+| `mailer_otp_length` | `6` — the app hardcodes 6 digits (`verifyMfaChallenge`, `maxLength={6}`, all copy + tests). This drifted to `8` on 2026-10-01 and every emailed code was rejected. |
 | `mailer_subjects_magic_link` | `Your Getnayi verification code` |
 | `mailer_templates_magic_link_content` | Email OTP body below (`{{ .Token }}`) |
 | `mailer_templates_email_change_content` | Email Change body below (`{{ .ConfirmationURL }}`) |

@@ -219,7 +219,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true, sent: true });
   }
 
-  if (action === "email-enable" || action === "email-disable") {
+  if (action === "email-enable") {
     const code = typeof body.code === "string" ? body.code.trim() : "";
     if (!/^\d{6}$/.test(code)) {
       return NextResponse.json({ error: "Enter the 6-digit code" }, { status: 400 });
@@ -238,24 +238,41 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "That code isn't valid. Try again." }, { status: 400 });
     }
 
-    const enable = action === "email-enable";
     const { error } = await supabase
       .from("User")
-      .update({ mfaEmailEnabled: enable })
+      .update({ mfaEmailEnabled: true })
       .eq("id", user.id);
     if (error) {
-      return NextResponse.json(
-        { error: enable ? "Could not enable email codes" : "Could not disable email codes" },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: "Could not enable email codes" }, { status: 500 });
     }
 
-    void logSecurityEvent(enable ? "mfa_enabled" : "mfa_disabled", "main", user.id, {
+    void logSecurityEvent("mfa_enabled", "main", user.id, {
       at: new Date().toISOString(),
       factor: "email",
     });
 
-    return NextResponse.json({ success: true, emailOtpEnabled: enable });
+    return NextResponse.json({ success: true, emailOtpEnabled: true });
+  }
+
+  if (action === "email-disable") {
+    const disableLimit = await rateLimit({ key: `mfa-email-send:user:${user.id}`, ...MFA_SETUP });
+    if (!disableLimit.ok) return rateLimitedResponse(disableLimit.retryAfterMs ?? 60_000);
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("User")
+      .update({ mfaEmailEnabled: false })
+      .eq("id", user.id);
+    if (error) {
+      return NextResponse.json({ error: "Could not disable email codes" }, { status: 500 });
+    }
+
+    void logSecurityEvent("mfa_disabled", "main", user.id, {
+      at: new Date().toISOString(),
+      factor: "email",
+    });
+
+    return NextResponse.json({ success: true, emailOtpEnabled: false });
   }
 
   return NextResponse.json({ error: "Invalid action" }, { status: 400 });

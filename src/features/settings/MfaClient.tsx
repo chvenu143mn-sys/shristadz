@@ -30,6 +30,7 @@ export function MfaClient() {
   const [emailSent, setEmailSent] = useState(false);
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [emailConfirmOff, setEmailConfirmOff] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,12 +59,13 @@ export function MfaClient() {
       });
       const json = await res.json();
       if (res.ok) {
-        setState({
+        setState((s) => ({
           enabled: json.enabled ?? false,
           hasSecret: true,
           secret: json.secret,
           otpauthUrl: json.otpauthUrl,
-        });
+          emailOtpEnabled: json.emailOtpEnabled ?? s?.emailOtpEnabled ?? false,
+        }));
       } else {
         setError(apiErrorMessage(json.error, "Could not start MFA setup"));
       }
@@ -189,6 +191,7 @@ export function MfaClient() {
         setState((s) => (s ? { ...s, emailOtpEnabled: json.emailOtpEnabled } : s));
         setEmailCode("");
         setEmailSent(false);
+        setEmailConfirmOff(false);
         toast(action === "email-enable" ? "Email codes are now on" : "Email codes are now off");
       } catch {
         setEmailError("Connection error. Try again.");
@@ -361,6 +364,16 @@ export function MfaClient() {
         <div className="flex items-center gap-2.5">
           <Mail className={state?.emailOtpEnabled ? "h-5 w-5 text-emerald-400" : "h-5 w-5 text-ink-3"} />
           <h3 className="text-label font-semibold text-ink">Email code</h3>
+          <span className={state?.emailOtpEnabled ? "st-planStatus st-planStatus--ok ml-auto gap-1" : "st-planStatus ml-auto"}>
+            {state?.emailOtpEnabled ? (
+              <>
+                <Check size={12} />
+                On
+              </>
+            ) : (
+              "Off"
+            )}
+          </span>
         </div>
         <p className="st-help pt-2">
           Get a 6-digit code by email at sign-in. Works everywhere, nothing to install — a good
@@ -373,47 +386,50 @@ export function MfaClient() {
           </p>
         )}
 
-        {state?.emailOtpEnabled && (
-          <p className="flex items-center gap-1.5 pt-3 text-micro font-medium text-emerald-400" role="status">
-            <Check size={14} />
-            Email codes are on — a 6-digit code is emailed to you at sign-in.
-          </p>
-        )}
-
         {state?.emailOtpEnabled ? (
           <div className="pt-3">
-            <label className="st-field">
-              <span className="st-label">6-digit code</span>
-              <input
-                type="text"
-                value={emailCode}
-                onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]*"
-                maxLength={6}
-                placeholder="000000"
-                className="st-input"
-              />
-            </label>
-            <div className="st-actionsRow">
-              <button
-                type="button"
-                className="st-btn st-btn--secondary"
-                onClick={() => emailCall("email-enable-start")}
-                disabled={emailBusy}
-              >
-                {emailSent ? "Resend code" : "Send code"}
-              </button>
-              <button
-                type="button"
-                className="st-btn"
-                onClick={() => emailCall("email-disable", emailCode)}
-                disabled={emailBusy || emailCode.length < 6}
-              >
-                {emailBusy ? "Working..." : "Turn off email codes"}
-              </button>
-            </div>
+            {!emailConfirmOff ? (
+              <>
+                <p className="flex items-center gap-1.5 text-micro font-medium text-emerald-400" role="status">
+                  <Check size={14} />
+                  Email codes are on — a 6-digit code is emailed to you at sign-in.
+                </p>
+                <div className="st-actionsRow">
+                  <button
+                    type="button"
+                    className="st-btn st-btn--secondary"
+                    onClick={() => setEmailConfirmOff(true)}
+                    disabled={emailBusy}
+                  >
+                    Turn off
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="st-help">
+                  Turn off email codes? You will sign in with your authenticator app only.
+                </p>
+                <div className="st-actionsRow">
+                  <button
+                    type="button"
+                    className="st-btn st-btn--secondary"
+                    onClick={() => setEmailConfirmOff(false)}
+                    disabled={emailBusy}
+                  >
+                    Keep on
+                  </button>
+                  <button
+                    type="button"
+                    className="st-btn"
+                    onClick={() => emailCall("email-disable")}
+                    disabled={emailBusy}
+                  >
+                    {emailBusy ? "Turning off…" : "Confirm turn off"}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <div className="pt-3">

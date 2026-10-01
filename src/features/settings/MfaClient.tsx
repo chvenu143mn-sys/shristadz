@@ -390,10 +390,16 @@ export function MfaClient() {
           <div className="pt-3">
             {!emailConfirmOff ? (
               <>
-                <p className="flex items-center gap-1.5 text-micro font-medium text-emerald-400" role="status">
-                  <Check size={14} />
-                  Email codes are on — a 6-digit code is emailed to you at sign-in.
-                </p>
+                <div className="flex items-start gap-2.5" role="status">
+                  <Check size={16} className="mt-0.5 flex-none text-emerald-400" />
+                  <div className="min-w-0">
+                    <p className="text-label font-semibold text-ink">Email codes enabled</p>
+                    <p className="st-help">
+                      A 6-digit verification code will be sent to your email address each time
+                      you sign in.
+                    </p>
+                  </div>
+                </div>
                 <div className="st-actionsRow">
                   <button
                     type="button"
@@ -407,8 +413,10 @@ export function MfaClient() {
               </>
             ) : (
               <>
-                <p className="st-help">
-                  Turn off email codes? You will sign in with your authenticator app only.
+                <p className="text-label font-semibold text-ink">Turn off email codes?</p>
+                <p className="st-help" style={{ marginTop: 4 }}>
+                  Two-step verification will continue through your authenticator app. You can
+                  re-enable email codes at any time.
                 </p>
                 <div className="st-actionsRow">
                   <button
@@ -417,7 +425,7 @@ export function MfaClient() {
                     onClick={() => setEmailConfirmOff(false)}
                     disabled={emailBusy}
                   >
-                    Keep on
+                    Keep enabled
                   </button>
                   <button
                     type="button"
@@ -425,7 +433,7 @@ export function MfaClient() {
                     onClick={() => emailCall("email-disable")}
                     disabled={emailBusy}
                   >
-                    {emailBusy ? "Turning off…" : "Confirm turn off"}
+                    {emailBusy ? "Turning off…" : "Turn off"}
                   </button>
                 </div>
               </>

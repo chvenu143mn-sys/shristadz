@@ -224,6 +224,16 @@ export function MfaClient() {
             <ShieldOff className="h-5 w-5 text-ink-3" />
           )}
           <h3 className="text-label font-semibold text-ink">Authenticator app (TOTP)</h3>
+          <span className={state?.enabled ? "st-planStatus st-planStatus--ok ml-auto gap-1" : "st-planStatus ml-auto"}>
+            {state?.enabled ? (
+              <>
+                <Check size={12} />
+                On
+              </>
+            ) : (
+              "Off"
+            )}
+          </span>
         </div>
 
         {error && (
@@ -234,9 +244,16 @@ export function MfaClient() {
 
         {state?.enabled ? (
           <div className="pt-3">
-            <p className="st-help">
-              Your account is protected by a 6-digit authenticator code. Enter your code to disable.
-            </p>
+            <div className="flex items-start gap-2.5" role="status">
+              <Check size={16} className="mt-0.5 flex-none text-emerald-400" />
+              <div className="min-w-0">
+                <p className="text-label font-semibold text-ink">Two-factor authentication enabled</p>
+                <p className="st-help">
+                  Your account is protected by your authenticator app. Enter a code below to
+                  turn it off.
+                </p>
+              </div>
+            </div>
             <div className="pt-3">
               <label className="st-field">
                 <span className="st-label">6-digit code</span>

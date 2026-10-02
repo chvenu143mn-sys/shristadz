@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, ChevronLeft } from "lucide-react";
+import { Eye, EyeOff, ChevronLeft, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useState } from "react";
@@ -87,6 +87,7 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const strength = assess(next);
@@ -125,6 +126,10 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
         return;
       }
       toast("Password updated — please sign in again");
+      setSuccess("Password updated. Signing you out…");
+      setCurrent("");
+      setNext("");
+      setConfirm("");
       setTimeout(() => router.replace("/login"), 1200);
     } catch {
       setError("Couldn't update your password. Try again.");
@@ -186,7 +191,14 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
                 </p>
               )}
 
-              <button type="submit" className="st-btn st-btn--primary st-btn--full" disabled={loading}>
+              {success && (
+                <p className="flex items-center gap-1.5 text-micro font-medium text-emerald-400" role="status">
+                  <Check size={14} />
+                  {success}
+                </p>
+              )}
+
+              <button type="submit" className="st-btn st-btn--primary st-btn--full" disabled={loading || !!success}>
                 {loading ? "Updating…" : "Update password"}
               </button>
             </form>

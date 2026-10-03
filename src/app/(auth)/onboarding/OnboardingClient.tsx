@@ -7,6 +7,7 @@ import { Eye, ShieldCheck, ShoppingBag, Sparkles, PlusCircle, ChevronRight, Chec
 import { VIDEO_CONTENT_TYPES } from "@/lib/constants";
 import { storageService } from "@/services/storage";
 import { completeOnboarding, saveOnboardingStep } from "@/lib/supabase/flow-actions";
+import { trackEvent } from "@/services/analytics";
 import { useDebouncedValue } from "@/hooks";
 import type { OnboardingStep } from "@/lib/flow/state";
 
@@ -165,6 +166,10 @@ export default function OnboardingClient({
       setError(result.error ?? "We couldn't save your preferences.");
       return;
     }
+    trackEvent({
+      name: "onboarding_completed",
+      properties: { choseUsername: Boolean(username), choseInterests: contentPrefs.length > 0 },
+    });
     router.replace(redirectTo ?? result.destination ?? "/feed");
     router.refresh();
   };

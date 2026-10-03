@@ -8,6 +8,7 @@ import { useOptimisticLike } from "@/hooks/useOptimisticLike";
 import { useOptimisticSave } from "@/hooks/useOptimisticSave";
 import { useBack } from "@/hooks/useBack";
 import { enqueueEvent } from "@/lib/batch-events";
+import { trackFirstWatch } from "@/services/analytics";
 import type { SocialProof } from "../VideoPlayerPageClient";
 import { PlayerSurface } from "./parts/PlayerSurface";
 import { PlayerOverlay } from "./parts/PlayerOverlay";
@@ -145,6 +146,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
       if (secAccRef.current < 1) return;
       const sec = Math.round(secAccRef.current);
       secAccRef.current = 0;
+      trackFirstWatch(post.id);
       enqueueEvent({
         type: "progress",
         targetId: post.id,

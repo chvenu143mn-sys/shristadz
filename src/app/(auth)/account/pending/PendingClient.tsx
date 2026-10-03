@@ -6,6 +6,7 @@ import { CalendarClock } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { cancelAccountDeletion } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
+import { resetAnalytics } from "@/services/analytics";
 import "@/features/settings/settings.css";
 
 export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
@@ -32,6 +33,7 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
   }
 
   async function onSignOut() {
+    resetAnalytics();
     await signOut();
   }
 

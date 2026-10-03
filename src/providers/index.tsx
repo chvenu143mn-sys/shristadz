@@ -4,6 +4,7 @@ import { AppProvider } from "@/store";
 import { ToastProvider } from "@/components/ui/Toast";
 import { RecoveryInterceptor } from "@/components/auth/RecoveryInterceptor";
 import { AppBoot } from "@/components/flow/AppBoot";
+import { ConsentProvider } from "@/providers/consent-provider";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -11,7 +12,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ToastProvider>
         <RecoveryInterceptor />
         <AppBoot />
-        {children}
+        <ConsentProvider>{children}</ConsentProvider>
       </ToastProvider>
     </AppProvider>
   );

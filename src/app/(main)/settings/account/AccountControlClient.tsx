@@ -21,6 +21,7 @@ import {
 import { ChangeEmailClient } from "@/features/settings/ChangeEmailClient";
 import { LinkedAccountsClient } from "@/features/settings/LinkedAccountsClient";
 import { signOut } from "@/lib/supabase/actions";
+import { resetAnalytics } from "@/services/analytics";
 import "@/features/settings/settings.css";
 
 const LEAVE_REASONS = [
@@ -91,6 +92,7 @@ export default function AccountControlClient({
       setError(res.error ?? "Couldn't deactivate. Try again.");
       return;
     }
+    resetAnalytics();
     await signOut();
   }
 

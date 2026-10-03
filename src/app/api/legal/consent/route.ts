@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
-import { isConsentPurpose, withdrawConsent } from "@/lib/legal";
+import { grantConsent, isConsentPurpose, withdrawConsent } from "@/lib/legal";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
 export async function GET() {
@@ -35,18 +35,23 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json().catch(() => null);
     const purpose = body?.purpose;
+    const action = body?.action ?? "withdraw";
 
     if (typeof purpose !== "string" || !isConsentPurpose(purpose)) {
       return NextResponse.json({ error: "Valid purpose required" }, { status: 400 });
     }
+    if (action !== "grant" && action !== "withdraw") {
+      return NextResponse.json({ error: "Valid action required" }, { status: 400 });
+    }
 
-    const result = await withdrawConsent(supabase, purpose);
+    const result =
+      action === "grant" ? await grantConsent(supabase, purpose) : await withdrawConsent(supabase, purpose);
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    console.error("Legal consent withdraw error:", error);
-    return NextResponse.json({ error: "Failed to withdraw consent" }, { status: 500 });
+    console.error("Legal consent update error:", error);
+    return NextResponse.json({ error: "Failed to update consent" }, { status: 500 });
   }
 }

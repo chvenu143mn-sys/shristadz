@@ -19,6 +19,7 @@ import { videoShareUrl } from "@/lib/share";
 import { buildShareContext } from "@/lib/shareCopy";
 import { formatPrice } from "@/utils/format";
 import { destinationDomain } from "@/lib/product-url";
+import { trackEvent } from "@/services/analytics";
 
 export type { SheetState };
 
@@ -195,7 +196,10 @@ function FeedContent({
             sheetOpen={!!sheet || !!shareVideo}
             snapRef={snapRef}
             onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
-            onOpenProduct={(videoId, productId) => setSheet({ kind: "product", videoId, productId })}
+            onOpenProduct={(videoId, productId) => {
+              trackEvent({ name: "product_tap", properties: { videoId, productId } });
+              setSheet({ kind: "product", videoId, productId });
+            }}
             onShareVideo={(video) => setShareVideo(video)}
             onToggleSound={toggleSound}
             onReportVideo={(video) => {
@@ -268,7 +272,10 @@ function FeedContent({
       <FeedDesktopSide
         video={videos.length > 0 ? videos[liveIndex] : undefined}
         onOpenProduct={() => {
-          if (videos[liveIndex]) setSheet({ kind: "product", videoId: videos[liveIndex].id });
+          const live = videos[liveIndex];
+          if (!live) return;
+          trackEvent({ name: "product_tap", properties: { videoId: live.id } });
+          setSheet({ kind: "product", videoId: live.id });
         }}
       />
     </div>

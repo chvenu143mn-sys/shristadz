@@ -7,6 +7,7 @@ import { ChevronLeft, Trash2, CalendarClock } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { requestAccountDeletion, cancelAccountDeletion } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
+import { resetAnalytics } from "@/services/analytics";
 import "@/features/settings/settings.css";
 
 export default function DeleteAccountClient({
@@ -54,6 +55,7 @@ export default function DeleteAccountClient({
   }
 
   async function onSignOut() {
+    resetAnalytics();
     await signOut();
   }
 

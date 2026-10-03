@@ -224,3 +224,73 @@
 
 .lg-link { color: var(--lg-accent); font-weight: 500; }
 .lg-link:hover { text-decoration: underline; }
+
+/* ---- Data-consent banner (mounted globally by ConsentProvider) ---- */
+.lg-consent {
+  --lg-surface: var(--color-surface);
+  --lg-line: var(--color-line);
+  --lg-ink: var(--color-ink);
+  --lg-ink-2: var(--color-ink2);
+  --lg-accent: var(--color-accent);
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  z-index: var(--z-header);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--lg-line);
+  border-radius: 16px;
+  background: rgba(17, 19, 24, 0.97);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.lg-consentText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--lg-ink-2);
+}
+
+.lg-consentLink {
+  color: var(--lg-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lg-consentLink:hover { color: #fff; }
+
+.lg-consentActions { display: flex; gap: 8px; }
+
+.lg-consentBtn {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.lg-consentBtn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.28);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .lg-consent {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    width: min(380px, calc(100vw - 48px));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lg-consent { animation: lg-consent-in 200ms ease both; }
+}
+@keyframes lg-consent-in {
+  from { opacity: 0; transform: translateY(8px); }
+}

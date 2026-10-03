@@ -12,6 +12,7 @@ import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
 import { SignupFormFields } from "./SignupFormFields";
 import { claimReferral, EMAIL_RE, GoogleIcon } from "@/features/auth/AuthShared";
+import { trackEvent } from "@/services/analytics";
 
 export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const params = useSearchParams();
@@ -62,6 +63,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     const result = await signUpWithPassword({}, fd);
     setLoading(false);
     if (result?.requiresEmailConfirmation) {
+      trackEvent({ name: "signup_submitted", properties: { method: "email" } });
       if (refParam) {
         try {
           localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
@@ -81,6 +83,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     if (result?.success) {
       signIn(name.trim());
       void claimReferral(refParam);
+      trackEvent({ name: "signup_completed", properties: { method: "email" } });
       toast("Welcome to Getnayi");
       // First run: frame the product (video → product taps) and collect
       // interests before dropping a brand-new user into a full-bleed feed.
@@ -93,6 +96,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
 
   const google = async () => {
     setGoogleLoading(true);
+    trackEvent({ name: "signup_submitted", properties: { method: "google" } });
     if (refParam) {
       try {
         localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());

@@ -10,6 +10,7 @@ import {
   verifyMfaChallenge,
 } from "@/lib/supabase/mfa-actions";
 import type { AuthResult } from "@/lib/supabase/actions";
+import { resetAnalytics } from "@/services/analytics";
 import "@/features/auth/auth.css";
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -104,6 +105,7 @@ export function MfaChallengeClient({
   }, [router, toast]);
 
   const signOut = useCallback(async () => {
+    resetAnalytics();
     await abandonMfaChallenge().catch(() => undefined);
     router.replace("/login");
     router.refresh();

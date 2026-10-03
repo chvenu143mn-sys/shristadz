@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { ChevronLeft } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import { useConsent } from "@/providers/consent-context";
+import type { ConsentPurpose } from "@/lib/consent-client";
 import "@/features/settings/settings.css";
 
 type ConsentRow = {
@@ -37,8 +39,8 @@ const CONSENT_LABELS: Record<string, { label: string; description: string }> = {
     description: "Help Getnayi understand how the app is used",
   },
   OPTIONAL_TRACKING: {
-    label: "Optional tracking",
-    description: "Cross-site tracking for measurement",
+    label: "Session replay",
+    description: "Anonymous recordings of your session that help fix bugs",
   },
   OTHER: {
     label: "Other",
@@ -48,8 +50,9 @@ const CONSENT_LABELS: Record<string, { label: string; description: string }> = {
 
 export default function ConsentClient({ initialConsents }: { initialConsents: ConsentRow[] }) {
   const { toast } = useToast();
+  const { syncLocal } = useConsent();
   const [consents, setConsents] = useState<ConsentRow[]>(initialConsents);
-  const [withdrawing, setWithdrawing] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [needsAuth, setNeedsAuth] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -70,30 +73,38 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
   const granted = consents.filter((c) => c.status === "GRANTED");
   const withdrawn = consents.filter((c) => c.status === "WITHDRAWN");
 
-  const withdraw = async (purpose: string) => {
-    setWithdrawing(purpose);
+  const withdraw = async (purpose: string) => update(purpose, false);
+  const grant = async (purpose: string) => update(purpose, true);
+
+  async function update(purpose: string, next: boolean) {
+    setBusy(purpose);
     try {
       const res = await fetch("/api/legal/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ purpose }),
+        body: JSON.stringify({ purpose, action: next ? "grant" : "withdraw" }),
       });
       if (res.status === 401) {
         setNeedsAuth(true);
         return;
       }
       if (!res.ok) {
-        toast("Could not withdraw consent. Try again.", "error");
+        toast(next ? "Could not grant consent. Try again." : "Could not withdraw consent. Try again.", "error");
         return;
       }
-      toast("Consent withdrawn");
+      // Gated purposes also live in the local store — mirror the confirmed
+      // server decision so the banner state and SDK gating follow immediately.
+      if (purpose === "ANALYTICS" || purpose === "OPTIONAL_TRACKING") {
+        syncLocal(purpose as ConsentPurpose, next);
+      }
+      toast(next ? "Consent granted" : "Consent withdrawn");
       await refresh();
     } catch {
-      toast("Could not withdraw consent. Try again.", "error");
+      toast(next ? "Could not grant consent. Try again." : "Could not withdraw consent. Try again.", "error");
     } finally {
-      setWithdrawing(null);
+      setBusy(null);
     }
-  };
+  }
 
 const router = useRouter();
   const goBack = useBack();
@@ -147,12 +158,12 @@ const router = useRouter();
                     <div className="st-consentAction">
                       <button
                         type="button"
-                        disabled={withdrawing === c.purpose}
+                        disabled={busy === c.purpose}
                         onClick={() => withdraw(c.purpose)}
                         className="st-btn st-btn--ghost st-btn--sm"
                         style={{ border: "1px solid var(--st-line)", background: "transparent" }}
                       >
-                        {withdrawing === c.purpose ? "Withdrawing…" : "Withdraw"}
+                        {busy === c.purpose ? "Withdrawing…" : "Withdraw"}
                       </button>
                     </div>
                   </div>
@@ -171,7 +182,19 @@ const router = useRouter();
                   <span className="st-row-sub" style={{ color: "var(--st-ink-3)", fontSize: 14 }}>
                     {CONSENT_LABELS[c.purpose]?.label ?? c.purpose}
                   </span>
-                  <span className="st-statusPill">Withdrawn</span>
+                  {c.purpose === "ANALYTICS" || c.purpose === "OPTIONAL_TRACKING" ? (
+                    <button
+                      type="button"
+                      disabled={busy === c.purpose}
+                      onClick={() => grant(c.purpose)}
+                      className="st-btn st-btn--ghost st-btn--sm"
+                      style={{ border: "1px solid var(--st-line)", background: "transparent" }}
+                    >
+                      {busy === c.purpose ? "Granting…" : "Grant"}
+                    </button>
+                  ) : (
+                    <span className="st-statusPill">Withdrawn</span>
+                  )}
                 </div>
               ))}
             </div>

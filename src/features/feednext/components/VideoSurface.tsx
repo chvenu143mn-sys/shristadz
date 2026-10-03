@@ -5,6 +5,7 @@ import Hls from "hls.js";
 import { Pause, Play } from "lucide-react";
 import { sendFeedEvents } from "../interactions";
 import { recordVideoWatched } from "@/lib/pwa/engagement";
+import { trackFirstWatch } from "@/services/analytics";
 
 function currentDur(v: HTMLVideoElement | null): number | undefined {
   return v && Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : undefined;
@@ -93,6 +94,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
       if (secAccRef.current < 2) return;
       const sec = Math.round(secAccRef.current);
       secAccRef.current = 0;
+      trackFirstWatch(videoId);
       sendFeedEvents([
         {
           type: "progress",

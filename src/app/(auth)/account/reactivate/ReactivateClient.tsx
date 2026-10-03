@@ -6,6 +6,7 @@ import { PauseCircle } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { reactivateMyAccount } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
+import { resetAnalytics } from "@/services/analytics";
 import "@/features/settings/settings.css";
 
 export default function ReactivateClient() {
@@ -28,6 +29,7 @@ export default function ReactivateClient() {
   }
 
   async function onSignOut() {
+    resetAnalytics();
     await signOut();
   }
 

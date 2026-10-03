@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
+import { resetAnalytics } from "@/services/analytics";
 import { Sheet } from "@/components/ui/Sheet";
 import type { Entitlements, PlanId, PlanStatus, Subscription } from "@/lib/entitlements";
 import "@/features/settings/settings.css";
@@ -164,6 +165,7 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
+      resetAnalytics();
       await signOut();
     } catch {
       setLoggingOut(false);

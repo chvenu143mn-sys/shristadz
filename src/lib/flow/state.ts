@@ -66,7 +66,23 @@ export const INITIAL_FLOW_STATE: FlowState = {
   creatorSetupComplete: false,
 };
 
-/** Routes a guest may browse. Everything else requires a session. */
+/**
+ * Routes a guest may browse. Everything else requires a session.
+ *
+ * `/best/*` is here because those are the SEO landing pages: they are in the
+ * sitemap at priority 0.7, they emit full title/description/OG metadata, and
+ * every page they link to (`/video/*`, `/product/*`) is already public. Omitting
+ * the prefix meant all 8 of them 307-redirected logged-out Googlebot to
+ * `/login`, so 10 of the 25 sitemap URLs were redirects.
+ *
+ * `/security` is here because the page self-declares `canonical: "/security"`
+ * — metadata that only makes sense for a page a crawler can actually reach.
+ *
+ * NOTE: `/h/[tag]` is deliberately NOT public; tests/e2e/onboarding-hashtags-
+ * oauth.spec.ts asserts that policy. `/help`, `/categories` and `/hashtags` are
+ * still gated (not linked from anywhere public and not in the sitemap) — see
+ * docs/seo/indexing-fix-2026-10-03.md.
+ */
 const PUBLIC_EXACT = new Set([
   "/",
   "/feed",
@@ -76,6 +92,7 @@ const PUBLIC_EXACT = new Set([
   "/about",
   "/contact",
   "/privacy",
+  "/security",
   "/legal",
   "/offline",
   "/login",
@@ -95,6 +112,7 @@ const PUBLIC_PREFIXES = [
   "/category/",
   "/product/",
   "/brand/",
+  "/best/",
   "/legal/",
   "/auth/",
   "/api/",

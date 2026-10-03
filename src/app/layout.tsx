@@ -37,9 +37,11 @@ export const metadata: Metadata = {
   description:
     "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
   manifest: "/manifest.json",
-  alternates: {
-    canonical: "/",
-  },
+  // NO default `alternates.canonical` here. Layout metadata is inherited by
+  // every route that does not override it, and a root-level `canonical: "/"`
+  // pointed the whole site at https://www.getnayi.com — a URL that redirects to
+  // /feed — so Google could not select a canonical for any page. Indexable
+  // routes declare their own self-canonical instead (see docs/seo).
   openGraph: {
     title: "Getnayi — Discover. Learn. Shop Confidently.",
     description:
@@ -115,15 +117,19 @@ const SPLASH_SCREENS: { size: string; width: number; height: number; ratio: numb
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Structured data must use the SAME host as rel=canonical / sitemap /
+  // robots.txt (https://www.getnayi.com). Hardcoded apex URLs here advertised an
+  // origin that only exists to redirect.
+  const site = siteUrl();
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "Organization",
-        "@id": "https://getnayi.com/#organization",
+        "@id": `${site}/#organization`,
         name: "Getnayi",
-        url: "https://getnayi.com",
-        logo: "https://getnayi.com/icons/icon-512.png",
+        url: site,
+        logo: `${site}/icons/icon-512.png`,
         contactPoint: {
           "@type": "ContactPoint",
           contactType: "customer support",
@@ -138,28 +144,28 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       },
       {
         "@type": "WebSite",
-        "@id": "https://getnayi.com/#website",
-        url: "https://getnayi.com",
+        "@id": `${site}/#website`,
+        url: site,
         name: "Getnayi",
-        publisher: { "@id": "https://getnayi.com/#organization" },
+        publisher: { "@id": `${site}/#organization` },
         potentialAction: {
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: "https://getnayi.com/search?q={search_term_string}",
+            urlTemplate: `${site}/search?q={search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         },
       },
       {
         "@type": "SoftwareApplication",
-        "@id": "https://getnayi.com/#softwareapplication",
+        "@id": `${site}/#softwareapplication`,
         name: "Getnayi",
-        url: "https://getnayi.com",
+        url: site,
         applicationCategory: "ShoppingApplication",
         operatingSystem: "Web",
         offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
-        publisher: { "@id": "https://getnayi.com/#organization" },
+        publisher: { "@id": `${site}/#organization` },
         description:
           "Getnayi is a video-first social commerce platform where creators share short product videos and viewers shop the looks they see.",
       },

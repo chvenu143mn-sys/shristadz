@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { cachedJson } from "@/lib/redis";
 import { loadFeed } from "@/features/feed/loadFeed";
@@ -5,6 +6,11 @@ import { apiCategory, apiVideo } from "@/features/feed/mappers";
 import CategoryClient from "./CategoryClient";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  return { alternates: { canonical: `/category/${id}` } };
+}
 
 export default async function CategoryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,7 +1,12 @@
 import { loadDiscover } from "@/features/discover/loadDiscover";
 import { apiVideo, apiCreatorCard, apiBrandCard, apiProduct } from "@/features/feed/mappers";
 import { DiscoverNext } from "@/features/discover/DiscoverNext";
+import type { Metadata } from "next";
 import "@/features/discover/discover.css";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/discover" },
+};
 
 export default async function DiscoverPage() {
   // Trending RPC failure renders an explicit error state with retry — never

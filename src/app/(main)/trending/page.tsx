@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Trending",
+  alternates: { canonical: "/trending" },
 };
 
 export default async function TrendingPage() {

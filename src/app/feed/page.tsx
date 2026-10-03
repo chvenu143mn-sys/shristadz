@@ -1,6 +1,7 @@
 ﻿import { loadFeed } from "@/features/feed/loadFeed";
 import { FeedNextClient } from "@/features/feednext/FeedNextClient";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { Metadata } from "next";
 import { transformApiVideo } from "@/features/feed/mappers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +9,12 @@ import { requestHasSession } from "@/lib/cookies";
 import "@/features/feednext/feednext.css";
 
 export const dynamic = "force-dynamic";
+
+// Self-canonical: `/` permanently redirects here, so /feed is the indexable
+// home. Declared explicitly rather than inheriting a root-layout default.
+export const metadata: Metadata = {
+  alternates: { canonical: "/feed" },
+};
 
 export default async function FeedPage({
   searchParams,

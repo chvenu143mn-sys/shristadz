@@ -7,13 +7,31 @@ export const dynamic = "force-dynamic";
 
 const SITE_URL = siteUrl();
 
+// Sitemaps must contain only canonical, 200-OK URLs (Google re-crawls and
+// flags anything that redirects). `/` is a permanent redirect to /feed and
+// /search is a redirect to /discover, so neither belongs here — both are
+// discovered through internal links anyway.
+//
+// The second guard keeps test fixtures out of production: e2e runs have been
+// publishing PUBLISHED rows to the live DB (`testvideo-*`, `e2e00001-…`,
+// `e2ebilling…`). Filtering here is a guard, not the cure — the fixtures should
+// not exist in prod at all (docs/seo/indexing-fix-2026-10-03.md).
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const E2E_MARKER_RE = /e2e/i;
+
+function isRealVideoId(id: string): boolean {
+  return UUID_RE.test(id) && !E2E_MARKER_RE.test(id);
+}
+
+function isRealHandle(username: string): boolean {
+  return Boolean(username) && !E2E_MARKER_RE.test(username);
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: SITE_URL, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/feed`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/discover`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/trending`, changeFrequency: "daily", priority: 0.8 },
-    { url: `${SITE_URL}/search`, changeFrequency: "weekly", priority: 0.6 },
   ];
 
   const bestRoutes: MetadataRoute.Sitemap = BEST_QUERIES.map((slug) => ({
@@ -37,15 +55,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const d = supabaseData;
 
-  const videoRoutes: MetadataRoute.Sitemap = (d.videos ?? []).map((v) => ({
-    url: `${SITE_URL}/video/${v.id}`,
-    lastModified: v.updatedAt,
-    changeFrequency: "daily",
-    priority: 0.7,
-  }));
+  const videoRoutes: MetadataRoute.Sitemap = (d.videos ?? [])
+    .filter((v) => isRealVideoId(v.id))
+    .map((v) => ({
+      url: `${SITE_URL}/video/${v.id}`,
+      lastModified: v.updatedAt,
+      changeFrequency: "daily",
+      priority: 0.7,
+    }));
 
   const creatorRoutes: MetadataRoute.Sitemap = (d.creators ?? [])
-    .filter((c) => c.username)
+    .filter((c) => isRealHandle(c.username))
     .map((c) => ({
       url: `${SITE_URL}/u/${c.username}`,
       lastModified: c.updatedAt,

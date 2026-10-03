@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { BEST_QUERIES } from "@/lib/bestQueries";
 import { siteUrl } from "@/lib/site";
+import { toW3cLastmod } from "@/lib/lastmod";
 
 export const dynamic = "force-dynamic";
 
@@ -18,25 +19,6 @@ const SITE_URL = siteUrl();
 // not exist in prod at all (docs/seo/indexing-fix-2026-10-03.md).
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const E2E_MARKER_RE = /e2e/i;
-
-// Sitemap `lastmod` must be a W3C datetime, i.e. it MUST carry a timezone
-// designator. The columns behind get_sitemap_data are `timestamp without time
-// zone` with the database TimeZone set to UTC, so the wall-clock value is
-// already UTC but serializes with no `Z`/offset — which makes every emitted
-// lastmod schema-invalid. Normalizing here rather than in the RPC keeps the
-// fix in one place and needs no migration.
-const HAS_ZONE_RE = /(Z|[+-]\d{2}:\d{2})$/i;
-
-function toW3cLastmod(value: string | undefined | null): string | undefined {
-  if (!value) return undefined;
-  const raw = value.trim();
-  if (!raw) return undefined;
-  if (HAS_ZONE_RE.test(raw)) return raw;
-  const normalized = raw.includes("T") ? raw : raw.replace(" ", "T");
-  const parsed = Date.parse(`${normalized}Z`);
-  if (Number.isNaN(parsed)) return undefined;
-  return new Date(parsed).toISOString();
-}
 
 function isRealVideoId(id: string): boolean {
   return UUID_RE.test(id) && !E2E_MARKER_RE.test(id);

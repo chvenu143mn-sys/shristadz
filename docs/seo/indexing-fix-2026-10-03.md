@@ -114,3 +114,66 @@ sitemap = 15 URLs (was 25) with no redirects and no test fixtures.
 5. Optional but highest-leverage: `/` currently has no page — it only 308s to
    `/feed`. A real server-rendered homepage at the domain root would be the single
    biggest indexing win.
+
+---
+
+# Sitemap "could not be read" → fixed (2026-10-04)
+
+## Reported symptom
+GSC → Sitemaps → `https://www.getnayi.com/sitemap.xml`:
+**"Couldn't fetch"** → then **"Sitemap could not be read"**, `Discovered pages 0`.
+
+## Ruled out first (root cause before fix)
+Every server-side hypothesis was tested and cleared, so none of them was "the bug":
+
+| Hypothesis | Evidence | Verdict |
+|---|---|---|
+| Non-200 / wrong content type | 12× fetch as Googlebot: **12/12 → 200**, `application/xml`, 0.2–1.2s | clear |
+| Intermittent 5xx / timeout | 12 consecutive fetches, all 2219 B, none failed | clear |
+| Broken gzip/brotli | identity + gzip + br all decode to the **identical** 2219 B XML | clear |
+| robots.txt blocking | `200`, `Allow: /`, declares `Sitemap:` | clear |
+| middleware intercepting | `src/middleware.ts:427` matcher excludes `sitemap.xml` | clear |
+| Bad XML | parses, correct sitemaps.org namespace, 15 `<loc>` | clear |
+| DB failure → 500 | `sitemap.ts` wraps the RPC in try/catch, degrades to static entries | clear |
+| Google seeing 5xx | GSC Page indexing reports **no server errors** | clear |
+| Googlebot blocked | GSC URL Inspection → **Live Test: "URL is available to Google"** | clear |
+
+The Live Test is the decisive one: Googlebot *can* fetch this URL. The failure was
+in Google's **read/parse**, not our fetch.
+
+## Root cause — `lastmod` was schema-invalid (two distinct defects)
+**RC-A (first fix, `34cf7a9`):** `Video.updatedAt` / `User.updatedAt` /
+`Category.createdAt` are `timestamp without time zone` with DB `TimeZone = UTC`, so
+`get_sitemap_data` serializes them with **no zone designator at all**
+(`2026-08-10T17:50:42.028`). Google: *"If you specify a time, but omit the
+timezone, you'll get an invalid date error."*
+
+**RC-B (second fix, `e735015`):** after RC-A Google stopped saying "could not be
+read" — it fetched, discovered **15 pages**, and reported
+**"Sitemap can be read, but has errors → Invalid date ×4"**, pointing at lines
+60/66/72, i.e. exactly our four `<lastmod>` tags. The remaining defect was the
+**fractional seconds**: `Date#toISOString()` emits `.028`, but sitemaps.org's W3C
+datetime has no fractional-second form, and every documented valid example ends
+`:ss+00:00` (`2004-09-22T14:12:14+00:00`, `2005-02-21T18:00:15+00:00`).
+
+## Fix
+`toW3cLastmod()` in **`src/lib/lastmod.ts`** (imported by `src/app/sitemap.ts`):
+normalizes to whole seconds with an explicit `+00:00`, treats zone-less input as
+UTC, converts non-UTC offsets, passes bare dates through, and returns `undefined`
+rather than emit anything Google would flag. Covered by
+`src/lib/lastmod.test.ts` (6 tests) so this can't regress a third time.
+
+## Verified live (production, post-deploy)
+`200` · `application/xml` · 15 `<loc>` · **0 invalid `lastmod`** · parses with the
+correct namespace · all 15 sitemap URLs return **200** with a self-canonical.
+
+## Still needed (blocked on Google login)
+1. GSC session expired after a local server restart — **re-login, then remove +
+   re-submit** the sitemap so Google re-reads the corrected file. Status should go
+   `4 errors` → `Success` / `15 discovered`.
+2. Watch the Page-with-redirect *Validate fix* (already started 2026-10-03);
+   expect the overall bucket to stay non-empty because the 3 host variants must
+   keep redirecting — the real signal is `/profile` dropping out.
+3. Sitemap still advertises one fixture video (`0359d8ef-…`, title `test`). The
+   e2e filter masks `testvideo-*` but not real-UUID test content; the real cure is
+   deleting fixture rows from prod (open decision).

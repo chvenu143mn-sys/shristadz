@@ -553,6 +553,20 @@ export default function BillingClient({
   // If nothing can actually be bought yearly, never present the option.
   const effectiveCycle: BillingCycle = annualSellable && cycle === "annual" ? "annual" : "monthly";
 
+  const sellableRanks = (Object.keys(purchasable) as PlanId[])
+    .filter((id) => purchasable[id]?.monthly || purchasable[id]?.annual)
+    .map((id) => PLAN_RANK[id]);
+  const highestSellableRank = sellableRanks.length ? Math.max(...sellableRanks) : -1;
+  const isHighest =
+    plan === "ELITE" || (highestSellableRank >= 0 && PLAN_RANK[plan] >= highestSellableRank);
+  const mainPlans = plans.filter((p) => {
+    if (p.id === "ELITE") return false;
+    if (isEntitled) return PLAN_RANK[p.id] >= PLAN_RANK[plan];
+    return true;
+  });
+  const elitePlan = plans.find((p) => p.id === "ELITE") ?? null;
+  const showEliteStrip = Boolean(elitePlan) && (!isEntitled || plan !== "ELITE");
+
   const targetName = target?.nameOverride ?? target?.name ?? planDisplayName(config.targetPlan);
   const hero = exhausted
     ? {
@@ -954,13 +968,20 @@ export default function BillingClient({
           </div>
         )}
 
+        {isEntitled && isHighest && (
+          <p className="sub-highestNote" role="status">
+            You&apos;re on our highest plan — every paid feature is already unlocked.
+          </p>
+        )}
+
         <div className="sub-grid">
-          {plans.map((card) => {
+          {mainPlans.map((card) => {
             const isCurrent = card.id === plan;
             const isTarget = card.id === config.targetPlan;
             const annualAvailable = sellable(card.id, "annual");
             const useAnnual = effectiveCycle === "annual" && annualAvailable && card.hasAnnual;
             const canAct =
+              !isHighest &&
               card.id !== "FREE" &&
               card.id !== "ELITE" &&
               PLAN_RANK[card.id] > PLAN_RANK[plan] &&
@@ -992,8 +1013,8 @@ export default function BillingClient({
               <article
                 key={card.id}
                 className={`sub-plan${isCurrent ? " sub-plan--current" : ""}${
-                  canAct || (!isCurrent && card.id === "ELITE") ? " sub-plan--interactive" : ""
-                }`}
+                  isTarget && !isCurrent ? " sub-plan--target" : ""
+                }${canAct ? " sub-plan--interactive" : ""}`}
               >
                 {isTarget && !isCurrent && card.badge && (
                   <span className="sub-planBadge">{card.badge}</span>
@@ -1062,28 +1083,33 @@ export default function BillingClient({
                 ) : (
                   !isCurrent && (
                     <p className="sub-planNote">
-                      {card.id === "ELITE"
-                        ? "By invitation — keep earning to qualify."
-                        : card.id !== "FREE"
-                          ? "Included in your current plan."
-                          : "Included on every account."}
+                      {card.id !== "FREE"
+                        ? "Included in your current plan."
+                        : "Included on every account."}
                     </p>
                   )
-                )}
-                {card.id === "ELITE" && !isCurrent && (
-                  <div className="sub-planCta">
-                    <a
-                      href="mailto:support@getnayi.com?subject=Elite%20invite%20request"
-                      className="sub-btn sub-btn--secondary"
-                    >
-                      Request an invite
-                    </a>
-                  </div>
                 )}
               </article>
             );
           })}
         </div>
+
+        {showEliteStrip && elitePlan && (
+          <section className="sub-elite" aria-label="Elite plan">
+            <div className="sub-eliteBody">
+              <h3 className="sub-eliteName">{elitePlan.nameOverride ?? elitePlan.name}</h3>
+              <p className="sub-eliteSub">
+                {elitePlan.summary ?? TIER_FOR.ELITE} By invitation — keep earning to qualify.
+              </p>
+            </div>
+            <a
+              href="mailto:support@getnayi.com?subject=Elite%20invite%20request"
+              className="sub-btn sub-btn--secondary"
+            >
+              Request an invite
+            </a>
+          </section>
+        )}
 
         <div className="sub-trust">
           <span className="sub-trustItem">

@@ -19,6 +19,25 @@ const SITE_URL = siteUrl();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const E2E_MARKER_RE = /e2e/i;
 
+// Sitemap `lastmod` must be a W3C datetime, i.e. it MUST carry a timezone
+// designator. The columns behind get_sitemap_data are `timestamp without time
+// zone` with the database TimeZone set to UTC, so the wall-clock value is
+// already UTC but serializes with no `Z`/offset — which makes every emitted
+// lastmod schema-invalid. Normalizing here rather than in the RPC keeps the
+// fix in one place and needs no migration.
+const HAS_ZONE_RE = /(Z|[+-]\d{2}:\d{2})$/i;
+
+function toW3cLastmod(value: string | undefined | null): string | undefined {
+  if (!value) return undefined;
+  const raw = value.trim();
+  if (!raw) return undefined;
+  if (HAS_ZONE_RE.test(raw)) return raw;
+  const normalized = raw.includes("T") ? raw : raw.replace(" ", "T");
+  const parsed = Date.parse(`${normalized}Z`);
+  if (Number.isNaN(parsed)) return undefined;
+  return new Date(parsed).toISOString();
+}
+
 function isRealVideoId(id: string): boolean {
   return UUID_RE.test(id) && !E2E_MARKER_RE.test(id);
 }
@@ -59,7 +78,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((v) => isRealVideoId(v.id))
     .map((v) => ({
       url: `${SITE_URL}/video/${v.id}`,
-      lastModified: v.updatedAt,
+      lastModified: toW3cLastmod(v.updatedAt),
       changeFrequency: "daily",
       priority: 0.7,
     }));
@@ -68,21 +87,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((c) => isRealHandle(c.username))
     .map((c) => ({
       url: `${SITE_URL}/u/${c.username}`,
-      lastModified: c.updatedAt,
+      lastModified: toW3cLastmod(c.updatedAt),
       changeFrequency: "weekly",
       priority: 0.6,
     }));
 
   const brandRoutes: MetadataRoute.Sitemap = (d.brands ?? []).map((b) => ({
     url: `${SITE_URL}/brand/${b.id}`,
-    lastModified: b.updatedAt,
+    lastModified: toW3cLastmod(b.updatedAt),
     changeFrequency: "weekly",
     priority: 0.6,
   }));
 
   const categoryRoutes: MetadataRoute.Sitemap = (d.categories ?? []).map((c) => ({
     url: `${SITE_URL}/category/${c.id}`,
-    lastModified: c.createdAt,
+    lastModified: toW3cLastmod(c.createdAt),
     changeFrequency: "weekly",
     priority: 0.5,
   }));

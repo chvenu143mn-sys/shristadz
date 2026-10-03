@@ -93,4 +93,23 @@ if [ -n "$TOKENS_STAGED" ]; then
     echo "WARNING: node not found — skipping token drift check." >&2
   fi
 fi
+# Cron plan guard. Vercel Hobby allows each cron at most once per day and —
+# worse — rejects the whole deployment with NO dashboard record when a
+# schedule is too frequent (Oct 2026: two pushes silently never deployed
+# after the Pro trial lapsed). tsc/eslint never look at vercel.json, so
+# this gate is the only local check. Set VERCEL_PLAN=pro only while the
+# team is really on Pro; default is hobby (strictest).
+CRON_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- 'vercel.json')
+if [ -n "$CRON_STAGED" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node scripts/verify-crons.mjs --staged
+    if [ $? -ne 0 ]; then
+      echo "BLOCKED: staged vercel.json has a cron schedule the current plan rejects (deployment would silently never appear). See docs/CRON_JOBS.md." >&2
+      exit 1
+    fi
+  else
+    echo "WARNING: node not found — skipping cron plan check." >&2
+  fi
+fi
+
 exit 0

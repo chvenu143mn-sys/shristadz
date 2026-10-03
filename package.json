@@ -15,6 +15,7 @@
     "test:e2e:creator": "playwright test tests/e2e/creator-onboarding.spec.ts",
     "test:visual": "playwright test --config=visual/playwright.visual.config.ts",
     "test:visual:update": "playwright test --config=visual/playwright.visual.config.ts --update-snapshots",
+    "verify:crons": "node scripts/verify-crons.mjs",
     "verify:css": "node scripts/verify-css.mjs",
     "verify:illustrations": "node scripts/verify-illustrations.mjs",
     "verify:tokens": "node scripts/verify-tokens.mjs",

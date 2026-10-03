@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.2 — 2026-10-04 — Consent-gated analytics, billing plan gating, SEO self-canonicals
+
+**Consent & analytics** — PostHog is now strictly opt-in: a consent banner (Accept all / Only necessary) appears after 700ms while `NEXT_PUBLIC_POSTHOG_KEY` exists and stores two purposes (`ANALYTICS`, `OPTIONAL_TRACKING`) in localStorage, mirrored to `user_consents` rows via the two-way `grant_consent` / `withdraw_consent` RPCs (migration `202610010003_grant_consent.sql`, AuditLog on both transitions). Unknown = nothing loads; `AnalyticsTracker` captures manual `$pageview`s (pathname only) and identifies the user from `/api/me`; session replay stays off until both purposes are granted; every sign-out site calls `resetAnalytics()`. Funnel events added (no PPI): `signup_submitted`, `signup_completed`, `onboarding_completed`, `first_watch`, `product_tap`. e2e: `tests/e2e/consent.spec.ts` (banner block self-skips without the key).
+
+**Billing** — The plans page now gates upgrade CTAs by entitlement: once entitled to PRO/GOLD the FREE and lower tiers disappear, the current plan carries a "Current plan" tag, the highest sellable tier gets a "Your highest plan" note, and ELITE renders as an invite-only strip outside the grid (1-column mobile, 2-column ≥1024px). Checkout, cancel and verify flows untouched.
+
+**SEO** — Indexable routes emit a self-canonical URL instead of canonicalising to a redirect target; sitemap coverage extended.
+
+**Auth & MFA** — Unified 8–128 password policy with live checklist; honest signup verification flow with a permanent duplicate-account guard; email-code ON state surfaced properly (badge, no lingering input, red destructive turn-off); recovery codes consumed via compare-and-swap (SEC-07); failed-MFA telemetry plus `security_events` repair; forced-colors fixes for the primary CTA and OTP focus ring.
+
+**Platform** — Deploy-driven PWA updates; ZeptoMail disposition-code parsing (acceptance vs delivery documented); plan-aware cron gate (`npm run verify:crons` in pre-commit + CI — Hobby skips deployments with too-frequent crons and leaves no dashboard record); security-page email-style states; password-manager autofill and one-video-per-swipe; e2e suite green at 99/99 with a `/login/mfa` visual baseline; the visual harness now pins `NEXT_PUBLIC_POSTHOG_KEY` off so the consent banner can never flake `/offline`.
+
 ## 0.3.1 — 2026-09-30 — Resend cooldown matches Supabase's OTP window
 
 **Sign-in** — The resend countdown on the two-factor screen now runs for **60 seconds instead of 45**, matching Supabase Auth's hard-coded 60-second per-recipient resend window (the dashboard exposes no field to lower it). Previously the first "Resend code" click could fire before Supabase would accept a second code and fail; now the button only reappears when a resend can actually succeed. Tests and the manual verification checklist updated to match.

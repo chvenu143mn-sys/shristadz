@@ -70,7 +70,12 @@ export default defineConfig({
     // keeps posthog.js out of every capture. Playwright merges this over
     // process.env, which Next.js prefers over .env.local.
     env: { NEXT_PUBLIC_POSTHOG_KEY: "" },
-    reuseExistingServer: !process.env.CI,
+    // Never reuse a server someone left on :3110. reuseExistingServer let a
+    // stale dev server (started from a different working tree) answer these
+    // tests, so the suite silently screenshotted the WRONG app and reported
+    // failures that had nothing to do with the code under test. If :3110 is
+    // busy, fail loudly instead.
+    reuseExistingServer: false,
     timeout: 240 * 1000,
   },
 });

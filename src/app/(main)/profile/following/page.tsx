@@ -161,7 +161,7 @@ export default function FollowingPage() {
         </div>
       ) : (
         <div className="pf-empty">
-          <img src="/illustrations/assets/empty/empty-people.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <User size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="pf-emptyTitle">{query ? "No results" : "Not following anyone yet"}</p>
           <p className="pf-emptySub">
             {query ? `Nobody matching “${query}” in your following list.` : "When you follow creators, they'll show up here."}

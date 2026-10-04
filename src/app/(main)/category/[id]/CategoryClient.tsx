@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { ChevronDown, ChevronLeft, Video } from "lucide-react";
+import { ChevronDown, ChevronLeft, FileQuestion, LayoutGrid, Video } from "lucide-react";
 import type { Category, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
@@ -49,7 +49,7 @@ export default function CategoryClient({
     return (
       <div className="ct-root">
         <div className="ct-notfound">
-          <img src="/illustrations/assets/error/error-notfound.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <FileQuestion size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="ct-notfound-title">Category not found</p>
           <button type="button" onClick={goBack} className="ct-notfound-btn">
             Go back
@@ -115,7 +115,7 @@ export default function CategoryClient({
 
       {sorted.length === 0 ? (
         <div className="ct-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <img src="/illustrations/assets/empty/empty-categories.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <LayoutGrid size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="ct-empty-title">{COPY.categoryEmptyTitle}</p>
           <p className="ct-empty-sub">
             {category.label} · {COPY.categoryEmptySub}

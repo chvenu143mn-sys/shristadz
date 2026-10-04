@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart } from "lucide-react";
+import { Bookmark, Heart, TriangleAlert } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { apiVideo } from "@/features/feed/mappers";
@@ -67,7 +67,7 @@ export default function SavedPage() {
         <SavedGridSkeleton />
       ) : error ? (
         <div className="op-empty">
-          <img src="/illustrations/assets/error/error-generic.svg" alt="" width="120" height="120" aria-hidden="true" />
+          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="op-empty-title">Something went wrong</p>
           <p className="op-empty-sub">{error}</p>
           <button type="button" onClick={() => window.location.reload()} className="op-btn-accent" style={{marginTop:16}}>
@@ -76,7 +76,7 @@ export default function SavedPage() {
         </div>
       ) : saved.length === 0 ? (
         <div className="op-empty">
-          <img src="/illustrations/assets/empty/empty-saved.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <Bookmark size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="op-empty-title">No saved videos</p>
           <p className="op-empty-sub">Tap Save on any video — it will appear here.</p>
         </div>

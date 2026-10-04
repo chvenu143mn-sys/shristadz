@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Tag, TriangleAlert } from "lucide-react";
 import { apiVideo } from "@/features/feed/mappers";
 import "@/features/search/search.css";
 import "@/features/hashtags/hashtags-explore.css";
@@ -108,7 +109,7 @@ export default async function HashtagPage({
           <h1 className="sr-tag-title">#{tag}</h1>
         </div>
         <div className="sr-empty">
-          <img src="/illustrations/assets/error/error-generic.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <h3 className="sr-empty-title">Something went wrong</h3>
           <p className="sr-empty-sub">Couldn&apos;t load videos for #{tag}. Please try again.</p>
         </div>
@@ -162,7 +163,7 @@ export default async function HashtagPage({
 
       {mapped.length === 0 && !nextCursor && !error ? (
         <div className="sr-empty">
-          <img src="/illustrations/assets/empty/empty-tag.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <Tag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <h3 className="sr-empty-title">No videos yet</h3>
           <p className="sr-empty-sub">
             No videos have been tagged #{tag}. Be the first to post!

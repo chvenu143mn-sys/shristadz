@@ -198,7 +198,7 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
       <div className="ac-list">
          {userId === null ? (
           <div className="ac-empty">
-            <img src="/illustrations/assets/empty/empty-notifications.svg" alt="" width="120" height="120" aria-hidden="true" />
+                        <Bell size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
             <p className="ac-empty-title">See what&rsquo;s happening</p>
             <p className="ac-empty-sub">Likes, comments, new followers, and price drops on things you saved — all in one place.</p>
             <Link href="/login?redirect=%2Factivity" className="ac-cta">
@@ -207,7 +207,7 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
           </div>
         ) : items.length === 0 && !loading ? (
           <div className="ac-empty">
-            <img src="/illustrations/assets/empty/empty-notifications.svg" alt="" width="120" height="120" aria-hidden="true" />
+                        <Bell size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
             <p className="ac-empty-title">No activity yet</p>
             <p className="ac-empty-sub">When creators and shoppers interact with you, it will show up here.</p>
           </div>

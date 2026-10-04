@@ -3,7 +3,7 @@
 
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { Share2, Heart } from "lucide-react";
+import { FileQuestion, Heart, Share2, ShoppingBag } from "lucide-react";
 import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
@@ -38,7 +38,7 @@ export default function BrandProfilePage({
     return (
       <div className="br-root">
         <div className="br-notfound">
-          <img src="/illustrations/assets/error/error-notfound.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <FileQuestion size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="br-notfound-title">Brand not found</p>
           <button type="button" onClick={goBack} className="br-notfound-btn">
             Go back
@@ -131,7 +131,7 @@ export default function BrandProfilePage({
 
       {videos.length === 0 && (
         <div className="br-empty">
-          <img src="/illustrations/assets/empty/empty-products.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <ShoppingBag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="br-empty-title">No videos yet</p>
           <p className="br-empty-sub">Check back soon.</p>
           <button type="button" className="br-empty-btn" onClick={() => router.push("/feed")}>

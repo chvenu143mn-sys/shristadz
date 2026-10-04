@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { ChevronLeft, Search, X, TrendingUp, Clock, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Search, SearchX, TrendingUp, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import "./search.css";
 import { trendingSearches } from "@/lib/constants";
@@ -659,7 +659,7 @@ export function SearchNext() {
           <>
             {error ? (
               <div className="sr-empty">
-                <img src="/illustrations/assets/error/error-generic.svg" alt="" width="140" height="140" aria-hidden="true" />
+                <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
                 <h3 className="sr-empty-title">Search failed</h3>
                 <p className="sr-empty-sub">{error}</p>
                 <button
@@ -680,7 +680,7 @@ export function SearchNext() {
             ) : visibleResults.count === 0 ? (
               // No results
               <div className="sr-empty">
-                <img src="/illustrations/assets/empty/empty-search.svg" alt="" width="140" height="140" aria-hidden="true" />
+                <SearchX size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
                 <h3 className="sr-empty-title">No results for &quot;{debouncedQuery}&quot;</h3>
                 <p className="sr-empty-sub">Try searching for products, creators, or hashtags on Getnayi.</p>
                 <button

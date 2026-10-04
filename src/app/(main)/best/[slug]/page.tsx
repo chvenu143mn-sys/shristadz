@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Package, Play, Eye, Heart, ChevronLeft } from "lucide-react";
+import { ChevronLeft, Eye, Heart, Package, Play, ShoppingBag } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { BEST_QUERIES, bestQueryIntro, formatCategoryLabel, parseBestSlug } from "@/lib/bestQueries";
 import { formatCount, formatPrice } from "@/utils/format";
@@ -212,7 +212,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
 
         {videos.length === 0 && products.length === 0 && (
           <div className="stc-empty">
-            <img src="/illustrations/assets/empty/empty-products.svg" alt="" width="140" height="140" aria-hidden="true" />
+            <ShoppingBag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
             <p className="stc-emptyTitle">No results yet for {lowerLabel} under {priceLabel}</p>
           <p className="stc-emptySub">
             We&apos;re still collecting creator videos for this budget. Try a broader search or check back — new dupes land as soon as a creator posts them.

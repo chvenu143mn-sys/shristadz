@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { enqueueEvent } from "@/lib/batch-events";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { Share2, Heart, Grid3x3, ChevronLeft, Lock } from "lucide-react";
+import { ChevronLeft, Clapperboard, Grid3x3, Heart, Lock, Share2 } from "lucide-react";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -218,7 +218,7 @@ export function PublicProfilePage({
 
       {!videosLoading && videos.length === 0 && (
         <div className="pf-public-center">
-          <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="pf-public-centerTitle">No videos yet</p>
           <p className="pf-public-centerSub">{isOwn ? "Upload your first video and it will show up here." : "Check back soon."}</p>
           <button

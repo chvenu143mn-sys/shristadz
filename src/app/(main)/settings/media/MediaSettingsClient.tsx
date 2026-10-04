@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft, Upload } from "lucide-react";
+import { BarChart3, ChevronLeft, Clapperboard, Eye, Heart, MessageCircle, Plus, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useCallback, useState } from "react";
@@ -135,7 +135,7 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
 
       {videos.length === 0 ? (
         <div className="st-empty" style={{ paddingTop: 80 }}>
-          <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <h2 className="st-emptyTitle" style={{ marginTop: 24 }}>
             No videos yet
           </h2>

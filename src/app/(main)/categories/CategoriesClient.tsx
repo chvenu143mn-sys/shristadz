@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { ChevronLeft, GridIcon } from "lucide-react";
+import { ChevronLeft, FileQuestion, LayoutGrid } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import "@/features/category/category.css";
 
@@ -46,7 +46,7 @@ export default function CategoriesClient({ categories }: { categories: Category[
           </div>
         </header>
         <div className="ct-empty">
-          <img src="/illustrations/assets/empty/empty-categories.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <LayoutGrid size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="ct-empty-title">No categories yet</p>
           <p className="ct-empty-sub">Categories will appear here as creators tag their videos.</p>
         </div>

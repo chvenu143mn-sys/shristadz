@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Compass, RotateCcw, Video } from "lucide-react";
+import { Compass, RotateCcw, TriangleAlert, Video } from "lucide-react";
 
 export function FeedLoadingState({ poster }: { poster?: string | null }) {
   return (
@@ -18,7 +18,7 @@ export function FeedLoadingState({ poster }: { poster?: string | null }) {
 export function FeedErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="fn-state">
-      <img src="/illustrations/assets/error/error-generic.svg" alt="" width="100" height="100" aria-hidden="true" />
+      <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
       <p className="fn-state-title" style={{ margin: 0 }}>
         Couldn&apos;t load videos
       </p>
@@ -36,7 +36,7 @@ export function FeedErrorState({ message, onRetry }: { message: string; onRetry:
 export function FeedEmptyState({ tab }: { tab: "for-you" | "following" }) {
   return (
     <div className="fn-state">
-      <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" style={{ marginBottom: 8 }} />
+      <Video size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" style={{ marginBottom: 8 }} />
       <p className="fn-state-title" style={{ margin: 0 }}>
         No videos yet
       </p>

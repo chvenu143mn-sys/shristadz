@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Flame, RefreshCw, Search, X } from "lucide-react";
+import { ChevronLeft, Compass, Flame, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { optimizedImageUrl } from "@/lib/image";
 import "./discover.css";
@@ -178,7 +178,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
 
       {loadError && (!videos || videos.length === 0) && (
         <div className="dc-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px" }}>
-          <img src="/illustrations/assets/error/error-generic.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="dc-empty-title">Something went wrong</p>
           <p className="dc-empty-sub">Discover couldn&apos;t load. Check your connection and try again.</p>
           <button type="button" onClick={() => router.refresh()} className="op-btn-accent" style={{ marginTop: 16 }}>
@@ -190,7 +190,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
 
       {!loadError && (!videos || videos.length === 0) && (
         <div className="dc-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px" }}>
-          <img src="/illustrations/assets/empty/empty-discover.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <Compass size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="dc-empty-title">Discover is empty</p>
           <p className="dc-empty-sub">Upload a video to see it here.</p>
         </div>

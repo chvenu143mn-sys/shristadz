@@ -3,7 +3,7 @@
 
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { Share2, Grid3x3, ArrowUpRight, Heart, User } from "lucide-react";
+import { ArrowUpRight, Clapperboard, FileQuestion, Grid3x3, Heart, Share2, User } from "lucide-react";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";
@@ -41,7 +41,7 @@ export default function CreatorProfilePage({
     return (
       <div className="cr-root">
         <div className="cr-notfound">
-          <img src="/illustrations/assets/error/error-notfound.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <FileQuestion size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="cr-notfound-title">Creator not found</p>
           <button type="button" onClick={goBack} className="cr-notfound-btn">
             Go back
@@ -151,7 +151,7 @@ export default function CreatorProfilePage({
 
       {videos.length === 0 && (
         <div className="cr-empty">
-          <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="cr-empty-title">No videos yet</p>
           <p className="cr-empty-sub">Check back soon.</p>
           <button type="button" className="cr-empty-btn" onClick={() => router.push("/feed")}>

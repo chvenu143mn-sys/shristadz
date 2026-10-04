@@ -185,7 +185,7 @@ end $$;
 grant execute on function public.expire_deals() to service_role;
 ```
 
-Called (a) at the top of the public deals list API, (b) from the admin deals list API — cheap single-statement sweep, no cron needed for Phase 1 (matches the project's "freshness without infra" pattern).
+Called from the admin deals list API (service-role client). The public list API does **not** call it: `get_deals` is already time-filtered through `deal_in_window`, so public readers never see an out-of-window deal regardless of sweep state — and `expire_deals` is granted to `service_role` only, so the user-session client cannot (and need not) invoke it. Cheap single-statement sweep, no cron needed for Phase 1 (matches the project's "freshness without infra" pattern).
 
 ### 3.5 RPC `get_deals()` (public read, denormalized for the grid)
 
@@ -193,7 +193,8 @@ Called (a) at the top of the public deals list API, (b) from the admin deals lis
 create or replace function public.get_deals(
   p_category text default null,
   p_limit int default 24,
-  p_offset int default 0
+  p_offset int default 0,
+  p_q text default null
 )
 returns table (
   id text, "brandId" text, title text, description text, url text,
@@ -204,7 +205,7 @@ returns table (
 )
 language sql
 stable
-security invoker
+security definer
 set search_path to 'public', 'pg_temp'
 as $$
   select d.id, d."brandId", d.title, d.description, d.url, d."imageUrl",
@@ -217,6 +218,7 @@ as $$
     and (d."startsAt" is null or d."startsAt" <= now())
     and (d."endsAt" is null or d."endsAt" > now())
     and (p_category is null or d."categoryId" = p_category)
+    and (p_q is null or d.title ilike '%' || p_q || '%')
   order by d."createdAt" desc
   limit least(greatest(p_limit, 1), 60) offset greatest(p_offset, 0);
 $$;
@@ -226,10 +228,10 @@ $$;
 
 ### 3.6 Analytics columns
 
-`viewCount` / `tapCount` on `Deal` are maintained by:
-- `tapCount` incremented in the main-app `POST /api/deals/[id]/tap` route (rate-limited, same pattern as `record_product_click`).
-- `viewCount` incremented by the deals list route (fire-and-forget, best-effort).
-- Authoritative per-event rows go to the existing `interaction_events` table with `event_type = 'deal_tap'`, reusing the existing `(viewer_id, event_type, video_id, product_link_id, target_id, ref_code, meta)` shape — `target_id = deal id`. **No new event table.** This is what powers the admin funnel later.
+`viewCount` / `tapCount` on `Deal` are maintained by one SECURITY DEFINER RPC, `record_deal_event(p_deal_id, p_kind)`:
+- `tap` — fired by the main-app `POST /api/deals/[id]/tap` route (rate-limited). Returns false for out-of-window deals, so a stale card's tap 404s and is never counted.
+- `view` — fired best-effort (fire-and-forget) by `GET /api/deals/[id]`.
+- Both paths also insert an `interaction_events` row (`event_type='deal_tap'|'view'`, `target_id = deal id`, `viewer_id = auth.uid()` or null for guests), reusing the existing `(viewer_id, event_type, video_id, product_link_id, target_id, ref_code, meta)` shape. **No new event table.** This is what powers the admin funnel later.
 
 ---
 
@@ -257,7 +259,7 @@ export const DEAL_POST = { limit: 10, windowMs: 3600_000 } as const;   // brand 
 | `/api/deals` | GET | optional | `DEALS` | List ACTIVE deals (calls `expire_deals()` first, then `get_deals()`). Query: `?category=&limit=&offset=&q=` |
 | `/api/deals/[id]` | GET | optional | `DEALS` | Deal detail + brand card + linked products |
 | `/api/deals/[id]/tap` | POST | optional | `DEAL_TAP` | Increment `tapCount`, insert `interaction_events` row (`event_type='deal_tap'`) |
-| `/api/deals` | POST | **required, `role='BRAND'`** | `DEAL_POST` | Brand self-post → creates deal with `status='PENDING_REVIEW'` |
+| `/api/deals/new` | POST | **required, `role='BRAND'`** | `DEAL_POST` | Brand self-post → creates deal with `status='PENDING_REVIEW'` (separate path from the GET list — a `POST /api/deals` on the same route file would complicate the list's cache headers) |
 
 **POST /api/deals validation** (server-side, never trust the client):
 - `title`: 3–80 chars, trimmed.
@@ -467,6 +469,8 @@ Each step lands green (typecheck/lint) before the next.
 2. **Moderation = queue all brand deals.** Brand POST lands `PENDING_REVIEW` (server-forced, never client-settable); admin approves → `ACTIVE`. No verified-brand auto-publish: no content type bypasses review today, and `isVerified` is an identity badge, not an offer audit.
 3. **Product linking = column ships now, wiring deferred to Phase 2.** `ProductLink.dealId` is in migration 1 (cheap now, painful later); the linking API/UI and feed/product-surface joins are Phase 2. `/deals` is complete standalone (`Deal` carries its own title/url/prices/image).
 4. **Category chips ship Phase 1 via `Deal.categoryId`** (nullable FK → `Category`, see §3.1/§3.4). Direct-column filter for every deal; no dependency on Decision 3's product links. Category is picked in the post form / set by the reviewer.
+5. **Brand self-post lives at `POST /api/deals/new`** (not `POST /api/deals` on the list route) — keeps the cached GET list handler single-method.
+6. **Plan artifact:** `docs/superpowers/plans/2026-10-04-deals-discovery.md` (this spec is implemented by that plan; execution per its header).
 
 ---
 

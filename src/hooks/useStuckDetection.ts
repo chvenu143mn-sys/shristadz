@@ -19,7 +19,7 @@ import { analytics } from "@/services/analytics";
 
 const STUCK_THRESHOLD_MS = 30_000;
 const CHECK_INTERVAL_MS = 5_000;
-const SILENT_PATHS = ["/feed"];
+const SILENT_PATHS = ["/", "/feed"];
 
 const INTERACTION_EVENTS: (keyof DocumentEventMap)[] = [
   "click",

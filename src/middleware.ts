@@ -294,18 +294,10 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/") {
-    // 308, not 307: this is a permanent product decision (the domain root IS
-    // the feed), and Google does not permanently consolidate signals on a
-    // temporary redirect — which is what kept every host variant of "/" alive
-    // in the "Page with redirect" report and made it re-crawl them forever.
-    // Caveat: browsers cache 308 hard, so if "/" ever becomes a real page
-    // again, returning visitors will need a cache-busting change here.
-    const redirect = NextResponse.redirect(new URL("/feed", request.url), 308);
-    redirect.headers.set("x-gn-rid", rid);
-    return respond(redirect, authCookies);
-  }
-
+  // "/" renders the feed directly (src/app/page.tsx) instead of 308-redirecting
+  // to /feed. Do NOT reintroduce that redirect: /feed still serves the same feed,
+  // and pairing it with the 308 browsers already have cached for "/" would loop
+  // old clients between the two URLs forever.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const target = adminRedirectTarget(request);
     if (target) {

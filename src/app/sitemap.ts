@@ -9,9 +9,10 @@ export const dynamic = "force-dynamic";
 const SITE_URL = siteUrl();
 
 // Sitemaps must contain only canonical, 200-OK URLs (Google re-crawls and
-// flags anything that redirects). `/` is a permanent redirect to /feed and
-// /search is a redirect to /discover, so neither belongs here — both are
-// discovered through internal links anyway.
+// flags anything that redirects). `/` IS the feed now and is the canonical
+// home, so it is listed and `/feed` is not (it canonicalises to `/`).
+// `/search` still redirects to /discover, so it stays out — discovered through
+// internal links anyway.
 //
 // The second guard keeps test fixtures out of production: e2e runs have been
 // publishing PUBLISHED rows to the live DB (`testvideo-*`, `e2e00001-…`,
@@ -30,7 +31,7 @@ function isRealHandle(username: string): boolean {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/feed`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/discover`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/trending`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/categories`, changeFrequency: "weekly", priority: 0.7 },

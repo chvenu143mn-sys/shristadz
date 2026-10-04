@@ -10,10 +10,12 @@ import "@/features/feednext/feednext.css";
 
 export const dynamic = "force-dynamic";
 
-// Self-canonical: `/` permanently redirects here, so /feed is the indexable
-// home. Declared explicitly rather than inheriting a root-layout default.
+// "/" renders this same feed and is the primary indexable URL, so /feed
+// declares the root as canonical instead of competing with it as a duplicate
+// of identical content. Declared explicitly rather than inheriting a
+// root-layout default.
 export const metadata: Metadata = {
-  alternates: { canonical: "/feed" },
+  alternates: { canonical: "/" },
 };
 
 export default async function FeedPage({

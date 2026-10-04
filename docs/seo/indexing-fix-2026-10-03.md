@@ -111,9 +111,38 @@ sitemap = 15 URLs (was 25) with no redirects and no test fixtures.
 3. Delete the PUBLISHED e2e/test rows from the **production** DB and stop e2e
    writes hitting prod (the sitemap filter is a guard, not the cure).
 4. Confirm the GSC property is `https://www.getnayi.com` (or a domain property).
-5. Optional but highest-leverage: `/` currently has no page — it only 308s to
-   `/feed`. A real server-rendered homepage at the domain root would be the single
-   biggest indexing win.
+5. ~~Optional but highest-leverage: `/` currently has no page~~ — **DONE 2026-10-04**,
+   see "Homepage at `/`" below.
+
+## Homepage at `/` (2026-10-04)
+
+`/` no longer redirects: it **renders the feed itself**, making the domain root an
+indexable, self-canonical page. This matches the intent already written into
+`src/middleware.ts` ("the domain root IS the feed") — it was previously only ever
+implemented as a redirect.
+
+| File | Change |
+|------|--------|
+| `src/middleware.ts` | drop the `/` → `/feed` 308; `/` falls through to the normal `NextResponse.next()` path |
+| `src/app/page.tsx` | render `FeedPage`, `canonical: "/"`, `robots: index` |
+| `src/app/feed/page.tsx` | `canonical` `/feed` → `/` (consolidates rather than duplicating) |
+| `src/app/sitemap.ts` | list `/` (was `/feed`) |
+| `src/hooks/useStuckDetection.ts` | `SILENT_PATHS` gains `"/"` for parity with `/feed` |
+
+**Two traps deliberately avoided:**
+
+1. **Onboarding bypass.** `/feed` is gated by `src/app/feed/layout.tsx`, which
+   applies `enforceFlow()`; a root page outside that segment would not inherit it.
+   `src/app/page.tsx` therefore calls `enforceFlow("/")` itself — without this a
+   half-onboarded user could reach the feed from the root.
+2. **Redirect loop.** Browsers cache 308 hard, so old clients still hold
+   `/` → `/feed`. Adding the reverse `/feed` → `/` would loop them forever. So
+   `/feed` keeps rendering the same feed (canonicalising to `/`) instead of
+   redirecting — old cached clients land on working content either way.
+
+Note: `/` is indexable while the feed currently holds **0 published videos**
+(the fixture wipe), so the root serves the SSR heading/description plus an empty
+list until real content exists.
 
 ---
 

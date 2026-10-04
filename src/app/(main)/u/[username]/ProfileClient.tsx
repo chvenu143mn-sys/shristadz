@@ -9,6 +9,7 @@ import { Share2, Heart, Grid3x3, ChevronLeft, Lock } from "lucide-react";
 import { apiCreator, apiVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
+import { optimizedImageUrl } from "@/lib/image";
 import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
 import { Avatar } from "@/components/ui/Avatar";
@@ -205,7 +206,7 @@ export function PublicProfilePage({
               className="pf-public-tile"
               aria-label={`Open video: ${v.caption || v.product?.title || "untitled"}`}
             >
-              <OptimizedImage src={v.posterUrl} alt="" />
+              <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
               <span className="pf-public-tileScrim">
                 <Heart size={11} strokeWidth={2} fill="currentColor" style={{ color: "var(--pf-like)" }} />
                 <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>

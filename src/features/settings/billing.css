@@ -742,7 +742,7 @@
 }
 .sub-cmpMark {
   display: inline-flex;
-  color: var(--color-ink4);
+  color: var(--color-ink3);
 }
 .sub-cmpMark--on {
   color: var(--color-ink);

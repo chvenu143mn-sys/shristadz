@@ -31,7 +31,10 @@ function isRealHandle(username: string): boolean {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 0.9 },
+    // Bare origin (no trailing slash) to match the canonical Next emits for "/"
+    // — a sitemap loc that differs from the page's declared canonical dilutes
+    // the signal.
+    { url: `${SITE_URL}`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/discover`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/trending`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/categories`, changeFrequency: "weekly", priority: 0.7 },

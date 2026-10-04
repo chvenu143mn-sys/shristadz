@@ -33,6 +33,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/feed`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/discover`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/trending`, changeFrequency: "daily", priority: 0.8 },
+    { url: `${SITE_URL}/categories`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE_URL}/hashtags`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${SITE_URL}/help`, changeFrequency: "monthly", priority: 0.5 },
   ];
 
   const bestRoutes: MetadataRoute.Sitemap = BEST_QUERIES.map((slug) => ({

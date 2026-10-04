@@ -79,9 +79,11 @@ export const INITIAL_FLOW_STATE: FlowState = {
  * — metadata that only makes sense for a page a crawler can actually reach.
  *
  * NOTE: `/h/[tag]` is deliberately NOT public; tests/e2e/onboarding-hashtags-
- * oauth.spec.ts asserts that policy. `/help`, `/categories` and `/hashtags` are
- * still gated (not linked from anywhere public and not in the sitemap) — see
- * docs/seo/indexing-fix-2026-10-03.md.
+ * oauth.spec.ts asserts that policy. `/help`, `/categories` and `/hashtags` were
+ * originally left gated because they were unlinked and absent from the sitemap,
+ * but they are static browse content with no session-only data, so gating them
+ * only 307-redirected guests for no benefit — they are public now (see
+ * docs/seo/indexing-fix-2026-10-03.md).
  */
 const PUBLIC_EXACT = new Set([
   "/",
@@ -93,6 +95,9 @@ const PUBLIC_EXACT = new Set([
   "/contact",
   "/privacy",
   "/security",
+  "/help",
+  "/categories",
+  "/hashtags",
   "/legal",
   "/offline",
   "/login",

@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, Mail, Globe } from "lucide-react";
 import { BackAnchor } from "@/components/navigation/BackAnchor";
 import "@/features/settings/settings.css";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Help center",
+  description:
+    "Answers to common Getnayi questions — uploading videos, scheduling posts, two-factor auth, changing your account email, and product linking.",
+  alternates: { canonical: "/help" },
+};
 
 const FAQ_ITEMS = [
   {

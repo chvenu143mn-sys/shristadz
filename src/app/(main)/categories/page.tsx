@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import { cachedJson } from "@/lib/redis";
 import { createClient } from "@/lib/supabase/server";
 import CategoriesClient from "./CategoriesClient";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Categories",
+  description:
+    "Browse Getnayi videos by category — tech, fashion, beauty, home, and more.",
+  alternates: { canonical: "/categories" },
+};
 
 export default async function CategoriesPage() {
   const categories = await cachedJson("categories:v1", 300, async () => {

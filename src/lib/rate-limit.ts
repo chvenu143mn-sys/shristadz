@@ -81,3 +81,9 @@ export const BILLING_VERIFY = { limit: 5, windowMs: 60_000 } as const;
 export const BILLING_CANCEL = { limit: 5, windowMs: 3_600_000 } as const;
 export const BILLING_PLAN_CHANGE = { limit: 3, windowMs: 3_600_000 } as const;
 export const BILLING_STATUS = { limit: 30, windowMs: 60_000 } as const;
+
+// Deals — reads are shareable, taps are per-viewer interaction, posts are
+// brand creation attempts (tight: a real brand posts a handful per hour).
+export const DEALS = { limit: 30, windowMs: 60_000 } as const;
+export const DEAL_TAP = { limit: 20, windowMs: 60_000 } as const;
+export const DEAL_POST = { limit: 10, windowMs: 3_600_000 } as const;

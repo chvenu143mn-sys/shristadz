@@ -28,7 +28,7 @@ describe("deals migration", () => {
   it("creates the Deal table with the status check", () => {
     expect(allMigrations()).toMatch(/create table if not exists public\."Deal"/i);
     expect(allMigrations()).toMatch(
-      /Deal_status_check.*\('DRAFT','PENDING_REVIEW','ACTIVE','EXPIRED','ARCHIVED'\)/s
+      /Deal_status_check.*\('DRAFT','PENDING_REVIEW','ACTIVE','EXPIRED','ARCHIVED'\)/
     );
   });
 

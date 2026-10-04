@@ -49,6 +49,8 @@ self-declares `canonical: "/security"`), `/help`, `/categories`, `/hashtags`,
 Google: sitemaps must contain only canonical, indexable, 200-OK URLs.
 
 ### RC-5 — `/` → `/feed` is a **307 (temporary)** redirect
+*(Superseded 2026-10-04: `/` now renders the feed itself, so there is no redirect
+at all — see "Homepage at `/`" at the end of this document.)*
 Google does not permanently consolidate signals on temporary redirects and will keep
 re-crawling, which is exactly what keeps these URLs alive in "Page with redirect".
 

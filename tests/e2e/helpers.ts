@@ -77,6 +77,23 @@ export async function markOnboarded(userId: string): Promise<void> {
   } catch {}
 }
 
+export function lastE2eUserId(): string | null {
+  return lastCreatedUserId;
+}
+
+export async function setUserRole(userId: string, role: "USER" | "CREATOR" | "BRAND" | "ADMIN"): Promise<void> {
+  loadEnv({ path: join(process.cwd(), ".env.local") });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return;
+  try {
+    const admin = createServiceClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    await admin.from("User").update({ role }).eq("id", userId);
+  } catch {}
+}
+
 export async function loginAsFreshUser(context: BrowserContext, baseUrl = "http://localhost:3000"): Promise<void> {
   loadEnv({ path: join(process.cwd(), ".env.local") });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

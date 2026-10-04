@@ -1,13 +1,20 @@
 type RedisValue = string | null;
 
+export function getRedisRestConfig(): { url: string; token: string } {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? "";
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "";
+  return { url, token };
+}
+
 class RedisREST {
   private url: string;
   private token: string;
   private enabled: boolean;
 
   constructor() {
-    this.url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? "";
-    this.token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "";
+    const { url, token } = getRedisRestConfig();
+    this.url = url;
+    this.token = token;
     this.enabled = Boolean(this.url && this.token);
   }
 

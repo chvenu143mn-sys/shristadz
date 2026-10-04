@@ -121,15 +121,29 @@ export async function POST(
 
     // Blocked users (either direction) cannot see or post on each other's
     // comment threads.
+    const { data: detail } = await supabase.rpc("get_video_detail", {
+      p_video_id: videoId,
+    });
+    if (!detail) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const detailRec = detail as Record<string, unknown>;
+    const detailCreator = detailRec["creator"] as { id?: unknown } | null;
+    const fallbackCreatorId =
+      typeof detailRec["creatorId"] === "string"
+        ? (detailRec["creatorId"] as string)
+        : typeof detailCreator?.id === "string"
+          ? detailCreator.id
+          : null;
+
     const { data: video } = await supabase
       .from("Video")
       .select("creatorId")
       .eq("id", videoId)
       .single();
-    if (!video?.creatorId) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const creatorId = video?.creatorId ?? fallbackCreatorId;
+    if (!creatorId) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const [blockedByCreator, creatorBlocked] = await Promise.all([
-      supabase.rpc("is_user_blocked", { p_blocker_id: video.creatorId, p_target_id: user.id }),
-      supabase.rpc("is_user_blocked", { p_blocker_id: user.id, p_target_id: video.creatorId }),
+      supabase.rpc("is_user_blocked", { p_blocker_id: creatorId, p_target_id: user.id }),
+      supabase.rpc("is_user_blocked", { p_blocker_id: user.id, p_target_id: creatorId }),
     ]);
     if (blockedByCreator.data || creatorBlocked.data) {
       return NextResponse.json({ error: "You can't comment here" }, { status: 403 });

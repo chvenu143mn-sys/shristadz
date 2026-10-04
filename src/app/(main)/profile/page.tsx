@@ -37,13 +37,21 @@ export default async function ProfilePage() {
     supabase.rpc("get_public_liked_videos", { p_user_id: user.id, p_limit: 50 }),
     supabase.rpc("get_saved_videos", { p_user_id: user.id, p_limit: 50 }),
   ]);
-  if (meResult.error) throw meResult.error;
-  if (postsResult.error) throw postsResult.error;
-  if (likedResult.error) throw likedResult.error;
-  if (savedResult.error) throw savedResult.error;
+  if (meResult.error) console.error("[profile] get_me_data failed:", meResult.error.message);
+  if (postsResult.error) console.error("[profile] posts failed:", postsResult.error.message);
+  if (likedResult.error) console.error("[profile] liked failed:", likedResult.error.message);
+  if (savedResult.error) console.error("[profile] saved failed:", savedResult.error.message);
 
-  const me = meResult.data as Me | null;
-  if (!me) redirect("/login");
+  const me = (meResult.data as Me | null) ?? {
+    id: user.id,
+    username: user.username,
+    name: user.name,
+    image: user.image,
+    bio: null,
+    email: user.email,
+    followerCount: 0,
+  };
+  if (!meResult.data) console.error("[profile] using session fallback for me");
 
   const postsRows = (postsResult.data as { videos?: unknown[] } | null)?.videos ?? [];
   const postVideos = formatFeedVideos(postsRows).map(apiVideo);

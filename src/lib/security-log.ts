@@ -45,11 +45,13 @@ export async function logSecurityEvent(
   if (!shouldLog(type, key, windowMs)) return;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) return;
+  const clientKey = serviceKey ?? anonKey;
+  if (!url || !clientKey) return;
 
   try {
-    await createClient(url, anonKey).rpc("security_event_log", {
+    await createClient(url, clientKey).rpc("security_event_log", {
       p_event_type: type,
       p_scope: scope,
       p_key: key,

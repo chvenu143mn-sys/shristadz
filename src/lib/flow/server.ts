@@ -179,6 +179,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
         planStatus: "NONE",
         quota: null,
         creatorSetupComplete: false,
+        error: `degraded-flow:${rpcError}`,
       };
     }
     // RPC succeeded but no profile row exists yet. User needs onboarding.

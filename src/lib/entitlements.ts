@@ -122,7 +122,7 @@ export async function releaseVideoUpload(userId: string): Promise<void> {
  * CLOSED: "only approved creators upload" is the intent, and a DB error would
  * break the subsequent upload-session RPC anyway.
  */
-async function creatorApprovalRequired(): Promise<boolean> {
+async function creatorApprovalRequiredInternal(): Promise<boolean> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("AppSetting")
@@ -163,8 +163,12 @@ export type UploadGateResult =
  * quota reservation. A caller that reserves and then fails must call
  * releaseVideoUpload() so an abandoned upload does not consume the slot.
  */
+export async function creatorApprovalRequired(): Promise<boolean> {
+  return creatorApprovalRequiredInternal();
+}
+
 export async function gateVideoUpload(userId: string): Promise<UploadGateResult> {
-  if (await creatorApprovalRequired()) {
+  if (await creatorApprovalRequiredInternal()) {
     if (!(await isApprovedCreator(userId))) {
       return {
         ok: false,

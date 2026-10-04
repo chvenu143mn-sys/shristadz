@@ -16,8 +16,8 @@ function safeEqual(a: string, b: string): boolean {
 
 // Tier-2 cleanup worker: Bunny CDN object deletes + Supabase auth identity
 // deletes, driven by the media_cleanup_queue. pg_cron (tier 1) purges data and
-// enqueues these followups hourly; Vercel cron invokes this route every 15
-// minutes. Authenticated with CRON_SECRET so only the scheduler can call it.
+// enqueues these followups hourly; Vercel cron invokes this route daily
+// (03:00 UTC, see vercel.json). Authenticated with CRON_SECRET so only the scheduler can call it.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) {

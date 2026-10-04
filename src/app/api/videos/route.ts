@@ -10,6 +10,7 @@ import {
 import { detectAffiliate, isAllowedProductUrl, isKnownMarketplace, parseStore, sanitizeProductUrl } from "@/lib/product-url";
 import { apiError } from "@/lib/http";
 import { recordCommercialDisclosure } from "@/lib/legal";
+import { creatorApprovalRequired, isApprovedCreator, releaseVideoUpload } from "@/lib/entitlements";
 import { ipKey, rateLimit, rateLimitedResponse, PUBLISH } from "@/lib/rate-limit";
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -102,6 +103,16 @@ export async function POST(request: Request) {
         { error: { code: "UNAUTHORIZED", message: "Upload session not found for this account" } },
         { status: 403 }
       );
+    }
+
+    if (await creatorApprovalRequired()) {
+      if (!(await isApprovedCreator(user.id))) {
+        await releaseVideoUpload(user.id).catch(() => {});
+        return NextResponse.json(
+          { error: { code: "CREATOR_APPROVAL_REQUIRED", message: "Only approved creators can upload. Apply to become a creator." } },
+          { status: 403 }
+        );
+      }
     }
 
     const DISCLOSURES = ["SELF_PURCHASED", "AFFILIATE", "PAID_PARTNERSHIP"] as const;

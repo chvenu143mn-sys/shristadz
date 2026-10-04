@@ -1,3 +1,5 @@
+import { getRedisRestConfig } from "./redis";
+
 export type RateLimitResult = { ok: boolean; retryAfterMs?: number };
 
 export interface RateLimitStore {
@@ -147,8 +149,7 @@ export class RedisRESTStore implements RateLimitStore {
 let backendLogged = false;
 
 export function createRateLimitStore(): RateLimitStore {
-  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  const { url, token } = getRedisRestConfig();
   if (url && token) {
     if (!backendLogged) {
       backendLogged = true;

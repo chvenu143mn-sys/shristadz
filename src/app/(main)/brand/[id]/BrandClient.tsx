@@ -10,6 +10,7 @@ import { useFollow } from "@/hooks/useFollow";
 import { brandShareUrl } from "@/lib/share";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
+import { formatCount } from "@/utils/format";
 import "@/features/brand/brand.css";
 
 export default function BrandProfilePage({
@@ -101,7 +102,7 @@ export default function BrandProfilePage({
 
       <div className="br-stats">
         <div className="br-stat">
-          <strong>{brand.followers}</strong>
+          <strong>{formatCount(Number(brand.followers) || 0)}</strong>
           <span>Followers</span>
         </div>
         <div className="br-stat">
@@ -132,6 +133,9 @@ export default function BrandProfilePage({
           <img src="/illustrations/assets/empty/empty-products.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="br-empty-title">No videos yet</p>
           <p className="br-empty-sub">Check back soon.</p>
+          <button type="button" className="br-empty-btn" onClick={() => router.push("/feed")}>
+            Back to feed
+          </button>
         </div>
       )}
     </div>

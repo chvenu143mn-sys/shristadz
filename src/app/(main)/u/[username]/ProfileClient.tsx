@@ -154,11 +154,11 @@ export function PublicProfilePage({
             <span>Posts</span>
           </div>
           <div className="pf-public-stat">
-            <strong>{user.followers}</strong>
+            <strong>{formatCount(Number(user.followers) || 0)}</strong>
             <span>Followers</span>
           </div>
           <div className="pf-public-stat">
-            <strong>{user.following}</strong>
+            <strong>{formatCount(Number(user.following) || 0)}</strong>
             <span>Following</span>
           </div>
         </div>
@@ -203,7 +203,7 @@ export function PublicProfilePage({
               type="button"
               onClick={() => router.push(`/feed?v=${v.id}`)}
               className="pf-public-tile"
-              aria-label="Open video"
+              aria-label={`Open video: ${v.caption || v.product?.title || "untitled"}`}
             >
               <OptimizedImage src={v.posterUrl} alt="" />
               <span className="pf-public-tileScrim">
@@ -219,7 +219,14 @@ export function PublicProfilePage({
         <div className="pf-public-center">
           <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="pf-public-centerTitle">No videos yet</p>
-          <p className="pf-public-centerSub">Check back soon.</p>
+          <p className="pf-public-centerSub">{isOwn ? "Upload your first video and it will show up here." : "Check back soon."}</p>
+          <button
+            type="button"
+            className="pf-public-centerBtn"
+            onClick={() => router.push(isOwn ? "/upload" : "/feed")}
+          >
+            {isOwn ? "Upload video" : "Back to feed"}
+          </button>
         </div>
       )}
 

@@ -68,7 +68,7 @@ async function generateTokenId(): Promise<string> {
 
 // Secret unlock endpoint: POST /gate with Authorization: Bearer <ADMIN_ACCESS_KEY>
 // This avoids putting the secret in URL query parameters which can be logged.
-// Returns a one-time token that must be exchanged for a gate cookie at /gate/claim?token=<token>
+// Returns a one-time token that must be exchanged for a gate cookie at /gate?token=<token>
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   if (isRateLimited(ip)) {
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
   // Store token for 5 minutes, will be exchanged for a cookie
   pendingTokens.set(tokenId, {
     expiresAt: now + 300, // 5 minutes
-    ticketPath: `/gate/claim?token=${tokenId}`
+    ticketPath: `/gate?token=${tokenId}`
   });
 
   // Audit log
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
 
   // Return the token path - this can be followed via a browser redirect
   // or programmatically via fetch with credentials: 'include'
-  const url = new URL("/gate/claim?token=" + tokenId, request.nextUrl.origin);
+  const url = new URL("/gate?token=" + tokenId, request.nextUrl.origin);
   return NextResponse.redirect(url, 303);
 }
 

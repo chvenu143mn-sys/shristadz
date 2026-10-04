@@ -19,7 +19,7 @@
 .ct-root * { box-sizing: border-box; }
 .ct-root button { font-family: inherit; }
 .ct-root a { color: inherit; text-decoration: none; }
-.ct-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
+.ct-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
 
 .ct-topbar {
   position: sticky; top: 0; z-index: 20;

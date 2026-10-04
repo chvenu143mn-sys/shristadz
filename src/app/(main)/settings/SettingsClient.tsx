@@ -173,7 +173,7 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
   };
 
   return (
-    <div className="st-root">
+    <div className="st-root" role="main">
       <header className="st-topbar">
         <div className="st-topbar-left">
           <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">

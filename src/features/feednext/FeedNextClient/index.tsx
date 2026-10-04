@@ -172,7 +172,7 @@ function FeedContent({
   const shareStore = shareProduct ? (shareProduct.storeName ?? destinationDomain(shareProduct.url) ?? null) : null;
 
   return (
-    <div className="fn-root">
+    <div className="fn-root" role="main">
       <SideNav />
       <div className="fn-stage" ref={stage.stageRef}>
         {error ? (

@@ -226,7 +226,8 @@ export function UploadNext() {
     caption.trim().length > 0 && category ? "done" : products.length > 0 ? "current" : "todo";
 
   return (
-    <div className="up-root">
+    <div className="up-root" role="main">
+      <h1 className="sr-only">Upload</h1>
       <input ref={videoInputRef} type="file" accept="video/*" className="hidden" onChange={pickVideo} aria-label="Choose video" style={{ display: "none" }} />
       <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={pickCover} aria-label="Choose cover image" style={{ display: "none" }} />
 

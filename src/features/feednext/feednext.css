@@ -441,10 +441,17 @@
 }
 
 .fn-creator-link {
+  position: relative;
   display: flex;
   align-items: center;
   text-decoration: none;
   min-width: 0;
+}
+
+.fn-creator-link::after {
+  content: "";
+  position: absolute;
+  inset: -8px -9px;
 }
 
 .fn-creator-name {
@@ -606,6 +613,7 @@
   overflow: visible;
 }
 .fn-copy-toggle {
+  position: relative;
   align-self: flex-start;
   border: 0;
   background: transparent;
@@ -616,6 +624,11 @@
   font-weight: 700;
   cursor: pointer;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.fn-copy-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -8px -10px;
 }
 .fn-chip-row {
   display: flex;
@@ -734,7 +747,7 @@
 }
 
 .fn-product-card:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.4);
+  outline: 2px solid rgba(255, 255, 255, 0.9);
   outline-offset: 2px;
 }
 
@@ -910,7 +923,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: 36px;
+  min-height: 44px;
   color: var(--fn-ink-3);
   text-decoration: none;
   transition: color 150ms ease;
@@ -939,8 +952,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 50%;
   background: var(--fn-surface-2);
@@ -1167,6 +1180,7 @@
   display: none;
 }
 .fn-ps-text-toggle {
+  position: relative;
   align-self: flex-start;
   border: 0;
   background: transparent;
@@ -1176,6 +1190,11 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+.fn-ps-text-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -8px -10px;
 }
 .fn-ps-facts {
   display: flex;
@@ -1363,7 +1382,7 @@
 .fn-composer-input {
   flex: 1;
   min-width: 0;
-  height: 40px;
+  height: 44px;
   padding: 0 14px;
   border: 1px solid var(--fn-line-soft);
   border-radius: 999px;
@@ -1383,7 +1402,7 @@
 
 .fn-composer-send {
   flex: none;
-  height: 40px;
+  height: 44px;
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
@@ -1804,6 +1823,7 @@
   transform: scale(0.98);
 }
 .fn-dt-product-more {
+  position: relative;
   height: 36px;
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1814,6 +1834,11 @@
   font-weight: 700;
   cursor: pointer;
   align-self: flex-start;
+}
+.fn-dt-product-more::after {
+  content: "";
+  position: absolute;
+  inset: -4px -6px;
 }
 .fn-dt-product-more:hover {
   background: var(--fn-surface);

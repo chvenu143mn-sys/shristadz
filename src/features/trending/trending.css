@@ -24,7 +24,7 @@
 .tr-root * { box-sizing: border-box; }
 .tr-root button { font-family: inherit; }
 .tr-root a { color: inherit; text-decoration: none; }
-.tr-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
+.tr-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
 
 .tr-shell { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 

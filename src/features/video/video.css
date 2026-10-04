@@ -44,7 +44,7 @@
 .vp-root * { box-sizing: border-box; }
 .vp-root button { font-family: inherit; }
 .vp-root a { color: inherit; text-decoration: none; }
-.vp-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
+.vp-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
 
 /* Fullscreen video stage - fills viewport, no scroll */
 .vp-stage {
@@ -143,7 +143,8 @@
 .vp-creator-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,.12); flex: none; display: block; }
 .vp-creator-name { font-size: 14px; font-weight: 700; color: var(--vp-ink); display: flex; align-items: center; gap: 4px; }
 .vp-creator-handle { font-size: 12px; color: rgba(255,255,255,.70); }
-.vp-creator-link { font-size: 12px; font-weight: 600; color: var(--vp-ink); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.vp-creator-link { position: relative; font-size: 12px; font-weight: 600; color: var(--vp-ink); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.vp-creator-link::after { content: ""; position: absolute; inset: -13px -8px; }
 
 .vp-product-tag {
   margin-top: 10px; display: flex; align-items: center; gap: 10px;

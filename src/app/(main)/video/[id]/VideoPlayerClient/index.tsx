@@ -210,7 +210,8 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
   };
 
   return (
-    <div className="vp-root">
+    <div className="vp-root" role="main">
+      <h1 className="sr-only">{post.caption || "Getnayi video"}</h1>
       <div className="vp-stage">
         <PlayerSurface
           post={post}

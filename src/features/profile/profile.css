@@ -2,7 +2,7 @@
 .pf-root *{box-sizing:border-box}
 .pf-root button{font-family:inherit}
 .pf-root a{color:inherit;text-decoration:none}
-.pf-root :focus-visible{outline:2px solid rgba(255,255,255,.28);outline-offset:2px}
+.pf-root :focus-visible{outline:2px solid rgba(255,255,255,0.9);outline-offset:2px}
 .pf-shell{max-width:720px;margin:0 auto;padding:0}
 .pf-topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;min-height:56px;padding:0 8px 0 12px;background:rgba(0,0,0,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--pf-line)}
 .pf-topbar-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0}

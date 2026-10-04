@@ -157,7 +157,7 @@ export function AppBoot() {
             padding: "10px 18px",
             borderRadius: 12,
             border: "none",
-            background: "#FF6A00",
+            background: "#C93E17",
             color: "#FFFFFF",
             fontSize: 14,
             fontWeight: 600,

@@ -11,7 +11,8 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
   const hasProducts = (products || []).length > 0;
 
   return (
-    <div className="tr-root">
+    <div className="tr-root" role="main">
+      <h1 className="sr-only">Trending</h1>
       <div className="tr-topbar">
         <button type="button" onClick={goBack} className="tr-backbtn" aria-label="Back">
           <ChevronLeft size={22} strokeWidth={2} />
@@ -61,7 +62,7 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
                 {products.slice(0, 4).map((p: any) => (
                   <button key={p.id} className="tr-product-card" onClick={() => router.push(`/product/${p.id}`)}>
                     <span className="tr-product-img">
-                      <img src={p.imageUrl} alt="" />
+                      {p.imageUrl ? <img src={p.imageUrl} alt="" /> : null}
                     </span>
                     <span className="tr-product-meta">
                       <span className="tr-product-title">{p.title}</span>
@@ -81,7 +82,11 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
                 {creators.slice(0, 8).map((c: any) => (
                   <button key={c.id} className="tr-rail-item" onClick={() => router.push(`/creator/${c.id}`)}>
                     <span className="tr-rail-avatar">
-                      <img src={c.avatarUrl} alt={c.displayName} />
+                      {c.avatarUrl ? (
+                        <img src={c.avatarUrl} alt="" />
+                      ) : (
+                        <span style={{ fontSize: 20, fontWeight: 700 }}>{(c.displayName || "?").charAt(0).toUpperCase()}</span>
+                      )}
                     </span>
                     <span className="tr-rail-name">{c.displayName}</span>
                   </button>

@@ -26,7 +26,8 @@ export default async function LegalIndexPage() {
   const documents = await listPublishedLegalDocuments(supabase);
 
   return (
-    <div className="stc-root">
+    <div className="stc-root" role="main">
+      <h1 className="sr-only">Legal &amp; Policies</h1>
       <header className="stc-topbar">
         <div className="stc-topbar-left">
           <UniversalBack fallback="/" />

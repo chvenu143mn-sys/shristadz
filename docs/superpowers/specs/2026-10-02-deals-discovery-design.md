@@ -62,6 +62,7 @@ create table if not exists public."Deal" (
   "brandId"       text not null references public."User"(id) on delete cascade,
   "productLinkId" text references public."ProductLink"(id) on delete set null,
   "videoId"       text references public."Video"(id) on delete set null,
+  "categoryId"    text references public."Category"(id) on delete set null,
   title           text not null,
   description     text,
   url             text not null,
@@ -92,8 +93,11 @@ create table if not exists public."Deal" (
 create index if not exists "Deal_status_endsAt_idx" on public."Deal" (status, "endsAt");
 create index if not exists "Deal_brandId_idx" on public."Deal" ("brandId");
 create index if not exists "Deal_createdAt_idx" on public."Deal" ("createdAt" desc);
+create index if not exists "Deal_categoryId_idx" on public."Deal" ("categoryId");
 create index if not exists "Deal_title_trgm_idx" on public."Deal" using gin (title gin_trgm_ops);
 ```
+
+**Decision 4 (2026-10-04): `categoryId` is the category source of truth.** Chips on `/deals` filter on `Deal.categoryId` directly — NOT through `ProductLink → Product → Category`. This keeps filters working for every deal (linked or not) and severs the accidental dependency on the product-linking wiring (Decision 3).
 
 **Column notes:**
 - `brandId` → `User(id)` where `role='BRAND'` (the `User` row already exists; brands are admin-set today).
@@ -212,11 +216,7 @@ as $$
   where d.status = 'ACTIVE'
     and (d."startsAt" is null or d."startsAt" <= now())
     and (d."endsAt" is null or d."endsAt" > now())
-    and (p_category is null or exists (
-      select 1 from public."ProductLink" pl
-      join public."Product" p on p.id = pl."productId"
-      where pl."dealId" = d.id and p."categoryId" = p_category
-    ))
+    and (p_category is null or d."categoryId" = p_category)
   order by d."createdAt" desc
   limit least(greatest(p_limit, 1), 60) offset greatest(p_offset, 0);
 $$;
@@ -266,6 +266,7 @@ export const DEAL_POST = { limit: 10, windowMs: 3600_000 } as const;   // brand 
 - `imageUrl`: optional, must be `https:` and pass a URL parse (no data: / javascript:).
 - `mrp` / `salePrice`: optional non-negative numbers; `salePrice < mrp` when both present.
 - `couponCode`: optional, ≤ 32 chars, `[A-Za-z0-9_-]`.
+- `categoryId`: optional; when present must reference an existing `Category` row (drives the `/deals` filter chips).
 - `startsAt` / `endsAt`: ISO-8601; `endsAt > startsAt`; `endsAt` capped at 365 days out; optional.
 - Role check: `user.app_metadata.role === 'BRAND'` **or** `User.role === 'BRAND'` read server-side (the `handle_new_user` trigger always sets `USER`; only admin promotes to `BRAND`). Also reject `role='SUSPENDED'`.
 - Creates with `status='PENDING_REVIEW'` (brands never self-publish — moderation queue).
@@ -367,7 +368,7 @@ export const metadata: Metadata = {
 
 ```
 ┌ topbar (sticky, back btn + "Deals" + search icon) ───────────┐
-├ filter chips (All | Fashion | Beauty | Electronics | Home …) ─┤  ← sticky under topbar, horizontal scroll
+├ filter chips (All | <categories from Category table>) ─────────┤  ← sticky under topbar, horizontal scroll; filters on Deal.categoryId (Decision 4)
 ├ 960px shell ──────────────────────────────────────────────────┤
 │  ┌ deal card (2-col mobile / 3-col ≥768 / 4-col ≥1024) ─────┐ │
 │  │ 1:1 image            │  discount badge (accent, top-left)│ │
@@ -445,12 +446,12 @@ Also expose `dealTap` on the `analytics` const. Consent-gated automatically via 
 
 ## 10. Implementation order (for writing-plans)
 
-1. **Migration** — `202610020001_deals.sql` (table, indexes, RLS, `expire_deals`, `get_deals`, `ProductLink.dealId`) + `migrations.test.ts` assertions.
+1. **Migration** — `202610020001_deals.sql` (table incl. `categoryId`, indexes, RLS, `expire_deals`, `get_deals`, `ProductLink.dealId`) + `migrations.test.ts` assertions.
 2. **Shared validation** — `src/lib/deals.ts` (types, validateDealInput, status transition map, DEAL_STATUSES) with unit tests.
 3. **Rate limits** — `DEALS`, `DEAL_TAP`, `DEAL_POST` in `src/lib/rate-limit.ts`.
 4. **Main API routes** — `src/app/api/deals/*` (list, detail, tap, brand POST).
 5. **Analytics** — `trackDealTap` in `src/services/analytics.ts`.
-6. **Frontend** — `src/features/deals/*` + `src/app/(main)/deals/*` + discover chip/rail entry.
+6. **Frontend** — `src/features/deals/*` + `src/app/(main)/deals/*` (grid + category chips) + discover chip/rail entry.
 7. **Admin API** — `apps/admin/src/app/api/deals/*` + `DEAL_STATUSES` in validate.ts + notify helper.
 8. **Admin UI** — sidebar entry, `/deals` panel page, StatusBadge tones.
 9. **E2E** — `tests/e2e/deals.spec.ts`.
@@ -460,12 +461,12 @@ Each step lands green (typecheck/lint) before the next.
 
 ---
 
-## 11. Open questions for approval
+## 11. Decisions (locked 2026-10-04)
 
-1. **Nav:** discover-led entry only (recommended, avoids touching BottomNav + visual baselines), or add a BottomNav "Deals" item (requires `test:visual:update` baseline pass)?
-2. **Moderation:** brand posts go `DRAFT → PENDING_REVIEW → ACTIVE` (recommended: admin approves), or brands with `isVerified=true` auto-publish to `ACTIVE`?
-3. **Deal ↔ ProductLink:** tag existing `ProductLink` rows with `dealId` as an optional admin/brand action in Phase 1 (recommended), or defer product-linking entirely to Phase 2?
-4. **Category filters:** filter chips on `/deals` map to `Product.categoryId` (requires deals to have linked products) — defer chips to Phase 2 if §3 defers, keep only "All"?
+1. **Nav = discover-led.** `/deals` reachable via a Deals chip + "Today's deals" rail on `/discover`. No BottomNav/SideNav change → zero visual baselines affected. (A future nav item is a separate change with its own reviewed baseline pass.)
+2. **Moderation = queue all brand deals.** Brand POST lands `PENDING_REVIEW` (server-forced, never client-settable); admin approves → `ACTIVE`. No verified-brand auto-publish: no content type bypasses review today, and `isVerified` is an identity badge, not an offer audit.
+3. **Product linking = column ships now, wiring deferred to Phase 2.** `ProductLink.dealId` is in migration 1 (cheap now, painful later); the linking API/UI and feed/product-surface joins are Phase 2. `/deals` is complete standalone (`Deal` carries its own title/url/prices/image).
+4. **Category chips ship Phase 1 via `Deal.categoryId`** (nullable FK → `Category`, see §3.1/§3.4). Direct-column filter for every deal; no dependency on Decision 3's product links. Category is picked in the post form / set by the reviewer.
 
 ---
 

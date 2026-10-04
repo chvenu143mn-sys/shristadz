@@ -21,6 +21,65 @@ function safeEqualHex(a: string, b: string): boolean {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
+function ipv4ToInt(ip: string): number | null {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return null;
+  let out = 0;
+  for (const p of parts) {
+    if (!/^\d+$/.test(p)) return null;
+    const n = Number(p);
+    if (n < 0 || n > 255) return null;
+    out = out * 256 + n;
+  }
+  return out >>> 0;
+}
+
+function matchesCidr(ip: string, entry: string): boolean {
+  if (!entry.includes("/")) return ip === entry;
+  const slash = entry.lastIndexOf("/");
+  const base = entry.slice(0, slash).trim();
+  const bits = Number(entry.slice(slash + 1).trim());
+  if (!Number.isInteger(bits)) return false;
+  if (base.includes(".") && ip.includes(".") && !ip.includes(":")) {
+    if (bits < 0 || bits > 32) return false;
+    const ipInt = ipv4ToInt(ip);
+    const baseInt = ipv4ToInt(base);
+    if (ipInt === null || baseInt === null) return false;
+    if (bits === 0) return true;
+    const mask = bits === 32 ? 0xffffffff : (0xffffffff << (32 - bits)) >>> 0;
+    return (ipInt & mask) === (baseInt & mask);
+  }
+  if (base.includes(":") && ip.includes(":")) {
+    if (bits < 0 || bits > 128) return false;
+    const expand = (v: string): number[] | null => {
+      const halves = v.split("::");
+      if (halves.length > 2) return null;
+      const head = halves[0] ? halves[0].split(":") : [];
+      const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+      for (const g of [...head, ...tail]) if (!/^[0-9a-fA-F]{1,4}$/.test(g)) return null;
+      const missing = 8 - (head.length + tail.length);
+      if (halves.length === 1 && missing !== 0) return null;
+      if (halves.length === 2 && missing < 0) return null;
+      const groups = [...head, ...Array(Math.max(0, missing)).fill("0"), ...tail];
+      if (groups.length !== 8) return null;
+      return groups.map((g) => parseInt(g, 16));
+    };
+    const ipG = expand(ip.split("%")[0]);
+    const baseG = expand(base.split("%")[0]);
+    if (!ipG || !baseG) return ip === entry;
+    let remaining = bits;
+    for (let i = 0; i < 8; i++) {
+      if (remaining <= 0) return true;
+      const take = Math.min(16, remaining);
+      const mask = take === 16 ? 0xffff : (0xffff << (16 - take)) & 0xffff;
+      if ((ipG[i] & mask) !== (baseG[i] & mask)) return false;
+      remaining -= take;
+    }
+    return true;
+  }
+  return false;
+}
+
 function clientIp(request: Request): string | null {
   const xff = request.headers.get("x-forwarded-for");
   if (xff) {
@@ -51,10 +110,9 @@ export async function POST(request: Request) {
   const allowlist = process.env.BUNNY_WEBHOOK_ALLOWED_IPS;
   const ip = clientIp(request);
   if (allowlist) {
-    const allowed = new Set(
-      allowlist.split(",").map((s) => s.trim()).filter(Boolean)
-    );
-    if (!ip || !allowed.has(ip)) {
+    const entries = allowlist.split(",").map((s) => s.trim()).filter(Boolean);
+    const ok = ip ? entries.some((e) => matchesCidr(ip, e)) : false;
+    if (!ok) {
       return NextResponse.json(
         { error: { code: "UNAUTHORIZED", message: "Forbidden caller" } },
         { status: 401 }

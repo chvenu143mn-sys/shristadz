@@ -90,11 +90,11 @@ export default function CreatorProfilePage({
           <span>Posts</span>
         </div>
         <div className="cr-stat">
-          <strong>{creator.followers}</strong>
+          <strong>{formatCount(Number(creator.followers) || 0)}</strong>
           <span>Followers</span>
         </div>
         <div className="cr-stat">
-          <strong>{creator.following}</strong>
+          <strong>{formatCount(Number(creator.following) || 0)}</strong>
           <span>Following</span>
         </div>
       </div>
@@ -153,6 +153,9 @@ export default function CreatorProfilePage({
           <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="cr-empty-title">No videos yet</p>
           <p className="cr-empty-sub">Check back soon.</p>
+          <button type="button" className="cr-empty-btn" onClick={() => router.push("/feed")}>
+            Back to feed
+          </button>
         </div>
       )}
     </div>

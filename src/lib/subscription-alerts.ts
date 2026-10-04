@@ -138,7 +138,7 @@ export function renderAlertEmail(copy: AlertCopy, ctaUrl: string): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#111318;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:24px;">
 <tr><td style="color:#FFFFFF;font-size:18px;font-weight:600;padding-bottom:14px;">${escapeHtml(copy.emailHeading)}</td></tr>
 ${lines}
-<tr><td style="padding-top:6px;padding-bottom:8px;"><a href="${ctaUrl}" style="display:inline-block;background:#FF6A00;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Manage subscription</a></td></tr>
+<tr><td style="padding-top:6px;padding-bottom:8px;"><a href="${ctaUrl}" style="display:inline-block;background:#C93E17;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Manage subscription</a></td></tr>
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;padding:14px 4px;"><tr><td style="color:rgba(255,255,255,.48);font-size:12px;line-height:1.5;">You're receiving this because you have a Getnayi subscription. Getnayi · getnayi.com</td></tr></table>
 </td></tr></table>

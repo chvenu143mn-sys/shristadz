@@ -9,6 +9,7 @@ import {
   setFollowReverted,
   subscribeFollow,
 } from "@/lib/follow-store";
+import { useOptionalToast } from "@/components/ui/Toast";
 
 export type FeedAuthState = "LOADING" | "ANONYMOUS" | "AUTHENTICATED";
 
@@ -101,6 +102,7 @@ export function useFeedInteractions(options: {
   onRequireAuth: (intent: FeedIntent, videoId?: string) => void;
 }): FeedInteractions {
   const { authState, onRequireAuth } = options;
+  const toast = useOptionalToast()?.toast;
   const [videoOverrides, setVideoOverrides] = useState<Record<string, VideoOverride>>({});
   const [, setFollowVersion] = useState(0);
   const pendingLike = useRef<Set<string>>(new Set());
@@ -155,9 +157,11 @@ export function useFeedInteractions(options: {
       }));
       sendFeedEvents([{ type: "like", targetId: video.id, meta: { liked: next } }]);
       if (next) recordLiked();
+      let authPrompted = false;
       fetch(`/api/videos/${video.id}/like`, { method: "POST" })
         .then(async (res) => {
           if (res.status === 401) {
+            authPrompted = true;
             onRequireAuth("like", video.id);
             throw new Error("Unauthorized");
           }
@@ -188,12 +192,13 @@ export function useFeedInteractions(options: {
               likeCount: current.likeCount,
             },
           }));
+          if (!authPrompted) toast?.("Failed to update like", "error");
         })
         .finally(() => {
           pendingLike.current.delete(video.id);
         });
     },
-    [authState, getVideoState, onRequireAuth]
+    [authState, getVideoState, onRequireAuth, toast]
   );
 
   const toggleSave = useCallback(
@@ -215,9 +220,11 @@ export function useFeedInteractions(options: {
         },
       }));
       sendFeedEvents([{ type: "save", targetId: video.id, meta: { saved: next } }]);
+      let authPrompted = false;
       fetch(`/api/videos/${video.id}/save`, { method: "POST" })
         .then(async (res) => {
           if (res.status === 401) {
+            authPrompted = true;
             onRequireAuth("save", video.id);
             throw new Error("Unauthorized");
           }
@@ -248,12 +255,13 @@ export function useFeedInteractions(options: {
               saveCount: current.saveCount,
             },
           }));
+          if (!authPrompted) toast?.("Failed to update save", "error");
         })
         .finally(() => {
           pendingSave.current.delete(video.id);
         });
     },
-    [authState, getVideoState, onRequireAuth]
+    [authState, getVideoState, onRequireAuth, toast]
   );
 
   const toggleFollow = useCallback(
@@ -269,9 +277,11 @@ export function useFeedInteractions(options: {
       sendFeedEvents([
         { type: "follow", targetId: creator.id, meta: { following: next, videoId: video.id } },
       ]);
+      let authPrompted = false;
       fetch(`/api/users/${creator.id}/follow`, { method: "POST" })
         .then(async (res) => {
           if (res.status === 401) {
+            authPrompted = true;
             onRequireAuth("follow", video.id);
             throw new Error("Unauthorized");
           }
@@ -287,9 +297,10 @@ export function useFeedInteractions(options: {
         })
         .catch(() => {
           setFollowReverted(creator.id, current.following, current.followerCount);
+          if (!authPrompted) toast?.("Failed to update follow", "error");
         });
     },
-    [authState, getCreatorState, onRequireAuth]
+    [authState, getCreatorState, onRequireAuth, toast]
   );
 
   const shareVideo = useCallback(

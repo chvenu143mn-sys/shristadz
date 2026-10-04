@@ -23,7 +23,8 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
   };
 
   return (
-    <div className="dc-root">
+    <div className="dc-root" role="main">
+      <h1 className="sr-only">Discover</h1>
       <div className="dc-topbar">
         <button type="button" onClick={goBack} className="dc-backbtn" aria-label="Back">
           <ChevronLeft size={22} strokeWidth={2} />
@@ -109,7 +110,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
             {shop.map((p: any) => (
               <button key={p.id} type="button" className="dc-shop-card" onClick={() => router.push(`/product/${p.id}`)}>
                 <span className="dc-shop-img">
-                  <img src={p.imageUrl} alt="" />
+                  {p.imageUrl ? <img src={p.imageUrl} alt="" /> : null}
                 </span>
                 <span className="dc-shop-meta">
                   <span className="dc-shop-title">{p.title}</span>
@@ -129,7 +130,9 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
           <div className="dc-rail">
             {fresh.map((v: any) => (
               <button key={v.id} type="button" className="dc-rail-card" onClick={() => router.push(`/feed?v=${v.id}`)}>
-                <img src={v.posterUrl || v.thumbnailUrl} alt="" />
+                {(v.posterUrl || v.thumbnailUrl) ? (
+                  <img src={v.posterUrl || v.thumbnailUrl} alt="" />
+                ) : null}
                 <span className="dc-scrim" />
               </button>
             ))}
@@ -145,7 +148,11 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
           <div className="dc-rail">
             {creators.slice(0, 8).map((c: any) => (
               <button key={c.id} type="button" className="dc-rail-card" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "12px" }} onClick={() => router.push(`/creator/${c.id}`)}>
-                <img src={c.avatarUrl} alt="" style={{ width: "48px", height: "48px", borderRadius: "50%", objectFit: "cover" }} />
+                {c.avatarUrl ? (
+                  <img src={c.avatarUrl} alt="" style={{ width: "48px", height: "48px", borderRadius: "50%", objectFit: "cover" }} />
+                ) : (
+                  <span style={{ width: "48px", height: "48px", borderRadius: "50%", background: "var(--dc-surface-2)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16, color: "var(--dc-ink-3)" }}>{(c.displayName || "?").charAt(0).toUpperCase()}</span>
+                )}
                 <span style={{ marginTop: "8px", fontSize: "12px", fontWeight: 700, color: "var(--dc-ink)" }}>{c.displayName}</span>
                 <span style={{ fontSize: "11px", color: "var(--dc-ink-3)" }}>{c.followers} followers</span>
               </button>

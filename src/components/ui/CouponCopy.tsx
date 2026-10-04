@@ -71,7 +71,7 @@ export function CouponCopy({
       onClick={copy}
       aria-live="polite"
       aria-label={copied ? `Coupon code ${code} copied` : `Copy coupon code ${code}`}
-      className={className}
+      className={["ui-coupon", size === "sm" ? "ui-coupon--sm" : "ui-coupon--md", className].filter(Boolean).join(" ")}
       style={{
         display: "inline-flex",
         alignItems: "center",

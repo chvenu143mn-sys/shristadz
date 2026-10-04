@@ -24,7 +24,7 @@
 .sr-root * { box-sizing: border-box; }
 .sr-root button { font-family: inherit; }
 .sr-root a { color: inherit; text-decoration: none; }
-.sr-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
+.sr-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
 
 .sr-shell { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 
@@ -137,6 +137,10 @@
 }
 .sr-product-card:hover { background: var(--sr-surface-2); }
 .sr-product-card:active { transform: scale(0.98); }
+.sr-product-card:focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
+.sr-product-card--static { cursor: default; }
+.sr-product-card--static:hover { background: var(--sr-surface); }
+.sr-product-card--static:active { transform: none; }
 .sr-product-img { aspect-ratio: 1; background: var(--sr-surface-2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .sr-product-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sr-product-meta { padding: 10px; }
@@ -196,7 +200,7 @@
 /* ─── New: highlight, recent, trending, hashtag dot, avatar, verified ─── */
 
 .sr-highlight {
-  background: rgba(255, 106, 0, 0.28);
+  background: rgba(232, 73, 29, 0.28);
   color: var(--sr-accent-cta);
   border-radius: 3px;
   padding: 0 2px;
@@ -295,13 +299,14 @@
 }
 
 .sr-trending-chip {
+  position: relative;
   height: 36px;
   min-height: 36px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--sr-accent);
-  background: rgba(255, 106, 0, 0.12);
-  color: var(--sr-accent-cta);
+  background: rgba(232, 73, 29, 0.12);
+  color: var(--sr-ink);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -311,8 +316,13 @@
   justify-content: center;
   transition: background 150ms ease, color 150ms ease;
 }
+.sr-trending-chip::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
 .sr-trending-chip:hover {
-  background: rgba(255, 106, 0, 0.24);
+  background: rgba(232, 73, 29, 0.24);
 }
 
 .sr-hashtag-dot {
@@ -366,22 +376,14 @@
   position: absolute;
   bottom: -2px;
   right: -2px;
-  display: block;
-  width: 14px;
-  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: #3897f0;
+  background: var(--sr-bg);
   border: 2px solid var(--sr-bg);
-}
-.sr-verified-check::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 50%;
-  border: 3px solid #3897f0;
-  border-left-color: transparent;
-  border-bottom-color: transparent;
-  transform: rotate(45deg);
 }
 
 .sr-card-duration {

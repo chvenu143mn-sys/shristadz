@@ -22,6 +22,11 @@ export function useToast() {
   return ctx;
 }
 
+/** Context may be absent in isolated hook unit tests — never throws. */
+export function useOptionalToast() {
+  return useContext(ToastContext);
+}
+
 const VARIANT_ICON: Record<ToastVariant, typeof Check> = {
   success: Check,
   error: AlertCircle,

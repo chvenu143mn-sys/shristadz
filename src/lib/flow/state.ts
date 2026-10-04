@@ -89,6 +89,7 @@ const PUBLIC_EXACT = new Set([
   "/",
   "/feed",
   "/search",
+  "/search/results",
   "/trending",
   "/discover",
   "/about",

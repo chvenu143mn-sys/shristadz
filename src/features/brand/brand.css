@@ -24,7 +24,7 @@
 .br-root * { box-sizing: border-box; }
 .br-root button { font-family: inherit; }
 .br-root a { color: inherit; text-decoration: none; }
-.br-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
+.br-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
 
 .br-topbar {
   position: sticky; top: 0; z-index: 20;
@@ -104,6 +104,8 @@
 .br-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 16px; text-align: center; }
 .br-empty-title { font-size: 16px; font-weight: 700; color: var(--br-ink); }
 .br-empty-sub { margin-top: 6px; font-size: 13px; color: var(--br-ink-3); }
+.br-empty-btn { margin-top: 14px; height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--br-line); background: var(--br-surface-2); color: var(--br-ink); font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.br-empty-btn:hover { background: var(--br-surface-3); }
 
 .br-loading { display: flex; align-items: center; justify-content: center; min-height: 100dvh; background: var(--br-bg); color: var(--br-ink-3); font-size: 12px; }
 .br-notfound { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100dvh; padding: 24px; text-align: center; background: var(--br-bg); }

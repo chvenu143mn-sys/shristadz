@@ -10,6 +10,7 @@ import { highlightMatch } from "@/lib/hashtags";
 import { openStoreLink } from "@/lib/open-store";
 import { isAllowedProductUrl, destinationDomain } from "@/lib/product-url";
 import { cn } from "@/utils/cn";
+import { VerifiedBadge } from "@/components/ui/Badge";
 
 const SEARCH_LIMIT = 16;
 const DEBOUNCE_MS = 300;
@@ -246,10 +247,29 @@ function VideoCard({ v, query }: { v: VideoResult; query: string }) {
 
 function ProductCard({ p, query }: { p: ProductResult; query: string }) {
   const store = p.url ? destinationDomain(p.url) : null;
-  const isExternal = p.url && isAllowedProductUrl(p.url) && store;
+  const canOpen = Boolean(p.url && isAllowedProductUrl(p.url) && store);
+  const open = () => {
+    if (canOpen && p.url) openStoreLink(p.url);
+  };
 
   return (
-    <div className="sr-product-card" onClick={() => isExternal && openStoreLink(p.url)}>
+    <div
+      className={`sr-product-card${canOpen ? "" : " sr-product-card--static"}`}
+      onClick={open}
+      role={canOpen ? "button" : undefined}
+      tabIndex={canOpen ? 0 : undefined}
+      onKeyDown={
+        canOpen
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                open();
+              }
+            }
+          : undefined
+      }
+      aria-label={canOpen ? `Open ${p.title} on ${store}` : undefined}
+    >
       <div className="sr-product-img">
         {p.imageUrl ? (
           <img src={p.imageUrl} alt={p.title} loading="lazy" sizes="(max-width: 768px) 50vw, 240px" />
@@ -295,7 +315,11 @@ function CreatorRow({ u, query, href }: { u: CreatorResult; query: string; href:
         ) : (
           <span className="sr-avatar-initial">{u.username?.[0]?.toUpperCase() || "?"}</span>
         )}
-        {u.isVerified && <span className="sr-verified-check" aria-label="Verified" title="Verified" />}
+        {u.isVerified && (
+          <span className="sr-verified-check">
+            <VerifiedBadge size={14} />
+          </span>
+        )}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="sr-title">
@@ -514,7 +538,8 @@ export function SearchNext() {
   }, [tab, videos, products, hashtags, creators, brands]);
 
   return (
-    <div className="sr-root">
+    <div className="sr-root" role="main">
+      <h1 className="sr-only">Search</h1>
       <div className="sr-shell">
         {/* ── TopBar: back button + search bar ── */}
         <div className="sr-topbar">

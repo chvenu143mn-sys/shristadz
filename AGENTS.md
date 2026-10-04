@@ -43,7 +43,7 @@
 ## Env (admin app, apps/admin/.env.local)
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 - `NEXT_PUBLIC_SITE_URL=https://admin.getnayi.com`, `NEXT_PUBLIC_MAIN_SITE_URL=https://getnayi.com`
-- `ADMIN_ACCESS_KEY` — SECRET gate key. The admin app returns 404 to anyone without the HttpOnly gate cookie. Unlock by visiting `/gate?key=<ADMIN_ACCESS_KEY>`; the browser then holds a 30-day cookie. Generate with `openssl rand -hex 32`. Also protects the panel from crawlers (the app is `noindex` + robots disallow already). The same key signs the MFA cookies.
+- `ADMIN_ACCESS_KEY` — SECRET gate key. The admin app returns 404 to anyone without the HttpOnly gate cookie. Unlock: `POST /gate` with header `Authorization: Bearer <ADMIN_ACCESS_KEY>` (key never appears in a URL) → 303 to `/gate?token=<one-time>` → that GET sets the 24-hour `gn_admin_gate` cookie and redirects to `/dashboard`. Generate with `openssl rand -hex 32`. Also protects the panel from crawlers (the app is `noindex` + robots disallow already). The same key signs the MFA cookies.
 - `ADMIN_IDLE_TIMEOUT_SECONDS` — idle timeout (default 28800 = 8h); proxy force-ends sessions and clears `sb-` cookies.
 - `ALERT_WEBHOOK_URL` — optional webhook fired on security events (rate-limit blocks, failed admin logins) from `src/lib/security-log.ts`.
 - `CORS_ALLOWED_ORIGINS` — comma-separated extra origins allowed to call `/api` (default: same-origin only, enforced in proxy).

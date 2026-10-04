@@ -24,7 +24,7 @@
 .stc-root *{box-sizing:border-box}
 .stc-root button{font-family:inherit}
 .stc-root a{color:inherit;text-decoration:none}
-.stc-root :focus-visible{outline:2px solid rgba(255,255,255,.28);outline-offset:2px}
+.stc-root :focus-visible{outline:2px solid rgba(255,255,255,0.9);outline-offset:2px}
 
 .stc-topbar{
   position:sticky;top:0;z-index:20;
@@ -86,7 +86,8 @@
   font-size:13px;line-height:1.6;
   color:var(--stc-ink-3);
 }
-.stc-link{color:var(--stc-accent);font-weight:600;text-decoration:none}
+.stc-link{position:relative;color:var(--stc-accent);font-weight:600;text-decoration:none}
+.stc-link::after{content:"";position:absolute;inset:-13px -8px}
 .stc-link:hover{text-decoration:underline}
 
 .stc-email{

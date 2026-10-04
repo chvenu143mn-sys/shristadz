@@ -35,7 +35,8 @@ export default function CategoriesClient({ categories }: { categories: Category[
 
   if (categories.length === 0) {
     return (
-      <div className="ct-root">
+      <div className="ct-root" role="main">
+        <h1 className="sr-only">Categories</h1>
         <header className="ct-topbar">
           <div className="ct-topbar-left">
             <button type="button" aria-label="Back" onClick={() => goBack()} className="ct-backbtn">
@@ -56,7 +57,8 @@ export default function CategoriesClient({ categories }: { categories: Category[
   const sorted = [...categories].sort((a, b) => (b.videoCount ?? 0) - (a.videoCount ?? 0));
 
   return (
-    <div className="ct-root">
+    <div className="ct-root" role="main">
+      <h1 className="sr-only">Categories</h1>
       <header className="ct-topbar">
         <div className="ct-topbar-left">
           <button type="button" aria-label="Back" onClick={() => goBack()} className="ct-backbtn">
@@ -68,7 +70,8 @@ export default function CategoriesClient({ categories }: { categories: Category[
 
       <div className="ct-grid" style={{ paddingTop: 12 }}>
         {sorted.map((c) => {
-          const icon = CATEGORY_ICONS[c.label.toLowerCase()] ?? "📹";
+          const label = c.label ?? "";
+          const icon = CATEGORY_ICONS[label.toLowerCase()] ?? "📹";
           return (
             <button
               key={c.id}
@@ -78,7 +81,7 @@ export default function CategoriesClient({ categories }: { categories: Category[
             >
               {c.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.imageUrl} alt={c.label} loading="lazy" />
+                <img src={c.imageUrl} alt={label} loading="lazy" />
               ) : (
                 <div
                   className="flex h-full w-full items-center justify-center"
@@ -89,7 +92,7 @@ export default function CategoriesClient({ categories }: { categories: Category[
               )}
               <span className="ct-card-scrim" />
               <span className="ct-card-meta">
-                <span className="ct-card-title">{c.label}</span>
+                <span className="ct-card-title">{label || "Category"}</span>
                 <span className="ct-card-likes">
                   {(c.videoCount ?? 0).toLocaleString("en-IN")} videos
                 </span>

@@ -152,7 +152,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: `${site}/search?q={search_term_string}`,
+            urlTemplate: `${site}/search/results?q={search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         },

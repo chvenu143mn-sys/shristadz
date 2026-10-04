@@ -55,9 +55,9 @@ const INITIAL_CATEGORIES: CookieCategory[] = [
   },
 ];
 
-function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: () => void; disabled?: boolean }) {
+function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: () => void; disabled?: boolean; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={onChange} className={checked ? "lg-toggle on" : "lg-toggle off"} style={disabled ? { opacity: 0.5 } : undefined}>
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={onChange} className={checked ? "lg-toggle on" : "lg-toggle off"} style={disabled ? { opacity: 0.5 } : undefined}>
       <span className="lg-toggleKnob">{checked && <Check size={12} strokeWidth={3} />}</span>
     </button>
   );
@@ -106,9 +106,9 @@ export default function CookiesClient() {
                 {!category.enabled && category.id !== "essential" && <span style={{ fontSize: 12, color: "var(--lg-ink-3)" }}>Disabled</span>}
               </div>
               {category.id !== "essential" ? (
-                <Toggle checked={category.enabled} onChange={() => toggleCategory(category.id)} />
+                <Toggle checked={category.enabled} onChange={() => toggleCategory(category.id)} label={`${category.name} cookies`} />
               ) : (
-                <Toggle checked disabled onChange={() => {}} />
+                <Toggle checked disabled onChange={() => {}} label={`${category.name} cookies`} />
               )}
             </div>
             <p className="lg-cardDesc">{category.description}</p>

@@ -26,7 +26,7 @@
 }
 .ln-root * { box-sizing: border-box; }
 .ln-root a { color: inherit; text-decoration: none; }
-.ln-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
+.ln-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
 
 .ln-shell { width: 100%; max-width: var(--ln-max); margin: 0 auto; padding-left: var(--ln-pad); padding-right: var(--ln-pad); }
 

@@ -88,6 +88,9 @@
 .ui-skeleton{background:#18191F;animation:uiPulse 1.4s ease-in-out infinite}
 @keyframes uiPulse{0%,100%{opacity:.6}50%{opacity:1}}
 .ui-card{border-radius:16px;border:1px solid rgba(255,255,255,.08);background:#111318;transition:border-color 150ms ease}
+.ui-coupon{position:relative}
+.ui-coupon--sm::after{content:"";position:absolute;inset:-12px -8px}
+.ui-coupon--md::after{content:"";position:absolute;inset:-6px -8px}
 @media(hover:hover){.ui-card:hover{border-color:rgba(255,255,255,.12)}}
 .ui-follow{height:36px;min-height:36px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;transition:background 150ms ease,color 150ms ease,border-color 150ms ease}
 .ui-follow--on{background:#111318;color:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.08)}

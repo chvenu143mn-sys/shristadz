@@ -142,6 +142,16 @@ test.describe("Feed", () => {
 
   // TEST G — First video priority
   test("first video gets highest priority", async ({ page }) => {
+    // Same data guard as TEST C: with nothing published the feed correctly
+    // renders its empty state and there is no first video to prioritize.
+    const response = await page.request.get("/api/feed?viewerRequired=1");
+    const data = await response.json();
+
+    if (!data.videos?.length) {
+      test.skip();
+      return;
+    }
+
     await page.goto("/feed");
     await page.waitForTimeout(5000);
 

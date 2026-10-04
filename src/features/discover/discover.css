@@ -115,6 +115,17 @@
 .dc-tab.active { background: var(--dc-ink); color: var(--dc-bg); }
 .dc-section { padding: 20px 0 8px; }
 .dc-h2 { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; color: var(--dc-ink); }
+.dc-shell--row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dc-seeall {
+  position: relative; flex: none;
+  display: inline-flex; align-items: center;
+  min-height: 32px; padding: 0 4px; border: 0; background: transparent;
+  color: var(--dc-ink-3); font-size: 12.5px; font-weight: 600; font-family: inherit;
+  cursor: pointer; white-space: nowrap;
+}
+.dc-seeall::after { content: ""; position: absolute; inset: -6px -10px; }
+.dc-seeall:hover { color: var(--dc-ink); }
+.dc-seeall:active { transform: scale(0.97); }
 .dc-grid-hero { display: grid; grid-template-columns: 1.6fr .9fr; gap: 10px; padding: 0 16px; margin-top: 12px; }
 .dc-hero { position: relative; aspect-ratio: 3/4; border-radius: var(--dc-radius); overflow: hidden; background: var(--dc-surface-2); border: 1px solid var(--dc-line); padding: 0; cursor: pointer; display: block; width: 100%; text-align: left; }
 .dc-hero img, .dc-card img { width: 100%; height: 100%; object-fit: cover; display: block; }

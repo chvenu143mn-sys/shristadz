@@ -150,7 +150,7 @@ export function PublicProfilePage({
 
         <div className="pf-public-stats">
           <div className="pf-public-stat">
-            <strong>{videos.length}</strong>
+            <strong>{user.postCount ?? videos.length}</strong>
             <span>Posts</span>
           </div>
           <div className="pf-public-stat">
@@ -184,7 +184,7 @@ export function PublicProfilePage({
 
       <div className="pf-public-tabs">
         <Grid3x3 size={15} strokeWidth={1.75} style={{ color: "var(--pf-ink2)" }} aria-hidden />
-        <span className="pf-public-tabsLabel">Videos{videos.length > 0 ? ` · ${videos.length}` : ""}</span>
+        <span className="pf-public-tabsLabel">Videos{(user.postCount ?? videos.length) > 0 ? ` · ${user.postCount ?? videos.length}` : ""}</span>
       </div>
 
       {videosLoading ? (

@@ -9,6 +9,8 @@ import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
 import { brandShareUrl } from "@/lib/share";
 import { Avatar } from "@/components/ui/Avatar";
+import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { optimizedImageUrl } from "@/lib/image";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { formatCount } from "@/utils/format";
 import "@/features/brand/brand.css";
@@ -106,7 +108,7 @@ export default function BrandProfilePage({
           <span>Followers</span>
         </div>
         <div className="br-stat">
-          <strong>{videos.length}+</strong>
+          <strong>{brand.postCount ?? videos.length}</strong>
           <span>Videos</span>
         </div>
       </div>
@@ -119,8 +121,7 @@ export default function BrandProfilePage({
       <div className="br-grid">
         {videos.map((v) => (
           <button key={v.id} type="button" onClick={() => router.push(`/feed?v=${v.id}`)} className="br-tile">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v.posterUrl} alt="" />
+            <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
             <span className="br-tile-scrim">
               <span className="br-tile-title">{v.product.title}</span>
             </span>

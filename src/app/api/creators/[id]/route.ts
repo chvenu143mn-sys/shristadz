@@ -42,6 +42,10 @@ export async function GET(
     NextResponse.json({
       creator,
       videos: (feed as { videos?: unknown[] } | null)?.videos ?? [],
+      postCount:
+        (creator as { videoCount?: unknown })?.videoCount == null
+          ? ((feed as { videos?: unknown[] } | null)?.videos ?? []).length
+          : Number((creator as { videoCount?: unknown }).videoCount) || 0,
     }),
     CACHE
   );

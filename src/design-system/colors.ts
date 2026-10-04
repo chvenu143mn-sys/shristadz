@@ -7,7 +7,7 @@ export const colors = {
   ink: "#FFFFFF",
   ink2: "rgba(255,255,255,0.70)",
   ink3: "rgba(255,255,255,0.48)",
-  ink4: "rgba(255,255,255,0.32)",
+  ink4: "rgba(255,255,255,0.32)", // DECORATIVE-ONLY (~2.7:1 on black) — pending-state icons, chevrons, off-state marks. Never body copy (needs 4.5:1, use ink3).
   line: "rgba(255,255,255,0.10)",
   lineSoft: "rgba(255,255,255,0.06)",
   lineStrong: "rgba(255,255,255,0.18)",

@@ -93,21 +93,7 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
         : null;
     const image = product.realImageUrl || product.imageUrl;
     return (
-      <div
-        key={product.id}
-        role="button"
-        tabIndex={0}
-        data-product-card
-        className="fn-product-card"
-        onClick={() => onOpen(product.id)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onOpen(product.id);
-          }
-        }}
-        aria-label={`View product ${index + 1} of ${total}: ${product.title}`}
-      >
+      <div key={product.id} data-product-card className="fn-product-card">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={image} alt="" className="fn-product-img" width={48} height={48} loading="lazy" />
@@ -138,10 +124,15 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
             {Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0) === 1 ? "click" : "clicks"}
           </span>
         </span>
-        <span className="fn-product-cta">
+        <button
+          type="button"
+          className="fn-product-cta"
+          onClick={() => onOpen(product.id)}
+          aria-label={`Shop product ${index + 1} of ${total}: ${product.title}`}
+        >
           Shop
           <ExternalLink size={12} strokeWidth={2.2} aria-hidden />
-        </span>
+        </button>
       </div>
     );
   };

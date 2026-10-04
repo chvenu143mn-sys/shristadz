@@ -11,6 +11,8 @@ import { useFollow } from "@/hooks/useFollow";
 import { userShareUrl } from "@/lib/share";
 import { useToast } from "@/components/ui/Toast";
 import { Avatar } from "@/components/ui/Avatar";
+import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { optimizedImageUrl } from "@/lib/image";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { openExternalUrl } from "@/lib/external-link";
 import "@/features/creator/creator.css";
@@ -86,7 +88,7 @@ export default function CreatorProfilePage({
 
       <div className="cr-stats">
         <div className="cr-stat">
-          <strong>{videos.length}</strong>
+          <strong>{creator.postCount ?? videos.length}</strong>
           <span>Posts</span>
         </div>
         <div className="cr-stat">
@@ -138,8 +140,7 @@ export default function CreatorProfilePage({
       <div className="cr-grid">
         {videos.map((v) => (
           <button key={v.id} type="button" onClick={() => router.push(`/feed?v=${v.id}`)} className="cr-tile">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v.posterUrl} alt="" />
+            <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
             <span className="cr-tile-scrim">
               <Heart size={10} strokeWidth={2} fill="currentColor" className="cr-like" />
               <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>

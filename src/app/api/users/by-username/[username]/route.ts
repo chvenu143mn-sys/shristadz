@@ -35,7 +35,10 @@ export async function GET(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return applyHeaders(NextResponse.json({ user: data }), CACHE);
+    const vc = (data as { videoCount?: unknown })?.videoCount;
+    const postCount = vc == null ? 0 : Number(vc) || 0;
+
+    return applyHeaders(NextResponse.json({ user: data, postCount }), CACHE);
   } catch (error) {
     console.error("User by username API error:", error);
     return NextResponse.json({ error: "Failed to fetch profile" }, { status: 500 });

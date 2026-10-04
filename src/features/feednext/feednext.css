@@ -14,7 +14,6 @@
   --fn-ink: var(--color-ink);
   --fn-ink-2: var(--color-ink2);
   --fn-ink-3: var(--color-ink3);
-  --fn-ink-4: var(--color-ink4);
   --fn-line: var(--color-line);
   --fn-line-soft: var(--color-line-soft);
   --fn-frost: var(--color-glass-fill);
@@ -723,6 +722,7 @@
 }
 
 .fn-product-card {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -736,19 +736,8 @@
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.32);
   color: inherit;
-  cursor: pointer;
   text-align: left;
   font: inherit;
-  transition: transform 120ms ease, border-color 150ms ease;
-}
-
-.fn-product-card:active {
-  transform: scale(0.985);
-}
-
-.fn-product-card:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.9);
-  outline-offset: 2px;
 }
 
 .fn-product-img {
@@ -883,7 +872,23 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  pointer-events: none;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.fn-product-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.fn-product-cta:active {
+  transform: scale(0.96);
+}
+
+.fn-product-card .ui-coupon {
+  position: relative;
+  z-index: 1;
 }
 
 .fn-dock-more {
@@ -1367,7 +1372,7 @@
 .fn-comment-time {
   margin-top: 2px;
   font-size: 11px;
-  color: var(--fn-ink-4);
+  color: var(--fn-ink-3);
 }
 
 .fn-composer {
@@ -1393,7 +1398,7 @@
 }
 
 .fn-composer-input::placeholder {
-  color: var(--fn-ink-4);
+  color: var(--fn-ink-3);
 }
 
 .fn-composer-input:focus {

@@ -282,6 +282,16 @@
   outline-offset: 2px;
 }
 
+/* Bottom sheets (fn-sheet z 60, ui-sheet z 50) must win over the banner
+   (z-header 30): while any sheet is open the banner yields entirely, so its
+   card can never cover a sheet CTA — e.g. the auth sheet Sign in on 320x568,
+   where a nested feed stacking context otherwise paints the banner on top.
+   Above-bottom-nav placement (bottom 88px) is unchanged when no sheet is
+   open, and the banner returns as soon as the sheet closes. */
+body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .lg-consent {
     left: auto;

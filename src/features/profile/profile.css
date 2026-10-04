@@ -214,6 +214,12 @@
 .pf-complete-cta:active{transform:scale(0.98);background:var(--pf-accent-press)}
 @media(hover:hover){.pf-complete-cta:hover{background:var(--pf-accent)}}
 
+/* Tablet (768-1023px): keep 3-col, widen gutters to the desktop measure */
+@media(min-width:768px){
+  .pf-grid{grid-template-columns:repeat(3,1fr);gap:4px}
+  .pf-public-grid{grid-template-columns:repeat(3,1fr);gap:4px}
+}
+
 /* Desktop (>=1024px): universal app measure — 720px narrow shell */
 @media(min-width:1024px){
   .pf-root{padding-bottom:32px}

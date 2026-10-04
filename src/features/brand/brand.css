@@ -112,6 +112,10 @@
 .br-notfound-title { font-size: 18px; font-weight: 700; color: var(--br-ink); }
 .br-notfound-btn { margin-top: 16px; height: 44px; padding: 0 18px; border: 0; background: transparent; color: var(--br-ink); font-size: 13px; font-weight: 700; cursor: pointer; }
 
+@media (min-width: 768px) {
+  .br-grid { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+}
+
 @media (min-width: 1024px) {
   .br-root { padding-bottom: 32px; }
   .br-shell { max-width: 720px; }

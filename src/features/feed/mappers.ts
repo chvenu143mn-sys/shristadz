@@ -73,6 +73,7 @@ export function apiCreator(raw: any): Creator {
     bio: profile?.tagline || "",
     socialLinks: [],
     isPrivateAccount: !!raw.isPrivateAccount,
+    postCount: raw?.videoCount == null ? undefined : Number(raw.videoCount) || 0,
   };
 }
 
@@ -104,6 +105,7 @@ export function apiBrandCard(raw: any): Brand {
     categories: [],
     followers: String(raw.followerCount ?? 0),
     verified: !!raw.isVerified,
+    postCount: raw?.videoCount == null ? undefined : Number(raw.videoCount) || 0,
   };
 }
 

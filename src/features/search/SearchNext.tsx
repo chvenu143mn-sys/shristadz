@@ -11,6 +11,8 @@ import { openStoreLink } from "@/lib/open-store";
 import { isAllowedProductUrl, destinationDomain } from "@/lib/product-url";
 import { cn } from "@/utils/cn";
 import { VerifiedBadge } from "@/components/ui/Badge";
+import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { optimizedImageUrl, responsiveSrcSet } from "@/lib/image";
 
 const SEARCH_LIMIT = 16;
 const DEBOUNCE_MS = 300;
@@ -223,10 +225,11 @@ function VideoCard({ v, query }: { v: VideoResult; query: string }) {
   return (
     <Link href={`/feed?v=${v.id}`} className="sr-card">
       {v.thumbnailUrl ? (
-        <img
-          src={v.thumbnailUrl}
+        <OptimizedImage
+          src={optimizedImageUrl(v.thumbnailUrl, { width: 480 })}
+          srcSet={responsiveSrcSet(v.thumbnailUrl, { widths: [240, 480] }) || undefined}
           alt={v.title}
-          loading="lazy"
+          width={480}
           sizes="(max-width: 768px) 50vw, 240px"
         />
       ) : (
@@ -236,7 +239,7 @@ function VideoCard({ v, query }: { v: VideoResult; query: string }) {
       <div className="sr-card-meta">
         <div className="sr-card-creator">
           {creator?.image ? (
-            <img src={creator.image} alt={creator.username} width={18} height={18} loading="lazy" />
+            <OptimizedImage src={optimizedImageUrl(creator.image, { width: 36, height: 36, fit: "cover" })} alt={creator.username} width={18} height={18} />
           ) : null}
           <span>{creator?.username || "unknown"}</span>
         </div>
@@ -272,7 +275,13 @@ function ProductCard({ p, query }: { p: ProductResult; query: string }) {
     >
       <div className="sr-product-img">
         {p.imageUrl ? (
-          <img src={p.imageUrl} alt={p.title} loading="lazy" sizes="(max-width: 768px) 50vw, 240px" />
+          <OptimizedImage
+            src={optimizedImageUrl(p.imageUrl, { width: 480 })}
+            srcSet={responsiveSrcSet(p.imageUrl, { widths: [240, 480] }) || undefined}
+            alt={p.title}
+            width={480}
+            sizes="(max-width: 768px) 50vw, 240px"
+          />
         ) : null}
       </div>
       <div className="sr-product-meta">
@@ -311,7 +320,7 @@ function CreatorRow({ u, query, href }: { u: CreatorResult; query: string; href:
     <Link href={href} className="sr-row">
       <div className="sr-avatar-placeholder">
         {u.image ? (
-          <img src={u.image} alt={displayName} className="sr-avatar-img" loading="lazy" />
+          <OptimizedImage src={optimizedImageUrl(u.image, { width: 88, height: 88, fit: "cover" })} alt={displayName} width={44} height={44} className="sr-avatar-img" />
         ) : (
           <span className="sr-avatar-initial">{u.username?.[0]?.toUpperCase() || "?"}</span>
         )}

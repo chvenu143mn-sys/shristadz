@@ -46,5 +46,13 @@ export async function GET(
     .flatMap((v: any) => v.products ?? [])
     .filter((p: any) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
 
-  return applyHeaders(NextResponse.json({ brand, videos, products }), CACHE);
+  return applyHeaders(
+    NextResponse.json({
+      brand,
+      videos,
+      products,
+      postCount: (brand as { videoCount?: unknown })?.videoCount == null ? videos.length : Number((brand as { videoCount?: unknown }).videoCount) || 0,
+    }),
+    CACHE
+  );
 }

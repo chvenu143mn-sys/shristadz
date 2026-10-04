@@ -570,7 +570,7 @@
   color:var(--st-ink);font-variant-numeric:tabular-nums;line-height:1;
 }
 .st-priceTier--target .st-priceNum{font-size:42px}
-.st-priceWas{font-size:14px;color:var(--st-ink-4);text-decoration:line-through}
+.st-priceWas{font-size:14px;color:var(--st-ink-3);text-decoration:line-through}
 .st-pricePer{font-size:12.5px;color:var(--st-ink-3)}
 
 .st-priceSave{
@@ -634,7 +634,7 @@
 .st-cmpTable tbody th{padding-left:0;text-align:left;font-weight:500;color:var(--st-ink-2)}
 .st-cmpTable td{color:var(--st-ink);font-weight:600;font-variant-numeric:tabular-nums}
 .st-cmpTable .st-cmpCurrent{background:var(--st-surface-2)}
-.st-cmpMark{display:inline-flex;color:var(--st-ink-4)}
+.st-cmpMark{display:inline-flex;color:var(--st-ink-3)}
 .st-cmpMark--on{color:var(--st-ink)}
 
 /* trust strip */

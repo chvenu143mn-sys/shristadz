@@ -525,14 +525,14 @@
   color: var(--color-success);
 }
 .wk-dVs {
-  color: var(--color-ink4);
+  color: var(--color-ink3);
   font-weight: 500;
 }
 .wk-kpiHint {
   display: block;
   margin-top: 3px;
   font-size: 11px;
-  color: var(--color-ink4);
+  color: var(--color-ink3);
 }
 .wk-engRate {
   margin-top: 2px;

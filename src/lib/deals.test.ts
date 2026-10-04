@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateDealInput, dealStatusTransitionOk, DEAL_TRANSITIONS } from "./deals";
+import { validateDealInput, dealStatusTransitionOk, DEAL_TRANSITIONS, mapDealCard } from "./deals";
 
 const valid = {
   title: "Wireless earbuds at 40% off",
@@ -73,6 +73,48 @@ describe("validateDealInput", () => {
   it("requires title and url", () => {
     expect(validateDealInput({}).ok).toBe(false);
     expect(validateDealInput({ ...valid, url: undefined }).ok).toBe(false);
+  });
+});
+
+describe("mapDealCard", () => {
+  it("maps flat RPC rows (brand_name...) to the nested brand shape the client renders", () => {
+    const row = {
+      id: "d1",
+      title: "Deal title",
+      description: null,
+      url: "https://www.amazon.in/dp/X",
+      imageUrl: null,
+      mrp: 999,
+      salePrice: 599,
+      discountPercent: 40,
+      couponCode: "X",
+      endsAt: "2026-10-07T00:00:00Z",
+      viewCount: 0,
+      tapCount: 1,
+      createdAt: "2026-10-04T00:00:00Z",
+      brandId: "u1",
+      brand_name: "Acme",
+      brand_username: "acme",
+      brand_image: "https://cdn.getnayi.com/a.png",
+      brand_verified: true,
+    };
+    const card = mapDealCard(row);
+    expect(card.brand).toEqual({
+      id: "u1",
+      name: "Acme",
+      username: "acme",
+      image: "https://cdn.getnayi.com/a.png",
+      verified: true,
+    });
+    expect(card.discountPercent).toBe(40);
+    expect(card.title).toBe("Deal title");
+  });
+
+  it("survives missing brand fields without throwing", () => {
+    const card = mapDealCard({ id: "d2", title: "T", url: "https://www.amazon.in/dp/Y" });
+    expect(card.brand.name).toBe("Brand");
+    expect(card.brand.verified).toBe(false);
+    expect(card.mrp).toBeNull();
   });
 });
 

@@ -13,6 +13,7 @@ export type DiscoverResult = {
   topCreators: unknown[];
   topBrands: unknown[];
   categories: { id: string; label: string; imageUrl: string | null }[];
+  hasDeals: boolean;
 };
 
 export async function loadDiscover(): Promise<DiscoverResult> {
@@ -34,13 +35,14 @@ export async function loadDiscover(): Promise<DiscoverResult> {
     // Trending failure must PROPAGATE — resolving empty turns an outage
     // into a cached "Discover is empty" for every anonymous visitor
     // (QA-1, audit 2026-09-13).
-    const [trending, categoriesResult, newestRaw] = await Promise.all([
+    const [trending, categoriesResult, newestRaw, dealsCount] = await Promise.all([
       loadTrending(30),
       supabase
         .from("Category")
         .select("id, name, slug, icon, imageUrl, videos:Video(count)")
         .order("name", { ascending: true }),
       newestPromise,
+      supabase.from("Deal").select("id", { count: "exact", head: true }).eq("status", "ACTIVE"),
     ]);
     if (categoriesResult.error) throw categoriesResult.error;
 
@@ -51,6 +53,7 @@ export async function loadDiscover(): Promise<DiscoverResult> {
       topCreators: trending.topCreators,
       topBrands: trending.topBrands,
       categories: ((categoriesResult.data ?? []) as any[]).map((c) => ({ id: c.slug, label: c.name, imageUrl: c.imageUrl ?? null })),
+      hasDeals: (dealsCount.count ?? 0) > 0,
     };
   };
   if (user) return fetchDiscover();

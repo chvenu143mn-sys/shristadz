@@ -89,7 +89,7 @@ returns table (
 )
 language sql
 stable
-security invoker
+security definer
 set search_path to 'public', 'pg_temp'
 as $$
   select d.id, d."brandId", d.title, d.description, d.url, d."imageUrl",

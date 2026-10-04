@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DEALS, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { mapDealCard } from "@/lib/deals";
 
 export async function GET(request: NextRequest) {
   const rl = await rateLimit({ key: `deals:list:ip:${ipKey(request)}`, ...DEALS });
@@ -26,28 +27,7 @@ export async function GET(request: NextRequest) {
   }
 
   const rows = (data ?? []) as Array<Record<string, unknown>>;
-  const items = rows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    description: r.description ?? null,
-    url: r.url,
-    imageUrl: r.imageUrl ?? null,
-    mrp: r.mrp ?? null,
-    salePrice: r.salePrice ?? null,
-    discountPercent: r.discountPercent ?? null,
-    couponCode: r.couponCode ?? null,
-    endsAt: r.endsAt ?? null,
-    viewCount: r.viewCount ?? 0,
-    tapCount: r.tapCount ?? 0,
-    createdAt: r.createdAt,
-    brand: {
-      id: r.brandId,
-      name: r.brand_name ?? "Brand",
-      username: r.brand_username ?? "",
-      image: r.brand_image ?? null,
-      verified: Boolean(r.brand_verified),
-    },
-  }));
+  const items = rows.map(mapDealCard);
 
   return NextResponse.json(
     { items, total: items.length },

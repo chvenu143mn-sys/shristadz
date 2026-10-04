@@ -53,6 +53,17 @@ describe("deals migration", () => {
     expect(allMigrations()).toMatch(/where public\.deal_in_window\(d\.status, d\."startsAt", d\."endsAt"\)/);
   });
 
+  it("runs get_deals as security definer so the brand join survives User RLS", () => {
+    const sql = allMigrations();
+    const start = sql.indexOf("create or replace function public.get_deals");
+    expect(start).toBeGreaterThan(-1);
+    const fn = sql.slice(start);
+    const body = fn.slice(0, fn.indexOf("$$;"));
+    expect(body).toMatch(/security definer/i);
+    expect(body).not.toMatch(/security invoker/i);
+    expect(body).toMatch(/set search_path to 'public', 'pg_temp'/);
+  });
+
   it("locks expire_deals to service_role (revokes default PUBLIC/anon/authenticated execute)", () => {
     expect(allMigrations()).toMatch(
       /revoke execute on function public\.expire_deals\(\) from public, anon, authenticated/

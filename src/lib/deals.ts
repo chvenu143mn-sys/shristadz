@@ -32,6 +32,49 @@ export function isDealStatus(value: unknown): value is DealStatus {
   return typeof value === "string" && STATUSES.has(value);
 }
 
+export type DealCard = {
+  id: string;
+  title: string;
+  description: string | null;
+  url: string;
+  imageUrl: string | null;
+  mrp: number | null;
+  salePrice: number | null;
+  discountPercent: number | null;
+  couponCode: string | null;
+  endsAt: string | null;
+  viewCount: number;
+  tapCount: number;
+  createdAt: string;
+  brand: { id: string; name: string; username: string; image: string | null; verified: boolean };
+};
+
+export function mapDealCard(row: Record<string, unknown>): DealCard {
+  const numOrNull = (v: unknown): number | null => (typeof v === "number" ? v : null);
+  return {
+    id: String(row.id ?? ""),
+    title: String(row.title ?? ""),
+    description: (row.description as string | null) ?? null,
+    url: String(row.url ?? ""),
+    imageUrl: (row.imageUrl as string | null) ?? null,
+    mrp: numOrNull(row.mrp),
+    salePrice: numOrNull(row.salePrice),
+    discountPercent: numOrNull(row.discountPercent),
+    couponCode: (row.couponCode as string | null) ?? null,
+    endsAt: (row.endsAt as string | null) ?? null,
+    viewCount: typeof row.viewCount === "number" ? row.viewCount : 0,
+    tapCount: typeof row.tapCount === "number" ? row.tapCount : 0,
+    createdAt: String(row.createdAt ?? ""),
+    brand: {
+      id: String(row.brandId ?? ""),
+      name: typeof row.brand_name === "string" && row.brand_name ? row.brand_name : "Brand",
+      username: typeof row.brand_username === "string" ? row.brand_username : "",
+      image: (row.brand_image as string | null) ?? null,
+      verified: Boolean(row.brand_verified),
+    },
+  };
+}
+
 export function dealStatusTransitionOk(from: DealStatus, to: DealStatus): boolean {
   return DEAL_TRANSITIONS[from].includes(to);
 }

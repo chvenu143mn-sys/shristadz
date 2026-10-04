@@ -24,6 +24,11 @@ describe("guest allowlist", () => {
   it("still requires a session for the billing page it forwards to", () => {
     expect(isPublicPath("/settings/billing")).toBe(false);
   });
+
+  it("lets guests browse the deals discovery surface", () => {
+    expect(isPublicPath("/deals")).toBe(true);
+    expect(resolveDestination(guest, "/deals")).toBeNull();
+  });
 });
 
 describe("?intent=creator survives the login hop", () => {

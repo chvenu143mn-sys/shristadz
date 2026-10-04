@@ -123,6 +123,10 @@ export function trackFirstWatch(videoId: string): void {
   trackEvent({ name: "first_watch", properties: { videoId } });
 }
 
+export function trackDealTap(dealId: string, source: "deals_page" | "discover_entry"): void {
+  trackEvent({ name: "deal_tap", properties: { dealId, source } });
+}
+
 export const analytics = {
   track: trackEvent,
   pageView: trackPageView,
@@ -131,6 +135,7 @@ export const analytics = {
   identify: identifyUser,
   stuck: trackStuckUser,
   firstWatch: trackFirstWatch,
+  dealTap: trackDealTap,
   applyConsent: applyAnalyticsConsent,
   reset: resetAnalytics,
 };

@@ -6,7 +6,7 @@ import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { optimizedImageUrl } from "@/lib/image";
 import "./discover.css";
 
-export function DiscoverNext({ videos, newest, products, creators, brands, categories, loadError }: any) {
+export function DiscoverNext({ videos, newest, products, creators, brands, categories, hasDeals, loadError }: any) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const hero = videos?.[0];
@@ -45,6 +45,17 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
           )}
         </div>
       </div>
+
+      {hasDeals && (
+        <div className="dc-cats" role="list">
+          <button className="dc-cat" onClick={() => router.push("/deals")}>
+            <span className="dc-cat-img" aria-hidden>
+              <span className="dc-cat-fallback">%</span>
+            </span>
+            <span className="dc-cat-label">Deals</span>
+          </button>
+        </div>
+      )}
 
       {categories?.length > 0 && (
         <div className="dc-cats" role="list">

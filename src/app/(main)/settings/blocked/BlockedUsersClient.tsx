@@ -36,7 +36,7 @@ function timeAgo(iso: string): string {
 
 export default function BlockedUsersClient({ initialBlocked }: { initialBlocked: BlockedUser[] }) {
   const router = useRouter();
-  const goBack = useBack();
+  const goBack = useBack("/settings");
   const { toast } = useToast();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 200);

@@ -6,6 +6,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
 import { Search, Trash2, RotateCcw } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -46,6 +47,8 @@ export default function CommentsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<CommentRow | null>(null);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [bulkAction, setBulkAction] = useState<"delete" | "restore" | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -95,8 +98,8 @@ export default function CommentsPage() {
 
   const softDelete = useCallback(
     async (id: string) => {
-      if (!confirm("Delete this comment? It will be hidden from the app.")) return;
       setBusyId(id);
+      setActionError("");
       try {
         const res = await fetch("/api/comments", {
           method: "DELETE",
@@ -105,13 +108,14 @@ export default function CommentsPage() {
         });
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
-          alert(`Delete failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          setActionError(`Delete failed (${res.status}): ${body?.error ?? "unknown error"}`);
           return;
         }
+        setPendingDelete(null);
         await load();
       } catch (err) {
         console.error(err);
-        alert("Delete failed. Check your connection and try again.");
+        setActionError("Delete failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
       }
@@ -122,6 +126,7 @@ export default function CommentsPage() {
   const restore = useCallback(
     async (id: string) => {
       setBusyId(id);
+      setActionError("");
       try {
         const res = await fetch("/api/comments", {
           method: "PATCH",
@@ -130,13 +135,13 @@ export default function CommentsPage() {
         });
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
-          alert(`Restore failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          setActionError(`Restore failed (${res.status}): ${body?.error ?? "unknown error"}`);
           return;
         }
         await load();
       } catch (err) {
         console.error(err);
-        alert("Restore failed. Check your connection and try again.");
+        setActionError("Restore failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
       }
@@ -225,7 +230,10 @@ export default function CommentsPage() {
               size="sm"
               className="text-like hover:text-like"
               disabled={busyId === c.id}
-              onClick={() => softDelete(c.id)}
+              onClick={() => {
+                setActionError("");
+                setPendingDelete(c);
+              }}
             >
               <Trash2 size={14} />
               {busyId === c.id ? "Working…" : "Delete"}
@@ -274,6 +282,11 @@ export default function CommentsPage() {
       {error && (
         <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
           {error}
+        </p>
+      )}
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+          {actionError}
         </p>
       )}
       {loading && rows.length === 0 ? (
@@ -339,6 +352,37 @@ export default function CommentsPage() {
           </div>
         </>
       )}
+      <Sheet open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Delete this comment?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            It will be hidden from the app. This can be restored later.
+          </p>
+          {pendingDelete && (
+            <p className="text-micro text-ink-3" style={{ marginTop: 8, overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+              “{pendingDelete.text}”
+            </p>
+          )}
+          {actionError && (
+            <p role="alert" className="mt-2 text-micro text-like">{actionError}</p>
+          )}
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" size="md" fullWidth onClick={() => setPendingDelete(null)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              fullWidth
+              className="bg-like text-white hover:brightness-110"
+              disabled={pendingDelete !== null && busyId === pendingDelete.id}
+              onClick={() => { if (pendingDelete) softDelete(pendingDelete.id); }}
+            >
+              {pendingDelete !== null && busyId === pendingDelete.id ? "Deleting…" : "Delete"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </>
   );
 }

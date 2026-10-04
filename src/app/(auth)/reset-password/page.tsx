@@ -2,11 +2,13 @@
 
 import { useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
+import { Lock, Eye, EyeOff, ChevronLeft } from "lucide-react";
 
 import { updatePassword } from "@/lib/supabase/actions";
 import { firstUnmetRule } from "@/lib/password-policy";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
+import { useBack } from "@/hooks/useBack";
 import "@/features/auth/auth.css";
 
 const COMMON = new Set([
@@ -46,7 +48,9 @@ function ResetPasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
   const router = useRouter();
+  const goBack = useBack("/login");
 
   const strength = assess(password);
 
@@ -76,8 +80,9 @@ function ResetPasswordForm() {
       return;
     }
     setDone(true);
+    setSignedOut(!!result?.signedOut);
     if (result?.signedOut) {
-      setTimeout(() => router.replace("/login"), 1500);
+      setTimeout(() => router.replace("/login?message=password-updated-sign-in"), 1500);
     } else {
       setTimeout(() => router.replace("/feed"), 1500);
     }
@@ -88,7 +93,10 @@ function ResetPasswordForm() {
       <main className="au-root">
         <div className="au-centerStack">
           <h1 className="au-centerTitle">Password updated</h1>
-          <p className="au-centerSub">Taking you back to the feed...</p>
+          <p className="au-centerSub">{signedOut ? "Please sign in with your new password." : "Taking you back to the feed..."}</p>
+          <Link href={signedOut ? "/login" : "/feed"} className="au-link" style={{ marginTop: "16px" }}>
+            {signedOut ? "Continue to sign in" : "Continue to feed"}
+          </Link>
         </div>
       </main>
     );
@@ -96,6 +104,11 @@ function ResetPasswordForm() {
 
   return (
     <main className="au-root">
+      <div className="au-backRow">
+        <button type="button" onClick={goBack} aria-label="Back" className="au-backBtn">
+          <ChevronLeft size={22} strokeWidth={2} />
+        </button>
+      </div>
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">

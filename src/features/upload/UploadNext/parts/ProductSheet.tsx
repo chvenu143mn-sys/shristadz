@@ -153,11 +153,23 @@ export function ProductSheet({
       ? "Enter a valid MRP and selling price (selling price cannot exceed MRP)."
       : null;
 
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    panelRef.current?.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
-    <div className="up-sheetOverlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="up-sheetPanel" onClick={(e) => e.stopPropagation()}>
+    <div className="up-sheetOverlay" role="dialog" aria-modal="true" aria-label={isEdit ? "Edit product" : "Link product"} onClick={onClose}>
+      <div className="up-sheetPanel" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <div className="up-sheetHeader">
           <button type="button" onClick={onClose} aria-label="Close" className="up-backbtn">
             <ChevronLeft size={18} strokeWidth={1.75} />

@@ -37,6 +37,7 @@ export default function SearchMissesPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [busyId, setBusyId] = useState<string | number | null>(null);
+  const [actionError, setActionError] = useState("");
   const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
@@ -72,6 +73,7 @@ export default function SearchMissesPage() {
     async (row: SearchMissRow) => {
       const nextResolved = !row.resolved;
       setBusyId(row.id);
+      setActionError("");
       try {
         const res = await fetch("/api/search-misses", {
           method: "PATCH",
@@ -80,13 +82,13 @@ export default function SearchMissesPage() {
         });
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
-          alert(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
           return;
         }
         await load();
       } catch (err) {
         console.error(err);
-        alert("Action failed. Check your connection and try again.");
+        setActionError("Action failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
       }
@@ -205,6 +207,11 @@ export default function SearchMissesPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading search misses…</p>
       ) : (
         <>
+          {actionError && (
+            <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+              {actionError}
+            </p>
+          )}
           <DataTable columns={columns} rows={rows} rowKey={(r) => String(r.id)} virtual />
           <div className="flex items-center justify-between pt-3">
             <p className="text-micro text-ink-3">

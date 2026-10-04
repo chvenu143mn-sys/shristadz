@@ -219,7 +219,7 @@ export default function CreatorWorkspaceClient({
                   className="au-btn au-btn--ghost"
                 >
                   <FileText size={16} style={{ marginRight: 8 }} />
-                  Drafts
+                  New upload
                 </button>
               </div>
             </>

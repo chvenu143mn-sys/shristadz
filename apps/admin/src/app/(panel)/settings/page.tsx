@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass, selectClass, Toggle } from "@/components/admin/form";
-import { Wrench, Trash2 } from "lucide-react";
+import { Wrench } from "lucide-react";
 
 export default function AdminSettingsPage() {
   const [s, setS] = useState<any>(null);
@@ -84,9 +84,6 @@ export default function AdminSettingsPage() {
               <Wrench size={15} /> Maintenance mode
             </Button>
           </Link>
-          <Button variant="ghost" size="sm" className="text-like hover:text-like">
-            <Trash2 size={15} /> Clear CDN cache
-          </Button>
         </div>
       </section>
     </>

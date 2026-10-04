@@ -110,7 +110,6 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
                 else if (ref) ref.current = node;
               }}
               aria-modal
-              aria-labelledby={undefined as unknown as string}
               className={cn("ui-sheet-panel no-scrollbar ntv-material", dragY > 0 ? "" : "animate-slide-up")}
               style={{
                 transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,

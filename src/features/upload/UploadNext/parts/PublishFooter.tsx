@@ -54,6 +54,11 @@ export function PublishFooter({
           <div className="up-progressFill" style={{ width: `${progress}%` }} />
         </div>
       )}
+      {phase === "uploading" && (
+        <p className="up-hint" role="status">
+          Upload resumes automatically if your connection drops. Keep this screen open.
+        </p>
+      )}
     </div>
   );
 }

@@ -60,6 +60,14 @@
   background: var(--color-surface2);
   color: var(--color-ink);
 }
+.sub-btn--destructive {
+  background: var(--color-error);
+  color: #fff;
+  border-color: transparent;
+}
+.sub-btn--destructive:hover:not(:disabled) {
+  opacity: .92;
+}
 .sub-btn--full {
   width: 100%;
 }

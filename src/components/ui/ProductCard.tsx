@@ -47,7 +47,7 @@ export function ProductCard({ image, name, price, href, className }: ProductCard
         <p style={{ fontSize: 15, fontWeight: 600, color: "#FFFFFF" }}>{price}</p>
         {destination && href && (
           <button type="button" onClick={() => openStoreLink(href)} className="ui-product-cta">
-            Shop now
+            Shop
           </button>
         )}
         {destination && (

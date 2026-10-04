@@ -19,6 +19,8 @@ export default function AlertsClient() {
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [needsAuth, setNeedsAuth] = useState(false);
+  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,13 +45,21 @@ export default function AlertsClient() {
   }, []);
 
   const remove = async (id: string) => {
+    if (pendingRemove !== id) {
+      setPendingRemove(id);
+      return;
+    }
+    setRemovingId(id);
     try {
       const res = await fetch(`/api/alerts/${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) throw new Error(`Failed (${res.status})`);
       setAlerts((prev) => (prev ?? []).filter((a) => a.id !== id));
+      setPendingRemove(null);
     } catch (e) {
       console.error("[alerts] failed to remove:", e);
       setErr("Something went wrong. Try again.");
+    } finally {
+      setRemovingId(null);
     }
   };
 
@@ -87,7 +97,7 @@ export default function AlertsClient() {
         </div>
       ) : (
         <>
-          {err && <p className="op-alert-error">{err}</p>}
+          {err && <p className="op-alert-error" role="alert">{err}</p>}
 
           {alerts.length === 0 ? (
         <div className="op-alert-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
@@ -125,9 +135,19 @@ export default function AlertsClient() {
                     </span>
                   </span>
                 </div>
-                <button type="button" onClick={() => remove(a.id)} aria-label="Remove alert" className="op-iconbtn-trash">
+                <button type="button" onClick={() => remove(a.id)} disabled={removingId === a.id} aria-label={pendingRemove === a.id ? "Confirm remove alert" : "Remove alert"} className="op-iconbtn-trash">
                   <Trash2 size={16} />
                 </button>
+                {pendingRemove === a.id && (
+                  <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    <button type="button" onClick={() => remove(a.id)} disabled={removingId === a.id} className="op-link-accent">
+                      {removingId === a.id ? "Removing…" : "Confirm"}
+                    </button>
+                    <button type="button" onClick={() => setPendingRemove(null)} className="op-link-accent">
+                      Keep
+                    </button>
+                  </span>
+                )}
               </div>
             );
           })}

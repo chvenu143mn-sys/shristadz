@@ -262,7 +262,9 @@
   height: 36px; min-height: 44px; padding: 0 16px;
   border-radius: 999px; border: 0; font-size: 12px; font-weight: 700; cursor: pointer; flex: none;
 }
-.pd-btn-follow--primary { background: var(--pd-ink); color: var(--pd-bg); }
+.pd-btn-follow--primary { background: var(--pd-accent-cta); border: 1px solid var(--pd-accent-cta); color: #ffffff; }
+.pd-btn-follow--primary:hover { background: var(--pd-accent); border-color: var(--pd-accent); }
+.pd-btn-follow--primary:active { background: var(--pd-accent-press); border-color: var(--pd-accent-press); }
 .pd-btn-follow--following { background: transparent; border: 1px solid var(--pd-line); color: var(--pd-ink); }
 .pd-btn-follow:active { transform: scale(0.96); }
 .pd-btn-follow:disabled { opacity: .5; cursor: default; transform: none; }

@@ -54,7 +54,7 @@ const VISIBILITY_OPTIONS: {
 
 export function PrivacySettingsClient({ initial }: { initial: PrivacySettings }) {
   const router = useRouter();
-  const goBack = useBack();
+  const goBack = useBack("/settings");
   const [privacy, setPrivacy] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

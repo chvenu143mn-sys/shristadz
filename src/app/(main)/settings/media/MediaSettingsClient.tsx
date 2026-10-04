@@ -60,7 +60,7 @@ function StatusChip({ status }: { status: string }) {
 
 export function MediaSettingsClient({ videos: initial, userId }: Props) {
   const router = useRouter();
-  const goBack = useBack();
+  const goBack = useBack("/settings");
   const { toast } = useToast();
   const [videos, setVideos] = useState(initial);
   const [pendingDelete, setPendingDelete] = useState<MediaVideo | null>(null);

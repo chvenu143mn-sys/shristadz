@@ -20,6 +20,7 @@ type UserRow = {
   email: string;
   role: string;
   status: string;
+  purgeAt: string | null;
   isVerified: boolean;
   isAdmin: boolean;
   plan: string;
@@ -43,6 +44,11 @@ export default function UsersPage() {
   const [promoteBusy, setPromoteBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const [actionBusyId, setActionBusyId] = useState("");
+  const [pendingSuspend, setPendingSuspend] = useState<UserRow | null>(null);
+  const [pendingPurge, setPendingPurge] = useState<UserRow | null>(null);
+  const [purgeInput, setPurgeInput] = useState("");
+  const [purgeError, setPurgeError] = useState("");
+  const [purgeBusy, setPurgeBusy] = useState(false);
   const [planEditing, setPlanEditing] = useState<UserRow | null>(null);
   const [planChoice, setPlanChoice] = useState("PRO");
   const [planReason, setPlanReason] = useState("");
@@ -135,8 +141,38 @@ export default function UsersPage() {
     }
   }, [planEditing, planChoice, planReason, planBusy, load]);
 
-  const requestPromotion = useCallback(async () => {
-    if (promoteBusy) return;
+  const runPurge = useCallback(async () => {
+    if (purgeBusy || !pendingPurge) return;
+    if (purgeInput.trim() !== "PURGE") {
+      setPurgeError('Type PURGE to confirm');
+      return;
+    }
+    setPurgeBusy(true);
+    setPurgeError("");
+    try {
+      const res = await fetch(`/api/users/${pendingPurge.id}/purge`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: pendingPurge.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPurgeError(data?.error ?? "Purge failed");
+        return;
+      }
+      setPendingPurge(null);
+      setPurgeInput("");
+      setSelected(null);
+      load();
+    } catch (err) {
+      console.error(err);
+      setPurgeError("Purge failed — check your connection and try again");
+    } finally {
+      setPurgeBusy(false);
+    }
+  }, [purgeBusy, pendingPurge, purgeInput, load]);
+
+  const requestPromotion = useCallback(async () => {    if (promoteBusy) return;
     if (!promoting || reason.trim().length < 3) {
       setPromoteError("Reason must be at least 3 characters");
       return;
@@ -242,7 +278,11 @@ export default function UsersPage() {
             size="sm"
             onClick={(e) => {
               e.stopPropagation();
-              update(u.id, u.status === "active" ? "SUSPENDED" : "USER");
+              if (u.status === "active") {
+                setPendingSuspend(u);
+              } else {
+                update(u.id, "USER");
+              }
             }}
           >
             {u.status === "active" ? "Suspend" : "Reinstate"}
@@ -327,13 +367,40 @@ export default function UsersPage() {
                 disabled={actionBusyId !== ""}
                 className={selected.status === "active" ? "bg-like hover:brightness-110" : ""}
                 onClick={() => {
-                  update(selected.id, selected.status === "active" ? "SUSPENDED" : "USER");
-                  setSelected(null);
+                  if (selected.status === "active") {
+                    setSelected(null);
+                    setPendingSuspend(selected);
+                  } else {
+                    update(selected.id, "USER");
+                    setSelected(null);
+                  }
                 }}
               >
                 {selected.status === "active" ? "Suspend user" : "Reinstate user"}
               </Button>
             </div>
+            {(selected.status === "deletion-pending" || selected.purgeAt != null) && (
+              <div className="rounded-rsm border border-like/30 bg-like/10 p-3">
+                <p className="text-micro text-ink-2">
+                  Pending deletion{selected.purgeAt ? ` · grace ends ${new Date(selected.purgeAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : ""}.
+                  Purge completes immediately only after the grace window expires.
+                </p>
+                <div className="pt-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-like hover:text-like"
+                    onClick={() => {
+                      setPurgeInput("");
+                      setPurgeError("");
+                      setPendingPurge(selected);
+                    }}
+                  >
+                    Purge now
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Sheet>
@@ -437,6 +504,78 @@ export default function UsersPage() {
             <Button variant="primary" fullWidth disabled={promoteBusy} onClick={requestPromotion}>
               {promoteBusy ? "Sending…" : "Send promotion request"}
             </Button>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={!!pendingSuspend} onOpenChange={() => setPendingSuspend(null)}>
+        {pendingSuspend && (
+          <div style={{ padding: 20 }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Suspend this user?</h2>
+            <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+              {pendingSuspend.name} ({pendingSuspend.handle}) will lose access until reinstated. This is recorded in the audit log.
+            </p>
+            {actionError && (
+              <p role="alert" className="mt-2 text-micro text-like">{actionError}</p>
+            )}
+            <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+              <Button variant="secondary" fullWidth onClick={() => setPendingSuspend(null)}>
+                Keep user
+              </Button>
+              <Button
+                variant="primary"
+                fullWidth
+                className="bg-like text-white hover:brightness-110"
+                disabled={actionBusyId !== ""}
+                onClick={() => {
+                  update(pendingSuspend.id, "SUSPENDED");
+                  setPendingSuspend(null);
+                }}
+              >
+                {actionBusyId !== "" ? "Suspending…" : "Suspend"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={pendingPurge !== null} onOpenChange={(open) => { if (!open) setPendingPurge(null); }}>
+        {pendingPurge && (
+          <div style={{ padding: 20 }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Purge {pendingPurge.name}?</h2>
+            <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+              This permanently anonymizes the account and deletes its data. Only valid after the
+              30-day grace window expires — purging early or active accounts is rejected.
+              This is recorded in the audit log.
+            </p>
+            <label className="flex flex-col gap-1.5 text-label" style={{ marginTop: 12 }}>
+              <span className="text-micro text-ink-3">Type PURGE to confirm</span>
+              <input
+                type="text"
+                value={purgeInput}
+                onChange={(e) => setPurgeInput(e.target.value)}
+                placeholder="PURGE"
+                autoComplete="off"
+                className="rounded-rsm border border-line bg-surface-2 p-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+              />
+            </label>
+            {purgeError && (
+              <p role="alert" className="mt-2 text-micro text-like">{purgeError}</p>
+            )}
+            <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+              <Button variant="secondary" fullWidth onClick={() => setPendingPurge(null)}>
+                Keep
+              </Button>
+              <Button
+                variant="primary"
+                fullWidth
+                className="bg-like text-white hover:brightness-110"
+                disabled={purgeBusy || purgeInput.trim() !== "PURGE"}
+                onClick={runPurge}
+              >
+                {purgeBusy ? "Purging…" : "Purge"}
+              </Button>
+            </div>
           </div>
         )}
       </Sheet>

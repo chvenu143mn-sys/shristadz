@@ -28,6 +28,11 @@ export default function CategoriesPage() {
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [transferring, setTransferring] = useState<CategoryRow | null>(null);
   const [transferTarget, setTransferTarget] = useState("");
+  const [transferError, setTransferError] = useState("");
+  const [transferNotice, setTransferNotice] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<CategoryRow | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [imageError, setImageError] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(() => {
@@ -95,19 +100,20 @@ export default function CategoriesPage() {
   }
 
   async function remove(cat: CategoryRow) {
-    if (!window.confirm(`Delete "${cat.name}"? This cannot be undone.`)) return;
     setBusy(true);
+    setDeleteError("");
     try {
       const res = await fetch(`/api/categories/${cat.id}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        window.alert(data?.error ?? "Failed to delete category");
+        setDeleteError(data?.error ?? "Failed to delete category");
         return;
       }
+      setPendingDelete(null);
       load();
     } catch (err) {
       console.error(err);
-      window.alert("Failed to delete category");
+      setDeleteError("Failed to delete category");
     } finally {
       setBusy(false);
     }
@@ -124,23 +130,24 @@ export default function CategoriesPage() {
     event.target.value = "";
     if (!catId || !file) return;
     if (file.size > 5 * 1024 * 1024) {
-      window.alert("Image must be smaller than 5 MB");
+      setImageError("Image must be smaller than 5 MB");
       return;
     }
     setBusy(true);
+    setImageError("");
     try {
       const fd = new FormData();
       fd.set("image", file);
       const res = await fetch(`/api/categories/${catId}/image`, { method: "POST", body: fd });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        window.alert(data?.error ?? "Failed to upload image");
+        setImageError(data?.error ?? "Failed to upload image");
         return;
       }
       load();
     } catch (err) {
       console.error(err);
-      window.alert("Failed to upload image");
+      setImageError("Failed to upload image");
     } finally {
       setUploadingId(null);
       setBusy(false);
@@ -150,12 +157,15 @@ export default function CategoriesPage() {
   function openTransfer(cat: CategoryRow) {
     setTransferring(cat);
     setTransferTarget("");
-    setError("");
+    setTransferError("");
+    setTransferNotice("");
   }
 
   async function runTransfer() {
     if (!transferring || !transferTarget) return;
     setBusy(true);
+    setTransferError("");
+    setTransferNotice("");
     try {
       const res = await fetch(`/api/categories/${transferring.id}/transfer`, {
         method: "POST",
@@ -164,15 +174,14 @@ export default function CategoriesPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        window.alert(data?.error ?? "Failed to transfer videos");
+        setTransferError(data?.error ?? "Failed to transfer videos");
         return;
       }
-      window.alert(`Moved ${data.moved} video${data.moved === 1 ? "" : "s"} to ${data.targetName}`);
-      setTransferring(null);
+      setTransferNotice(`Moved ${data.moved} video${data.moved === 1 ? "" : "s"} to ${data.targetName}`);
       load();
     } catch (err) {
       console.error(err);
-      window.alert("Failed to transfer videos");
+      setTransferError("Failed to transfer videos");
     } finally {
       setBusy(false);
     }
@@ -187,6 +196,12 @@ export default function CategoriesPage() {
       </PageHeader>
 
       <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={onImageChosen} />
+
+      {imageError && (
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+          {imageError}
+        </p>
+      )}
 
       {loading ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading categories…</p>
@@ -238,7 +253,7 @@ export default function CategoriesPage() {
               <button
                 type="button"
                 aria-label={`Delete ${cat.name}`}
-                onClick={() => remove(cat)}
+                onClick={() => { setDeleteError(""); setPendingDelete(cat); }}
                 disabled={busy}
                 className="rounded-rsm p-2 text-ink-2 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40 disabled:pointer-events-none"
               >
@@ -299,9 +314,43 @@ export default function CategoriesPage() {
                 ))}
             </select>
           </Field>
-          <Button fullWidth onClick={runTransfer} disabled={busy || !transferTarget}>
-            {busy ? "Moving…" : `Move all ${transferring?.videos ?? 0} videos`}
-          </Button>
+          {transferError && <p role="alert" className="text-micro font-medium text-red-400">{transferError}</p>}
+          {transferNotice && <p role="status" className="text-micro font-medium text-emerald-400">{transferNotice}</p>}
+          {transferNotice ? (
+            <Button fullWidth onClick={() => { setTransferring(null); setTransferNotice(""); }}>
+              Done
+            </Button>
+          ) : (
+            <Button fullWidth onClick={runTransfer} disabled={busy || !transferTarget}>
+              {busy ? "Moving…" : `Move all ${transferring?.videos ?? 0} videos`}
+            </Button>
+          )}
+        </div>
+      </Sheet>
+
+      <Sheet open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Delete “{pendingDelete?.name}”?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            This cannot be undone. Videos in this category stay on the platform.
+          </p>
+          {deleteError && (
+            <p role="alert" className="mt-2 text-micro text-like">{deleteError}</p>
+          )}
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingDelete(null)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              className="bg-like text-white hover:brightness-110"
+              disabled={busy}
+              onClick={() => { if (pendingDelete) remove(pendingDelete); }}
+            >
+              {busy ? "Deleting…" : "Delete"}
+            </Button>
+          </div>
         </div>
       </Sheet>
     </>

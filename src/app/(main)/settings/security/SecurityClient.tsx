@@ -81,7 +81,7 @@ function PasswordField({
 
 export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
   const router = useRouter();
-  const goBack = useBack();
+  const goBack = useBack("/settings");
   const { toast } = useToast();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");

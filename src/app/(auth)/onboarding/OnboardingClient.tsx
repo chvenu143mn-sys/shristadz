@@ -206,6 +206,10 @@ export default function OnboardingClient({
     void finish("/feed");
   };
 
+  const back = () => {
+    setStep((s) => Math.max(0, s - 1));
+  };
+
   const togglePref = (id: string) => {
     setContentPrefs((p) =>
       p.includes(id) ? p.filter((c) => c !== id) : [...p, id].slice(0, 5),
@@ -222,6 +226,11 @@ export default function OnboardingClient({
 
   return (
     <main className="au-onboardingMain">
+      {step > 0 && (
+        <button type="button" onClick={back} className="au-onboardingBack" disabled={saving}>
+          Back
+        </button>
+      )}
       <button type="button" onClick={skip} className="au-skipBtn" disabled={saving}>
         Skip
       </button>

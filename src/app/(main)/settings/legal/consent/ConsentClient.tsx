@@ -107,7 +107,7 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
   }
 
 const router = useRouter();
-  const goBack = useBack();
+  const goBack = useBack("/settings");
 
   return (
     <div className="st-root">
@@ -182,19 +182,15 @@ const router = useRouter();
                   <span className="st-row-sub" style={{ color: "var(--st-ink-3)", fontSize: 14 }}>
                     {CONSENT_LABELS[c.purpose]?.label ?? c.purpose}
                   </span>
-                  {c.purpose === "ANALYTICS" || c.purpose === "OPTIONAL_TRACKING" ? (
-                    <button
-                      type="button"
-                      disabled={busy === c.purpose}
-                      onClick={() => grant(c.purpose)}
-                      className="st-btn st-btn--ghost st-btn--sm"
-                      style={{ border: "1px solid var(--st-line)", background: "transparent" }}
-                    >
-                      {busy === c.purpose ? "Granting…" : "Grant"}
-                    </button>
-                  ) : (
-                    <span className="st-statusPill">Withdrawn</span>
-                  )}
+                  <button
+                    type="button"
+                    disabled={busy === c.purpose}
+                    onClick={() => grant(c.purpose)}
+                    className="st-btn st-btn--ghost st-btn--sm"
+                    style={{ border: "1px solid var(--st-line)", background: "transparent" }}
+                  >
+                    {busy === c.purpose ? "Granting…" : "Grant"}
+                  </button>
                 </div>
               ))}
             </div>

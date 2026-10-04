@@ -34,9 +34,9 @@ export function ProductFormFields({
   return (
     <>
       <div className="up-field">
-        <label className="up-label">Product URL *</label>
+        <label className="up-label" htmlFor="up-product-url">Product URL *</label>
         <div className="up-urlRow">
-          <input type="url" value={url} onChange={(e) => { setUrl(e.target.value); if (check) setCheck(null); }} placeholder="https://store-link" autoComplete="url" aria-label="Product URL" className="up-input up-urlInput" style={{ flex: 1, minWidth: 0 }} />
+          <input id="up-product-url" type="url" value={url} onChange={(e) => { setUrl(e.target.value); if (check) setCheck(null); }} placeholder="https://store-link" autoComplete="url" aria-label="Product URL" className="up-input up-urlInput" style={{ flex: 1, minWidth: 0 }} />
           <button type="button" onClick={checkUrl} disabled={!url.trim() || checking} className="up-btn up-btn--secondary" style={{ flex: "none", height: 44, minHeight: 44 }}>
             {checking && <Loader2 size={14} strokeWidth={1.75} className="animate-spin" style={{ animation: "spin 0.9s linear infinite" }} />}
             Check link
@@ -64,24 +64,24 @@ export function ProductFormFields({
       )}
 
       <div className="up-field">
-        <label className="up-label">Product name *</label>
-        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`e.g. ${g.name}`} autoComplete="off" aria-label="Product name" className="up-input" />
+        <label className="up-label" htmlFor="up-product-name">Product name *</label>
+        <input id="up-product-name" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`e.g. ${g.name}`} autoComplete="off" aria-label="Product name" className="up-input" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <div className="up-field">
-          <label className="up-label">MRP *</label>
+          <label className="up-label" htmlFor="up-product-mrp">MRP *</label>
           <div className="up-priceRow">
             <span className="up-pricePrefix">₹</span>
-            <input type="text" value={mrp} onChange={(e) => setMrp(e.target.value)} placeholder="1999" autoComplete="off" inputMode="decimal" aria-label="MRP" className="up-input" style={{ flex: 1 }} />
+            <input id="up-product-mrp" type="text" value={mrp} onChange={(e) => setMrp(e.target.value)} placeholder="1999" autoComplete="off" inputMode="decimal" aria-label="MRP" className="up-input" style={{ flex: 1 }} />
           </div>
           {mrpError && <p className="up-error" style={{ textAlign: "left", marginTop: 6 }}>{mrpError}</p>}
         </div>
         <div className="up-field">
-          <label className="up-label">Selling price *</label>
+          <label className="up-label" htmlFor="up-product-price">Selling price *</label>
           <div className="up-priceRow">
             <span className="up-pricePrefix">₹</span>
-            <input type="text" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="1299" autoComplete="off" inputMode="decimal" aria-label="Selling price" className="up-input" style={{ flex: 1 }} />
+            <input id="up-product-price" type="text" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="1299" autoComplete="off" inputMode="decimal" aria-label="Selling price" className="up-input" style={{ flex: 1 }} />
           </div>
           {priceError && <p className="up-error" style={{ textAlign: "left", marginTop: 6 }}>{priceError}</p>}
         </div>

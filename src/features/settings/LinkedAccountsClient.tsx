@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { GoogleIcon } from "@/features/auth/AuthShared";
+import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { apiErrorMessage } from "@/lib/api-error";
 import { Link as LinkIcon, Unlink } from "lucide-react";
@@ -25,6 +26,7 @@ export function LinkedAccountsClient() {
   const [loading, setLoading] = useState(true);
   const [linking, setLinking] = useState(false);
   const [unlinking, setUnlinking] = useState<string | null>(null);
+  const [pendingUnlink, setPendingUnlink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -69,9 +71,8 @@ export function LinkedAccountsClient() {
   }, [toast]);
 
   const unlinkProvider = useCallback(async (provider: string) => {
-    if (!confirm(`Unlink ${provider} from your account?`)) return;
-
     setUnlinking(provider);
+    setPendingUnlink(null);
     setError(null);
     try {
       const res = await fetch("/api/auth/linked-accounts", {
@@ -142,7 +143,7 @@ export function LinkedAccountsClient() {
               <button
                 type="button"
                 className="st-btn st-btn--ghost st-btn--sm"
-                onClick={() => unlinkProvider("google")}
+                onClick={() => setPendingUnlink("google")}
                 disabled={unlinking === "google"}
               >
                 {unlinking === "google" ? "Unlinking…" : "Unlink"}
@@ -155,6 +156,28 @@ export function LinkedAccountsClient() {
           </span>
         </div>
       </div>
+
+      <Sheet open={pendingUnlink !== null} onOpenChange={(open) => { if (!open) setPendingUnlink(null); }}>
+        <div className="px-5 pb-6 pt-1">
+          <h2 className="text-headline text-ink">Unlink {pendingUnlink}?</h2>
+          <p className="mt-2 text-caption text-ink-2">
+            You will no longer be able to sign in with {pendingUnlink}. You can link it again at any time.
+          </p>
+          <div className="mt-5 flex gap-2">
+            <button type="button" className="st-btn st-btn--ghost st-btn--sm flex-1" onClick={() => setPendingUnlink(null)}>
+              Keep
+            </button>
+            <button
+              type="button"
+              className="st-btn st-btn--destructive st-btn--sm flex-1"
+              disabled={unlinking !== null}
+              onClick={() => { if (pendingUnlink) unlinkProvider(pendingUnlink); }}
+            >
+              {unlinking !== null ? "Unlinking…" : "Unlink"}
+            </button>
+          </div>
+        </div>
+      </Sheet>
     </section>
   );
 }

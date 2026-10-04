@@ -95,7 +95,16 @@ function SwipeableToast({
   return (
     <div
       className="ui-toast animate-slide-up ntv-toast-swipe ntv-pressable-sm ntv-material-thin"
+      role="button"
+      tabIndex={0}
+      aria-label={`Dismiss notification: ${message}`}
       onClick={onDismiss}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
+          e.preventDefault();
+          onDismiss();
+        }
+      }}
       style={{
         cursor: "pointer",
         transform: offsetX !== 0 ? `translateX(${offsetX}px)` : undefined,

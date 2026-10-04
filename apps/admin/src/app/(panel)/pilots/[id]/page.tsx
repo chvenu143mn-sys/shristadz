@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
 import { ArrowLeft, Trash2 } from "lucide-react";
 
 type Pilot = { id: string; brand_user_id: string; brand_name: string; status: string; notes: string | null; createdAt: string };
@@ -23,6 +24,8 @@ export default function PilotDetailPage() {
   const [error, setError] = useState("");
   const [productId, setProductId] = useState("");
   const [productUrl, setProductUrl] = useState("");
+  const [pendingStatus, setPendingStatus] = useState<string | null>(null);
+  const [pendingRemoveProduct, setPendingRemoveProduct] = useState<Product | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,8 +48,8 @@ export default function PilotDetailPage() {
   }, [load]);
 
   async function updateStatus(status: string) {
-    if (!confirm(`Change status to ${status}?`)) return;
     setBusy(true);
+    setError("");
     try {
       const res = await fetch(`/api/pilots/${id}`, {
         method: "PATCH",
@@ -55,12 +58,15 @@ export default function PilotDetailPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        alert(data?.error ?? "Failed to update status");
+        setError(data?.error ?? "Failed to update status");
         return;
       }
       await load();
+    } catch (err: any) {
+      setError(err.message ?? "Failed to update status");
     } finally {
       setBusy(false);
+      setPendingStatus(null);
     }
   }
 
@@ -94,18 +100,21 @@ export default function PilotDetailPage() {
   }
 
   async function removeProduct(productIdToRemove: string) {
-    if (!confirm("Remove this product from the pilot?")) return;
     setBusy(true);
+    setError("");
     try {
       const res = await fetch(`/api/pilots/${id}/products?productId=${encodeURIComponent(productIdToRemove)}`, { method: "DELETE" });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        alert(d?.error ?? "Failed to remove");
+        setError(d?.error ?? "Failed to remove");
         return;
       }
       await load();
+    } catch (err: any) {
+      setError(err.message ?? "Failed to remove");
     } finally {
       setBusy(false);
+      setPendingRemoveProduct(null);
     }
   }
 
@@ -128,24 +137,25 @@ export default function PilotDetailPage() {
         </div>
         {pilot.notes && <p className="pt-3 text-label text-ink-2">{pilot.notes}</p>}
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => updateStatus("APPROVED")}>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => setPendingStatus("APPROVED")}>
             Approve
           </Button>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => updateStatus("ACTIVE")}>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => setPendingStatus("ACTIVE")}>
             Activate
           </Button>
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => updateStatus("COMPLETED")}>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => setPendingStatus("COMPLETED")}>
             Complete
           </Button>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => updateStatus("REJECTED")} className="text-like hover:text-like">
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setPendingStatus("REJECTED")} className="text-like hover:text-like">
             Reject
           </Button>
         </div>
+        {error && <p role="alert" className="pt-2 text-micro text-like">{error}</p>}
       </div>
 
       <div className="mt-6 rounded-rmd border border-line bg-surface p-5">
         <h2 className="text-label font-semibold text-ink">Products ({products.length})</h2>
-        {error && <p className="pt-2 text-micro text-like">{error}</p>}
+        {error && <p role="alert" className="pt-2 text-micro text-like">{error}</p>}
         <form onSubmit={addProduct} className="mt-3 flex flex-wrap gap-2">
           <input
             type="text"
@@ -176,7 +186,7 @@ export default function PilotDetailPage() {
                   <p className="truncate text-label font-medium text-ink">{p.product_name}</p>
                   {p.product_url && <a href={p.product_url} target="_blank" rel="noopener noreferrer" className="truncate text-micro text-accent hover:underline">{p.product_url}</a>}
                 </div>
-                <button type="button" aria-label="Remove product" onClick={() => removeProduct(p.id)} disabled={busy} className="rounded-rsm p-2 text-ink-3 hover:bg-white/8 hover:text-like disabled:opacity-40">
+                <button type="button" aria-label="Remove product" onClick={() => setPendingRemoveProduct(p)} disabled={busy} className="rounded-rsm p-2 text-ink-3 hover:bg-white/8 hover:text-like disabled:opacity-40">
                   <Trash2 size={16} />
                 </button>
               </div>
@@ -184,6 +194,52 @@ export default function PilotDetailPage() {
           )}
         </div>
       </div>
+
+      <Sheet open={pendingStatus !== null} onOpenChange={(open) => { if (!open) setPendingStatus(null); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Change status to {pendingStatus}?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            The brand will see the updated pilot status. This is recorded in the audit log.
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingStatus(null)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              className={pendingStatus === "REJECTED" ? "bg-like text-white hover:brightness-110" : undefined}
+              disabled={busy}
+              onClick={() => { if (pendingStatus) updateStatus(pendingStatus); }}
+            >
+              {busy ? "Working…" : "Confirm"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={pendingRemoveProduct !== null} onOpenChange={(open) => { if (!open) setPendingRemoveProduct(null); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Remove this product?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            {pendingRemoveProduct ? `“${pendingRemoveProduct.product_name}” will be removed from this pilot.` : "This removes the product from the pilot."}
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingRemoveProduct(null)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              className="bg-like text-white hover:brightness-110"
+              disabled={busy}
+              onClick={() => { if (pendingRemoveProduct) removeProduct(pendingRemoveProduct.id); }}
+            >
+              {busy ? "Removing…" : "Remove"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </>
   );
 }

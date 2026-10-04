@@ -12,7 +12,7 @@ export const colors = {
   accentSoft: "rgba(159,255,0,0.14)",
   accentGlow: "rgba(159,255,0,0.35)",
   like: "#FE2C55",
-  verified: "#1DA1F2",
+  verified: "#D7D9DE",
   glassFill: "rgba(255,255,255,0.12)",
   glassBorder: "rgba(255,255,255,0.15)",
 } as const;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { PriorityBadge } from "@/components/admin/PriorityBadge";
 import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Play, Check, Trash2 } from "lucide-react";
 import { cn } from "@/utils/cn";
@@ -36,6 +37,9 @@ export default function ModerationPage() {
   const [openReports, setOpenReports] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [pendingRemove, setPendingRemove] = useState<FlaggedVideo | null>(null);
+  const [pendingDismiss, setPendingDismiss] = useState<ReportRow | null>(null);
 
   const load = useCallback(() => {
     fetch("/api/moderation", { cache: "no-store" })
@@ -56,8 +60,14 @@ export default function ModerationPage() {
 
   const updateVideo = useCallback(
     async (id: string, status: string) => {
-      if (status === "REMOVED" && !confirm("Remove this video? This hides it from the app.")) return;
+      if (status === "REMOVED") {
+        const target = flagged.find((v) => v.id === id) ?? null;
+        setActionError("");
+        setPendingRemove(target);
+        return;
+      }
       setBusyId(id);
+      setActionError("");
       try {
         const res = await fetch("/api/moderation", {
           method: "PATCH",
@@ -66,23 +76,56 @@ export default function ModerationPage() {
         });
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
-          alert(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
           return;
         }
         await load();
       } catch (err) {
         console.error(err);
-        alert("Action failed. Check your connection and try again.");
+        setActionError("Action failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
       }
     },
-    [load]
+    [flagged, load]
   );
+
+  const confirmRemoveVideo = useCallback(async () => {
+    if (!pendingRemove || busyId) return;
+    const id = pendingRemove.id;
+    setPendingRemove(null);
+    setBusyId(id);
+    setActionError("");
+    try {
+      const res = await fetch("/api/moderation", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status: "REMOVED" }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+        return;
+      }
+      await load();
+    } catch (err) {
+      console.error(err);
+      setActionError("Action failed. Check your connection and try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }, [pendingRemove, busyId, load]);
 
   const updateReport = useCallback(
     async (id: string, status: string) => {
+      if (status === "DISMISSED") {
+        const target = openReports.find((r) => r.id === id) ?? null;
+        setActionError("");
+        setPendingDismiss(target);
+        return;
+      }
       setBusyId(id);
+      setActionError("");
       try {
         const res = await fetch("/api/reports", {
           method: "PATCH",
@@ -91,23 +134,55 @@ export default function ModerationPage() {
         });
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
-          alert(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
           return;
         }
         await load();
       } catch (err) {
         console.error(err);
-        alert("Action failed. Check your connection and try again.");
+        setActionError("Action failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
       }
     },
-    [load]
+    [openReports, load]
   );
+
+  const confirmDismissReport = useCallback(async () => {
+    if (!pendingDismiss || busyId) return;
+    const id = pendingDismiss.id;
+    setPendingDismiss(null);
+    setBusyId(id);
+    setActionError("");
+    try {
+      const res = await fetch("/api/reports", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status: "DISMISSED" }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+        return;
+      }
+      await load();
+    } catch (err) {
+      console.error(err);
+      setActionError("Action failed. Check your connection and try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }, [pendingDismiss, busyId, load]);
 
   return (
     <>
       <PageHeader title="Moderation queue" description={`${flagged.length + openReports.length} items awaiting review`} />
+
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+          {actionError}
+        </p>
+      )}
 
       <div className="flex gap-1.5 pb-4">
         {tabs.map((t) => (
@@ -193,6 +268,52 @@ export default function ModerationPage() {
           )}
         </div>
       )}
+
+      <Sheet open={pendingRemove !== null} onOpenChange={(open) => { if (!open) setPendingRemove(null); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Remove this video?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            {pendingRemove ? `“${pendingRemove.caption}” by ${pendingRemove.creator} will be hidden from the app.` : "This hides it from the app."}
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingRemove(null)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              className="bg-like text-white hover:brightness-110"
+              disabled={busyId !== null}
+              onClick={confirmRemoveVideo}
+            >
+              {busyId !== null ? "Removing…" : "Remove"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={pendingDismiss !== null} onOpenChange={(open) => { if (!open) setPendingDismiss(null); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Dismiss this report?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            {pendingDismiss ? `Report on ${pendingDismiss.target} (${pendingDismiss.reason}) will be closed without action.` : "This closes the report without action."}
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingDismiss(null)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              className="bg-like text-white hover:brightness-110"
+              disabled={busyId !== null}
+              onClick={confirmDismissReport}
+            >
+              {busyId !== null ? "Dismissing…" : "Dismiss"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </>
   );
 }

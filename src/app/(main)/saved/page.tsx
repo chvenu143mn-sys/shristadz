@@ -78,7 +78,7 @@ export default function SavedPage() {
         <div className="op-empty">
           <img src="/illustrations/assets/empty/empty-saved.svg" alt="" width="140" height="140" aria-hidden="true" />
           <p className="op-empty-title">No saved videos</p>
-          <p className="op-empty-sub">Tap Bookmark on any video — it will appear here.</p>
+          <p className="op-empty-sub">Tap Save on any video — it will appear here.</p>
         </div>
       ) : (
         <div className="op-saved-grid">

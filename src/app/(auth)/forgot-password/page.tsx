@@ -1,21 +1,40 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, ChevronLeft } from "lucide-react";
 
 import { resetPassword } from "@/lib/supabase/actions";
+import { useBack } from "@/hooks/useBack";
 import "@/features/auth/auth.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPasswordPage() {
+  return (
+    <Suspense>
+      <ForgotPasswordForm />
+    </Suspense>
+  );
+}
+
+function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
-  const router = useRouter();
+  const searchParams = useSearchParams();
+  const goBack = useBack("/login");
+  const linkError = searchParams.get("error");
+  const linkErrorCopy =
+    linkError === "expired"
+      ? "That reset link has expired. Request a new one below."
+      : linkError === "missing_code"
+        ? "That reset link is incomplete. Request a new one below."
+        : linkError
+          ? "That reset link did not work. Request a new one below."
+          : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,16 +77,21 @@ export default function ForgotPasswordPage() {
   return (
     <main className="au-root">
       <div className="au-backRow">
-        <button type="button" onClick={() => router.back()} aria-label="Back" className="au-backBtn">
+        <button type="button" onClick={goBack} aria-label="Back" className="au-backBtn">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
       </div>
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">
-            <h1 className="au-title">Reset password</h1>
+            <h1 className="au-title">Forgot password</h1>
             <p className="au-sub">Enter the email tied to your account.</p>
           </div>
+          {linkErrorCopy && (
+            <p className="au-fieldError" role="alert" style={{ marginBottom: 12 }}>
+              {linkErrorCopy}
+            </p>
+          )}
           <form onSubmit={submit} noValidate className="au-form">
             <div className="au-field">
               <div className={error ? "au-fieldBox au-fieldBox--error" : "au-fieldBox"}>

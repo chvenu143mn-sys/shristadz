@@ -5,6 +5,7 @@ import { ShieldCheck, ShieldOff, Copy, Check } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
 import { beginMfaSetup, confirmMfaSetup, disableMfa, generateMfaRecoveryCodes } from "@/lib/supabase/actions";
@@ -277,6 +278,8 @@ function MfaSection() {
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [generatingCodes, setGeneratingCodes] = useState(false);
   const [recoveryError, setRecoveryError] = useState("");
+  const [pendingDisable, setPendingDisable] = useState(false);
+  const [pendingCodes, setPendingCodes] = useState(false);
 
   useEffect(() => {
     beginMfaSetup().then((res) => {
@@ -301,8 +304,8 @@ function MfaSection() {
   }
 
   async function onDisable() {
-    if (!window.confirm("Disable two-factor authentication for this account?")) return;
     setDisabling(true);
+    setPendingDisable(false);
     const res = await disableMfa();
     setDisabling(false);
     if (res.error) {
@@ -326,8 +329,8 @@ function MfaSection() {
   }
 
   async function onGenerateCodes() {
-    if (!window.confirm("Generate new recovery codes? Any previously generated codes stop working immediately.")) return;
     setGeneratingCodes(true);
+    setPendingCodes(false);
     setRecoveryError("");
     const res = await generateMfaRecoveryCodes();
     setGeneratingCodes(false);
@@ -367,7 +370,7 @@ function MfaSection() {
           <p className="text-micro text-ink-3">
             Your admin login requires a 6-digit authenticator code.
           </p>
-          <Button variant="secondary" size="sm" onClick={onDisable} disabled={disabling}>
+          <Button variant="secondary" size="sm" onClick={() => setPendingDisable(true)} disabled={disabling}>
             {disabling ? "Disabling…" : "Disable MFA"}
           </Button>
         </div>
@@ -432,7 +435,7 @@ function MfaSection() {
           </p>
           {recoveryError && <p className="pb-2 text-micro font-medium text-red-400">{recoveryError}</p>}
           {!recoveryCodes ? (
-            <Button variant="secondary" size="sm" onClick={onGenerateCodes} disabled={generatingCodes}>
+            <Button variant="secondary" size="sm" onClick={() => setPendingCodes(true)} disabled={generatingCodes}>
               {generatingCodes ? "Generating…" : "Generate recovery codes"}
             </Button>
           ) : (
@@ -455,6 +458,51 @@ function MfaSection() {
           )}
         </div>
       )}
+
+      <Sheet open={pendingDisable} onOpenChange={(open) => { if (!open) setPendingDisable(false); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Disable two-factor authentication?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            This account will no longer require an authenticator code at login.
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingDisable(false)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              className="bg-like text-white hover:brightness-110"
+              disabled={disabling}
+              onClick={onDisable}
+            >
+              {disabling ? "Disabling…" : "Confirm"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={pendingCodes} onOpenChange={(open) => { if (!open) setPendingCodes(false); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Generate new recovery codes?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            Any previously generated codes stop working immediately.
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingCodes(false)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              disabled={generatingCodes}
+              onClick={onGenerateCodes}
+            >
+              {generatingCodes ? "Generating…" : "Confirm"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }

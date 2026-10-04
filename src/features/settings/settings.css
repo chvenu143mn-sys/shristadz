@@ -413,7 +413,7 @@
 .st-list li::before{content:"";position:absolute;left:2px;top:9px;width:5px;height:5px;border-radius:999px;background:var(--st-ink-3)}
 .st-actionsRow{display:flex;flex-direction:column-reverse;gap:8px;padding-top:16px}
 @media(min-width:768px){.st-actionsRow{flex-direction:row;justify-content:flex-end}}
-.st-choice{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border:1px solid var(--st-line);border-radius:10px;cursor:pointer;font-size:14px;color:var(--st-ink-2)}
+.st-choice{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border:1px solid var(--st-line);border-radius:12px;cursor:pointer;font-size:14px;color:var(--st-ink-2)}
 .st-choice input{accent-color:var(--st-accent-cta);width:16px;height:16px;flex:none}
 .st-choice--on{border-color:var(--st-accent);background:var(--st-surface-2);color:var(--st-ink)}
 .st-errorText{padding-top:8px;font-size:12.5px;font-weight:500;color:var(--st-error)}
@@ -591,7 +591,7 @@
 
 .st-priceTierCta{margin-top:auto;padding-top:22px}
 .st-priceTierCta .st-btn{width:100%}
-.st-priceTier--target .st-priceTierCta .st-btn{height:52px;font-size:15px;border-radius:14px}
+.st-priceTier--target .st-priceTierCta .st-btn{height:52px;font-size:15px;border-radius:16px}
 .st-priceTierHint{margin:10px 0 0;font-size:11.5px;color:var(--st-ink-3);text-align:center}
 .st-priceTierNote{margin:auto 0 0;padding-top:22px;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
 
@@ -859,7 +859,7 @@
   display:flex;align-items:center;gap:8px;
   margin-top:16px;
   padding:12px 14px;
-  border-radius:10px;
+  border-radius:12px;
   background:rgba(74,222,128,.10);
 }
 .st-cancelDone span{

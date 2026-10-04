@@ -356,6 +356,16 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  if (!pathname.startsWith("/api/") && pathname !== "/maintenance" && !ASSET_EXT_RE.test(pathname)) {
+    if (await maintenanceEnabled()) {
+      const rewrite = NextResponse.rewrite(new URL("/maintenance", request.url), {
+        request: { headers: requestHeaders },
+        headers: { "x-gn-rid": rid, "Retry-After": "3600" },
+      });
+      return respond(rewrite, authCookies);
+    }
+  }
+
   const key = ipKey(request);
   const result = await rateLimit({ key: `proxy:${key}`, ...PROXY });
   if (!result.ok) {

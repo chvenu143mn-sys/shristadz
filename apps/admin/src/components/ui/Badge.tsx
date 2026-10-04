@@ -39,10 +39,10 @@ export function VerifiedBadge({ size = 14 }: { size?: number }) {
       aria-label="Verified"
       className="shrink-0"
     >
-      <circle cx="12" cy="12" r="10" fill="#1DA1F2" />
+      <circle cx="12" cy="12" r="10" fill="#D7D9DE" />
       <path
         d="M7.5 12.2l2.8 2.8 5.2-5.2"
-        stroke="#fff"
+        stroke="#000"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"

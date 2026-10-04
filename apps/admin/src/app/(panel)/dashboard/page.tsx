@@ -76,7 +76,7 @@ export default function DashboardPage() {
                   style={{ height: `${Math.round((v / max) * 100)}%` }}
                   title={`${v} uploads`}
                 />
-                <span className="text-[10px] text-ink-3">{days[i]}</span>
+                <span className="text-[11px] text-ink-3">{days[i]}</span>
               </div>
             ))}
           </div>

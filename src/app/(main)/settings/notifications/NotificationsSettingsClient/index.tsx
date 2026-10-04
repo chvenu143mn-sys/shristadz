@@ -194,7 +194,7 @@ export function NotificationsSettingsClient({
   }, [pushPermission]);
 
   const router = useRouter();
-  const goBack = useBack();
+  const goBack = useBack("/settings");
 
   return (
     <div className="st-root">

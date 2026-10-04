@@ -15,6 +15,8 @@ const tones: Record<string, string> = {
   open: "bg-amber-400/10 text-amber-400",
   flagged: "bg-amber-400/10 text-amber-400",
   pending: "bg-amber-400/10 text-amber-400",
+  in_review: "bg-amber-400/10 text-amber-400",
+  escalated: "bg-like/10 text-like",
   suspended: "bg-like/10 text-like",
   removed: "bg-like/10 text-like",
   deleted: "bg-like/10 text-like",

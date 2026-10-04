@@ -6,7 +6,7 @@ export const colors = {
   surfaceElevated: "#1F2128",   // Highest plane (sheets, menus above surface3)
   ink: "#FFFFFF",
   ink2: "rgba(255,255,255,0.70)",
-  ink3: "rgba(255,255,255,0.48)",
+  ink3: "rgba(255,255,255,0.60)",
   ink4: "rgba(255,255,255,0.32)", // DECORATIVE-ONLY (~2.7:1 on black) — pending-state icons, chevrons, off-state marks. Never body copy (needs 4.5:1, use ink3).
   line: "rgba(255,255,255,0.10)",
   lineSoft: "rgba(255,255,255,0.06)",
@@ -18,7 +18,7 @@ export const colors = {
   accent: "#E8491D",            // Icons, selected states, large display text (3.89:1)
   accentCta: "#C93E17",         // Filled primary-button background (5.02:1 AA)
   accentPress: "#B23511",      // Pressed state (6.16:1)
-  accentHover: "#E65F00",      // Legacy hover retained for soft-icon hover deltas
+  accentHover: "#E8491D",      // Hover state aligned to vermillion ramp
   accentInk: "#FFFFFF",
   accentSoft: "rgba(232,73,29,0.16)",
   error: "#E5484D",             // Destructive actions

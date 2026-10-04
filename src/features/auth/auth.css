@@ -313,6 +313,19 @@
   color: var(--au-ink-2);
 }
 
+.au-btn--danger {
+  background: var(--au-danger);
+  color: #ffffff;
+}
+
+.au-btn--danger:hover {
+  opacity: 0.9;
+}
+
+.au-btn--danger:active {
+  opacity: 0.85;
+}
+
 .au-btn--ghost:hover {
   background: var(--au-surface);
   color: var(--au-ink);
@@ -491,6 +504,7 @@
 }
 
 .au-chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -506,6 +520,12 @@
   white-space: nowrap;
   transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
   font-family: inherit;
+}
+
+.au-chip::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
 }
 
 .au-chip:hover {
@@ -528,6 +548,36 @@
   color: var(--au-ink);
   font-family: var(--au-font);
   min-height: 100dvh;
+}
+
+.au-onboardingBack {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  left: calc(16px + env(safe-area-inset-left));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--au-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 150ms ease;
+}
+
+.au-onboardingBack:hover {
+  color: var(--au-ink);
+}
+
+.au-onboardingBack:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .au-skipBtn {
@@ -945,7 +995,8 @@
 
 .au-otpResend {
   border: 0;
-  padding: 0;
+  padding: 14px 10px;
+  margin: -14px -10px;
   background: transparent;
   font: inherit;
   font-size: 12px;

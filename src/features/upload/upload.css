@@ -235,6 +235,8 @@
 .up-btn--primary:active{background:var(--up-accent-press)}
 .up-btn--secondary{background:transparent;color:var(--up-ink);border-color:var(--up-line)}
 .up-btn--secondary:hover{background:var(--up-surface-2)}
+.up-btn--destructive{background:#E5484D;color:#fff;border-color:transparent}
+.up-btn--destructive:hover{opacity:.92}
 .up-btn--ghost{background:transparent;color:var(--up-ink-2);border-color:transparent}
 .up-btn--ghost:hover{background:var(--up-surface-2);color:var(--up-ink)}
 .up-btn--full{width:100%}

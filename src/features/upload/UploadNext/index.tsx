@@ -117,6 +117,12 @@ export function UploadNext() {
   };
 
   const handlePublishAttempt = () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      const message = "You are offline. Reconnect to post your video — your progress is kept.";
+      setError(message);
+      toast(message);
+      return;
+    }
     if (canPublish) {
       publish();
       return;
@@ -217,7 +223,7 @@ export function UploadNext() {
             : "Sending for review…"
           : scheduledAt
             ? "Schedule post"
-            : "Post review";
+            : "Post video";
   const editingProduct = editingIndex != null ? products[editingIndex] : null;
   const stepVideo: "done" | "current" | "todo" = videoFile ? "done" : "current";
   const stepProduct: "done" | "current" | "todo" =
@@ -389,7 +395,7 @@ export function UploadNext() {
             </button>
             <button
               type="button"
-              className="up-btn up-btn--primary up-btn--full"
+              className="up-btn up-btn--destructive up-btn--full"
               onClick={() => {
                 setConfirmDiscard(false);
                 router.back();

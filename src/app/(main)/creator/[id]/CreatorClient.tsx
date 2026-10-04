@@ -89,7 +89,7 @@ export default function CreatorProfilePage({
       <div className="cr-stats">
         <div className="cr-stat">
           <strong>{creator.postCount ?? videos.length}</strong>
-          <span>Posts</span>
+          <span>Videos</span>
         </div>
         <div className="cr-stat">
           <strong>{formatCount(Number(creator.followers) || 0)}</strong>

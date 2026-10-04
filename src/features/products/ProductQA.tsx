@@ -102,7 +102,7 @@ export function ProductQA({ productId }: { productId: string }) {
             type="button"
             onClick={() => void submit()}
             disabled={posting || value.trim().length < 5}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-rmd bg-accent text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-40"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-rmd bg-accent text-accent-ink transition-colors hover:brightness-110 disabled:opacity-40"
             aria-label="Ask"
           >
             {posting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} strokeWidth={1.75} />}

@@ -152,7 +152,7 @@ export function PublicProfilePage({
         <div className="pf-public-stats">
           <div className="pf-public-stat">
             <strong>{user.postCount ?? videos.length}</strong>
-            <span>Posts</span>
+            <span>Videos</span>
           </div>
           <div className="pf-public-stat">
             <strong>{formatCount(Number(user.followers) || 0)}</strong>

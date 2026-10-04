@@ -1,7 +1,7 @@
 ﻿import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminBell } from "@/components/admin/AdminBell";
 import { Avatar } from "@/components/ui/Avatar";
-import { LogOut, Search } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { signOutAdmin } from "@/lib/supabase/actions";
 import { requireAdmin } from "@/lib/routes";
 
@@ -15,14 +15,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
       <div className="lg:pl-60">
         <header className="sticky top-0 z-header flex h-14 items-center justify-between gap-4 border-b border-line bg-bg/95 px-4 backdrop-blur-sm sm:px-6">
           <div className="flex items-center gap-3 pl-12 lg:pl-0">
-            <div className="relative w-full max-w-xs">
-              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
-              <input
-                type="search"
-                placeholder="Search admin"
-                className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
-              />
-            </div>
+            <span className="text-label font-semibold text-ink-2">Admin console</span>
           </div>
           <div className="flex items-center gap-3">
             <AdminBell />

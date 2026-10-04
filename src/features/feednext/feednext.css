@@ -232,6 +232,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 56px;
   padding: 0 10px;
 }
 .fn-topbar--centered { justify-content: center; }
@@ -478,7 +479,9 @@
   height: 28px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--fn-accent-cta);
+  background: var(--fn-accent-cta);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -501,26 +504,46 @@
 }
 
 .fn-follow-btn.primary {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.34);
-  color: var(--fn-ink);
+  background: var(--fn-accent-cta);
+  border-color: var(--fn-accent-cta);
+  color: #ffffff;
 }
 
 .fn-follow-btn.primary:hover {
-  border-color: rgba(255, 255, 255, 0.48);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fn-accent-hover);
+  border-color: var(--fn-accent-hover);
+}
+
+.fn-follow-btn.primary:active {
+  background: var(--fn-accent-active);
+  border-color: var(--fn-accent-active);
 }
 
 .fn-follow-btn.neutral {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.34);
-  color: var(--fn-ink);
+  background: var(--fn-accent-cta);
+  border-color: var(--fn-accent-cta);
+  color: #ffffff;
+}
+
+.fn-follow-btn.neutral:hover {
+  background: var(--fn-accent-hover);
+  border-color: var(--fn-accent-hover);
+}
+
+.fn-follow-btn.neutral:active {
+  background: var(--fn-accent-active);
+  border-color: var(--fn-accent-active);
 }
 
 .fn-follow-btn.following {
   background: transparent;
   border-color: rgba(255, 255, 255, 0.10);
   color: var(--fn-ink-2);
+}
+
+.fn-follow-btn.following:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--fn-ink);
 }
 
 /* Fresh-content pill: appears under the top bar when newer videos land
@@ -939,7 +962,7 @@
 }
 
 .fn-nav-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.01em;

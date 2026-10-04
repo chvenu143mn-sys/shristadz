@@ -79,15 +79,17 @@ export function SchedulePicker({ value, onChange }: SchedulePickerProps) {
 
       {!value && showPicker && (
         <div className="up-field" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <label className="up-label">Date</label>
+          <label className="up-label" htmlFor="up-schedule-date">Date</label>
           <input
+            id="up-schedule-date"
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             className="up-input"
           />
-          <label className="up-label">Time</label>
+          <label className="up-label" htmlFor="up-schedule-time">Time</label>
           <input
+            id="up-schedule-time"
             type="time"
             value={time}
             onChange={(e) => setTime(e.target.value)}

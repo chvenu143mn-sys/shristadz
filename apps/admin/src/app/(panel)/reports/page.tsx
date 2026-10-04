@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { PriorityBadge } from "@/components/admin/PriorityBadge";
+import { StatusBadge } from "@/components/admin/StatusBadge";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -47,19 +48,6 @@ type ReportRow = {
   status: keyof typeof STATUS_LABELS;
   date: string;
 };
-
-const STATUS_COLORS: Record<string, string> = {
-  open: "bg-amber-500/20 text-amber-400",
-  in_review: "bg-blue-500/20 text-blue-400",
-  resolved: "bg-emerald-500/20 text-emerald-400",
-  dismissed: "bg-slate-500/20 text-slate-400",
-  escalated: "bg-red-500/20 text-red-400",
-};
-
-function StatusBadge({ status }: { status: string }) {
-  const color = STATUS_COLORS[status] || "bg-slate-500/20 text-slate-400";
-  return <span className={cn("inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium", color)}>{STATUS_LABELS[status] || status}</span>;
-}
 
 export default function ReportsPage() {
   const router = useRouter();
@@ -135,13 +123,8 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Reports</h1>
-          <p className="text-ink-3 mt-1">Manage and moderate user reports</p>
-        </div>
-      </div>
+    <div>
+      <PageHeader title="Reports" description="Manage and moderate user reports" />
 
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -152,13 +135,13 @@ export default function ReportsPage() {
               placeholder="Search reports..."
               value={search}
               onChange={handleSearch}
-              className="w-64 pl-10 pr-8 py-2 rounded-lg border border-line bg-surface bg-white/5 text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent text-sm"
+              className="w-64 pl-10 pr-8 py-2 rounded-rsm border border-line bg-surface text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent text-label"
             />
           </div>
           <select
             value={filter}
             onChange={(e) => handleFilterChange(e.target.value as Filter)}
-            className="px-3 py-2 rounded-lg border border-line bg-surface text-ink text-sm"
+            className="px-3 py-2 rounded-rsm border border-line bg-surface text-ink text-label"
           >
             {FILTERS.map((f) => (
               <option key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1).replace("_", " ")}</option>
@@ -166,7 +149,7 @@ export default function ReportsPage() {
           </select>
         </div>
 
-        <div className="flex-1 overflow-x-auto rounded-xl border border-line bg-surface">
+        <div className="flex-1 overflow-x-auto rounded-rmd border border-line bg-surface">
           {loading && rows.length === 0 ? (
             <div className="py-12 text-center text-ink-3">
               <Loader2 className="animate-spin h-8 w-8 border-4 border-accent border-t-transparent rounded-full mx-auto mb-4" />
@@ -174,7 +157,7 @@ export default function ReportsPage() {
             </div>
           ) : (
             <>
-              <table className="w-full text-sm">
+              <table className="w-full text-label">
                 <thead>
                   <tr className="border-b border-line">
                     {[
@@ -235,25 +218,27 @@ export default function ReportsPage() {
                         </div>
                         <Badge variant="muted" className="mt-1 text-xs">{row.targetType}</Badge>
                       </td>
-                      <td className="px-4 py-3 text-ink-2 text-sm">{REASON_LABELS[row.reason] || row.reason}</td>
+                      <td className="px-4 py-3 text-ink-2 text-label">{REASON_LABELS[row.reason] || row.reason}</td>
                       <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
-                      <td className="px-4 py-3 text-ink-3 text-sm">{row.date}</td>
+                      <td className="px-4 py-3 text-label text-ink-3">{row.date}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
                           {row.status === "open" ? (
                             <>
-                              <button
+                              <Button
+                                size="sm"
+                                variant="primary"
                                 onClick={() => updateStatus(row.id, "resolved")}
-                                className="btn-sm btn-primary px-3 py-1.5 text-sm"
                               >
                                 Resolve
-                              </button>
-                              <button
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
                                 onClick={() => updateStatus(row.id, "dismissed")}
-                                className="btn-sm btn-ghost px-3 py-1.5 text-sm"
                               >
                                 Dismiss
-                              </button>
+                              </Button>
                             </>
                           ) : (
                             <span className="text-micro text-ink-3">—</span>
@@ -269,12 +254,12 @@ export default function ReportsPage() {
                   {loadError ? (
                     <>
                       <p className="font-medium">Couldn&apos;t load reports</p>
-                      <p className="text-ink-3 text-sm mt-1">Something went wrong — try refreshing the page</p>
+                      <p className="text-label text-ink-3 mt-1">Something went wrong — try refreshing the page</p>
                     </>
                   ) : (
                     <>
                       <p className="font-medium">No reports found</p>
-                      <p className="text-ink-3 text-sm mt-1">Try adjusting your filters</p>
+                      <p className="text-label text-ink-3 mt-1">Try adjusting your filters</p>
                     </>
                   )}
                 </div>
@@ -284,23 +269,25 @@ export default function ReportsPage() {
         </div>
 
         <div className="flex items-center justify-between pt-4 border-t border-line">
-          <p className="text-sm text-ink-3">Showing {rows.length} of {total} reports</p>
+          <p className="text-label text-ink-3">Showing {rows.length} of {total} reports</p>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              size="sm"
+              variant="ghost"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="btn-sm btn-ghost px-3 py-1.5 text-sm"
             >
               Previous
-            </button>
-            <span className="text-sm text-ink-3 px-2">Page {page} of {Math.ceil(total / pageSize)}</span>
-            <button
+            </Button>
+            <span className="text-label text-ink-3 px-2">Page {page} of {Math.ceil(total / pageSize)}</span>
+            <Button
+              size="sm"
+              variant="ghost"
               onClick={() => setPage((p) => p + 1)}
               disabled={page * pageSize >= total}
-              className="btn-sm btn-ghost px-3 py-1.5 text-sm"
             >
               Next
-            </button>
+            </Button>
           </div>
         </div>
       </div>

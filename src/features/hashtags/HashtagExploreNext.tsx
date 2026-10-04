@@ -288,7 +288,6 @@ export function HashtagExploreNext() {
                 onClick={clearSearch}
                 className="hn-inputClear"
                 aria-label="Clear search"
-                tabIndex={-1}
               >
                 <X size={18} strokeWidth={1.75} />
               </button>

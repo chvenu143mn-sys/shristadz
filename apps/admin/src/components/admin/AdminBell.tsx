@@ -64,7 +64,7 @@ export function AdminBell() {
       >
         <Bell size={15} />
         {total > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-none text-white">
+          <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold leading-none text-white">
             {total > 99 ? "99+" : total}
           </span>
         )}

@@ -33,14 +33,6 @@ const REASON_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-const STATUS_COLORS: Record<string, string> = {
-  open: "bg-amber-500/20 text-amber-400",
-  in_review: "bg-blue-500/20 text-blue-400",
-  resolved: "bg-emerald-500/20 text-emerald-400",
-  dismissed: "bg-slate-500/20 text-slate-400",
-  escalated: "bg-red-500/20 text-red-400",
-};
-
 type AuditEntry = {
   id: string;
   action: string;
@@ -113,7 +105,7 @@ export default function ReportDetailPage() {
     return (
       <div className="p-8 text-center">
         <p className="font-medium text-ink">Report not found</p>
-        <p className="text-ink-3 text-sm mt-1">It may have been removed</p>
+        <p className="text-ink-3 text-label mt-1">It may have been removed</p>
         <Button variant="ghost" size="sm" className="mt-4" onClick={() => router.push("/reports")}>
           Back to reports
         </Button>
@@ -130,25 +122,21 @@ export default function ReportDetailPage() {
   const reviewedBy = report.reviewedBy || null;
 
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <Button variant="ghost" size="sm" onClick={() => router.back()}>
-            <ChevronLeft size={16} strokeWidth={2} className="mr-1" />
-            Back
-          </Button>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="muted" className="gap-1">
-            {status === "open" && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
-            {STATUS_LABELS[report.status] || report.status}
-          </Badge>
-        </div>
-      </div>
+    <div>
+      <PageHeader title={`Report ${reportId}`} description="Review reported content and take action">
+        <Badge variant="muted" className="gap-1">
+          {status === "open" && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
+          {STATUS_LABELS[report.status] || report.status}
+        </Badge>
+        <Button variant="ghost" size="sm" onClick={() => router.back()}>
+          <ChevronLeft size={16} strokeWidth={2} className="mr-1" />
+          Back
+        </Button>
+      </PageHeader>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-surface rounded-xl border border-line p-6">
+          <div className="bg-surface rounded-rmd border border-line p-6">
             <h3 className="text-title font-semibold text-ink mb-4">Reported Content</h3>
             <div className="space-y-3">
               <div>
@@ -170,7 +158,7 @@ export default function ReportDetailPage() {
                 </div>
               )}
               {report.adminNote && (
-                <div className="pt-4 border-t border-line bg-amber-500/10 rounded-lg p-3">
+                <div className="pt-4 border-t border-line bg-amber-500/10 rounded-rsm p-3">
                   <p className="text-caption text-amber-400 mb-1">Admin Note</p>
                   <p className="text-body text-ink">{report.adminNote}</p>
                   {reviewedAt && (
@@ -198,26 +186,26 @@ export default function ReportDetailPage() {
             </div>
           </div>
 
-          <div className="bg-surface rounded-xl border border-line p-6">
+          <div className="bg-surface rounded-rmd border border-line p-6">
             <h3 className="text-title font-semibold text-ink mb-4 flex items-center gap-2">
               <History size={20} strokeWidth={1.75} />
               Audit History
             </h3>
             {auditHistory.length === 0 ? (
-              <p className="text-ink-3 text-sm">No audit history available</p>
+              <p className="text-ink-3 text-label">No audit history available</p>
             ) : (
               <div className="space-y-3">
                 {auditHistory.map((entry) => (
-                  <div key={entry.id} className="bg-surface-2 rounded-lg p-3 border border-line">
+                  <div key={entry.id} className="bg-surface-2 rounded-rsm p-3 border border-line">
                     <div className="flex items-center justify-between mb-2">
                       <span className="font-medium text-ink">{entry.action}</span>
                       <span className="text-caption text-ink-3">{new Date(entry.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
                     </div>
-                    <div className="text-sm text-ink-2">
+                    <div className="text-label text-ink-2">
                       <span className="font-medium">By:</span> {entry.adminName}
                     </div>
                     {entry.before?.status || entry.after?.status ? (
-                      <div className="mt-2 flex gap-4 text-sm">
+                      <div className="mt-2 flex gap-4 text-label">
                         {entry.before?.status && (
                           <span className="flex items-center gap-1">
                             <span className="text-ink-3">From:</span>
@@ -233,7 +221,7 @@ export default function ReportDetailPage() {
                       </div>
                     ) : null}
                     {entry.after?.adminNote && (
-                      <div className="mt-2 p-2 bg-amber-500/10 rounded text-sm">
+                      <div className="mt-2 p-2 bg-amber-500/10 rounded text-label">
                         <span className="text-amber-400">Note:</span> {entry.after.adminNote}
                       </div>
                     )}
@@ -245,7 +233,7 @@ export default function ReportDetailPage() {
         </div>
 
         <div className="lg:col-span-1 space-y-4">
-          <div className="bg-surface rounded-xl border border-line p-6">
+          <div className="bg-surface rounded-rmd border border-line p-6">
             <h3 className="text-title font-semibold text-ink mb-4">Actions</h3>
             <div className="space-y-3">
               {report.status === "open" && (
@@ -253,7 +241,7 @@ export default function ReportDetailPage() {
                   <Button
                     onClick={() => openAction("resolved")}
                     disabled={actionLoading}
-                    className="w-full bg-accent text-white hover:bg-accent-hover"
+                    fullWidth
                   >
                     <UserCheck size={16} strokeWidth={2} className="mr-2" />
                     Mark Resolved
@@ -261,7 +249,8 @@ export default function ReportDetailPage() {
                   <Button
                     onClick={() => openAction("dismissed")}
                     disabled={actionLoading}
-                    className="w-full bg-surface-2 text-ink hover:bg-surface-3"
+                    variant="secondary"
+                    fullWidth
                   >
                     <UserX size={16} strokeWidth={2} className="mr-2" />
                     Dismiss
@@ -272,18 +261,21 @@ export default function ReportDetailPage() {
                 <Button
                   onClick={() => updateStatus(report.id, "open")}
                   disabled={actionLoading}
-                  className="w-full bg-surface-2 text-ink hover:bg-surface-3"
+                  variant="secondary"
+                  fullWidth
                 >
                   <RotateCcw size={16} strokeWidth={2} className="mr-2" />
                   Reopen
                 </Button>
               )}
               {report.status === "open" && (
-<Button
-                    onClick={() => openAction("escalated")}
-                    disabled={actionLoading}
-                    className="w-full bg-red-600 text-white hover:bg-red-700"
-                  >
+                <Button
+                  onClick={() => openAction("escalated")}
+                  disabled={actionLoading}
+                  variant="primary"
+                  fullWidth
+                  className="bg-like text-white hover:brightness-110"
+                >
                   <AlertTriangle size={16} strokeWidth={2} className="mr-2" />
                   Escalate
                 </Button>
@@ -292,7 +284,8 @@ export default function ReportDetailPage() {
                 <Button
                   onClick={() => updateStatus(report.id, "open")}
                   disabled={actionLoading}
-                  className="w-full bg-surface-2 text-ink hover:bg-surface-3"
+                  variant="secondary"
+                  fullWidth
                 >
                   <RotateCcw size={16} strokeWidth={2} className="mr-2" />
                   Reopen
@@ -303,7 +296,7 @@ export default function ReportDetailPage() {
                 <textarea
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
-                  className="w-full h-24 rounded-lg border border-line bg-surface p-3 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none resize-none"
+                  className="w-full h-24 rounded-rsm border border-line bg-surface p-3 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none resize-none"
                   placeholder="Add internal notes for moderation team..."
                 />
               </div>
@@ -312,23 +305,22 @@ export default function ReportDetailPage() {
 
           {showNotes && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => { setShowNotes(false); setPendingStatus(null); setAdminNote(""); }}>
-              <div className="bg-surface rounded-2xl p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-surface rounded-rmd p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
                 <h3 className="text-title font-semibold text-ink mb-4">Add Admin Note</h3>
                 <p className="text-caption text-ink-3 mb-4">This note will be attached to the report action and visible in audit history.</p>
                 <textarea
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
-                  className="w-full h-24 rounded-lg border border-line bg-surface p-3 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none resize-none mb-4"
+                  className="w-full h-24 rounded-rsm border border-line bg-surface p-3 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none resize-none mb-4"
                   placeholder="Add internal notes for moderation team..."
                 />
                 <div className="flex gap-2">
-                  <Button className="flex-1 bg-surface-2 text-ink hover:bg-surface-3" onClick={() => { setShowNotes(false); setPendingStatus(null); setAdminNote(""); }}>
+                  <Button variant="secondary" className="flex-1" onClick={() => { setShowNotes(false); setPendingStatus(null); setAdminNote(""); }}>
                     Cancel
                   </Button>
                   <Button
                     onClick={() => { if (pendingStatus) updateStatus(report.id, pendingStatus); }}
                     disabled={actionLoading || !pendingStatus}
-                    className="bg-accent text-white hover:bg-accent-hover"
                   >
                     {actionLoading ? "Saving..." : "Save"}
                   </Button>

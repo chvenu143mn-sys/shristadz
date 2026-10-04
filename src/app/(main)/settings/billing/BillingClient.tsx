@@ -902,7 +902,7 @@ export default function BillingClient({
                     type="button"
                     onClick={handleCancel}
                     disabled={cancelState === "processing"}
-                    className="sub-btn sub-btn--primary"
+                    className="sub-btn sub-btn--destructive"
                   >
                     {cancelState === "processing" ? "Cancelling…" : "Confirm cancellation"}
                   </button>

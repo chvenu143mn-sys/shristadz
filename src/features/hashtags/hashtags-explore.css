@@ -99,7 +99,7 @@
 .hn-card-dot {
   display: flex; align-items: center; justify-content: center;
   width: 40px; height: 40px; flex: none;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--hn-surface-2);
   border: 1px solid var(--hn-line);
   color: var(--hn-brand);
@@ -156,7 +156,7 @@
   animation: hn-shimmer 1.2s ease-in-out infinite;
   border-color: var(--hn-line);
 }
-.hn-skel-dot { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.hn-skel-dot { width: 40px; height: 40px; border-radius: 12px; flex: none; }
 .hn-skel-line { height: 12px; border-radius: 6px; }
 @keyframes hn-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 

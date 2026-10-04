@@ -100,6 +100,7 @@
 .vp-topbar {
   position: absolute; top: 0; left: 0; right: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between;
+  min-height: 56px;
   padding: 10px 8px 0; padding-top: calc(10px + env(safe-area-inset-top));
   pointer-events: none;
 }
@@ -157,10 +158,15 @@
 .vp-product-title { font-size: 12px; color: rgba(255,255,255,.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vp-product-price { font-size: 11px; color: rgba(255,255,255,.70); font-variant-numeric: tabular-nums; }
 .vp-product-cta {
-  display: inline-flex; align-items: center; justify-content: center;
-  height: 44px; padding: 0 16px; border-radius: 999px; border: 0;
-  background: #fff; color: #000; font-size: 12px; font-weight: 700; flex: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 44px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  color: var(--vp-ink); font-size: 12px; font-weight: 700; flex: none; cursor: pointer;
+  transition: transform 120ms ease;
 }
+.vp-product-cta:active { transform: scale(0.96); }
 
 .vp-actions { display: flex; align-items: center; justify-content: space-between; max-width: 420px; margin-top: 10px; }
 .vp-actions-left { display: flex; align-items: center; gap: 16px; }
@@ -269,7 +275,7 @@
 }
 .vp-cm-replybar span { font-size: 12px; color: var(--cm-ink-2); }
 .vp-cm-replybar strong { color: var(--cm-ink); }
-.vp-cm-replybar button { height: 28px; padding: 0 10px; border: 0; background: transparent; color: var(--cm-ink-3); font-size: 12px; cursor: pointer; }
+.vp-cm-replybar button { min-height: 44px; min-width: 44px; padding: 6px 10px; border: 0; background: transparent; color: var(--cm-ink-3); font-size: 12px; font-weight: 600; cursor: pointer; }
 .vp-cm-composer {
   display: flex; align-items: center; gap: 8px;
   padding: 0 4px 0 14px; height: 44px;

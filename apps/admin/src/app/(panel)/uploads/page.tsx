@@ -56,6 +56,7 @@ export default function UploadsPage() {
   const [uploadFilter, setUploadFilter] = useState<(typeof uploadFilters)[number]>("all");
   const [webhookFilter, setWebhookFilter] = useState<(typeof webhookFilters)[number]>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
   const [page, setPage] = useState(1);
 
   const loadUploads = useCallback(async () => {
@@ -114,6 +115,7 @@ export default function UploadsPage() {
   const retryWebhook = useCallback(
     async (id: string, resolved: boolean) => {
       setBusyId(id);
+      setActionError("");
       try {
         const action = !resolved ? "resolve" : "retry";
         const body = !resolved ? { id, resolved: true } : { id, action: "retry", resolved: false };
@@ -124,13 +126,13 @@ export default function UploadsPage() {
         });
         if (!res.ok) {
           const b = await res.json().catch(() => ({}));
-          alert(`Retry failed (${res.status}): ${b?.error ?? "unknown error"}`);
+          setActionError(`Retry failed (${res.status}): ${b?.error ?? "unknown error"}`);
           return;
         }
         await loadWebhooks();
       } catch (err) {
         console.error(err);
-        alert("Retry failed. Check your connection and try again.");
+        setActionError("Retry failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
       }
@@ -268,6 +270,12 @@ export default function UploadsPage() {
   return (
     <>
       <PageHeader title="Uploads" description={subtitle} />
+
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+          {actionError}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-3 pb-4">
         <div className="flex gap-1.5">

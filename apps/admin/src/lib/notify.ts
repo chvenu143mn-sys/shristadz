@@ -119,3 +119,29 @@ export function commentAlert(
     body: `Your comment ${snippet}was removed for not meeting our community guidelines.`,
   };
 }
+
+export function dealStatusAlert(
+  status: string,
+  dealTitle: string | null
+): { title: string; body: string } | null {
+  const t = (dealTitle || "Untitled deal").slice(0, 140);
+  switch (status) {
+    case "ACTIVE":
+      return {
+        title: "Your deal is live",
+        body: `"${t}" passed review and is now visible on Getnayi.`,
+      };
+    case "ARCHIVED":
+      return {
+        title: "Deal archived",
+        body: `"${t}" was archived and is no longer shown to shoppers.`,
+      };
+    case "DRAFT":
+      return {
+        title: "Deal saved as draft",
+        body: `"${t}" is back in draft — edit and resubmit when ready.`,
+      };
+    default:
+      return null;
+  }
+}

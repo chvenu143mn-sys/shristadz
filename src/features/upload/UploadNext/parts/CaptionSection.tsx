@@ -32,6 +32,10 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
           ...(hashtags ?? []).filter((t) => !extracted.includes(t)),
         ]),
       );
+      const unchanged =
+        merged.length === (hashtags?.length ?? 0) &&
+        merged.every((tag, i) => tag === hashtags?.[i]);
+      if (unchanged) return;
       onHashtagsChange(merged);
     },
     [hashtags, onHashtagsChange],

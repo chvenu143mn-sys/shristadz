@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { loginAsFreshUser, cleanupE2eUser, lastE2eUserId, setUserRole } from "./helpers";
 
+// The POST /api/deals/new limiter is keyed by ipKey(request), which trusts
+// x-real-ip first. Every suite run in this shared tree (including parallel
+// sessions) drains the real-IP hourly bucket, so tests must mint a unique
+// per-invocation key or they inherit everyone else's consumption (observed:
+// 429 instead of 403/201 after repeated runs). Verified honored: 10 passes
+// then 429 at request 11 on one value, fresh passes on the next.
+function uniqueIp(): string {
+  const t = Date.now();
+  return `10.${(t >>> 24) & 255}.${(t >>> 16) & 255}.${t & 255}`;
+}
+
 test.describe("Deals", () => {
   test.describe.configure({ timeout: 60_000 });
 
@@ -19,6 +30,7 @@ test.describe("Deals", () => {
   test("guest POST to brand endpoint is rejected", async ({ request }) => {
     const res = await request.post("/api/deals/new", {
       data: { title: "Should not work", url: "https://www.amazon.in/dp/B0X" },
+      headers: { "x-real-ip": uniqueIp() },
     });
     expect(res.status()).toBe(401);
   });
@@ -29,7 +41,10 @@ test.describe("Deals", () => {
     const authCookie = cookies.find((c) => c.name.includes("auth-token"));
     const res = await request.post("/api/deals/new", {
       data: { title: "Regular user deal", url: "https://www.amazon.in/dp/B0X" },
-      headers: authCookie ? { cookie: `${authCookie.name}=${authCookie.value}` } : {},
+      headers: {
+        cookie: authCookie ? `${authCookie.name}=${authCookie.value}` : "",
+        "x-real-ip": uniqueIp(),
+      },
     });
     expect(res.status()).toBe(403);
   });
@@ -71,7 +86,10 @@ test.describe("Deals", () => {
         mrp: 999,
         salePrice: 499,
       },
-      headers: authCookie ? { cookie: `${authCookie.name}=${authCookie.value}` } : {},
+      headers: {
+        cookie: authCookie ? `${authCookie.name}=${authCookie.value}` : "",
+        "x-real-ip": uniqueIp(),
+      },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();

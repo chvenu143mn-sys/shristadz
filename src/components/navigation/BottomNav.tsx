@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Search, Plus, Bell, User, Bookmark } from "lucide-react";
-import { useUnreadCount } from "@/hooks";
+import { useUnreadCount, useFlowRole } from "@/hooks";
+import { isCreatorRole } from "@/lib/flow/state";
 import { haptics } from "@/lib/haptics";
 import "@/features/shell/shell.css";
 import "@/features/feednext/feednext.css";
@@ -48,6 +49,8 @@ function BrandMark() {
 export function SideNav() {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
+  const { role } = useFlowRole();
+  const canCreate = isCreatorRole(role);
   return (
     <nav className="sh-sidenav" aria-label="Primary">
       <Link href="/feed" className="sh-sidenav-brand" aria-label="Getnayi home">
@@ -78,10 +81,12 @@ export function SideNav() {
         })}
       </ul>
       <div className="sh-sidenav-spacer" />
-      <Link href="/upload" className="sh-sidenav-create" onClick={() => haptics.toggle()}>
-        <Plus size={17} strokeWidth={2.4} style={{ marginRight: 7 }} />
-        Create
-      </Link>
+      {canCreate && (
+        <Link href="/upload" className="sh-sidenav-create" onClick={() => haptics.toggle()}>
+          <Plus size={17} strokeWidth={2.4} style={{ marginRight: 7 }} />
+          Create
+        </Link>
+      )}
       <div className="sh-sidenav-foot">
         <Link href="/saved" className="sh-sidenav-footLink">
           <Bookmark size={18} strokeWidth={1.75} />
@@ -95,12 +100,15 @@ export function SideNav() {
 export function BottomNav({ variant: _variant = "shell", safeBottom: _safeBottom }: { variant?: "shell" | "feed"; safeBottom?: number }) {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
+  const { role } = useFlowRole();
+  const canCreate = isCreatorRole(role);
   return (
     <nav className="sh-nav" aria-label="Primary">
       <ul className="sh-nav-list">
         {items.map(({ href, label, icon: Icon, primary }) => {
           const active = isActive(pathname, href);
           if (primary) {
+            if (!canCreate) return null;
             return (
               <li key={href} className="sh-nav-li sh-nav-li--primary">
                 <Link

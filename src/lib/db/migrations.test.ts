@@ -70,3 +70,11 @@ describe("deals migration", () => {
     );
   });
 });
+
+describe("creator upload gate migration", () => {
+  it("seeds creator_approval_required in its own migration file", () => {
+    const sql = readFileSync(join(MIGRATIONS_DIR, "202610040001_creator_upload_gate.sql"), "utf8");
+    expect(sql).toMatch(/'creator_approval_required',\s*'true'/);
+    expect(sql).toMatch(/on conflict \(key\) do update/);
+  });
+});

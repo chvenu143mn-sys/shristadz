@@ -20,12 +20,18 @@ const ALLOWED_ROUTES = [
   "/creator/",
   "/search",
   "/trending",
+  "/notifications",
+  "/offline",
+  "/upload",
+  "/saved",
+  "/onboarding",
 ];
 
 function isAllowedUrl(url: string): boolean {
   try {
     const parsed = new URL(url, "https://www.getnayi.com");
-    if (parsed.origin !== "https://www.getnayi.com") return false;
+    if (parsed.origin !== "https://www.getnayi.com" && parsed.origin !== "https://getnayi.com") return false;
+    if (parsed.pathname === "/") return true;
     return ALLOWED_ROUTES.some((r) => parsed.pathname.startsWith(r));
   } catch {
     return false;
@@ -43,7 +49,7 @@ export async function GET(request: Request) {
     const rows = ((data as Record<string, unknown>[]) ?? []).map((n: Record<string, unknown>) => ({
       id: n.notification_id as string,
       title: (n.title as string) ?? "",
-      body: "",
+      body: typeof n.body === "string" ? n.body : "",
       segment: "All users",
       sent: new Date(n.created_at as string).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
       opens: Number(n.inapp_read ?? 0),
@@ -69,6 +75,8 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json().catch(() => ({}));
     const { title, body: bodyText, audience = "all", destination = "", userIds = [], testUserId = null } = body;
+    const rawKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
+    const idempotencyKey = rawKey && UUID_RE.test(rawKey) ? rawKey : null;
 
     const cleanTitle = typeof title === "string" ? normalizeText(title) : "";
     const cleanBody = typeof bodyText === "string" ? normalizeText(bodyText) : "";
@@ -96,7 +104,7 @@ export async function POST(request: NextRequest) {
       }
       ids = [requested || auth.user.id];
     } else if (audience === "specific" && Array.isArray(userIds)) {
-      ids = (userIds as string[]).filter((id): id is string => typeof id === "string").slice(0, MAX_BROADCAST_RECIPIENTS);
+      ids = [...new Set((userIds as string[]).filter((id): id is string => typeof id === "string"))].slice(0, MAX_BROADCAST_RECIPIENTS);
     } else {
       const pageSize = 1000;
       const allIds: string[] = [];
@@ -109,7 +117,7 @@ export async function POST(request: NextRequest) {
         allIds.push(...(page ?? []).map((u) => u.id));
         if (!page || page.length < pageSize) break;
       }
-      ids = allIds;
+      ids = [...new Set(allIds)];
     }
 
     if (ids.length === 0) return NextResponse.json({ ok: true, sent: 0 });
@@ -120,9 +128,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const batchId = crypto.randomUUID();
+    const batchId = idempotencyKey ?? crypto.randomUUID();
+    // Idempotent retry: a repeated POST with the same idempotencyKey must not
+    // double-send. The key is stored on every row; a prior batch short-circuits.
+    if (idempotencyKey) {
+      try {
+        const { count } = await admin
+          .from("Notification")
+          .select("id", { count: "exact", head: true })
+          .eq("data->>batchId", batchId)
+          .limit(1);
+        if ((count ?? 0) > 0) {
+          return NextResponse.json({ ok: true, sent: 0, duplicate: true, batchId });
+        }
+      } catch (lookupErr) {
+        console.error("[admin/notifications] idempotency lookup failed, proceeding", lookupErr);
+      }
+    }
     const dataPayload = dest ? { destination: dest, batchId } : { batchId };
     const chunkSize = 500;
+    let sent = 0;
     for (let i = 0; i < ids.length; i += chunkSize) {
       const chunk = ids.slice(i, i + chunkSize);
       const { error } = await admin.from("Notification").insert(
@@ -136,17 +161,34 @@ export async function POST(request: NextRequest) {
           data: dataPayload,
         }))
       );
-      if (error) throw error;
+      if (error) {
+        // Chunked inserts cannot roll back earlier chunks without a server
+        // transaction. Report the partial state honestly so the operator can
+        // decide (retry with the same idempotencyKey is safe for the missing
+        // tail only if earlier rows are excluded — see response.batchId).
+        console.error("[admin/notifications] chunk insert failed", { batchId, sent, error: error.message });
+        await logAdminAction({
+          action: "notification.broadcast_partial",
+          resourceType: "Notification",
+          after: { title: cleanTitle, sent, attempted: ids.length, audience, batchId },
+          request,
+        }).catch(() => {});
+        return NextResponse.json(
+          { error: "Broadcast partially sent", sent, attempted: ids.length, batchId },
+          { status: 500 }
+        );
+      }
+      sent += chunk.length;
     }
 
     await logAdminAction({
       action: "notification.broadcast",
       resourceType: "Notification",
-      after: { title: cleanTitle, body: cleanBody, sent: ids.length, audience, destination: dest },
+      after: { title: cleanTitle, body: cleanBody, sent: ids.length, audience, destination: dest, batchId },
       request,
     });
 
-    return NextResponse.json({ ok: true, sent: ids.length });
+    return NextResponse.json({ ok: true, sent: ids.length, batchId });
   } catch (error) {
     console.error("Admin notification send error:", error);
     return NextResponse.json({ error: "Failed to send notification" }, { status: 500 });

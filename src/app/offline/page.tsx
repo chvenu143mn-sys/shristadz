@@ -31,7 +31,7 @@ export default function OfflinePage() {
           Go home
         </Link>
       </div>
-      <p style={{ marginTop: 40, fontSize: 11, color: "rgba(255,255,255,.48)" }}>Getnayi keeps your place — saved and liked videos will sync when you reconnect.</p>
+      <p style={{ marginTop: 40, fontSize: 11, color: "rgba(255,255,255,.48)" }}>Likes, saves and comments need a connection — anything you tried offline will need to be retried once you are back.</p>
     </div>
   );
 }

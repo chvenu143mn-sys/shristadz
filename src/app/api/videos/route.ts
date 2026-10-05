@@ -109,7 +109,7 @@ export async function POST(request: Request) {
       if (!(await isApprovedCreator(user.id))) {
         await releaseVideoUpload(user.id).catch(() => {});
         return NextResponse.json(
-          { error: { code: "CREATOR_APPROVAL_REQUIRED", message: "Only approved creators can upload. Apply to become a creator." } },
+          { error: { code: "CREATOR_APPROVAL_REQUIRED", message: "Upload access requires an approved creator account. Check your application status in billing." } },
           { status: 403 }
         );
       }
@@ -301,6 +301,7 @@ export async function POST(request: Request) {
 
     // Caption track (optional WebVTT) → Bunny Storage → captionUrl on the video row.
     let captionUrl: string | null = null;
+    let captionPath: string | null = null;
     const captions = formData.get("captions") as File | null;
     if (captions && captions.size > 0) {
       if (captions.size > MAX_CAPTION_BYTES) {
@@ -316,9 +317,11 @@ export async function POST(request: Request) {
         const looksLikeVtt = /^\s*WEBVTT/i.test(normalized) && /-->/.test(normalized);
         if (!looksLikeVtt) throw new Error("not vtt");
         const clean = `captions/${guid}.vtt`;
+        captionPath = clean;
         captionUrl = await uploadStorageFile(clean, new File([normalized], `${guid}.vtt`, { type: "text/vtt" }), "text/vtt");
       } catch {
         if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
+        if (captionPath) await deleteStorageFile(captionPath).catch(() => undefined);
         return NextResponse.json(
           { error: { code: "VALIDATION_ERROR", message: "Caption file must be a valid .vtt with timed cues" } },
           { status: 400 }
@@ -329,6 +332,7 @@ export async function POST(request: Request) {
     for (const img of [legacyImageUrl, legacyRealImageUrl]) {
       if (img && !isHttpsUrl(img)) {
         if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
+        if (captionPath) await deleteStorageFile(captionPath).catch(() => undefined);
         return NextResponse.json(
           { error: { code: "VALIDATION_ERROR", message: "Product image link must be secure (https)" } },
           { status: 400 }
@@ -369,6 +373,7 @@ export async function POST(request: Request) {
     if (error) {
       const msg = error.message;
       if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
+      if (captionPath) await deleteStorageFile(captionPath).catch(() => undefined);
       if (msg.toLowerCase().includes("unknown category")) {
         return NextResponse.json(
           { error: { code: "VALIDATION_ERROR", message: "Unknown category" } },

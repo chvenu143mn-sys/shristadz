@@ -9,7 +9,7 @@ import { logSecurityEvent } from "@/lib/security-log";
 import { isSafeRedirectPath } from "@/lib/redirect";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
-import { firstUnmetRule, friendlyAuthError } from "@/lib/password-policy";
+import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import {
   clearPendingMfaSession,
   clearVerifiedMfaSession,
@@ -120,12 +120,23 @@ export async function signInWithPassword(
   // and hand off to the challenge; the flow guard refuses every protected route
   // until the VERIFIED ticket is present. Clearing any stale verified ticket
   // here means a fresh password login always re-challenges.
+  //
+  // Fail CLOSED when the factor state is unreadable: admitting the user without
+  // checking would silently skip a configured second factor. The just-created
+  // session is revoked so no half-signed-in state lingers; the user retries
+  // from the login form (no redirect loop — this is a terminal form error).
   let mfa: { totpEnabled: boolean; emailOtpEnabled: boolean } | null = null;
+  let mfaUnknown = false;
   try {
-    const { data: mfaData } = await supabase.rpc("get_my_mfa_state");
-    mfa = (mfaData as { totpEnabled: boolean; emailOtpEnabled: boolean }[] | null)?.[0] ?? null;
+    const { data: mfaData, error: mfaError } = await supabase.rpc("get_my_mfa_state");
+    if (mfaError) mfaUnknown = true;
+    else mfa = (mfaData as { totpEnabled: boolean; emailOtpEnabled: boolean }[] | null)?.[0] ?? null;
   } catch {
-    mfa = null;
+    mfaUnknown = true;
+  }
+  if (mfaUnknown) {
+    await supabase.auth.signOut().catch(() => null);
+    return { error: "We couldn't verify your sign-in. Try again." };
   }
 
   if (mfa && (mfa.totpEnabled || mfa.emailOtpEnabled) && data.user) {
@@ -190,6 +201,7 @@ export async function signUpWithPassword(
   if (!name || !email || !password) return { error: "Fill in all fields." };
   const unmetSignup = firstUnmetRule(password);
   if (unmetSignup) return { error: unmetSignup };
+  if (isCommonPassword(password)) return { error: COMMON_PASSWORD_ERROR };
 
   if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
     return { error: "We couldn't verify you're human. Try again." };
@@ -271,6 +283,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   const password = String(formData.get("password") ?? "");
   const unmet = firstUnmetRule(password);
   if (unmet) return { error: unmet };
+  if (isCommonPassword(password)) return { error: COMMON_PASSWORD_ERROR };
 
   // H9: a password change was previously unthrottled, unlike every other
   // credential path. Cap attempts per IP so the endpoint cannot be hammered.

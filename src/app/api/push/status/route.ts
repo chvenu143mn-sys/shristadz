@@ -12,9 +12,13 @@ export async function GET() {
 
   const { data: subs } = await supabase.rpc("get_my_push_subscriptions");
 
+  // The server cannot read Notification.permission (client-only API). Report
+  // the subscription count truthfully and let the client combine it with its
+  // local permission state — never claim "granted" on the server's behalf.
   return NextResponse.json({
     supported: true,
-    permission: "granted",
+    permission: "unknown",
+    clientCheckRequired: true,
     subscriptions: subs?.length ?? 0,
   });
 }

@@ -80,21 +80,6 @@ function matchesCidr(ip: string, entry: string): boolean {
   return false;
 }
 
-function clientIp(request: Request): string | null {
-  const xff = request.headers.get("x-forwarded-for");
-  if (xff) {
-    const parts = xff.split(",").map((p) => p.trim()).filter(Boolean);
-    const last = parts[parts.length - 1];
-    if (last) return last;
-  }
-  const real = request.headers.get("x-real-ip");
-  if (real) return real;
-  const addr = request.headers.get("x-vercel-forwarded-for");
-  if (!addr) return null;
-  const vparts = addr.split(",").map((p) => p.trim()).filter(Boolean);
-  return vparts[vparts.length - 1] ?? null;
-}
-
 export async function POST(request: Request) {
   const secret = process.env.BUNNY_STREAM_READ_ONLY_API_KEY;
   if (!secret) {
@@ -107,8 +92,11 @@ export async function POST(request: Request) {
   // IP allowlist: if BUNNY_WEBHOOK_ALLOWED_IPS is set, reject every caller
   // whose address is not on it. Bunny Stream signs webhooks from its own
   // hosts, so the allowlist is a cheap second factor against leaked secrets.
+  // The address uses the same derivation as rate limiting (ipKey) so both
+  // checks agree on who the caller is.
   const allowlist = process.env.BUNNY_WEBHOOK_ALLOWED_IPS;
-  const ip = clientIp(request);
+  const derivedIp = ipKey(request);
+  const ip = derivedIp === "unknown" ? null : derivedIp;
   if (allowlist) {
     const entries = allowlist.split(",").map((s) => s.trim()).filter(Boolean);
     const ok = ip ? entries.some((e) => matchesCidr(ip, e)) : false;
@@ -175,6 +163,9 @@ export async function POST(request: Request) {
     let error_message: string | null =
       ENCODE_FAILED.has(status) ? `Bunny encode failed with status ${status}` : null;
     let resolved = ENCODE_DONE.has(status);
+    // Compensation below runs only for definitively-broken assets. A transient
+    // stream-lookup failure must NOT trigger it — the asset may be healthy.
+    let assetBroken = ENCODE_FAILED.has(status);
 
     // 4.2: verify the transcoded asset is actually playable before declaring
     // success — a webhook with status 3/4 but a missing/locked asset means
@@ -186,12 +177,14 @@ export async function POST(request: Request) {
         if (!(duration > 0)) {
           error_message = "Encoding finished but stream has no playable duration";
           resolved = false;
+          assetBroken = true;
         } else if (duration > MAX_DURATION_SECONDS) {
           // M6: no upper bound existed, so an oversized upload consumed
           // transcoding and delivery budget with no ceiling. Flag it for
           // review instead of silently accepting it.
           error_message = `Duration ${Math.round(duration)}s exceeds the ${MAX_DURATION_SECONDS}s limit`;
           resolved = false;
+          assetBroken = true;
         }
       } catch (err) {
         console.error("[webhooks/bunny] duration check failed", err);
@@ -213,6 +206,51 @@ export async function POST(request: Request) {
         { onConflict: "fingerprint", ignoreDuplicates: true }
       );
     if (error) throw error;
+
+    // Compensation for definitively-broken assets: the bytes will never play,
+    // so (a) hide the PENDING row before moderation can approve a dead player,
+    // (b) refund the uploader's monthly slot, (c) tell them to re-upload.
+    // Best-effort only — the journal upsert above is the source of truth and
+    // this must never turn a recorded webhook into a 500.
+    if (assetBroken) {
+      try {
+        const { data: session } = await supabase
+          .from("VideoUpload")
+          .select("userId")
+          .eq("guid", guid)
+          .maybeSingle();
+        const ownerId =
+          session && typeof (session as { userId?: unknown }).userId === "string"
+            ? (session as { userId: string }).userId
+            : null;
+        await supabase
+          .from("Video")
+          .update({ status: "REMOVED" })
+          .eq("status", "PENDING")
+          .like("videoUrl", `%${guid}%`);
+        if (ownerId) {
+          await supabase.rpc("release_video_upload", { p_user_id: ownerId }).then(
+            () => undefined,
+            () => undefined
+          );
+          await supabase
+            .from("Notification")
+            .insert({
+              id: crypto.randomUUID(),
+              userId: ownerId,
+              type: "MODERATION",
+              title: "Video processing failed",
+              body: "Your video could not be processed. Your upload slot was refunded — please try uploading again.",
+            })
+            .then(
+              () => undefined,
+              () => undefined
+            );
+        }
+      } catch (compErr) {
+        console.error("[webhooks/bunny] compensation failed", compErr);
+      }
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {

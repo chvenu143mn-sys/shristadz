@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, LOGIN, LOGIN_HOUR } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
-import { firstUnmetRule, friendlyAuthError } from "@/lib/password-policy";
+import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 
 export async function POST(request: NextRequest) {
   const user = await requireAuth().catch(() => null);
@@ -34,6 +34,9 @@ export async function POST(request: NextRequest) {
   const unmet = firstUnmetRule(newPassword);
   if (unmet) {
     return NextResponse.json({ error: unmet }, { status: 400 });
+  }
+  if (isCommonPassword(newPassword)) {
+    return NextResponse.json({ error: COMMON_PASSWORD_ERROR }, { status: 400 });
   }
   if (newPassword === currentPassword) {
     return NextResponse.json(

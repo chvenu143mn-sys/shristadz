@@ -135,8 +135,8 @@ export function usePublish(args: UsePublishArgs) {
         sessionStorage.removeItem("getnayi:feed-cache");
         sessionStorage.removeItem("getnayi:feed-position");
       } catch {}
-      toast("Review sent — it will be published after a quick check");
-      setTimeout(() => router.push("/feed"), 1600);
+      toast("Submitted for review — track its status in Settings → Media");
+      setTimeout(() => router.push("/settings/media"), 1600);
     } catch (err) {
       setError("Upload failed - please try again later");
       setPhase("idle");

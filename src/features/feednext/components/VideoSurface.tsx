@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
-import { Pause, Play } from "lucide-react";
+import { Captions, Pause, Play } from "lucide-react";
 import { sendFeedEvents } from "../interactions";
 import { recordVideoWatched } from "@/lib/pwa/engagement";
 import { trackFirstWatch } from "@/services/analytics";
@@ -40,6 +40,11 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [flash, setFlash] = useState<{ kind: "play" | "pause"; id: number } | null>(null);
   const [failed, setFailed] = useState(false);
+  // Buffering: true from attach until the first playable frame, and during
+  // any mid-playback stall. Previously a stall showed a frozen frame with no
+  // affordance — the spinner is the only new UI.
+  const [buffering, setBuffering] = useState(false);
+  const [ccOn, setCcOn] = useState(false);
 
   const isHls = src?.includes(".m3u8") ?? false;
   const effectiveSoundOn = soundOn && !blockedRef.current;
@@ -66,6 +71,8 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
       secAccRef.current = 0;
       lastTRef.current = 0;
       setFailed(false);
+      setBuffering(false);
+      setCcOn(false);
     } else {
       startedRef.current = false;
       const sec = Math.round(secAccRef.current);
@@ -175,6 +182,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
     }
     if (!shouldMount) return;
 
+    // Initial load: show the spinner until the first playable frame fires
+    // canplay/playing. Failed attaches clear it via onError/fail paths.
+    setBuffering(true);
     video.muted = !effectiveSoundOn;
     video.playsInline = true;
     video.preload = "auto";
@@ -222,11 +232,28 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
       if (!video.paused && d > 0 && d <= 6) secAccRef.current += d;
       lastTRef.current = t; // loop reset: currentTime drops to 0, next delta starts fresh
     };
+    const onWaiting = () => setBuffering(true);
+    const onStalled = () => setBuffering(true);
+    const onPlaying = () => setBuffering(false);
+    const onCanPlay = () => setBuffering(false);
+    const onError = () => {
+      setBuffering(false);
+      setFailed(true);
+    };
     video.addEventListener("timeupdate", onTimeUpdate);
-    video.addEventListener("error", () => setFailed(true));
+    video.addEventListener("waiting", onWaiting);
+    video.addEventListener("stalled", onStalled);
+    video.addEventListener("playing", onPlaying);
+    video.addEventListener("canplay", onCanPlay);
+    video.addEventListener("error", onError);
 
     return () => {
       video.removeEventListener("timeupdate", onTimeUpdate);
+      video.removeEventListener("waiting", onWaiting);
+      video.removeEventListener("stalled", onStalled);
+      video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("canplay", onCanPlay);
+      video.removeEventListener("error", onError);
       cleanup();
     };
   }, [active, src, isHls, effectiveSoundOn, attachHls, onAutoplayBlocked]);
@@ -239,6 +266,22 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
       video.play().catch(() => {});
     }
   }, [effectiveSoundOn, active]);
+
+  const toggleCC = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      const video = videoRef.current;
+      const next = !ccOn;
+      setCcOn(next);
+      try {
+        const tracks = video?.textTracks;
+        if (tracks && tracks.length > 0 && tracks[0]) {
+          tracks[0].mode = next ? "showing" : "disabled";
+        }
+      } catch {}
+    },
+    [ccOn]
+  );
 
   const togglePlay = useCallback(() => {
     const video = videoRef.current;
@@ -287,6 +330,39 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
           )}
           <span>Video unavailable</span>
         </div>
+      )}
+      {buffering && !failed && shouldMount && active && (
+        <div className="fn-video-fallback" role="status" aria-label="Loading video">
+          <span className="fn-spinner" aria-hidden />
+        </div>
+      )}
+      {captionSrc && active && !failed && shouldMount && (
+        <button
+          type="button"
+          onClick={toggleCC}
+          aria-pressed={ccOn}
+          aria-label={ccOn ? "Hide captions" : "Show captions"}
+          title={ccOn ? "Hide captions" : "Show captions"}
+          style={{
+            position: "absolute",
+            right: 12,
+            bottom: 96,
+            zIndex: 5,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 36,
+            height: 36,
+            borderRadius: 999,
+            border: "1px solid rgba(255,255,255,0.2)",
+            background: ccOn ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.12)",
+            color: "#fff",
+            cursor: "pointer",
+            backdropFilter: "blur(20px)",
+          }}
+        >
+          <Captions size={18} strokeWidth={1.75} aria-hidden />
+        </button>
       )}
       {flash && (
         <div key={flash.id} className="fn-flash">

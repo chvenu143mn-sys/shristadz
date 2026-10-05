@@ -6,7 +6,7 @@ import { ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
 import { useToast } from "@/components/ui/Toast";
 import { signUpWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
-import { firstUnmetRule } from "@/lib/password-policy";
+import { firstUnmetRule, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
@@ -50,6 +50,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     else if (!EMAIL_RE.test(email.trim())) next.email = "That doesn't look like a valid email address.";
     const unmetPw = firstUnmetRule(password);
     if (unmetPw) next.password = unmetPw;
+    else if (isCommonPassword(password)) next.password = COMMON_PASSWORD_ERROR;
     if (confirm !== password) next.confirm = "Passwords don't match.";
     if (!terms) next.terms = "Agree to the Terms and Privacy Policy to continue.";
     setErrors(next);

@@ -32,7 +32,23 @@ export async function POST(
       throw error;
     }
 
-    return NextResponse.json({ liked: data?.liked ?? false });
+    const liked = data?.liked ?? false;
+    // Return the authoritative count so the client can reconcile optimistic UI
+    // instead of drifting after races/failures. Best-effort: the toggle itself
+    // already succeeded.
+    let likeCount: number | null = null;
+    try {
+      const { data: row } = await supabase
+        .from("Video")
+        .select("likeCount")
+        .eq("id", videoId)
+        .maybeSingle();
+      if (row && typeof (row as { likeCount?: unknown }).likeCount === "number") {
+        likeCount = (row as { likeCount: number }).likeCount;
+      }
+    } catch {}
+
+    return NextResponse.json({ liked, ...(likeCount === null ? {} : { likeCount }) });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

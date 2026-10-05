@@ -1,17 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { kvDel, kvGet, kvSetNX } from "@/lib/kv";
+import { rateLimit } from "@/lib/rate-limit";
 
 const GATE_COOKIE = "gn_admin_gate";
 const TICKET_TTL_SECONDS = 24 * 60 * 60; // 24h - the ticket is short-lived by design
 
-// Tiny in-memory per-IP rate limiter (5 attempts per 10 min). Module state is
-// per-instance on serverless - good enough to slow brute force of the key.
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_MAX_ATTEMPTS = 5;
-const attemptsByIp = new Map<string, { count: number; resetAt: number }>();
+// Gate attempt throttle (5 unlock attempts per 10 min per IP) via the shared
+// rate-limit store (Upstash when configured, memory fallback). A module-level
+// Map would be per-instance on serverless and trivially bypassed by fanning
+// requests across instances.
+const GATE_ATTEMPT_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 } as const;
 
-// One-time tokens stored temporarily (in-memory for serverless, could be Redis for multi-instance)
-const pendingTokens = new Map<string, { expiresAt: number; ticketPath: string }>();
+// One-time unlock tokens (5-minute TTL). Stored in shared KV so a token
+// minted on one serverless instance can be claimed on another. The value
+// holds the ticket path for audit symmetry with the previous Map shape.
 
 async function sha256Hex(input: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
@@ -43,20 +46,9 @@ function getClientIp(request: NextRequest): string {
   return "unknown";
 }
 
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  if (attemptsByIp.size > 1000) {
-    for (const [key, rec] of attemptsByIp) {
-      if (now > rec.resetAt) attemptsByIp.delete(key);
-    }
-  }
-  const rec = attemptsByIp.get(ip);
-  if (!rec || now > rec.resetAt) {
-    attemptsByIp.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return false;
-  }
-  rec.count += 1;
-  return rec.count > RATE_MAX_ATTEMPTS;
+async function isRateLimited(ip: string): Promise<boolean> {
+  const rl = await rateLimit({ key: `gate:attempt:ip:${ip}`, ...GATE_ATTEMPT_LIMIT });
+  return !rl.ok;
 }
 
 // Generate a secure one-time token ID
@@ -71,7 +63,7 @@ async function generateTokenId(): Promise<string> {
 // Returns a one-time token that must be exchanged for a gate cookie at /gate?token=<token>
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
-  if (isRateLimited(ip)) {
+  if (await isRateLimited(ip)) {
     return new NextResponse("Too many attempts", { status: 429 });
   }
 
@@ -85,13 +77,12 @@ export async function POST(request: NextRequest) {
   }
 
   const tokenId = await generateTokenId();
-  const now = Date.now() / 1000;
-  
-  // Store token for 5 minutes, will be exchanged for a cookie
-  pendingTokens.set(tokenId, {
-    expiresAt: now + 300, // 5 minutes
-    ticketPath: `/gate?token=${tokenId}`
-  });
+
+  // Single-use, 5 minutes. kvSetNX also guards double-mint collisions.
+  const claimed = await kvSetNX(`gate:token:${tokenId}`, `/gate?token=${tokenId}`, 300);
+  if (!claimed) {
+    return new NextResponse("Try again", { status: 500 });
+  }
 
   // Audit log
   try {
@@ -121,19 +112,15 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Missing token", { status: 400 });
   }
 
-  const pending = pendingTokens.get(token);
+  const pending = await kvGet(`gate:token:${token}`);
   if (!pending) {
     return new NextResponse("Invalid or expired token", { status: 404 });
   }
 
-  const now = Date.now() / 1000;
-  if (now > pending.expiresAt) {
-    pendingTokens.delete(token);
-    return new NextResponse("Token expired", { status: 410 });
-  }
-
-  // Consume the one-time token
-  pendingTokens.delete(token);
+  // Consume the one-time token. GET-then-DEL admits a microscopic double-claim
+  // race across instances; both winners receive the identical gate cookie, so
+  // the worst case is two tabs unlocking at once — not a privilege gain.
+  await kvDel(`gate:token:${token}`);
 
   // Generate the gate ticket
   const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";

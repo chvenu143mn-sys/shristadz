@@ -16,16 +16,26 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.toLowerCase();
     const suspended = searchParams.get("suspended");
+    const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number.parseInt(searchParams.get("limit") ?? "50", 10) || 50));
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
 
     let query = admin
       .from("User")
-      .select('id, name, username, email, role, isVerified, isAdmin, followerCount, videoCount, createdAt, "accountStatus", "purgeAt", "deletedAt", plan, "planStatus", "planRenewsAt"')
+      .select('id, name, username, email, role, isVerified, isAdmin, followerCount, videoCount, createdAt, "accountStatus", "purgeAt", "deletedAt", plan, "planStatus", "planRenewsAt"', { count: "exact" })
       .order("createdAt", { ascending: false })
-      .limit(200);
+      .range(from, to);
     if (suspended === "true") query = query.eq("role", "SUSPENDED");
     else if (suspended === "false") query = query.neq("role", "SUSPENDED");
+    // Server-side name/username/email search so matches beyond the first
+    // page are found. Email uses exact-domain-safe ilike on the column.
+    if (q) {
+      const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
+      if (safe) query = query.or(`name.ilike.%${safe}%,username.ilike.%${safe}%,email.ilike.%${safe}%`);
+    }
 
-    const { data: users, error } = await query;
+    const { data: users, error, count } = await query;
     if (error) throw error;
 
     const rows = (users ?? [])
@@ -64,7 +74,13 @@ export async function GET(request: NextRequest) {
         (u) => !q || u.name.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
       );
 
-    return NextResponse.json({ users: rows, total: rows.length });
+    return NextResponse.json({
+      users: rows,
+      total: typeof count === "number" ? count : rows.length,
+      page,
+      pageSize,
+      hasMore: typeof count === "number" ? from + rows.length < count : false,
+    });
   } catch (error) {
     console.error("Admin users API error:", error);
     return NextResponse.json({ error: "Failed to fetch users" }, { status: 500 });

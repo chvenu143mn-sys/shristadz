@@ -2,6 +2,49 @@ import { createClient } from "@supabase/supabase-js";
 
 const loggedWindows = new Map<string, number>();
 
+// Money/security events worth paging the operator for. Everything else stays
+// DB-only. ALERT_WEBHOOK_URL is optional — unset means log-only (same as before).
+const ALERT_TYPES = new Set([
+  "webhook_signature_invalid",
+  "payment_mismatch",
+  "payment_disputed",
+  "plan_transition_rejected",
+]);
+
+async function alertIfNeeded(type: string, key: string, detail: Record<string, unknown>): Promise<void> {
+  if (!ALERT_TYPES.has(type)) return;
+  const url = process.env.ALERT_WEBHOOK_URL;
+  if (!url) return;
+  try {
+    const bits = Object.entries(detail ?? {})
+      .map(([k, v]) => `${k}: ${String(v).slice(0, 120)}`)
+      .join(" · ");
+    const text = `🔴 *${type}*\nKey \`${key}\` — ${bits || "no detail"}`;
+    const payload = url.includes("discord.com/api") || url.includes("discordapp.com/api")
+      ? {
+          username: "Getnayi Security",
+          embeds: [
+            {
+              title: `🔴 ${type}`,
+              description: `Key \`${key}\` — ${bits || "no detail"}`.slice(0, 2000),
+              color: 0xe74c3c,
+              footer: { text: "getnayi.com security feed" },
+              timestamp: new Date().toISOString(),
+            },
+          ],
+        }
+      : { text };
+    await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(3000),
+    }).catch(() => {});
+  } catch {
+    // never break the caller
+  }
+}
+
 function shouldLog(type: string, key: string, windowMs: number): boolean {
   const bucket = Math.floor(Date.now() / windowMs);
   const mapKey = `${type}:${bucket}:${key}`;
@@ -33,6 +76,7 @@ export async function logSecurityEvent(
     | "mfa_verify_failed"
     | "webhook_signature_invalid"
     | "payment_mismatch"
+    | "payment_disputed"
     | "plan_transition_rejected"
     | "subscription_activated"
     | "subscription_denied"
@@ -57,6 +101,7 @@ export async function logSecurityEvent(
       p_key: key,
       p_detail: detail,
     });
+    await alertIfNeeded(type, key, detail);
   } catch {
     // logging must never break the request it runs on
   }

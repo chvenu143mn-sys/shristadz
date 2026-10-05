@@ -197,7 +197,7 @@ function FeedContent({
             snapRef={snapRef}
             onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
             onOpenProduct={(videoId, productId) => {
-              trackEvent({ name: "product_tap", properties: { videoId, productId } });
+              trackEvent({ name: "product_tap", properties: { videoId, productId, source: "dock" } });
               setSheet({ kind: "product", videoId, productId });
             }}
             onShareVideo={(video) => setShareVideo(video)}
@@ -271,11 +271,11 @@ function FeedContent({
       </div>
       <FeedDesktopSide
         video={videos.length > 0 ? videos[liveIndex] : undefined}
-        onOpenProduct={() => {
+        onOpenProduct={(productId) => {
           const live = videos[liveIndex];
           if (!live) return;
-          trackEvent({ name: "product_tap", properties: { videoId: live.id } });
-          setSheet({ kind: "product", videoId: live.id });
+          trackEvent({ name: "product_tap", properties: { videoId: live.id, productId: productId ?? null, source: "rail" } });
+          setSheet({ kind: "product", videoId: live.id, productId });
         }}
       />
     </div>

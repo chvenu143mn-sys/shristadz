@@ -152,6 +152,21 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Disputes/chargebacks deliberately change NO subscription state on their
+    // own: the payload shape differs from subscription events and auto-revoking
+    // on it risks bricking paid users over provider noise. Instead the event
+    // is journaled (idempotent, like everything else here), paged to the
+    // billing channel, and left for manual review — the reviewer revokes via
+    // the admin panel, which writes the audited apply_plan_event transition.
+    if (event.startsWith("dispute.")) {
+      await settleProviderEvent(SOURCE, providerEventId, `dispute logged for manual review: ${event}`);
+      await logSecurityEvent("payment_disputed", "main", "razorpay", {
+        event,
+        subscription: str(subscription?.id),
+        payment: str(payment?.id),
+      }).catch(() => {});
+      return NextResponse.json({ ok: true, disputed: true });
+    }
     const transition = transitionFor(event, subscription ?? {});
     if (transition.kind === "ignore") {
       await settleProviderEvent(SOURCE, providerEventId);
@@ -275,6 +290,22 @@ export async function POST(request: Request) {
         })
         .eq("id", userId)
         .eq("pendingSubscriptionId", subscriptionId);
+    }
+
+    // A plan change takes effect when the webhook confirms the NEW plan. Clear
+    // the intent only on match — a webhook for the old plan (or an unrelated
+    // event) must not erase it. Best-effort: missing columns are ignored.
+    if (transition.toPlan && (transition.event === "ACTIVATED" || transition.event === "RENEWED")) {
+      try {
+        const admin = createAdminClient();
+        await admin
+          .from("User")
+          .update({ pendingPlanChangeTo: null, pendingPlanChangeAt: null })
+          .eq("id", userId)
+          .eq("pendingPlanChangeTo", transition.toPlan);
+      } catch (clearErr) {
+        console.error("[razorpay] pending-plan-change clear failed", clearErr);
+      }
     }
 
     await settleProviderEvent(SOURCE, providerEventId);

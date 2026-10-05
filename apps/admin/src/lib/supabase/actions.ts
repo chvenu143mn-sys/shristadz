@@ -10,6 +10,7 @@ import { adminLoginRateLimit, rateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent, maskEmail } from "@/lib/security-log";
 import { generateSecret, otpauthUri, totpAt, verifyTotp } from "@/lib/totp";
 import { generateRecoveryCodes, findUnusedIndex, hashRecoveryCode } from "@/lib/recovery-codes";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
   MFA_COOKIE,
   MFA_PENDING_COOKIE,
@@ -18,10 +19,14 @@ import {
   issuePendingMfaCookie,
   readPendingMfaCookie,
 } from "@/lib/mfa-session";
+import { kvSetNX } from "@/lib/kv";
 
 const MFA_VERIFY_LIMIT = { limit: 10, windowMs: 600_000 } as const;
-const MFA_REPLAY_TTL_MS = 5 * 60 * 1000;
-const mfaUsedSteps = new Map<string, { step: number; at: number }>();
+const MFA_REPLAY_TTL_SECONDS = 5 * 60;
+
+function mfaStepKey(userId: string, step: number): string {
+  return `mfa-step:${userId}:${step}`;
+}
 
 function mfaStepForCode(secret: string, code: string): number | null {
   const cleaned = code.replace(/\s+/g, "");
@@ -37,19 +42,12 @@ function mfaStepForCode(secret: string, code: string): number | null {
   return null;
 }
 
-function mfaStepReplayed(userId: string, step: number): boolean {
-  const now = Date.now();
-  if (mfaUsedSteps.size > 5000) {
-    for (const [k, v] of mfaUsedSteps) {
-      if (now - v.at > MFA_REPLAY_TTL_MS) mfaUsedSteps.delete(k);
-    }
-  }
-  const last = mfaUsedSteps.get(userId);
-  return !!last && step <= last.step && now - last.at <= MFA_REPLAY_TTL_MS;
-}
-
-function recordMfaStep(userId: string, step: number): void {
-  mfaUsedSteps.set(userId, { step, at: Date.now() });
+async function mfaStepReplayed(userId: string, step: number): Promise<boolean> {
+  // Distributed replay guard: a TOTP stepcode must never verify twice, on any
+  // instance. kvSetNX is atomic — false means this exact step was already
+  // consumed within the window. Falls back to per-instance memory when KV is
+  // unconfigured (same posture as the rate-limit store).
+  return !(await kvSetNX(mfaStepKey(userId, step), "1", MFA_REPLAY_TTL_SECONDS));
 }
 
 export type AdminAuthResult = { error?: string; mfaRequired?: boolean };
@@ -61,6 +59,13 @@ export async function signInAsAdmin(
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Enter your email and password." };
+
+  // Opt-in bot protection (mirrors the main app): when TURNSTILE_SECRET_KEY is
+  // unset verification passes through, so local/dev logins are unaffected.
+  if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "") || null))) {
+    await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), { reason: "turnstile_failed" });
+    return { error: "We couldn't verify you're human. Try again." };
+  }
 
   const blockedForMs = await adminLoginRateLimit(email);
   if (blockedForMs !== undefined) {
@@ -163,14 +168,17 @@ export async function verifyMfa(
 
   if (recoveryIdx === -1) {
     const step = mfaStepForCode(profile.totpSecret, code);
-    if (step === null || mfaStepReplayed(profile.id, step) || !verifyTotp(profile.totpSecret, code)) {
+    // Claim-then-verify ordering: the replay claim consumes the step even if
+    // the subsequent verifyTotp fails (clock edge). A failed attempt therefore
+    // burns that 30s code — fail-closed, and the user simply waits for the
+    // next code. This matches the previous single-instance semantics.
+    if (step === null || (await mfaStepReplayed(profile.id, step)) || !verifyTotp(profile.totpSecret, code)) {
       await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
         reason: "invalid_mfa_code",
         id: profile.id,
       });
       return { error: "That code isn't valid. Try again." };
     }
-    recordMfaStep(profile.id, step);
   }
 
   if (recoveryIdx !== -1) {

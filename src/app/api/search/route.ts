@@ -55,10 +55,11 @@ export async function GET(request: NextRequest) {
       contentType,
     });
     const result = await cachedJson<Record<string, unknown[]>>(rKey, 120, async () => {
-      // Fetch a window large enough to fill the current page. Since search_all
-      // uses LIMIT (not OFFSET), we fetch up to (offset + limit) rows per type
-      // and slice on the API side. For page 1, offset=0 so we just fetch `limit`.
-      const fetchLimit = limit + offset;
+      // Fetch a window large enough to fill the current page plus one extra
+      // row per type so hasNext is decidable. Since search_all uses LIMIT
+      // (not OFFSET), we fetch up to (offset + limit + 1) rows per type and
+      // slice on the API side. For page 1, offset=0 so we fetch limit+1.
+      const fetchLimit = limit + offset + 1;
       const { data, error } = await withTimeout(
         supabase.rpc("search_all", {
           p_query: q,

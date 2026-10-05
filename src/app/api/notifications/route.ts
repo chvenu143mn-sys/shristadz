@@ -78,6 +78,21 @@ export async function PATCH(request: NextRequest) {
     const user = await requireAuth();
     const supabase = await createClient();
     const body = await request.json().catch(() => null);
+
+    // Mark-all-read: same owner-scoped update without an id list, so the
+    // activity page no longer has to enumerate up to 50 ids per call.
+    if (body?.markAllRead === true) {
+      const { error } = await supabase
+        .from("Notification")
+        .update({ isRead: true })
+        .eq("userId", user.id)
+        .eq("isRead", false);
+
+      if (error) throw error;
+
+      return NextResponse.json({ success: true, markAllRead: true });
+    }
+
     const rawIds = body?.notificationIds;
 
     if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 50) {

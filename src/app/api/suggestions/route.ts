@@ -6,7 +6,7 @@ import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson } from "@/lib/redis";
 
 // Anonymous suggestions are viewer-independent — safe to share.
-const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300 });
+const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 30, swrSeconds: 120 });
 // Logged-in suggestions exclude the viewer's follows — per-user, never shared.
 const USER_CACHE = noStoreHeaders();
 

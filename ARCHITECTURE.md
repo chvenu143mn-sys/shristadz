@@ -15,7 +15,7 @@ Next.js 15.5 / React 19, Supabase (auth + Postgres + RPC, schema in `supabase/mi
 | `src/features/products/ProductQA.tsx` | “Ask your doubt” thread under product | client |
 | `POST /api/alerts` / `DELETE /api/alerts/[id]` | `saved_product_alerts` | 60/20 per min |
 | `GET /alerts` + `Profile -> Price alerts` | user alert list | — |
-| `GET /api/r/affiliate?to=` | appends `src/aff_ref`, logs `affiliate_clicks`→`referral_events`, 302 | — |
+| `GET /api/r/affiliate?to=` | REMOVED — product links open directly (no same-origin hop); row kept for history, see `src/lib/external-link.ts` | — |
 | `GET /api/videos/[id]/watermark` | watermarked HLS `getnayi.com · @user` | — |
 | `GET /api/weekly` | last 7d `PUBLISHED` by viewCount top 10 | — |
 | `src/components/WeeklyStrip.tsx` | “Is hafte ka” strip + `weekly_click` via `batch-events` | client |
@@ -27,7 +27,7 @@ Next.js 15.5 / React 19, Supabase (auth + Postgres + RPC, schema in `supabase/mi
 | `apps/admin/src/components/admin/AdminSidebar.tsx` | Groups Cohorts/Brand/Landing A/B under Growth | — |
 
 ## Agentic
-`src/proxy.ts` rewrites `Accept: text/markdown` or agent UA to `/api/markdown` with `Vary: User-Agent, Accept` merged with Next `rsc` vary. `public/llms.txt`, `/opengraph-image`, `/not-found` markdown.
+`src/middleware.ts` rewrites `Accept: text/markdown` or agent UA to `/api/markdown` with `Vary: User-Agent, Accept` merged with Next `rsc` vary. `public/llms.txt`, `/opengraph-image`, `/not-found` markdown.
 
 ## Events
 `POST /api/events/batch` accepts `view/like/save/share/comment/follow/progress/product_open/store_click/weekly_click/landing_view` → `supabase.rpc(record_events_batch)` + `increment_views_batch` for views. `src/lib/batch-events.ts` queues (max 100, flush 20 or 5s, beacon on `pagehide`).

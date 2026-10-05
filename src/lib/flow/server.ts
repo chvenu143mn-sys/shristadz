@@ -244,8 +244,11 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     );
     if (!error) mfa = ((data as MfaRow[] | null)?.[0] ?? null) as MfaRow | null;
   } catch (err) {
-    // Fail OPEN on a read failure: an unavailable MFA RPC must not lock every
-    // user out of the app. The factor flags still fail closed when readable.
+    // Fail OPEN on a read failure for already-authed browsing: an unavailable
+    // MFA RPC must not 500 every protected page (see the degrade rationale
+    // above). Fresh password logins still fail CLOSED at the sign-in boundary
+    // (actions.ts revokes the session when the state is unreadable), so this
+    // path can never mint a session without a second-factor check.
     console.error("[flow] get_my_mfa_state failed:", err instanceof Error ? err.message : String(err));
   }
 

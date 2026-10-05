@@ -154,6 +154,22 @@ export async function POST(request: Request) {
 
       const result = await response.json();
 
+      // Persist the intent: if the webhook is missed or delayed, the status
+      // route can still show "changing to X, effective at renewsAt" instead
+      // of silence. Best-effort — the Razorpay update above already succeeded.
+      try {
+        const { createAdminClient } = await import("@/lib/supabase/admin");
+        await createAdminClient()
+          .from("User")
+          .update({
+            pendingPlanChangeTo: toPlanId,
+            pendingPlanChangeAt: new Date().toISOString(),
+          })
+          .eq("id", user.id);
+      } catch (persistErr) {
+        console.error("[billing/plan-change] pending-change persist failed", persistErr);
+      }
+
       await logSecurityEvent(
         "subscription_activated", // closest event type
         "main",

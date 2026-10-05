@@ -6,29 +6,16 @@ import Link from "next/link";
 import { Lock, Eye, EyeOff, ChevronLeft } from "lucide-react";
 
 import { updatePassword } from "@/lib/supabase/actions";
-import { firstUnmetRule } from "@/lib/password-policy";
+import { firstUnmetRule, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { useBack } from "@/hooks/useBack";
 import "@/features/auth/auth.css";
-
-const COMMON = new Set([
-  "password",
-  "password123",
-  "12345678",
-  "123456789",
-  "12345678910",
-  "qwerty123",
-  "letmein2024",
-  "iloveyou1",
-  "admin12345",
-  "welcome123",
-]);
 
 type Strength = { score: 0 | 1 | 2 | 3 | 4; label: string; color: string };
 
 function assess(pw: string): Strength {
   if (!pw) return { score: 0, label: "", color: "var(--au-surface-3)" };
-  if (COMMON.has(pw.toLowerCase())) return { score: 1, label: "Too common", color: "var(--au-danger)" };
+  if (isCommonPassword(pw)) return { score: 1, label: "Too common", color: "var(--au-danger)" };
   let pts = 0;
   if (pw.length >= 8) pts++;
   if (pw.length >= 16) pts++;
@@ -61,8 +48,8 @@ function ResetPasswordForm() {
       setError(unmet);
       return;
     }
-    if (COMMON.has(password.toLowerCase())) {
-      setError("That password is too common. Try something less guessable.");
+    if (isCommonPassword(password)) {
+      setError(COMMON_PASSWORD_ERROR);
       return;
     }
     if (password !== confirm) {

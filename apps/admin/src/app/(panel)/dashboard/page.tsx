@@ -26,19 +26,29 @@ function fmt(n: number) {
 
 export default function DashboardPage() {
   const [counts, setCounts] = useState<Counts | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  const load = useCallback(() => {
+  const run = useCallback(() => {
     fetch("/api/counts")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (json) setCounts(json);
+        else setFailed(true);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error(err);
+        setFailed(true);
+      });
   }, []);
 
+  const load = useCallback(() => {
+    setFailed(false);
+    run();
+  }, [run]);
+
   useEffect(() => {
-    load();
-  }, [load]);
+    run();
+  }, [run]);
 
   const weekly = counts?.weeklyUploads ?? [];
   const max = Math.max(...weekly, 1);
@@ -47,6 +57,13 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader title="Dashboard" description="What is happening on Getnayi today" />
+
+      {failed && !counts && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-rmd border border-line bg-surface p-4" role="alert">
+          <p className="text-label text-ink">Couldn&apos;t load dashboard stats.</p>
+          <Button variant="secondary" onClick={load}>Try again</Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Total users" value={counts ? fmt(counts.totalUsers) : "—"} />

@@ -14,19 +14,33 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const q = searchParams.get("q")?.toLowerCase();
+    const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number.parseInt(searchParams.get("limit") ?? "50", 10) || 50));
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
 
     let query = admin
       .from("Video")
-      .select(`
+      .select(
+        `
         id, title, description, thumbnailUrl, status, viewCount, likeCount, commentCount, createdAt,
         creator:User!Video_creatorId_fkey(id, name, username, image, plan, "planStatus"),
         category:Category(name)
-      `)
+      `,
+        { count: "exact" }
+      )
       .order("createdAt", { ascending: false })
-      .limit(100);
+      .range(from, to);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
+    // Server-side title/description search so results are not capped at the
+    // first page. Creator-name matching stays client-side on the fetched page
+    // (join filter); title/desc matches anywhere in the catalog are found.
+    if (q) {
+      const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
+      if (safe) query = query.or(`title.ilike.%${safe}%,description.ilike.%${safe}%`);
+    }
 
-    const { data: videos, error } = await query;
+    const { data: videos, error, count } = await query;
     if (error) throw error;
 
     const reviewQueue =
@@ -61,7 +75,13 @@ export async function GET(request: NextRequest) {
       })
       .filter((v: any) => !q || v.caption.toLowerCase().includes(q) || v.creator.toLowerCase().includes(q));
 
-    return NextResponse.json({ videos: rows, total: rows.length });
+    return NextResponse.json({
+      videos: rows,
+      total: typeof count === "number" ? count : rows.length,
+      page,
+      pageSize,
+      hasMore: typeof count === "number" ? from + rows.length < count : false,
+    });
   } catch (error) {
     console.error("Admin videos API error:", error);
     return NextResponse.json({ error: "Failed to fetch videos" }, { status: 500 });

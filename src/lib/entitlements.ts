@@ -153,7 +153,11 @@ export type UploadGateResult =
   | { ok: true; remaining: number }
   | {
       ok: false;
-      code: "CREATOR_APPROVAL_REQUIRED" | "UPLOAD_LIMIT_REACHED";
+      code:
+        | "CREATOR_APPROVAL_REQUIRED"
+        | "APPLICATION_UNDER_REVIEW"
+        | "ACCOUNT_ACTIVATION_PENDING"
+        | "UPLOAD_LIMIT_REACHED";
       message: string;
     };
 
@@ -171,6 +175,39 @@ export async function creatorApprovalRequired(): Promise<boolean> {
 export async function gateVideoUpload(userId: string): Promise<UploadGateResult> {
   if (await creatorApprovalRequiredInternal()) {
     if (!(await isApprovedCreator(userId))) {
+      // Honest blocked-copy: distinguish never-applied from awaiting-review
+      // from approved-but-not-yet-activated. Previously every state got
+      // "Apply to become a creator" — including users whose application was
+      // already approved on paper but whose role had not flipped yet.
+      try {
+        const admin = createAdminClient();
+        const { data } = await admin
+          .from("CreatorApplication")
+          .select("status")
+          .eq("userId", userId)
+          .order("createdAt", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        const appStatus = (data as { status?: unknown } | null)?.status;
+        if (appStatus === "PENDING" || appStatus === "REVIEW") {
+          return {
+            ok: false,
+            code: "APPLICATION_UNDER_REVIEW",
+            message:
+              "Your creator application is under review. You can upload as soon as it is approved.",
+          };
+        }
+        if (appStatus === "APPROVED") {
+          return {
+            ok: false,
+            code: "ACCOUNT_ACTIVATION_PENDING",
+            message:
+              "Your application was approved — creator access is being activated. Try again shortly.",
+          };
+        }
+      } catch {
+        // Application lookup is a courtesy; fall through to the default denial.
+      }
       return {
         ok: false,
         code: "CREATOR_APPROVAL_REQUIRED",

@@ -19,13 +19,23 @@ import { applyAnalyticsConsent } from "@/services/analytics";
 const analyticsEnabled = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
 
 // Best-effort persistence: guests get a 401 (their choice lives locally),
-// logged-in users land in user_consents. Never throws, never blocks the UI.
-function persist(purpose: ConsentPurpose, grant: boolean): void {
+// logged-in users land in user_consents. One retry covers the login race
+// (session cookie not yet set on the first attempt) and transient blips.
+// Never throws, never blocks the UI.
+function persist(purpose: ConsentPurpose, grant: boolean, attempt = 0): void {
   void fetch("/api/legal/consent", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ purpose, action: grant ? "grant" : "withdraw" }),
-  }).catch(() => {});
+  })
+    .then((res) => {
+      if (!res.ok && attempt === 0) {
+        setTimeout(() => persist(purpose, grant, 1), 2000);
+      }
+    })
+    .catch(() => {
+      if (attempt === 0) setTimeout(() => persist(purpose, grant, 1), 2000);
+    });
 }
 
 export function ConsentProvider({ children }: { children: React.ReactNode }) {

@@ -122,7 +122,7 @@ function CreatorApplication({
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  type Phase = "plan" | "form" | "submitted";
+  type Phase = "plan" | "form" | "submitted" | "review";
   const [phase, setPhase] = useState<Phase>("plan");
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(
     subscriptionPlan === "FREE" ? "PRO" : (subscriptionPlan as PlanId)
@@ -155,6 +155,15 @@ function CreatorApplication({
               onSubmitted();
             } else if (json.application.status === "REJECTED") {
               setPhase("form");
+            } else if (
+              json.application.status === "PENDING" ||
+              json.application.status === "REVIEW"
+            ) {
+              // Under review: stay visible with a status banner instead of
+              // falling through to the plan list (which hid the pending state
+              // on every reload). Do NOT call onSubmitted — the parent hides
+              // this component once submitted is signalled.
+              setPhase("review");
             }
           }
         }
@@ -239,7 +248,7 @@ function CreatorApplication({
         return;
       }
 
-      setPhase("submitted");
+      setPhase("review");
       onSubmitted();
       toast("Your creator application is under review.");
     } catch {
@@ -250,6 +259,20 @@ function CreatorApplication({
 
   if (phase === "submitted") {
     return null;
+  }
+
+  if (phase === "review") {
+    return (
+      <section className="st-rise st-rise--3" role="status">
+        <h2 className="au-title" style={{ margin: 0, marginBottom: 4 }}>
+          Application under review
+        </h2>
+        <p className="au-sub" style={{ marginTop: 4, marginBottom: 0 }}>
+          We received your creator application and will notify you once it is
+          reviewed. You can upload as soon as it is approved.
+        </p>
+      </section>
+    );
   }
 
   if (phase === "form") {

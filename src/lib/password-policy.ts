@@ -12,6 +12,31 @@
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 
+/**
+ * Blocklist of guessable passwords, enforced identically on signup, reset,
+ * and change (client pre-check + server action). Previously this lived only
+ * in the reset-password page, so `Password123!` passed signup but failed
+ * reset. Keep client and server in sync via this single set.
+ */
+const COMMON_PASSWORDS = new Set([
+  "password",
+  "password123",
+  "12345678",
+  "123456789",
+  "12345678910",
+  "qwerty123",
+  "letmein2024",
+  "iloveyou1",
+  "admin12345",
+  "welcome123",
+]);
+
+export function isCommonPassword(pw: string): boolean {
+  return COMMON_PASSWORDS.has(pw.toLowerCase());
+}
+
+export const COMMON_PASSWORD_ERROR = "That password is too common. Try something less guessable.";
+
 export type PasswordRule = {
   id: "length" | "upper" | "lower" | "digit" | "symbol" | "max";
   label: string;

@@ -4,7 +4,7 @@ import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson } from "@/lib/redis";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
+const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300 });
 
 export async function GET(request: NextRequest) {
   const limit = await rateLimit({

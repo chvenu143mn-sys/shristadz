@@ -32,7 +32,20 @@ export async function POST(
       throw error;
     }
 
-    return NextResponse.json({ saved: data?.saved ?? false });
+    const saved = data?.saved ?? false;
+    let saveCount: number | null = null;
+    try {
+      const { data: row } = await supabase
+        .from("Video")
+        .select("saveCount")
+        .eq("id", videoId)
+        .maybeSingle();
+      if (row && typeof (row as { saveCount?: unknown }).saveCount === "number") {
+        saveCount = (row as { saveCount: number }).saveCount;
+      }
+    } catch {}
+
+    return NextResponse.json({ saved, ...(saveCount === null ? {} : { saveCount }) });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

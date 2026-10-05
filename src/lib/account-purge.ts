@@ -138,6 +138,37 @@ export async function purgeAccount(userId: string): Promise<PurgeResult> {
 
   const now = new Date().toISOString();
 
+  // ── 0. billing: cancel any live Razorpay mandate at cycle end BEFORE the
+  // User row is anonymized (planRef is wiped below). Without this, a purged
+  // ACTIVE subscriber keeps getting charged with no account to show for it.
+  // Best-effort and non-blocking: a failed cancel must not stop the privacy
+  // deletion, but it is audit-logged so finance can chase it manually.
+  try {
+    const { data: billing } = await admin
+      .from("User")
+      .select("plan, planStatus, planRef")
+      .eq("id", userId)
+      .maybeSingle();
+    const ref = (billing as { planRef?: unknown } | null)?.planRef;
+    const st = (billing as { planStatus?: unknown } | null)?.planStatus;
+    if (typeof ref === "string" && ref && st === "ACTIVE") {
+      const { cancelSubscriptionAtCycleEnd } = await import("@/lib/razorpay");
+      const cancelled = await cancelSubscriptionAtCycleEnd(ref).catch(() => false);
+      await admin
+        .from("AuditLog")
+        .insert({
+          userId,
+          action: cancelled ? "billing.cancel_at_purge" : "billing.cancel_at_purge_failed",
+          entity: "User",
+          entityId: userId,
+          metadata: { planRef: ref },
+        })
+        .then(() => undefined, () => undefined);
+    }
+  } catch (billErr) {
+    console.error("[purge] billing cancel check failed", billErr);
+  }
+
   // ── 1. videos: soft-delete rows; enqueue Bunny asset deletions ──
   const { data: videos } = await admin
     .from("Video")

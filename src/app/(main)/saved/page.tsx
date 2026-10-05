@@ -14,29 +14,33 @@ export default function SavedPage() {
   const [saved, setSaved] = useState<VideoPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  async function loadPage(cursor: string | null, append: boolean) {
+    const url = cursor ? `/api/saved?cursor=${encodeURIComponent(cursor)}` : "/api/saved";
+    const r = await fetch(url, { cache: "no-store" });
+    if (r.status === 401) {
+      const current = window.location.pathname + window.location.search;
+      router.replace(`/login?redirect=${encodeURIComponent(current)}`);
+      return null;
+    }
+    if (!r.ok) {
+      const body = await r.json().catch(() => null);
+      throw new Error(body?.error || `Request failed (${r.status})`);
+    }
+    return r.json();
+  }
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    fetch("/api/saved", { cache: "no-store" })
-      .then(async (r) => {
-        if (r.status === 401) {
-          if (!cancelled) {
-            const current = window.location.pathname + window.location.search;
-            router.replace(`/login?redirect=${encodeURIComponent(current)}`);
-          }
-          return null;
-        }
-        if (!r.ok) {
-          const body = await r.json().catch(() => null);
-          throw new Error(body?.error || `Request failed (${r.status})`);
-        }
-        return r.json();
-      })
+    loadPage(null, false)
       .then((json) => {
         if (cancelled || !json) return;
         const items = (json?.videos ?? json?.items ?? []) as unknown[];
         setSaved(items.map(apiVideo));
+        setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -51,6 +55,24 @@ export default function SavedPage() {
       cancelled = true;
     };
   }, [router]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const json = await loadPage(nextCursor, true);
+      if (!json) return;
+      const items = (json?.videos ?? json?.items ?? []) as unknown[];
+      setSaved((prev) => [...prev, ...items.map(apiVideo)]);
+      setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
+    } catch (err) {
+      console.error("[saved] failed to load more:", err);
+      setError("Couldn't load more. Try again.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
     <div className="op-root">
@@ -98,6 +120,13 @@ export default function SavedPage() {
               </span>
             </button>
           ))}
+        </div>
+      )}
+      {!loading && !error && nextCursor && (
+        <div style={{ display: "flex", justifyContent: "center", padding: "16px 0 32px" }}>
+          <button type="button" onClick={loadMore} disabled={loadingMore} className="op-btn-accent">
+            {loadingMore ? "Loading…" : "Load more"}
+          </button>
         </div>
       )}
     </div>

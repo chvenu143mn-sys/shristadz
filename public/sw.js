@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v12";
+const CACHE_VERSION = "v13";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `getnayi-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
@@ -14,19 +14,23 @@ const PRECACHE_URLS = [
   "/manifest.json",
 ];
 
-// Same-origin only: works on localhost, previews, and production alike.
+// "/" is exact-match only: startsWith("/") would allow every same-origin
+// path and defeat the allowlist. All other entries are prefixes.
 function isAllowedUrl(url) {
   try {
     const parsed = new URL(url, self.location.origin);
     if (parsed.origin !== self.location.origin) return false;
     if (!parsed.pathname.startsWith("/")) return false;
-    return ALLOWED_ROUTES.some((r) => parsed.pathname.startsWith(r));
+    return ALLOWED_ROUTES.some((r) =>
+      r === "/" ? parsed.pathname === "/" : parsed.pathname.startsWith(r)
+    );
   } catch {
     return false;
   }
 }
 
 const ALLOWED_ROUTES = [
+  "/",
   "/feed",
   "/discover",
   "/activity",
@@ -42,7 +46,18 @@ const ALLOWED_ROUTES = [
   "/trending",
   "/notifications",
   "/offline",
+  "/upload",
+  "/saved",
+  "/onboarding",
 ];
+
+// Never persist responses the server marked uncacheable. The API sends
+// `no-store` on personalized endpoints (consent, notifications); the cache
+// helpers previously checked only response.ok and could serve stale reads.
+function isNoStore(response) {
+  const cc = response.headers ? response.headers.get("cache-control") : "";
+  return !!cc && cc.toLowerCase().includes("no-store");
+}
 
 function isMediaRequest(request) {
   const url = request.url;
@@ -221,7 +236,7 @@ async function cacheFirst(request, cacheName) {
   if (cached) return cached;
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    if (response.ok && !isNoStore(response)) {
       const cache = await caches.open(cacheName);
       cache.put(request, response.clone());
     }
@@ -235,7 +250,7 @@ async function cacheFirst(request, cacheName) {
 async function networkFirst(request, cacheName, maxEntries) {
   try {
     const response = await fetch(request);
-    if (response.ok && response.status === 200) {
+    if (response.ok && response.status === 200 && !isNoStore(response)) {
       const cache = await caches.open(cacheName);
       cache.put(request, response.clone());
       trimCache(cacheName, maxEntries);
@@ -253,7 +268,7 @@ async function staleWhileRevalidate(request, cacheName, maxEntries) {
   const cached = await cache.match(request);
   const fetchPromise = fetch(request)
     .then(async (response) => {
-      if (response.ok) {
+      if (response.ok && !isNoStore(response)) {
         await cache.put(request, response.clone());
         // staleWhileRevalidate previously grew without bound (image and shell
         // caches) — trim after every insert so long-lived installs can't hit
@@ -408,13 +423,34 @@ self.addEventListener("notificationclick", (event) => {
 self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(
     (async () => {
-      const oldOptions =
+      // The previous code resubscribed with applicationServerKey: undefined,
+      // which fails when the push service requires the VAPID key — silently
+      // losing the subscription. Fetch the real key first; fall back to the
+      // old options only if the fetch fails.
+      let serverKey = null;
+      try {
+        const keyRes = await fetch("/api/push/vapid-public-key", { cache: "no-store" });
+        if (keyRes.ok) {
+          const keyJson = await keyRes.json().catch(() => ({}));
+          if (typeof keyJson.publicKey === "string" && keyJson.publicKey) {
+            const raw = keyJson.publicKey.replace(/-/g, "+").replace(/_/g, "/");
+            const bin = atob(raw);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            serverKey = bytes;
+          }
+        }
+      } catch {}
+      const fallbackOptions =
         event.oldSubscription && event.oldSubscription.options
           ? event.oldSubscription.options
-          : { userVisibleOnly: true, applicationServerKey: undefined };
+          : { userVisibleOnly: true };
+      const options = serverKey
+        ? { userVisibleOnly: true, applicationServerKey: serverKey }
+        : fallbackOptions;
       let subscription = null;
       try {
-        subscription = await self.registration.pushManager.subscribe(oldOptions);
+        subscription = await self.registration.pushManager.subscribe(options);
       } catch {
         return;
       }

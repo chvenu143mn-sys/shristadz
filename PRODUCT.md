@@ -13,7 +13,7 @@ India, mobile-first. Rupee pricing (₹). Many users on mid-range Android device
 
 ## Surfaces
 1. **Consumer mobile app** (Next.js PWA) — 30 screens
-2. **Admin panel** (same app, /admin route group) — 25 screens
+2. **Admin panel** (standalone `apps/admin/` Next.js app → admin.getnayi.com; main-app `/admin*` only 307-redirects when `NEXT_PUBLIC_ADMIN_URL` is set) — 25 screens
 3. **Design system documentation** — 15 pages
 
 ## Design authority

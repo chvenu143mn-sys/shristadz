@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass } from "@/components/admin/form";
+import { Turnstile } from "@/components/ui/Turnstile";
 import { signInAsAdmin, type AdminAuthResult } from "@/lib/supabase/actions";
 
 export default function AdminLoginPage() {
   const [state, formAction, pending] = useActionState<AdminAuthResult, FormData>(signInAsAdmin, {});
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
@@ -23,6 +25,8 @@ export default function AdminLoginPage() {
           <Field label="Password">
             <input type="password" name="password" className={inputClass} autoComplete="current-password" required />
           </Field>
+          <input type="hidden" name="turnstileToken" value={turnstileToken ?? ""} />
+          <Turnstile onToken={setTurnstileToken} />
           {state.error && <p className="text-micro font-medium text-like">{state.error}</p>}
           <Button type="submit" fullWidth disabled={pending}>
             {pending ? "Signing in…" : "Sign in"}

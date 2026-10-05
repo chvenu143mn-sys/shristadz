@@ -26,11 +26,12 @@ const INITIAL_CATEGORIES: CookieCategory[] = [
   {
     id: "analytics",
     name: "Analytics Cookies",
-    description: "Help us understand how you use Getnayi to improve our service.",
+    description: "Help us understand how you use Getnayi to improve our service. Set only after you accept analytics cookies.",
     enabled: false,
     cookies: [
-      { name: "_ga", purpose: "Google Analytics identifier", expiration: "2 years", provider: "Google" },
-      { name: "_gid", purpose: "Google Analytics user distinction", expiration: "24 hours", provider: "Google" },
+      { name: "ph_*_posthog", purpose: "PostHog device and session identifier", expiration: "1 year", provider: "PostHog" },
+      { name: "_clck", purpose: "Clarity browser identifier", expiration: "1 year", provider: "Microsoft Clarity" },
+      { name: "_clsk", purpose: "Clarity session identifier", expiration: "24 hours", provider: "Microsoft Clarity" },
     ],
   },
   {

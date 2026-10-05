@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bookmark, Heart, TriangleAlert } from "lucide-react";
 import type { VideoPost } from "@/types";
@@ -17,25 +17,28 @@ export default function SavedPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  async function loadPage(cursor: string | null, append: boolean) {
-    const url = cursor ? `/api/saved?cursor=${encodeURIComponent(cursor)}` : "/api/saved";
-    const r = await fetch(url, { cache: "no-store" });
-    if (r.status === 401) {
-      const current = window.location.pathname + window.location.search;
-      router.replace(`/login?redirect=${encodeURIComponent(current)}`);
-      return null;
-    }
-    if (!r.ok) {
-      const body = await r.json().catch(() => null);
-      throw new Error(body?.error || `Request failed (${r.status})`);
-    }
-    return r.json();
-  }
+  const loadPage = useCallback(
+    async (cursor: string | null) => {
+      const url = cursor ? `/api/saved?cursor=${encodeURIComponent(cursor)}` : "/api/saved";
+      const r = await fetch(url, { cache: "no-store" });
+      if (r.status === 401) {
+        const current = window.location.pathname + window.location.search;
+        router.replace(`/login?redirect=${encodeURIComponent(current)}`);
+        return null;
+      }
+      if (!r.ok) {
+        const body = await r.json().catch(() => null);
+        throw new Error(body?.error || `Request failed (${r.status})`);
+      }
+      return r.json();
+    },
+    [router]
+  );
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    loadPage(null, false)
+    loadPage(null)
       .then((json) => {
         if (cancelled || !json) return;
         const items = (json?.videos ?? json?.items ?? []) as unknown[];
@@ -54,14 +57,14 @@ export default function SavedPage() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, loadPage]);
 
   const loadMore = async () => {
     if (!nextCursor || loadingMore) return;
     setLoadingMore(true);
     setError(null);
     try {
-      const json = await loadPage(nextCursor, true);
+      const json = await loadPage(nextCursor);
       if (!json) return;
       const items = (json?.videos ?? json?.items ?? []) as unknown[];
       setSaved((prev) => [...prev, ...items.map(apiVideo)]);

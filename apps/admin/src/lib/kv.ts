@@ -57,6 +57,15 @@ async function restCall(command: string[]): Promise<unknown> {
   return data[0]?.result;
 }
 
+/** SET key value EX ttl (overwrite). */
+export async function kvSet(key: string, value: string, ttlSeconds: number): Promise<void> {
+  try {
+    await restCall(["SET", key, value, "EX", String(ttlSeconds)]);
+  } catch {
+    memory.set(key, { value, expiresAt: Date.now() + ttlSeconds * 1000 });
+  }
+}
+
 /** SET key value EX ttl NX — true when this call won the key. */
 export async function kvSetNX(key: string, value: string, ttlSeconds: number): Promise<boolean> {
   try {

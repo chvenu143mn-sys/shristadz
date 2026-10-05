@@ -19,7 +19,9 @@ import {
   issuePendingMfaCookie,
   readPendingMfaCookie,
 } from "@/lib/mfa-session";
-import { kvSetNX } from "@/lib/kv";
+import { kvDel, kvGet, kvSet, kvSetNX } from "@/lib/kv";
+import { sendEmail, otpEmailHtml } from "@/lib/email";
+import { randomInt, createHash, timingSafeEqual } from "node:crypto";
 
 const MFA_VERIFY_LIMIT = { limit: 10, windowMs: 600_000 } as const;
 const MFA_REPLAY_TTL_SECONDS = 5 * 60;
@@ -50,7 +52,7 @@ async function mfaStepReplayed(userId: string, step: number): Promise<boolean> {
   return !(await kvSetNX(mfaStepKey(userId, step), "1", MFA_REPLAY_TTL_SECONDS));
 }
 
-export type AdminAuthResult = { error?: string; mfaRequired?: boolean };
+export type AdminAuthResult = { error?: string; mfaRequired?: boolean; otpRequired?: boolean };
 
 export async function signInAsAdmin(
   _prev: AdminAuthResult,
@@ -69,16 +71,6 @@ export async function signInAsAdmin(
     console.error("[admin/login] TURNSTILE_SECRET_KEY set without NEXT_PUBLIC_TURNSTILE_SITE_KEY");
     return { error: "Sign-in protection is misconfigured. Contact an administrator." };
   }
-  const turnstileToken = String(formData.get("turnstileToken") ?? "") || null;
-  if (process.env.TURNSTILE_SECRET_KEY && !turnstileToken) {
-    // Secret is set but no token arrived: the widget never rendered (blocked
-    // script, ad-blocker, or JS disabled) — not a failed human check.
-    return { error: "The human check didn't load. Reload the page and try again." };
-  }
-  if (!(await verifyTurnstileToken(turnstileToken))) {
-    await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), { reason: "turnstile_failed" });
-    return { error: "We couldn't verify you're human. Try again." };
-  }
 
   const blockedForMs = await adminLoginRateLimit(email);
   if (blockedForMs !== undefined) {
@@ -96,6 +88,23 @@ export async function signInAsAdmin(
     return { error: "Invalid email or password." };
   }
 
+  // Password is proven from here on. The human check comes second: a valid
+  // Turnstile token passes silently; a missing/invalid one falls back to an
+  // email code (some networks block the challenge CDN entirely, which must
+  // never become a permanent lockout). Bots without inbox access fail here.
+  const turnstileToken = String(formData.get("turnstileToken") ?? "") || null;
+  if (!(await verifyTurnstileToken(turnstileToken))) {
+    await supabase.auth.signOut().catch(() => {});
+    return issueLoginOtp(email);
+  }
+
+  return continueAfterPassword(supabase, email);
+}
+
+async function continueAfterPassword(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  email: string
+): Promise<AdminAuthResult> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -129,6 +138,103 @@ export async function signInAsAdmin(
 
   revalidatePath("/", "layout");
   redirect("/dashboard");
+}
+
+const LOGIN_OTP_TTL_SECONDS = 5 * 60;
+const OTP_SEND_LIMIT = { limit: 3, windowMs: 10 * 60 * 1000 } as const;
+const OTP_VERIFY_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 } as const;
+
+function otpKey(userId: string): string {
+  return `login-otp:${userId}`;
+}
+
+async function issueLoginOtp(email: string): Promise<AdminAuthResult> {
+  const adminClient = createAdminClient();
+  const { data: account } = await adminClient
+    .from("User")
+    .select("id, email, isAdmin, role")
+    .eq("email", email)
+    .maybeSingle();
+  const target = account as { id?: string; email?: string; isAdmin?: boolean; role?: string } | null;
+  if (!target?.id || (!target.isAdmin && target.role !== "ADMIN")) {
+    return { error: "Invalid email or password." };
+  }
+
+  const sendLimit = await rateLimit({ key: `login-otp:send:${target.id}`, ...OTP_SEND_LIMIT });
+  if (!sendLimit.ok) {
+    return { error: "Too many codes sent. Wait a few minutes and try again." };
+  }
+
+  const code = String(randomInt(100000, 1000000));
+  const codeHash = createHash("sha256").update(code).digest("hex");
+  await kvSet(otpKey(target.id), codeHash, LOGIN_OTP_TTL_SECONDS);
+
+  const sent = await sendEmail({
+    to: target.email ?? email,
+    subject: "Your Getnayi admin sign-in code",
+    html: otpEmailHtml(code),
+  });
+  if (!sent.ok) {
+    await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), {
+      reason: "login_otp_unavailable",
+      id: target.id,
+    });
+    return {
+      error: sent.skipped
+        ? "Email codes aren't set up. Complete the human check instead — or contact an administrator."
+        : "Couldn't send the code. Try again in a minute.",
+    };
+  }
+
+  await logSecurityEvent("admin_login", "admin", maskEmail(email), { id: target.id, mfa: "otp_sent" });
+  return { otpRequired: true };
+}
+
+export async function verifyLoginOtp(
+  _prev: AdminAuthResult,
+  formData: FormData
+): Promise<AdminAuthResult> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const code = String(formData.get("otp") ?? "").trim().replace(/\s+/g, "");
+  if (!email || !password) return { error: "Enter your email and password." };
+  if (!/^\d{6}$/.test(code)) return { error: "Enter the 6-digit code from your email." };
+
+  const verifyLimit = await rateLimit({ key: `login-otp:verify:${email.toLowerCase()}`, ...OTP_VERIFY_LIMIT });
+  if (!verifyLimit.ok) {
+    return { error: "Too many attempts. Request a new code and try again." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), { reason: "invalid_password" });
+    return { error: "Invalid email or password." };
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.id) {
+    await supabase.auth.signOut();
+    return { error: "Session error. Please sign in again." };
+  }
+
+  const expected = await kvGet(otpKey(user.id));
+  const candidate = createHash("sha256").update(code).digest("hex");
+  const match =
+    typeof expected === "string" &&
+    expected.length === candidate.length &&
+    timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(candidate, "hex"));
+  if (!match) {
+    await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), {
+      reason: "invalid_login_otp",
+      id: user.id,
+    });
+    return { error: "That code isn't valid. Check your email and try again." };
+  }
+  await kvDel(otpKey(user.id));
+
+  return continueAfterPassword(supabase, email);
 }
 
 export async function signOutAdmin() {

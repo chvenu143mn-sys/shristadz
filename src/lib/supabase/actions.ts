@@ -35,6 +35,8 @@ export type AuthResult = {
   signedOut?: boolean;
   /** Password accepted but a second factor is still outstanding. */
   mfaRequired?: boolean;
+  /** Password accepted but the email-code fallback is outstanding. */
+  otpRequired?: boolean;
   /** Server-decided post-auth destination (only when success). */
   redirectTo?: string;
 };
@@ -81,18 +83,6 @@ export async function signInWithPassword(
 
   if (!email || !password) return { error: "Enter your email and password." };
 
-  const blockedLogin = turnstileBlockedReason(String(formData.get("turnstileToken") ?? "") || null);
-  if (blockedLogin === "misconfigured") {
-    console.error("[signIn] TURNSTILE_SECRET_KEY set without NEXT_PUBLIC_TURNSTILE_SITE_KEY");
-    return { error: "Sign-in protection is misconfigured. Contact support." };
-  }
-  if (blockedLogin === "missing") {
-    return { error: "The human check didn't load. Reload the page and try again." };
-  }
-  if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
-    return { error: "We couldn't verify you're human. Try again." };
-  }
-
   if (await isRateLimited("login", [LOGIN, LOGIN_HOUR, LOGIN_DAY])) {
     return { error: "Too many sign-in attempts. Try again later." };
   }
@@ -102,6 +92,24 @@ export async function signInWithPassword(
 
   if (error) return { error: "Invalid email or password." };
 
+  // Human check comes AFTER the password is proven: a valid Turnstile token
+  // passes silently; a missing/invalid one falls back to an email code (some
+  // networks block the challenge CDN entirely, which must never become a
+  // permanent lockout). Bots without inbox access fail at the code step.
+  const loginToken = String(formData.get("turnstileToken") ?? "") || null;
+  if (!(await verifyTurnstileToken(loginToken))) {
+    await supabase.auth.signOut().catch(() => null);
+    return issueLoginOtp(email);
+  }
+
+  return continueMainSignIn(supabase, data.user?.id, email);
+}
+
+async function continueMainSignIn(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string | undefined,
+  email: string
+): Promise<AuthResult> {
   // Lifecycle gate: DELETION_PENDING users go to the restore screen; expired
   // windows are purged right here (lazy purge — no cron required).
   let status: string | undefined;
@@ -112,7 +120,7 @@ export async function signInWithPassword(
     status = undefined;
   }
   if (status === "DELETION_PENDING" || status === "DELETED") {
-    const expired = await purgeIfDue(data.user!.id);
+    const expired = await purgeIfDue(userId!);
     revalidatePath("/", "layout");
     redirect("/account/pending");
   }
@@ -121,7 +129,7 @@ export async function signInWithPassword(
     redirect("/account/reactivate");
   }
 
-  await recordLoginDevice(supabase, data.user?.id);
+  await recordLoginDevice(supabase, userId);
 
   // Second factor: a password-verified session is NOT yet a signed-in session
   // when the account has a factor enabled. Mint the short-lived PENDING ticket
@@ -147,15 +155,101 @@ export async function signInWithPassword(
     return { error: "We couldn't verify your sign-in. Try again." };
   }
 
-  if (mfa && (mfa.totpEnabled || mfa.emailOtpEnabled) && data.user) {
+  if (mfa && (mfa.totpEnabled || mfa.emailOtpEnabled) && userId) {
     await clearVerifiedMfaSession();
-    await issuePendingMfaSession(data.user.id);
+    await issuePendingMfaSession(userId);
     revalidatePath("/", "layout");
     return { success: true, mfaRequired: true };
   }
 
   revalidatePath("/", "layout");
   return { success: true };
+}
+
+const LOGIN_OTP_TTL_SECONDS = 5 * 60;
+const OTP_SEND_LIMIT = [{ limit: 3, windowMs: 10 * 60 * 1000 }] as const;
+const OTP_VERIFY_BUCKETS = [{ limit: 10, windowMs: 10 * 60 * 1000 }] as const;
+
+function loginOtpKey(userId: string): string {
+  return `login-otp:${userId}`;
+}
+
+/**
+ * Email-code fallback for the human check. Called only after the password is
+ * proven and the Turnstile token is missing/invalid — networks that block the
+ * challenge CDN must never become a permanent lockout. Requires Redis (OTP
+ * store) + mail; otherwise returns a terminal error and today's behavior stands.
+ */
+async function issueLoginOtp(email: string): Promise<AuthResult> {
+  const { createHash, randomInt } = await import("node:crypto");
+  const { redis } = await import("@/lib/redis");
+  const { sendEmail } = await import("@/lib/email");
+  if (!redis.isEnabled()) {
+    return { error: "We couldn't verify you're human. Try again." };
+  }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+  void user;
+  const admin = createAdminClient();
+  const { data: account } = await admin
+    .from("User")
+    .select("id, email")
+    .eq("email", email)
+    .maybeSingle();
+  const target = account as { id?: string; email?: string } | null;
+  if (!target?.id) return { error: "Invalid email or password." };
+
+  if (await isRateLimited(`login-otp:${target.id}`, OTP_SEND_LIMIT)) {
+    return { error: "Too many codes sent. Wait a few minutes and try again." };
+  }
+
+  const code = String(randomInt(100000, 1000000));
+  await redis.set(loginOtpKey(target.id), createHash("sha256").update(code).digest("hex"), LOGIN_OTP_TTL_SECONDS);
+
+  const sent = await sendEmail({
+    to: target.email ?? email,
+    subject: "Your Getnayi sign-in code",
+    html: `<!doctype html><html><body style="margin:0;padding:0;background:#000000;font-family:ui-sans-serif,system-ui,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000000;padding:24px 12px;"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#111318;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:24px;"><tr><td style="color:#FFFFFF;font-size:18px;font-weight:600;padding-bottom:14px;">Your sign-in code</td></tr><tr><td style="color:rgba(255,255,255,.72);font-size:15px;line-height:1.5;padding-bottom:12px;">The human check couldn&apos;t load in your browser, so here&apos;s a one-time code instead. It expires in 5 minutes.</td></tr><tr><td style="color:#FFFFFF;font-size:32px;font-weight:700;letter-spacing:8px;padding-bottom:12px;">${code.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c] as string)}</td></tr><tr><td style="color:rgba(255,255,255,.48);font-size:12px;line-height:1.5;">If you didn&apos;t try to sign in, change your password — someone knows it.</td></tr></table></td></tr></table></body></html>`,
+  });
+  if (!sent.ok) {
+    return {
+      error: sent.skipped
+        ? "Email codes aren't set up. Complete the human check instead — or contact support."
+        : "Couldn't send the code. Try again in a minute.",
+    };
+  }
+  return { otpRequired: true };
+}
+
+export async function verifyLoginOtp(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
+  const { createHash, timingSafeEqual } = await import("node:crypto");
+  const { redis } = await import("@/lib/redis");
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const code = String(formData.get("otp") ?? "").trim().replace(/\s+/g, "");
+  if (!email || !password) return { error: "Enter your email and password." };
+  if (!/^\d{6}$/.test(code)) return { error: "Enter the 6-digit code from your email." };
+
+  if (await isRateLimited(`login-otp-verify:${email.toLowerCase()}`, OTP_VERIFY_BUCKETS)) {
+    return { error: "Too many attempts. Request a new code and try again." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: "Invalid email or password." };
+
+  const expected = await redis.get(loginOtpKey(data.user?.id ?? ""));
+  const candidate = createHash("sha256").update(code).digest("hex");
+  const match =
+    typeof expected === "string" &&
+    expected.length === candidate.length &&
+    timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(candidate, "hex"));
+  if (!match) return { error: "That code isn't valid. Check your email and try again." };
+  await redis.del(loginOtpKey(data.user?.id ?? ""));
+
+  return continueMainSignIn(supabase, data.user?.id, email);
 }
 
 async function recordLoginDevice(

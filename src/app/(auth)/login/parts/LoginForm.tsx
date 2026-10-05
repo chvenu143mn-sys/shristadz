@@ -7,7 +7,7 @@ import { Mail, Lock, Eye, EyeOff, ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
 import { useToast } from "@/components/ui/Toast";
 import { Turnstile } from "@/components/ui/Turnstile";
-import { signInWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
+import { signInWithPassword, signInWithGoogle, verifyLoginOtp } from "@/lib/supabase/actions";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { isSafeRedirectPath } from "@/lib/redirect";
 import { claimReferral, EMAIL_RE, Field, GoogleIcon } from "@/features/auth/AuthShared";
@@ -22,6 +22,9 @@ export function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [otpStep, setOtpStep] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [otpLoading, setOtpLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { signIn, continueAsGuest } = useApp();
@@ -59,6 +62,14 @@ export function LoginForm() {
       setErrors({ form: result.error });
       return;
     }
+    if (result?.otpRequired) {
+      // Human check unavailable in this browser (blocked challenge CDN) and
+      // the password was correct — a code is on its way to the inbox.
+      setOtpStep(true);
+      setOtp("");
+      toast("Check your email for a sign-in code");
+      return;
+    }
     if (result?.success) {
       if (result.mfaRequired) {
         // Never sign the client store in before the second factor clears; the
@@ -74,6 +85,38 @@ export function LoginForm() {
       // The destination is decided by authoritative server state, never by the
       // local `onboarded` flag (which is what forced re-onboarding on a fresh
       // browser and caused the duplicate login screens).
+      const destination = await resolvePostAuthDestination(redirect);
+      router.replace(destination);
+      router.refresh();
+    }
+  };
+
+  const submitOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(otp.trim())) {
+      setErrors({ form: "Enter the 6-digit code from your email." });
+      return;
+    }
+    setOtpLoading(true);
+    const fd = new FormData();
+    fd.set("email", email.trim());
+    fd.set("password", password);
+    fd.set("otp", otp.trim());
+    const result = await verifyLoginOtp({}, fd);
+    setOtpLoading(false);
+    if (result?.error) {
+      setErrors({ form: result.error });
+      return;
+    }
+    if (result?.success) {
+      if (result.mfaRequired) {
+        toast("Verify it's you to continue");
+        router.replace(`/login/mfa?redirect=${encodeURIComponent(redirect)}`);
+        return;
+      }
+      signIn(email.split("@")[0]);
+      void claimReferral(null);
+      toast("Welcome back");
       const destination = await resolvePostAuthDestination(redirect);
       router.replace(destination);
       router.refresh();
@@ -165,12 +208,48 @@ export function LoginForm() {
 
             <button
               type="submit"
-              disabled={loading || googleLoading}
+              disabled={loading || googleLoading || otpStep}
               className="au-btn au-btn--primary au-btnCenter"
             >
               {loading ? "Signing in..." : "Sign in"}
             </button>
           </form>
+
+          {otpStep && (
+            <form onSubmit={submitOtp} noValidate className="au-form" style={{ marginTop: 16 }}>
+              <p className="au-sub" role="status">
+                The human check couldn&apos;t load, so we emailed a 6-digit code to {email.trim() || "your inbox"}. It expires in 5 minutes.
+              </p>
+              <Field
+                icon={<Mail size={20} strokeWidth={1.75} />}
+                type="text"
+                placeholder="6-digit code"
+                autoComplete="one-time-code"
+                name="otp"
+                value={otp}
+                onChange={(v) => setOtp(v.replace(/\D/g, "").slice(0, 6))}
+              />
+              {errors.form && <p className="au-error" role="alert">{errors.form}</p>}
+              <button
+                type="submit"
+                disabled={otpLoading}
+                className="au-btn au-btn--primary au-btnCenter"
+              >
+                {otpLoading ? "Checking..." : "Verify code"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOtpStep(false);
+                  setOtp("");
+                  setErrors({});
+                }}
+                className="au-link au-linkMuted"
+              >
+                Back to password
+              </button>
+            </form>
+          )}
 
           <div className="au-divider">
             <span className="au-dividerLine" />

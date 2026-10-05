@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isCreatorRole } from "@/lib/flow/state";
 import type { PlanId, PlanStatus, Entitlements, Subscription } from "@/lib/entitlements/types";
 import { PlanEntitlements, planEntitlements, isPlanId } from "@/lib/entitlements/types";
 
@@ -145,7 +146,7 @@ export async function isApprovedCreator(userId: string): Promise<boolean> {
     .eq("id", userId)
     .maybeSingle();
   if (error) throw error;
-  return data?.role === "CREATOR";
+  return isCreatorRole(data?.role ?? null);
 }
 
 export type UploadGateResult =

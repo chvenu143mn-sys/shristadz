@@ -25,6 +25,7 @@ import {
   isPlanId,
   planEntitlements,
   reserveVideoUpload,
+  isApprovedCreator,
   type PlanStatus,
   type Subscription,
 } from "./entitlements";
@@ -146,5 +147,21 @@ describe("reserveVideoUpload", () => {
       p_user_id: "u1",
       p_limit: 4,
     });
+  });
+});
+
+describe("isApprovedCreator", () => {
+  it("accepts CREATOR and ADMIN, rejects USER and BRAND", async () => {
+    const roles: Record<string, boolean> = {
+      CREATOR: true,
+      ADMIN: true,
+      USER: false,
+      BRAND: false,
+      SUSPENDED: false,
+    };
+    for (const [role, expected] of Object.entries(roles)) {
+      maybeSingleMock.mockResolvedValueOnce({ data: { role }, error: null });
+      await expect(isApprovedCreator("u1")).resolves.toBe(expected);
+    }
   });
 });

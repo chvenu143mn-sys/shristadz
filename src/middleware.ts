@@ -190,12 +190,13 @@ function adminRedirectTarget(request: NextRequest): URL | null {
 // nonce are blocked. 'unsafe-inline' is NOT emitted; 'unsafe-eval' only in dev
 // (React Fast Refresh). origins required by the app are allowlisted exactly:
 // Vercel Analytics/Speed Insights, Cloudflare Turnstile, Bunny Stream embeds,
-// Razorpay checkout (billing modal: script host + widget iframe).
+// Razorpay checkout (billing modal: script host + widget iframe),
+// Microsoft Clarity (consent-gated — see src/services/analytics.ts).
 function buildCsp(nonce: string, reportUri: string): string {
   const isDev = process.env.NODE_ENV === "development";
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://va.vercel-scripts.com https://challenges.cloudflare.com https://checkout.razorpay.com${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://va.vercel-scripts.com https://challenges.cloudflare.com https://checkout.razorpay.com https://www.clarity.ms${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",

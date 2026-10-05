@@ -62,6 +62,7 @@ function flushQueue() {
     timer = null;
   }
   if (queue.length === 0) return;
+  if (typeof fetch === "undefined") return;
   const events = queue;
   queue = [];
   fetch("/api/events/batch", {

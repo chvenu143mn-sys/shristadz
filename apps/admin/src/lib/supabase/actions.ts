@@ -69,7 +69,13 @@ export async function signInAsAdmin(
     console.error("[admin/login] TURNSTILE_SECRET_KEY set without NEXT_PUBLIC_TURNSTILE_SITE_KEY");
     return { error: "Sign-in protection is misconfigured. Contact an administrator." };
   }
-  if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "") || null))) {
+  const turnstileToken = String(formData.get("turnstileToken") ?? "") || null;
+  if (process.env.TURNSTILE_SECRET_KEY && !turnstileToken) {
+    // Secret is set but no token arrived: the widget never rendered (blocked
+    // script, ad-blocker, or JS disabled) — not a failed human check.
+    return { error: "The human check didn't load. Reload the page and try again." };
+  }
+  if (!(await verifyTurnstileToken(turnstileToken))) {
     await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), { reason: "turnstile_failed" });
     return { error: "We couldn't verify you're human. Try again." };
   }

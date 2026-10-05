@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logSecurityEvent } from "@/lib/security-log";
 import { isSafeRedirectPath } from "@/lib/redirect";
-import { verifyTurnstileToken } from "@/lib/turnstile";
+import { verifyTurnstileToken, turnstileBlockedReason } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
 import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import {
@@ -81,6 +81,14 @@ export async function signInWithPassword(
 
   if (!email || !password) return { error: "Enter your email and password." };
 
+  const blockedLogin = turnstileBlockedReason(String(formData.get("turnstileToken") ?? "") || null);
+  if (blockedLogin === "misconfigured") {
+    console.error("[signIn] TURNSTILE_SECRET_KEY set without NEXT_PUBLIC_TURNSTILE_SITE_KEY");
+    return { error: "Sign-in protection is misconfigured. Contact support." };
+  }
+  if (blockedLogin === "missing") {
+    return { error: "The human check didn't load. Reload the page and try again." };
+  }
   if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
     return { error: "We couldn't verify you're human. Try again." };
   }
@@ -203,6 +211,14 @@ export async function signUpWithPassword(
   if (unmetSignup) return { error: unmetSignup };
   if (isCommonPassword(password)) return { error: COMMON_PASSWORD_ERROR };
 
+  const blockedSignup = turnstileBlockedReason(String(formData.get("turnstileToken") ?? "") || null);
+  if (blockedSignup === "misconfigured") {
+    console.error("[signUp] TURNSTILE_SECRET_KEY set without NEXT_PUBLIC_TURNSTILE_SITE_KEY");
+    return { error: "Sign-up protection is misconfigured. Contact support." };
+  }
+  if (blockedSignup === "missing") {
+    return { error: "The human check didn't load. Reload the page and try again." };
+  }
   if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
     return { error: "We couldn't verify you're human. Try again." };
   }

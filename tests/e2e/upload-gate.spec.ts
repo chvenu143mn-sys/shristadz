@@ -43,4 +43,26 @@ test.describe("Creator-only upload gate", () => {
     await expect(page).toHaveURL(/\/upload/, { timeout: 15_000 });
     expect(page.url()).not.toMatch(/become-creator/);
   });
+
+  test("CREATOR sees Create with an HttpOnly session cookie (middleware marker path)", async ({ context, page }) => {
+    // Production's server auth client writes the session cookie HttpOnly, so
+    // document.cookie can never read it — the nav gate has to trust the
+    // middleware's gn_authed presence marker instead. Without that marker
+    // Create stayed hidden for every password login (review finding I1,
+    // reproduced live 2026-10-05); this pins the full marker chain.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loginAsFreshUser(context);
+    const userId = lastE2eUserId();
+    expect(userId).toBeTruthy();
+    await setUserRole(userId!, "CREATOR");
+
+    const cookies = await context.cookies("http://localhost:3000");
+    const session = cookies.find((c) => c.name.startsWith("sb-"));
+    expect(session, "loginAsFreshUser should install an sb- session cookie").toBeTruthy();
+    await context.addCookies([{ ...session!, httpOnly: true }]);
+
+    await page.goto("/feed", { waitUntil: "domcontentloaded" });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator(".sh-nav-create")).toBeVisible({ timeout: 20_000 });
+  });
 });

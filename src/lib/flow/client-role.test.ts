@@ -31,6 +31,13 @@ describe("hasSessionCookie", () => {
     setCookie("foo=bar");
     expect(hasSessionCookie()).toBe(false);
   });
+
+  it("trusts the middleware session marker when the real cookie is HttpOnly-hidden", () => {
+    setCookie("foo=bar");
+    expect(hasSessionCookie()).toBe(false);
+    setCookie("gn_authed=1");
+    expect(hasSessionCookie()).toBe(true);
+  });
 });
 
 describe("syncRoleForPath", () => {

@@ -4,6 +4,7 @@ import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 import { updateSession } from "@/lib/supabase/middleware";
 import { MFA_PENDING_COOKIE, verifyTicket } from "@/lib/mfa-ticket";
+import { SESSION_MARKER_COOKIE } from "@/lib/flow/client-role";
 
 // Security + routing chain for the main app.
 // Next 15 resolves src/middleware.ts ONLY (src/proxy.ts is the Next 16
@@ -252,8 +253,32 @@ async function refreshAuthSession(
   }
 }
 
-/** Single exit point so refreshed auth cookies land on every response shape. */
-function respond(response: NextResponse, authCookies: ResponseCookie[] | null): NextResponse {
+/**
+ * JS-visible session-presence marker: the sb-* session cookie is HttpOnly
+ * (unreadable from document.cookie after a password login — verified live
+ * 2026-10-05), but the client nav gate needs to know whether a session
+ * exists to decide when to refetch the role. Stamped on every response so
+ * every auth path (password, OAuth, MFA) is covered without touching each
+ * login flow. Clients read ONLY presence — never a token.
+ */
+function stampSessionMarker(response: NextResponse, request: NextRequest): NextResponse {
+  const hasSession = request.cookies.getAll().some((c) => SESSION_COOKIE_RE.test(c.name));
+  const marker = request.cookies.get(SESSION_MARKER_COOKIE);
+  if (hasSession && !marker) {
+    response.cookies.set(SESSION_MARKER_COOKIE, "1", {
+      httpOnly: false,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+    });
+  } else if (!hasSession && marker) {
+    response.cookies.set(SESSION_MARKER_COOKIE, "", { expires: new Date(0), path: "/" });
+  }
+  return response;
+}
+
+/** Cookie-mirror half of the single exit point. */
+function respondBase(response: NextResponse, authCookies: ResponseCookie[] | null): NextResponse {
   if (authCookies) {
     for (const cookie of authCookies) response.cookies.set(cookie);
   }
@@ -261,6 +286,11 @@ function respond(response: NextResponse, authCookies: ResponseCookie[] | null): 
 }
 
 export async function middleware(request: NextRequest) {
+  // Single exit funnel: every return below goes through respond(), which
+  // mirrors refreshed auth cookies AND stamps the session marker.
+  const respond = (response: NextResponse, authCookies: ResponseCookie[] | null) =>
+    stampSessionMarker(respondBase(response, authCookies), request);
+
   const rid = crypto.randomUUID();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-gn-rid", rid);

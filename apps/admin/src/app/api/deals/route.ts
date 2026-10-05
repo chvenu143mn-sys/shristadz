@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
-import { DEAL_STATUSES, isInSet, normalizeText } from "@/lib/validate";
+import { DEAL_STATUSES, isInSet, isAllowedProductUrl, normalizeText } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,12 +20,26 @@ export async function GET(request: NextRequest) {
       .select(`
         id, title, status, "discountPercent", "endsAt", "createdAt", "tapCount",
         "brandId", brand:User!Deal_brandId_fkey(name, username)
-      `)
+      `, { count: "exact" })
       .order("createdAt", { ascending: false })
       .limit(100);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
+    if (q) {
+      const safe = q.toLowerCase().replace(/[,"()\\]/g, "").slice(0, 100);
+      if (!safe) return NextResponse.json({ deals: [], total: 0 });
+      const branches = [`title.ilike.%${safe}%`];
+      const { data: brands, error: brandErr } = await admin
+        .from("User")
+        .select("id")
+        .or(`name.ilike.%${safe}%,username.ilike.%${safe}%`)
+        .limit(50);
+      if (brandErr) throw brandErr;
+      const brandIds = (brands ?? []).map((b: { id: string }) => b.id).filter(Boolean);
+      if (brandIds.length) branches.push(`brandId.in.(${brandIds.join(",")})`);
+      query = query.or(branches.join(","));
+    }
 
-    const { data, error } = await query;
+    const { data, error, count } = await query;
     if (error) throw error;
 
     const rows = (data ?? []).map((d: any) => {
@@ -43,12 +57,7 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    const needle = q ? normalizeText(q).toLowerCase() : null;
-    const filtered = needle
-      ? rows.filter((r: any) => r.title.toLowerCase().includes(needle) || r.brand.toLowerCase().includes(needle))
-      : rows;
-
-    return NextResponse.json({ deals: filtered, total: filtered.length });
+    return NextResponse.json({ deals: rows, total: count ?? rows.length });
   } catch (error) {
     console.error("Admin deals API error:", error);
     return NextResponse.json({ error: "Failed to fetch deals" }, { status: 500 });
@@ -69,8 +78,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Title must be 3-80 characters" }, { status: 400 });
     }
     if (!brandId) return NextResponse.json({ error: "brandId is required" }, { status: 400 });
-    if (!/^https:\/\//.test(url)) {
-      return NextResponse.json({ error: "Deal url must be https" }, { status: 400 });
+    if (!isAllowedProductUrl(url)) {
+      return NextResponse.json({ error: "Deal url must be an approved store link" }, { status: 400 });
     }
 
     const status = typeof body.status === "string" && isInSet(body.status, DEAL_STATUSES)

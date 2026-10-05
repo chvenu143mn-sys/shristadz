@@ -20,6 +20,75 @@ export function normalizeText(value: string): string {
   return value.normalize("NFC").replace(/\s+/g, " ").trim();
 }
 
+const MARKETPLACE_DOMAINS = new Set([
+  "amazon.com",
+  "amazon.in",
+  "amazon.co.uk",
+  "amazon.ca",
+  "amazon.de",
+  "amazon.fr",
+  "amazon.it",
+  "amazon.es",
+  "amazon.nl",
+  "amazon.com.au",
+  "amazon.com.br",
+  "amazon.com.mx",
+  "amazon.com.tr",
+  "amazon.sg",
+  "amazon.ae",
+  "amazon.pl",
+  "amazon.se",
+  "amazon.co.jp",
+  "amzn.in",
+  "amzn.to",
+  "amzn.com",
+  "amzn.eu",
+  "amzn.co.uk",
+  "amzn.de",
+  "amzn.fr",
+  "amzn.it",
+  "amzn.es",
+  "amzn.ca",
+  "amzn.com.au",
+  "amzn.co.jp",
+  "a.co",
+  "flipkart.com",
+  "myntra.com",
+  "ajio.com",
+  "meesho.com",
+  "nykaa.com",
+  "nykaafashion.com",
+  "tatascliq.in",
+  "snapdeal.com",
+  "shopclues.com",
+  "1mg.com",
+  "bigbasket.com",
+  "ebay.com",
+  "ebay.in",
+  "etsy.com",
+  "walmart.com",
+  "target.com",
+  "bestbuy.com",
+  "aliexpress.com",
+  "alibaba.com",
+  "shopify.com",
+  "myshopify.com",
+]);
+
+export function isAllowedProductUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return false;
+    const host = url.hostname.toLowerCase();
+    for (const domain of MARKETPLACE_DOMAINS) {
+      if (host === domain || host.endsWith("." + domain)) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function isInSet(value: unknown, set: Set<string>): value is string {
   return typeof value === "string" && set.has(value.toUpperCase());
 }

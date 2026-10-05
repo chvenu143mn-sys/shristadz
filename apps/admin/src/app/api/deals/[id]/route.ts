@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
-import { dealTransitionOk, isInSet, DEAL_STATUSES, normalizeText } from "@/lib/validate";
+import { dealTransitionOk, isInSet, DEAL_STATUSES, isAllowedProductUrl, normalizeText } from "@/lib/validate";
 import { dealStatusAlert, notifyUser } from "@/lib/notify";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -44,7 +44,12 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() };
     if (typeof body.title === "string") patch.title = normalizeText(body.title).slice(0, 80);
     if (typeof body.description === "string") patch.description = body.description.slice(0, 500);
-    if (typeof body.url === "string" && /^https:\/\//.test(body.url)) patch.url = body.url;
+    if (typeof body.url === "string") {
+      if (!isAllowedProductUrl(body.url)) {
+        return NextResponse.json({ error: "Deal url must be an approved store link" }, { status: 400 });
+      }
+      patch.url = body.url;
+    }
     if (typeof body.endsAt === "string" || body.endsAt === null) patch.endsAt = body.endsAt;
     if (typeof body.categoryId === "string" || body.categoryId === null) patch.categoryId = body.categoryId;
     if (typeof body.couponCode === "string" || body.couponCode === null) patch.couponCode = body.couponCode;

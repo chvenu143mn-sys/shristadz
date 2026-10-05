@@ -83,4 +83,30 @@ describe("syncRoleForPath", () => {
     expect(await syncRoleForPath()).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("caches a null role that the server returned for a session", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ role: null }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    setCookie("sb-x-auth-token=1");
+
+    expect(await syncRoleForPath()).toBeNull();
+    expect(await syncRoleForPath()).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not cache a failed role fetch and retries on the next call", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({}),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    setCookie("sb-x-auth-token=1");
+
+    expect(await syncRoleForPath()).toBeNull();
+    expect(await syncRoleForPath()).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

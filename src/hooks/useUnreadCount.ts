@@ -2,16 +2,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { hasSessionCookie } from "@/lib/flow/client-role";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 
 let client: ReturnType<typeof createClient> | null = null;
-
-function hasSessionCookie() {
-  return document.cookie.split(";").some((c) => {
-    const name = c.trim().split("=")[0];
-    return name.startsWith("sb-") && /-auth-token(\.\d+)?$/.test(name);
-  });
-}
 
 export function useUnreadCount() {
   const [count, setCount] = useState(0);

@@ -35,7 +35,7 @@ async function fetchRole(): Promise<string | null> {
     cache: "no-store",
     credentials: "same-origin",
   });
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`flow state responded ${res.status}`);
   const data = (await res.json()) as { role?: string | null };
   return typeof data.role === "string" ? data.role : null;
 }
@@ -46,7 +46,7 @@ export async function syncRoleForPath(): Promise<string | null> {
     invalidateFlowRole();
     return null;
   }
-  if (cachedSession === true && cachedRole !== null) return cachedRole;
+  if (cachedSession === true) return cachedRole;
   if (inflight) return inflight;
   inflight = fetchRole()
     .then((role) => {

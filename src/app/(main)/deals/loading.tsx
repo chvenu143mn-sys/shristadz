@@ -1,6 +1,6 @@
 export default function DealsLoading() {
   return (
-    <div role="status" aria-label="Loading deals" style={{ minHeight: "100dvh", background: "#000000" }}>
+    <div role="status" aria-label="Loading deals" style={{ minHeight: "100dvh", background: "var(--color-bg)" }}>
       <div className="dl-root">
         <div className="dl-shell">
           <div className="dl-skeleton">

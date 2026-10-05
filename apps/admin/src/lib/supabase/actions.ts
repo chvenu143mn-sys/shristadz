@@ -62,6 +62,13 @@ export async function signInAsAdmin(
 
   // Opt-in bot protection (mirrors the main app): when TURNSTILE_SECRET_KEY is
   // unset verification passes through, so local/dev logins are unaffected.
+  // Guard the half-configured state explicitly: secret without a site key
+  // means the widget can never render, so every login would fail with no
+  // visible reason. Say so instead of blaming the user.
+  if (process.env.TURNSTILE_SECRET_KEY && !process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
+    console.error("[admin/login] TURNSTILE_SECRET_KEY set without NEXT_PUBLIC_TURNSTILE_SITE_KEY");
+    return { error: "Sign-in protection is misconfigured. Contact an administrator." };
+  }
   if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "") || null))) {
     await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), { reason: "turnstile_failed" });
     return { error: "We couldn't verify you're human. Try again." };

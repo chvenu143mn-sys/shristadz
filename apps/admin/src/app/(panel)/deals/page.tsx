@@ -154,7 +154,7 @@ export default function DealsPage() {
 
   const applyBulkAction = useCallback(
     async (targetStatus: string) => {
-      if (!bulkBusy || selectedRows.size === 0) return;
+      if (bulkBusy || selectedRows.size === 0) return;
       setBulkBusy(true);
       setBulkError(null);
       try {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAsFreshUser, cleanupE2eUser, lastE2eUserId, setUserRole } from "./helpers";
+import { loginAsFreshUser, cleanupE2eUser, lastE2eUserId, setUserRole, seedBrandProfile, service, accessTokenFrom } from "./helpers";
 
 // The POST /api/deals/new limiter is keyed by ipKey(request), which trusts
 // x-real-ip first. Every suite run in this shared tree (including parallel
@@ -16,7 +16,25 @@ test.describe("Deals", () => {
   test.describe.configure({ timeout: 60_000 });
 
   test.afterEach(async () => {
+    // FK-ordered fixture teardown (Deal -> BrandProfile -> user). The Deal and
+    // BrandProfile deletes are explicit (not left to on-delete cascade) and every
+    // { error } is checked — a silent failure here would leave a fixture row that
+    // later runs of the RLS title/count assertions would trip over.
+    const userId = lastE2eUserId();
+    const errors: string[] = [];
+    if (userId) {
+      try {
+        const svc = service();
+        const { error: dealError } = await svc.from("Deal").delete().eq("brandId", userId);
+        if (dealError) errors.push(`Deal (brandId=${userId}): ${dealError.message}`);
+        const { error: profileError } = await svc.from("BrandProfile").delete().eq("userId", userId);
+        if (profileError) errors.push(`BrandProfile (userId=${userId}): ${profileError.message}`);
+      } catch (err) {
+        errors.push(err instanceof Error ? err.message : String(err));
+      }
+    }
     await cleanupE2eUser();
+    if (errors.length) throw new Error(`[deals cleanup] ${errors.length} error(s):\n- ${errors.join("\n- ")}`);
   });
 
   test("guest sees /deals with empty or grid state", async ({ page }) => {
@@ -75,6 +93,7 @@ test.describe("Deals", () => {
     const userId = lastE2eUserId();
     expect(userId).toBeTruthy();
     await setUserRole(userId!, "BRAND");
+    await seedBrandProfile(userId!);
 
     const cookies = await context.cookies();
     const authCookie = cookies.find((c) => c.name.includes("auth-token"));
@@ -94,5 +113,49 @@ test.describe("Deals", () => {
     expect(res.status()).toBe(201);
     const body = await res.json();
     expect(body.deal.status).toBe("PENDING_REVIEW");
+  });
+
+  test("brand without a complete profile gets 403 BRAND_PROFILE_INCOMPLETE", async ({ context, request }) => {
+    await loginAsFreshUser(context);
+    const userId = lastE2eUserId();
+    expect(userId).toBeTruthy();
+    await setUserRole(userId!, "BRAND");
+
+    const cookies = await context.cookies();
+    const authCookie = cookies.find((c) => c.name.includes("auth-token"));
+    const res = await request.post("/api/deals/new", {
+      data: { title: "No profile deal", url: "https://www.amazon.in/dp/B0NOPROF1" },
+      headers: {
+        cookie: authCookie ? `${authCookie.name}=${authCookie.value}` : "",
+        "x-real-ip": uniqueIp(),
+      },
+    });
+    expect(res.status()).toBe(403);
+    expect((await res.json()).code).toBe("BRAND_PROFILE_INCOMPLETE");
+  });
+
+  test("direct REST insert without a complete profile is rejected by RLS", async ({ context, request }) => {
+    await loginAsFreshUser(context);
+    const uid = lastE2eUserId();
+    expect(uid).toBeTruthy();
+    const token = await accessTokenFrom(context);
+    const res = await request.post(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/Deal`, {
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      data: { "brandId": uid!, "createdBy": uid!, title: "RLS bypass attempt",
+              url: "https://www.amazon.in/dp/B0RLSTEST", status: "PENDING_REVIEW" },
+    });
+    expect(res.status()).toBeGreaterThanOrEqual(400);
+    // Scoped to the fixture identity too, so a leaked row from any other run
+    // can never satisfy/fail this count.
+    const { count, error: countError } = await service()
+      .from("Deal").select("id", { count: "exact", head: true })
+      .eq("title", "RLS bypass attempt").eq("brandId", uid!);
+    if (countError) throw new Error(`Deal count check failed: ${countError.message}`);
+    expect(count).toBe(0);
   });
 });

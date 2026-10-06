@@ -185,6 +185,66 @@ export async function cleanupE2eUser(): Promise<void> {
   } catch {}
 }
 
+/** Service-role client for specs that seed or verify rows directly (fail loudly when env is missing). */
+export function service(): AdminClient {
+  loadEnv({ path: join(process.cwd(), ".env.local") });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    throw new Error("service() requires NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local");
+  }
+  return createServiceClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/**
+ * Real Supabase access token for the signed-in user behind a browser context —
+ * for calling the Supabase REST API directly (RLS-as-the-user tests).
+ */
+export async function accessTokenFrom(context: BrowserContext): Promise<string> {
+  const cookies = await context.cookies();
+  const cookie = cookies.find((c) => c.name.includes("auth-token"));
+  if (!cookie) throw new Error("accessTokenFrom: no auth cookie on the context");
+  // supabase-ssr cookie value = "base64-" + base64url(JSON.stringify(session)) — see installSessionCookie
+  return JSON.parse(Buffer.from(cookie.value.replace(/^base64-/, ""), "base64url").toString("utf8")).access_token;
+}
+
+/**
+ * Seeds the BrandProfile row the deal self-posting gate requires
+ * (brand_profile_complete = BrandProfile row with a non-blank "brandName").
+ * "categoryId" is NOT NULL in the live schema (V2 discovery) and id has no
+ * default, so the fixture supplies both — referencing an EXISTING Category row
+ * (never creating one), which keeps FK-ordered cleanup at Deal → BrandProfile →
+ * user with no Category teardown to get wrong. createdAt/updatedAt are supplied
+ * explicitly too: the live insert rejects a NULL updatedAt (observed NOT NULL
+ * violation), so at least that column has no default despite V2's read.
+ */
+export async function seedBrandProfile(userId: string, brandName = "E2E Brand"): Promise<void> {
+  const admin = service();
+  const { data: category, error: categoryError } = await admin
+    .from("Category")
+    .select("id")
+    .limit(1)
+    .maybeSingle();
+  if (categoryError) {
+    throw new Error(`seedBrandProfile: Category lookup failed: ${categoryError.message}`);
+  }
+  if (!category) {
+    throw new Error("seedBrandProfile: no Category row to reference (BrandProfile.categoryId is NOT NULL)");
+  }
+  const now = new Date().toISOString();
+  const { error } = await admin.from("BrandProfile").insert({
+    id: crypto.randomUUID(),
+    userId,
+    brandName,
+    categoryId: category.id,
+    createdAt: now,
+    updatedAt: now,
+  });
+  if (error) throw new Error(`seedBrandProfile: BrandProfile insert failed: ${error.message}`);
+}
+
 export function buildMockJwt(overrides: Record<string, unknown> = {}): string {
   const enc = (obj: Record<string, unknown>) =>
     Buffer.from(JSON.stringify(obj)).toString("base64url");

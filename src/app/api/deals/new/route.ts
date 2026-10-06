@@ -18,13 +18,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Only brand accounts can post deals" }, { status: 403 });
     }
 
+    const supabase = await createClient();
+    const { data: profileComplete, error: pcError } = await supabase.rpc("brand_profile_complete", {
+      p_user_id: user.id,
+    });
+    if (pcError) throw pcError;
+    if (profileComplete !== true) {
+      return NextResponse.json(
+        { error: "Complete your brand profile before posting deals", code: "BRAND_PROFILE_INCOMPLETE" },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json().catch(() => null);
     const parsed = validateDealInput(body);
     if (!parsed.ok) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
 
-    const supabase = await createClient();
     const { data, error } = await supabase
       .from("Deal")
       .insert({

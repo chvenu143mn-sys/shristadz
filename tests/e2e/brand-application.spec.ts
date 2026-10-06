@@ -1,22 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createClient as createServiceClient } from "@supabase/supabase-js";
-import { config as loadEnv } from "dotenv";
-import { join } from "path";
-import { loginAsFreshUser, cleanupE2eUser, lastE2eUserId, setUserRole } from "./helpers";
-
-function service() {
-  loadEnv({ path: join(process.cwd(), ".env.local") });
-  return createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-async function accessTokenFrom(context: any): Promise<string> {
-  const cookies = await context.cookies();
-  const cookie = cookies.find((c: any) => c.name.includes("auth-token"));
-  if (!cookie) throw new Error("no auth cookie");
-  // supabase-ssr cookie value = "base64-" + base64url(JSON.stringify(session)) — see helpers.ts:47
-  return JSON.parse(Buffer.from(cookie.value.replace(/^base64-/, ""), "base64url").toString("utf8")).access_token;
-}
+import { loginAsFreshUser, cleanupE2eUser, lastE2eUserId, setUserRole, service, accessTokenFrom } from "./helpers";
 
 // supabase-js resolves { error } instead of throwing, so an empty try/catch never
 // fires on a failed delete. Collect every failure and throw once at the end:

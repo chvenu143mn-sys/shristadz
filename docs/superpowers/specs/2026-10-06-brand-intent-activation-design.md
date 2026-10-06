@@ -89,7 +89,7 @@ hasCreatorCapability(userId) =
     OR (role = 'BRAND' AND CreatorApplication.status = 'APPROVED')
 ```
 
-Identity stays single-valued; capability for converted creators is application-backed. Gate edits, each pinned to the role audit:
+Identity stays single-valued; capability for converted creators is application-backed. **Authoritative row rule (pinned):** the application branch evaluates `EXISTS (SELECT 1 FROM "CreatorApplication" WHERE "userId" = … AND status = 'APPROVED')` — *any* approved row, never "latest". Approval is a permanent grant mirroring `role='CREATOR'` semantics: a later PENDING/REJECTED row (possible — creator submit dedupes only `PENDING/REVIEW`, and the RPC performs no role check) must never revoke capability. `brandState` (§10) keeps latest-row semantics on purpose; the two rules are deliberately different, each pinned here. Gate edits, each pinned to the role audit:
 
 | file:line | change |
 |---|---|

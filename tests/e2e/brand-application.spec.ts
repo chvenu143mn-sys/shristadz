@@ -19,10 +19,16 @@ async function accessTokenFrom(context: any): Promise<string> {
 }
 
 let victimId: string | null = null;
+let seededCategoryId: string | null = null;
 
 test.describe("Application RPC authorization", () => {
   test.describe.configure({ timeout: 60_000 });
   test.afterEach(async () => {
+    if (seededCategoryId) {
+      const id = seededCategoryId;
+      seededCategoryId = null;
+      try { await service().from("Category").delete().eq("id", id); } catch {}
+    }
     if (victimId) {
       const id = victimId;
       victimId = null;
@@ -59,12 +65,23 @@ test.describe("Application RPC authorization", () => {
     const uid = lastE2eUserId()!;
     await setUserRole(uid, "BRAND");
     await service().from("CreatorApplication").insert({ userId: uid, displayName: "Conv Creator", status: "APPROVED" });
+    // CreatorProfile."categoryId" is NOT NULL in the live schema (the flow's own
+    // creatorProfileComplete check requires it too), so the fixture supplies a
+    // real category — the requirement under test is the BRAND capability gate.
+    const slug = `e2e-cat-${Date.now()}`;
+    const { data: category, error: catError } = await service()
+      .from("Category")
+      .insert({ id: slug, name: "E2E Category", slug })
+      .select("id")
+      .single();
+    if (catError || !category) throw new Error(`Category seed failed: ${catError?.message}`);
+    seededCategoryId = category.id;
     const token = await accessTokenFrom(context);
     const res = await request.post(
       `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/save_my_creator_profile`,
       {
         headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: `Bearer ${token}` },
-        data: { p_display_name: "Converted Creator" },
+        data: { p_display_name: "Converted Creator", p_category_id: category.id },
       }
     );
     expect(res.ok()).toBe(true);                               // RED today: 403 'Creator role required'

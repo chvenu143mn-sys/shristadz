@@ -19,7 +19,12 @@ import { BrandApplicationClient } from "./BrandApplicationClient";
 
 const FIELD_LABELS = ["Brand name", "Website", "Category", "Contact email", "Pitch"];
 
-type FetchReply = { ok: boolean; status: number; json: () => Promise<unknown> };
+type FetchReply = {
+  ok: boolean;
+  status: number;
+  headers?: { get: (name: string) => string | null };
+  json: () => Promise<unknown>;
+};
 
 const fetchMock = vi.fn(
   async (url: unknown, init?: RequestInit): Promise<FetchReply> => {
@@ -148,6 +153,134 @@ describe("BrandApplicationClient needs changes", () => {
     expect((screen.getByLabelText("Pitch") as HTMLTextAreaElement).value).toBe(
       "Handloom decor for small Indian homes."
     );
+  });
+});
+
+describe("BrandApplicationClient error paths", () => {
+  async function fillValidForm() {
+    fireEvent.change(screen.getByLabelText("Brand name"), { target: { value: "Zara Home" } });
+    fireEvent.change(screen.getByLabelText("Website"), { target: { value: "zarahome.com" } });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Beauty" } });
+    fireEvent.change(screen.getByLabelText("Contact email"), { target: { value: "brand@zarahome.com" } });
+    fireEvent.change(screen.getByLabelText("Pitch"), {
+      target: { value: "Handloom decor for small Indian homes." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Submit application" }));
+  }
+
+  it("shows the rate-limit line with a concrete retry time when the server sends Retry-After", async () => {
+    const limitedFetch = vi.fn(
+      async (url: unknown, init?: RequestInit): Promise<FetchReply> => {
+        if (String(url) === "/api/brand/application" && init?.method === "POST") {
+          return {
+            ok: false,
+            status: 429,
+            headers: { get: (name: string) => (name === "Retry-After" ? "3600" : null) },
+            json: async () => ({
+              error: { code: "RATE_LIMITED", message: "Too many applications, try again later" },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ categories: [] }) };
+      }
+    );
+    vi.stubGlobal("fetch", limitedFetch as unknown as typeof fetch);
+
+    render(<BrandApplicationClient view="form" application={null} email="ravi@example.com" />);
+    await flush();
+    await fillValidForm();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      "You've reached the limit — try again after the date shown"
+    );
+    expect(alert.textContent).toMatch(/\d{1,2} [A-Za-z]{3} \d{4}, \d{2}:\d{2}/);
+    expect(screen.getByRole("heading", { level: 1, name: "Brand application" })).toBeInTheDocument();
+  });
+
+  it("shows the server message when a 429 arrives without Retry-After", async () => {
+    const headerlessFetch = vi.fn(
+      async (url: unknown, init?: RequestInit): Promise<FetchReply> => {
+        if (String(url) === "/api/brand/application" && init?.method === "POST") {
+          return {
+            ok: false,
+            status: 429,
+            json: async () => ({
+              error: { code: "RATE_LIMITED", message: "Too many applications, try again later" },
+            }),
+          };
+        }
+        return { ok: true, status: 200, json: async () => ({ categories: [] }) };
+      }
+    );
+    vi.stubGlobal("fetch", headerlessFetch as unknown as typeof fetch);
+
+    render(<BrandApplicationClient view="form" application={null} email="ravi@example.com" />);
+    await flush();
+    await fillValidForm();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Too many applications, try again later");
+    expect(alert.textContent).not.toContain("date shown");
+  });
+
+  it("reads the plain-string 409 body and the object-shaped body verbatim", async () => {
+    let posts = 0;
+    const shapedFetch = vi.fn(
+      async (url: unknown, init?: RequestInit): Promise<FetchReply> => {
+        if (String(url) === "/api/brand/application" && init?.method === "POST") {
+          posts += 1;
+          if (posts === 1) {
+            return {
+              ok: false,
+              status: 409,
+              json: async () => ({ error: "An application is already in progress" }),
+            };
+          }
+          return {
+            ok: false,
+            status: 400,
+            json: async () => ({
+              error: { code: "NOT_ELIGIBLE", message: "You are not eligible yet" },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ categories: [{ id: "c1", name: "Beauty" }] }),
+        };
+      }
+    );
+    vi.stubGlobal("fetch", shapedFetch as unknown as typeof fetch);
+
+    render(<BrandApplicationClient view="form" application={null} email="ravi@example.com" />);
+    await flush();
+    await fillValidForm();
+
+    expect(await screen.findByText("An application is already in progress")).toBeInTheDocument();
+
+    await fillValidForm();
+    expect(await screen.findByText("You are not eligible yet")).toBeInTheDocument();
+    expect(screen.queryByText(/couldn't submit your application/i)).toBeNull();
+  });
+
+  it("keeps the fallback category options when /api/categories fails", async () => {
+    const failingFetch = vi.fn(async (url: unknown): Promise<FetchReply> => {
+      if (String(url) === "/api/categories") {
+        return { ok: false, status: 500, json: async () => ({}) };
+      }
+      return { ok: true, status: 201, json: async () => ({ application: { status: "PENDING" } }) };
+    });
+    vi.stubGlobal("fetch", failingFetch as unknown as typeof fetch);
+
+    render(<BrandApplicationClient view="form" application={null} email="ravi@example.com" />);
+    await flush();
+
+    const options = screen.getAllByRole("option").map((option) => option.textContent);
+    expect(options.length).toBeGreaterThan(1);
+    expect(options).toContain("Beauty");
+    expect(options).toContain("Travel");
   });
 });
 

@@ -35,7 +35,11 @@ type BrandApplicationClientProps = {
   view: BrandApplicationView;
   application: BrandApplicationRecord | null;
   email: string;
-  initial?: { brandRow?: BrandPathRow | null; creatorCapability?: boolean };
+  initial?: {
+    brandRow?: BrandPathRow | null;
+    creatorCapability?: boolean;
+    rejectionReason?: string | null;
+  };
 };
 
 const FALLBACK_CATEGORIES = CATEGORIES.filter((category) => category.id !== "all").map(
@@ -46,6 +50,7 @@ const TIMING_LINE = "We review every application — you'll get an email within 
 const PROMISE_LINE =
   "Brand profile & Studio arriving next; our team can list deals on your behalf meanwhile.";
 const RATE_LIMIT_LINE = "You've reached the limit — try again after the date shown";
+const GENERIC_RETRY_LINE = "Please try again a little later.";
 const MODERATION_LINE = "Every application is checked by our team before your brand goes live.";
 const COLLECTED_LINE =
   "We collect your brand name, website, category, contact email and a short pitch.";
@@ -65,6 +70,34 @@ function formatDate(value?: string | null): string | null {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return null;
   return parsed.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function formatRetryAt(date: Date): string {
+  const hh = String(date.getHours()).padStart(2, "0");
+  const mm = String(date.getMinutes()).padStart(2, "0");
+  return `${date.getDate()} ${SHORT_MONTHS[date.getMonth()]} ${date.getFullYear()}, ${hh}:${mm}`;
+}
+
+function readRetryAt(res: Response): string | null {
+  const header = typeof res.headers?.get === "function" ? res.headers.get("Retry-After") : null;
+  const seconds = Number(header);
+  if (!header || !Number.isFinite(seconds) || seconds <= 0) return null;
+  return formatRetryAt(new Date(Date.now() + seconds * 1000));
 }
 
 export function BrandApplicationClient({
@@ -161,7 +194,12 @@ export function BrandApplicationClient({
           : typeof errorValue === "object" && errorValue !== null
             ? String((errorValue as { message?: unknown }).message ?? "")
             : "";
-      setFormError(res.status === 429 ? RATE_LIMIT_LINE : mapSubmitError(message));
+      if (res.status === 429) {
+        const retryAt = readRetryAt(res);
+        setFormError(retryAt ? `${RATE_LIMIT_LINE} — ${retryAt}` : message || GENERIC_RETRY_LINE);
+      } else {
+        setFormError(mapSubmitError(message));
+      }
     } catch {
       setFormError(mapSubmitError(null));
     } finally {
@@ -258,7 +296,7 @@ export function BrandApplicationClient({
                 >
                   <p style={{ margin: "0 0 6px", ...rowLabel, fontWeight: 600 }}>What to fix</p>
                   <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "var(--au-ink)" }}>
-                    {application?.rejectionReason || MODERATION_LINE}
+                    {application?.rejectionReason || initial?.rejectionReason || MODERATION_LINE}
                   </p>
                 </div>
               )}

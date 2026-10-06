@@ -20,7 +20,6 @@ export default async function BrandApplicationPage({
   const params = await searchParams;
   const paths = await getAccountPaths(user.id);
   const brandRow = brandState(paths.role, paths.brandApplication, paths.brandProfileComplete);
-  const creatorCapability = await hasCreatorCapability(user.id, paths.role);
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_my_brand_application");
@@ -40,12 +39,18 @@ export default async function BrandApplicationPage({
     view = params.view === "form" ? "form" : "intro";
   }
 
+  const creatorCapability = view === "approved" ? await hasCreatorCapability(user.id, paths.role) : false;
+
   return (
     <BrandApplicationClient
       view={view}
       application={application}
       email={user.email}
-      initial={{ brandRow, creatorCapability }}
+      initial={{
+        brandRow,
+        creatorCapability,
+        rejectionReason: paths.brandApplication?.rejectionReason ?? null,
+      }}
     />
   );
 }

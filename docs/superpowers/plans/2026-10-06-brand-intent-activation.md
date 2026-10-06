@@ -73,7 +73,7 @@ Admin email confirmed: `apps/admin/src/lib/email.ts:34` `sendEmail({to, subject,
 > Every task: RED test first (where the layer is testable), implement, GREEN, run the task's gate, commit with **explicit paths only**.
 > Gates abbreviated: **RG** = `npm run typecheck && npm run lint` (root) · **AG** = `cd apps/admin && npm run typecheck && npm run lint` · **U** = `npm test` (root vitest + admin config) · **E** = e2e (tasks run their own spec with dev server up; T12 runs the full suite) · **G** = full completion gate (T13).
 
-## T1 — Migration `202610060001`: BrandApplication + intent + RPCs
+## Task 1 — Migration `202610060001`: BrandApplication + intent + RPCs
 
 **First:** run V2 (BrandProfile DDL) — `brand_profile_complete` needs the real column names.
 
@@ -198,12 +198,12 @@ begin
   end;
   -- (g) in-app notifications, one transaction (spec §12)
   insert into public."Notification" ("id","userId",type,title,body,"isRead","createdAt",data)
-  values (gen_random_uuid()::text, p_user_id, 'ACCOUNT',
+  values (gen_random_uuid()::text, p_user_id, 'ACCOUNT_UPDATE',
           'Brand application submitted',
           'We received your application. Our team reviews every submission and will email you the decision.',
           false, now(), jsonb_build_object('kind','brand_application','applicationId', v_id));
   insert into public."Notification" ("id","userId",type,title,body,"isRead","createdAt",data)
-  select gen_random_uuid()::text, a."id", 'ACCOUNT', 'New brand application',
+  select gen_random_uuid()::text, a."id", 'ACCOUNT_UPDATE', 'New brand application',
          left(btrim(p_brand_name),80) || ' applied to sell on Getnayi.', false, now(),
          jsonb_build_object('kind','brand_application','applicationId', v_id)
   from public."User" a where a."role" = 'ADMIN' or a."isAdmin" = true;
@@ -289,7 +289,7 @@ begin
           p_id::text, jsonb_build_object('decision', p_decision, 'reviewedBy', p_admin_user_id,
                                          'feedback', left(coalesce(p_feedback, ''), 500)));
   insert into public."Notification" ("id","userId",type,title,body,"isRead","createdAt",data)
-  values (gen_random_uuid()::text, v_app."userId", 'ACCOUNT',
+  values (gen_random_uuid()::text, v_app."userId", 'ACCOUNT_UPDATE',
           case when p_decision = 'APPROVE' then 'Brand application approved'
                else 'Brand application needs changes' end,
           case when p_decision = 'APPROVE'
@@ -317,7 +317,7 @@ Expected: unique index present · review → service_role only · submit + profi
 
 **Commit (file 1 only):** `feat(sp1): BrandApplication migration — table, intent column, application RPCs`
 
-## T2 — Creator application IDOR fix + profile-guard capability SQL (e2e RED→GREEN)
+## Task 2 — Creator application IDOR fix + profile-guard capability SQL (e2e RED→GREEN)
 
 Two security fixes whose only test surface is real SQL, so the pin runs against the live DB.
 
@@ -455,7 +455,7 @@ grant execute on function public.save_my_creator_profile(text, text, text, jsonb
 
 **Gate:** E (this spec) · **Commit:** `fix(sp1): pin creator submit to auth.uid + capability-guard save_my_creator_profile` (migration + spec files).
 
-## T3 — `src/lib/applications.ts` validation (unit TDD)
+## Task 3 — `src/lib/applications.ts` validation (unit TDD)
 
 **RED** — `src/lib/applications.test.ts`:
 
@@ -547,7 +547,7 @@ export function mapSubmitError(message: string | null | undefined): string {
 
 **Gate:** RG + U · **Commit:** `feat(sp1): brand application validation + friendly error mapping`
 
-## T4 — `POST/GET /api/brand/application` (route TDD + submission email)
+## Task 4 — `POST/GET /api/brand/application` (route TDD + submission email)
 
 **Pre-read:** `src/app/api/creator/application/route.ts` (clone its structure exactly).
 
@@ -627,7 +627,7 @@ describe("POST /api/brand/application", () => {
 
 **Gate:** RG + U · **Commit:** `feat(sp1): brand application submit/read API with rate cap + confirmation email`
 
-## T5 — `src/lib/account-paths.ts` + `GET /api/me/account-paths` (unit TDD)
+## Task 5 — `src/lib/account-paths.ts` + `GET /api/me/account-paths` (unit TDD)
 
 **RED** — `src/lib/account-paths.test.ts`:
 
@@ -794,7 +794,7 @@ Label strings must match spec §10 verbatim — the test pins the exact ones; ad
 
 **Gate:** RG + U · **Commit:** `feat(sp1): account-paths status contract + /api/me/account-paths`
 
-## T6 — Capability model: `hasCreatorCapability` + gate edits (unit TDD)
+## Task 6 — Capability model: `hasCreatorCapability` + gate edits (unit TDD)
 
 **RED** — extend `src/lib/entitlements.test.ts` (read lines 1–130 first: it mocks `createAdminClient` with a queued builder — add an `approvedRowsMock` queue for the `.select().eq().eq().limit()` chain):
 
@@ -869,7 +869,7 @@ Then read `src/lib/entitlements.ts:152-231` end-to-end: every denial branch in `
 
 **Gate:** RG + U · **Commit:** `feat(sp1): canonical hasCreatorCapability predicate wired into flow/upload/workspace/billing gates`
 
-## T7 — `/brand/application` five-state UI (component TDD)
+## Task 7 — `/brand/application` five-state UI (component TDD)
 
 **Pre-reads:** `src/app/(main)/brand/[id]/` route shape · `src/app/api/categories/route.ts` (**spec's `get_deal_categories` does not exist in the repo — the real source is `GET /api/categories` → `get_categories_with_counts`; store the chosen category's display name as text**) · the existing creator application form client (grep `submit_creator_application` for its fetch/error conventions).
 
@@ -906,7 +906,7 @@ it("approved holding shows the SP4 promise and ships NO /brand studio link", () 
 
 **Gate:** RG + U · **Commit:** `feat(sp1): /brand/application five-state application route`
 
-## T8 — Settings "Your Getnayi Account" section (component TDD)
+## Task 8 — Settings "Your Getnayi Account" section (component TDD)
 
 **RED** — extend `src/app/(main)/settings/SettingsClient.test.tsx`:
 
@@ -951,7 +951,7 @@ it("suspended rows carry no navigation", () => {
 
 **Gate:** RG + U · **Commit:** `feat(sp1): Settings Your Getnayi Account section with server-derived rows`
 
-## T9 — Onboarding path screen (component TDD)
+## Task 9 — Onboarding path screen (component TDD)
 
 **Pre-read:** `src/app/(auth)/onboarding/OnboardingClient.tsx` in full (state init 55-94 · `finish()` :153 · `next()` :177 · `isCreator` render :319-350 · `STEP_IDS` :38-45).
 
@@ -1040,7 +1040,7 @@ const choosePath = async (path: "user" | "creator" | "brand") => {
 
 **Gate:** RG + U · **Commit:** `feat(sp1): onboarding path screen with intent recording and post-onboarding diversion`
 
-## T10 — Deal self-posting gate (route TDD + migration 003 + e2e)
+## Task 10 — Deal self-posting gate (route TDD + migration 003 + e2e)
 
 **Pre-checks:** V1 (live Deal grants) + V2 (BrandProfile columns).
 
@@ -1133,7 +1133,7 @@ Policy names stay identical (`drop policy if exists` + recreate = true update). 
 
 **Gate:** RG + U + E(deals.spec) · **Commit:** `feat(sp1): gate deal self-posting on BrandProfile completion (route + RLS)` — migration + route + tests together.
 
-## T11 — Admin Applications console (route TDD)
+## Task 11 — Admin Applications console (route TDD)
 
 **Pre-reads:** `apps/admin/src/app/(panel)/deals/page.tsx` (components to reuse: `PageHeader`, `DataTable`, `StatusBadge`, `Button`, `Sheet`, `cn` — **zero new CSS**) · `apps/admin/src/app/api/deals/[id]/route.ts` (auth + `logAdminAction` + notify order) · `apps/admin/src/lib/notify.ts` (`notifyUser` signature) · `apps/admin/src/lib/audit.ts`.
 
@@ -1184,13 +1184,13 @@ it("sends the applicant decision email best-effort and writes logAdminAction", .
    - Error mapping: `/already|not found|not eligible/` → 409 (or 400 for "Feedback is required"), else 500. (Friendly RPC messages pass through as `error`.)
    - Success: `logAdminAction({ action: \`application.${kind}.review\`, resourceType: kind === "brand" ? "BrandApplication" : "CreatorApplication", resourceId: id, after: { decision, feedback: feedback ?? null }, request })`.
    - Applicant email (both kinds): `sendEmail({ to, subject, html })` best-effort — brand's `to` comes from the RPC result `applicantEmail`; creator's from a `User.email` read. Subjects: `Your Getnayi brand application was approved` / `… needs changes` / `… application reviewed`.
-   - **In-app rows:** brand kind — already inserted inside `review_brand_application` → do NOT double-insert. Creator kind — its legacy RPCs write none, so the route inserts via `notifyUser({ userId, type: "ACCOUNT", title, body, data })` (mirror `deals/[id]/route.ts:93-100`).
+   - **In-app rows:** brand kind — already inserted inside `review_brand_application` → do NOT double-insert. Creator kind — its legacy RPCs write none, so the route inserts via `notifyUser({ userId, type: "ACCOUNT_UPDATE", title, body, data })` (mirror `deals/[id]/route.ts:93-100`).
 3. `(panel)/applications/page.tsx` — client component mirroring the deals page structure: `PageHeader title="Applications"` · filters chips `[all, brand, creator]` × status `[pending, review, approved, rejected]` · `DataTable` columns: Applicant (`username` + `email`), Kind, Payload preview (`brandName`/`displayName`), Submitted, Status (`StatusBadge`, label map `REVIEW → "in review"`) · row click → `Sheet` detail: applicant `dl` + full payload + feedback `textarea` + footer — **Approve** (`variant="primary"`) always enabled for PENDING rows, **Reject** (`variant="secondary"` + `text-like`) **disabled until feedback is non-blank** · busy/`actionError` states copied verbatim from the deals page · on success `load()` again.
 4. `AdminSidebar.tsx` — new group after "People": `{ label: "Applications", items: [{ href: "/applications", label: "Applications", icon: FileCheck2 }] }` (add `FileCheck2` to the lucide import list).
 
 **Gate:** AG + U · **Commit:** `feat(admin): Applications console — dual-kind queue + session-derived review dispatch`
 
-## T12 — e2e security suite (spec §17 tests 1–12)
+## Task 12 — e2e security suite (spec §17 tests 1–12)
 
 **Shared additions to `tests/e2e/helpers.ts`** (service-role, mirroring `setUserRole`):
 - `seedBrandApplication(userId, overrides?)`, `seedCreatorApplication(userId, status, overrides?)` (overrides carry `createdAt` for the rate-cap fixture),
@@ -1238,7 +1238,7 @@ test("pure BRAND still cannot upload", async ({ context, page, request }) => {
 
 **Gate:** E · **Commit:** `test(sp1): e2e security suite — path screen, application review, capability pins`
 
-## T13 — Docs + full completion gate
+## Task 13 — Docs + full completion gate
 
 1. **`AGENTS.md`** — three surgical additions (read the file, insert into the matching sections):
    - Architecture list: `src/lib/account-paths.ts` — SP1 status contract (`getAccountPaths` + `GET /api/me/account-paths`) · `/brand/application` self-serve route · admin `/applications` review console.
@@ -1300,6 +1300,7 @@ Path screen is onboarding step 6; captured baselines show step 1 → `test:visua
 - DB nullability follows spec §5 literally (only `brandName`/`contactEmail` NOT NULL); the RPC validates all five fields, so stored rows never hold blanks.
 - Website normalization: bare domain → `https://` prefix (T3 test pins it); DB stores the normalized value.
 - Creator-kind decision email + in-app row are sent by the admin route (its legacy RPCs write neither); brand-kind in-app rows ride the RPC transaction — never both.
+- **Live-DB probe (2026-10-06): `Notification.type` is CHECK-constrained** (allowed: LIKE, COMMENT, FOLLOW, MENTION, PRODUCT_UPDATE, PRICE_DROP, CREATOR_UPDATE, BRAND_OPPORTUNITY, POLICY_UPDATE, SECURITY, broadcast, legal, SUBSCRIPTION, REPORT_UPDATE, MODERATION, ACCOUNT_UPDATE). Every planned `type` value is `ACCOUNT_UPDATE` — there is no bare `ACCOUNT`. Also live-checked: title 1–120 chars, body ≤500. `User.role` CHECK already allows `BRAND`; `User.isAdmin` exists; `AuditLog.id` defaults to `gen_random_uuid()::text`.
 
 ## Findings appendix (fill during execution)
 

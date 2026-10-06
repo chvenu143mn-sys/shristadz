@@ -42,7 +42,13 @@ export function partitionLegalDocs(
   return { blocking, optional, accepted };
 }
 
-const HIDDEN_EXACT = ["/login", "/signup", "/forgot-password", "/reset-password"];
+const HIDDEN_EXACT = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/settings/legal/consent",
+];
 const HIDDEN_PREFIXES = ["/auth/", "/onboarding"];
 
 export function isHiddenConsentPage(pathname: string): boolean {

@@ -81,9 +81,13 @@ describe("isHiddenConsentPage", () => {
     expect(isHiddenConsentPage("/onboarding")).toBe(true);
   });
 
+  it("hides on the consent management page itself", () => {
+    expect(isHiddenConsentPage("/settings/legal/consent")).toBe(true);
+  });
+
   it("shows everywhere else", () => {
     expect(isHiddenConsentPage("/feed")).toBe(false);
-    expect(isHiddenConsentPage("/settings/legal/consent")).toBe(false);
+    expect(isHiddenConsentPage("/settings")).toBe(false);
     expect(isHiddenConsentPage("/legal/cookies")).toBe(false);
   });
 });

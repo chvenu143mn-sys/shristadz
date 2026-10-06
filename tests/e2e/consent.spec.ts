@@ -4,13 +4,14 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { loginAsFreshUser } from "./helpers";
 
 /**
- * Consent management + analytics banner.
+ * Consent management + preferences dialog.
  *
- * The banner only renders when NEXT_PUBLIC_POSTHOG_KEY is present (the gate:
- * no key = nothing to gate), so the banner block below skips itself when the
- * key is absent — the default e2e run stays banner-free. To exercise it, put
- * the key in .env.local (the file `next dev` actually inlines into the client
- * bundle — a process-env-only key never reaches an already-running server):
+ * The preferences dialog only renders when NEXT_PUBLIC_POSTHOG_KEY is present
+ * (the gate: no key = nothing to gate for tracking decisions), so the dialog
+ * block below skips itself when the key is absent — the default e2e run stays
+ * dialog-free. To exercise it, put the key in .env.local (the file `next dev`
+ * actually inlines into the client bundle — a process-env-only key never
+ * reaches an already-running server):
  *
  *   NEXT_PUBLIC_POSTHOG_KEY=phc_…  in  .env.local
  *   npx playwright test tests/e2e/consent.spec.ts
@@ -58,8 +59,9 @@ test.describe("Consent management (signed in)", () => {
     await loginAsFreshUser(context);
     await page.goto("/settings/legal/consent");
     await expect(page.getByRole("heading", { name: "Privacy & consent" })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Active consent", { exact: true })).toBeVisible();
-    await expect(page.getByText("No active consents")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tracking choices" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("switch", { name: "Analytics" })).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Session replay" })).toBeVisible();
   });
 
   test("grant → withdraw → re-grant round trip via the API", async ({ context }) => {
@@ -94,7 +96,7 @@ test.describe("Consent management (signed in)", () => {
     expect(rows3.find((r) => r.purpose === "ANALYTICS")?.status).toBe("GRANTED");
   });
 
-  test("Withdraw moves the row out of Active; Grant restores it", async ({ context, page }) => {
+  test("switch toggles withdraw → grant round trip", async ({ context, page }) => {
     await loginAsFreshUser(context);
     const grant = await context.request.post("/api/legal/consent", {
       data: { purpose: "ANALYTICS", action: "grant" },
@@ -102,17 +104,29 @@ test.describe("Consent management (signed in)", () => {
     expect(grant.status()).toBe(200);
 
     await page.goto("/settings/legal/consent");
-    const activeRow = page.locator(".st-consentRow").filter({ hasText: "Analytics" });
-    await expect(activeRow).toBeVisible({ timeout: 30_000 });
-    await clickThroughBoot(page, activeRow.getByRole("button", { name: "Withdraw" }));
+    const analyticsSwitch = page.getByRole("switch", { name: "Analytics" });
+    await expect(analyticsSwitch).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
+    await clickThroughBoot(page, analyticsSwitch);
     await expect(page.getByText("Consent withdrawn", { exact: true })).toBeVisible({ timeout: 15_000 });
-
-    const grantBtn = page.getByRole("button", { name: "Grant", exact: true });
-    await expect(grantBtn).toBeVisible({ timeout: 15_000 });
-    await clickThroughBoot(page, grantBtn);
+    await expect(analyticsSwitch).toHaveAttribute("aria-checked", "false", { timeout: 15_000 });
+    await clickThroughBoot(page, analyticsSwitch);
     await expect(page.getByText("Consent granted", { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(activeRow).toBeVisible({ timeout: 15_000 });
+    await expect(analyticsSwitch).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
   });
+});
+
+test("Cookie Policy switches mirror the live consent store", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("getnayi-consent:ANALYTICS", "granted");
+    localStorage.setItem("getnayi-consent:OPTIONAL_TRACKING", "declined");
+  });
+  await page.goto("/legal/cookies", { waitUntil: "domcontentloaded", timeout: 90_000 });
+  await expect(page.getByRole("switch", { name: "Analytics cookies" })).toHaveAttribute("aria-checked", "true", {
+    timeout: 20_000,
+  });
+  await expect(page.getByRole("switch", { name: "Session replay cookies" })).toHaveAttribute("aria-checked", "false");
+  await page.getByRole("switch", { name: "Session replay cookies" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING"))).toBe("granted");
 });
 
 test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {

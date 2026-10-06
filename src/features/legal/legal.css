@@ -307,3 +307,157 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
 @keyframes lg-consent-in {
   from { opacity: 0; transform: translateY(8px); }
 }
+
+/* ---- Preferences dialog (one-time granular choices + policy acceptance) ---- */
+.lg-dialog {
+  --lg-surface-2: var(--color-surface2);
+  --lg-ink-3: var(--color-ink3);
+  --lg-ink-4: var(--color-ink4);
+  --lg-error: var(--color-error);
+  gap: 12px;
+  max-height: calc(100dvh - 96px);
+}
+
+.lg-dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lg-dialogTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--lg-ink);
+}
+
+.lg-dialogClose {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lg-ink-3);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.lg-dialogClose:hover { background: rgba(255, 255, 255, 0.08); color: var(--lg-ink); }
+
+.lg-dialogIntro {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--lg-ink-2);
+}
+
+.lg-dialogBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lg-dialogSection { display: flex; flex-direction: column; gap: 8px; }
+
+.lg-dialogSectionTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lg-ink-3);
+}
+
+.lg-necessary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lg-necessaryItem {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 10px;
+  border: 1px solid var(--lg-line);
+  border-radius: 10px;
+  background: var(--lg-surface-2);
+}
+
+.lg-necessaryTitle { font-size: 12.5px; font-weight: 600; color: var(--lg-ink); }
+.lg-necessaryReason { font-size: 12px; line-height: 1.4; color: var(--lg-ink-3); }
+
+.lg-dialogLocked { margin: 0; font-size: 12px; color: var(--lg-ink-4); }
+
+.lg-prefRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+}
+
+.lg-prefLabel { font-size: 13.5px; font-weight: 600; color: var(--lg-ink); }
+
+.lg-dialogNote { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--lg-ink-3); }
+
+.lg-docList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lg-docLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--lg-ink);
+  cursor: pointer;
+}
+
+.lg-docLabel input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--lg-accent);
+  cursor: pointer;
+}
+
+.lg-docVer { color: var(--lg-ink-3); font-size: 12px; }
+
+.lg-acceptedList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--lg-ink-2);
+}
+
+.lg-dialogError { margin: 0; font-size: 13px; line-height: 1.45; color: var(--lg-error); }
+
+.lg-dialogActions { flex-wrap: wrap; }
+.lg-dialogActions .lg-consentBtn { flex: 1 1 auto; min-width: 92px; }
+
+.lg-dialogFine { margin: 0; text-align: center; font-size: 12px; color: var(--lg-ink-3); }
+
+@media (min-width: 768px) {
+  .lg-consent.lg-dialog { width: min(440px, calc(100vw - 48px)); }
+}

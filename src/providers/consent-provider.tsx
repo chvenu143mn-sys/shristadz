@@ -10,7 +10,7 @@ import {
   type ConsentState,
 } from "@/lib/consent-client";
 import { ConsentContext, type ConsentContextValue } from "@/providers/consent-context";
-import { ConsentBanner } from "@/features/legal/ConsentBanner";
+import { PreferencesDialog } from "@/features/legal/PreferencesDialog";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { applyAnalyticsConsent } from "@/services/analytics";
 
@@ -127,7 +127,7 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
   return (
     <ConsentContext.Provider value={value}>
       {children}
-      <ConsentBanner />
+      <PreferencesDialog />
       <AnalyticsTracker />
     </ConsentContext.Provider>
   );

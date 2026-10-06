@@ -17,7 +17,7 @@ export default async function DiscoverPage() {
     data = await loadDiscover();
   } catch (error) {
     console.error("[discover] load failed:", error);
-    data = { videos: [], newest: [], products: [], topCreators: [], topBrands: [], categories: [], hasDeals: false };
+    data = { videos: [], newest: [], products: [], topCreators: [], topBrands: [], categories: [] };
     loadError = true;
   }
   const mapProduct = (p: (typeof data.products)[number]) => {
@@ -36,7 +36,6 @@ export default async function DiscoverPage() {
       creators={data.topCreators.map(apiCreatorCard)}
       brands={data.topBrands.map(apiBrandCard)}
       categories={data.categories}
-      hasDeals={data.hasDeals}
     />
   );
 }

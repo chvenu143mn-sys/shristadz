@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Gauge,
   Sparkles,
+  Tag,
   Upload,
   HelpCircle,
   MessageSquareQuote,
@@ -70,6 +71,12 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
       icon: <BellRing size={20} />,
       label: "Price alerts",
       href: "/alerts",
+    },
+    {
+      id: "deals",
+      icon: <Tag size={20} />,
+      label: "Deals",
+      href: "/deals",
     },
     {
       id: "media",

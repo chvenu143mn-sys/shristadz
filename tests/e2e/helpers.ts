@@ -81,6 +81,33 @@ export function lastE2eUserId(): string | null {
   return lastCreatedUserId;
 }
 
+/**
+ * Seeds one unread Notification for the user so the nav badge has real data.
+ * The unread-count RPC only runs when hasSessionCookie() sees a session —
+ * either a readable sb-* cookie or the middleware's non-HttpOnly gn_authed
+ * marker — so a visible badge pins that whole chain (review finding I1).
+ */
+export async function seedUnreadNotification(userId: string): Promise<void> {
+  loadEnv({ path: join(process.cwd(), ".env.local") });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return;
+  try {
+    const admin = createServiceClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    await admin.from("Notification").insert({
+      id: crypto.randomUUID(),
+      userId,
+      type: "SECURITY",
+      title: "E2E badge seed",
+      body: "Unread notification used by nav badge e2e assertions.",
+      isRead: false,
+      data: {},
+    });
+  } catch {}
+}
+
 export async function setUserRole(userId: string, role: "USER" | "CREATOR" | "BRAND" | "ADMIN"): Promise<void> {
   loadEnv({ path: join(process.cwd(), ".env.local") });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

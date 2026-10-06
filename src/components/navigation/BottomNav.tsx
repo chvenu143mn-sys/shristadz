@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Search, Plus, Bell, User, Bookmark } from "lucide-react";
-import { useUnreadCount, useFlowRole } from "@/hooks";
-import { isCreatorRole } from "@/lib/flow/state";
+import { Home, Search, Tag, Bell, User, Bookmark } from "lucide-react";
+import { useUnreadCount } from "@/hooks";
 import { haptics } from "@/lib/haptics";
 import "@/features/shell/shell.css";
 import "@/features/feednext/feednext.css";
@@ -13,7 +12,7 @@ import "@/features/native/native.css";
 const items = [
   { href: "/feed", label: "Home", icon: Home },
   { href: "/discover", label: "Discover", icon: Search },
-  { href: "/upload", label: "Create", icon: Plus, primary: true },
+  { href: "/deals", label: "Deals", icon: Tag, primary: true },
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/activity", label: "Activity", icon: Bell },
   { href: "/profile", label: "Profile", icon: User },
@@ -49,8 +48,6 @@ function BrandMark() {
 export function SideNav() {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
-  const { role } = useFlowRole();
-  const canCreate = isCreatorRole(role);
   return (
     <nav className="sh-sidenav" aria-label="Primary">
       <Link href="/feed" className="sh-sidenav-brand" aria-label="Getnayi home">
@@ -81,12 +78,10 @@ export function SideNav() {
         })}
       </ul>
       <div className="sh-sidenav-spacer" />
-      {canCreate && (
-        <Link href="/upload" className="sh-sidenav-create" onClick={() => haptics.toggle()}>
-          <Plus size={17} strokeWidth={2.4} style={{ marginRight: 7 }} />
-          Create
-        </Link>
-      )}
+      <Link href="/deals" className="sh-sidenav-cta" onClick={() => haptics.toggle()}>
+        <Tag size={17} strokeWidth={2.4} style={{ marginRight: 7 }} />
+        Deals
+      </Link>
       <div className="sh-sidenav-foot">
         <Link href="/saved" className="sh-sidenav-footLink">
           <Bookmark size={18} strokeWidth={1.75} />
@@ -100,20 +95,17 @@ export function SideNav() {
 export function BottomNav({ variant: _variant = "shell", safeBottom: _safeBottom }: { variant?: "shell" | "feed"; safeBottom?: number }) {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
-  const { role } = useFlowRole();
-  const canCreate = isCreatorRole(role);
   return (
     <nav className="sh-nav" aria-label="Primary">
       <ul className="sh-nav-list">
         {items.map(({ href, label, icon: Icon, primary }) => {
           const active = isActive(pathname, href);
           if (primary) {
-            if (!canCreate) return null;
             return (
               <li key={href} className="sh-nav-li sh-nav-li--primary">
                 <Link
                   href={href}
-                  className="sh-nav-create ntv-pressable"
+                  className="sh-nav-cta ntv-pressable"
                   aria-label={label}
                   title={label}
                   onClick={() => haptics.toggle()}

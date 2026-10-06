@@ -86,7 +86,7 @@ Vertical full-bleed video, snap-scroll. Per card:
 │  │      ₹18,990     │   │
 │  └──────────────────┘   │
 │                         │
-│  🏠  🔍  ➕  🔔  👤      │  ← navbar, z40, brand upload btn
+│  🏠  🔍  🏷  🔔  👤      │  ← navbar, z40, brand deals btn
 └─────────────────────────┘
 ```
 
@@ -102,7 +102,7 @@ Vertical full-bleed video, snap-scroll. Per card:
 ## What We Don't Do
 
 - ❌ Web fonts beyond Geist (Sora, Plus Jakarta, Inter, Manrope) — Geist Sans is the only webfont, per principle 3
-- ❌ Brand color in feed UI — vermillion is Upload-button-exclusive
+- ❌ Brand color in feed UI — vermillion is Deals-button-exclusive
 - ❌ Uppercase labels with letter-spacing
 - ❌ Colored CTA buttons on product cards
 - ❌ Glassmorphism on solid backgrounds

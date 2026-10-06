@@ -113,3 +113,33 @@ it("taps while the intent save is pending record the path exactly once", async (
   expect(replaceMock).toHaveBeenCalledTimes(1);
   expect(trackEventMock).toHaveBeenCalledTimes(2);
 });
+
+it("a rejected intent save still diverts and leaves the path buttons usable", async () => {
+  const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  actions.saveOnboardingIntent.mockRejectedValueOnce(new Error("network down"));
+  await renderAtPathScreen();
+  fireEvent.click(screen.getByRole("button", { name: "Become a Brand" }));
+  await waitFor(() => {
+    expect(replaceMock).toHaveBeenCalledWith("/brand/application");
+    expect(trackEventMock).toHaveBeenCalledWith({ name: "path_choice", properties: { path: "brand" } });
+  });
+  expect(errSpy).toHaveBeenCalledWith("[flow] saveOnboardingIntent failed:", "network down");
+  expect(actions.completeOnboarding).toHaveBeenCalledTimes(1);
+
+  let resolveSecondSave: (value: { ok: boolean }) => void = () => {};
+  actions.saveOnboardingIntent.mockImplementationOnce(
+    () =>
+      new Promise<{ ok: boolean }>((resolve) => {
+        resolveSecondSave = resolve;
+      }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Continue as User" }));
+  expect(actions.saveOnboardingIntent).toHaveBeenCalledTimes(2);
+  resolveSecondSave({ ok: true });
+  await waitFor(() => {
+    expect(replaceMock).toHaveBeenCalledWith("/feed");
+  });
+  expect(actions.completeOnboarding).toHaveBeenCalledTimes(2);
+  expect(trackEventMock).toHaveBeenCalledTimes(4);
+  errSpy.mockRestore();
+});

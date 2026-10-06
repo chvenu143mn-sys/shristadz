@@ -223,7 +223,11 @@ export default function OnboardingClient({
     if (savingRef.current) return;
     savingRef.current = true;
     const intent = path === "creator" ? "CREATOR" : path === "brand" ? "BRAND" : null;
-    await saveOnboardingIntent(intent);
+    try {
+      await saveOnboardingIntent(intent);
+    } catch (err) {
+      console.error("[flow] saveOnboardingIntent failed:", err instanceof Error ? err.message : String(err));
+    }
     trackEvent({ name: "path_choice", properties: { path } });
     await finish(
       path === "creator"
@@ -232,6 +236,7 @@ export default function OnboardingClient({
           ? "/brand/application"
           : "/feed",
     );
+    savingRef.current = false;
   };
 
   const togglePref = (id: string) => {

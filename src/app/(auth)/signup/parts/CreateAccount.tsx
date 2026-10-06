@@ -12,6 +12,7 @@ import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
 import { SignupFormFields } from "./SignupFormFields";
 import { claimReferral, EMAIL_RE, GoogleIcon } from "@/features/auth/AuthShared";
+import { recordSignupAcceptances } from "@/features/legal/signup-acceptances";
 import { trackEvent } from "@/services/analytics";
 
 export function CreateAccount({ onForgot }: { onForgot: () => void }) {
@@ -83,6 +84,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     }
     if (result?.success) {
       signIn(name.trim());
+      if (terms) void recordSignupAcceptances();
       void claimReferral(refParam);
       trackEvent({ name: "signup_completed", properties: { method: "email" } });
       toast("Welcome to Getnayi");

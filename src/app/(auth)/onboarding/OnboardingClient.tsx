@@ -2,11 +2,11 @@
 
 import { useCallback, useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, ShieldCheck, ShoppingBag, Sparkles, PlusCircle, ChevronRight, Check, X } from "lucide-react";
+import { Eye, ShieldCheck, ShoppingBag, Sparkles, PlusCircle, Check, X } from "lucide-react";
 
 import { VIDEO_CONTENT_TYPES } from "@/lib/constants";
 import { storageService } from "@/services/storage";
-import { completeOnboarding, saveOnboardingStep } from "@/lib/supabase/flow-actions";
+import { completeOnboarding, saveOnboardingIntent, saveOnboardingStep } from "@/lib/supabase/flow-actions";
 import { trackEvent } from "@/services/analytics";
 import { useDebouncedValue } from "@/hooks";
 import type { OnboardingStep } from "@/lib/flow/state";
@@ -45,6 +45,12 @@ const STEP_IDS: OnboardingStep[] = [
 ];
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
+
+const PATH_OPTIONS: { path: "user" | "creator" | "brand"; title: string; body: string }[] = [
+  { path: "user", title: "Shop & Discover", body: "Find products, videos and deals." },
+  { path: "creator", title: "Create", body: "Share product videos and build your creator profile." },
+  { path: "brand", title: "For Brands", body: "Promote products and publish offers/deals." },
+];
 
 function stepIndexFor(step: OnboardingStep): number {
   const idx = STEP_IDS.indexOf(step);
@@ -210,6 +216,20 @@ export default function OnboardingClient({
     setStep((s) => Math.max(0, s - 1));
   };
 
+  const choosePath = async (path: "user" | "creator" | "brand") => {
+    if (saving) return;
+    const intent = path === "creator" ? "CREATOR" : path === "brand" ? "BRAND" : null;
+    await saveOnboardingIntent(intent);
+    trackEvent({ name: "path_choice", properties: { path } });
+    await finish(
+      path === "creator"
+        ? "/settings/billing?intent=creator"
+        : path === "brand"
+          ? "/brand/application"
+          : "/feed",
+    );
+  };
+
   const togglePref = (id: string) => {
     setContentPrefs((p) =>
       p.includes(id) ? p.filter((c) => c !== id) : [...p, id].slice(0, 5),
@@ -317,35 +337,38 @@ export default function OnboardingClient({
             </div>
           </div>
         ) : isCreator ? (
-          <div key="creator">
+          <div key="path">
             <div className="au-onboardingIcon">
-              <PlusCircle size={24} strokeWidth={1.75} />
+              <Sparkles size={24} strokeWidth={1.75} />
             </div>
-            <h1 className="au-onboardingTitle">Want to create content?</h1>
-            <p className="au-onboardingBodyText">
-              You can also share your own product reviews on Getnayi. Become a creator to set up your
-              workspace and start publishing.
-            </p>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 24 }}>
-              <button
-                type="button"
-                onClick={() => void finish("/become-creator")}
-                disabled={saving}
-                className="au-btn au-btn--primary"
-                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}
-              >
-                Become a creator
-                <ChevronRight size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => void finish("/feed")}
-                disabled={saving}
-                className="au-btn au-btn--ghost"
-              >
-                Just watching for now
-              </button>
+            <h1 className="au-onboardingTitle">How will you use Getnayi?</h1>
+            <div className="au-onboardingSection" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {PATH_OPTIONS.map((option) => (
+                <button
+                  key={option.path}
+                  type="button"
+                  onClick={() => void choosePath(option.path)}
+                  disabled={saving}
+                  className="au-btn au-btn--ghost"
+                  style={{
+                    height: "auto",
+                    minHeight: 44,
+                    padding: "12px 16px",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    justifyContent: "center",
+                    gap: 4,
+                    whiteSpace: "normal",
+                    textAlign: "left",
+                    lineHeight: 1.45,
+                  }}
+                >
+                  <span style={{ fontSize: 15, fontWeight: 600, color: "var(--au-ink)" }}>{option.title}</span>
+                  <span className="au-onboardingBodyText" style={{ marginTop: 0, fontSize: 13 }}>
+                    {option.body}
+                  </span>
+                </button>
+              ))}
             </div>
           </div>
         ) : (
@@ -366,14 +389,42 @@ export default function OnboardingClient({
           <p className="au-onboardingStep">
             Step {step + 1} of {totalSteps}
           </p>
-          {isCreator ? null : (
+          {isCreator ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <button
+                type="button"
+                onClick={() => void choosePath("user")}
+                disabled={saving}
+                className="au-btn au-btn--primary"
+              >
+                {saving ? "Saving..." : "Continue as User"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void choosePath("creator")}
+                disabled={saving}
+                className="au-btn au-btn--ghost"
+              >
+                Become a Creator
+              </button>
+              <button
+                type="button"
+                onClick={() => void choosePath("brand")}
+                disabled={saving}
+                className="au-btn au-btn--ghost"
+              >
+                Become a Brand
+              </button>
+              <p className="au-onboardingStep">You can change this later in Settings.</p>
+            </div>
+          ) : (
             <button
               type="button"
               onClick={next}
               disabled={saving || (isUsername && (!username || !usernameCheck.available))}
               className="au-btn au-btn--primary"
             >
-              {saving ? "Saving..." : isCreator ? null : isUsername ? "Continue" : "Next"}
+              {saving ? "Saving..." : isUsername ? "Continue" : "Next"}
             </button>
           )}
         </div>

@@ -72,6 +72,19 @@ export async function saveOnboardingStep(step: string): Promise<FlowActionResult
   return { ok: true };
 }
 
+const INTENTS = new Set(["CREATOR", "BRAND"]);
+
+export async function saveOnboardingIntent(intent: "CREATOR" | "BRAND" | null): Promise<FlowActionResult> {
+  if (intent !== null && !INTENTS.has(intent)) return { ok: false, error: "Unknown intent." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_my_onboarding_intent", { p_intent: intent });
+  if (error) {
+    console.error("[flow] set_my_onboarding_intent failed:", error.message);
+    return { ok: false, error: "We couldn't save your choice." };
+  }
+  return { ok: true };
+}
+
 export async function saveCreatorProfile(input: {
   displayName: string;
   tagline?: string | null;

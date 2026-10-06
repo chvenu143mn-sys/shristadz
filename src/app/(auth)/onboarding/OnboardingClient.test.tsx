@@ -1,0 +1,91 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import OnboardingClient from "./OnboardingClient";
+
+const { replaceMock, refreshMock, trackEventMock, actions } = vi.hoisted(() => ({
+  replaceMock: vi.fn(),
+  refreshMock: vi.fn(),
+  trackEventMock: vi.fn(),
+  actions: {
+    completeOnboarding: vi.fn(async () => ({ ok: true, destination: "/feed" })),
+    saveOnboardingStep: vi.fn(async () => ({ ok: true })),
+    saveOnboardingIntent: vi.fn(async () => ({ ok: true })),
+  },
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: replaceMock, refresh: refreshMock }),
+}));
+
+vi.mock("@/lib/supabase/flow-actions", () => actions);
+vi.mock("@/services/analytics", () => ({ trackEvent: trackEventMock }));
+vi.mock("@/services/storage", () => ({ storageService: {} }));
+vi.mock("@/hooks", () => ({ useDebouncedValue: (value: string) => value }));
+
+async function renderAtPathScreen() {
+  render(<OnboardingClient resumeStep="creator-intent" role="USER" />);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+it("shows the path screen copy (spec §8 verbatim)", async () => {
+  await renderAtPathScreen();
+  expect(screen.getByText("How will you use Getnayi?")).toBeInTheDocument();
+  expect(screen.getByText("Shop & Discover")).toBeInTheDocument();
+  expect(screen.getByText("Find products, videos and deals.")).toBeInTheDocument();
+  expect(screen.getByText("Create")).toBeInTheDocument();
+  expect(screen.getByText("Share product videos and build your creator profile.")).toBeInTheDocument();
+  expect(screen.getByText("Promote products and publish offers/deals.")).toBeInTheDocument();
+  expect(screen.getByText("You can change this later in Settings.")).toBeInTheDocument();
+});
+
+it("Become a Brand writes intent=BRAND, tracks path_choice, diverts to /brand/application", async () => {
+  await renderAtPathScreen();
+  fireEvent.click(screen.getByRole("button", { name: "Become a Brand" }));
+  await waitFor(() => {
+    expect(actions.saveOnboardingIntent).toHaveBeenCalledWith("BRAND");
+    expect(actions.completeOnboarding).toHaveBeenCalled();
+    expect(replaceMock).toHaveBeenCalledWith("/brand/application");
+    expect(trackEventMock).toHaveBeenCalledWith({ name: "path_choice", properties: { path: "brand" } });
+  });
+});
+
+it("Become a Creator writes intent=CREATOR -> /settings/billing?intent=creator", async () => {
+  await renderAtPathScreen();
+  fireEvent.click(screen.getByRole("button", { name: "Become a Creator" }));
+  await waitFor(() => {
+    expect(actions.saveOnboardingIntent).toHaveBeenCalledWith("CREATOR");
+    expect(actions.completeOnboarding).toHaveBeenCalled();
+    expect(replaceMock).toHaveBeenCalledWith("/settings/billing?intent=creator");
+    expect(trackEventMock).toHaveBeenCalledWith({ name: "path_choice", properties: { path: "creator" } });
+  });
+});
+
+it("Continue as User writes intent=null -> /feed", async () => {
+  await renderAtPathScreen();
+  fireEvent.click(screen.getByRole("button", { name: "Continue as User" }));
+  await waitFor(() => {
+    expect(actions.saveOnboardingIntent).toHaveBeenCalledWith(null);
+    expect(actions.completeOnboarding).toHaveBeenCalled();
+    expect(replaceMock).toHaveBeenCalledWith("/feed");
+    expect(trackEventMock).toHaveBeenCalledWith({ name: "path_choice", properties: { path: "user" } });
+  });
+});
+
+it("option blocks are wired to their matching action (no dead taps)", async () => {
+  await renderAtPathScreen();
+  fireEvent.click(screen.getByText("For Brands"));
+  await waitFor(() => expect(actions.saveOnboardingIntent).toHaveBeenCalledWith("BRAND"));
+});
+
+it("an intent-save failure never blocks the step or the diversion", async () => {
+  actions.saveOnboardingIntent.mockResolvedValueOnce({ ok: false });
+  await renderAtPathScreen();
+  fireEvent.click(screen.getByRole("button", { name: "Become a Brand" }));
+  await waitFor(() => {
+    expect(replaceMock).toHaveBeenCalledWith("/brand/application");
+    expect(trackEventMock).toHaveBeenCalledWith({ name: "path_choice", properties: { path: "brand" } });
+  });
+});

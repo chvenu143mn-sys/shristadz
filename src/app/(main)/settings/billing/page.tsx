@@ -2,12 +2,12 @@ import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/session";
 import { getUserSubscriptionStatus, resolveRazorpayPlan } from "@/lib/razorpay";
 import { enforceFlow, getFlowState } from "@/lib/flow/server";
-import { isCreatorRole } from "@/lib/flow/state";
 import {
   getSubscription,
   getRemainingVideoQuota,
   entitlementsFor,
   planEntitlements,
+  hasCreatorCapability,
   type PlanId,
 } from "@/lib/entitlements";
 import { getPricingConfig } from "@/lib/pricing-config";
@@ -159,7 +159,7 @@ export default async function BillingPage({
       prefill={{ name: user!.name ?? null, email: user!.email }}
       config={config}
       intent={intent}
-      isCreator={isCreatorRole(state.role)}
+      isCreator={await hasCreatorCapability(user!.id, state.role)}
       creatorSetupComplete={state.creatorSetupComplete}
       pendingCheckout={pendingCheckout}
     />

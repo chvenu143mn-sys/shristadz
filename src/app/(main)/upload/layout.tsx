@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/routes";
-import { isCreatorRole } from "@/lib/flow/state";
+import { hasCreatorCapability } from "@/lib/entitlements";
 
 export const dynamic = "force-dynamic";
 
 export default async function UploadLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAuth();
-  if (!isCreatorRole(user.role)) redirect("/become-creator");
+  if (!(await hasCreatorCapability(user.id, user.role))) redirect("/become-creator");
   return <>{children}</>;
 }

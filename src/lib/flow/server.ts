@@ -3,11 +3,10 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { getRemainingVideoQuota, getSubscription } from "@/lib/entitlements";
+import { getRemainingVideoQuota, getSubscription, hasCreatorCapability } from "@/lib/entitlements";
 import { readVerifiedMfaSession } from "@/lib/mfa-session";
 import {
   INITIAL_FLOW_STATE,
-  isCreatorRole,
   resolveDestination,
   type FlowState,
   type FlowStatus,
@@ -276,7 +275,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // admin who IS an entitled, set-up creator still resolves to CREATOR_ACTIVE.
   let status: FlowState["status"];
   if (onboardingRequired) status = "ONBOARDING_REQUIRED";
-  else if (!isCreatorRole(role)) status = "ONBOARDING_COMPLETE";
+  else if (!(await hasCreatorCapability(authUserId, role))) status = "ONBOARDING_COMPLETE";
   else if (!subscriptionEntitled) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SUBSCRIPTION_REQUIRED";
   else if (!creatorSetupComplete) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
   else status = "CREATOR_ACTIVE";

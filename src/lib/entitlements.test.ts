@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const rpcMock = vi.fn();
 const maybeSingleMock = vi.fn();
+const approvedRowsMock = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/admin", () => ({
@@ -13,6 +14,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       builder.select = () => builder;
       builder.eq = () => builder;
       builder.maybeSingle = maybeSingleMock;
+      builder.limit = approvedRowsMock;
       return builder;
     },
     rpc: rpcMock,
@@ -25,6 +27,7 @@ import {
   isPlanId,
   planEntitlements,
   reserveVideoUpload,
+  hasCreatorCapability,
   isApprovedCreator,
   type PlanStatus,
   type Subscription,
@@ -33,6 +36,7 @@ import {
 beforeEach(() => {
   rpcMock.mockReset();
   maybeSingleMock.mockReset();
+  approvedRowsMock.mockReset();
 });
 
 const sub = (plan: Subscription["plan"], status: PlanStatus): Subscription => ({
@@ -161,7 +165,34 @@ describe("isApprovedCreator", () => {
     };
     for (const [role, expected] of Object.entries(roles)) {
       maybeSingleMock.mockResolvedValueOnce({ data: { role }, error: null });
+      if (role === "BRAND") approvedRowsMock.mockResolvedValueOnce({ data: [], error: null });
       await expect(isApprovedCreator("u1")).resolves.toBe(expected);
     }
+  });
+});
+
+describe("hasCreatorCapability", () => {
+  it("grants capability to BRAND with ANY approved creator application (spec §6)", async () => {
+    maybeSingleMock.mockResolvedValue({ data: { role: "BRAND" }, error: null });
+    approvedRowsMock.mockResolvedValue({ data: [{ id: "c1" }], error: null });
+    await expect(hasCreatorCapability("u1")).resolves.toBe(true);
+    await expect(isApprovedCreator("u1")).resolves.toBe(true);   // same predicate
+  });
+
+  it("keeps pure BRAND without an approved application at false", async () => {
+    maybeSingleMock.mockResolvedValueOnce({ data: { role: "BRAND" }, error: null });
+    approvedRowsMock.mockResolvedValueOnce({ data: [], error: null });
+    await expect(isApprovedCreator("u1")).resolves.toBe(false);
+  });
+
+  it("never queries applications for non-BRAND roles (role short-circuit)", async () => {
+    maybeSingleMock.mockResolvedValueOnce({ data: { role: "CREATOR" }, error: null });
+    await expect(hasCreatorCapability("u1")).resolves.toBe(true);
+    expect(approvedRowsMock).not.toHaveBeenCalled();
+  });
+
+  it("uses a role hint without re-reading the role", async () => {
+    await expect(hasCreatorCapability("u1", "USER")).resolves.toBe(false);
+    expect(maybeSingleMock).not.toHaveBeenCalled();
   });
 });

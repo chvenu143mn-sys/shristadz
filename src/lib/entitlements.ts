@@ -1,6 +1,5 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isCreatorRole } from "@/lib/flow/state";
 import type { PlanId, PlanStatus, Entitlements, Subscription } from "@/lib/entitlements/types";
 import { PlanEntitlements, planEntitlements, isPlanId } from "@/lib/entitlements/types";
 
@@ -138,15 +137,34 @@ async function creatorApprovalRequiredInternal(): Promise<boolean> {
   return data?.value === true || data?.value === "true";
 }
 
-export async function isApprovedCreator(userId: string): Promise<boolean> {
+/**
+ * CANONICAL creator-capability predicate (spec §6):
+ *   role ∈ {CREATOR, ADMIN} OR (role = 'BRAND' AND EXISTS an APPROVED CreatorApplication)
+ * The application branch is ANY-ever-approved, NEVER "latest": approval is a
+ * permanent grant mirroring role='CREATOR', so a later PENDING/REJECTED row
+ * (submit dedupes PENDING/REVIEW only, and the RPC checks no role) must not revoke it.
+ * Non-BRAND roles never touch the second query (role short-circuit).
+ */
+export async function hasCreatorCapability(userId: string, roleHint?: string | null): Promise<boolean> {
   const admin = createAdminClient();
+  let role = roleHint ?? null;
+  if (!roleHint) {
+    const { data, error } = await admin.from("User").select("role").eq("id", userId).maybeSingle();
+    if (error) throw error;
+    role = data?.role ?? null;
+  }
+  if (role === "CREATOR" || role === "ADMIN") return true;
+  if (role !== "BRAND") return false;
   const { data, error } = await admin
-    .from("User")
-    .select("role")
-    .eq("id", userId)
-    .maybeSingle();
+    .from("CreatorApplication").select("id")
+    .eq("userId", userId).eq("status", "APPROVED").limit(1);
   if (error) throw error;
-  return isCreatorRole(data?.role ?? null);
+  return (data?.length ?? 0) > 0;
+}
+
+/** Legacy name kept for existing call sites; identical predicate. */
+export async function isApprovedCreator(userId: string): Promise<boolean> {
+  return hasCreatorCapability(userId);
 }
 
 export type UploadGateResult =

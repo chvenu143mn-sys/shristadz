@@ -241,7 +241,7 @@ declare
   v_role text;
 begin
   if p_id is null then raise exception 'application id is required'; end if;
-  if p_decision not in ('APPROVE','REJECT') then raise exception 'invalid decision'; end if;
+  if p_decision is null or p_decision not in ('APPROVE','REJECT') then raise exception 'invalid decision'; end if;
   if p_decision = 'REJECT' and coalesce(btrim(p_feedback), '') = '' then
     raise exception 'Feedback is required to reject an application';
   end if;

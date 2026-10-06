@@ -79,7 +79,11 @@ describe("recordSignupAcceptances", () => {
   });
 
   it("does nothing when the status call fails or is unauthorized", async () => {
-    const failing = vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) } as Response));
+    const failing = vi.fn(async (input: RequestInfo | URL) => ({
+      ok: false,
+      status: 401,
+      json: async () => ({}),
+    })) as ReturnType<typeof vi.fn>;
     vi.stubGlobal("fetch", failing);
     await expect(recordSignupAcceptances()).resolves.toBeUndefined();
     const calls = failing.mock.calls;

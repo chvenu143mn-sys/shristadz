@@ -21,8 +21,29 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const status = await getLegalStatusData(supabase);
 
+    const { data: acceptanceRows } = await supabase
+      .from("user_agreement_acceptances")
+      .select(
+        "documentId:document_id, versionId:document_version_id, acceptedAt:accepted_at, source, doc:legal_documents(slug, title), ver:legal_document_versions(version)"
+      )
+      .order("acceptedAt", { ascending: false });
+
+    const acceptances = (acceptanceRows ?? []).map((row) => {
+      const doc = (Array.isArray(row.doc) ? row.doc[0] : row.doc) ?? null;
+      const ver = (Array.isArray(row.ver) ? row.ver[0] : row.ver) ?? null;
+      return {
+        documentId: row.documentId,
+        versionId: row.versionId,
+        acceptedAt: row.acceptedAt,
+        source: row.source,
+        slug: doc?.slug ?? "",
+        title: doc?.title ?? "",
+        version: ver?.version ?? null,
+      };
+    });
+
     return NextResponse.json(
-      { status },
+      { status, acceptances },
       {
         headers: {
           "Cache-Control": "no-store, private",

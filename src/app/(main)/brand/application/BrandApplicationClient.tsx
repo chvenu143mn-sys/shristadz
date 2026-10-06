@@ -1,0 +1,451 @@
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, Clock, FileText, ShieldCheck } from "lucide-react";
+import { useBack } from "@/hooks/useBack";
+import { trackEvent } from "@/services/analytics";
+import { mapSubmitError, validateBrandApplication } from "@/lib/applications";
+import { CATEGORIES } from "@/constants";
+import "@/features/auth/auth.css";
+
+export type BrandApplicationView =
+  | "intro"
+  | "form"
+  | "pending"
+  | "needs-changes"
+  | "approved"
+  | "not-eligible";
+
+export type BrandApplicationRecord = {
+  brandName?: string | null;
+  website?: string | null;
+  category?: string | null;
+  contactEmail?: string | null;
+  pitch?: string | null;
+  status?: string | null;
+  rejectionReason?: string | null;
+  createdAt?: string | null;
+};
+
+type BrandPathRow = { state: string; label: string; href?: string | undefined };
+
+type BrandApplicationClientProps = {
+  view: BrandApplicationView;
+  application: BrandApplicationRecord | null;
+  email: string;
+  initial?: { brandRow?: BrandPathRow | null; creatorCapability?: boolean };
+};
+
+const FALLBACK_CATEGORIES = CATEGORIES.filter((category) => category.id !== "all").map(
+  (category) => category.label
+);
+
+const TIMING_LINE = "We review every application — you'll get an email within a few days.";
+const PROMISE_LINE =
+  "Brand profile & Studio arriving next; our team can list deals on your behalf meanwhile.";
+const RATE_LIMIT_LINE = "You've reached the limit — try again after the date shown";
+const MODERATION_LINE = "Every application is checked by our team before your brand goes live.";
+const COLLECTED_LINE =
+  "We collect your brand name, website, category, contact email and a short pitch.";
+
+const INTRO_POINTS = [
+  { icon: Clock, text: TIMING_LINE },
+  { icon: ShieldCheck, text: MODERATION_LINE },
+  { icon: FileText, text: COLLECTED_LINE },
+];
+
+const fieldLabel: CSSProperties = { fontSize: 13, fontWeight: 600, color: "var(--au-ink-2)" };
+const rowLabel: CSSProperties = { fontSize: 12, color: "var(--au-ink-3)" };
+const rowValue: CSSProperties = { fontSize: 14, fontWeight: 600, color: "var(--au-ink)" };
+
+function formatDate(value?: string | null): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function BrandApplicationClient({
+  view: initialView,
+  application,
+  email,
+  initial,
+}: BrandApplicationClientProps) {
+  const router = useRouter();
+  const goBack = useBack("/settings");
+
+  const [view, setView] = useState<BrandApplicationView>(initialView);
+  const [form, setForm] = useState({
+    brandName: application?.brandName ?? "",
+    website: application?.website ?? "",
+    category: application?.category ?? "",
+    contactEmail: application?.contactEmail ?? email,
+    pitch: application?.pitch ?? "",
+  });
+  const [categories, setCategories] = useState<string[]>(FALLBACK_CATEGORIES);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [submitted, setSubmitted] = useState<BrandApplicationRecord | null>(null);
+  const categoriesLoaded = useRef(false);
+
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
+
+  useEffect(() => {
+    if ((view !== "form" && view !== "needs-changes") || categoriesLoaded.current) return;
+    categoriesLoaded.current = true;
+    fetch("/api/categories")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: { categories?: Array<{ name?: unknown }> } | null) => {
+        const list = Array.isArray(payload?.categories) ? payload.categories : [];
+        const names = list
+          .map((item) => item?.name)
+          .filter((name): name is string => typeof name === "string" && name.length > 0);
+        if (names.length > 0) setCategories(names);
+      })
+      .catch(() => undefined);
+  }, [view]);
+
+  const update = (key: keyof typeof form, value: string) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    if (formError) setFormError(null);
+  };
+
+  const start = () => {
+    setView("form");
+    router.replace("/brand/application?view=form");
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+
+    const validated = validateBrandApplication(form);
+    if (!validated.ok) {
+      setFormError(validated.error);
+      return;
+    }
+
+    setBusy(true);
+    setFormError(null);
+    try {
+      const res = await fetch("/api/brand/application", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validated.value),
+      });
+
+      if (res.ok) {
+        const payload = (await res.json().catch(() => null)) as {
+          application?: { createdAt?: string | null } | null;
+        } | null;
+        setSubmitted({
+          ...validated.value,
+          createdAt: payload?.application?.createdAt ?? new Date().toISOString(),
+          status: "PENDING",
+        });
+        trackEvent({ name: "brand_application_submitted", properties: {} });
+        setView("pending");
+        router.replace("/brand/application");
+        return;
+      }
+
+      const errorPayload = (await res.json().catch(() => null)) as { error?: unknown } | null;
+      const errorValue = errorPayload?.error;
+      const message =
+        typeof errorValue === "string"
+          ? errorValue
+          : typeof errorValue === "object" && errorValue !== null
+            ? String((errorValue as { message?: unknown }).message ?? "")
+            : "";
+      setFormError(res.status === 429 ? RATE_LIMIT_LINE : mapSubmitError(message));
+    } catch {
+      setFormError(mapSubmitError(null));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const categoryOptions =
+    form.category && !categories.includes(form.category)
+      ? [form.category, ...categories]
+      : categories;
+
+  const summary = submitted ?? application;
+  const brandRow = initial?.brandRow ?? null;
+  const showWorkspace = initial?.creatorCapability === true && view === "approved";
+
+  const summaryRows = [
+    { label: "Brand name", value: summary?.brandName ?? null },
+    { label: "Website", value: summary?.website ?? null },
+    { label: "Category", value: summary?.category ?? null },
+    { label: "Contact email", value: summary?.contactEmail ?? null },
+    { label: "Submitted", value: formatDate(summary?.createdAt) },
+  ];
+
+  const formView = view === "form" || view === "needs-changes";
+
+  return (
+    <main className="au-root">
+      <div className="au-backRow">
+        <button type="button" onClick={goBack} aria-label="Back" className="au-backBtn">
+          <ChevronLeft size={22} strokeWidth={2} />
+        </button>
+      </div>
+
+      <div className="au-outer">
+        <div className="au-shell">
+          {view === "intro" && (
+            <>
+              <div className="au-header">
+                <h1 className="au-title">Become a Brand on Getnayi</h1>
+                <p className="au-sub">
+                  Bring your products to Getnayi and let creators show them in videos.
+                </p>
+              </div>
+              <div className="au-card" style={{ padding: 16, marginBottom: 20, textAlign: "left" }}>
+                <ul
+                  style={{
+                    listStyle: "none",
+                    margin: 0,
+                    padding: 0,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 14,
+                  }}
+                >
+                  {INTRO_POINTS.map((point) => (
+                    <li key={point.text} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                      <point.icon
+                        size={16}
+                        aria-hidden="true"
+                        style={{ color: "var(--au-ink-3)", marginTop: 3, flex: "none" }}
+                      />
+                      <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--au-ink-2)" }}>
+                        {point.text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <button type="button" onClick={start} className="au-btn au-btn--primary">
+                Start application
+              </button>
+            </>
+          )}
+
+          {formView && (
+            <>
+              <div className="au-header">
+                <h1 className="au-title">
+                  {view === "needs-changes" ? "Needs changes" : "Brand application"}
+                </h1>
+                <p className="au-sub">
+                  {view === "needs-changes"
+                    ? "Update your details and send the application back to us."
+                    : "Five quick fields — we only use them to review your brand."}
+                </p>
+              </div>
+
+              {view === "needs-changes" && (
+                <div
+                  className="au-card"
+                  style={{ padding: 16, marginBottom: 16, textAlign: "left" }}
+                  role="status"
+                >
+                  <p style={{ margin: "0 0 6px", ...rowLabel, fontWeight: 600 }}>What to fix</p>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "var(--au-ink)" }}>
+                    {application?.rejectionReason || MODERATION_LINE}
+                  </p>
+                </div>
+              )}
+
+              <form className="au-form" onSubmit={submit} noValidate>
+                {formError && (
+                  <p className="au-fieldError" role="alert">
+                    {formError}
+                  </p>
+                )}
+
+                <div className="au-field">
+                  <label htmlFor="ba-brand" style={fieldLabel}>
+                    Brand name
+                  </label>
+                  <div className="au-fieldBox">
+                    <input
+                      id="ba-brand"
+                      className="au-input"
+                      value={form.brandName}
+                      onChange={(event) => update("brandName", event.target.value)}
+                      placeholder="Your brand name"
+                      autoComplete="organization"
+                      spellCheck={false}
+                    />
+                  </div>
+                </div>
+
+                <div className="au-field">
+                  <label htmlFor="ba-website" style={fieldLabel}>
+                    Website
+                  </label>
+                  <div className="au-fieldBox">
+                    <input
+                      id="ba-website"
+                      className="au-input"
+                      value={form.website}
+                      onChange={(event) => update("website", event.target.value)}
+                      placeholder="yourbrand.com"
+                      autoComplete="url"
+                      spellCheck={false}
+                    />
+                  </div>
+                </div>
+
+                <div className="au-field">
+                  <label htmlFor="ba-category" style={fieldLabel}>
+                    Category
+                  </label>
+                  <div className="au-fieldBox">
+                    <select
+                      id="ba-category"
+                      className="au-input"
+                      value={form.category}
+                      onChange={(event) => update("category", event.target.value)}
+                    >
+                      <option value="">Choose a category</option>
+                      {categoryOptions.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="au-field">
+                  <label htmlFor="ba-email" style={fieldLabel}>
+                    Contact email
+                  </label>
+                  <div className="au-fieldBox">
+                    <input
+                      id="ba-email"
+                      type="email"
+                      className="au-input"
+                      value={form.contactEmail}
+                      onChange={(event) => update("contactEmail", event.target.value)}
+                      placeholder="you@yourbrand.com"
+                      autoComplete="email"
+                      spellCheck={false}
+                    />
+                  </div>
+                </div>
+
+                <div className="au-field">
+                  <label htmlFor="ba-pitch" style={fieldLabel}>
+                    Pitch
+                  </label>
+                  <div
+                    className="au-fieldBox"
+                    style={{
+                      height: "auto",
+                      flexDirection: "column",
+                      alignItems: "stretch",
+                      gap: 4,
+                      padding: "10px 14px",
+                    }}
+                  >
+                    <textarea
+                      id="ba-pitch"
+                      className="au-input"
+                      style={{ height: 112, flex: "none", lineHeight: 1.5, resize: "vertical" }}
+                      rows={4}
+                      maxLength={240}
+                      value={form.pitch}
+                      onChange={(event) => update("pitch", event.target.value)}
+                      placeholder="What does your brand sell, and what are you looking for?"
+                    />
+                    <span style={{ fontSize: 11, color: "var(--au-ink-3)", textAlign: "right" }}>
+                      {form.pitch.length}/240
+                    </span>
+                  </div>
+                </div>
+
+                <button type="submit" disabled={busy} className="au-btn au-btn--primary">
+                  {busy ? "Submitting..." : "Submit application"}
+                </button>
+              </form>
+            </>
+          )}
+
+          {view === "pending" && (
+            <>
+              <div className="au-header">
+                <h1 className="au-title">Pending review</h1>
+                <p className="au-sub">Your application is with our review team.</p>
+              </div>
+              <div className="au-card" style={{ padding: 16, marginBottom: 16, textAlign: "left" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {summaryRows.map((row) =>
+                    row.value ? (
+                      <div key={row.label} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                        <span style={rowLabel}>{row.label}</span>
+                        <span style={rowValue}>{row.value}</span>
+                      </div>
+                    ) : null
+                  )}
+                </div>
+                <p
+                  style={{
+                    margin: "16px 0 0",
+                    fontSize: 13,
+                    lineHeight: 1.5,
+                    color: "var(--au-ink-2)",
+                  }}
+                >
+                  {TIMING_LINE}
+                </p>
+              </div>
+              <Link href="/settings" className="au-btn au-btn--ghost">
+                Back to Settings
+              </Link>
+            </>
+          )}
+
+          {view === "approved" && (
+            <>
+              <div className="au-header">
+                <h1 className="au-title">{brandRow?.label ?? "Brand account active"}</h1>
+                <p className="au-sub">
+                  {brandRow?.state === "ACTIVE" ? "Your brand profile is live." : PROMISE_LINE}
+                </p>
+              </div>
+              {showWorkspace && (
+                <Link href="/creator/workspace" className="au-btn au-btn--secondary">
+                  Open creator workspace
+                </Link>
+              )}
+            </>
+          )}
+
+          {view === "not-eligible" && (
+            <>
+              <div className="au-header">
+                <h1 className="au-title">You can&apos;t apply for a brand account</h1>
+                <p className="au-sub">
+                  Brand applications aren&apos;t available on this account. If you think this is a
+                  mistake, tell us from Settings.
+                </p>
+              </div>
+              <Link href="/settings/feedback" className="au-btn au-btn--ghost">
+                Send feedback
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}

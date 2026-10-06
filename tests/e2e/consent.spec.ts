@@ -234,13 +234,18 @@ test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {
         await expect(overlay).toBeHidden({ timeout: 20_000 }).catch(() => {});
       }
 
-      // Guest gated action opens the auth sheet (like swallows the click while
-      // authState is still LOADING, so retry until the sheet lands).
+      // Guest gated action opens the auth sheet. On this 320x568 viewport the
+      // one-time consent card spans nearly the whole screen and covers the
+      // action rail, so a pointer click can never land — activate the same
+      // onClick handler by keyboard instead (focus + Enter; Enter is not a
+      // feed shortcut, so the global key handler ignores it). The like also
+      // swallows the tap while authState is still LOADING, so retry until
+      // the sheet lands.
       const like = page.getByRole("button", { name: /^Like,/ }).first();
       await expect(like).toBeVisible({ timeout: 30_000 });
       const sheet = page.locator('.fn-sheet[aria-label="Sign in"]');
       for (let attempt = 0; attempt < 3; attempt++) {
-        await like.click({ timeout: 15_000 });
+        await like.press("Enter", { timeout: 15_000 });
         if (await sheet.isVisible().catch(() => false)) break;
         await expect(sheet).toBeVisible({ timeout: 4_000 }).catch(() => {});
         if (await sheet.isVisible().catch(() => false)) break;
@@ -274,8 +279,9 @@ test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {
       await expect(sheet).toBeHidden({ timeout: 15_000 });
       await expect(banner).toBeVisible({ timeout: 15_000 });
 
-      // Reopen for the click-through: guest like → auth sheet again.
-      await like.click({ timeout: 15_000 });
+      // Reopen for the click-through: guest like → auth sheet again (keyboard
+      // again — the consent card is back and covers the rail).
+      await like.press("Enter", { timeout: 15_000 });
       await expect(sheet).toBeVisible({ timeout: 15_000 });
       await page.waitForTimeout(500);
 

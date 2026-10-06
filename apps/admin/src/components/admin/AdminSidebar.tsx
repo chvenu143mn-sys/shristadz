@@ -47,6 +47,7 @@ import {
   Menu,
   X,
   ChevronDown,
+  FileCheck2,
 } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -79,6 +80,10 @@ const navGroups = [
       { href: "/brands", label: "Brands", icon: Store },
       { href: "/pilots", label: "Brand Pilots", icon: Rocket },
     ],
+  },
+  {
+    label: "Applications",
+    items: [{ href: "/applications", label: "Applications", icon: FileCheck2 }],
   },
   {
     label: "Growth",

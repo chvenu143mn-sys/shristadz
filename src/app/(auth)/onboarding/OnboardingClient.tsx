@@ -94,6 +94,7 @@ export default function OnboardingClient({
   const router = useRouter();
   const persisted = useRef<Set<OnboardingStep>>(new Set());
   const checkSeq = useRef(0);
+  const savingRef = useRef(false);
 
   const debouncedUsername = useDebouncedValue(username.trim(), 300);
   const [usernameCheck, setUsernameCheck] = useState<{
@@ -169,6 +170,7 @@ export default function OnboardingClient({
     setSaving(false);
 
     if (!result.ok) {
+      savingRef.current = false;
       setError(result.error ?? "We couldn't save your preferences.");
       return;
     }
@@ -218,6 +220,8 @@ export default function OnboardingClient({
 
   const choosePath = async (path: "user" | "creator" | "brand") => {
     if (saving) return;
+    if (savingRef.current) return;
+    savingRef.current = true;
     const intent = path === "creator" ? "CREATOR" : path === "brand" ? "BRAND" : null;
     await saveOnboardingIntent(intent);
     trackEvent({ name: "path_choice", properties: { path } });

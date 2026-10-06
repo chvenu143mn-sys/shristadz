@@ -89,3 +89,27 @@ it("an intent-save failure never blocks the step or the diversion", async () => 
     expect(trackEventMock).toHaveBeenCalledWith({ name: "path_choice", properties: { path: "brand" } });
   });
 });
+
+it("taps while the intent save is pending record the path exactly once", async () => {
+  let resolveSave: (value: { ok: boolean }) => void = () => {};
+  actions.saveOnboardingIntent.mockImplementationOnce(
+    () =>
+      new Promise<{ ok: boolean }>((resolve) => {
+        resolveSave = resolve;
+      }),
+  );
+  await renderAtPathScreen();
+  fireEvent.click(screen.getByRole("button", { name: "Become a Brand" }));
+  fireEvent.click(screen.getByRole("button", { name: "Become a Brand" }));
+  fireEvent.click(screen.getByText("For Brands"));
+  expect(actions.saveOnboardingIntent).toHaveBeenCalledTimes(1);
+  expect(actions.completeOnboarding).not.toHaveBeenCalled();
+  resolveSave({ ok: true });
+  await waitFor(() => {
+    expect(replaceMock).toHaveBeenCalledWith("/brand/application");
+  });
+  expect(actions.saveOnboardingIntent).toHaveBeenCalledTimes(1);
+  expect(actions.completeOnboarding).toHaveBeenCalledTimes(1);
+  expect(replaceMock).toHaveBeenCalledTimes(1);
+  expect(trackEventMock).toHaveBeenCalledTimes(2);
+});

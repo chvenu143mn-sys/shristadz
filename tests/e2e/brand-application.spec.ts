@@ -55,6 +55,25 @@ const ORPHAN_DEPENDENT_DELETES: Array<[table: string, column: string]> = [
   ["BrandApplication", "userId"],
 ];
 
+// One shared purge predicate, used for BOTH candidate selection and the
+// post-condition recompute so the filters can never drift apart.
+// Fixture namespace only: `helpers.ts` creates every disposable user with an
+// `@getnayi.test` email (`e2e-feed-…`, `e2e-victim-…`), so a live account is
+// untouchable by this sweep even if the other guards fail. Lifecycle tombstones
+// (DELETED / DELETION_PENDING / @getnayi.invalid) are intentional and skipped.
+function isFixtureOrphan(
+  user: { id: string; email: string | null; accountStatus?: string | null },
+  authIds: Set<string>
+): boolean {
+  return (
+    (user.email ?? "").endsWith("@getnayi.test") &&
+    !authIds.has(user.id) &&
+    user.accountStatus !== "DELETED" &&
+    user.accountStatus !== "DELETION_PENDING" &&
+    !(user.email ?? "").endsWith("@getnayi.invalid")
+  );
+}
+
 let victimId: string | null = null;
 let seededCategoryId: string | null = null;
 
@@ -62,16 +81,48 @@ test.describe("Application RPC authorization", () => {
   test.describe.configure({ timeout: 60_000 });
 
   // One-time (idempotent) sweep of leaks left by PRIOR runs of this and other
-  // e2e specs: fixture Category rows and User rows whose auth counterpart is
-  // already gone. Dependents first (CreatorApplication/CreatorProfile, …),
-  // then User, then Category. Lifecycle tombstones are intentional and skipped.
+  // e2e specs: fixture Category rows and fixture-namespace User rows whose auth
+  // counterpart is already gone. ALL reads happen before ANY mutation (guards
+  // first); dependents first, then User, then Category. Live accounts and
+  // lifecycle tombstones are never candidates — see isFixtureOrphan.
   test.beforeAll(async () => {
     const errors: string[] = [];
     const svc = service();
 
+    // Read the User table FIRST, then list auth users: every candidate row then
+    // existed before the auth listing ran, and auth users are created before
+    // their User row (handle_new_user trigger fires on the auth insert), so a
+    // signup racing the sweep can only be confirmed — never misclassified as
+    // orphaned (TOCTOU fix).
+    const { data: users, error: userErr } = await svc.from("User").select('id, email, "accountStatus"');
+    if (userErr) errors.push(`User select: ${userErr.message}`);
+
+    const authIds = new Set<string>();
+    let page = 1;
+    for (;;) {
+      const { data, error } = await svc.auth.admin.listUsers({ page, perPage: 1000 });
+      if (error) { errors.push(`auth.listUsers page ${page}: ${error.message}`); break; }
+      data.users.forEach((u) => authIds.add(u.id));
+      if (data.users.length < 1000) break;
+      page += 1;
+      if (page > 100) { errors.push("auth.listUsers exceeded 100 pages — refusing to guess the orphan set"); break; }
+    }
+
     const { data: cats, error: catErr } = await svc.from("Category").select("id").like("id", "e2e-cat-%");
     if (catErr) errors.push(`Category select: ${catErr.message}`);
     const catIds = (cats ?? []).map((c) => c.id);
+
+    const orphanIds = (users ?? [])
+      .filter((u) => isFixtureOrphan(u, authIds))
+      .map((u) => u.id);
+
+    // Guards: if ANY read above failed the candidate sets are unreliable —
+    // abort before a single destructive statement runs.
+    if (errors.length) {
+      throw new Error(`[sweep] aborted before mutating: ${errors.length} read error(s):\n- ${errors.join("\n- ")}`);
+    }
+
+    // Destructive steps — reached only after every guard passed.
     if (catIds.length) {
       await deleteRows(
         "CreatorProfile (e2e-cat refs)",
@@ -79,29 +130,7 @@ test.describe("Application RPC authorization", () => {
         errors
       );
     }
-
-    const authIds = new Set<string>();
-    let page = 1;
-    let authListOk = true;
-    for (;;) {
-      const { data, error } = await svc.auth.admin.listUsers({ page, perPage: 1000 });
-      if (error) { errors.push(`auth.listUsers page ${page}: ${error.message}`); authListOk = false; break; }
-      data.users.forEach((u) => authIds.add(u.id));
-      if (data.users.length < 1000) break;
-      page += 1;
-      if (page > 100) { errors.push("auth.listUsers exceeded 100 pages — refusing to guess the orphan set"); authListOk = false; break; }
-    }
-
-    const { data: users, error: userErr } = await svc.from("User").select('id, email, "accountStatus"');
-    if (userErr) errors.push(`User select: ${userErr.message}`);
-    const orphanIds = (users ?? [])
-      .filter((u) => !authIds.has(u.id))
-      .filter((u) => u.accountStatus !== "DELETED" && u.accountStatus !== "DELETION_PENDING")
-      .filter((u) => !(u.email ?? "").endsWith("@getnayi.invalid"))
-      .map((u) => u.id);
-
-    // Never purge against an incomplete auth listing: every User row would look orphaned.
-    if (authListOk && !userErr && orphanIds.length) {
+    if (orphanIds.length) {
       for (const [table, column] of ORPHAN_DEPENDENT_DELETES) {
         await deleteRows(`${table} (orphans)`, svc.from(table).delete().in(column, orphanIds), errors);
       }
@@ -112,16 +141,18 @@ test.describe("Application RPC authorization", () => {
     }
 
     // Post-conditions: the sweep must actually leave zero fixture leftovers.
-    const { data: catsLeft } = await svc.from("Category").select("id").like("id", "e2e-cat-%");
-    if (catsLeft?.length) errors.push(`[sweep] e2e-cat Category rows still present: ${catsLeft.map((c) => c.id).join(", ")}`);
-    const { data: usersLeft, error: usersLeftErr } = await svc.from("User").select('id, "accountStatus"');
+    // Uses the SAME isFixtureOrphan predicate as the purge filter so the two
+    // can never drift (previously the recompute omitted the email exclusions).
+    const { data: catsLeft, error: catsLeftErr } = await svc.from("Category").select("id").like("id", "e2e-cat-%");
+    if (catsLeftErr) errors.push(`[sweep] Category re-select: ${catsLeftErr.message}`);
+    else if (catsLeft?.length) errors.push(`[sweep] e2e-cat Category rows still present: ${catsLeft.map((c) => c.id).join(", ")}`);
+    const { data: usersLeft, error: usersLeftErr } = await svc.from("User").select('id, email, "accountStatus"');
     if (usersLeftErr) errors.push(`[sweep] User re-select: ${usersLeftErr.message}`);
     else {
       const stillOrphaned = (usersLeft ?? [])
-        .filter((u) => !authIds.has(u.id))
-        .filter((u) => u.accountStatus !== "DELETED" && u.accountStatus !== "DELETION_PENDING")
+        .filter((u) => isFixtureOrphan(u, authIds))
         .map((u) => u.id);
-      if (stillOrphaned.length) errors.push(`[sweep] orphan User rows still present: ${stillOrphaned.join(", ")}`);
+      if (stillOrphaned.length) errors.push(`[sweep] orphan fixture User rows still present: ${stillOrphaned.join(", ")}`);
     }
 
     if (errors.length) throw new Error(`[sweep] prior-run leak cleanup failed (${errors.length} error(s)):\n- ${errors.join("\n- ")}`);

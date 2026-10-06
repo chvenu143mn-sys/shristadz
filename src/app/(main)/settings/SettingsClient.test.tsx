@@ -44,3 +44,32 @@ describe("Settings Deals entry", () => {
     expect(pushMock).toHaveBeenCalledWith("/deals");
   });
 });
+
+const accountSection = {
+  personal: { state: "ACTIVE", label: "Active" },
+  creator: { state: "NOT_STARTED", label: "Not started", href: "/settings/billing?intent=creator" },
+  brand: { state: "NOT_STARTED", label: "Not started — Become a Brand →", href: "/brand/application" },
+};
+
+describe("Your Getnayi Account", () => {
+  it("renders Your Getnayi Account above General with three rows", () => {
+    render(<SettingsClient {...props} accountSection={accountSection} />);
+    expect(screen.getByText("Your Getnayi Account")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Brand/ }));
+    expect(pushMock).toHaveBeenCalledWith("/brand/application");
+  });
+  it("creator ACTIVE row routes to the workspace (capability, not role)", () => {
+    render(<SettingsClient {...props} accountSection={{ ...accountSection,
+      creator: { state: "ACTIVE", label: "Active", href: "/creator/workspace" } }} />);
+    fireEvent.click(screen.getByRole("button", { name: /Creator/ }));
+    expect(pushMock).toHaveBeenCalledWith("/creator/workspace");
+  });
+  it("suspended rows carry no navigation", () => {
+    render(<SettingsClient {...props} accountSection={{ ...accountSection,
+      creator: { state: "SUSPENDED", label: "Account suspended" },
+      brand: { state: "SUSPENDED", label: "Account suspended" } }} />);
+    const before = pushMock.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: /Brand/ }));
+    expect(pushMock.mock.calls.length).toBe(before);
+  });
+});

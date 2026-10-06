@@ -1,6 +1,7 @@
 ﻿import { requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { getSubscription, getRemainingVideoQuota, entitlementsFor } from "@/lib/entitlements";
+import { getSubscription, getRemainingVideoQuota, entitlementsFor, hasCreatorCapability } from "@/lib/entitlements";
+import { getAccountPaths, brandState, creatorPathState } from "@/lib/account-paths";
 import { SettingsClient } from "./SettingsClient";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,14 @@ export default async function SettingsPage() {
   ]);
   const entitlements = entitlementsFor(subscription);
 
+  const paths = await getAccountPaths(user.id);
+  const capability = await hasCreatorCapability(user.id, paths.role);
+  const accountSection = {
+    personal: { state: "ACTIVE", label: "Active" },
+    creator: creatorPathState({ role: paths.role, capability, latestApplication: paths.creatorApplication }),
+    brand: brandState(paths.role, paths.brandApplication, paths.brandProfileComplete),
+  };
+
   return (
     <SettingsClient
       me={{
@@ -31,6 +40,7 @@ export default async function SettingsPage() {
       subscription={subscription}
       entitlements={entitlements}
       quota={quota}
+      accountSection={accountSection}
     />
   );
 }

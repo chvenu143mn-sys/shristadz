@@ -21,12 +21,15 @@ import {
   Upload,
   HelpCircle,
   MessageSquareQuote,
+  User,
+  Briefcase,
 } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
 import { Sheet } from "@/components/ui/Sheet";
 import type { Entitlements, PlanId, PlanStatus, Subscription } from "@/lib/entitlements";
+import type { BrandPathRow } from "@/lib/account-paths";
 import "@/features/settings/settings.css";
 
 interface SettingItem {
@@ -44,6 +47,14 @@ type Me = {
   image: string | null;
 };
 
+type AccountRow = Omit<BrandPathRow, "state"> & { state: string };
+
+type AccountSection = {
+  personal: AccountRow;
+  creator: AccountRow;
+  brand: AccountRow;
+};
+
 type Props = {
   me: Me;
   role: string;
@@ -51,13 +62,42 @@ type Props = {
   subscription: Subscription;
   entitlements: Entitlements;
   quota: { used: number; limit: number; remaining: number };
+  accountSection?: AccountSection;
 };
 
-export function SettingsClient({ me, role, blockedCount, subscription, entitlements, quota }: Props) {
+export function SettingsClient({ me, blockedCount, subscription, entitlements, quota, accountSection }: Props) {
   const router = useRouter();
   const goBack = useBack();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const ACCOUNT: SettingItem[] = accountSection
+    ? [
+        {
+          id: "account-personal",
+          icon: <User size={20} />,
+          label: "Personal",
+          value: accountSection.personal.label,
+        },
+        {
+          id: "account-creator",
+          icon: <Sparkles size={20} />,
+          label: "Creator",
+          value:
+            accountSection.creator.state === "ACTIVE"
+              ? `${accountSection.creator.label} ${quota.remaining}/${quota.limit} uploads left`
+              : accountSection.creator.label,
+          href: accountSection.creator.href,
+        },
+        {
+          id: "account-brand",
+          icon: <Briefcase size={20} />,
+          label: "Brand",
+          value: accountSection.brand.label,
+          href: accountSection.brand.href,
+        },
+      ]
+    : [];
 
   const GENERAL: SettingItem[] = [
     {
@@ -83,13 +123,6 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
       icon: <Film size={20} />,
       label: "Your videos",
       href: "/settings/media",
-    },
-    {
-      id: "creator-billing",
-      icon: <Sparkles size={20} />,
-      label: role === "CREATOR" ? "Creator workspace & billing" : "Become a creator",
-      value: role === "CREATOR" ? `${quota.remaining}/${quota.limit} uploads left` : undefined,
-      href: role === "CREATOR" ? "/creator/workspace" : "/settings/billing",
     },
   ];
 
@@ -203,6 +236,13 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
             </button>
           </div>
         </section>
+
+        {ACCOUNT.length > 0 && (
+          <section className="st-section">
+            <p className="st-section-head">Your Getnayi Account</p>
+            {renderGroup(ACCOUNT)}
+          </section>
+        )}
 
         <section className="st-section">
           <p className="st-section-head">General</p>

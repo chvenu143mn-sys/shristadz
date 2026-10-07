@@ -158,4 +158,31 @@ test.describe("Deals", () => {
     if (countError) throw new Error(`Deal count check failed: ${countError.message}`);
     expect(count).toBe(0);
   });
+
+  test("direct REST insert with a complete profile but non-BRAND role is rejected by RLS", async ({ context, request }) => {
+    // Final-review I1: profile alone must not unlock REST inserts — 202610060004
+    // adds the role='BRAND' half of §14's gate, closing the two-call bypass
+    // (self-create BrandProfile, then insert a Deal) that 003 alone left open.
+    await loginAsFreshUser(context);
+    const uid = lastE2eUserId();
+    expect(uid).toBeTruthy();
+    await seedBrandProfile(uid!);
+    const token = await accessTokenFrom(context);
+    const res = await request.post(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/Deal`, {
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      },
+      data: { "brandId": uid!, "createdBy": uid!, title: "Role gate bypass attempt",
+              url: "https://www.amazon.in/dp/B0ROLETEST", status: "PENDING_REVIEW" },
+    });
+    expect(res.status()).toBeGreaterThanOrEqual(400);
+    const { count, error: countError } = await service()
+      .from("Deal").select("id", { count: "exact", head: true })
+      .eq("title", "Role gate bypass attempt").eq("brandId", uid!);
+    if (countError) throw new Error(`Deal count check failed: ${countError.message}`);
+    expect(count).toBe(0);
+  });
 });

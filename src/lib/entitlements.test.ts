@@ -10,9 +10,13 @@ vi.mock("@/lib/supabase/admin", () => ({
     from: () => {
       // Chainable: getSubscription uses .eq().maybeSingle() and
       // getRemainingVideoQuota uses .eq().eq().eq().maybeSingle().
+      // .order() is a no-op chainable so gateVideoUpload's courtesy
+      // application lookup (select → eq → order → limit → maybeSingle)
+      // can run through the same mock.
       const builder: Record<string, unknown> = {};
       builder.select = () => builder;
       builder.eq = () => builder;
+      builder.order = () => builder;
       builder.maybeSingle = maybeSingleMock;
       builder.limit = approvedRowsMock;
       return builder;
@@ -29,6 +33,7 @@ import {
   reserveVideoUpload,
   hasCreatorCapability,
   isApprovedCreator,
+  gateVideoUpload,
   type PlanStatus,
   type Subscription,
 } from "./entitlements";
@@ -194,5 +199,78 @@ describe("hasCreatorCapability", () => {
   it("uses a role hint without re-reading the role", async () => {
     await expect(hasCreatorCapability("u1", "USER")).resolves.toBe(false);
     expect(maybeSingleMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("gateVideoUpload — publish pin for converted BRAND (spec §17 test 7)", () => {
+  // DB-layer pin (ratified deviation): the brief's literal "mock isApprovedCreator"
+  // is impossible — it is a same-module internal call that vitest cannot intercept.
+  // The honest equivalent mocks the supabase client query that isApprovedCreator
+  // reads (role + approved CreatorApplication) and asserts gateVideoUpload's
+  // full publish path resolves ok for an approved creator.
+  it("resolves ok for BRAND + approved creator application when approval gate is ON", async () => {
+    // gateVideoUpload call sequence when the gate is ON and the user IS approved:
+    //  1. AppSetting read (creator_approval_required)
+    //  2. User.role read (hasCreatorCapability)
+    //  3. CreatorApplication approved-rows limit(1)  [capability = true]
+    //  4. getSubscription (plan) for reservation
+    //  5. UsageCounter read (used) for reservation
+    //  6. reserve_video_upload RPC
+    //  7. getSubscription + UsageCounter again (final remaining)
+    maybeSingleMock
+      .mockResolvedValueOnce({ data: { value: true }, error: null }) // (1) gate ON
+      .mockResolvedValueOnce({ data: { role: "BRAND" }, error: null }) // (2) role
+      .mockResolvedValueOnce({ data: { plan: "PRO", planStatus: "ACTIVE" }, error: null }) // (4) subscription
+      .mockResolvedValueOnce({ data: { used: 3 }, error: null }) // (5) counter
+      .mockResolvedValueOnce({ data: { plan: "PRO", planStatus: "ACTIVE" }, error: null }) // (7a) subscription
+      .mockResolvedValueOnce({ data: { used: 3 }, error: null }); // (7b) counter
+    approvedRowsMock.mockResolvedValueOnce({ data: [{ id: "c1" }], error: null }); // (3) approved
+    rpcMock.mockResolvedValueOnce({ data: true, error: null }); // (6) reserved
+
+    const result = await gateVideoUpload("u-approved-brand");
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.remaining).toBe(17); // PRO limit 20 − used 3
+    expect(rpcMock).toHaveBeenCalledWith("reserve_video_upload", {
+      p_user_id: "u-approved-brand",
+      p_limit: 20,
+    });
+  });
+
+  it("denies a pure BRAND (no approved application) with CREATOR_APPROVAL_REQUIRED", async () => {
+    //  1. AppSetting read → gate ON
+    //  2. User.role read → BRAND
+    //  3. CreatorApplication approved-rows → empty → capability FALSE
+    //  4. Courtesy status lookup → no row → default denial (never reserves)
+    maybeSingleMock
+      .mockResolvedValueOnce({ data: { value: true }, error: null })
+      .mockResolvedValueOnce({ data: { role: "BRAND" }, error: null })
+      .mockResolvedValueOnce({ data: null, error: null }); // courtesy: no application row
+    approvedRowsMock.mockResolvedValueOnce({ data: [], error: null });
+
+    const result = await gateVideoUpload("u-pure-brand");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.code).toBe("CREATOR_APPROVAL_REQUIRED");
+    expect(rpcMock).not.toHaveBeenCalled(); // denial happens BEFORE any reservation
+  });
+
+  it("skips the capability check entirely when the approval gate is OFF", async () => {
+    // AppSetting absent/false → creatorApprovalRequiredInternal = false →
+    // gateVideoUpload goes straight to reservation (spec: enabling approval
+    // is a config change; disabled preserves existing behaviour).
+    maybeSingleMock
+      .mockResolvedValueOnce({ data: null, error: null }) // (1) gate OFF
+      .mockResolvedValueOnce({ data: { plan: "FREE", planStatus: "ACTIVE" }, error: null }) // subscription
+      .mockResolvedValueOnce({ data: null, error: null }) // counter → 0 used
+      .mockResolvedValueOnce({ data: { plan: "FREE", planStatus: "ACTIVE" }, error: null })
+      .mockResolvedValueOnce({ data: null, error: null });
+    rpcMock.mockResolvedValueOnce({ data: true, error: null });
+
+    const result = await gateVideoUpload("u-anyone");
+    expect(result.ok).toBe(true);
+    expect(approvedRowsMock).not.toHaveBeenCalled(); // capability never consulted
+    expect(rpcMock).toHaveBeenCalledWith("reserve_video_upload", {
+      p_user_id: "u-anyone",
+      p_limit: 4, // FREE limit
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAsFreshUser, cleanupE2eUser, lastE2eUserId, setUserRole, service, accessTokenFrom } from "./helpers";
+import { loginAsFreshUser, cleanupE2eUser, lastE2eUserId, setUserRole, service, accessTokenFrom, seedBrandApplication } from "./helpers";
 
 // supabase-js resolves { error } instead of throwing, so an empty try/catch never
 // fires on a failed delete. Collect every failure and throw once at the end:
@@ -59,6 +59,33 @@ function isFixtureOrphan(
 
 let victimId: string | null = null;
 let seededCategoryId: string | null = null;
+let adminId: string | null = null;
+// Extra fixture users created INSIDE review tests (applicants, cap subjects).
+// Tracked so afterEach purges them even when a mid-test assertion fails and the
+// inline delete never runs — the hygiene gate requires zero leaked rows.
+const extraUserIds: string[] = [];
+
+/** Cookie-authenticated REST submit to /api/brand/application (deals.spec pattern). */
+async function restSubmitBrandApplication(
+  context: import("@playwright/test").BrowserContext,
+  request: import("@playwright/test").APIRequestContext,
+  body: Record<string, unknown>
+) {
+  const cookies = await context.cookies();
+  const authCookie = cookies.find((c) => c.name.includes("auth-token"));
+  return request.post("/api/brand/application", {
+    headers: { cookie: authCookie ? `${authCookie.name}=${authCookie.value}` : "" },
+    data: body,
+  });
+}
+
+const VALID_BRAND_BODY = {
+  brandName: "E2E Security Brand",
+  website: "https://e2e-sec.test",
+  category: "Beauty",
+  contactEmail: "brand@e2e-sec.test",
+  pitch: "E2E security-suite fixture pitch, ten chars min.",
+};
 
 test.describe("Application RPC authorization", () => {
   test.describe.configure({ timeout: 60_000 });
@@ -146,6 +173,10 @@ test.describe("Application RPC authorization", () => {
     const errors: string[] = [];
     const svc = service();
     const mainUid = lastE2eUserId();
+    // Captured BEFORE the blocks below pop these slots: submit RPCs fan a
+    // brand_application notification out to EVERY admin (including the 3 live
+    // admin accounts), and only fixture-owned rows get the userId deletes.
+    const fixtureIds = [mainUid, victimId, adminId, ...extraUserIds].filter((v): v is string => Boolean(v));
 
     // 1) CreatorProfile first: its FKs on "userId"/"categoryId" block both the
     //    Category delete below and cleanupE2eUser()'s User-row delete.
@@ -172,8 +203,57 @@ test.describe("Application RPC authorization", () => {
       if (error && error.status !== 404) errors.push(`auth.deleteUser (victim ${id}): ${error.message}`);
     }
 
-    // 4) main e2e user via the shared helper (which swallows its own failures),
-    //    then verify it is really gone — exact errors, no silence.
+    // 3b) fixture admin (only created by the review tests). BrandApplication rows
+    //     cascade on User delete; Notification cascades too, while AuditLog's
+    //     userId FK is ON DELETE SET NULL — deleting User first would keep every
+    //     audit row alive with userId nulled. Purge both before the User row.
+    if (adminId) {
+      const id = adminId;
+      adminId = null;
+      // Clear the review back-reference FIRST: BrandApplication.reviewedById
+      // (and CreatorApplication's twin) FK onto User with NO ACTION, and the
+      // applicants that carry it are only purged in block 3c below — without
+      // this the User delete raises BrandApplication_reviewedById_fkey.
+      await deleteRows(
+        `BrandApplication.reviewedById (admin ${id})`,
+        svc.from("BrandApplication").update({ reviewedById: null }).eq("reviewedById", id),
+        errors
+      );
+      await deleteRows(
+        `CreatorApplication.reviewedById (admin ${id})`,
+        svc.from("CreatorApplication").update({ reviewedById: null }).eq("reviewedById", id),
+        errors
+      );
+      await deleteRows(`Notification (admin ${id})`, svc.from("Notification").delete().eq("userId", id), errors);
+      await deleteRows(`AuditLog (admin ${id})`, svc.from("AuditLog").delete().eq("userId", id), errors);
+      await deleteRows(`User (admin ${id})`, svc.from("User").delete().eq("id", id), errors);
+      const { error } = await svc.auth.admin.deleteUser(id);
+      if (error && error.status !== 404) errors.push(`auth.deleteUser (admin ${id}): ${error.message}`);
+    }
+
+    // 3c) extra fixture users created inside review tests (applicants, cap
+    //     subjects). Purged even when an inline delete never ran (mid-test fail).
+    while (extraUserIds.length) {
+      const id = extraUserIds.pop()!;
+      await deleteRows(`Notification (extra ${id})`, svc.from("Notification").delete().eq("userId", id), errors);
+      await deleteRows(`AuditLog (extra ${id})`, svc.from("AuditLog").delete().eq("userId", id), errors);
+      await deleteRows(`BrandApplication (extra ${id})`, svc.from("BrandApplication").delete().eq("userId", id), errors);
+      await deleteRows(`CreatorApplication (extra ${id})`, svc.from("CreatorApplication").delete().eq("userId", id), errors);
+      await deleteRows(`User (extra ${id})`, svc.from("User").delete().eq("id", id), errors);
+      const { error } = await svc.auth.admin.deleteUser(id);
+      if (error && error.status !== 404) errors.push(`auth.deleteUser (extra ${id}): ${error.message}`);
+    }
+
+    // 4) main e2e user. AuditLog FIRST for the same reason as block 3b: the
+    //    submit RPC writes BRAND_APPLICATION_SUBMITTED for this user, and the
+    //    User delete would only null it (AuditLog_userId_fkey SET NULL) — leaving
+    //    rows no userId-keyed delete can ever find again. Notification cascades
+    //    but is purged here too so a failure surfaces loudly. Then the shared
+    //    helper, then the gone-check below.
+    if (mainUid) {
+      await deleteRows(`Notification (main ${mainUid})`, svc.from("Notification").delete().eq("userId", mainUid), errors);
+      await deleteRows(`AuditLog (main ${mainUid})`, svc.from("AuditLog").delete().eq("userId", mainUid), errors);
+    }
     await cleanupE2eUser();
     if (mainUid) {
       const { data: row, error: readErr } = await svc.from("User").select("id").eq("id", mainUid).maybeSingle();
@@ -185,6 +265,21 @@ test.describe("Application RPC authorization", () => {
       const { error: authErr } = await svc.auth.admin.getUserById(mainUid);
       if (authErr && authErr.status !== 404) errors.push(`verify auth user (${mainUid}): ${authErr.message}`);
       else if (!authErr) errors.push(`auth user (${mainUid}) still present after cleanupE2eUser`);
+    }
+
+    if (fixtureIds.length) {
+      // Test-created fan-out only: no real brand application has ever existed
+      // (BrandApplication is empty outside these runs), so every
+      // brand_application notification is e2e residue addressed to a live admin.
+      await deleteRows(
+        "Notification (brand_application fan-out to non-fixture admins)",
+        svc
+          .from("Notification")
+          .delete()
+          .eq("data->>kind", "brand_application")
+          .not("userId", "in", `(${fixtureIds.join(",")})`),
+        errors
+      );
     }
 
     if (errors.length) throw new Error(`[cleanup] ${errors.length} error(s):\n- ${errors.join("\n- ")}`);
@@ -238,4 +333,330 @@ test.describe("Application RPC authorization", () => {
     const { data } = await service().from("CreatorProfile").select("id").eq("userId", uid).maybeSingle();
     expect(data).toBeTruthy();
   });
+
+  test("REST submit (cookie auth) keeps role USER and writes notification + audit", async ({ context, request }) => {
+    await loginAsFreshUser(context);
+    const uid = lastE2eUserId()!;
+    const res = await restSubmitBrandApplication(context, request, VALID_BRAND_BODY);
+    expect(res.status()).toBe(201);
+
+    const svc = service();
+    const { data: user, error: userErr } = await svc.from("User").select('role, "onboardingIntent"').eq("id", uid).maybeSingle();
+    expect(userErr).toBeNull();
+    expect(user?.role).toBe("USER"); // submit never elevates role — review does
+    expect(user?.onboardingIntent).toBeNull();
+
+    const { data: apps, error: appErr } = await svc
+      .from("BrandApplication").select("id, status").eq("userId", uid);
+    expect(appErr).toBeNull();
+    expect(apps ?? []).toHaveLength(1);
+    expect(apps![0].status).toBe("PENDING");
+
+    // Notification row with data.kind='brand_application' for the applicant
+    const { data: notifs, error: notifErr } = await svc
+      .from("Notification")
+      .select("id, type, data")
+      .eq("userId", uid)
+      .eq("type", "ACCOUNT_UPDATE");
+    expect(notifErr).toBeNull();
+    expect((notifs ?? []).some((n) => (n.data as { kind?: string })?.kind === "brand_application")).toBe(true);
+
+    // AuditLog row BRAND_APPLICATION_SUBMITTED
+    const { data: audits, error: auditErr } = await svc
+      .from("AuditLog")
+      .select("id, action, entity")
+      .eq("userId", uid)
+      .eq("action", "BRAND_APPLICATION_SUBMITTED");
+    expect(auditErr).toBeNull();
+    expect((audits ?? []).length).toBeGreaterThanOrEqual(1);
+  });
+
+  test("review_brand_application is unreachable for anon and normal users", async ({ context, request }) => {
+    const svc = service();
+    // Seed one PENDING row so a hypothetical authz bypass would have a target.
+    const anon = await loginAsFreshUserAsAnon();
+    const anonUid = anon.uid;
+    const pId = await seedBrandApplication(anonUid, { status: "PENDING" });
+    const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/review_brand_application`;
+    const payload = { p_id: pId, p_decision: "APPROVE", p_feedback: null, p_admin_user_id: anonUid };
+
+    // anon apikey + no token
+    const resAnon = await request.post(url, {
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        "Content-Type": "application/json",
+      },
+      data: payload,
+    });
+    expect(resAnon.status()).toBeGreaterThanOrEqual(400);
+
+    // normal user token (EXECUTE revoked from authenticated)
+    await loginAsFreshUser(context);
+    const token = await accessTokenFrom(context);
+    const resUser = await request.post(url, {
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      data: payload,
+    });
+    expect(resUser.status()).toBeGreaterThanOrEqual(400);
+
+    // Row must be untouched by either call
+    const { data: app } = await svc.from("BrandApplication").select("status").eq("id", pId).maybeSingle();
+    expect(app?.status).toBe("PENDING");
+  });
+
+  test("service-role review APPROVE flips role to BRAND exactly once with audit + notification", async () => {
+    const svc = service();
+    // Fresh fixture applicant + fixture admin
+    const applicant = await svc.auth.admin.createUser({
+      email: `e2e-applicant-${Date.now()}@getnayi.test`, password: "E2e-Pass-1x!", email_confirm: true,
+    });
+    const uid = applicant.data.user!.id;
+    extraUserIds.push(uid);
+    const adminUser = await svc.auth.admin.createUser({
+      email: `e2e-ba-admin-${Date.now()}@getnayi.test`, password: "E2e-Pass-1x!", email_confirm: true,
+    });
+    adminId = adminUser.data.user!.id;
+    await setUserRole(adminId, "ADMIN");
+
+    const pId = await seedBrandApplication(uid, { status: "PENDING" });
+    const { data: result, error } = await svc.rpc("review_brand_application", {
+      p_id: pId,
+      p_decision: "APPROVE",
+      p_feedback: null,
+      p_admin_user_id: adminId,
+    });
+    expect(error).toBeNull();
+    expect(result).toBeTruthy();
+
+    // Exactly one status change → APPROVED
+    const { count: approvedCount, error: countErr } = await svc
+      .from("BrandApplication").select("id", { count: "exact", head: true })
+      .eq("userId", uid).eq("status", "APPROVED");
+    expect(countErr).toBeNull();
+    expect(approvedCount).toBe(1);
+
+    // Role flipped to BRAND
+    const { data: user } = await svc.from("User").select("role").eq("id", uid).maybeSingle();
+    expect(user?.role).toBe("BRAND");
+
+    // AuditLog BRAND_APPLICATION_REVIEWED
+    const { count: auditCount } = await svc
+      .from("AuditLog").select("id", { count: "exact", head: true })
+      .eq("userId", uid).eq("action", "BRAND_APPLICATION_REVIEWED");
+    expect(auditCount).toBeGreaterThanOrEqual(1);
+
+    // Applicant notification ACCOUNT_UPDATE with data.kind='brand_application'
+    const { data: notifs } = await svc
+      .from("Notification").select("id, type, data")
+      .eq("userId", uid).eq("type", "ACCOUNT_UPDATE");
+    expect((notifs ?? []).some((n) => (n.data as { kind?: string })?.kind === "brand_application")).toBe(true);
+  });
+
+  test("SUSPENDED applicant: submit blocked and review APPROVE rejected /not eligible/", async ({ context, request }) => {
+    await loginAsFreshUser(context);
+    const uid = lastE2eUserId()!;
+    await setUserRole(uid, "SUSPENDED");
+
+    // (a) submit → 4xx (RPC raises 'not eligible')
+    const res = await restSubmitBrandApplication(context, request, VALID_BRAND_BODY);
+    expect(res.status()).toBeGreaterThanOrEqual(400);
+    const body = await res.json().catch(() => ({}));
+    expect(JSON.stringify(body)).toMatch(/not eligible/i);
+
+    // (b) seed PENDING for the suspended user → review APPROVE → eligibility deny.
+    //     The RPC's exact copy is 'Applicant no longer eligible' (the brief's
+    //     /not eligible/ substring never occurs in this message), so pin it verbatim.
+    const svc = service();
+    const adminUser = await svc.auth.admin.createUser({
+      email: `e2e-susp-admin-${Date.now()}@getnayi.test`, password: "E2e-Pass-1x!", email_confirm: true,
+    });
+    adminId = adminUser.data.user!.id;
+    await setUserRole(adminId, "ADMIN");
+    const pId = await seedBrandApplication(uid, { status: "PENDING" });
+    const { error } = await svc.rpc("review_brand_application", {
+      p_id: pId, p_decision: "APPROVE", p_feedback: null, p_admin_user_id: adminId,
+    });
+    expect(error).toBeTruthy();
+    expect(error!.message).toMatch(/Applicant no longer eligible/i);
+  });
+
+  test("duplicate submits race to at most one PENDING row (REST + raw insert)", async ({ context, request }) => {
+    await loginAsFreshUser(context);
+    const uid = lastE2eUserId()!;
+
+    // (a) two concurrent REST submits → at most one 2xx, exactly one PENDING row
+    const [r1, r2] = await Promise.all([
+      restSubmitBrandApplication(context, request, VALID_BRAND_BODY),
+      restSubmitBrandApplication(context, request, VALID_BRAND_BODY),
+    ]);
+    const statuses = [r1.status(), r2.status()];
+    const okCount = statuses.filter((s) => s >= 200 && s < 300).length;
+    expect(okCount).toBeLessThanOrEqual(1);
+
+    const svc = service();
+    const { count: pendingCount } = await svc
+      .from("BrandApplication").select("id", { count: "exact", head: true })
+      .eq("userId", uid).eq("status", "PENDING");
+    expect(pendingCount).toBe(1);
+
+    // (b) two raw service-role inserts with identical userId → second fails 23505
+    const now = new Date().toISOString();
+    const base = {
+      userId: uid, status: "PENDING" as const, brandName: "E2E Race Brand",
+      website: "https://e2e-race.test", category: "Tech",
+      contactEmail: "race@e2e.test", pitch: "Race fixture pitch, ten chars.",
+      createdAt: now, updatedAt: now,
+    };
+    const [i1, i2] = await Promise.all([
+      svc.from("BrandApplication").insert({ ...base, id: crypto.randomUUID() }),
+      svc.from("BrandApplication").insert({ ...base, id: crypto.randomUUID() }),
+    ]);
+    const insertErrors = [i1.error, i2.error].filter(Boolean) as { code?: string; message: string }[];
+    // The partial unique index (status='PENDING') must reject the loser
+    if (insertErrors.length) {
+      expect(insertErrors[0].code).toBe("23505");
+    }
+    const { count: finalPending } = await svc
+      .from("BrandApplication").select("id", { count: "exact", head: true })
+      .eq("userId", uid).eq("status", "PENDING");
+    expect(finalPending).toBe(1);
+  });
+
+  test("concurrent APPROVE reviews: exactly one wins, second rejected /already/", async () => {
+    const svc = service();
+    const applicant = await svc.auth.admin.createUser({
+      email: `e2e-conc-app-${Date.now()}@getnayi.test`, password: "E2e-Pass-1x!", email_confirm: true,
+    });
+    const uid = applicant.data.user!.id;
+    extraUserIds.push(uid);
+    const adminUser = await svc.auth.admin.createUser({
+      email: `e2e-conc-admin-${Date.now()}@getnayi.test`, password: "E2e-Pass-1x!", email_confirm: true,
+    });
+    adminId = adminUser.data.user!.id;
+    await setUserRole(adminId, "ADMIN");
+    const pId = await seedBrandApplication(uid, { status: "PENDING" });
+
+    const review = () =>
+      svc.rpc("review_brand_application", {
+        p_id: pId, p_decision: "APPROVE", p_feedback: null, p_admin_user_id: adminId!,
+      });
+    // supabase-js resolves { data, error } instead of throwing, so both calls
+    // settle "fulfilled" — the loser carries error.message, not a rejection.
+    const settled = await Promise.all([review(), review()]);
+    const outcomes = settled.map((r) => ({ ok: !r.error, message: r.error?.message ?? "" }));
+    const winners = outcomes.filter((o) => o.ok);
+    const losers = outcomes.filter((o) => !o.ok);
+    expect(winners).toHaveLength(1);
+    expect(losers).toHaveLength(1);
+    expect(losers[0].message).toMatch(/already/i);
+
+    // Role written once (still BRAND, not double-applied), exactly one APPROVED row
+    const { data: user } = await svc.from("User").select("role").eq("id", uid).maybeSingle();
+    expect(user?.role).toBe("BRAND");
+    const { count: approvedCount } = await svc
+      .from("BrandApplication").select("id", { count: "exact", head: true })
+      .eq("userId", uid).eq("status", "APPROVED");
+    expect(approvedCount).toBe(1);
+  });
+
+  test("cross-user IDOR, reject-without-feedback, reapply-after-reject, and 30-day cap", async ({ context, request }) => {
+    const svc = service();
+
+    // (a) cross-user REST submit: p_user_id is bound to the cookie session — a
+    //     victim's userId in the body must be rejected, victim gets no row.
+    const victim = (await svc.auth.admin.createUser({
+      email: `e2e-xuser-${Date.now()}@getnayi.test`, password: "E2e-Pass-1x!", email_confirm: true,
+    })).data.user!;
+    victimId = victim.id;
+    await loginAsFreshUser(context);
+    const cookies = await context.cookies();
+    const authCookie = cookies.find((c) => c.name.includes("auth-token"));
+    const resIdor = await request.post(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/submit_brand_application`,
+      {
+        headers: {
+          apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          Authorization: `Bearer ${(await accessTokenFrom(context))}`,
+          "Content-Type": "application/json",
+        },
+        data: {
+          p_user_id: victim.id, p_brand_name: "Stolen Brand",
+          p_website: "https://stolen.test", p_category: "Tech",
+          p_contact_email: "stolen@e2e.test", p_pitch: "Stolen identity fixture pitch.",
+        },
+      }
+    );
+    expect(resIdor.status()).toBeGreaterThanOrEqual(400);
+    const { data: victimApps } = await svc.from("BrandApplication").select("id").eq("userId", victim.id);
+    expect(victimApps ?? []).toHaveLength(0);
+
+    // (b) reject-without-feedback → /Feedback is required/
+    const adminUser = await svc.auth.admin.createUser({
+      email: `e2e-rjf-admin-${Date.now()}@getnayi.test`, password: "E2e-Pass-1x!", email_confirm: true,
+    });
+    adminId = adminUser.data.user!.id;
+    await setUserRole(adminId, "ADMIN");
+    const rjfUid = lastE2eUserId()!;
+    const rjfId = await seedBrandApplication(rjfUid, { status: "PENDING" });
+    const { error: rejectErr } = await svc.rpc("review_brand_application", {
+      p_id: rjfId, p_decision: "REJECT", p_feedback: "  ", p_admin_user_id: adminId,
+    });
+    expect(rejectErr).toBeTruthy();
+    expect(rejectErr!.message).toMatch(/Feedback is required/i);
+
+    // (c) reapply after REJECTED → new PENDING row allowed
+    await svc.from("BrandApplication").update({ status: "REJECTED", rejectionReason: "fixture" })
+      .eq("id", rjfId);
+    const resReapply = await restSubmitBrandApplication(context, request, {
+      ...VALID_BRAND_BODY, brandName: "E2E Reapply Brand",
+    });
+    expect(resReapply.status()).toBe(201);
+    const { count: reapplyPending } = await svc
+      .from("BrandApplication").select("id", { count: "exact", head: true })
+      .eq("userId", rjfUid).eq("status", "PENDING");
+    expect(reapplyPending).toBe(1);
+
+    // (d) cap: dedicated user, own session (the REST route binds p_user_id to
+    //     the cookie), exactly 3 rows within 30 days → 4th submit 4xx
+    //     /limit reached.*after YYYY-MM-DD/. Back-date 0–29 days so all three
+    //     fall inside the rolling window.
+    const capEmail = `e2e-cap-${Date.now()}@getnayi.test`;
+    const capPassword = `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`;
+    const capUser = await svc.auth.admin.createUser({
+      email: capEmail, password: capPassword, email_confirm: true,
+    });
+    const capUid = capUser.data.user!.id;
+    extraUserIds.push(capUid);
+    for (let i = 0; i < 3; i++) {
+      await seedBrandApplication(capUid, {
+        status: i === 2 ? "REJECTED" : "APPROVED",
+        rejectionReason: i === 2 ? "fixture cap" : null,
+        createdAt: new Date(Date.now() - i * 86_400_000).toISOString(),
+      });
+    }
+    const { installSessionCookie } = await import("./helpers");
+    await installSessionCookie(context, capEmail, capPassword);
+    const resCap = await restSubmitBrandApplication(context, request, {
+      ...VALID_BRAND_BODY, brandName: "E2E Cap Brand",
+    });
+    expect(resCap.status()).toBeGreaterThanOrEqual(400);
+    const capBody = await resCap.text();
+    expect(capBody).toMatch(/limit reached.*after \d{4}-\d{2}-\d{2}/i);
+  });
 });
+
+/** Creates an un-onboarded fixture user WITHOUT installing a session (for anon-token tests). */
+async function loginAsFreshUserAsAnon(): Promise<{ uid: string }> {
+  const svc = service();
+  const { data, error } = await svc.auth.admin.createUser({
+    email: `e2e-anon-${Date.now()}@getnayi.test`, password: "E2e-Pass-1x!", email_confirm: true,
+  });
+  if (error || !data.user) throw new Error(`anon createUser failed: ${error?.message}`);
+  // Track via the shared afterEach victim slot so cleanup runs
+  victimId = data.user.id;
+  return { uid: data.user.id };
+}

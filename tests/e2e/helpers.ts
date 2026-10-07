@@ -180,6 +180,14 @@ export async function cleanupE2eUser(): Promise<void> {
     // Purge the app row too. Deleting only auth.users leaves an orphaned profile
     // whose username stays reserved forever and which still shows up in every
     // user count (observed: 78 orphaned rows from earlier runs of this suite).
+    // AuditLog + UsageCounter BEFORE the User row: AuditLog's userId FK is
+    // ON DELETE SET NULL (the audit row survives with userId nulled —
+    // unattributable and unreachable by any later userId-keyed delete, which is
+    // how 9 dangling BRAND_APPLICATION_SUBMITTED rows accumulated), and
+    // UsageCounter has no FK at all, so it would orphan outright. Notification
+    // and BrandApplication CASCADE, so they need no pass here.
+    await admin.from("AuditLog").delete().eq("userId", userId);
+    await admin.from("UsageCounter").delete().eq("userId", userId);
     await admin.from("User").delete().eq("id", userId);
     await admin.auth.admin.deleteUser(userId);
   } catch {}
@@ -243,6 +251,88 @@ export async function seedBrandProfile(userId: string, brandName = "E2E Brand"):
     updatedAt: now,
   });
   if (error) throw new Error(`seedBrandProfile: BrandProfile insert failed: ${error.message}`);
+}
+
+/**
+ * Seeds a BrandApplication row directly via service-role. The submit RPC enforces
+ * its own validation/cap/duplicate rules; fixtures that need a row in a specific
+ * state (PENDING, REJECTED+reason, createdAt back-dated for the 30-day cap) use
+ * this instead of driving the REST route. Loud .error checks — a silent insert
+ * failure would surface later as a confusing assertion miss.
+ */
+export async function seedBrandApplication(
+  userId: string,
+  overrides: Partial<{
+    status: "PENDING" | "APPROVED" | "REJECTED";
+    brandName: string;
+    website: string | null;
+    category: string | null;
+    contactEmail: string;
+    pitch: string | null;
+    rejectionReason: string | null;
+    reviewedById: string | null;
+    reviewedAt: string | null;
+    createdAt: string;
+  }> = {}
+): Promise<string> {
+  const admin = service();
+  const now = new Date().toISOString();
+  const id = crypto.randomUUID();
+  const status = overrides.status ?? "PENDING";
+  const { error } = await admin.from("BrandApplication").insert({
+    id,
+    userId,
+    status,
+    brandName: overrides.brandName ?? "E2E Brand",
+    website: overrides.website ?? "https://e2e-brand.test",
+    category: overrides.category ?? "E2E Category",
+    contactEmail: overrides.contactEmail ?? "brand@e2e.test",
+    pitch: overrides.pitch ?? "E2E fixture pitch for brand application.",
+    rejectionReason: overrides.rejectionReason ?? (status === "REJECTED" ? "E2E fixture rejection" : null),
+    reviewedById: overrides.reviewedById ?? null,
+    reviewedAt: overrides.reviewedAt ?? null,
+    createdAt: overrides.createdAt ?? now,
+    updatedAt: overrides.createdAt ?? now,
+  });
+  if (error) throw new Error(`seedBrandApplication: insert failed: ${error.message}`);
+  return id;
+}
+
+/**
+ * Seeds a CreatorApplication row directly via service-role. status is a required
+ * positional arg (PENDING / REVIEW / APPROVED / REJECTED) so callers cannot
+ * forget the state they meant to pin. Loud .error check, same rationale as
+ * seedBrandApplication.
+ */
+export async function seedCreatorApplication(
+  userId: string,
+  status: "PENDING" | "REVIEW" | "APPROVED" | "REJECTED",
+  overrides: Partial<{
+    displayName: string;
+    categoryId: string | null;
+    rejectionReason: string | null;
+    reviewedById: string | null;
+    reviewedAt: string | null;
+    createdAt: string;
+  }> = {}
+): Promise<string> {
+  const admin = service();
+  const now = new Date().toISOString();
+  const id = crypto.randomUUID();
+  const { error } = await admin.from("CreatorApplication").insert({
+    id,
+    userId,
+    status,
+    displayName: overrides.displayName ?? "E2E Creator",
+    categoryId: overrides.categoryId ?? null,
+    rejectionReason: overrides.rejectionReason ?? null,
+    reviewedById: overrides.reviewedById ?? null,
+    reviewedAt: overrides.reviewedAt ?? null,
+    createdAt: overrides.createdAt ?? now,
+    updatedAt: overrides.createdAt ?? now,
+  });
+  if (error) throw new Error(`seedCreatorApplication: insert failed: ${error.message}`);
+  return id;
 }
 
 export function buildMockJwt(overrides: Record<string, unknown> = {}): string {

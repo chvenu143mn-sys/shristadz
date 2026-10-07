@@ -114,8 +114,8 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     // Click Next to go to creator intent
     await nextBtn.click();
 
-    // Creator intent step
-    await expect(page.getByText(/Want to create content/i)).toBeVisible();
+    // Path screen step (spec §8: three explicit paths, role never elevated)
+    await expect(page.getByText(/How will you use Getnayi/i)).toBeVisible();
     return true;
   }
 
@@ -132,13 +132,13 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     await expect(page.locator("#become-creator .sub-applyTitle")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("Onboarding flow: 'Just watching for now' completes to the feed", async ({ page }) => {
+  test("Onboarding flow: 'Continue as User' completes to the feed", async ({ page }) => {
     const email = `e2e-watch-${Date.now()}@getnayi.test`;
     const password = `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`;
     if (!(await walkToCreatorIntent(page, email, password))) return;
 
-    // The other branch of the same step: a viewer completes onboarding to /feed.
-    await page.click('button:has-text("Just watching for now")');
+    // The viewer branch of the path screen: completes onboarding to /feed.
+    await page.click('button:has-text("Continue as User")');
     await page.waitForURL(/\/feed/, { timeout: 30_000 });
   });
 

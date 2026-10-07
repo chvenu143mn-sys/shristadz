@@ -170,6 +170,8 @@ for (const t of targets) {
 process.exit(0);
 ```
 
+**Amendment (rollout 2026-10-08, controller):** the shipped `scripts/ensure-next-cache.mjs` is v3, evolved from this sketch by two observed failures — (a) Node realpath-resolves the `.next` junction, so bare `require()` from build output walks up from %LOCALAPPDATA% and never reaches the repo `node_modules` (`Cannot find module 'react/jsx-runtime'`) → a `node_modules` back-link is required at the cache root; (b) `next dev` wipes `distDir\node_modules` at webpack-compiler creation (observed: link present at predev, gone at first request) → build output moved to `cacheDir\build` and the back-link placed at `cacheDir` (an ancestor, outside distDir). Layout: `.next` → `...\next-cache\{root|admin}\build`, back-link `...\next-cache\{root|admin}\node_modules`. Verified across two cold boots.
+
 - [ ] **Step 2: Wire pre-hooks**
 
 `package.json` scripts, insert before `"build"`:

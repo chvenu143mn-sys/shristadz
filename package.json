@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "predev": "node scripts/ensure-next-cache.mjs",
+    "prebuild": "node scripts/ensure-next-cache.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

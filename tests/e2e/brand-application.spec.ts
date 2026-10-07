@@ -65,6 +65,16 @@ let adminId: string | null = null;
 // inline delete never runs — the hygiene gate requires zero leaked rows.
 const extraUserIds: string[] = [];
 
+// Fan-out notification ids created by THIS spec's REST submits. The submit RPC
+// inserts one ACCOUNT_UPDATE per admin account (data.kind='brand_application',
+// data.applicationId=<the row just inserted>) — rows addressed to LIVE admin
+// accounts that no fixture userId-keyed delete can ever match. Captured here,
+// keyed by the applicationId of a row this run created (a uuid no other run can
+// hold), then purged BY ID in afterEach: a kind-keyed or time-keyed sweep would
+// delete real applicants' notifications the moment SP1 ships, and would race a
+// parallel creator-capability run's rows. (review fix 1)
+const fanOutNotificationIds = new Set<string>();
+
 /** Cookie-authenticated REST submit to /api/brand/application (deals.spec pattern). */
 async function restSubmitBrandApplication(
   context: import("@playwright/test").BrowserContext,
@@ -73,10 +83,23 @@ async function restSubmitBrandApplication(
 ) {
   const cookies = await context.cookies();
   const authCookie = cookies.find((c) => c.name.includes("auth-token"));
-  return request.post("/api/brand/application", {
+  const res = await request.post("/api/brand/application", {
     headers: { cookie: authCookie ? `${authCookie.name}=${authCookie.value}` : "" },
     data: body,
   });
+  if (res.status() === 201) {
+    const payload = (await res.json().catch(() => null)) as { application?: { applicationId?: string } } | null;
+    const applicationId = payload?.application?.applicationId;
+    if (!applicationId) throw new Error(`submit answered 201 without an applicationId: ${JSON.stringify(payload)}`);
+    const { data, error } = await service()
+      .from("Notification")
+      .select("id")
+      .eq("data->>applicationId", applicationId);
+    if (error) throw new Error(`fan-out capture failed for application ${applicationId}: ${error.message}`);
+    if (!data?.length) throw new Error(`submit ${applicationId} wrote no notification rows — fan-out contract changed`);
+    for (const row of data) fanOutNotificationIds.add(row.id);
+  }
+  return res;
 }
 
 const VALID_BRAND_BODY = {
@@ -254,7 +277,7 @@ test.describe("Application RPC authorization", () => {
       await deleteRows(`Notification (main ${mainUid})`, svc.from("Notification").delete().eq("userId", mainUid), errors);
       await deleteRows(`AuditLog (main ${mainUid})`, svc.from("AuditLog").delete().eq("userId", mainUid), errors);
     }
-    await cleanupE2eUser();
+    for (const e of await cleanupE2eUser()) errors.push(`cleanupE2eUser: ${e}`);
     if (mainUid) {
       const { data: row, error: readErr } = await svc.from("User").select("id").eq("id", mainUid).maybeSingle();
       if (readErr) errors.push(`verify User (${mainUid}): ${readErr.message}`);
@@ -267,19 +290,18 @@ test.describe("Application RPC authorization", () => {
       else if (!authErr) errors.push(`auth user (${mainUid}) still present after cleanupE2eUser`);
     }
 
-    if (fixtureIds.length) {
-      // Test-created fan-out only: no real brand application has ever existed
-      // (BrandApplication is empty outside these runs), so every
-      // brand_application notification is e2e residue addressed to a live admin.
-      await deleteRows(
-        "Notification (brand_application fan-out to non-fixture admins)",
-        svc
-          .from("Notification")
-          .delete()
-          .eq("data->>kind", "brand_application")
-          .not("userId", "in", `(${fixtureIds.join(",")})`),
-        errors
-      );
+    if (fanOutNotificationIds.size) {
+      // Purge the fan-out rows THIS run captured, BY ID (review fix 1): each id
+      // belongs to an application row this spec created, so a parallel
+      // creator-capability run — and any real applicant's notifications — is
+      // unreachable by this filter. The fixture exclusion stays as defense in
+      // depth: fixture-owned rows are purged by the userId-keyed blocks above,
+      // never here.
+      const ids = [...fanOutNotificationIds];
+      fanOutNotificationIds.clear();
+      const base = svc.from("Notification").delete().in("id", ids);
+      const query = fixtureIds.length ? base.not("userId", "in", `(${fixtureIds.join(",")})`) : base;
+      await deleteRows("Notification (captured brand_application fan-out, by id)", query, errors);
     }
 
     if (errors.length) throw new Error(`[cleanup] ${errors.length} error(s):\n- ${errors.join("\n- ")}`);
@@ -443,11 +465,12 @@ test.describe("Application RPC authorization", () => {
     const { data: user } = await svc.from("User").select("role").eq("id", uid).maybeSingle();
     expect(user?.role).toBe("BRAND");
 
-    // AuditLog BRAND_APPLICATION_REVIEWED
+    // AuditLog BRAND_APPLICATION_REVIEWED — exactly one row: spec §17 test 6 is
+    // "one status change, one role write", so ≥1 would let a double review pass.
     const { count: auditCount } = await svc
       .from("AuditLog").select("id", { count: "exact", head: true })
       .eq("userId", uid).eq("action", "BRAND_APPLICATION_REVIEWED");
-    expect(auditCount).toBeGreaterThanOrEqual(1);
+    expect(auditCount).toBe(1);
 
     // Applicant notification ACCOUNT_UPDATE with data.kind='brand_application'
     const { data: notifs } = await svc
@@ -516,10 +539,11 @@ test.describe("Application RPC authorization", () => {
       svc.from("BrandApplication").insert({ ...base, id: crypto.randomUUID() }),
     ]);
     const insertErrors = [i1.error, i2.error].filter(Boolean) as { code?: string; message: string }[];
-    // The partial unique index (status='PENDING') must reject the loser
-    if (insertErrors.length) {
-      expect(insertErrors[0].code).toBe("23505");
-    }
+    // The partial unique index (status='PENDING') must reject the loser —
+    // unconditional: gating the code pin on insertErrors.length lets a silently
+    // non-enforcing index pass the test. (review fix, minor 4)
+    expect(insertErrors.length).toBeGreaterThan(0);
+    expect(insertErrors[0].code).toBe("23505");
     const { count: finalPending } = await svc
       .from("BrandApplication").select("id", { count: "exact", head: true })
       .eq("userId", uid).eq("status", "PENDING");
@@ -561,6 +585,12 @@ test.describe("Application RPC authorization", () => {
       .from("BrandApplication").select("id", { count: "exact", head: true })
       .eq("userId", uid).eq("status", "APPROVED");
     expect(approvedCount).toBe(1);
+    // A hypothetical double role-write needs a second review audit row, so pin
+    // the head-count too — role === 'BRAND' alone cannot distinguish 1 write from 2.
+    const { count: reviewAuditCount } = await svc
+      .from("AuditLog").select("id", { count: "exact", head: true })
+      .eq("userId", uid).eq("action", "BRAND_APPLICATION_REVIEWED");
+    expect(reviewAuditCount).toBe(1);
   });
 
   test("cross-user IDOR, reject-without-feedback, reapply-after-reject, and 30-day cap", async ({ context, request }) => {

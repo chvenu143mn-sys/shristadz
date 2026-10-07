@@ -165,14 +165,28 @@ export async function loginAsFreshUser(context: BrowserContext, baseUrl = "http:
   await context.addCookies([{ name: cookieName, value: cookieValue, url: baseUrl, sameSite: "Lax" }]);
 }
 
-export async function cleanupE2eUser(): Promise<void> {
+/**
+ * Purges the last fixture user this module created (app row, audit/usage rows,
+ * then auth). Returns the collected errors instead of swallowing them: callers
+ * with an afterEach error collector (brand-application, creator-capability)
+ * fold them into their final throw; the rest at least get the loud
+ * console.error below. A silent AuditLog/UsageCounter failure would re-create
+ * exactly the null-attribution residue this purge exists to eliminate.
+ * (review fix 2)
+ */
+export async function cleanupE2eUser(): Promise<string[]> {
   const userId = lastCreatedUserId;
   lastCreatedUserId = null;
-  if (!userId) return;
+  const errors: string[] = [];
+  if (!userId) return errors;
   loadEnv({ path: join(process.cwd(), ".env.local") });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return;
+  if (!url || !serviceKey) {
+    const msg = `cleanupE2eUser: env missing (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY) — purge of ${userId} skipped`;
+    console.error(`[cleanup] ${msg}`);
+    return [msg];
+  }
   try {
     const admin = createServiceClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -186,11 +200,19 @@ export async function cleanupE2eUser(): Promise<void> {
     // how 9 dangling BRAND_APPLICATION_SUBMITTED rows accumulated), and
     // UsageCounter has no FK at all, so it would orphan outright. Notification
     // and BrandApplication CASCADE, so they need no pass here.
-    await admin.from("AuditLog").delete().eq("userId", userId);
-    await admin.from("UsageCounter").delete().eq("userId", userId);
-    await admin.from("User").delete().eq("id", userId);
-    await admin.auth.admin.deleteUser(userId);
-  } catch {}
+    const { error: auditErr } = await admin.from("AuditLog").delete().eq("userId", userId);
+    if (auditErr) errors.push(`AuditLog (userId=${userId}): ${auditErr.message}`);
+    const { error: counterErr } = await admin.from("UsageCounter").delete().eq("userId", userId);
+    if (counterErr) errors.push(`UsageCounter (userId=${userId}): ${counterErr.message}`);
+    const { error: userErr } = await admin.from("User").delete().eq("id", userId);
+    if (userErr) errors.push(`User (${userId}): ${userErr.message}`);
+    const { error: authErr } = await admin.auth.admin.deleteUser(userId);
+    if (authErr && authErr.status !== 404) errors.push(`auth.deleteUser (${userId}): ${authErr.message}`);
+  } catch (err) {
+    errors.push(err instanceof Error ? err.message : String(err));
+  }
+  if (errors.length) console.error(`[cleanup] cleanupE2eUser ${userId} failed (${errors.length}):\n- ${errors.join("\n- ")}`);
+  return errors;
 }
 
 /** Service-role client for specs that seed or verify rows directly (fail loudly when env is missing). */

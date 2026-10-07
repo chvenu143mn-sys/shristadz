@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { cleanupE2eUser, lastE2eUserId, loginAsFreshUser, service, seedBrandApplication, seedCreatorApplication, setUserRole } from "./helpers";
 
+// supabase-js resolves { error } instead of throwing, so awaiting a delete and
+// moving on never notices a failure. Collect every error and throw once at the
+// end of afterEach — cleanup stays best-effort after a test failure but is
+// never silently broken (same pattern brand-application.spec/path-screen.spec
+// use; the shared helper's own errors are folded in below). (review fix 2)
+type DeleteOutcome = PromiseLike<{ error: { message: string } | null }>;
+async function deleteRows(scope: string, query: DeleteOutcome, errors: string[]): Promise<void> {
+  const { error } = await query;
+  if (error) errors.push(`${scope}: ${error.message}`);
+}
+
 let reviewAdminId: string | null = null;
 
 /** Cookie-authenticated call to a Next API route (deals.spec pattern). */
@@ -50,6 +61,7 @@ test.describe("Creator capability preservation (spec §17 test 7)", () => {
   test.describe.configure({ timeout: 120_000 });
 
   test.afterEach(async () => {
+    const errors: string[] = [];
     const svc = service();
     const uid = lastE2eUserId();
     if (uid) {
@@ -57,28 +69,37 @@ test.describe("Creator capability preservation (spec §17 test 7)", () => {
       // but UsageCounter/Notification/AuditLog are keyed by userId with no FK).
       // These run BEFORE the admin block: BrandApplication.reviewedById points
       // at the review admin, so the admin row cannot go first.
-      await svc.from("UsageCounter").delete().eq("userId", uid);
-      await svc.from("VideoUpload").delete().eq("userId", uid);
-      await svc.from("Video").delete().eq("creatorId", uid);
-      await svc.from("BrandApplication").delete().eq("userId", uid);
-      await svc.from("CreatorApplication").delete().eq("userId", uid);
-      await svc.from("Notification").delete().eq("userId", uid);
-      await svc.from("AuditLog").delete().eq("userId", uid);
+      await deleteRows(`UsageCounter (${uid})`, svc.from("UsageCounter").delete().eq("userId", uid), errors);
+      await deleteRows(`VideoUpload (${uid})`, svc.from("VideoUpload").delete().eq("userId", uid), errors);
+      await deleteRows(`Video (${uid})`, svc.from("Video").delete().eq("creatorId", uid), errors);
+      await deleteRows(`BrandApplication (${uid})`, svc.from("BrandApplication").delete().eq("userId", uid), errors);
+      await deleteRows(`CreatorApplication (${uid})`, svc.from("CreatorApplication").delete().eq("userId", uid), errors);
+      await deleteRows(`Notification (${uid})`, svc.from("Notification").delete().eq("userId", uid), errors);
+      await deleteRows(`AuditLog (${uid})`, svc.from("AuditLog").delete().eq("userId", uid), errors);
     }
     if (reviewAdminId) {
       const id = reviewAdminId;
       reviewAdminId = null;
       // Belt-and-suspenders: clear review references in either direction so the
       // User delete below cannot hit a reviewedById FK no matter the row order.
-      await svc.from("BrandApplication").update({ reviewedById: null }).eq("reviewedById", id);
-      await svc.from("CreatorApplication").update({ reviewedById: null }).eq("reviewedById", id);
-      await svc.from("Notification").delete().eq("userId", id);
-      await svc.from("AuditLog").delete().eq("userId", id);
-      await svc.from("User").delete().eq("id", id);
+      await deleteRows(
+        `BrandApplication.reviewedById (admin ${id})`,
+        svc.from("BrandApplication").update({ reviewedById: null }).eq("reviewedById", id),
+        errors
+      );
+      await deleteRows(
+        `CreatorApplication.reviewedById (admin ${id})`,
+        svc.from("CreatorApplication").update({ reviewedById: null }).eq("reviewedById", id),
+        errors
+      );
+      await deleteRows(`Notification (admin ${id})`, svc.from("Notification").delete().eq("userId", id), errors);
+      await deleteRows(`AuditLog (admin ${id})`, svc.from("AuditLog").delete().eq("userId", id), errors);
+      await deleteRows(`User (admin ${id})`, svc.from("User").delete().eq("id", id), errors);
       const { error } = await svc.auth.admin.deleteUser(id);
-      if (error && error.status !== 404) console.error(`[cleanup] auth.deleteUser (admin ${id}): ${error.message}`);
+      if (error && error.status !== 404) errors.push(`auth.deleteUser (admin ${id}): ${error.message}`);
     }
-    await cleanupE2eUser();
+    for (const e of await cleanupE2eUser()) errors.push(`cleanupE2eUser: ${e}`);
+    if (errors.length) throw new Error(`[cleanup] ${errors.length} error(s):\n- ${errors.join("\n- ")}`);
   });
 
   test("approved creator converted to BRAND keeps every creator capability", async ({ context, request }) => {

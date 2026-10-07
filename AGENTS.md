@@ -24,6 +24,7 @@
 - `npm run verify:illustrations` — illustration gate. Enforces the "no custom illustrations" rule below, which no compiler or linter checks. Fails on: illustration-named files under `src/`/`public/`, raster art under `src/`, non-metadata `.svg` under `src/`, Lottie/undraw-style deps, and CSS `background-image` pointing at a local art file. Lucide icons, brand marks, favicons/PWA icons, `public/splash/`, and real content imagery (posters/avatars/product photos) are all allowed. Also runs in pre-commit + CI.
 - `npm run test:visual` — screenshot-diffing over static routes (mobile + desktop baselines in `visual/*.spec.ts-snapshots/`). COMPULSORY after any change that can affect rendering (CSS, design tokens, layout, components, fonts, brand): run it and do not report the work complete until it passes. After an intentional redesign ONLY: run `npm run test:visual:update`, inspect every changed PNG, and commit the new baselines together with the code. NEVER run `:update` to silence a diff you did not intend — an unexpected diff is a regression, not a stale baseline.
 - Schema changes: hand-authored files in `supabase/migrations/`, applied via Supabase SQL editor / MCP. Never run ORM-style pushes — unmodeled tables (`VideoUpload`, `security_events`, `push_delivery_queue`, …) would be dropped by schema-sync tooling.
+- SP1 migrations `202610060001-0003` (brand application, creator capability/IDOR, deal post profile gate) are hand-applied via SQL editor (same rule as existing migrations).
 - `cd apps/admin && npm run dev` — admin app dev server (:3001)
 - Admin typecheck/lint: `cd apps/admin && npm run typecheck` / `npm run lint`
 
@@ -34,6 +35,8 @@
 - `src/components/` — shared React components
 - `src/features/feed/` — feed components + mappers (no mock data — all real API data)
 - `src/lib/` — supabase clients, session, constants, api helpers
+- `src/lib/account-paths.ts` — SP1 status contract (`getAccountPaths` + `GET /api/me/account-paths`) · `/brand/application` self-serve route · admin `/applications` review console
+- **SP1 capability rule**: `hasCreatorCapability = role∈{CREATOR,ADMIN} OR (BRAND ∧ EXISTS approved CreatorApplication)` — every creator gate keys off it; roles change only via review RPCs; `brand_profile_complete()` gates deal self-posting (route + RLS)
 - `apps/admin/src/app/(panel)/` — admin pages (dashboard, videos, users, moderation, …)
 - `apps/admin/src/app/api/` — admin REST API routes (service-role Supabase client, server-only)
 - `apps/admin/src/lib/supabase/admin.ts` — `createAdminClient()` (service-role, `server-only` guard)

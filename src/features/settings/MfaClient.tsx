@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Shield, ShieldOff, Copy, Check, RefreshCw, Mail } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { apiErrorMessage } from "@/lib/api-error";
@@ -32,23 +32,30 @@ export function MfaClient() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [emailConfirmOff, setEmailConfirmOff] = useState(false);
 
+  const cancelledRef = useRef(false);
+
   const load = useCallback(async () => {
+    cancelledRef.current = false;
     setLoading(true);
     try {
       const res = await fetch("/api/auth/mfa");
       if (res.ok) {
         const json = await res.json();
+        if (cancelledRef.current) return;
         setState(json);
       }
     } catch {
       // ignore
     } finally {
-      setLoading(false);
+      if (!cancelledRef.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     load();
+    return () => {
+      cancelledRef.current = true;
+    };
   }, [load]);
 
   const beginSetup = useCallback(async () => {

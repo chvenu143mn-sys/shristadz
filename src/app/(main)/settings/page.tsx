@@ -1,23 +1,22 @@
-﻿import { requireAuth } from "@/lib/session";
+﻿import { getCurrentUser } from "@/lib/session";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getSubscription, getRemainingVideoQuota, entitlementsFor, hasCreatorCapability } from "@/lib/entitlements";
+import { getSubscription, getRemainingVideoQuota, hasCreatorCapability } from "@/lib/entitlements";
 import { getAccountPaths, brandState, creatorPathState } from "@/lib/account-paths";
 import { SettingsClient } from "./SettingsClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
-  const user = await requireAuth();
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
   const supabase = await createClient();
 
   const { data: blocks } = await supabase.rpc("get_my_blocked_users");
   const blockedCount = Array.isArray(blocks) ? blocks.length : 0;
 
-  const [subscription, quota] = await Promise.all([
-    getSubscription(user.id),
-    getRemainingVideoQuota(user.id),
-  ]);
-  const entitlements = entitlementsFor(subscription);
+  const subscription = await getSubscription(user.id);
+  const quota = await getRemainingVideoQuota(user.id, subscription);
 
   const paths = await getAccountPaths(user.id);
   const capability = await hasCreatorCapability(user.id, paths.role);
@@ -37,8 +36,6 @@ export default async function SettingsPage() {
       }}
       role={user.role}
       blockedCount={blockedCount}
-      subscription={subscription}
-      entitlements={entitlements}
       quota={quota}
       accountSection={accountSection}
     />

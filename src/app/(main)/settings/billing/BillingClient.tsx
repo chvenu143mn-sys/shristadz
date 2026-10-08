@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useBack } from "@/hooks/useBack";
@@ -177,7 +177,10 @@ function CreatorApplication({
         const res = await fetch("/api/categories", { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
-          setCategories(json.categories ?? []);
+          setCategories((prev) => {
+            const next = json.categories ?? [];
+            return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+          });
         }
       } catch {
         // silent
@@ -537,6 +540,7 @@ export default function BillingClient({
    pendingCheckout,
 }: BillingClientProps) {
   const [applicationSubmitted, setApplicationSubmitted] = useState(false);
+  const handleApplicationSubmitted = useCallback(() => setApplicationSubmitted(true), []);
   const goBack = useBack("/settings");
   const router = useRouter();
   const { toast } = useToast();
@@ -1239,7 +1243,7 @@ export default function BillingClient({
           <CreatorApplication
             subscriptionPlan={plan}
             subscriptionStatus={status}
-            onSubmitted={() => setApplicationSubmitted(true)}
+            onSubmitted={handleApplicationSubmitted}
             plans={plans}
           />
         )}

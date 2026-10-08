@@ -18,6 +18,12 @@ export type CurrentUserWithAuth = CurrentUser & {
   role: string;
   // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: isAdmin is read from DB
   isAdmin: boolean;
+  auth?: CurrentUserAuth;
+};
+
+export type CurrentUserAuth = {
+  identities: Array<{ provider: string; identityProvider: string | null }>;
+  appProvider: string | null;
 };
 
 export const getCurrentUser = cache(
@@ -33,9 +39,17 @@ export const getCurrentUser = cache(
       const authUser = authData?.user ?? null;
       if (authErr || !authUser?.email) return null;
 
+      const auth: CurrentUserAuth = {
+        identities: (authUser.identities ?? []).map((i) => ({
+          provider: i.provider,
+          identityProvider: i.identity_data?.provider ?? null,
+        })),
+        appProvider: authUser.app_metadata?.provider ?? null,
+      };
+
       // ponytail: RLS/permission errors must NOT look like logout — propagate.
       if (error) throw error;
-      if (data && data.length > 0) return data[0] as CurrentUserWithAuth;
+      if (data && data.length > 0) return { ...(data[0] as CurrentUserWithAuth), auth };
 
       // ponytail: profiles are created by the on_auth_user_created trigger (handle_new_user).
       // This insert fallback is best-effort only: client roles have no INSERT grant on User
@@ -66,7 +80,8 @@ export const getCurrentUser = cache(
       if (!claimed) return null;
 
       const { data: created } = await sb.rpc("get_my_auth_profile");
-      return (created && created.length > 0 ? created[0] : null) as CurrentUserWithAuth | null;
+      const row = created && created.length > 0 ? (created[0] as CurrentUserWithAuth) : null;
+      return row ? { ...row, auth } : null;
     } catch (err) {
       console.error("[getCurrentUser]", err instanceof Error ? err.message : String(err));
       throw err;

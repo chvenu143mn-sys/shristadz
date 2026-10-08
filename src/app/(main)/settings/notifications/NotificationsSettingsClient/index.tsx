@@ -68,8 +68,8 @@ export function NotificationsSettingsClient({
     prefsRef.current = next;
     setPrefs(next);
   };
-  const [pushSupported] = useState(isPushSupported);
-  const [pushPermission, setPushPermission] = useState<NotificationPermission | "unsupported">(getPermissionState);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | "unsupported">("unsupported");
   const [subscriptionCount, setSubscriptionCount] = useState(initialSubCount);
   const [saving, setSaving] = useState(false);
   const [pushSaving, setPushSaving] = useState(false);
@@ -78,7 +78,10 @@ export function NotificationsSettingsClient({
   // Preload VAPID key + service worker on mount so the Enable tap path is
   // synchronous (Chrome Android drops user-activation across awaits).
   useEffect(() => {
-    if (!isPushSupported()) return;
+    const supported = isPushSupported();
+    setPushSupported(supported);
+    if (!supported) return;
+    setPushPermission(getPermissionState());
     let cancelled = false;
     (async () => {
       try {
@@ -101,7 +104,6 @@ export function NotificationsSettingsClient({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const updatePref = async (key: keyof NonNullable<NotificationPreferences>, value: boolean) => {

@@ -10,7 +10,7 @@ import { getCurrentUser } from "@/lib/session";
  * Must be called at the start of a server component (e.g. a layout).
  * Redirects to /login (with return path) when there is no authenticated user.
  */
-export async function requireAuth(): Promise<CurrentUserWithAuth> {
+export async function requireAuthOrRedirect(): Promise<CurrentUserWithAuth> {
   const user = await getCurrentUser();
   if (!user) {
     const pathname = (await headers()).get("x-pathname") ?? null;

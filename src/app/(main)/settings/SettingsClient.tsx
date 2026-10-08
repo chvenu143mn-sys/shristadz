@@ -28,7 +28,6 @@ import { Avatar } from "@/components/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
 import { Sheet } from "@/components/ui/Sheet";
-import type { Entitlements, PlanId, PlanStatus, Subscription } from "@/lib/entitlements";
 import type { BrandPathRow } from "@/lib/account-paths";
 import "@/features/settings/settings.css";
 
@@ -59,13 +58,11 @@ type Props = {
   me: Me;
   role: string;
   blockedCount: number;
-  subscription: Subscription;
-  entitlements: Entitlements;
   quota: { used: number; limit: number; remaining: number };
   accountSection?: AccountSection;
 };
 
-export function SettingsClient({ me, blockedCount, subscription, entitlements, quota, accountSection }: Props) {
+export function SettingsClient({ me, blockedCount, quota, accountSection }: Props) {
   const router = useRouter();
   const goBack = useBack();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -179,26 +176,32 @@ export function SettingsClient({ me, blockedCount, subscription, entitlements, q
 
   const renderGroup = (items: SettingItem[]) => (
     <div className="st-card">
-      {items.map((setting) => (
-        <button
-          key={setting.id}
-          onClick={() => setting.href && router.push(setting.href)}
-          className="st-row"
-        >
-          <span className="st-row-left">
-            <span className="st-icon-circle">
-              <span style={{ display: "flex", color: "var(--st-ink-3)" }}>{setting.icon}</span>
+      {items.map((setting) => {
+        const href = setting.href;
+        return (
+          <button
+            key={setting.id}
+            aria-disabled={href ? undefined : true}
+            onClick={href ? () => router.push(href) : undefined}
+            className={href ? "st-row" : "st-row st-row--static"}
+          >
+            <span className="st-row-left">
+              <span className="st-icon-circle">
+                <span style={{ display: "flex", color: "var(--st-ink-3)" }}>{setting.icon}</span>
+              </span>
+              <span className="st-row-title">{setting.label}</span>
             </span>
-            <span className="st-row-title">{setting.label}</span>
-          </span>
-          <span className="st-row-right">
-            {setting.value && <span className="st-row-value">{setting.value}</span>}
-            <span className="st-chevron">
-              <ChevronRight size={18} strokeWidth={1.75} />
+            <span className="st-row-right">
+              {setting.value && <span className="st-row-value">{setting.value}</span>}
+              {href && (
+                <span className="st-chevron">
+                  <ChevronRight size={18} strokeWidth={1.75} />
+                </span>
+              )}
             </span>
-          </span>
-        </button>
-      ))}
+          </button>
+        );
+      })}
     </div>
   );
 

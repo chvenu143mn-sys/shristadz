@@ -155,16 +155,17 @@ export async function POST(request: Request) {
   const ip = ipKey(request);
 
   // Rate limit per IP + per user (checked together up front, applied per-user after auth)
-  const rateCheck = await rateLimit({
+  const ipRatePromise = rateLimit({
     key: `billing-checkout:ip:${ip}`,
     ...BILLING_CHECKOUT,
   });
-  if (!rateCheck.ok) {
-    return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many checkout attempts");
-  }
+  const parsePromise = request.json().catch(() => ({}));
 
   try {
-    const user = await getCurrentUser();
+    const [rateCheck, user] = await Promise.all([ipRatePromise, getCurrentUser()]);
+    if (!rateCheck.ok) {
+      return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many checkout attempts");
+    }
     if (!user) {
       return NextResponse.json(
         { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
@@ -173,16 +174,17 @@ export async function POST(request: Request) {
     }
 
     // Per-user rate limit (in addition to IP-based)
-    const userRateCheck = await rateLimit({
-      key: `billing-checkout:user:${user.id}`,
-      ...BILLING_CHECKOUT,
-    });
+    const [userRateCheck, body] = await Promise.all([
+      rateLimit({
+        key: `billing-checkout:user:${user.id}`,
+        ...BILLING_CHECKOUT,
+      }),
+      parsePromise,
+    ]);
     if (!userRateCheck.ok) {
       return rateLimitedResponse(userRateCheck.retryAfterMs ?? 60_000, "Too many checkout attempts");
     }
 
-    // Parse body
-    const body = await request.json().catch(() => ({}));
     const planId = body.planId as unknown;
 
     // Validate planId — must be a real plan from our enum

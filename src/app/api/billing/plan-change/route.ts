@@ -22,16 +22,17 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const ip = ipKey(request);
 
-  const rateCheck = await rateLimit({
+  const ipRatePromise = rateLimit({
     key: `billing-plan-change:ip:${ip}`,
     ...BILLING_PLAN_CHANGE,
   });
-  if (!rateCheck.ok) {
-    return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many attempts");
-  }
+  const parsePromise = request.json().catch(() => ({}));
 
   try {
-    const user = await getCurrentUser();
+    const [rateCheck, user] = await Promise.all([ipRatePromise, getCurrentUser()]);
+    if (!rateCheck.ok) {
+      return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many attempts");
+    }
     if (!user) {
       return NextResponse.json(
         { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
     }
 
     // Parse body
-    const body = await request.json().catch(() => ({}));
+    const body = await parsePromise;
     const toPlanId = body.toPlanId as unknown;
 
     if (!isPlanId(toPlanId)) {

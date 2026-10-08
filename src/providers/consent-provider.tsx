@@ -22,11 +22,13 @@ const analyticsEnabled = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
 // logged-in users land in user_consents. One retry covers the login race
 // (session cookie not yet set on the first attempt) and transient blips.
 // Never throws, never blocks the UI.
-function persist(purpose: ConsentPurpose, grant: boolean, attempt = 0): void {
+function persist(purpose: ConsentPurpose | ConsentPurpose[], grant: boolean, attempt = 0): void {
+  const action = grant ? "grant" : "withdraw";
+  const payload = Array.isArray(purpose) ? { purposes: purpose, action } : { purpose, action };
   void fetch("/api/legal/consent", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ purpose, action: grant ? "grant" : "withdraw" }),
+    body: JSON.stringify(payload),
   })
     .then((res) => {
       if (!res.ok && attempt === 0) {
@@ -112,12 +114,13 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const decide = useCallback(
-    (grant: boolean) => {
-      for (const purpose of CONSENT_PURPOSES) setPurpose(purpose, grant);
-    },
-    [setPurpose]
-  );
+  const decide = useCallback((grant: boolean) => {
+    const next: ConsentState = grant ? "granted" : "declined";
+    const changed = CONSENT_PURPOSES.filter((purpose) => snapshotConsent()[purpose] !== next);
+    if (changed.length === 0) return;
+    for (const purpose of changed) setConsentState(purpose, next);
+    persist(changed, grant);
+  }, []);
 
   const value = useMemo<ConsentContextValue>(
     () => ({ states, decide, setPurpose, syncLocal }),

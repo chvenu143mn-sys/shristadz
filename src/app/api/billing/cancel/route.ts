@@ -20,16 +20,17 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const ip = ipKey(request);
 
-  const rateCheck = await rateLimit({
+  const ipRatePromise = rateLimit({
     key: `billing-cancel:ip:${ip}`,
     ...BILLING_CANCEL,
   });
-  if (!rateCheck.ok) {
-    return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many attempts");
-  }
+  const parsePromise = request.json().catch(() => ({}));
 
   try {
-    const user = await getCurrentUser();
+    const [rateCheck, user] = await Promise.all([ipRatePromise, getCurrentUser()]);
+    if (!rateCheck.ok) {
+      return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many attempts");
+    }
     if (!user) {
       return NextResponse.json(
         { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
@@ -38,20 +39,21 @@ export async function POST(request: Request) {
     }
 
     // Parse body — cancelAtPeriodEnd defaults to true (industry standard)
-    const body = await request.json().catch(() => ({}));
-    const cancelAtPeriodEnd = body.cancelAtPeriodEnd !== false;
-
-    // Rate limit per user
-    const userRateCheck = await rateLimit({
-      key: `billing-cancel:user:${user.id}`,
-      ...BILLING_CANCEL,
-    });
+    // Rate limit per user runs in parallel with the parse.
+    const [body, userRateCheck] = await Promise.all([
+      parsePromise,
+      rateLimit({
+        key: `billing-cancel:user:${user.id}`,
+        ...BILLING_CANCEL,
+      }),
+    ]);
     if (!userRateCheck.ok) {
       return rateLimitedResponse(
         userRateCheck.retryAfterMs ?? 3_600_000,
         "Too many cancellation attempts"
       );
     }
+    const cancelAtPeriodEnd = body.cancelAtPeriodEnd !== false;
 
     // Fetch current subscription status
     const subscription = await getSubscription(user.id);

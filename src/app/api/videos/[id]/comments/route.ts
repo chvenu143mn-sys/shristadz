@@ -33,10 +33,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const ipLimit = await rateLimit({ key: `comment-get:ip:${ipKey(request)}`, ...COMMENT_GET });
+    const [ipLimit, supabase, { id: videoId }] = await Promise.all([
+      rateLimit({ key: `comment-get:ip:${ipKey(request)}`, ...COMMENT_GET }),
+      createClient(),
+      params,
+    ]);
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? COMMENT_GET.windowMs);
-    const supabase = await createClient();
-    const { id: videoId } = await params;
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     // get_public_video_comments hides comments from users the viewer has blocked

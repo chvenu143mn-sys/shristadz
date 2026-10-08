@@ -8,17 +8,18 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const limit = await rateLimit({
-    key: `watermark:${ipKey(request)}`,
-    limit: 30,
-    windowMs: 60_000,
-  });
+  const [limit, supabase, { id }] = await Promise.all([
+    rateLimit({
+      key: `watermark:${ipKey(request)}`,
+      limit: 30,
+      windowMs: 60_000,
+    }),
+    createClient(),
+    params,
+  ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-
-  const { id } = await params;
   if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_video_detail", { p_video_id: id });
   if (error || !data) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });

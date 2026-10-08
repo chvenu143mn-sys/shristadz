@@ -13,14 +13,14 @@ const USER_CACHE = noStoreHeaders();
 
 export async function GET(request: NextRequest) {
   try {
-    const [minute, hour] = await Promise.all([
+    const [minute, hour, supabase] = await Promise.all([
       rateLimit({ key: `search:ip:${ipKey(request)}`, ...SEARCH }),
       rateLimit({ key: `search:ip:hour:${ipKey(request)}`, ...SEARCH_HOUR }),
+      createClient(),
     ]);
     if (!minute.ok) return rateLimitedResponse(minute.retryAfterMs ?? SEARCH.windowMs);
     if (!hour.ok) return rateLimitedResponse(hour.retryAfterMs ?? SEARCH_HOUR.windowMs);
 
-    const supabase = await createClient();
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") || "").slice(0, 100);
     const type = normalizeSearchType(searchParams.get("type"));

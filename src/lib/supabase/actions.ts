@@ -110,11 +110,15 @@ async function continueMainSignIn(
   userId: string | undefined,
   email: string
 ): Promise<AuthResult> {
+  const lifecyclePromise = supabase.rpc("get_my_account_status");
+  const mfaPromise = supabase.rpc("get_my_mfa_state");
+  void Promise.resolve(mfaPromise).catch(() => undefined);
+
   // Lifecycle gate: DELETION_PENDING users go to the restore screen; expired
   // windows are purged right here (lazy purge — no cron required).
   let status: string | undefined;
   try {
-    const lifecycle = await supabase.rpc("get_my_account_status");
+    const lifecycle = await lifecyclePromise;
     status = (lifecycle.data as { accountStatus?: string } | null)?.accountStatus;
   } catch {
     status = undefined;
@@ -129,7 +133,7 @@ async function continueMainSignIn(
     redirect("/account/reactivate");
   }
 
-  await recordLoginDevice(supabase, userId);
+  void recordLoginDevice(supabase, userId).catch(() => undefined);
 
   // Second factor: a password-verified session is NOT yet a signed-in session
   // when the account has a factor enabled. Mint the short-lived PENDING ticket
@@ -144,7 +148,7 @@ async function continueMainSignIn(
   let mfa: { totpEnabled: boolean; emailOtpEnabled: boolean } | null = null;
   let mfaUnknown = false;
   try {
-    const { data: mfaData, error: mfaError } = await supabase.rpc("get_my_mfa_state");
+    const { data: mfaData, error: mfaError } = await mfaPromise;
     if (mfaError) mfaUnknown = true;
     else mfa = (mfaData as { totpEnabled: boolean; emailOtpEnabled: boolean }[] | null)?.[0] ?? null;
   } catch {

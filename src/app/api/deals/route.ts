@@ -4,7 +4,10 @@ import { DEALS, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { mapDealCard } from "@/lib/deals";
 
 export async function GET(request: NextRequest) {
-  const rl = await rateLimit({ key: `deals:list:ip:${ipKey(request)}`, ...DEALS });
+  const [rl, supabase] = await Promise.all([
+    rateLimit({ key: `deals:list:ip:${ipKey(request)}`, ...DEALS }),
+    createClient(),
+  ]);
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? DEALS.windowMs);
 
   const { searchParams } = new URL(request.url);
@@ -13,7 +16,6 @@ export async function GET(request: NextRequest) {
   const limit = Number.parseInt(searchParams.get("limit") ?? "24", 10);
   const offset = Number.parseInt(searchParams.get("offset") ?? "0", 10);
 
-  const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_deals", {
     p_category: category && category.length <= 64 ? category : null,
     p_limit: Number.isFinite(limit) ? limit : 24,

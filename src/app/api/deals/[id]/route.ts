@@ -3,15 +3,17 @@ import { createClient } from "@/lib/supabase/server";
 import { DEALS, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const rl = await rateLimit({ key: `deals:detail:ip:${ipKey(request)}`, ...DEALS });
+  const [rl, supabase, { id }] = await Promise.all([
+    rateLimit({ key: `deals:detail:ip:${ipKey(request)}`, ...DEALS }),
+    createClient(),
+    params,
+  ]);
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? DEALS.windowMs);
 
-  const { id } = await params;
   if (!id || id.length > 64) {
     return NextResponse.json({ error: "Invalid deal id" }, { status: 400 });
   }
 
-  const supabase = await createClient();
   const { data: deal, error } = await supabase
     .from("Deal")
     .select(`

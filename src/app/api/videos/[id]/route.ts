@@ -24,15 +24,17 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const limit = await rateLimit({
+  const limitPromise = rateLimit({
     key: `video:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
     limit: 120,
     windowMs: 60_000,
   });
+  const [supabase, { id }] = await Promise.all([createClient(), params]);
+  const viewerPromise = supabase.auth.getUser();
+
+  const limit = await limitPromise;
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
-  const supabase = await createClient();
-  const { id } = await params;
   if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   // get_video_detail gates visibility via auth.uid() (drafts, private accounts,
@@ -40,7 +42,7 @@ export async function GET(
   // must be keyed per viewer, never shared.
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await viewerPromise;
   const viewerKey = user?.id ?? "anon";
 
   const fetchDetail = async () => {
@@ -76,19 +78,22 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const limit = await rateLimit({
+  const limitPromise = rateLimit({
     key: `video:delete:${ipKey(request)}`,
     limit: 10,
     windowMs: 60_000,
   });
+  const authPromise = requireAuth().then(
+    (user) => ({ ok: true as const, user }),
+    () => ({ ok: false as const })
+  );
+
+  const limit = await limitPromise;
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
-  let me;
-  try {
-    me = await requireAuth();
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await authPromise;
+  if (!auth.ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const me = auth.user;
 
   const { id } = await params;
   if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });

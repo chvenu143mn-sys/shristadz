@@ -3,15 +3,17 @@ import { createClient } from "@/lib/supabase/server";
 import { DEAL_TAP, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const rl = await rateLimit({ key: `deals:tap:ip:${ipKey(request)}`, ...DEAL_TAP });
+  const [rl, supabase, { id }] = await Promise.all([
+    rateLimit({ key: `deals:tap:ip:${ipKey(request)}`, ...DEAL_TAP }),
+    createClient(),
+    params,
+  ]);
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? DEAL_TAP.windowMs);
 
-  const { id } = await params;
   if (!id || id.length > 64) {
     return NextResponse.json({ error: "Invalid deal id" }, { status: 400 });
   }
 
-  const supabase = await createClient();
   const { data, error } = await supabase.rpc("record_deal_event", {
     p_deal_id: id,
     p_kind: "tap",

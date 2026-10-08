@@ -42,6 +42,17 @@ export async function processMediaCleanupBatch(limit = 20): Promise<{ processed:
 
   let done = 0;
   let failed = 0;
+  const doneIds: Array<string | number> = [];
+  type FailureGroup = {
+    ids: Array<string | number>;
+    attempts: number;
+    exhausted: boolean;
+    lastError: string;
+    nextAttemptAt: string;
+  };
+  const failureGroups = new Map<string, FailureGroup>();
+  const abandonedRows: Array<{ id: string | number; userId: string | null; kind: string; ref: string; lastError: string }> = [];
+
   for (const row of due) {
     try {
       if (row.kind === "stream_video") {
@@ -50,40 +61,74 @@ export async function processMediaCleanupBatch(limit = 20): Promise<{ processed:
         const { deleteStorageFile } = await import("@/lib/bunny");
         await deleteStorageFile(row.ref);
       }
-      await admin
-        .from("media_cleanup_queue")
-        .update({ status: "done", completed_at: new Date().toISOString(), last_error: null })
-        .eq("id", row.id);
+      doneIds.push(row.id);
       done++;
     } catch (err) {
       const attempts = row.attempts + 1;
       const exhausted = attempts >= row.max_attempts;
       // exponential backoff: 1m, 4m, 16m, 64m, then abandoned
       const backoffMs = Math.min(4 ** attempts * 60_000, 24 * 3600_000);
-      await admin
-        .from("media_cleanup_queue")
-        .update({
+      const lastError = String(err instanceof Error ? err.message : err).slice(0, 300);
+      const groupKey = `${attempts}|${exhausted ? "abandoned" : "pending"}|${lastError}`;
+      let group = failureGroups.get(groupKey);
+      if (!group) {
+        group = {
+          ids: [],
           attempts,
-          status: exhausted ? "abandoned" : "pending",
-          last_error: String(err instanceof Error ? err.message : err).slice(0, 300),
-          next_attempt_at: new Date(Date.now() + backoffMs).toISOString(),
-        })
-        .eq("id", row.id);
+          exhausted,
+          lastError,
+          nextAttemptAt: new Date(Date.now() + backoffMs).toISOString(),
+        };
+        failureGroups.set(groupKey, group);
+      }
+      group.ids.push(row.id);
       if (exhausted) {
-        await admin
-          .from("AuditLog")
-          .insert({
-            userId: row.user_id ?? null,
-            action: "media.cleanup_abandoned",
-            entity: "media_cleanup_queue",
-            entityId: String(row.id),
-            metadata: { kind: row.kind, ref: row.ref, lastError: String(err instanceof Error ? err.message : err).slice(0, 200) },
-          })
-          .then(() => undefined, () => undefined);
+        abandonedRows.push({
+          id: row.id,
+          userId: row.user_id ?? null,
+          kind: row.kind,
+          ref: row.ref,
+          lastError: lastError.slice(0, 200),
+        });
       }
       failed++;
     }
   }
+
+  if (doneIds.length > 0) {
+    await admin
+      .from("media_cleanup_queue")
+      .update({ status: "done", completed_at: new Date().toISOString(), last_error: null })
+      .in("id", doneIds);
+  }
+
+  for (const group of failureGroups.values()) {
+    await admin
+      .from("media_cleanup_queue")
+      .update({
+        attempts: group.attempts,
+        status: group.exhausted ? "abandoned" : "pending",
+        last_error: group.lastError,
+        next_attempt_at: group.nextAttemptAt,
+      })
+      .in("id", group.ids);
+  }
+
+  if (abandonedRows.length > 0) {
+    await admin
+      .from("AuditLog")
+      .insert(
+        abandonedRows.map((row) => ({
+          userId: row.userId,
+          action: "media.cleanup_abandoned",
+          entity: "media_cleanup_queue",
+          entityId: String(row.id),
+          metadata: { kind: row.kind, ref: row.ref, lastError: row.lastError },
+        }))
+      )
+      .then(() => undefined, () => undefined);
+  }
+
   return { processed: due.length, done, failed };
 }
 

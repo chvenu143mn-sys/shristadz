@@ -42,6 +42,13 @@ export async function rateLimit(opts: { key: string; limit: number; windowMs: nu
   return store.consume(opts.key, opts.limit, opts.windowMs);
 }
 
+export type ConsumeMany = (keys: string[], limit: number, windowMs: number) => Promise<{ ok: boolean }[]>;
+
+export const consumeMany: ConsumeMany = async (keys, limit, windowMs) => {
+  if (keys.length === 0) return [];
+  return Promise.all(keys.map((key) => store.consume(key, limit, windowMs)));
+};
+
 /** Canonical 429 response with Retry-After, shared across all rate-limited routes. */
 export function rateLimitedResponse(
   retryAfterMs: number,

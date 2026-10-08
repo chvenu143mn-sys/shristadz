@@ -13,15 +13,16 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const limit = await rateLimit({
-    key: `user-following:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
-    limit: 120,
-    windowMs: 60_000,
-  });
+  const [limit, supabase, { id }] = await Promise.all([
+    rateLimit({
+      key: `user-following:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
+      limit: 120,
+      windowMs: 60_000,
+    }),
+    createClient(),
+    params,
+  ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-
-  const supabase = await createClient();
-  const { id } = await params;
   let userId = id;
   let isMe = false;
   if (id === "me") {

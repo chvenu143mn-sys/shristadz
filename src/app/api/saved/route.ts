@@ -8,10 +8,17 @@ import { applyHeaders, noStoreHeaders } from "@/lib/http";
 export async function GET(request: NextRequest) {
   try {
     const ip = ipKey(request);
-    const rl = await rateLimit({ key: `saved:${ip}`, limit: 30, windowMs: 60_000 });
+    const authPromise = requireAuth().then(
+      (u) => ({ ok: true as const, user: u, error: null as unknown }),
+      (error) => ({ ok: false as const, user: null, error })
+    );
+    const [rl, auth] = await Promise.all([
+      rateLimit({ key: `saved:${ip}`, limit: 30, windowMs: 60_000 }),
+      authPromise,
+    ]);
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
-
-    const user = await requireAuth();
+    if (!auth.ok) throw auth.error;
+    const user = auth.user;
     const supabase = await createClient();
     const { searchParams } = new URL(request.url);
     const limit = clampLimit(searchParams.get("limit"), 50);

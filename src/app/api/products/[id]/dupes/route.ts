@@ -12,16 +12,17 @@ function parsePrice(value: unknown): number | null {
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const limit = await rateLimit({ key: `dupes:ip:${ipKey(request)}`, limit: 60, windowMs: 60_000 });
-  if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-
-  const { id } = await params;
-  if (!id || id.length > 64) {
-    return NextResponse.json({ error: "Invalid product id" }, { status: 400 });
-  }
-
   try {
-    const supabase = await createClient();
+    const [limit, supabase, { id }] = await Promise.all([
+      rateLimit({ key: `dupes:ip:${ipKey(request)}`, limit: 60, windowMs: 60_000 }),
+      createClient(),
+      params,
+    ]);
+    if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
+
+    if (!id || id.length > 64) {
+      return NextResponse.json({ error: "Invalid product id" }, { status: 400 });
+    }
 
     const { data: current, error: curErr } = await supabase
       .from("ProductLink")

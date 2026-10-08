@@ -6,15 +6,17 @@ import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 // (no-store) so reopening a product sheet/page always shows the latest count
 // right after a click — the full detail payload is cached, this is not.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const limit = await rateLimit({ key: `product-clicks:ip:${ipKey(request)}`, limit: 120, windowMs: 60_000 });
+  const [limit, supabase, { id }] = await Promise.all([
+    rateLimit({ key: `product-clicks:ip:${ipKey(request)}`, limit: 120, windowMs: 60_000 }),
+    createClient(),
+    params,
+  ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
-  const { id } = await params;
   if (!id || id.length > 64) {
     return NextResponse.json({ error: "Invalid product id" }, { status: 400 });
   }
 
-  const supabase = await createClient();
   const { data, error } = await supabase
     .from("ProductLink")
     .select("clickCount")

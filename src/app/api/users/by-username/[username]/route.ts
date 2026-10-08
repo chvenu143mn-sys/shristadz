@@ -12,15 +12,16 @@ export async function GET(
   { params }: { params: Promise<{ username: string }> }
 ) {
   try {
-    const limit = await rateLimit({
-      key: `user:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
-      limit: 120,
-      windowMs: 60_000,
-    });
+    const [limit, supabase, { username }] = await Promise.all([
+      rateLimit({
+        key: `user:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
+        limit: 120,
+        windowMs: 60_000,
+      }),
+      createClient(),
+      params,
+    ]);
     if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-
-    const supabase = await createClient();
-    const { username } = await params;
 
     if (!/^[a-z0-9_]{1,30}$/i.test(username)) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });

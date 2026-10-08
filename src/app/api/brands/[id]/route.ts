@@ -11,15 +11,16 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const limit = await rateLimit({
-    key: `brand:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
-    limit: 120,
-    windowMs: 60_000,
-  });
+  const [limit, supabase, { id }] = await Promise.all([
+    rateLimit({
+      key: `brand:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
+      limit: 120,
+      windowMs: 60_000,
+    }),
+    createClient(),
+    params,
+  ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-
-  const supabase = await createClient();
-  const { id } = await params;
   if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const [brandResult, feedResult] = await Promise.all([

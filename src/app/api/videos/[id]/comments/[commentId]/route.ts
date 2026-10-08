@@ -11,12 +11,18 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
   try {
-    const user = await requireAuth();
-    const ipLimit = await rateLimit({
-      key: `comment-delete:ip:${ipKey(request)}`,
-      limit: 30,
-      windowMs: 60_000,
-    });
+    const [auth, ipLimit] = await Promise.all([
+      requireAuth().then(
+        (u) => ({ ok: true as const, user: u, error: null as unknown }),
+        (error) => ({ ok: false as const, user: null, error })
+      ),
+      rateLimit({
+        key: `comment-delete:ip:${ipKey(request)}`,
+        limit: 30,
+        windowMs: 60_000,
+      }),
+    ]);
+    if (!auth.ok) throw auth.error;
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? 60_000);
 
     const { id: videoId, commentId } = await params;

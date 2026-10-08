@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { consumeMany, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import {
   capViewProgress,
   extractViewIds,
@@ -59,8 +59,7 @@ type InteractionEvent = {
 
 export async function POST(request: NextRequest) {
   const ip = ipKey(request);
-  const rl = await rateLimit({ key: `events:${ip}`, limit: 60, windowMs: 60_000 });
-  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+  const rlPromise = rateLimit({ key: `events:${ip}`, limit: 60, windowMs: 60_000 });
 
   const origin = request.headers.get("origin") ?? "";
   const referer = request.headers.get("referer") ?? "";
@@ -75,16 +74,20 @@ export async function POST(request: NextRequest) {
       return false;
     }
   };
-  if (!isAllowed(origin) && !isAllowed(referer)) {
-    return new NextResponse(null, { status: 403 });
-  }
+  const originOk = isAllowed(origin) || isAllowed(referer);
 
-  let body: { events?: InteractionEvent[] };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
-  }
+  const parsePromise = request.json().then(
+    (value) => ({ ok: true as const, value }),
+    () => ({ ok: false as const, value: undefined })
+  );
+
+  const rl = await rlPromise;
+  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+  if (!originOk) return new NextResponse(null, { status: 403 });
+
+  const parsed = await parsePromise;
+  if (!parsed.ok) return NextResponse.json({ ok: false }, { status: 400 });
+  const body: { events?: InteractionEvent[] } = parsed.value;
 
   const rawEvents = Array.isArray(body.events) ? body.events.slice(0, 30) : [];
   if (rawEvents.length === 0) return new NextResponse(null, { status: 204 });
@@ -96,28 +99,34 @@ export async function POST(request: NextRequest) {
   if (kept.length === 0) return new NextResponse(null, { status: 204 });
 
   const candidateViewIds = extractViewIds(kept);
-  const { allowed } = await filterThrottledViews(candidateViewIds, ip);
-  const allowedViews = new Set(allowed);
-  const throttledViews = kept.filter((e) => e.type !== "view" || allowedViews.has(e.targetId));
-  if (throttledViews.length === 0) return new NextResponse(null, { status: 204 });
-
   // Money-relevant events (product_open / store_click) are throttled per
   // IP + product. They were previously unthrottled, which let a caller inflate
   // creator CTR, per-product clicks and the earnings ledger.
-  const { kept: finalEvents } = await filterThrottledProductEvents(throttledViews, ip);
-  if (finalEvents.length === 0) return new NextResponse(null, { status: 204 });
-
   // profile_visit: GUID target required, 4/min/IP/profile (reload loops).
-  const { kept: profileChecked } = await filterThrottledProfileVisits(finalEvents, ip);
-  if (profileChecked.length === 0) return new NextResponse(null, { status: 204 });
-
   // product_impression: separate 30/min/IP/product budget — impressions can
   // never consume the commerce budget above.
-  const { kept: final2 } = await filterThrottledImpressions(profileChecked, ip);
-  if (final2.length === 0) return new NextResponse(null, { status: 204 });
-
   // coupon_copy: its own 10/min/IP/product budget.
-  const { kept: final3 } = await filterThrottledCouponCopies(final2, ip);
+  const [views, products, profiles, impressions, coupons] = await Promise.all([
+    filterThrottledViews(candidateViewIds, ip, undefined, consumeMany),
+    filterThrottledProductEvents(kept, ip, undefined, consumeMany),
+    filterThrottledProfileVisits(kept, ip, undefined, consumeMany),
+    filterThrottledImpressions(kept, ip, undefined, consumeMany),
+    filterThrottledCouponCopies(kept, ip, undefined, consumeMany),
+  ]);
+
+  const allowedViews = new Set(views.allowed);
+  const productKept = new Set(products.kept);
+  const profileKept = new Set(profiles.kept);
+  const impressionKept = new Set(impressions.kept);
+  const couponKept = new Set(coupons.kept);
+  const final3 = kept.filter(
+    (e) =>
+      (e.type !== "view" || allowedViews.has(e.targetId)) &&
+      productKept.has(e) &&
+      profileKept.has(e) &&
+      impressionKept.has(e) &&
+      couponKept.has(e)
+  );
   if (final3.length === 0) return new NextResponse(null, { status: 204 });
 
   const viewIds = extractViewIds(final3);

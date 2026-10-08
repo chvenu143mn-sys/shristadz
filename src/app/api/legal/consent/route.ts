@@ -7,8 +7,7 @@ import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
 export async function GET() {
   try {
-    const user = await requireAuth();
-    const supabase = await createClient();
+    const [, supabase] = await Promise.all([requireAuth(), createClient()]);
 
     const { data, error } = await supabase.rpc("get_my_consents");
 
@@ -27,26 +26,39 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const ip = ipKey(request);
+    const bodyPromise = request.json().catch(() => null);
     const rl = await rateLimit({ key: `legal-consent:${ip}`, limit: 20, windowMs: 60_000 });
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-    const user = await requireAuth();
-    const supabase = await createClient();
-
-    const body = await request.json().catch(() => null);
-    const purpose = body?.purpose;
+    const [, supabase] = await Promise.all([requireAuth(), createClient()]);
+    const body = await bodyPromise;
     const action = body?.action ?? "withdraw";
 
-    if (typeof purpose !== "string" || !isConsentPurpose(purpose)) {
+    const purposeValue: unknown = Array.isArray(body?.purposes) ? body.purposes : body?.purpose;
+    let purposes: string[] = [];
+    if (Array.isArray(purposeValue)) {
+      const valid = purposeValue.every((p) => typeof p === "string" && isConsentPurpose(p));
+      if (!valid || purposeValue.length === 0) {
+        return NextResponse.json({ error: "Valid purpose required" }, { status: 400 });
+      }
+      purposes = Array.from(new Set(purposeValue));
+    } else if (typeof purposeValue === "string" && isConsentPurpose(purposeValue)) {
+      purposes = [purposeValue];
+    } else {
       return NextResponse.json({ error: "Valid purpose required" }, { status: 400 });
     }
+
     if (action !== "grant" && action !== "withdraw") {
       return NextResponse.json({ error: "Valid action required" }, { status: 400 });
     }
 
-    const result =
-      action === "grant" ? await grantConsent(supabase, purpose) : await withdrawConsent(supabase, purpose);
-    return NextResponse.json(result);
+    const results = await Promise.all(
+      purposes.map((purpose) =>
+        action === "grant" ? grantConsent(supabase, purpose) : withdrawConsent(supabase, purpose)
+      )
+    );
+    if (purposes.length === 1) return NextResponse.json(results[0]);
+    return NextResponse.json({ ok: results.every((result) => result.ok) });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

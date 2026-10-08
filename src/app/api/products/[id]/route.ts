@@ -6,15 +6,17 @@ import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const limit = await rateLimit({ key: `product:ip:${ipKey(request)}`, limit: 120, windowMs: 60_000 });
+  const [limit, supabase, { id }] = await Promise.all([
+    rateLimit({ key: `product:ip:${ipKey(request)}`, limit: 120, windowMs: 60_000 }),
+    createClient(),
+    params,
+  ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
-  const { id } = await params;
   if (!id || id.length > 64) {
     return NextResponse.json({ error: "Invalid product id" }, { status: 400 });
   }
 
-  const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_product_detail", { p_product_id: id });
   if (error) {
     console.error("Product detail error:", error);

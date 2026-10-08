@@ -10,7 +10,6 @@ export type DealCategory = { id: string; name: string };
 export type LoadedDeals = {
   items: DealCard[];
   categories: DealCategory[];
-  hasDeals: boolean;
 };
 
 async function fetchDeals(supabase: Awaited<ReturnType<typeof createClient>>): Promise<LoadedDeals> {
@@ -28,7 +27,6 @@ async function fetchDeals(supabase: Awaited<ReturnType<typeof createClient>>): P
   return {
     items,
     categories: (cats.data ?? []) as DealCategory[],
-    hasDeals: items.length > 0,
   };
 }
 

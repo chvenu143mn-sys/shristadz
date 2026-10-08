@@ -10,12 +10,12 @@ export const metadata: Metadata = {
 };
 
 export default async function DealsPage() {
-  let data;
+  let data: Awaited<ReturnType<typeof loadDeals>> & { error: boolean };
   try {
-    data = await loadDeals();
+    data = { ...(await loadDeals()), error: false };
   } catch (error) {
     console.error("[deals] load failed:", error);
-    data = { items: [], categories: [], hasDeals: false };
+    data = { items: [], categories: [], error: true };
   }
-  return <DealsClient initialItems={data.items} categories={data.categories} />;
+  return <DealsClient initialItems={data.items} categories={data.categories} error={data.error} />;
 }

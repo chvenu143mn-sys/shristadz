@@ -12,6 +12,7 @@ import type { DealCategory } from "./loadDeals";
 type Props = {
   initialItems: DealCard[];
   categories: DealCategory[];
+  error?: boolean;
 };
 
 function rupee(n: number): string {
@@ -24,12 +25,21 @@ function secondsLeft(endsAt: string | null): number | null {
   return Number.isNaN(t) || t <= 0 ? null : t;
 }
 
-export function DealsClient({ initialItems, categories }: Props) {
+function endsSoonSignature(items: DealCard[]): string {
+  return items
+    .map((deal) => {
+      const left = secondsLeft(deal.endsAt);
+      return left !== null && left < 72 * 3600 * 1000 ? "1" : "0";
+    })
+    .join("");
+}
+
+export function DealsClient({ initialItems, categories, error }: Props) {
   const router = useRouter();
   const [items, setItems] = useState<DealCard[]>(initialItems);
   const [category, setCategory] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(!!error);
   const [, setTick] = useState(0);
 
   const goBack = () => {
@@ -41,9 +51,37 @@ export function DealsClient({ initialItems, categories }: Props) {
   };
 
   useEffect(() => {
-    const t = window.setInterval(() => setTick((n) => n + 1), 30_000);
-    return () => window.clearInterval(t);
-  }, []);
+    let last = endsSoonSignature(items);
+    let id: number | null = null;
+    const tick = () => {
+      const next = endsSoonSignature(items);
+      if (next === last) return;
+      last = next;
+      setTick((n) => n + 1);
+    };
+    const start = () => {
+      if (id === null) id = window.setInterval(tick, 30_000);
+    };
+    const stop = () => {
+      if (id === null) return;
+      window.clearInterval(id);
+      id = null;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        stop();
+        return;
+      }
+      tick();
+      start();
+    };
+    if (document.visibilityState !== "hidden") start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [items]);
 
   const load = useCallback(async (cat: string | null) => {
     setLoading(true);

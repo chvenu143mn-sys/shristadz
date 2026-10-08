@@ -1,5 +1,5 @@
 import type { FeedVideo } from "./FeedDataSource";
-import type { Brand, Category, Creator, Product, Comment, VideoPost } from "@/types";
+import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
 import { detectAffiliate } from "@/lib/product-url";
 
 export function transformApiVideo(apiVideo: any): FeedVideo {
@@ -178,22 +178,4 @@ export function apiVideo(raw: any): VideoPost {
 
 export function apiCategory(raw: any): Category {
   return { id: raw.slug, label: raw.name, imageUrl: raw.imageUrl ?? null };
-}
-
-export function apiComment(raw: any): Comment {
-  const user = raw.user ?? raw.author;
-  return {
-    id: raw.id,
-    author: {
-      name: user?.name || user?.username || "Unknown",
-      handle: user?.username || "",
-      avatarUrl: user?.image || "",
-    },
-    authorId: user?.id,
-    body: raw.text || raw.body || "",
-    likes: 0,
-    createdAt: raw.createdAt || "",
-    verified: !!user?.isVerified,
-    isCreator: !!raw.isCreator,
-  };
 }

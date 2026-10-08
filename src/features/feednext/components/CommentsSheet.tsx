@@ -51,7 +51,7 @@ export function CommentsSheet({
   const [postError, setPostError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const { comments, loadError, sending, postComment } = useComments(videoId);
+  const { comments, loadError, sending, postComment, reload } = useComments(videoId);
 
   const submit = useCallback(async () => {
     const trimmed = text.trim();
@@ -108,7 +108,28 @@ export function CommentsSheet({
               </div>
             )}
             {loadError && (
-              <div className="fn-sheet-empty">Couldn&apos;t load comments. Try again later.</div>
+              <div className="fn-sheet-empty">
+                Couldn&apos;t load comments. Try again later.
+                <div>
+                  <button
+                    type="button"
+                    onClick={reload}
+                    style={{
+                      marginTop: 12,
+                      padding: "8px 18px",
+                      borderRadius: 12,
+                      border: 0,
+                      background: "var(--color-surface2)",
+                      color: "var(--color-ink)",
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Retry
+                  </button>
+                </div>
+              </div>
             )}
             {comments !== null && comments.length === 0 && !loadError && !pending && (
               <div className="fn-sheet-empty">No comments yet. Start the conversation.</div>

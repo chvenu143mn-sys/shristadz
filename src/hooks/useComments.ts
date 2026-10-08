@@ -9,6 +9,7 @@ export type EngagementComment = {
   id: string;
   text: string;
   createdAt: string;
+  likeCount?: number;
   user: {
     id: string | null;
     name: string | null;
@@ -22,6 +23,10 @@ export type CommentPostResult =
   | { ok: true; comment: EngagementComment }
   | { ok: false; reason: "unauthorized" | "forbidden" | "error"; message?: string };
 
+function cursorOf(data: { nextCursor?: unknown }): string | null {
+  return typeof data.nextCursor === "string" && data.nextCursor.length > 0 ? data.nextCursor : null;
+}
+
 /**
  * Unified comment layer — the single posting path for BOTH the feed comments
  * sheet and the /video/[id]/comments page. Server response is the only source
@@ -33,25 +38,53 @@ export function useComments(videoId: string) {
   const [comments, setComments] = useState<EngagementComment[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [sending, setSending] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
 
   const reload = useCallback(async () => {
     setLoadError(false);
+    setMoreError(false);
     try {
       const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}/comments?limit=50`);
       if (!res.ok) throw new Error("Failed");
-      const data: { comments?: EngagementComment[] } = await res.json();
+      const data: { comments?: EngagementComment[]; nextCursor?: unknown } = await res.json();
       setComments(data.comments ?? []);
+      setNextCursor(cursorOf(data));
     } catch {
-      setComments((prev) => {
-        if (prev === null) setLoadError(true);
-        return prev;
-      });
+      setLoadError(true);
     }
   }, [videoId]);
+
+  const loadMore = useCallback(async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setMoreError(false);
+    try {
+      const res = await fetch(
+        `/api/videos/${encodeURIComponent(videoId)}/comments?limit=50&cursor=${encodeURIComponent(nextCursor)}`
+      );
+      if (!res.ok) throw new Error("Failed");
+      const data: { comments?: EngagementComment[]; nextCursor?: unknown } = await res.json();
+      const incoming = data.comments ?? [];
+      setComments((prev) => {
+        const base = prev ?? [];
+        const seen = new Set(base.map((c) => c.id));
+        return [...base, ...incoming.filter((c) => !seen.has(c.id))];
+      });
+      setNextCursor(cursorOf(data));
+    } catch {
+      setMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [videoId, nextCursor, loadingMore]);
 
   useEffect(() => {
     setComments(null);
     setLoadError(false);
+    setMoreError(false);
+    setNextCursor(null);
     void reload();
   }, [reload]);
 
@@ -134,5 +167,16 @@ export function useComments(videoId: string) {
     [videoId, router, toast]
   );
 
-  return { comments, loadError, sending, postComment, deleteComment, reload };
+  return {
+    comments,
+    loadError: loadError && comments === null,
+    nextCursor,
+    loadingMore,
+    moreError,
+    sending,
+    postComment,
+    deleteComment,
+    reload,
+    loadMore,
+  };
 }

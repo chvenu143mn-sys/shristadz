@@ -6,6 +6,8 @@ import { isStreamConfigured, signedEmbedUrl, signedStreamUrl } from "@/lib/bunny
 import { cachedJson } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
 
+const FOLLOWING_IDS_LIMIT = 100;
+
 function feedEmbedUrl(videoUrl: string): string {
   if (!isStreamConfigured()) return "";
   try {
@@ -78,7 +80,8 @@ export function formatFeedVideos(rows: unknown[]): any[] {
 
 export async function loadFeed(
   params: URLSearchParams = new URLSearchParams(),
-  skipAuth?: boolean
+  skipAuth?: boolean,
+  viewer?: { id: string } | null
 ): Promise<FeedResult> {
   const supabase = await createClient();
   const cursor = params.get("cursor");
@@ -91,23 +94,27 @@ export async function loadFeed(
   // personalizes output (isLiked/isSaved/isFollowing) via auth.uid() internally,
   // so a logged-in viewer must NEVER read or write the shared anonymous cache —
   // otherwise their personalized feed poisons it for every anon visitor.
-  let user = null;
+  let user: { id: string } | null = null;
   if (!skipAuth) {
-    try {
-      user = await getCurrentUser(supabase);
-    } catch (err) {
-      console.error("[loadFeed] getCurrentUser failed but continuing:", err);
-      user = null; // Public page fallback
+    if (viewer === undefined) {
+      try {
+        user = await getCurrentUser(supabase);
+      } catch (err) {
+        console.error("[loadFeed] getCurrentUser failed but continuing:", err);
+        user = null; // Public page fallback
+      }
+    } else {
+      user = viewer;
     }
   }
 
   let creatorIds: string[] | null = null;
   if (tab === "following" && user) {
-    const { data: follows } = await supabase
-      .from("Follow")
-      .select("followingId")
-      .eq("followerId", user.id);
-    creatorIds = follows?.map((f) => f.followingId) ?? [];
+    const { data: followIds } = await supabase.rpc("get_my_following_ids");
+    const ids = Array.isArray(followIds)
+      ? (followIds as unknown[]).filter((id): id is string => typeof id === "string")
+      : [];
+    creatorIds = [...new Set(ids)].sort().slice(0, FOLLOWING_IDS_LIMIT);
     if (creatorIds.length === 0) return { videos: [], nextCursor: undefined, viewerId: user.id };
   }
 

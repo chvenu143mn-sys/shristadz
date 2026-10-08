@@ -27,12 +27,11 @@ function isAllowedAvatarUrl(value: string): boolean {
 
 export async function GET() {
   try {
-    const user = await getCurrentUser();
+    const [user, supabase] = await Promise.all([getCurrentUser(), createClient()]);
     // guest → 200 null (graceful, no console error); only PATCH 401s
     if (!user) {
       return applyHeaders(NextResponse.json(null, { status: 200 }), noStoreHeaders());
     }
-    const supabase = await createClient();
     const data = await cachedJson(`me:v1:${user.id}`, 15, async () => {
       const { data, error } = await supabase.rpc("get_me_data", {
         p_user_id: user.id,

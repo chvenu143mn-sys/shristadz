@@ -68,9 +68,10 @@ export function currentPeriod(now: Date = new Date()): string {
  * row means zero used (the counter is only created on first reservation).
  */
 export async function getRemainingVideoQuota(
-  userId: string
+  userId: string,
+  subscription?: Subscription
 ): Promise<{ used: number; limit: number; remaining: number }> {
-  const sub = await getSubscription(userId);
+  const sub = subscription ?? (await getSubscription(userId));
   const limit = entitlementsFor(sub).videoLimit;
 
   const admin = createAdminClient();

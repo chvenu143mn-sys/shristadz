@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     
     // CRITICAL: Never cache authenticated/session-dependent responses
     // Anonymous users and authenticated users must get separate responses
-    const response = await loadFeed(params);
+    const response = await loadFeed(params, false, user ? { id: user.id } : null);
     
     return NextResponse.json(response, {
       headers: {

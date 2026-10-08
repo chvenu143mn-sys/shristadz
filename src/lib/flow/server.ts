@@ -141,19 +141,51 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // resolveDestination will route based on a non-AUTH_ERROR status.
   let row: FlowRow | null = null;
   let rpcError: string | null = null;
-  try {
-    const { data, error } = await withTimeout(
-      supabase.rpc("get_my_flow_state"),
-      STATE_TIMEOUT_MS,
-      "get_my_flow_state"
-    );
+
+  const flowRead = withTimeout(
+    supabase.rpc("get_my_flow_state"),
+    STATE_TIMEOUT_MS,
+    "get_my_flow_state"
+  ).then(
+    (result) => ({ ok: true as const, result }),
+    (err: unknown) => ({ ok: false as const, err })
+  );
+  const mfaRead = withTimeout(
+    supabase.rpc("get_my_mfa_state"),
+    STATE_TIMEOUT_MS,
+    "get_my_mfa_state"
+  ).then(
+    (result) => ({ ok: true as const, result }),
+    (err: unknown) => ({ ok: false as const, err })
+  );
+  const capabilityRead = hasCreatorCapability(authUserId).then(
+    (value) => ({ ok: true as const, value }),
+    (err: unknown) => ({ ok: false as const, err })
+  );
+  const entitlementsRead = withTimeout(
+    getSubscription(authUserId).then((subscription) =>
+      getRemainingVideoQuota(authUserId, subscription).then((remaining) => ({
+        subscription,
+        remaining,
+      }))
+    ),
+    ENTITLEMENT_TIMEOUT_MS,
+    "entitlements"
+  ).then(
+    (value) => ({ ok: true as const, value }),
+    (err: unknown) => ({ ok: false as const, err })
+  );
+
+  const flowOutcome = await flowRead;
+  if (flowOutcome.ok) {
+    const { data, error } = flowOutcome.result;
     if (error) {
       rpcError = `get_my_flow_state: ${error.message}`;
     } else {
       row = ((data as FlowRow[] | null)?.[0] ?? null) as FlowRow | null;
     }
-  } catch (err) {
-    rpcError = err instanceof Error ? err.message : String(err);
+  } else {
+    rpcError = flowOutcome.err instanceof Error ? flowOutcome.err.message : String(flowOutcome.err);
   }
 
   // Authenticated but the profile row is genuinely missing (RPC succeeded, no row).
@@ -204,18 +236,15 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   let plan = row! .plan ?? "FREE";
   let planStatus = row! ["planStatus"] ?? "NONE";
   let quota: FlowState["quota"] = null;
-  try {
-    const [subscription, remaining] = await withTimeout(
-      Promise.all([getSubscription(authUserId), getRemainingVideoQuota(authUserId)]),
-      ENTITLEMENT_TIMEOUT_MS,
-      "entitlements"
-    );
-    plan = subscription.plan;
-    planStatus = subscription.status;
-    quota = remaining;
-  } catch (err) {
+  const entitlementsOutcome = await entitlementsRead;
+  if (entitlementsOutcome.ok) {
+    plan = entitlementsOutcome.value.subscription.plan;
+    planStatus = entitlementsOutcome.value.subscription.status;
+    quota = entitlementsOutcome.value.remaining;
+  } else {
     // Quota is informational for routing; a failure here must not block the
     // user or fake an entitlement change.
+    const err = entitlementsOutcome.err;
     console.error("[flow] entitlement read failed:", err instanceof Error ? err.message : String(err));
   }
 
@@ -235,19 +264,17 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // missing or unreadable cookie means "not verified", which routes to the
   // challenge rather than silently admitting the user.
   let mfa: MfaRow | null = null;
-  try {
-    const { data, error } = await withTimeout(
-      supabase.rpc("get_my_mfa_state"),
-      STATE_TIMEOUT_MS,
-      "get_my_mfa_state"
-    );
+  const mfaOutcome = await mfaRead;
+  if (mfaOutcome.ok) {
+    const { data, error } = mfaOutcome.result;
     if (!error) mfa = ((data as MfaRow[] | null)?.[0] ?? null) as MfaRow | null;
-  } catch (err) {
+  } else {
     // Fail OPEN on a read failure for already-authed browsing: an unavailable
     // MFA RPC must not 500 every protected page (see the degrade rationale
     // above). Fresh password logins still fail CLOSED at the sign-in boundary
     // (actions.ts revokes the session when the state is unreadable), so this
     // path can never mint a session without a second-factor check.
+    const err = mfaOutcome.err;
     console.error("[flow] get_my_mfa_state failed:", err instanceof Error ? err.message : String(err));
   }
 
@@ -274,11 +301,16 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // never made to subscribe or finish creator setup to use the app) but an
   // admin who IS an entitled, set-up creator still resolves to CREATOR_ACTIVE.
   let status: FlowState["status"];
-  if (onboardingRequired) status = "ONBOARDING_REQUIRED";
-  else if (!(await hasCreatorCapability(authUserId, role))) status = "ONBOARDING_COMPLETE";
-  else if (!subscriptionEntitled) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SUBSCRIPTION_REQUIRED";
-  else if (!creatorSetupComplete) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
-  else status = "CREATOR_ACTIVE";
+  if (onboardingRequired) {
+    status = "ONBOARDING_REQUIRED";
+  } else {
+    const capabilityOutcome = await capabilityRead;
+    if (!capabilityOutcome.ok) throw capabilityOutcome.err;
+    if (!capabilityOutcome.value) status = "ONBOARDING_COMPLETE";
+    else if (!subscriptionEntitled) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SUBSCRIPTION_REQUIRED";
+    else if (!creatorSetupComplete) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
+    else status = "CREATOR_ACTIVE";
+  }
 
   return {
     status,

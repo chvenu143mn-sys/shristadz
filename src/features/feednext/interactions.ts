@@ -94,7 +94,6 @@ export type FeedInteractions = {
   toggleLike: (video: FeedVideo) => void;
   toggleSave: (video: FeedVideo) => void;
   toggleFollow: (video: FeedVideo) => void;
-  shareVideo: (video: FeedVideo) => void;
   registerComment: (videoId: string) => void;
 };
 
@@ -304,31 +303,6 @@ export function useFeedInteractions(options: {
     [authState, getCreatorState, onRequireAuth, toast]
   );
 
-  const shareVideo = useCallback(
-    (video: FeedVideo) => {
-      const origin = typeof window !== "undefined" ? window.location.origin : "";
-      const url = origin ? `${origin}/video/${video.id}` : `/video/${video.id}`;
-      const nav = typeof navigator !== "undefined" ? navigator : undefined;
-      const copy = () => nav?.clipboard?.writeText(url).catch(() => {});
-      const share = nav && typeof nav.share === "function" ? nav.share.bind(nav) : undefined;
-      sendFeedEvents([
-        { type: "share", targetId: video.id, meta: { channel: share ? "device" : "copy" } },
-      ]);
-      let shareTitle = video.title || "Getnayi video";
-      try {
-        const { buildShareContext } = require("@/lib/shareCopy");
-        const ctx = buildShareContext(video, url);
-        shareTitle = ctx.context ? `${ctx.context} — ${ctx.title}` : ctx.title;
-      } catch {}
-      if (share) {
-        share({ title: shareTitle, text: shareTitle, url }).catch(copy);
-        return;
-      }
-      copy();
-    },
-    []
-  );
-
   const registerComment = useCallback((videoId: string) => {
     setVideoOverrides((prev) => {
       const override = prev[videoId] ?? {};
@@ -349,7 +323,6 @@ export function useFeedInteractions(options: {
     toggleLike,
     toggleSave,
     toggleFollow,
-    shareVideo,
     registerComment,
   };
 }

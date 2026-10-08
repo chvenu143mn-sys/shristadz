@@ -37,22 +37,26 @@ export function useFeedRuntime({
   const { authState, userId } = useFeedAuth();
   const stage = useFeedStage();
 
-  const mergedVideos = useMemo(() => {
-    if (initialTab !== "for-you" || initialVideos.length === 0 || typeof window === "undefined") {
-      return initialVideos;
-    }
+  const [cachedVideos, setCachedVideos] = useState<FeedVideo[]>([]);
+
+  useEffect(() => {
+    if (initialTab !== "for-you" || initialVideos.length === 0) return;
     try {
       const cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]");
       if (Array.isArray(cached) && cached.length > 0) {
-        // Fresh server rows are spread LAST so their personalized values
-        // (isLiked/isSaved/isFollowing) win over the stale cached snapshot.
-        return Array.from(
-          new Map([...cached, ...initialVideos].map((v: FeedVideo) => [v.id, v])).values()
-        );
+        setCachedVideos(cached as FeedVideo[]);
       }
     } catch {}
-    return initialVideos;
   }, [initialVideos, initialTab]);
+
+  const mergedVideos = useMemo(() => {
+    if (cachedVideos.length === 0) return initialVideos;
+    // Fresh server rows are spread LAST so their personalized values
+    // (isLiked/isSaved/isFollowing) win over the stale cached snapshot.
+    return Array.from(
+      new Map([...cachedVideos, ...initialVideos].map((v: FeedVideo) => [v.id, v])).values()
+    );
+  }, [cachedVideos, initialVideos]);
 
   const controller = useFeedController(initialTab, mergedVideos, initialCursor);
   const { videos, isLoading, isPaginating, error, hasMore } = controller.state;
@@ -100,9 +104,8 @@ export function useFeedRuntime({
       isDesktop: stage.isDesktop,
       isTablet: stage.isTablet,
       chromeHeight: stage.chromeHeight,
-      dockHeight: stage.dockHeight,
     }),
-    [stage.width, stage.height, stage.safeTop, stage.safeBottom, stage.isDesktop, stage.isTablet, stage.chromeHeight, stage.dockHeight]
+    [stage.width, stage.height, stage.safeTop, stage.safeBottom, stage.isDesktop, stage.isTablet, stage.chromeHeight]
   );
   const geomWithProduct = useMemo(
     () => deriveFeedGeometry({ ...geomInput, hasProduct: true }),
@@ -170,11 +173,10 @@ export function useFeedRuntime({
   }, [productIntent, authState, router]);
 
   const showEndCard = !hasMore && !isLoading && !error && videos.length > 0;
-  const slideCount = videos.length + (showEndCard ? 1 : 0);
 
   useEffect(() => {
     const root = snapRef.current;
-    if (!root || slideCount === 0) return;
+    if (!root || videos.length === 0) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -187,7 +189,7 @@ export function useFeedRuntime({
     );
     root.querySelectorAll("[data-index]").forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [slideCount]);
+  }, [videos]);
 
   const restoreRef = useRef<false | "restoring" | "restored">(false);
   useEffect(() => {

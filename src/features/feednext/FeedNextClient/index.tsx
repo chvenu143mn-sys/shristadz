@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedProvider } from "@/providers/feed-context";
 import type { FeedTab } from "@/features/feed/FeedController";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
@@ -91,6 +91,11 @@ function FeedContent({
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
 
+  const interactionsRef = useRef(interactions);
+  useEffect(() => {
+    interactionsRef.current = interactions;
+  });
+
   useEffect(() => {
     if (sheet || shareVideo) return;
     const onKey = (e: KeyboardEvent) => {
@@ -129,7 +134,7 @@ function FeedContent({
         case "l":
         case "L": {
           const current = videos[liveIndex];
-          if (current) interactions.toggleLike(current);
+          if (current) interactionsRef.current.toggleLike(current);
           break;
         }
         case " ": {
@@ -159,7 +164,7 @@ function FeedContent({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sheet, shareVideo, videos, liveIndex, scrollToIndex, toggleSound, interactions, stage]);
+  }, [sheet, shareVideo, videos, liveIndex, scrollToIndex, toggleSound, stage.stageRef]);
 
   const closeSheet = useCallback(() => setSheet(null), []);
   const closeShare = useCallback(() => setShareVideo(null), []);

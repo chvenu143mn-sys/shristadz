@@ -26,6 +26,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
   // The right rail shows only the active slide's products; paging to the next
   // product is its own impression. Once per product per session.
   useEffect(() => {
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
     if (!video || !primary) return;
     try {
       const key = `getnayi:pi:${video.id}:${primary.id}`;
@@ -38,6 +39,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
   }, [video, primary, page]);
 
   useEffect(() => {
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
     setFreshClicks(null);
     if (!primary) return;
     let alive = true;

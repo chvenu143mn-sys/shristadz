@@ -27,6 +27,7 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
   // from the anon cache), so the trust signal would drift to zero/stale.
   // Same no-store refresh the product sheet and desktop rail already do.
   useEffect(() => {
+    if (!active) return;
     if (products.length === 0) return;
     let alive = true;
     const ids = products.map((p) => p.id);
@@ -51,7 +52,7 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [video.id]);
+  }, [video.id, active]);
 
   const onScroll = useCallback(() => {
     const el = trackRef.current;

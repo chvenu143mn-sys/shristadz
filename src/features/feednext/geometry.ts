@@ -281,7 +281,6 @@ export type FeedStageMeasure = {
   isTablet: boolean;
   viewportWidth: number;
   chromeHeight: number | null;
-  dockHeight: number | null;
 };
 
 /** Reads the persistent bottom chrome's published height (data-chrome-bottom). */
@@ -297,7 +296,6 @@ export function useFeedStage(): FeedStageMeasure {
   const safe = useSafeInsets();
   const [size, setSize] = useState({ width: 390, height: 844 });
   const [chromeHeight, setChromeHeight] = useState<number | null>(null);
-  const [dockHeight, setDockHeight] = useState<number | null>(null);
 
   useEffect(() => {
     const el = stageRef.current;
@@ -329,41 +327,6 @@ export function useFeedStage(): FeedStageMeasure {
     };
   }, []);
 
-  // Observe the in-video product dock's rendered height for diagnostics only.
-  // The dock is a fixed 88px shell (variable facts scroll sideways inside
-  // it), so deriveFeedGeometry intentionally ignores this measurement and
-  // keeps a fixed reservation — content can never push into the video.
-  useEffect(() => {
-    let ro: ResizeObserver | null = null;
-    let current: Element | null = null;
-
-    const attach = () => {
-      const el = document.querySelector(".fn-dock");
-      if (el === current) return;
-      ro?.disconnect();
-      current = el;
-      if (!el) {
-        setDockHeight((prev) => (prev === null ? prev : null));
-        return;
-      }
-      const measure = () => {
-        const h = Math.round(el.getBoundingClientRect().height);
-        setDockHeight((prev) => (prev === h ? prev : h));
-      };
-      measure();
-      ro = new ResizeObserver(measure);
-      ro.observe(el);
-    };
-
-    attach();
-    const mo = new MutationObserver(attach);
-    mo.observe(document.body, { childList: true, subtree: true });
-    return () => {
-      mo.disconnect();
-      ro?.disconnect();
-    };
-  }, []);
-
   return {
     stageRef,
     width: size.width,
@@ -374,6 +337,5 @@ export function useFeedStage(): FeedStageMeasure {
     isTablet: viewport.width >= 768 && viewport.width < 1024,
     viewportWidth: viewport.width,
     chromeHeight,
-    dockHeight,
   };
 }

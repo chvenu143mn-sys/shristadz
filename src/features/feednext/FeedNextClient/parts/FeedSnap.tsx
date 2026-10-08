@@ -64,28 +64,49 @@ export function FeedSnap({
   return (
     <div className="fn-snap" ref={snapRef} inert={sheetOpen ? true : undefined}>
       {videos.map((video, index) => (
-        <VideoSlide
-          key={video.id}
-          video={video}
-          index={index}
-          active={index === liveIndex}
-          shouldMountVideo={Math.abs(index - liveIndex) <= 1}
-          geometry={video.products.length > 0 ? geomWithProduct : geomNoProduct}
-          soundOn={soundOn}
-          viewerId={viewerId}
-          videoState={interactions.getVideoState(video)}
-          creatorState={interactions.getCreatorState(video)}
-          authState={authState}
-          onLike={() => interactions.toggleLike(video)}
-          onSave={() => interactions.toggleSave(video)}
-          onShare={() => onShareVideo(video)}
-          onToggleSound={onToggleSound}
-          onToggleFollow={() => interactions.toggleFollow(video)}
-          onOpenComments={() => onOpenComments(video.id)}
-          onOpenProduct={(productId) => onOpenProduct(video.id, productId)}
-          onReport={() => onReportVideo(video)}
-          onAutoplayBlocked={onAutoplayBlocked}
-        />
+        <div key={video.id} className="fn-slide" data-index={index}>
+          {Math.abs(index - liveIndex) <= 2 ? (
+            <VideoSlide
+              video={video}
+              index={index}
+              active={index === liveIndex}
+              shouldMountVideo={Math.abs(index - liveIndex) <= 1}
+              geometry={video.products.length > 0 ? geomWithProduct : geomNoProduct}
+              soundOn={soundOn}
+              viewerId={viewerId}
+              videoState={interactions.getVideoState(video)}
+              creatorState={interactions.getCreatorState(video)}
+              authState={authState}
+              onLike={() => interactions.toggleLike(video)}
+              onSave={() => interactions.toggleSave(video)}
+              onShare={() => onShareVideo(video)}
+              onToggleSound={onToggleSound}
+              onToggleFollow={() => interactions.toggleFollow(video)}
+              onOpenComments={() => onOpenComments(video.id)}
+              onOpenProduct={(productId) => onOpenProduct(video.id, productId)}
+              onReport={() => onReportVideo(video)}
+              onAutoplayBlocked={onAutoplayBlocked}
+            />
+          ) : (
+            <>
+              {video.thumbnailUrl && (
+                <div
+                  className="fn-video-backdrop"
+                  style={{ backgroundImage: `url("${video.thumbnailUrl}")` }}
+                  aria-hidden
+                />
+              )}
+              {video.thumbnailUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={video.thumbnailUrl} alt="" className="fn-video" aria-hidden />
+              ) : (
+                <div className="fn-video" style={{ background: "var(--fn-surface-2)" }} aria-hidden />
+              )}
+              <div className="fn-scrim-top" aria-hidden />
+              <div className="fn-scrim-bottom" aria-hidden />
+            </>
+          )}
+        </div>
       ))}
       {showEndCard && (
         <section className="fn-slide" data-index={videos.length} aria-label="End of feed">

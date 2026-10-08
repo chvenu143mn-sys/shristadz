@@ -291,15 +291,6 @@ export function useFeedRuntime({
 
   const throttledCheck = useThrottledLive(checkFresh, 20_000);
 
-  // A publish anywhere lands here instantly; the pill (not a list jump)
-  // tells the viewer, and tapping it refreshes from the top.
-  useLiveTable({
-    table: "Video",
-    event: "INSERT",
-    filter: "status=eq.PUBLISHED",
-    onEvent: () => throttledCheck(),
-  });
-
   // Reconnect gaps close when the app returns to a live state.
   useOnLive(() => throttledCheck());
 
@@ -337,6 +328,12 @@ export function useFeedRuntime({
           ? String(oldRow.id ?? "")
           : String((row.id ?? oldRow.id ?? "") as string);
       if (!id) return;
+      // A publish anywhere lands here instantly; the pill (not a list jump)
+      // tells the viewer, and tapping it refreshes from the top.
+      if (eventType === "INSERT") {
+        if (String(row.status ?? "") === "PUBLISHED") throttledCheck();
+        return;
+      }
       if (eventType === "DELETE") {
         pendingRemovals.current.add(id);
         throttledFlush();

@@ -92,7 +92,7 @@ export function SideNav() {
   );
 }
 
-export function BottomNav({ variant: _variant = "shell", safeBottom: _safeBottom }: { variant?: "shell" | "feed"; safeBottom?: number }) {
+export function BottomNav() {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
   return (

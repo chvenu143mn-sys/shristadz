@@ -1,3 +1,4 @@
+import { createElement, type ReactNode } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,12 +18,23 @@ vi.mock("@/lib/realtime", () => ({
 }));
 
 import { useUnreadCount } from "./useUnreadCount";
+import { UnreadCountProvider } from "@/providers/unread-count-provider";
 
 // happy-dom's document.cookie setter ignores deletion (`= ""`, past expiry),
 // so cookies leak across tests. Shadow it with a per-test store instead.
 let cookieStore = "";
 
-describe("useUnreadCount session gate", () => {
+function Wrapper({ children }: { children: ReactNode }) {
+  return createElement(UnreadCountProvider, null, children);
+}
+
+const useThreeConsumers = () => [useUnreadCount(), useUnreadCount(), useUnreadCount()];
+
+function countPollStarts(calls: readonly unknown[][]): number {
+  return calls.filter((call) => call[1] === 60_000).length;
+}
+
+describe("useUnreadCount behind one UnreadCountProvider", () => {
   beforeEach(() => {
     cookieStore = "";
     Object.defineProperty(document, "cookie", {
@@ -36,19 +48,41 @@ describe("useUnreadCount session gate", () => {
     getUserMock.mockReset().mockResolvedValue({ data: { user: { id: "user-1" } } });
   });
 
-  it("fetches when only the middleware session marker is visible (sb- cookie HttpOnly-hidden)", async () => {
+  it("fetches once for three consumers when the session marker is visible", async () => {
     document.cookie = "gn_authed=1";
-    const { result } = renderHook(() => useUnreadCount());
+    const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
+    try {
+      const { result } = renderHook(useThreeConsumers, { wrapper: Wrapper });
 
-    await waitFor(() => expect(result.current.count).toBe(5));
-    expect(rpcMock).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(result.current[0].count).toBe(5));
+      expect(result.current[1].count).toBe(5);
+      expect(result.current[2].count).toBe(5);
+      expect(rpcMock).toHaveBeenCalledTimes(1);
+      expect(getUserMock).toHaveBeenCalledTimes(1);
+      expect(countPollStarts(setIntervalSpy.mock.calls)).toBe(1);
+    } finally {
+      setIntervalSpy.mockRestore();
+    }
   });
 
   it("never fetches without any session signal", async () => {
+    const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
+    try {
+      const { result } = renderHook(useThreeConsumers, { wrapper: Wrapper });
+
+      await waitFor(() => expect(result.current.every((v) => v.count === 0)).toBe(true));
+      expect(rpcMock).not.toHaveBeenCalled();
+      expect(getUserMock).not.toHaveBeenCalled();
+      expect(countPollStarts(setIntervalSpy.mock.calls)).toBe(0);
+    } finally {
+      setIntervalSpy.mockRestore();
+    }
+  });
+
+  it("keeps serving a zero count when rendered with no provider at all", () => {
     const { result } = renderHook(() => useUnreadCount());
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.count).toBe(0);
+    expect(result.current).toEqual({ count: 0 });
     expect(rpcMock).not.toHaveBeenCalled();
   });
 });

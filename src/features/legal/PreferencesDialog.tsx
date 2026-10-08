@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Check } from "lucide-react";
-import { useConsent } from "@/providers/consent-context";
+import { useConsent, type ConsentContextValue } from "@/providers/consent-context";
+import type { StatusPayload } from "@/providers/consent-provider";
 import {
   canSavePreferences,
   partitionLegalDocs,
@@ -30,7 +31,9 @@ const NECESSARY = [
 ] as const;
 
 export function PreferencesDialog() {
-  const { states, decide, setPurpose } = useConsent();
+  const { states, decide, setPurpose, legalStatus } = useConsent() as ConsentContextValue & {
+    legalStatus: StatusPayload | undefined;
+  };
   const pathname = usePathname();
   const analyticsEnabled = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
 
@@ -38,8 +41,6 @@ export function PreferencesDialog() {
   const [dismissed, setDismissed] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [replay, setReplay] = useState(false);
-  const [documents, setDocuments] = useState<LegalStatusDoc[] | null>(null);
-  const [policyUpdatePending, setPolicyUpdatePending] = useState(false);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,27 +60,11 @@ export function PreferencesDialog() {
     setReplay(states.OPTIONAL_TRACKING === "granted");
   }, [states]);
 
-  // Server truth: published documents the signed-in user has never accepted.
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await fetch("/api/legal/status", { credentials: "include" });
-        if (res.status !== 200) return;
-        const json = await res.json().catch(() => null);
-        if (cancelled) return;
-        if (Array.isArray(json?.status?.documents)) {
-          setDocuments(json.status.documents as LegalStatusDoc[]);
-        }
-        setPolicyUpdatePending(Boolean(json?.status?.hasBlockingReacceptance));
-      } catch {
-        // Offline / transient — never gate on a fetch that failed.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const documents = useMemo<LegalStatusDoc[] | null>(() => {
+    const docs = legalStatus?.status?.documents;
+    return Array.isArray(docs) ? docs : null;
+  }, [legalStatus]);
+  const policyUpdatePending = Boolean(legalStatus?.status?.hasBlockingReacceptance);
 
   const { blocking, optional, accepted } = useMemo(() => partitionLegalDocs(documents), [documents]);
   const versionById = useMemo(

@@ -13,6 +13,10 @@ vi.mock("@/services/analytics", () => ({
 }));
 
 import { ConsentProvider } from "@/providers/consent-provider";
+import type { StatusPayload } from "@/providers/consent-provider";
+import { ConsentContext, type ConsentContextValue } from "@/providers/consent-context";
+import { PreferencesDialog } from "@/features/legal/PreferencesDialog";
+import { PolicyUpdateManager } from "@/features/legal/PolicyUpdateManager";
 
 type Route = {
   match: (url: string) => boolean;
@@ -41,7 +45,7 @@ const blockingDoc = {
   latestVersionId: "v-terms",
   latestVersion: "1.0",
   status: "NOT_ACCEPTED",
-};
+} as const;
 
 const consentRoute = (): Route => ({
   match: (u) => u.includes("/api/legal/consent"),
@@ -214,5 +218,61 @@ describe("PreferencesDialog", () => {
       await new Promise((resolve) => setTimeout(resolve, 1200));
     });
     expect(screen.queryByRole("region", { name: "Privacy choices" })).toBeNull();
+  });
+
+  it("issues exactly one status request when the dialog and the update manager mount together", async () => {
+    vi.stubGlobal("fetch", makeFetch([statusRoute([]), consentRoute()]));
+
+    render(
+      <ConsentProvider>
+        <PolicyUpdateManager />
+      </ConsentProvider>
+    );
+    await screen.findByRole("button", { name: "Accept all" }, { timeout: 4000 });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    const fetchMock = global.fetch as ReturnType<typeof vi.fn>;
+    const statusCalls = fetchMock.mock.calls.filter((call) =>
+      String(call[0]).includes("/api/legal/status")
+    );
+    expect(statusCalls).toHaveLength(1);
+  });
+
+  it("reads legal status from the provider instead of fetching it per mount", async () => {
+    const fetchSpy = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(
+      async () => ({ ok: false, status: 404, json: async () => ({}) } as Response)
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const value: ConsentContextValue & { legalStatus: StatusPayload | undefined } = {
+      states: { ANALYTICS: "unknown", OPTIONAL_TRACKING: "unknown" },
+      decide: vi.fn(),
+      setPurpose: vi.fn(),
+      syncLocal: vi.fn(),
+      legalStatus: {
+        status: {
+          documents: [blockingDoc],
+          pendingRequirements: [],
+          pendingNotifications: [],
+          hasBlockingReacceptance: false,
+        },
+      },
+    };
+
+    render(
+      <ConsentContext.Provider value={value}>
+        <PreferencesDialog />
+      </ConsentContext.Provider>
+    );
+
+    await screen.findByRole("button", { name: "Accept all" }, { timeout: 4000 });
+    expect(screen.getByText("Policies to accept")).toBeInTheDocument();
+
+    const statusCalls = fetchSpy.mock.calls.filter((call) =>
+      String(call[0]).includes("/api/legal/status")
+    );
+    expect(statusCalls).toHaveLength(0);
   });
 });

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { useLegalStatus, type StatusPayload } from "@/providers/consent-provider";
 import type {
   LegalPendingRequirement,
   LegalPendingNotification,
@@ -22,14 +23,6 @@ type QueueItem = {
   createdAt: string;
 };
 
-type StatusResponse = {
-  status: {
-    pendingRequirements: LegalPendingRequirement[];
-    pendingNotifications: LegalPendingNotification[];
-    hasBlockingReacceptance: boolean;
-  } | null;
-};
-
 const SEVERITY_LABEL: Record<string, string> = {
   MINOR: "Minor update",
   IMPORTANT: "Important update",
@@ -37,7 +30,7 @@ const SEVERITY_LABEL: Record<string, string> = {
   CRITICAL: "Critical update",
 };
 
-function buildQueue(status: NonNullable<StatusResponse["status"]>): QueueItem[] {
+function buildQueue(status: NonNullable<StatusPayload["status"]>): QueueItem[] {
   const items: QueueItem[] = [];
   for (const req of status.pendingRequirements ?? []) {
     items.push({
@@ -71,56 +64,25 @@ function buildQueue(status: NonNullable<StatusResponse["status"]>): QueueItem[] 
 }
 
 export function PolicyUpdateManager() {
+  const legalStatus = useLegalStatus();
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [blocking, setBlocking] = useState(false);
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [acceptError, setAcceptError] = useState<"offline" | "failed" | null>(null);
   const [closed, setClosed] = useState(false);
-  const checked = useRef(false);
 
   const current = queue[0] ?? null;
 
   useEffect(() => {
-    if (checked.current) return;
-    checked.current = true;
-
-    const hasSessionCookie = document.cookie.split(";").some((c) => {
-      const name = c.trim().split("=")[0];
-      return name.startsWith("sb-") && /-auth-token(\.\d+)?$/.test(name);
-    });
-    if (!hasSessionCookie) return;
-
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/legal/status", { credentials: "include" });
-        if (res.status === 401) {
-          if (!cancelled) setLoading(false);
-          return;
-        }
-        if (!res.ok) {
-          if (!cancelled) setLoading(false);
-          return;
-        }
-        const data = (await res.json()) as StatusResponse;
-        if (cancelled) return;
-        if (data.status) {
-          const items = buildQueue(data.status);
-          setQueue(items);
-          setBlocking(data.status.hasBlockingReacceptance);
-        }
-      } catch {
-        if (!cancelled) setLoading(false);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (legalStatus === undefined) return;
+    if (legalStatus.status) {
+      setQueue(buildQueue(legalStatus.status));
+      setBlocking(legalStatus.status.hasBlockingReacceptance);
+    }
+    setLoading(false);
+  }, [legalStatus]);
 
   if (loading || closed || !current) return null;
 
@@ -133,6 +95,7 @@ export function PolicyUpdateManager() {
     if (!current) return;
     setAccepting(true);
     setError(null);
+    setAcceptError(null);
     try {
       const res = await fetch("/api/legal/accept", {
         method: "POST",
@@ -161,6 +124,7 @@ export function PolicyUpdateManager() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
+      setAcceptError(navigator.onLine === false ? "offline" : "failed");
     } finally {
       setAccepting(false);
     }
@@ -211,6 +175,24 @@ export function PolicyUpdateManager() {
             <p role="alert" className="text-center text-caption text-error">
               {error}
             </p>
+          )}
+          {acceptError && (
+            <>
+              <p role="alert" className="text-center text-caption text-error">
+                {acceptError === "offline"
+                  ? "You're offline — connect to the internet to accept and continue."
+                  : "We couldn't save your acceptance. Your changes weren't recorded."}
+              </p>
+              <Button
+                variant="secondary"
+                size="lg"
+                fullWidth
+                loading={accepting}
+                onClick={handleAccept}
+              >
+                Retry
+              </Button>
+            </>
           )}
           <Button variant="primary" size="lg" fullWidth loading={accepting} onClick={handleAccept}>
             {current.kind === "reacceptance" ? "I understand and accept" : "Got it"}

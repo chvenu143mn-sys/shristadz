@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
   CONSENT_PURPOSES,
   setConsentState,
@@ -10,6 +10,8 @@ import {
   type ConsentState,
 } from "@/lib/consent-client";
 import { ConsentContext, type ConsentContextValue } from "@/providers/consent-context";
+import type { LegalPendingNotification, LegalPendingRequirement } from "@/lib/legal";
+import type { LegalStatusDoc } from "@/features/legal/consent-gate";
 import { PreferencesDialog } from "@/features/legal/PreferencesDialog";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { applyAnalyticsConsent } from "@/services/analytics";
@@ -17,6 +19,35 @@ import { applyAnalyticsConsent } from "@/services/analytics";
 // Consent only matters when the SDK can actually run; without a baked-in key
 // there is nothing to gate, so neither the banner nor the sync pass do work.
 const analyticsEnabled = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
+
+export type StatusPayload = {
+  status: {
+    documents: LegalStatusDoc[];
+    pendingRequirements: LegalPendingRequirement[];
+    pendingNotifications: LegalPendingNotification[];
+    hasBlockingReacceptance: boolean;
+  } | null;
+};
+
+let statusInflight: Promise<StatusPayload> | null = null;
+
+function requestLegalStatus(): Promise<StatusPayload> {
+  if (!statusInflight) {
+    statusInflight = (async () => {
+      try {
+        const res = await fetch("/api/legal/status", { credentials: "include" });
+        if (res.status !== 200) return { status: null };
+        const json = (await res.json().catch(() => null)) as StatusPayload | null;
+        return { status: json?.status ?? null };
+      } catch {
+        return { status: null };
+      }
+    })().finally(() => {
+      statusInflight = null;
+    });
+  }
+  return statusInflight;
+}
 
 // Best-effort persistence: guests get a 401 (their choice lives locally),
 // logged-in users land in user_consents. One retry covers the login race
@@ -45,6 +76,7 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     ANALYTICS: "unknown",
     OPTIONAL_TRACKING: "unknown",
   });
+  const [legalStatus, setLegalStatus] = useState<StatusPayload | undefined>(undefined);
 
   useEffect(() => {
     setStates(snapshotConsent());
@@ -68,30 +100,35 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
   // made on another device is honored here too; local guest grants are mirrored
   // up so they survive login. 401 = guest, keep local state.
   useEffect(() => {
-    if (!analyticsEnabled) return;
     let cancelled = false;
-    void (async () => {
-      try {
-        const res = await fetch("/api/legal/consent", { cache: "no-store" });
-        if (res.status !== 200) return;
-        const json = await res.json().catch(() => null);
-        const rows: Array<{ purpose: string; status: string }> = Array.isArray(json?.data)
-          ? json.data
-          : [];
-        if (cancelled) return;
-        const byPurpose = new Map(rows.map((row) => [row.purpose, row.status]));
-        for (const purpose of CONSENT_PURPOSES) {
-          const status = byPurpose.get(purpose);
-          if (status === "GRANTED" || status === "WITHDRAWN") {
-            setConsentState(purpose, status === "GRANTED" ? "granted" : "declined");
-          } else if (getLocalGranted(purpose)) {
-            persist(purpose, true);
+    const consentSync = analyticsEnabled
+      ? (async () => {
+          try {
+            const res = await fetch("/api/legal/consent", { cache: "no-store" });
+            if (res.status !== 200) return;
+            const json = await res.json().catch(() => null);
+            const rows: Array<{ purpose: string; status: string }> = Array.isArray(json?.data)
+              ? json.data
+              : [];
+            if (cancelled) return;
+            const byPurpose = new Map(rows.map((row) => [row.purpose, row.status]));
+            for (const purpose of CONSENT_PURPOSES) {
+              const status = byPurpose.get(purpose);
+              if (status === "GRANTED" || status === "WITHDRAWN") {
+                setConsentState(purpose, status === "GRANTED" ? "granted" : "declined");
+              } else if (getLocalGranted(purpose)) {
+                persist(purpose, true);
+              }
+            }
+          } catch {
+            // Offline / transient failure — local state stands.
           }
-        }
-      } catch {
-        // Offline / transient failure — local state stands.
-      }
-    })();
+        })()
+      : Promise.resolve();
+    const statusSync = requestLegalStatus().then((payload) => {
+      if (!cancelled) setLegalStatus(payload);
+    });
+    void Promise.all([consentSync, statusSync]);
     return () => {
       cancelled = true;
     };
@@ -122,9 +159,9 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     persist(changed, grant);
   }, []);
 
-  const value = useMemo<ConsentContextValue>(
-    () => ({ states, decide, setPurpose, syncLocal }),
-    [states, decide, setPurpose, syncLocal]
+  const value = useMemo<ConsentContextValue & { legalStatus: StatusPayload | undefined }>(
+    () => ({ states, decide, setPurpose, syncLocal, legalStatus }),
+    [states, decide, setPurpose, syncLocal, legalStatus]
   );
 
   return (
@@ -134,6 +171,13 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
       <AnalyticsTracker />
     </ConsentContext.Provider>
   );
+}
+
+export function useLegalStatus(): StatusPayload | undefined {
+  const ctx = useContext(ConsentContext) as
+    | (ConsentContextValue & { legalStatus?: StatusPayload })
+    | null;
+  return ctx?.legalStatus;
 }
 
 function getLocalGranted(purpose: ConsentPurpose): boolean {

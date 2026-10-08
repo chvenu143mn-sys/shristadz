@@ -1,5 +1,5 @@
 import { ReticleDev } from './reticle-dev';
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -88,11 +88,6 @@ const geistSans = Geist({
   variable: "--font-geist-sans",
   display: "swap",
 });
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-  display: "swap",
-});
 
 export const viewport: Viewport = {
   themeColor: "#000000",
@@ -172,7 +167,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     ],
   };
   return (
-    <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`dark ${geistSans.variable}`}>
       <head>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         {SPLASH_SCREENS.map(({ size, width, height, ratio }) => (

@@ -99,13 +99,17 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
 
   const google = async () => {
     setGoogleLoading(true);
-    trackEvent({ name: "signup_submitted", properties: { method: "google" } });
-    if (refParam) {
-      try {
-        localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
-      } catch {}
+    try {
+      trackEvent({ name: "signup_submitted", properties: { method: "google" } });
+      if (refParam) {
+        try {
+          localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
+        } catch {}
+      }
+      await signInWithGoogle();
+    } finally {
+      setGoogleLoading(false);
     }
-    await signInWithGoogle();
   };
 
   const back = () => {

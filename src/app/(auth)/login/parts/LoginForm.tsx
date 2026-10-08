@@ -35,8 +35,15 @@ export function LoginForm() {
   const deleteIntent = searchParams.get("intent") === "delete";
 
   useEffect(() => {
-    if (searchParams.get("error") === "mfa_expired") {
+    const error = searchParams.get("error");
+    if (error === "mfa_expired") {
       setErrors({ form: "That verification timed out. Sign in again to continue." });
+    } else if (error === "rate") {
+      setErrors({ form: "Too many attempts. Please wait a minute and try again." });
+    } else if (error === "google") {
+      setErrors({ form: "Google sign-in didn't complete. Please try again." });
+    } else if (searchParams.get("message") === "password-updated-sign-in") {
+      setErrors({ form: "Password updated — sign in with your new password." });
     }
     if (searchParams.get("verified") === "1") {
       toast("Email verified — sign in to continue.");
@@ -125,7 +132,11 @@ export function LoginForm() {
 
   const google = async () => {
     setGoogleLoading(true);
-    await signInWithGoogle(redirect);
+    try {
+      await signInWithGoogle(redirect);
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   const guest = () => {

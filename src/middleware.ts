@@ -310,6 +310,10 @@ export async function middleware(request: NextRequest) {
   const csp = buildCsp(nonce, `${request.nextUrl.origin}/api/csp-report`);
   requestHeaders.set("Content-Security-Policy", csp);
 
+  const key = ipKey(request);
+  const maintenanceP = maintenanceEnabled();
+  const rateLimitP = rateLimit({ key: `proxy:${key}`, ...PROXY });
+
   // Refresh before anything else reads cookies, so downstream server
   // components in THIS request see a valid token.
   const authCookies = await refreshAuthSession(request, requestHeaders);
@@ -351,7 +355,7 @@ export async function middleware(request: NextRequest) {
         authCookies
       );
     }
-    if (await maintenanceEnabled()) {
+    if (await maintenanceP) {
       return respond(
         NextResponse.json(
           { error: { code: "MAINTENANCE", message: "Getnayi is temporarily unavailable" } },
@@ -388,7 +392,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!pathname.startsWith("/api/") && pathname !== "/maintenance" && !ASSET_EXT_RE.test(pathname)) {
-    if (await maintenanceEnabled()) {
+    if (await maintenanceP) {
       const rewrite = NextResponse.rewrite(new URL("/maintenance", request.url), {
         request: { headers: requestHeaders },
         headers: { "x-gn-rid": rid, "Retry-After": "3600" },
@@ -397,8 +401,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  const key = ipKey(request);
-  const result = await rateLimit({ key: `proxy:${key}`, ...PROXY });
+  const result = await rateLimitP;
   if (!result.ok) {
     await logSecurityEvent(
       "rate_limit_blocked",

@@ -21,7 +21,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
   await enforceFlow(pathname);
 
   return (
-    <div className="sh-root">
+    <div className="sh-root" data-flow-guarded="1">
       <ReferralAutoClaim />
       <SideNav />
       <div className="sh-main">{children}</div>

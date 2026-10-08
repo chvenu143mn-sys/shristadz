@@ -23,9 +23,10 @@ import { AlertCircle, LogIn, RotateCw } from "lucide-react";
  * genuinely failed, so it never competes with page content or the splash.
  */
 
-const REQUEST_TIMEOUT_MS = 6_000;
-const RETRY_TIMEOUT_MS = 3_000;
-const HARD_TIMEOUT_MS = 9_000;
+const IS_DEV = process.env.NODE_ENV === "development";
+const REQUEST_TIMEOUT_MS = IS_DEV ? 30_000 : 6_000;
+const RETRY_TIMEOUT_MS = IS_DEV ? 30_000 : 3_000;
+const HARD_TIMEOUT_MS = IS_DEV ? 45_000 : 9_000;
 
 type BootPhase = "resolving" | "ready" | "failed";
 
@@ -56,6 +57,11 @@ export function AppBoot() {
     // by the server guard, not by this safety net.
     if (ran.current) return;
     ran.current = true;
+
+    if (document.querySelector("[data-flow-guarded]")) {
+      setPhase("ready");
+      return;
+    }
 
     let cancelled = false;
     const controller = new AbortController();

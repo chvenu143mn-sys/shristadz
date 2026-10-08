@@ -11,21 +11,24 @@ export async function GET(request: Request) {
 
     await logAdminAction({ action: "counts.view", request });
 
-    const [{ count: totalVideos }, { count: totalUsers }, { count: openReports }] = await Promise.all([
-      admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "PUBLISHED"),
-      admin.from("User").select("id", { count: "exact", head: true }),
-      admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
-    ]);
-
-    const [{ count: creatorCount }] = await Promise.all([
-      admin.from("User").select("id", { count: "exact", head: true }).eq("role", "CREATOR"),
-    ]);
-
     const weekStart = new Date();
     weekStart.setDate(weekStart.getDate() - 6);
     weekStart.setHours(0, 0, 0, 0);
 
-    const [{ data: videos }, { data: viewRows }, { data: users }, { data: reports }] = await Promise.all([
+    const [
+      { count: totalVideos },
+      { count: totalUsers },
+      { count: openReports },
+      { count: creatorCount },
+      { data: videos },
+      { data: viewRows },
+      { data: users },
+      { data: reports },
+    ] = await Promise.all([
+      admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "PUBLISHED"),
+      admin.from("User").select("id", { count: "exact", head: true }),
+      admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
+      admin.from("User").select("id", { count: "exact", head: true }).eq("role", "CREATOR"),
       admin.from("Video").select("id, title, createdAt, status").gte("createdAt", weekStart.toISOString()).order("createdAt", { ascending: false }),
       admin.from("Video").select("viewCount").eq("status", "PUBLISHED"),
       admin.from("User").select("id, name, username, role, createdAt").order("createdAt", { ascending: false }).limit(10),

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -67,12 +68,14 @@ export type CurrentUserWithAuth = CurrentUser & {
   isAdmin: boolean;
 };
 
-export async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
+export const getCurrentUser = cache(async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
   try {
     const supabase = await createClient();
-    const { data: { user: authUser }, error: authErr } = await supabase.auth.getUser();
+    const [{ data: { user: authUser }, error: authErr }, { data, error }] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.rpc("get_my_auth_profile"),
+    ]);
     if (authErr || !authUser?.email) return null;
-    const { data, error } = await supabase.rpc("get_my_auth_profile");
     if (error) throw error;
     if (data && data.length > 0) return data[0] as CurrentUserWithAuth;
     return null;
@@ -80,7 +83,7 @@ export async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
     console.error("[getCurrentUser]", err);
     throw err;
   }
-}
+});
 
 export async function requireAuth(): Promise<CurrentUserWithAuth> {
   const user = await getCurrentUser();
@@ -101,17 +104,21 @@ export async function requireAdmin(): Promise<CurrentUserWithAuth> {
 export async function requireAdminOrResponse(request?: Request): Promise<
   { user: CurrentUserWithAuth } | { error: Response }
 > {
-  const limited = await rateLimitGuard(request);
+  const [limited, authResult] = await Promise.all([
+    rateLimitGuard(request),
+    requireAdmin().then(
+      (user) => ({ user }),
+      (err) => ({ err })
+    ),
+  ]);
   if (limited) return { error: limited };
 
-  try {
-    const user = await requireAdmin();
-    return { user };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "";
+  if ("err" in authResult) {
+    const msg = authResult.err instanceof Error ? authResult.err.message : "";
     if (msg === "Unauthorized") {
       return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
     }
     return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
+  return { user: authResult.user };
 }

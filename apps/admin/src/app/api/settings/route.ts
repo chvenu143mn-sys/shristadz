@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   if (typeof body?.autoplay === "boolean") upserts.push({ key: "autoplay", value: String(body.autoplay) });
   if (typeof body?.showViews === "boolean") upserts.push({ key: "show_views", value: String(body.showViews) });
   if (typeof body?.signupsOpen === "boolean") upserts.push({ key: "signups_open", value: String(body.signupsOpen) });
-  for (const u of upserts) await admin.from("AppSetting").upsert(u, { onConflict: "key" });
+  if (upserts.length > 0) await admin.from("AppSetting").upsert(upserts, { onConflict: "key" });
   await logAdminAction({
     action: "settings.update",
     resourceType: "AppSetting",

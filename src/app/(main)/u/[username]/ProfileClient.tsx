@@ -45,33 +45,52 @@ export function PublicProfilePage({
     enqueueEvent({ type: "profile_visit", targetId: user.id, at: Date.now() });
   }, [user, isOwn]);
 
+  const initialId = initialUser?.id ?? null;
+
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/users/by-username/${encodeURIComponent(username)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (cancelled || !json?.user) {
+    const loadVideos = (creatorId: string) => {
+      fetch(`/api/feed?creatorId=${creatorId}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (cancelled) return;
+          const list: { creator?: { isFollowing?: unknown } }[] = json?.videos ?? [];
+          setVideos(list.map(apiVideo));
+          const feedFollowing = list[0]?.creator?.isFollowing;
+          if (typeof feedFollowing === "boolean") setFollowing(feedFollowing);
+          setVideosLoading(false);
+        })
+        .catch(() => {
           if (!cancelled) setVideosLoading(false);
-          return;
-        }
-        const mapped = apiCreator(json.user);
-        setUser(mapped);
-        setFollowing(!!json.user.isFollowing);
-        return fetch(`/api/feed?creatorId=${mapped.id}`);
-      })
-      .then((r) => (r?.ok ? r.json() : null))
-      .then((json) => {
-        if (cancelled) return;
-        setVideos((json?.videos ?? []).map(apiVideo));
-        setVideosLoading(false);
-      })
-      .catch(() => {
-        if (!cancelled) setVideosLoading(false);
-      });
+        });
+    };
+
+    if (initialId) {
+      loadVideos(initialId);
+    } else {
+      fetch(`/api/users/by-username/${encodeURIComponent(username)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (cancelled || !json?.user) {
+            if (!cancelled) {
+              setVideos([]);
+              setVideosLoading(false);
+            }
+            return;
+          }
+          const mapped = apiCreator(json.user);
+          setUser(mapped);
+          setFollowing(!!json.user.isFollowing);
+          loadVideos(mapped.id);
+        })
+        .catch(() => {
+          if (!cancelled) setVideosLoading(false);
+        });
+    }
     return () => {
       cancelled = true;
     };
-  }, [username, setFollowing]);
+  }, [username, setFollowing, initialId]);
 
   if (user === undefined) {
     return (

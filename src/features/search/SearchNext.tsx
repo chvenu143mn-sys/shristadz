@@ -403,6 +403,7 @@ export function SearchNext() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const inFlightRef = useRef(false);
 
   const debouncedQuery = useDebounce(query, DEBOUNCE_MS);
   const { queries: recent, add: addRecent, remove: removeRecent, clear: clearRecent } = useRecentSearches();
@@ -441,6 +442,7 @@ export function SearchNext() {
         setResults({ all: [], videos: [], products: [], hashtags: [], creators: [], brands: [] });
         setLoading(false);
         setError(null);
+        inFlightRef.current = false;
         return;
       }
 
@@ -482,6 +484,7 @@ export function SearchNext() {
         setError(err instanceof Error ? err.message : String(err));
       } finally {
         setLoading(false);
+        inFlightRef.current = false;
       }
     };
 
@@ -497,7 +500,8 @@ export function SearchNext() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting && !loading && !error) {
+        if (entries[0]?.isIntersecting && !error && !inFlightRef.current) {
+          inFlightRef.current = true;
           setPage((p) => p + 1);
         }
       },
@@ -506,7 +510,7 @@ export function SearchNext() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNext, loading, error, debouncedQuery]);
+  }, [hasNext, error, debouncedQuery]);
 
   const handleSearchSubmit = () => {
     addRecent(query.trim());

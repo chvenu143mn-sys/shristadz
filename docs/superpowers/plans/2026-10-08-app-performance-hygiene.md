@@ -43,7 +43,7 @@
 |------|------|-------|-------------------|-----|
 | 0 | 1 | controller | `scripts/ensure-next-cache.mjs`, `package.json`, `apps/admin/package.json`, AGENTS.md deploy note | CTRL-ENV-001/002/003 |
 | 1 | 2 | agent A1 server-core | `src/lib/flow/server.ts`, `src/lib/entitlements.ts`, `src/app/api/feed/**`, `src/features/feed/loadFeed.ts`, `src/app/api/suggestions/route.ts`, `src/app/api/me/route.ts` | PERF-001, 005, 007, 009, 013 (code), 014 |
-| 1 | 3 | agent A2 server-web | `src/app/api/events/**`, `src/lib/validation/events-validate.ts`, `src/app/api/legal/status/**`, `src/app/api/legal/consent/**`, `src/lib/supabase/actions.ts`, `src/app/api/billing/**`, `src/lib/account-purge.ts`, `src/lib/rate-limit.ts` (+ its consumers), `src/components/VitalsReporter.tsx`, `src/lib/vitals.ts`, `src/app/api/vitals/route.ts` | PERF-002, 003, 006, 008, 015, 017, 018, 004, CTRL-PERF-001 |
+| 1 | 3 | agent A2 server-web | `src/app/api/events/**`, `src/lib/events-validate.ts`, `src/app/api/legal/status/**`, `src/app/api/legal/consent/**`, `src/lib/supabase/actions.ts`, `src/app/api/billing/**`, `src/lib/account-purge.ts`, `src/lib/rate-limit.ts` (+ its consumers), `src/components/VitalsReporter.tsx`, `src/lib/vitals.ts`, `src/app/api/vitals/route.ts` | PERF-002, 003, 006, 008, 015, 017, 018, 004, CTRL-PERF-001 |
 | 1 | 4 | agent A3 admin | `apps/admin/**` (session, counts, push-health, settings, layout) | PERF-010, 011, 012, 016, CTRL-BUG-003(admin) |
 | 2 | 5 | agent B1 legal client | `src/providers/consent-provider.tsx`, `src/features/legal/PreferencesDialog.tsx`, `src/features/legal/PolicyUpdateManager.tsx`, `src/features/legal/consent-gate.ts` (read-only) | PERF-UI-001, 002, FLOW-001 |
 | 2 | 6 | agent B2 chrome | `src/middleware.ts`, `src/lib/supabase/middleware.ts`, `src/components/flow/AppBoot.tsx`, `src/app/(main)/layout.tsx`, `src/lib/flow/**` (read-only except AppBoot contract) | PERF-UI-003, 004 |
@@ -264,7 +264,7 @@ git commit -m "perf(sp2): flow/feed/me/suggestions serial rounds -> parallel + b
 ### Task 3: server-web perf + vitals (agent A2)
 
 **Files:**
-- Modify: `src/app/api/events/batch/route.ts`, `src/lib/validation/events-validate.ts`, `src/app/api/legal/status/route.ts`, `src/app/api/legal/consent/route.ts`, `src/lib/supabase/actions.ts` (:117-200 login), `src/app/api/billing/cancel/route.ts`, `checkout`, `plan-change` routes, `src/lib/account-purge.ts` (:30-90), `src/lib/rate-limit.ts` + selected hot consumers, `src/components/VitalsReporter.tsx`, `src/lib/vitals.ts`, `src/app/api/vitals/route.ts`
+- Modify: `src/app/api/events/batch/route.ts`, `src/lib/events-validate.ts`, `src/app/api/legal/status/route.ts`, `src/app/api/legal/consent/route.ts`, `src/lib/supabase/actions.ts` (:117-200 login), `src/app/api/billing/cancel/route.ts`, `checkout`, `plan-change` routes, `src/lib/account-purge.ts` (:30-90), `src/lib/rate-limit.ts` + selected hot consumers, `src/components/VitalsReporter.tsx`, `src/lib/vitals.ts`, `src/app/api/vitals/route.ts`
 
 **Interfaces:**
 - Consumes: `rateLimit(key, limit, window)` helper; `acceptLegalVersion` RPC (Task 17 later replaces its SQL body — do not touch SQL here).
@@ -309,7 +309,7 @@ Run: `npm run typecheck` → 0 errors. Run: `npm run lint` → 0 new issues in t
 - [ ] **Step 10: Commit**
 
 ```bash
-git add src/app/api/events src/lib/validation/events-validate.ts src/app/api/legal src/lib/supabase/actions.ts src/app/api/billing src/lib/account-purge.ts src/lib/rate-limit.ts src/components/VitalsReporter.tsx src/lib/vitals.ts src/app/api/vitals/route.ts src/providers/consent-provider.tsx
+git add src/app/api/events src/lib/events-validate.ts src/app/api/legal src/lib/supabase/actions.ts src/app/api/billing src/lib/account-purge.ts src/lib/rate-limit.ts src/components/VitalsReporter.tsx src/lib/vitals.ts src/app/api/vitals/route.ts src/providers/consent-provider.tsx
 git commit -m "perf(sp2): events/legal/billing/vitals serial rounds -> pipelined + one beacon"
 ```
 

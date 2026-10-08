@@ -84,6 +84,9 @@ export default function FollowersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +100,7 @@ export default function FollowersPage() {
       .then((json) => {
         if (cancelled) return;
         setList((json?.users ?? []).map(apiCreatorCard));
+        setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
       })
       .catch(() => {
         if (!cancelled) setError("Couldn't load your followers. Try again.");
@@ -108,6 +112,26 @@ export default function FollowersPage() {
       cancelled = true;
     };
   }, [attempt]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setMoreError(false);
+    try {
+      const res = await fetch(`/api/users/me/followers?cursor=${encodeURIComponent(nextCursor)}`);
+      if (!res.ok) throw new Error("request failed");
+      const json = await res.json();
+      setList((prev) => {
+        const seen = new Set(prev.map((c) => c.id));
+        return [...prev, ...(json?.users ?? []).map(apiCreatorCard).filter((c: Creator) => !seen.has(c.id))];
+      });
+      setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
+    } catch {
+      setMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const results = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
@@ -169,16 +193,25 @@ export default function FollowersPage() {
           </button>
         </div>
       ) : results.length > 0 ? (
-        <div className="pf-listBody">
-          <VirtualList
-            items={results}
-            rowKey={(c) => c.id}
-            estimateSize={72}
-            height="100%"
-            rowClassName=""
-            renderItem={(c) => <FollowRow creator={c} />}
-          />
-        </div>
+        <>
+          <div className="pf-listBody">
+            <VirtualList
+              items={results}
+              rowKey={(c) => c.id}
+              estimateSize={72}
+              height="100%"
+              rowClassName=""
+              renderItem={(c) => <FollowRow creator={c} />}
+            />
+          </div>
+          {nextCursor && (
+            <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 16px" }}>
+              <button type="button" onClick={loadMore} disabled={loadingMore} className="op-btn-accent">
+                {moreError ? "Couldn't load more. Retry" : loadingMore ? "Loading…" : "Load more"}
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="pf-empty">
           <User size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />

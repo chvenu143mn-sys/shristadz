@@ -36,18 +36,24 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  const cursor = request.nextUrl.searchParams.get("cursor");
+  if (cursor && Number.isNaN(Date.parse(cursor))) {
+    return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+  }
+
   const { data, error } = await supabase.rpc("get_followers", {
     p_user_id: userId,
     p_limit: 50,
+    p_cursor: cursor ?? null,
   });
   if (error) {
     console.error("Followers list error:", error);
     return NextResponse.json({ error: "Failed to load followers" }, { status: 500 });
   }
 
-  const result = data as { items?: unknown[] } | null;
+  const result = data as { items?: unknown[]; nextCursor?: string | null } | null;
   return applyHeaders(
-    NextResponse.json({ users: result?.items ?? [] }),
+    NextResponse.json({ users: result?.items ?? [], nextCursor: result?.nextCursor ?? null }),
     isMe ? ME_CACHE : CACHE
   );
 }

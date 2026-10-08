@@ -94,7 +94,7 @@ export function CommentsBody({
             />
           </div>
           {hasMore && (
-            <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 16px" }}>
+            <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 16px", paddingBottom: "calc(16px + env(safe-area-inset-bottom) + 112px)" }}>
               <button type="button" onClick={onLoadMore} disabled={loadingMore} style={controlStyle}>
                 {moreError ? "Couldn't load more. Retry" : loadingMore ? "Loading…" : "Load more comments"}
               </button>

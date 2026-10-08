@@ -1,51 +1,13 @@
-import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { getLegalStatusData } from "@/lib/legal";
-import { isSessionCookieName } from "@/lib/cookies";
-
-const STATUS_CACHE_TTL_MS = 30_000;
-const STATUS_CACHE_MAX_ENTRIES = 200;
-const statusCache = new Map<string, { expires: number; body: string }>();
-
-function hasSessionCookie(request: NextRequest): boolean {
-  return Array.from(request.cookies.getAll()).some((c) => isSessionCookieName(c.name));
-}
-
-function sessionKey(request: NextRequest): string {
-  const parts = request.cookies
-    .getAll()
-    .filter((c) => isSessionCookieName(c.name))
-    .map((c) => `${c.name}=${c.value}`)
-    .sort();
-  return createHash("sha256").update(parts.join("&")).digest("hex");
-}
-
-function readStatusCache(key: string): string | null {
-  const hit = statusCache.get(key);
-  if (!hit) return null;
-  if (hit.expires <= Date.now()) {
-    statusCache.delete(key);
-    return null;
-  }
-  return hit.body;
-}
-
-function writeStatusCache(key: string, body: string): void {
-  statusCache.delete(key);
-  statusCache.set(key, { expires: Date.now() + STATUS_CACHE_TTL_MS, body });
-  if (statusCache.size <= STATUS_CACHE_MAX_ENTRIES) return;
-  const now = Date.now();
-  for (const [entryKey, entry] of statusCache) {
-    if (entry.expires <= now) statusCache.delete(entryKey);
-  }
-  while (statusCache.size > STATUS_CACHE_MAX_ENTRIES) {
-    const oldest = statusCache.keys().next();
-    if (oldest.done) break;
-    statusCache.delete(oldest.value);
-  }
-}
+import {
+  hasSessionCookie,
+  readStatusCache,
+  statusCacheKey,
+  writeStatusCache,
+} from "@/lib/legal-status-cache";
 
 function statusResponse(body: string): NextResponse {
   return new NextResponse(body, {
@@ -67,7 +29,7 @@ export async function GET(request: NextRequest) {
     const rl = await rateLimit({ key: `legal-status:${ip}`, limit: 30, windowMs: 60_000 });
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-    const key = sessionKey(request);
+    const key = statusCacheKey(request);
     const cached = readStatusCache(key);
     if (cached !== null) return statusResponse(cached);
 

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { acceptLegalVersion } from "@/lib/legal";
+import { invalidateStatusCache } from "@/lib/legal-status-cache";
 
 const LEGAL_SOURCES = new Set([
   "SIGNUP",
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
       source,
       acceptanceMethod,
     });
+    invalidateStatusCache(request);
 
     return NextResponse.json(result);
   } catch (error) {

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { FileQuestion, SearchX } from "lucide-react";
+import { FileQuestion, SearchX, TriangleAlert } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { VideoPlayerClient } from "./VideoPlayerClient";
 import { apiVideo } from "@/features/feed/mappers";
@@ -28,24 +28,68 @@ export function VideoPlayerPageClient({
 }) {
   const router = useRouter();
   const [video, setVideo] = useState<VideoPost | null | undefined>(initialVideo === null ? undefined : initialVideo);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [reportFor, setReportFor] = useState<string | null>(null);
+  const runRef = useRef(0);
+
+  const loadVideo = useCallback(() => {
+    const run = ++runRef.current;
+    setFailed(false);
+    fetch(`/api/videos/${id}`)
+      .then(
+        async (
+          r
+        ): Promise<{ ok: true; post: VideoPost | null } | { ok: false }> => {
+          if (r.status === 404) return { ok: true, post: null };
+          if (!r.ok) return { ok: false };
+          const json = await r.json();
+          return { ok: true, post: json?.video ? apiVideo(json.video) : null };
+        }
+      )
+      .then((res) => {
+        if (runRef.current !== run) return;
+        if (!res.ok) {
+          setFailed(true);
+          return;
+        }
+        setVideo(res.post);
+      })
+      .catch(() => {
+        if (runRef.current !== run) return;
+        setFailed(true);
+      });
+  }, [id]);
+
+  const retry = useCallback(() => {
+    setFailed(false);
+    setAttempt((a) => a + 1);
+  }, []);
 
   useEffect(() => {
     if (initialVideo) return;
-    let cancelled = false;
-    fetch(`/api/videos/${id}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (cancelled) return;
-        setVideo(json?.video ? apiVideo(json.video) : null);
-      })
-      .catch(() => {
-        if (!cancelled) setVideo(null);
-      });
+    loadVideo();
     return () => {
-      cancelled = true;
+      runRef.current += 1;
     };
-  }, [id, initialVideo]);
+  }, [initialVideo, loadVideo, attempt]);
+
+  if (failed) {
+    return (
+      <div className="vp-page">
+        <div className="vp-page-error" role="alert">
+          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
+          <p className="vp-page-error-title">Something went wrong</p>
+          <p className="vp-page-error-sub">
+            We couldn&apos;t load this video — check your connection.
+          </p>
+          <button type="button" onClick={retry} className="vp-btn-back">
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (video === undefined) {
     return (

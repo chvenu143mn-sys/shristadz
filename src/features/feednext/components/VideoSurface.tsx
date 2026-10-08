@@ -48,6 +48,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
 
   const isHls = src?.includes(".m3u8") ?? false;
   const effectiveSoundOn = soundOn && !blockedRef.current;
+  const soundOnRef = useRef(effectiveSoundOn);
   const watchedRef = useRef<string | null>(null);
   const reducedMotionRef = useRef(false);
 
@@ -61,6 +62,10 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
+
+  useEffect(() => {
+    soundOnRef.current = effectiveSoundOn;
+  }, [effectiveSoundOn]);
 
   useEffect(() => {
     if (active) {
@@ -185,7 +190,6 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
     // Initial load: show the spinner until the first playable frame fires
     // canplay/playing. Failed attaches clear it via onError/fail paths.
     setBuffering(true);
-    video.muted = !effectiveSoundOn;
     video.playsInline = true;
     video.preload = "auto";
 
@@ -206,7 +210,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
           recordVideoWatched();
         }
       } catch {
-        if (!blockedRef.current && effectiveSoundOn) {
+        if (!blockedRef.current && soundOnRef.current) {
           blockedRef.current = true;
           video.muted = true;
           try {
@@ -256,7 +260,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
       video.removeEventListener("error", onError);
       cleanup();
     };
-  }, [active, src, isHls, effectiveSoundOn, attachHls, onAutoplayBlocked]);
+  }, [active, src, isHls, attachHls, onAutoplayBlocked]);
 
   useEffect(() => {
     const video = videoRef.current;

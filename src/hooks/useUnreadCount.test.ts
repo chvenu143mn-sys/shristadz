@@ -50,6 +50,14 @@ describe("useUnreadCount behind one UnreadCountProvider", () => {
 
   it("fetches once for three consumers when the session marker is visible", async () => {
     document.cookie = "gn_authed=1";
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/notifications/unread")) {
+        return { ok: true, status: 200, json: async () => ({ count: 5 }) } as Response;
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
     const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
     try {
       const { result } = renderHook(useThreeConsumers, { wrapper: Wrapper });
@@ -57,25 +65,32 @@ describe("useUnreadCount behind one UnreadCountProvider", () => {
       await waitFor(() => expect(result.current[0].count).toBe(5));
       expect(result.current[1].count).toBe(5);
       expect(result.current[2].count).toBe(5);
-      expect(rpcMock).toHaveBeenCalledTimes(1);
+      expect(
+        fetchMock.mock.calls.filter((call) => String(call[0]).includes("/api/notifications/unread"))
+      ).toHaveLength(1);
       expect(getUserMock).toHaveBeenCalledTimes(1);
       expect(countPollStarts(setIntervalSpy.mock.calls)).toBe(1);
     } finally {
       setIntervalSpy.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 
   it("never fetches without any session signal", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) } as Response));
+    vi.stubGlobal("fetch", fetchMock);
     const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
     try {
       const { result } = renderHook(useThreeConsumers, { wrapper: Wrapper });
 
       await waitFor(() => expect(result.current.every((v) => v.count === 0)).toBe(true));
+      expect(fetchMock).not.toHaveBeenCalled();
       expect(rpcMock).not.toHaveBeenCalled();
       expect(getUserMock).not.toHaveBeenCalled();
       expect(countPollStarts(setIntervalSpy.mock.calls)).toBe(0);
     } finally {
       setIntervalSpy.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 

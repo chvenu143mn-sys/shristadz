@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
@@ -80,6 +80,10 @@ async function renderAndAccept() {
 }
 
 describe("PolicyUpdateManager", () => {
+  beforeEach(() => {
+    document.cookie = "gn_authed=1";
+  });
+
   afterEach(() => {
     cleanup();
     Object.defineProperty(window.navigator, "onLine", { value: true, configurable: true });

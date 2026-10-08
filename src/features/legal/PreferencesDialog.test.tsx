@@ -83,6 +83,7 @@ describe("PreferencesDialog", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
     window.localStorage.clear();
+    document.cookie = "gn_authed=1";
   });
 
   afterEach(() => {

@@ -200,7 +200,7 @@ function buildCsp(nonce: string, reportUri: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
-    "connect-src 'self' https: wss: https://vitals.vercel-insights.com https://challenges.cloudflare.com",
+    `connect-src 'self' https: wss: https://vitals.vercel-insights.com https://challenges.cloudflare.com${isDev ? " ws://localhost:4400 ws://127.0.0.1:4400" : ""}`,
     "frame-src 'self' https://iframe.mediadelivery.net https://challenges.cloudflare.com https://api.razorpay.com",
     "font-src 'self' data:",
     "object-src 'none'",

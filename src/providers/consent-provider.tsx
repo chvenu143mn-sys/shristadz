@@ -10,6 +10,7 @@ import {
   type ConsentState,
 } from "@/lib/consent-client";
 import { ConsentContext, type ConsentContextValue } from "@/providers/consent-context";
+import { hasSessionCookie } from "@/lib/flow/client-role";
 import type { LegalPendingNotification, LegalPendingRequirement } from "@/lib/legal";
 import type { LegalStatusDoc } from "@/features/legal/consent-gate";
 import { PreferencesDialog } from "@/features/legal/PreferencesDialog";
@@ -101,6 +102,9 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
   // up so they survive login. 401 = guest, keep local state.
   useEffect(() => {
     let cancelled = false;
+    // Guests keep consent purely in localStorage — skip both session APIs so a
+    // logged-out visit never fires 401s (same gate as unread-count-provider).
+    if (!hasSessionCookie()) return;
     const consentSync = analyticsEnabled
       ? (async () => {
           try {

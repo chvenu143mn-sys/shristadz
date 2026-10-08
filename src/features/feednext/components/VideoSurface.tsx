@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Hls from "hls.js";
 import { Captions, Pause, Play } from "lucide-react";
 import { sendFeedEvents } from "../interactions";
 import { recordVideoWatched } from "@/lib/pwa/engagement";
@@ -27,7 +26,7 @@ type VideoSurfaceProps = {
 
 export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldMount, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const hlsRef = useRef<Hls | null>(null);
+  const hlsRef = useRef<import("hls.js").default | null>(null);
   const startedRef = useRef(false);
   const pausedByUserRef = useRef(false);
   const blockedRef = useRef(false);
@@ -123,17 +122,17 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   }, []);
 
   const attachHls = useCallback(
-    (video: HTMLVideoElement, url: string) => {
-      if (!Hls.isSupported()) {
+    (video: HTMLVideoElement, url: string, HlsCtor: typeof import("hls.js").default) => {
+      if (!HlsCtor.isSupported()) {
         setFailed(true);
         return;
       }
       netRetryRef.current = 0;
       mediaRetryRef.current = 0;
-      const hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
+      const hls = new HlsCtor({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
       hls.loadSource(url);
       hls.attachMedia(video);
-      hls.on(Hls.Events.ERROR, (_event, data) => {
+      hls.on(HlsCtor.Events.ERROR, (_event, data) => {
         if (!data.fatal) return;
         const fail = () => {
           hls.destroy();
@@ -141,7 +140,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
           setFailed(true);
         };
         switch (data.type) {
-          case Hls.ErrorTypes.NETWORK_ERROR:
+          case HlsCtor.ErrorTypes.NETWORK_ERROR:
             if (netRetryRef.current < 3) {
               netRetryRef.current += 1;
               hls.startLoad();
@@ -149,7 +148,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
               fail();
             }
             break;
-          case Hls.ErrorTypes.MEDIA_ERROR:
+          case HlsCtor.ErrorTypes.MEDIA_ERROR:
             if (mediaRetryRef.current < 2) {
               mediaRetryRef.current += 1;
               hls.recoverMediaError();
@@ -193,8 +192,20 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
     video.playsInline = true;
     video.preload = "auto";
 
-    if (isHls && Hls.isSupported()) {
-      attachHls(video, src);
+    // hls.js is 569KB decoded / 179KB on the wire and only needed when an HLS
+    // stream actually attaches — load it on demand so non-video first views
+    // (settings-class pages prefetch the feed) never download the player.
+    let cancelled = false;
+    if (isHls) {
+      void (async () => {
+        const HlsCtor = (await import("hls.js")).default;
+        if (cancelled) return;
+        if (HlsCtor.isSupported()) {
+          attachHls(video, src, HlsCtor);
+        } else {
+          video.src = src;
+        }
+      })();
     } else {
       video.src = src;
     }
@@ -252,6 +263,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
     video.addEventListener("error", onError);
 
     return () => {
+      cancelled = true;
       video.removeEventListener("timeupdate", onTimeUpdate);
       video.removeEventListener("waiting", onWaiting);
       video.removeEventListener("stalled", onStalled);

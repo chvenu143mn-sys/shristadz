@@ -22,9 +22,10 @@ export function UnreadCountProvider({ children }: { children: React.ReactNode })
   const fetchCount = useCallback(async () => {
     if (!hasSessionCookie()) return;
     try {
-      if (!client) client = createClient();
-      const { data } = await client.rpc("get_unread_notification_count");
-      setCount(data ?? 0);
+      const res = await fetch("/api/notifications/unread", { cache: "no-store", credentials: "same-origin" });
+      if (!res.ok) return;
+      const body = (await res.json()) as { count?: unknown };
+      setCount(typeof body.count === "number" ? body.count : 0);
     } catch {}
   }, []);
 

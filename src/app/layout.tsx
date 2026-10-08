@@ -183,7 +183,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">{process.env.NODE_ENV === 'development' ? (
+      <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">{process.env.NODE_ENV === 'development' && process.env.RETICLE_TOKEN && process.env.RETICLE_ROOT ? (
           <ReticleDev token={process.env.RETICLE_TOKEN} root={process.env.RETICLE_ROOT} />
         ) : null}
         <SplashScreen />

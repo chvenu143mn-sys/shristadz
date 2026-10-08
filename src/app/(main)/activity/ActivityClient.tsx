@@ -139,14 +139,14 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   const earlierItems = items.filter((n) => n.isRead);
 
   const markAllRead = useCallback(async () => {
-    const unread = items.filter((n) => !n.isRead).map((n) => n.id);
+    const unread = items.filter((n) => !n.isRead);
     if (unread.length === 0) return;
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
       const res = await fetch("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notificationIds: unread.slice(0, 50) }),
+        body: JSON.stringify({ markAllRead: true }),
       });
       if (!res.ok) throw new Error("mark-read failed");
       window.dispatchEvent(new Event("gn:notifications-read"));

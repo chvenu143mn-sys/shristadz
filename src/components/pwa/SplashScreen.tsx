@@ -20,7 +20,14 @@ export function SplashScreen() {
       setVisible(false);
       return;
     }
+    const FLOOR_MS = 400;
+    const CAP_MS = 1400;
+    const startedAt = Date.now();
+    let done = false;
+    let loadTimer: number | undefined;
     const dismiss = () => {
+      if (done) return;
+      done = true;
       if (reduce) {
         setVisible(false);
         sessionStorage.setItem("getnayi:splash-shown", "1");
@@ -32,17 +39,22 @@ export function SplashScreen() {
         sessionStorage.setItem("getnayi:splash-shown", "1");
       }, 420);
     };
-    const t = setTimeout(dismiss, 1400);
-    const onReady = () => {
+    const floorTimer = window.setTimeout(() => {
       if (document.readyState === "complete") dismiss();
+    }, FLOOR_MS);
+    const capTimer = window.setTimeout(dismiss, CAP_MS);
+    const onReady = () => {
+      const remaining = FLOOR_MS - (Date.now() - startedAt);
+      if (remaining <= 0) dismiss();
+      else loadTimer = window.setTimeout(dismiss, remaining);
     };
-    if (document.readyState === "complete") {
-      // already complete, keep the composed minimum
-    } else {
+    if (document.readyState !== "complete") {
       window.addEventListener("load", onReady, { once: true });
     }
     return () => {
-      clearTimeout(t);
+      window.clearTimeout(floorTimer);
+      window.clearTimeout(capTimer);
+      if (loadTimer !== undefined) window.clearTimeout(loadTimer);
       window.removeEventListener("load", onReady);
     };
   }, []);

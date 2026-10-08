@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { Search, X, ChevronLeft, Compass, Upload, Bell, User, Bookmark, Video } from "lucide-react";
+import { Search, X, ChevronLeft, Compass, Upload, Bell, User, Bookmark, Video, TriangleAlert } from "lucide-react";
 import type { Creator } from "@/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { VirtualList } from "@/components/ui/VirtualList";
@@ -12,6 +12,7 @@ import { VerifiedBadge } from "@/components/ui/Badge";
 import { apiCreatorCard } from "@/features/feed/mappers";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import "@/features/profile/profile.css";
+import "@/features/operate/operate.css";
 
 function FollowRow({ creator }: { creator: Creator }) {
   const router = useRouter();
@@ -81,22 +82,32 @@ export default function FollowersPage() {
   const debouncedQuery = useDebouncedValue(query, 200);
   const [list, setList] = useState<Creator[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError(null);
     fetch("/api/users/me/followers")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (!cancelled) setList((json?.users ?? []).map(apiCreatorCard));
+      .then((r) => {
+        if (!r.ok) throw new Error("request failed");
+        return r.json();
       })
-      .catch(() => {})
+      .then((json) => {
+        if (cancelled) return;
+        setList((json?.users ?? []).map(apiCreatorCard));
+      })
+      .catch(() => {
+        if (!cancelled) setError("Couldn't load your followers. Try again.");
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   const results = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
@@ -148,6 +159,15 @@ export default function FollowersPage() {
 
       {loading ? (
         <div className="pf-listLoading">Loading…</div>
+      ) : error ? (
+        <div className="op-empty">
+          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
+          <p className="op-empty-title">Something went wrong</p>
+          <p className="op-empty-sub">{error}</p>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="op-btn-accent" style={{ marginTop: 16 }}>
+            Retry
+          </button>
+        </div>
       ) : results.length > 0 ? (
         <div className="pf-listBody">
           <VirtualList

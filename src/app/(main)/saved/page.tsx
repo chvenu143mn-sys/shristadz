@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Bookmark, Heart, TriangleAlert } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
@@ -104,6 +105,9 @@ export default function SavedPage() {
           <Bookmark size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="op-empty-title">No saved videos</p>
           <p className="op-empty-sub">Tap Save on any video — it will appear here.</p>
+          <Link href="/discover" className="op-btn-accent" style={{ marginTop: 16 }}>
+            Find videos to save
+          </Link>
         </div>
       ) : (
         <div className="op-saved-grid">

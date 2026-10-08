@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, AlertCircle, Info } from "lucide-react";
 import { haptics } from "@/lib/haptics";
 import "@/features/ui/ui.css";
@@ -60,8 +60,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  const value = useMemo(() => ({ toast }), [toast]);
+
   return (
-    <ToastContext.Provider value={{ toast }}>
+    <ToastContext.Provider value={value}>
       {children}
       <div className="ui-toast-wrap" role="status" aria-live="polite">
         {toasts.map((t) => {

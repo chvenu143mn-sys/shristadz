@@ -46,8 +46,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   const [ccOn, setCcOn] = useState(false);
 
   const isHls = src?.includes(".m3u8") ?? false;
-  const effectiveSoundOn = soundOn && !blockedRef.current;
-  const soundOnRef = useRef(effectiveSoundOn);
+  const soundOnRef = useRef(soundOn);
   const watchedRef = useRef<string | null>(null);
   const reducedMotionRef = useRef(false);
 
@@ -63,8 +62,8 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   }, []);
 
   useEffect(() => {
-    soundOnRef.current = effectiveSoundOn;
-  }, [effectiveSoundOn]);
+    soundOnRef.current = soundOn;
+  }, [soundOn]);
 
   useEffect(() => {
     if (active) {
@@ -274,14 +273,17 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
     };
   }, [active, src, isHls, attachHls, onAutoplayBlocked]);
 
+  // blockedRef only guards the one-shot muted replay in tryPlay: an autoplay
+  // block flips it, but it must not veto the sound prop, or the speaker toggle
+  // stays dead until the slide is scrolled away and back.
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !active) return;
-    video.muted = !effectiveSoundOn;
-    if (effectiveSoundOn && video.paused && !pausedByUserRef.current) {
+    video.muted = !soundOn;
+    if (soundOn && video.paused && !pausedByUserRef.current) {
       video.play().catch(() => {});
     }
-  }, [effectiveSoundOn, active]);
+  }, [soundOn, active]);
 
   const toggleCC = useCallback(
     (e: React.MouseEvent) => {

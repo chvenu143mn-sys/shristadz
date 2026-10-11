@@ -14,7 +14,6 @@ let queue: InteractionEvent[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 let flushing = false;
 let listenersInstalled = false;
-let retriedBatch: InteractionEvent[] | null = null;
 
 function isClient(): boolean {
   return typeof window !== "undefined";
@@ -72,28 +71,14 @@ async function flush(useBeacon = false): Promise<void> {
   const batch = queue;
   queue = [];
   try {
-    const ok = await postBatch(batch, useBeacon);
-    if (!ok) {
-      if (retriedBatch === batch) {
-        retriedBatch = null;
-        return;
-      }
-      retriedBatch = batch;
-      for (let i = batch.length - 1; i >= 0; i--) {
-        if (queue.length >= MAX_QUEUE) queue.shift();
-        queue.unshift(batch[i]);
-      }
-      const retry = batch;
-      retriedBatch = retry;
-      const ok2 = await postBatch(retry, false);
-      if (ok2) {
-        retriedBatch = null;
-      } else {
-        queue = queue.filter((ev) => !retry.includes(ev));
-        retriedBatch = null;
-      }
-    } else {
-      retriedBatch = null;
+    if (await postBatch(batch, useBeacon)) return;
+    // At-least-once: re-queue only when BOTH attempts failed. A delivered batch
+    // must never be put back — the scheduled flush would re-POST it and every
+    // view/store_click/progress in it would count twice.
+    if (await postBatch(batch, false)) return;
+    for (let i = batch.length - 1; i >= 0; i--) {
+      if (queue.length >= MAX_QUEUE) queue.shift();
+      queue.unshift(batch[i]);
     }
   } finally {
     flushing = false;

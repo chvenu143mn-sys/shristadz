@@ -305,8 +305,17 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     status = "ONBOARDING_REQUIRED";
   } else {
     const capabilityOutcome = await capabilityRead;
-    if (!capabilityOutcome.ok) throw capabilityOutcome.err;
-    if (!capabilityOutcome.value) status = "ONBOARDING_COMPLETE";
+    let hasCapability = false;
+    if (capabilityOutcome.ok) {
+      hasCapability = capabilityOutcome.value;
+    } else {
+      // Same degrade contract as the flow/MFA/entitlement reads above: a failed
+      // service-role read is never a routing decision, and must not 500 every
+      // protected page. Assume no capability so the user lands on the plain app.
+      const err = capabilityOutcome.err;
+      console.error("[flow] capability read failed:", err instanceof Error ? err.message : String(err));
+    }
+    if (!hasCapability) status = "ONBOARDING_COMPLETE";
     else if (!subscriptionEntitled) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SUBSCRIPTION_REQUIRED";
     else if (!creatorSetupComplete) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
     else status = "CREATOR_ACTIVE";

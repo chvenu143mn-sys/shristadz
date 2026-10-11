@@ -26,56 +26,59 @@ export type FeedResult = {
 };
 
 export function formatFeedVideos(rows: unknown[]): any[] {
-  return (rows as any[]).map((v) => ({
-    id: v.id,
-    title: v.title,
-    description: v.description,
-    videoUrl: signedStreamUrl(v.videoUrl, 2 * 60 * 60),
-    embedUrl: feedEmbedUrl(v.videoUrl),
-    thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
-    duration: v.duration,
-    contentType: v.contentType,
-    disclosure: v.disclosure ?? null,
-    viewCount: v.viewCount,
-    likeCount: v.likeCount ?? 0,
-    commentCount: v.commentCount ?? 0,
-    saveCount: v.saveCount ?? 0,
-    isLiked: v.isLiked ?? false,
-    isSaved: v.isSaved ?? false,
-    createdAt: v.createdAt,
-    creator: v.creator
-      ? {
-          id: v.creator.id,
-          username: v.creator.username,
-          name: v.creator.name,
-          image: v.creator.image,
-          isVerified: v.creator.isVerified,
-          followerCount: v.creator.followerCount,
-          followingCount: v.creator.followingCount,
-          isFollowing: v.creator.isFollowing ?? false,
-          displayName: v.creator.displayName ?? v.creator.creatorProfile?.displayName ?? null,
-          tagline: v.creator.tagline ?? v.creator.creatorProfile?.tagline ?? null,
-        }
-      : null,
-    products: (v.products ?? []).map((p: any) => ({
-      id: p.id,
-      title: p.title,
-      url: p.url,
-      price: p.price,
-      mrp: p.mrp ?? null,
-      discountPercent: p.discountPercent ?? null,
-      couponCode: p.couponCode ?? null,
-      couponLabel: p.couponLabel ?? null,
-      imageUrl: p.imageUrl,
-      realImageUrl: p.realImageUrl,
-      isAffiliate: p.isAffiliate ?? false,
-      storeName: p.storeName ?? null,
-      goodFor: p.goodFor ?? null,
-      skipIf: p.skipIf ?? null,
-      urlCheckedAt: p.urlCheckedAt ?? null,
-    })),
-    category: typeof v.category === "string" ? v.category : (v.category?.name ?? v.category?.slug ?? null),
-  }));
+  return (rows as any[])
+    // A row whose creator join came back empty has no author to render, follow
+    // or share, and FeedVideo.creator is non-nullable by contract. Emitting it
+    // as null crashed every unguarded consumer, so the row never leaves here.
+    .filter((v) => v?.creator)
+    .map((v) => ({
+      id: v.id,
+      title: v.title,
+      description: v.description,
+      videoUrl: signedStreamUrl(v.videoUrl, 2 * 60 * 60),
+      embedUrl: feedEmbedUrl(v.videoUrl),
+      thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
+      duration: v.duration,
+      contentType: v.contentType,
+      disclosure: v.disclosure ?? null,
+      viewCount: v.viewCount,
+      likeCount: v.likeCount ?? 0,
+      commentCount: v.commentCount ?? 0,
+      saveCount: v.saveCount ?? 0,
+      isLiked: v.isLiked ?? false,
+      isSaved: v.isSaved ?? false,
+      createdAt: v.createdAt,
+      creator: {
+        id: v.creator.id,
+        username: v.creator.username,
+        name: v.creator.name,
+        image: v.creator.image,
+        isVerified: v.creator.isVerified,
+        followerCount: v.creator.followerCount,
+        followingCount: v.creator.followingCount,
+        isFollowing: v.creator.isFollowing ?? false,
+        displayName: v.creator.displayName ?? v.creator.creatorProfile?.displayName ?? null,
+        tagline: v.creator.tagline ?? v.creator.creatorProfile?.tagline ?? null,
+      },
+      products: (v.products ?? []).map((p: any) => ({
+        id: p.id,
+        title: p.title,
+        url: p.url,
+        price: p.price,
+        mrp: p.mrp ?? null,
+        discountPercent: p.discountPercent ?? null,
+        couponCode: p.couponCode ?? null,
+        couponLabel: p.couponLabel ?? null,
+        imageUrl: p.imageUrl,
+        realImageUrl: p.realImageUrl,
+        isAffiliate: p.isAffiliate ?? false,
+        storeName: p.storeName ?? null,
+        goodFor: p.goodFor ?? null,
+        skipIf: p.skipIf ?? null,
+        urlCheckedAt: p.urlCheckedAt ?? null,
+      })),
+      category: typeof v.category === "string" ? v.category : (v.category?.name ?? v.category?.slug ?? null),
+    }));
 }
 
 export async function loadFeed(

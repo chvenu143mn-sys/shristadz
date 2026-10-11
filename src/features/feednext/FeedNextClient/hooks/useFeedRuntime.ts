@@ -44,7 +44,7 @@ export function useFeedRuntime({
     try {
       const cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]");
       if (Array.isArray(cached) && cached.length > 0) {
-        setCachedVideos(cached as FeedVideo[]);
+        setCachedVideos((cached as FeedVideo[]).filter((v) => v?.creator));
       }
     } catch {}
   }, [initialVideos, initialTab]);
@@ -59,7 +59,12 @@ export function useFeedRuntime({
   }, [cachedVideos, initialVideos]);
 
   const controller = useFeedController(initialTab, mergedVideos, initialCursor);
-  const { videos, isLoading, isPaginating, error, hasMore } = controller.state;
+  const { isLoading, isPaginating, error, hasMore } = controller.state;
+  // The controller re-merges the raw sessionStorage snapshot on every load, so a
+  // row cached before a creator purge can still land here. FeedVideo.creator is
+  // non-nullable and every consumer (FeedSnap -> getCreatorState) dereferences it
+  // unguarded, which unmounts the whole feed — drop such rows instead.
+  const videos = useMemo(() => controller.state.videos.filter((v) => v?.creator), [controller.state.videos]);
   const { loadInitialFeed, loadMore, retry, ensureDeepLinkVideo } = controller;
 
   const videosRef = useRef(videos);

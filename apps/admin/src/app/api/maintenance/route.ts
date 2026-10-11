@@ -4,17 +4,31 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
 export async function GET(request: Request) {
-  const auth = await requireAdminOrResponse(request);
-  if ("error" in auth) return auth.error;
-  const admin = createAdminClient();
-  const { data } = await admin.from("AppSetting").select("key, value").in("key", ["maintenance_mode", "maintenance_message", "maintenance_windows"]);
-  const map: Record<string, string> = {};
-  for (const r of data ?? []) map[r.key] = r.value;
-  return NextResponse.json({
-    enabled: map.maintenance_mode === "true",
-    message: map.maintenance_message ?? "",
-    windows: map.maintenance_windows ? JSON.parse(map.maintenance_windows) : [],
-  });
+  try {
+    const auth = await requireAdminOrResponse(request);
+    if ("error" in auth) return auth.error;
+    const admin = createAdminClient();
+    const { data } = await admin.from("AppSetting").select("key, value").in("key", ["maintenance_mode", "maintenance_message", "maintenance_windows"]);
+    const map: Record<string, string> = {};
+    for (const r of data ?? []) map[r.key] = r.value;
+    let windows: unknown = [];
+    try {
+      const parsed = map.maintenance_windows ? JSON.parse(map.maintenance_windows) : [];
+      windows = Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      // A bad free-text row must not make the whole maintenance state unreadable.
+      console.error("[admin-maintenance] invalid maintenance_windows value:", error);
+      windows = [];
+    }
+    return NextResponse.json({
+      enabled: map.maintenance_mode === "true",
+      message: map.maintenance_message ?? "",
+      windows,
+    });
+  } catch (error) {
+    console.error("Admin maintenance API error:", error);
+    return NextResponse.json({ error: "Failed to fetch maintenance state" }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest) {

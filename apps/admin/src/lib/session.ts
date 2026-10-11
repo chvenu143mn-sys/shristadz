@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { ipKey } from "./rate-limit";
 import { createRateLimitStore } from "./rate-limit-store";
 import { readMfaCookie } from "./mfa-session";
 
@@ -18,13 +19,6 @@ const RATE_LIMIT_MAX_REQUESTS = 300;
 // Shared store (Upstash Redis when configured, memory otherwise) so limits
 // hold across serverless instances and restarts instead of dying per-instance.
 const rateLimitStore = createRateLimitStore();
-
-function getClientIp(request?: Request): string {
-  if (!request) return "unknown";
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? request.headers.get("cf-connecting-ip") ?? "unknown";
-}
 
 export async function rateLimitResponse(retryAfterMs: number): Promise<Response> {
   const retryAfter = Math.max(1, Math.ceil(retryAfterMs / 1000));
@@ -43,7 +37,10 @@ export async function rateLimitGuard(request?: Request): Promise<Response | null
   if (!request) return null;
   const pathname = new URL(request.url).pathname;
   if (AUTH_BOOTSTRAP_PREFIXES.some((p) => pathname.startsWith(p))) return null;
-  const ip = getClientIp(request);
+  // Same helper proxy.ts uses, so the route guard and the edge backstop cannot
+  // disagree about who the caller is — the leftmost XFF hop is client-controlled.
+  // Unresolvable headers coalesce into one "unknown" bucket rather than no limit.
+  const ip = ipKey(request);
   const res = await rateLimitStore.consume(`admin-api:${ip}`, RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_MS);
   if (!res.ok) return rateLimitResponse(res.retryAfterMs ?? RATE_LIMIT_WINDOW_MS);
   return null;

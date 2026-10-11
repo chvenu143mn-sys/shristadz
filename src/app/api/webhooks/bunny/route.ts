@@ -209,26 +209,35 @@ export async function POST(request: Request) {
       }
     }
 
-    const { error } = await supabase
+    // Journal insert, not an upsert: the unique index on fingerprint is PARTIAL
+    // (`WHERE fingerprint IS NOT NULL`), and PostgREST emits a bare
+    // `ON CONFLICT (fingerprint) DO NOTHING` for ignoreDuplicates, which cannot
+    // infer a partial index — every delivery died on 42P10 here and the
+    // compensation below never ran. A plain insert lets the index itself
+    // report the redelivery.
+    const { data, error } = await supabase
       .from("webhook_events")
-      .upsert(
-        {
-          source: "bunny",
-          payload: payload as object,
-          fingerprint,
-          error_message,
-          resolved,
-        },
-        { onConflict: "fingerprint", ignoreDuplicates: true }
-      );
-    if (error) throw error;
+      .insert({
+        source: "bunny",
+        payload: payload as object,
+        fingerprint,
+        error_message,
+        resolved,
+      })
+      .select("id");
+    // 23505 = unique_violation -> Bunny redelivered an event this guid already
+    // produced. The journal row is the replay guard, so compensation below runs
+    // only for the delivery that actually created the row.
+    const redelivery =
+      error?.code === "23505" || (!error && !(Array.isArray(data) && data.length > 0));
+    if (error && !redelivery) throw error;
 
     // Compensation for definitively-broken assets: the bytes will never play,
     // so (a) hide the PENDING row before moderation can approve a dead player,
     // (b) refund the uploader's monthly slot, (c) tell them to re-upload.
-    // Best-effort only — the journal upsert above is the source of truth and
+    // Best-effort only — the journal row above is the source of truth and
     // this must never turn a recorded webhook into a 500.
-    if (assetBroken) {
+    if (assetBroken && !redelivery) {
       try {
         const { data: session } = await supabase
           .from("VideoUpload")

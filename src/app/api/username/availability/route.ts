@@ -2,18 +2,12 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
 import { withTimeout } from "@/lib/with-timeout";
+import { isReservedUsername } from "@/lib/validate";
 
+// Must stay identical to the bound PATCH /api/me enforces: a handle this check
+// calls available must be saveable, and the 3–30 handles already in the DB (and
+// served by /api/users/by-username) must stay reachable.
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
-
-const RESERVED_USERNAMES = new Set([
-  "admin", "administrator", "support", "help", "moderator", "mod",
-  "getnayi", "shristy", "official", "team", "staff", "system",
-  "root", "superuser", "api", "feed", "upload", "search", "settings",
-  "profile", "discover", "trending", "login", "register",
-  "signup", "signin", "logout", "about", "terms", "privacy", "contact",
-  "creator", "brand", "video", "videos", "user", "users", "report",
-  "notifications", "saved", "messages", "shop", "store", "cart",
-]);
 
 export async function GET(request: Request) {
   const [minute] = await Promise.all([
@@ -39,7 +33,7 @@ export async function GET(request: Request) {
     });
   }
 
-  if (RESERVED_USERNAMES.has(username)) {
+  if (isReservedUsername(username)) {
     return NextResponse.json({ available: false, reason: "That username is reserved." });
   }
 

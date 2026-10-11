@@ -60,7 +60,17 @@ export async function POST(request: Request) {
     const priceBand = String(formData.get("priceBand") ?? "").trim().toUpperCase();
     const audience = String(formData.get("audience") ?? "").trim().toLowerCase() === "followers" ? "followers" : "everyone";
     const scheduledAtRaw = String(formData.get("scheduledAt") ?? "").trim();
-    const scheduledAt = scheduledAtRaw ? new Date(scheduledAtRaw).toISOString() : null;
+    let scheduledAt: string | null = null;
+    if (scheduledAtRaw) {
+      const scheduledAtMs = Date.parse(scheduledAtRaw);
+      if (Number.isNaN(scheduledAtMs)) {
+        return NextResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "Scheduled time is not a valid date" } },
+          { status: 400 }
+        );
+      }
+      scheduledAt = new Date(scheduledAtMs).toISOString();
+    }
 
     const hashtagsRaw = String(formData.get("hashtags") ?? "").trim();
     const pHashtags = hashtagsRaw

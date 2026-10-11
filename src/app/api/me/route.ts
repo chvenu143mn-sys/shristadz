@@ -84,8 +84,11 @@ export async function PATCH(request: Request) {
     }
     if (typeof username === "string" && username.trim()) {
       const normalized = normalizeText(username).toLowerCase();
-      if (!/^[a-z0-9_]{3,20}$/.test(normalized)) {
-        return NextResponse.json({ error: "Username must be 3-20 chars (a-z, 0-9, _)" }, { status: 400 });
+      // 3–30, matching GET /api/username/availability and the handle existing
+      // users already hold — a 21–30 handle must not pass the availability
+      // check and then be rejected here.
+      if (!/^[a-z0-9_]{3,30}$/.test(normalized)) {
+        return NextResponse.json({ error: "Username must be 3-30 chars (a-z, 0-9, _)" }, { status: 400 });
       }
       if (isReservedUsername(normalized)) {
         return NextResponse.json({ error: "This username is reserved" }, { status: 400 });

@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300 });
+const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300, varyCookie: true });
 
 function parsePrice(value: unknown): number | null {
   if (value == null) return null;
@@ -62,7 +62,50 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: "Failed to load dupes" }, { status: 500 });
     }
 
-    const rows = (candidates ?? []) as unknown as Array<{
+    // Filter: enforce video_visibility_ok on the base video (the video that owns
+    // the product the user requested). This prevents leaking sibling products
+    // from followers-only / private-account videos.
+    if (current.videoId) {
+      const { data: baseVideo } = await supabase
+        .from("Video")
+        .select("*")
+        .eq("id", current.videoId)
+        .maybeSingle();
+      if (!baseVideo) {
+        return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      }
+      const { data: baseVisible } = await supabase.rpc("video_visibility_ok", {
+        p_video: baseVideo,
+        p_viewer_id: null,
+      });
+      if (!baseVisible) {
+        return NextResponse.json({ error: "Product not found" }, { status: 404 });
+      }
+    }
+
+    // Filter: also enforce video_visibility_ok on each candidate video so that
+    // dupes from non-visible videos are never returned, even if Video.status is
+    // PUBLISHED (which does not imply the viewer can see it).
+    const visibleCandidates = [];
+    for (const r of candidates ?? []) {
+      const vidId = r.videoId;
+      if (!vidId) continue;
+      const { data: vidRow } = await supabase
+        .from("Video")
+        .select("status, deletedAt, creatorId")
+        .eq("id", vidId)
+        .maybeSingle();
+      if (!vidRow) continue;
+      const { data: vVisible } = await supabase.rpc("video_visibility_ok", {
+        p_video: vidRow as Record<string, unknown>,
+        p_viewer_id: null,
+      });
+      if (vVisible) {
+        visibleCandidates.push(r);
+      }
+    }
+
+    const rows = (visibleCandidates ?? []) as unknown as Array<{
       id: string;
       title: string;
       price: string | null;

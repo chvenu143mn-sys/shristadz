@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/session";
 import { DEAL_TAP, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -12,6 +13,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   if (!id || id.length > 64) {
     return NextResponse.json({ error: "Invalid deal id" }, { status: 400 });
+  }
+
+  // Attempt optional authentication: if the caller is logged in, include their
+  // user ID in the rate-limit key for finer-grained attribution. Unauthenticated
+  // taps are still allowed but rate-limited per IP as a backstop.
+  const currentUser = await getCurrentUser().catch(() => null);
+  if (currentUser) {
+    const userRl = await rateLimit({ key: `deals:tap:user:${currentUser.id}`, ...DEAL_TAP });
+    if (!userRl.ok) return rateLimitedResponse(userRl.retryAfterMs ?? DEAL_TAP.windowMs);
   }
 
   const { data, error } = await supabase.rpc("record_deal_event", {

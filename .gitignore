@@ -83,3 +83,12 @@ scripts/tmp-*.cjs
 docs/strategic-gap-analysis.html
 docs/superpowers/specs/2026-09-25-onboarding-oauth-hashtags-design.md
 docs/superpowers/specs/2026-09-25-onboarding-oauth-hashtags-plan.md
+
+# Security-audit tooling + findings (audit output enumerates live vulnerable paths).
+security-audit-findings.json
+security-audit-skill/
+docs/security/audits/
+.agents/skills/security-audit/
+# Migrations proven superseded by live DB state - applying them weakens RLS.
+supabase/migrations/202610080007_video_productlink_rls.sql
+supabase/migrations/202610100001_security_rls_video_insert.sql

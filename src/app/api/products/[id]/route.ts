@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
-const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
+const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600, varyCookie: true });
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const [limit, supabase, { id }] = await Promise.all([

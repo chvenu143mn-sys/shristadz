@@ -39,9 +39,12 @@ async function alertIfNeeded(type: string, key: string, detail: Record<string, u
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(3000),
-    }).catch(() => {});
-  } catch {
-    // never break the caller
+    }).catch((err) => {
+      console.error("[security-log] alert webhook failed:", err instanceof Error ? err.message : String(err));
+    });
+  } catch (err) {
+    // never break the caller — but a failed ops alert must leave a trace
+    console.error("[security-log] alert webhook failed:", err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -102,7 +105,13 @@ export async function logSecurityEvent(
       p_detail: detail,
     });
     await alertIfNeeded(type, key, detail);
-  } catch {
-    // logging must never break the request it runs on
+  } catch (err) {
+    // logging must never break the request it runs on — but a lost security
+    // event must be visible in runtime logs, not silently discarded.
+    console.error(
+      "[security-log] failed to record event:",
+      type,
+      err instanceof Error ? err.message : String(err)
+    );
   }
 }

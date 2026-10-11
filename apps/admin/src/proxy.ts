@@ -136,9 +136,15 @@ export async function proxy(request: NextRequest) {
         { path: pathname.slice(0, 120), ua: (request.headers.get("user-agent") ?? "").slice(0, 200) }
       );
       // Hide the app entirely - it looks like the domain doesn't host it.
+      // no-store: the negative response must never be cached (CDN or browser),
+      // so a ticket unlock takes effect immediately on the same client.
       return new NextResponse("Not found", {
         status: 404,
-        headers: { "X-Robots-Tag": "noindex, nofollow" },
+        headers: {
+          "X-Robots-Tag": "noindex, nofollow",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+          Pragma: "no-cache",
+        },
       });
     }
   }

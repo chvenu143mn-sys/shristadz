@@ -103,5 +103,29 @@ export function createRateLimitStore(): RateLimitStore {
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (url && token) return new RedisRESTStore(url, token);
+  // Same CRITICAL-surface rule as the main app: in production an in-memory
+  // limiter is per-process only, so admin login/API limits won't hold across
+  // serverless instances. Error + one-shot ops webhook instead of silence.
+  if (process.env.NODE_ENV === "production") {
+    console.error(
+      "[rate-limit] CRITICAL: UPSTASH_REDIS_REST_URL/TOKEN unset — admin rate limits fall back " +
+        "to per-process memory and will NOT hold across serverless instances or cold starts."
+    );
+    const alertUrl = process.env.ALERT_WEBHOOK_URL;
+    if (alertUrl) {
+      fetch(alertUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: "🔴 *rate_limit_fallback (admin)*\nUPSTASH_REDIS_REST_URL/TOKEN unset — admin rate limits are per-process only.",
+        }),
+        signal: AbortSignal.timeout(3000),
+      }).catch(() => {});
+    }
+  } else {
+    console.warn(
+      "[rate-limit] WARNING: using in-memory MemoryStore rate limiter. Limits are per-process, not shared across instances or cold starts."
+    );
+  }
   return new MemoryStore();
 }

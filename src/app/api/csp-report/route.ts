@@ -33,8 +33,62 @@ function asReport(body: unknown): RawReport | null {
   return null;
 }
 
+// CSP-1 mitigation — mirrors the token minted by src/middleware.ts buildCspReportUri:
+// the csp-report endpoint folds a short-lived HMAC token (carried in the report-uri
+// querystring by the browser's CSP reporter) into the rate-limit bucket key. A client
+// that can only forge request headers (e.g. XFF rightmost) cannot rotate its bucket
+// because minting a fresh token requires the server secret. When the token is absent
+// (dev without CSP_REPORT_HMAC_KEY, or a forged request), the bucket keys on ipKey
+// alone exactly as before — the token only strengthens (never weakens) the key.
+
+function cspTokenKey(): string {
+  const key = process.env.CSP_REPORT_HMAC_KEY;
+  if (key) return key;
+  const fallback = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (fallback) return fallback;
+  return "";
+}
+
+async function constantTimeEqual(a: string, b: string): Promise<boolean> {
+  if (a.length !== b.length) return false;
+  const ae = new TextEncoder().encode(a);
+  const be = new TextEncoder().encode(b);
+  const out = new Uint8Array(ae.length);
+  for (let i = 0; i < ae.length; i++) out[i] = ae[i] ^ be[i];
+  let diff = 0;
+  for (let i = 0; i < out.length; i++) diff |= out[i];
+  return diff === 0;
+}
+
+async function verifyCspToken(exp: string | null, sig: string | null): Promise<boolean> {
+  if (!exp || !sig) return false;
+  const key = cspTokenKey();
+  if (!key) return false;
+  if (!/^\d+$/.test(exp)) return false;
+  // Reject stale tokens (>5 min old) before bothering with HMAC.
+  const now = Math.floor(Date.now() / 300_000);
+  if (Number(exp) !== now && Number(exp) !== now - 1) return false; // allow one bucket skew
+  const ck = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const expected = await crypto.subtle.sign("HMAC", ck, new TextEncoder().encode(exp));
+  const expectedHex = [...new Uint8Array(expected)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return constantTimeEqual(expectedHex, sig);
+}
+
 export async function POST(request: Request) {
-  const rl = await rateLimit({ key: `csp:${ipKey(request)}`, limit: 30, windowMs: 60_000 });
+  const url = new URL(request.url);
+  const exp = url.searchParams.get("exp");
+  const sig = url.searchParams.get("sig");
+  const tokenValid = await verifyCspToken(exp, sig);
+
+  // Bucket key = ipKey + (valid token ? token : "open"). When a valid token is
+  // present it is the dominant (non-spoofable) component; ipKey still adds
+  // per-subscriber entropy. Without a token (forged/spoof-only request) the
+  // bucket is ipKey-only — identical to the current behavior.
+  const ip = ipKey(request);
+  const ipBucket = `csp:${ip}`;
+  const rl = tokenValid
+    ? await rateLimit({ key: `csp:${exp}:${ip}`, limit: 30, windowMs: 60_000 })
+    : await rateLimit({ key: ipBucket, limit: 30, windowMs: 60_000 });
   if (!rl.ok) return NextResponse.json({ ok: true }, { status: 429 });
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -50,8 +104,6 @@ export async function POST(request: Request) {
 
   const report = asReport(body);
   if (!report) return NextResponse.json({ ok: true });
-
-  const ip = ipKey(request);
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 

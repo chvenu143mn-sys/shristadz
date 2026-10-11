@@ -14,6 +14,8 @@ const MAX_DURATION_SECONDS = 600;
 const SIGNATURE_VERSION = "v1";
 const SIGNATURE_ALGORITHM = "hmac-sha256";
 
+let allowlistWarned = false;
+
 function safeEqualHex(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   const ab = Buffer.from(a, "hex");
@@ -106,6 +108,17 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+  } else if (process.env.NODE_ENV === "production") {
+    // MEDIUM-3: without the IP allowlist, webhook authenticity rests on the
+    // HMAC signature alone. Warn once per instance so a missing
+    // BUNNY_WEBHOOK_ALLOWED_IPS in prod is visible in logs.
+    if (!allowlistWarned) {
+      allowlistWarned = true;
+      console.warn(
+        "[webhooks/bunny] BUNNY_WEBHOOK_ALLOWED_IPS is empty — IP allowlist protection is OFF; " +
+          "accepting signed webhooks from any caller."
+      );
+    }
   }
 
   const version = request.headers.get("x-bunnystream-signature-version");
@@ -154,10 +167,13 @@ export async function POST(request: Request) {
   try {
     const supabase = createAdminClient();
 
-    // Replay guard: Bunny may redeliver an event for the same video+status.
-    // The fingerprint unique index makes redeliveries a no-op.
+    // Replay guard: Bunny may redeliver an event for the same video.
+    // The fingerprint is GUID-stable (not status-dependent) so all status
+    // transitions for the same video are deduped to one row. This prevents
+    // the re-run-of-compensation issue where a redelivered status 3 after
+    // a processed status 4 would create a new row and re-run notification/refund logic.
     const fingerprint = createHmac("sha256", secret)
-      .update(`bunny:${guid}:${status}`, "utf8")
+      .update(`bunny:${guid}`, "utf8")
       .digest("hex");
 
     let error_message: string | null =

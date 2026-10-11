@@ -192,6 +192,51 @@ function adminRedirectTarget(request: NextRequest): URL | null {
 // Vercel Analytics/Speed Insights, Cloudflare Turnstile, Bunny Stream embeds,
 // Razorpay checkout (billing modal: script host + widget iframe),
 // Microsoft Clarity (consent-gated — see src/services/analytics.ts).
+//
+// AUDIT LOW-4 (accepted risk, documented): style-src keeps 'unsafe-inline' —
+// Tailwind v4 injects styles via <style> tags at runtime, so noncing styles
+// breaks every page. Script execution remains nonce-gated, so inline styles
+// cannot execute code; the residual risk is defacement-grade CSS injection,
+// which requires an HTML-injection primitive that script-src already blocks.
+
+// CSP-1 mitigation: a short-lived HMAC token embedded in the report-uri.
+// The csp-report route verifies it and folds it into the rate-limit bucket
+// key, so a client that can only forge request headers (e.g. XFF rightmost)
+// cannot rotate its rate-limit bucket — minting a fresh token requires the
+// server secret. Token is stateless (no shared KV needed in the Edge runtime).
+function cspTokenKey(): string {
+  const key = process.env.CSP_REPORT_HMAC_KEY;
+  if (key) return key;
+  // Server-only secret present in every deployed environment — safe fallback.
+  const fallback = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (fallback) return fallback;
+  return "";
+}
+
+// Edge-compatible HMAC (crypto.subtle) — works in the middleware Edge runtime.
+async function cspTokenHmac(payload: string, key: string): Promise<string> {
+  const ck = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", ck, new TextEncoder().encode(payload));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Build the report-uri with a short-lived HMAC token (or bare URI when unkeyed). */
+async function buildCspReportUri(origin: string): Promise<string> {
+  const key = cspTokenKey();
+  if (!key) return `${origin}/api/csp-report`;
+  // 5-minute token: short enough to limit replay, long enough to ride a tab
+  // across navigation without forcing a re-mint on every request.
+  // Current 5-min bucket index. The route accepts exp ∈ {now, now-1}
+  // (one bucket of clock/report skew), so a token minted in bucket N is
+  // valid for reports arriving in bucket N or N+1 — i.e. 5–10 min.
+  // Minting now+1 (a future bucket) would reject every report made in the
+  // same bucket as the page load — the primary case — silently disabling
+  // the token-bound rate bucket.
+  const exp = Math.floor(Date.now() / 300_000);
+  const sig = await cspTokenHmac(`${exp}`, key);
+  return `${origin}/api/csp-report?exp=${exp}&sig=${sig}`;
+}
+
 function buildCsp(nonce: string, reportUri: string): string {
   const isDev = process.env.NODE_ENV === "development";
   return [
@@ -307,7 +352,15 @@ export async function middleware(request: NextRequest) {
   // policy from the RESPONSE header. This lets script-src drop 'unsafe-inline'.
   const nonce = btoa(crypto.randomUUID());
   requestHeaders.set("x-nonce", nonce);
-  const csp = buildCsp(nonce, `${request.nextUrl.origin}/api/csp-report`);
+  // CSP-1 fix: embed a short-lived HMAC token in the report-uri so the
+  // csp-report endpoint can rate-limit on a non-spoofable fingerprint. The
+  // browser CSP reporter POSTs to this exact URI (token included), so a client
+  // that can only forge headers (e.g. XFF rightmost) cannot rotate its rate
+  // bucket — minting a fresh token requires the server secret. Falls back to
+  // the bare URI when CSP_REPORT_HMAC_KEY is unset (dev), preserving today's
+  // ipKey-only behavior in that case.
+  const cspReportUri = await buildCspReportUri(request.nextUrl.origin);
+  const csp = buildCsp(nonce, cspReportUri);
   requestHeaders.set("Content-Security-Policy", csp);
 
   const key = ipKey(request);

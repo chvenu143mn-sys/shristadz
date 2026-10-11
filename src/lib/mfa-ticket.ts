@@ -77,6 +77,10 @@ export async function verifyTicket(
   if (parts.length !== 3) return null;
   const [userId, exp, sig] = parts;
   if (!userId || !/^\d+$/.test(exp)) return null;
+  // Validate userId format — prevents type-safety gaps when multiple ID schemes
+  // are in use. Accepts UUID format with or without hyphens.
+  const uuidRe = /^[0-9a-f]{8}-?[0-9a-f]{4}-?4[0-9a-f]{3}-?[89ab][0-9a-f]{3}-?[0-9a-f]{12}$/i;
+  if (!uuidRe.test(userId)) return null;
   if (Number(exp) <= Math.floor(Date.now() / 1000)) return null;
   const expected = await hmacHex(signingKey(), `${userId}.${exp}`);
   if (!constantTimeEqual(expected, sig)) return null;

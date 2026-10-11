@@ -1,9 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createRateLimitStore } from "./rate-limit-store";
+import { readMfaCookie } from "./mfa-session";
+
+const IDLE_COOKIE = "gn_admin_last_active";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 // Generous per-IP ceiling for a human operator browsing the panel (a dashboard
@@ -66,6 +70,8 @@ export type CurrentUserWithAuth = CurrentUser & {
   role: string;
   // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: isAdmin is read from DB
   isAdmin: boolean;
+  totpEnabled: boolean;
+  totpSecret: string | null;
 };
 
 export const getCurrentUser = cache(async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
@@ -77,7 +83,21 @@ export const getCurrentUser = cache(async function getCurrentUser(): Promise<Cur
     ]);
     if (authErr || !authUser?.email) return null;
     if (error) throw error;
-    if (data && data.length > 0) return data[0] as CurrentUserWithAuth;
+    if (data && data.length > 0) {
+      const base = data[0] as CurrentUserWithAuth;
+      // get_my_auth_profile doesn't return totpEnabled — fetch it separately.
+      const adminClient = createAdminClient();
+      const { data: totpData } = await adminClient
+        .from("User")
+        .select("totpEnabled, totpSecret")
+        .eq("id", authUser.id)
+        .maybeSingle();
+      return {
+        ...base,
+        totpEnabled: totpData?.totpEnabled ?? false,
+        totpSecret: totpData?.totpSecret ?? null,
+      };
+    }
     return null;
   } catch (err) {
     console.error("[getCurrentUser]", err);
@@ -94,6 +114,32 @@ export async function requireAuth(): Promise<CurrentUserWithAuth> {
 export async function requireAdmin(): Promise<CurrentUserWithAuth> {
   const user = await requireAuth();
   if (!user.isAdmin && user.role !== "ADMIN") throw new Error("Forbidden");
+
+  // Defense-in-depth: the Edge proxy (proxy.ts) enforces MFA and idle timeout,
+  // but every API route handler must independently verify them so that MFA cannot
+  // be silently absent if the proxy is bypassed or a new route is added without
+  // proxy coverage.
+  if (user.totpEnabled) {
+    const mfaUserId = await readMfaCookie();
+    if (mfaUserId !== user.id) throw new Error("MFA_REQUIRED");
+  }
+
+  // Idle timeout: reject sessions idle past ADMIN_IDLE_TIMEOUT_SECONDS.
+  const idleMs = Number.parseInt(process.env.ADMIN_IDLE_TIMEOUT_SECONDS ?? "28800", 10) || 28800;
+  const idleMsTotal = idleMs * 1000;
+  const lastActiveCookie = (await cookies()).get(IDLE_COOKIE)?.value;
+  const lastActive = lastActiveCookie ? Number(lastActiveCookie) : 0;
+  const now = Date.now();
+  if (lastActive && now - lastActive > idleMsTotal) {
+    // Session expired from inactivity — clear auth state.
+    const store = await cookies();
+    for (const c of await store.getAll()) {
+      if (c.name.startsWith("sb-") || c.name.includes("gn_admin")) store.delete(c.name);
+    }
+    store.delete(IDLE_COOKIE);
+    throw new Error("SESSION_IDLE_TIMEOUT");
+  }
+
   return user;
 }
 
@@ -117,6 +163,12 @@ export async function requireAdminOrResponse(request?: Request): Promise<
     const msg = authResult.err instanceof Error ? authResult.err.message : "";
     if (msg === "Unauthorized") {
       return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+    }
+    if (msg === "MFA_REQUIRED") {
+      return { error: NextResponse.json({ error: "MFA required", code: "MFA_REQUIRED" }, { status: 401 }) };
+    }
+    if (msg === "SESSION_IDLE_TIMEOUT") {
+      return { error: NextResponse.json({ error: "Session expired", code: "SESSION_IDLE_TIMEOUT" }, { status: 401 }) };
     }
     return { error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }

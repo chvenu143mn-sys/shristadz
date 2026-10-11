@@ -21,7 +21,18 @@ function trustedIpFromHeaders(headers: Headers): string {
   return "unknown";
 }
 
-/** IP for rate limiting. Prefers the IP set by the trusted proxy (rightmost XFF hop), never the client-spoofable leftmost value. */
+/**
+ * IP for rate limiting. Trust order (highest first):
+ *  1. x-real-ip — set by Vercel's edge; client-supplied values are stripped
+ *  2. x-vercel-forwarded-for — Vercel's own forwarded chain (leftmost = client)
+ *  3. x-forwarded-for rightmost hop — the trusted-proxy convention: each proxy
+ *     appends the peer it received from, so the RIGHTMOST entry is the last
+ *     trusted hop, never the client-spoofable leftmost value.
+ * On Vercel, (1) or (2) always present, so (3) only matters behind a custom
+ * proxy. All entries are format-validated before use; "unknown" is returned
+ * when no header is present (which coalesces such callers into one bucket —
+ * fail-closed for rate limiting, not fail-open).
+ */
 export function ipKey(request: Request): string {
   return trustedIpFromHeaders(request.headers);
 }

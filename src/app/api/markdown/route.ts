@@ -1,23 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { applyHeaders, noStoreHeaders, sharedCacheHeaders } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ?? "https://getnayi.com";
 
+// These branches render through get_video_detail / get_user_profile_by_username /
+// get_feed_videos, all of which branch on auth.uid() (video_visibility_ok, the
+// private-account gate, the Block filter) — so their body differs per viewer and a
+// signed-in response must never enter the shared cache.
+const VIEWER_SCOPED_PREFIXES = new Set(["video", "u", "category"]);
+
+// Static copy is viewer-independent; keep it shared for every viewer.
+const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 3600 });
+const VIEWER_CACHE = noStoreHeaders();
+
 function esc(value: string | null | undefined): string {
   return (value ?? "").replace(/([\\`*_[\]<>])/g, "\\$1").replace(/\r?\n/g, " ").trim();
 }
 
-function mdResponse(body: string, status = 200): NextResponse {
-  return new NextResponse(body, {
-    status,
-    headers: {
-      "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
-      Vary: "User-Agent",
-    },
-  });
+function mdResponse(body: string, status = 200, cache: HeadersInit = ANON_CACHE): NextResponse {
+  return applyHeaders(
+    new NextResponse(body, {
+      status,
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        Vary: "User-Agent",
+      },
+    }),
+    cache
+  );
 }
 
 function homeMarkdown(): string {
@@ -179,10 +192,20 @@ async function categoryMarkdown(id: string): Promise<string | null> {
 }
 
 export async function GET(request: NextRequest) {
+  // Fail closed: anything that throws before the policy is resolved is never cached.
+  let cache: HeadersInit = VIEWER_CACHE;
   try {
     const raw = request.headers.get("x-markdown-path") ?? request.nextUrl.searchParams.get("path") ?? "/";
     const path = raw.split("?")[0].replace(/\/+$/, "") || "/";
     const parts = path.split("/").filter(Boolean);
+
+    const viewerScoped = VIEWER_SCOPED_PREFIXES.has(parts[0] ?? "");
+    cache = viewerScoped ? VIEWER_CACHE : ANON_CACHE;
+    if (viewerScoped) {
+      const supabase = await createClient();
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) cache = ANON_CACHE;
+    }
 
     if (parts.length === 0) return mdResponse(homeMarkdown());
     switch (parts[0]) {
@@ -232,25 +255,25 @@ export async function GET(request: NextRequest) {
       case "video":
         if (parts[1]) {
           const body = await videoMarkdown(parts[1]);
-          if (body) return mdResponse(body);
+          if (body) return mdResponse(body, 200, cache);
         }
         break;
       case "u":
         if (parts[1]) {
           const body = await profileMarkdown(decodeURIComponent(parts[1]));
-          if (body) return mdResponse(body);
+          if (body) return mdResponse(body, 200, cache);
         }
         break;
       case "category":
         if (parts[1]) {
           const body = await categoryMarkdown(parts[1]);
-          if (body) return mdResponse(body);
+          if (body) return mdResponse(body, 200, cache);
         }
         break;
     }
-    return mdResponse(notFoundMarkdown(), 404);
+    return mdResponse(notFoundMarkdown(), 404, cache);
   } catch (error) {
     console.error("Markdown render error:", error);
-    return mdResponse("# Getnayi\n\nContent temporarily unavailable.\n", 500);
+    return mdResponse("# Getnayi\n\nContent temporarily unavailable.\n", 500, cache);
   }
 }

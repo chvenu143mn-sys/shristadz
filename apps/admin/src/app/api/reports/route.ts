@@ -32,7 +32,11 @@ export async function GET(request: NextRequest) {
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
 
     if (search) {
-      query = query.or(`reason.ilike.%${search}%,description.ilike.%${search}%`);
+      // Same inline escaper the catalog/waitlist/referrals/push-health/search-misses
+      // .or() sites use. Unescaped, a comma or backslash in ?search= breaks out of
+      // the PostgREST filter grammar into arbitrary column filters.
+      const escaped = search.replace(/[%_\\]/g, "\\$&").replace(/,/g, "");
+      query = query.or(`reason.ilike.%${escaped}%,description.ilike.%${escaped}%`);
     }
 
     const { data: reports, error, count } = await query;

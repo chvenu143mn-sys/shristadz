@@ -5,6 +5,7 @@ import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, Search, X, Hash, Clock, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import "./hashtags-explore.css";
+import { apiErrorMessage } from "@/lib/api-error";
 
 const TRENDING_LIMIT = 20;
 const DEBOUNCE_MS = 300;
@@ -96,7 +97,10 @@ function fetchTrending(query: string, page: number): Promise<HashtagResponse | {
     .then(async (r) => {
       if (!r.ok) {
         const data = await r.json().catch(() => null);
-        throw new Error(data?.error?.message || `Request failed (${r.status})`);
+        // Both error envelopes are live on this route's siblings — a plain
+        // string and `{code, message}`. Reading only `.message` swallowed the
+        // server diagnostic whenever the string shape won.
+        throw new Error(apiErrorMessage(data?.error, `Request failed (${r.status})`));
       }
       return r.json() as Promise<HashtagResponse>;
     })

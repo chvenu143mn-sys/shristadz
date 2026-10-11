@@ -7,6 +7,7 @@ import Link from "next/link";
 import "./search.css";
 import { trendingSearches } from "@/lib/constants";
 import { highlightMatch } from "@/lib/hashtags";
+import { apiErrorMessage } from "@/lib/api-error";
 import { openStoreLink } from "@/lib/open-store";
 import { isAllowedProductUrl, destinationDomain } from "@/lib/product-url";
 import { cn } from "@/utils/cn";
@@ -146,7 +147,10 @@ function fetchSearch(query: string, tab: TabId, page: number): Promise<SearchRes
     .then(async (r) => {
       if (!r.ok) {
         const data = await r.json().catch(() => null);
-        throw new Error(data?.error?.message || `Search failed (${r.status})`);
+        // /api/search answers with a plain-string `error` on 500 and an
+        // `{code, message}` object on 429; reading only `.message` silently
+        // dropped the server diagnostic and always fell back to the status.
+        throw new Error(apiErrorMessage(data?.error, `Search failed (${r.status})`));
       }
       return (r.json() as Promise<SearchResponse>) ?? { error: "Unexpected response" };
     })

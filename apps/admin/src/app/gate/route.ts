@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { kvDel, kvGet, kvSetNX } from "@/lib/kv";
-import { rateLimit } from "@/lib/rate-limit";
+import { ipKey, rateLimit } from "@/lib/rate-limit";
 
 const GATE_COOKIE = "gn_admin_gate";
 const TICKET_TTL_SECONDS = 24 * 60 * 60; // 24h - the ticket is short-lived by design
@@ -40,12 +40,11 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim() || "unknown";
-  return "unknown";
-}
-
+// Same trust order session.ts / proxy.ts use (ee90b56): x-real-ip, then
+// x-vercel-forwarded-for, then the RIGHTMOST X-Forwarded-For hop. The leftmost
+// entry is client-controlled, so keying the ADMIN_ACCESS_KEY lockout on it gave
+// a fresh bucket per spoofed request. Unresolvable headers coalesce into one
+// "unknown" bucket, so the ceiling fails closed rather than lifting.
 async function isRateLimited(ip: string): Promise<boolean> {
   const rl = await rateLimit({ key: `gate:attempt:ip:${ip}`, ...GATE_ATTEMPT_LIMIT });
   return !rl.ok;
@@ -62,7 +61,7 @@ async function generateTokenId(): Promise<string> {
 // This avoids putting the secret in URL query parameters which can be logged.
 // Returns a one-time token that must be exchanged for a gate cookie at /gate?token=<token>
 export async function POST(request: NextRequest) {
-  const ip = getClientIp(request);
+  const ip = ipKey(request);
   if (await isRateLimited(ip)) {
     return new NextResponse("Too many attempts", { status: 429 });
   }
@@ -105,7 +104,7 @@ export async function POST(request: NextRequest) {
 
 // Claim the gate cookie using a one-time token
 export async function GET(request: NextRequest) {
-  const ip = getClientIp(request);
+  const ip = ipKey(request);
   const token = request.nextUrl.searchParams.get("token") ?? "";
   
   if (!token) {

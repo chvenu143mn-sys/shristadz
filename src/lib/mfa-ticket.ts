@@ -13,13 +13,27 @@
  *
  *   PENDING   — proves "password accepted, code not yet entered"
  *   VERIFIED  — proves "second factor accepted"
+ *   NOT_REQ   — proves "this session has no second factor to check"
  */
 
 export const MFA_PENDING_COOKIE = "gn_mfa_pending";
 export const MFA_VERIFIED_COOKIE = "gn_mfa_verified";
 
+// Proof that THIS session was read as "no second factor is active". Without it
+// the Edge API gate has to re-read the factor state on every request; with it
+// an account that has no MFA pays that read once per window instead. The proof
+// is signed over the session identity AND the access token's `iat`, so it dies
+// with the token: a refresh, and certainly a new login, cannot inherit it.
+export const MFA_NOT_REQUIRED_COOKIE = "gn_mfa_none";
+export const MFA_NOT_REQUIRED_TTL_SECONDS = 2 * 60;
+
 export const MFA_PENDING_TTL_SECONDS = 10 * 60;
 export const MFA_VERIFIED_TTL_SECONDS = 60 * 60 * 24 * 30;
+
+// Namespace tag for the no-second-factor proof. Deliberately not a UUID:
+// `verifyTicket` rejects it, so this ticket can never be replayed as a PENDING
+// or VERIFIED one.
+const NOT_REQUIRED_TAG = "none";
 
 function signingKey(): string {
   const key = process.env.MFA_SIGNING_SECRET;
@@ -86,6 +100,44 @@ export async function verifyTicket(
   if (!constantTimeEqual(expected, sig)) return null;
   if (expectedUserId && userId !== expectedUserId) return null;
   return userId;
+}
+
+function notRequiredPayload(expiresAt: number, userId: string, issuedAt: number): string {
+  return `${NOT_REQUIRED_TAG}.${expiresAt}.${userId}.${issuedAt}`;
+}
+
+/**
+ * Mint the "this session has no second factor" proof. `issuedAt` is the access
+ * token's `iat` claim, which is what scopes the proof to one session rather
+ * than to one browser.
+ */
+export async function mintNotRequiredTicket(
+  ttlSeconds: number,
+  userId: string,
+  issuedAt: number
+): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const payload = notRequiredPayload(exp, userId, issuedAt);
+  return `${NOT_REQUIRED_TAG}.${exp}.${await hmacHex(signingKey(), payload)}`;
+}
+
+/**
+ * Verify the proof against the CURRENT session identity. Any mismatch — a
+ * different account, a refreshed or re-issued token — fails the signature.
+ */
+export async function verifyNotRequiredTicket(
+  ticket: string | undefined | null,
+  userId: string,
+  issuedAt: number
+): Promise<boolean> {
+  if (!ticket) return false;
+  const parts = ticket.split(".");
+  if (parts.length !== 3) return false;
+  const [tag, exp, sig] = parts;
+  if (tag !== NOT_REQUIRED_TAG || !/^\d+$/.test(exp)) return false;
+  if (Number(exp) <= Math.floor(Date.now() / 1000)) return false;
+  const expected = await hmacHex(signingKey(), notRequiredPayload(Number(exp), userId, issuedAt));
+  return constantTimeEqual(expected, sig);
 }
 
 export const MFA_COOKIE_BASE = {

@@ -58,11 +58,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Account not found" }, { status: 404 });
   }
 
-  if (profile.totpEnabled && profile.totpSecret) {
+  // An account that has already completed setup must never get its live secret
+  // back: possession of `totpSecret` is a permanent second factor, so handing it
+  // to any session holder (hijacked session, shared device, XSS) would void MFA
+  // for good. Mirrors the admin panel's beginMfaSetup.
+  if (profile.totpEnabled) {
     return NextResponse.json({
       enabled: true,
       emailOtpEnabled: profile.mfaEmailEnabled ?? false,
-      otpauthUrl: otpauthUri(profile.totpSecret, profile.email ?? user.email),
     });
   }
 
@@ -129,6 +132,14 @@ export async function PATCH(request: NextRequest) {
 
   if (action === "disable") {
     const code = typeof body.code === "string" ? body.code.trim() : "";
+
+    // Same bucket as `verify` and `recovery-codes`: this branch is the one TOTP
+    // check that would otherwise run unthrottled, and the route is exempt from
+    // the middleware MFA gate, so the bucket is the only brake on an offline
+    // rate brute force of the code that turns MFA off.
+    const verifyLimit = await rateLimit({ key: `mfa-verify:user:${user.id}`, ...MFA_VERIFY });
+    if (!verifyLimit.ok) return rateLimitedResponse(verifyLimit.retryAfterMs ?? 60_000);
+
     const supabase = await createClient();
 
     const { data: profile } = await supabase
@@ -141,11 +152,14 @@ export async function PATCH(request: NextRequest) {
 
     if (!code) return NextResponse.json({ error: "Enter a 6-digit code to confirm" }, { status: 400 });
 
-    if (profile.totpSecret) {
-      const { verifyTotp } = await import("@/lib/totp");
-      if (!verifyTotp(profile.totpSecret, code)) {
-        return NextResponse.json({ error: "That code isn't valid. Try again." }, { status: 400 });
-      }
+    // Fail closed: a row that claims totpEnabled with no secret has nothing to
+    // check a code against, so falling through would clear the flag on a
+    // session's say-so alone.
+    if (!profile.totpSecret) return NextResponse.json({ error: "MFA is not enabled" }, { status: 400 });
+
+    const { verifyTotp } = await import("@/lib/totp");
+    if (!verifyTotp(profile.totpSecret, code)) {
+      return NextResponse.json({ error: "That code isn't valid. Try again." }, { status: 400 });
     }
 
     const { error } = await supabase

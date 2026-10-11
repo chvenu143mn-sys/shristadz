@@ -3,7 +3,16 @@ import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 import { updateSession } from "@/lib/supabase/middleware";
-import { MFA_PENDING_COOKIE, verifyTicket } from "@/lib/mfa-ticket";
+import {
+  MFA_COOKIE_BASE,
+  MFA_NOT_REQUIRED_COOKIE,
+  MFA_NOT_REQUIRED_TTL_SECONDS,
+  MFA_PENDING_COOKIE,
+  MFA_VERIFIED_COOKIE,
+  mintNotRequiredTicket,
+  verifyNotRequiredTicket,
+  verifyTicket,
+} from "@/lib/mfa-ticket";
 import { SESSION_MARKER_COOKIE } from "@/lib/flow/client-role";
 
 // Security + routing chain for the main app.
@@ -323,6 +332,141 @@ function stampSessionMarker(response: NextResponse, request: NextRequest): NextR
   return response;
 }
 
+/**
+ * Second-factor state for the session on this request.
+ *
+ *   required      — a factor is active, refuse
+ *   not-required  — no factor, admit
+ *   undecidable   — Supabase ANSWERED and the answer was unusable (RPC missing,
+ *                   grant revoked, no profile row). Refusing is the point: an
+ *                   ignored error here is a silent, permanent bypass.
+ *   unreachable   — no answer at all (env unset, network down, 401 for a dead
+ *                   session). Admitting is the point: the request cannot get
+ *                   anywhere without a working session, and 403-ing on a Supabase
+ *                   blip would take the whole API down with it.
+ */
+type MfaGate = "required" | "not-required" | "undecidable" | "unreachable";
+
+const SESSION_CHUNK_RE = /^sb-.*-auth-token(?:\.(\d+))?$/;
+const BASE64_COOKIE_PREFIX = "base64-";
+
+function decodeBase64Url(value: string): string {
+  const b64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const bytes = Uint8Array.from(atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4)), (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/**
+ * Identity of the signed-in account, read locally out of the Supabase session
+ * cookie: `sub` to bind the MFA tickets to, `iat` to bind the no-factor proof
+ * to one session. Nothing here authorises anything on its own — the signature
+ * is checked by Supabase on the way in and again inside `requireAuth` — it only
+ * tells the gate WHICH account the tickets must belong to.
+ */
+function sessionClaims(request: NextRequest): { userId: string; issuedAt: number; accessToken: string } | null {
+  const chunks: Array<{ index: number; value: string }> = [];
+  for (const cookie of request.cookies.getAll()) {
+    const match = cookie.name.match(SESSION_CHUNK_RE);
+    if (match) chunks.push({ index: match[1] ? Number(match[1]) : 0, value: cookie.value });
+  }
+  if (chunks.length === 0) return null;
+  chunks.sort((a, b) => a.index - b.index);
+
+  let accessToken: unknown;
+  try {
+    let raw = chunks.map((c) => c.value).join("");
+    if (raw.startsWith(BASE64_COOKIE_PREFIX)) raw = decodeBase64Url(raw.slice(BASE64_COOKIE_PREFIX.length));
+    accessToken = (JSON.parse(raw) as { access_token?: unknown }).access_token;
+  } catch {
+    accessToken = null;
+  }
+  if (typeof accessToken !== "string") return null;
+
+  const segments = accessToken.split(".");
+  if (segments.length !== 3) return null;
+  let claims: { sub?: unknown; iat?: unknown };
+  try {
+    claims = JSON.parse(decodeBase64Url(segments[1])) as { sub?: unknown; iat?: unknown };
+  } catch {
+    return null;
+  }
+  if (typeof claims.sub !== "string" || claims.sub.length === 0) return null;
+  return {
+    userId: claims.sub,
+    issuedAt: typeof claims.iat === "number" ? claims.iat : 0,
+    accessToken,
+  };
+}
+
+/**
+ * Live factor state for the caller's own session. The request is made with the
+ * user's access token so `auth.uid()` inside get_my_mfa_state() scopes the
+ * answer to them — no service-role read, no way to ask about another account.
+ */
+async function mfaGateFor(accessToken: string): Promise<MfaGate> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return "unreachable";
+
+  let res: Response;
+  try {
+    res = await fetch(`${url}/rest/v1/rpc/get_my_mfa_state`, {
+      method: "POST",
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+      cache: "no-store",
+      signal: AbortSignal.timeout(3000),
+    });
+  } catch {
+    return "unreachable";
+  }
+  // A dead session gets no state and no API route either — let it 401 at the route.
+  if (res.status === 401 || res.status === 403) return "unreachable";
+  if (!res.ok) return "undecidable";
+
+  let rows: unknown;
+  try {
+    rows = await res.json();
+  } catch {
+    return "undecidable";
+  }
+  if (!Array.isArray(rows) || rows.length === 0 || typeof rows[0] !== "object" || rows[0] === null) {
+    return "undecidable";
+  }
+  const state = rows[0] as { totpEnabled?: unknown; emailOtpEnabled?: unknown };
+  return state.totpEnabled === true || state.emailOtpEnabled === true ? "required" : "not-required";
+}
+
+/**
+ * Resolve every second-factor ticket on the request at once. A misconfigured
+ * MFA_SIGNING_SECRET must not take the API down, so a throw degrades to "no
+ * ticket answered" and the live read below still decides.
+ */
+async function readGateTickets(
+  request: NextRequest,
+  claims: { userId: string; issuedAt: number }
+): Promise<{ verified: boolean; pending: boolean; cached: boolean }> {
+  const none = { verified: false, pending: false, cached: false };
+  try {
+    const verified = await verifyTicket(request.cookies.get(MFA_VERIFIED_COOKIE)?.value, claims.userId);
+    if (verified) return { ...none, verified: true, cached: true };
+    const pending = await verifyTicket(request.cookies.get(MFA_PENDING_COOKIE)?.value, claims.userId);
+    if (pending) return { ...none, pending: true };
+    const cached = await verifyNotRequiredTicket(
+      request.cookies.get(MFA_NOT_REQUIRED_COOKIE)?.value,
+      claims.userId,
+      claims.issuedAt
+    );
+    return { ...none, cached };
+  } catch {
+    return none;
+  }
+}
+
 /** Cookie-mirror half of the single exit point. */
 function respondBase(response: NextResponse, authCookies: ResponseCookie[] | null): NextResponse {
   if (authCookies) {
@@ -369,7 +513,7 @@ export async function middleware(request: NextRequest) {
 
   // Refresh before anything else reads cookies, so downstream server
   // components in THIS request see a valid token.
-  const authCookies = await refreshAuthSession(request, requestHeaders);
+  let authCookies = await refreshAuthSession(request, requestHeaders);
 
   if (request.method === "OPTIONS") {
     if (!allowedOrigin(request)) {
@@ -418,21 +562,42 @@ export async function middleware(request: NextRequest) {
       );
     }
 
-    // Second factor in progress. The password step minted a signed PENDING
-    // ticket and the code has not been entered yet, so the session is only
-    // half-authenticated. Page navigation is redirected to the challenge by
-    // src/lib/flow/server.ts, but API routes bypass that guard — refuse them
-    // here. The check is a local HMAC verify (no DB read) and fails OPEN on a
-    // misconfigured key, so it can never take the whole API down.
-    let pendingUserId: string | null = null;
-    try {
-      pendingUserId = await verifyTicket(request.cookies.get(MFA_PENDING_COOKIE)?.value);
-    } catch {
-      pendingUserId = null;
-    }
-    if (pendingUserId) {
-      const exempt = pathname.startsWith("/api/auth/mfa") || pathname.startsWith("/api/flow/");
-      if (!exempt) {
+    // Second factor on the API surface. A password-verified session is not a
+    // signed-in session while a factor is active, and NO route handler reads the
+    // verified ticket — src/lib/flow/server.ts only guards page navigation. This
+    // gate is therefore the whole of the API-side second-factor enforcement:
+    // without it a stolen `sb-*` cookie (or a password-only attacker once the
+    // pending ticket has expired) reaches POST /api/auth/change-password,
+    // /api/me/export and the rest.
+    //
+    // The condition is "no verified ticket", NOT "a pending ticket is present".
+    // Gating on presence expired 10 minutes after sign-in and never fired at all
+    // for a session that arrived without one.
+    const exempt = pathname.startsWith("/api/auth/mfa") || pathname.startsWith("/api/flow/");
+    const claims = exempt ? null : sessionClaims(request);
+    if (claims) {
+      const tickets = await readGateTickets(request, claims);
+      let gate: MfaGate;
+      if (tickets.verified || tickets.cached) {
+        gate = "not-required";
+      } else if (tickets.pending) {
+        gate = "required";
+      } else {
+        gate = await mfaGateFor(claims.accessToken);
+        if (gate === "not-required") {
+          // Amortise the read. Bound to this exact token, so it cannot outlive
+          // a refresh or be carried into a later login.
+          const proof: ResponseCookie = {
+            name: MFA_NOT_REQUIRED_COOKIE,
+            value: await mintNotRequiredTicket(MFA_NOT_REQUIRED_TTL_SECONDS, claims.userId, claims.issuedAt),
+            ...MFA_COOKIE_BASE,
+            maxAge: MFA_NOT_REQUIRED_TTL_SECONDS,
+          };
+          if (authCookies) authCookies.push(proof);
+          else authCookies = [proof];
+        }
+      }
+      if (gate !== "not-required") {
         return respond(
           NextResponse.json(
             { error: { code: "MFA_REQUIRED", message: "Two-factor verification required" } },

@@ -1,4 +1,4 @@
-import type { Entitlements, PlanId } from "@/lib/entitlements";
+import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
 import type { BillingCycle } from "@/lib/pricing-types";
 
 /**
@@ -55,6 +55,25 @@ const PLAN_CADENCE: Record<PlanId, string> = {
   PRO: "per month",
   GOLD: "per month",
   ELITE: "by invitation",
+};
+
+/** Subscription state as the customer reads it, not as the enum names it. */
+export const STATUS_LABELS: Record<PlanStatus, string> = {
+  NONE: "No plan",
+  ACTIVE: "Active",
+  PAST_DUE: "Payment due",
+  CANCELLED: "Cancelled",
+  EXPIRED: "Expired",
+  REFUNDED: "Refunded",
+  CHARGEBACK: "Disputed",
+};
+
+/** Identity framing, not feature framing: who you get to be on this tier. */
+export const TIER_FOR: Record<PlanId, string> = {
+  FREE: "For finding out whether people buy through your videos.",
+  PRO: "For creators who publish on a schedule and watch what converts.",
+  GOLD: "For creators who publish daily and decide from the numbers.",
+  ELITE: "For established creators working directly with brands.",
 };
 
 export function planDisplayName(plan: PlanId): string {

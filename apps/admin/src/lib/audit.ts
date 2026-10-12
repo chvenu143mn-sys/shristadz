@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { ipKey } from "@/lib/rate-limit";
 
 export type AdminAuditInput = {
   action: string;
@@ -11,11 +12,23 @@ export type AdminAuditInput = {
   request?: Request;
 };
 
+/**
+ * DEBT-004: this used to return the LEFTMOST `X-Forwarded-For` entry, which is
+ * client-controlled — anyone could write a forged address into `admin_audit_log`
+ * and then point an investigator at an innocent host. Use the same
+ * trust-order derivation proxy.ts / rateLimitGuard / session.ts use (see
+ * commit ee90b56): x-real-ip, then x-vercel-forwarded-for, then the RIGHTMOST
+ * x-forwarded-for hop, each format-validated.
+ *
+ * Fails closed: an absent or malformed header resolves to the deterministic
+ * string "unknown", never to "no restriction". `null` is reserved for the case
+ * where there is no HTTP request at all (server-side / RPC-authored rows), so a
+ * reader can tell "no request context" apart from "request context we could not
+ * attribute".
+ */
 function extractClientIp(request?: Request): string | null {
   if (!request) return null;
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? request.headers.get("cf-connecting-ip");
+  return ipKey(request);
 }
 
 async function resolveAdminId(): Promise<string | null> {

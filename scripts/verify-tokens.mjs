@@ -10,6 +10,8 @@
 //     / var(--radius-*) / etc. (The one-time migration already aliased 280
 //     vars; this prevents drift from creeping back.) Existing non-color
 //     vars (fonts, layout) are out of scope.
+//  3. Committed brand SVGs under public/ carry no banned legacy colour
+//     literals (#FF6A00 legacy orange, #7A4B2A untokenised orb).
 //
 // Usage:
 //   node scripts/verify-tokens.mjs            # check everything
@@ -98,9 +100,37 @@ for (const f of cssFiles) {
   }
 }
 
+// Check 3: no banned legacy brand colours in committed SVG artwork.
+//
+// scripts/render-brand.mjs emits the vermillion accent (#E8491D) and the
+// accent.press orb (#B23511), but nothing stopped a hand-edit or a stale
+// re-generation from putting the banned legacy orange back into the artwork
+// that actually ships in public/. This is a colour-literal scan over committed
+// SVGs; it deliberately does NOT check geometry — see the note in the report on
+// scripts/render-brand.mjs GLYPH_PATH drift.
+const BANNED_BRAND_HEX = [
+  { hex: "#FF6A00", why: "legacy orange — banned by DESIGN.md §4 (contrast 2.87:1, AA fail); use #E8491D" },
+  { hex: "#7A4B2A", why: "untokenised third orb — use accent.press #B23511" },
+];
+const brandSvg = staged
+  ? run("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "--", "public/**/*.svg"])
+      .split("\n").map((s) => s.trim()).filter(Boolean)
+  : run("git", ["ls-files", "--", "public/**/*.svg"])
+      .split("\n").map((s) => s.trim()).filter(Boolean);
+
+for (const f of brandSvg) {
+  const src = readFileSync(join(root, f), "utf8");
+  for (const { hex, why } of BANNED_BRAND_HEX) {
+    const hits = src.match(new RegExp(hex, "gi"));
+    if (hits) failures.push(`${f}: banned colour ${hex} x${hits.length} — ${why}`);
+  }
+}
+
 if (failures.length > 0) {
   console.error(`verify-tokens: FAIL (${failures.length} issue${failures.length === 1 ? "" : "s"})`);
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log(`verify-tokens: tokens.css fresh; ${cssFiles.length} stylesheet(s) token-clean.`);
+console.log(
+  `verify-tokens: tokens.css fresh; ${cssFiles.length} stylesheet(s) token-clean; ${brandSvg.length} brand SVG(s) colour-clean.`
+);

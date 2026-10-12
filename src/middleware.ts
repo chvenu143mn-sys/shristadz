@@ -738,6 +738,34 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // SEC-016. This middleware is the last place in the MAIN app that still needs
+  // SUPABASE_SERVICE_ROLE_KEY, in exactly two spots:
+  //   :43  the maintenance-mode AppSetting read, and
+  //   :175 via logSecurityEvent() at :686 — the rate_limit_blocked telemetry
+  //        write (security_event_log is service_role-only since SEC-012).
+  //
+  // Commit 5512792 removed the three HMAC-key fallbacks that shared those two
+  // reads, but the service key itself still had to live in the function's
+  // environment, and on the Edge runtime that environment is Vercel's
+  // distributed edge network — contradicting the "service-role confined to
+  // server code in apps/admin only" posture in AGENTS.md.
+  //
+  // The sanctioned alternative (an anon-readable maintenance RPC) needs a
+  // migration, and shipping one that is not applied would silently disable
+  // maintenance mode rather than weaken it safely — so it is not an option.
+  // Running middleware on the Node runtime (stable in Next 15.5) removes both
+  // sites from the Edge function with no behaviour change at all:
+  //   - maintenanceEnabled() keeps the same read, the same 3s timeout and the
+  //     same fail-streak circuit breaker, so the gate does NOT weaken;
+  //   - logSecurityEvent() still awaits the RPC and still logs a drop, so
+  //     telemetry does NOT fail open.
+  //
+  // Nothing else here depends on the Edge runtime: the graph pulls in no Node
+  // builtins, and the only host APIs used (crypto.subtle, crypto.randomUUID,
+  // btoa, fetch, AbortSignal.timeout, Buffer in lib/rate-limit) all exist in
+  // Node 18+. The `ResponseCookie` import at the top is `import type`, so it is
+  // erased at compile time and never pulls in @edge-runtime/cookies.
+  runtime: "nodejs",
   matcher: [
     "/api/:path*",
     "/((?!_next/static|_next/image|_next/data|favicon.ico|sw\\.js|manifest\\.json|sitemap\\.xml|robots\\.txt|llms\\.txt|screenshots/|widgets/|\\.well-known/)(?!api/).*)",

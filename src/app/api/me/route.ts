@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { isHttpUrl, isReservedUsername, normalizeText } from "@/lib/validate";
+import { isHttpUrl, isReservedUsername, normalizeText, USERNAME_PATTERN } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson, redis } from "@/lib/redis";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
@@ -84,10 +84,7 @@ export async function PATCH(request: Request) {
     }
     if (typeof username === "string" && username.trim()) {
       const normalized = normalizeText(username).toLowerCase();
-      // 3–30, matching GET /api/username/availability and the handle existing
-      // users already hold — a 21–30 handle must not pass the availability
-      // check and then be rejected here.
-      if (!/^[a-z0-9_]{3,30}$/.test(normalized)) {
+      if (!USERNAME_PATTERN.test(normalized)) {
         return NextResponse.json({ error: "Username must be 3-30 chars (a-z, 0-9, _)" }, { status: 400 });
       }
       if (isReservedUsername(normalized)) {

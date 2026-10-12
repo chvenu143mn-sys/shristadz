@@ -31,25 +31,47 @@ export async function GET(request: Request) {
   }
 }
 
+type SettingWrite = { key: string; value: string };
+
+async function upsertSetting(admin: ReturnType<typeof createAdminClient>, { key, value }: SettingWrite) {
+  const { error } = await admin
+    .from("AppSetting")
+    .upsert({ key, value }, { onConflict: "key" });
+  if (error) throw new Error(`AppSetting upsert failed for ${key}: ${error.message}`);
+}
+
 export async function POST(request: NextRequest) {
-  const auth = await requireAdminOrResponse(request);
-  if ("error" in auth) return auth.error;
-  const body = await request.json().catch(() => null);
-  const admin = createAdminClient();
-  if (typeof body?.enabled === "boolean") {
-    await admin.from("AppSetting").upsert({ key: "maintenance_mode", value: String(body.enabled) }, { onConflict: "key" });
+  try {
+    const auth = await requireAdminOrResponse(request);
+    if ("error" in auth) return auth.error;
+    const body = await request.json().catch(() => null);
+    const admin = createAdminClient();
+    const writes: SettingWrite[] = [];
+    if (typeof body?.enabled === "boolean") {
+      writes.push({ key: "maintenance_mode", value: String(body.enabled) });
+    }
+    if (typeof body?.message === "string") {
+      writes.push({ key: "maintenance_message", value: body.message.slice(0, 500) });
+    }
+    if (Array.isArray(body?.windows)) {
+      writes.push({
+        key: "maintenance_windows",
+        value: JSON.stringify(body.windows.slice(0, 10)),
+      });
+    }
+    for (const write of writes) await upsertSetting(admin, write);
+    await logAdminAction({
+      action: "maintenance.update",
+      resourceType: "AppSetting",
+      after: { enabled: body?.enabled ?? null, hasMessage: typeof body?.message === "string" },
+      request,
+    });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    // A silently-dropped upsert reports { ok: true } to the operator while the
+    // window never changes — the maintenance page then reads back the old
+    // state with no explanation. Surface the failure instead.
+    console.error("Admin maintenance update API error:", error);
+    return NextResponse.json({ error: "Failed to update maintenance state" }, { status: 500 });
   }
-  if (typeof body?.message === "string") {
-    await admin.from("AppSetting").upsert({ key: "maintenance_message", value: body.message.slice(0, 500) }, { onConflict: "key" });
-  }
-  if (Array.isArray(body?.windows)) {
-    await admin.from("AppSetting").upsert({ key: "maintenance_windows", value: JSON.stringify(body.windows.slice(0, 10)) }, { onConflict: "key" });
-  }
-  await logAdminAction({
-    action: "maintenance.update",
-    resourceType: "AppSetting",
-    after: { enabled: body?.enabled ?? null, hasMessage: typeof body?.message === "string" },
-    request,
-  });
-  return NextResponse.json({ ok: true });
 }

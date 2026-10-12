@@ -2,12 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
 import { withTimeout } from "@/lib/with-timeout";
-import { isReservedUsername } from "@/lib/validate";
-
-// Must stay identical to the bound PATCH /api/me enforces: a handle this check
-// calls available must be saveable, and the 3–30 handles already in the DB (and
-// served by /api/users/by-username) must stay reachable.
-const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
+import { isReservedUsername, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, USERNAME_PATTERN } from "@/lib/validate";
 
 export async function GET(request: Request) {
   const [minute] = await Promise.all([
@@ -22,8 +17,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ available: false, reason: "Username is required." });
   }
 
-  if (username.length < 3 || username.length > 30) {
-    return NextResponse.json({ available: false, reason: "Username must be 3–30 characters." });
+  if (username.length < USERNAME_MIN_LENGTH || username.length > USERNAME_MAX_LENGTH) {
+    return NextResponse.json({
+      available: false,
+      reason: `Username must be ${USERNAME_MIN_LENGTH}–${USERNAME_MAX_LENGTH} characters.`,
+    });
   }
 
   if (!USERNAME_PATTERN.test(username)) {

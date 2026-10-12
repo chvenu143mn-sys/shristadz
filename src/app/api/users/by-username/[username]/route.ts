@@ -2,10 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { USERNAME_MAX_LENGTH } from "@/lib/validate";
 
 // get_user_profile_by_username embeds viewer state (isFollowing) via auth.uid()
 // — not a shared-cache payload.
 const CACHE = noStoreHeaders();
+
+// A LOOKUP, not a validation: the lower bound is 1 so a too-short handle 404s
+// (no such profile) instead of 400-ing, and the match is case-insensitive so a
+// path segment arrives as typed. Only the upper bound is shared with
+// USERNAME_PATTERN — above it the handle cannot exist either.
+const LOOKUP_PATTERN = new RegExp(`^[a-z0-9_]{1,${USERNAME_MAX_LENGTH}}$`, "i");
 
 export async function GET(
   request: NextRequest,
@@ -23,7 +30,7 @@ export async function GET(
     ]);
     if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
 
-    if (!/^[a-z0-9_]{1,30}$/i.test(username)) {
+    if (!LOOKUP_PATTERN.test(username)) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 

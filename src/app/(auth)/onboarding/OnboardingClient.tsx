@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, ShieldCheck, ShoppingBag, Sparkles, PlusCircle, Check, X } from "lucide-react";
 
 import { VIDEO_CONTENT_TYPES } from "@/lib/constants";
+import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, USERNAME_PATTERN } from "@/lib/validate";
 import { storageService } from "@/services/storage";
 import { completeOnboarding, saveOnboardingIntent, saveOnboardingStep } from "@/lib/supabase/flow-actions";
 import { trackEvent } from "@/services/analytics";
@@ -43,8 +44,6 @@ const STEP_IDS: OnboardingStep[] = [
   "username",
   "creator-intent",
 ];
-
-const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 
 const PATH_OPTIONS: { path: "user" | "creator" | "brand"; title: string; body: string }[] = [
   { path: "user", title: "Shop & Discover", body: "Find products, videos and deals." },
@@ -110,13 +109,13 @@ export default function OnboardingClient({
       return;
     }
 
-    if (debouncedUsername.length < 3) {
-      setUsernameCheck({ checking: false, available: false, message: "At least 3 characters.", taken: false });
+    if (debouncedUsername.length < USERNAME_MIN_LENGTH) {
+      setUsernameCheck({ checking: false, available: false, message: `At least ${USERNAME_MIN_LENGTH} characters.`, taken: false });
       return;
     }
 
-    if (debouncedUsername.length > 30) {
-      setUsernameCheck({ checking: false, available: false, message: "Up to 30 characters.", taken: false });
+    if (debouncedUsername.length > USERNAME_MAX_LENGTH) {
+      setUsernameCheck({ checking: false, available: false, message: `Up to ${USERNAME_MAX_LENGTH} characters.`, taken: false });
       return;
     }
 
@@ -317,8 +316,8 @@ export default function OnboardingClient({
                     value={username}
                     onChange={(e) => setUsername(e.target.value.toLowerCase())}
                     placeholder="e.g. yourname"
-                    maxLength={30}
-                    minLength={3}
+                    maxLength={USERNAME_MAX_LENGTH}
+                    minLength={USERNAME_MIN_LENGTH}
                     className="au-input"
                     style={{ paddingLeft: 36 }}
                     aria-label="Username"
@@ -340,7 +339,8 @@ export default function OnboardingClient({
                   role={usernameCheck.taken ? "alert" : undefined}
                   style={usernameCheck.taken ? { color: "#ef4444" } : undefined}
                 >
-                  {usernameCheck.message || "3-30 characters, lowercase letters, numbers, and underscores."}
+                  {usernameCheck.message ||
+                    `${USERNAME_MIN_LENGTH}-${USERNAME_MAX_LENGTH} characters, lowercase letters, numbers, and underscores.`}
                 </div>
               </div>
             </div>

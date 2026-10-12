@@ -11,6 +11,7 @@ import { verifyTurnstileToken, turnstileBlockedReason } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
 import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import {
+  clearNotRequiredMfaSession,
   clearPendingMfaSession,
   clearVerifiedMfaSession,
   issuePendingMfaSession,
@@ -161,6 +162,10 @@ async function continueMainSignIn(
 
   if (mfa && (mfa.totpEnabled || mfa.emailOtpEnabled) && userId) {
     await clearVerifiedMfaSession();
+    // The account DOES have a factor, so any cached "no factor needed" proof is
+    // stale the moment we learn this — dropping it keeps the Edge gate on the
+    // live read instead of admitting the session from a pre-enrolment cache.
+    await clearNotRequiredMfaSession();
     await issuePendingMfaSession(userId);
     revalidatePath("/", "layout");
     return { success: true, mfaRequired: true };
@@ -417,6 +422,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   await supabase.auth.signOut({ scope: "global" }).catch(() => null);
   await clearVerifiedMfaSession();
   await clearPendingMfaSession();
+  await clearNotRequiredMfaSession();
   return { signedOut: true };
 }
 
@@ -449,6 +455,7 @@ export async function signOut() {
   // re-challenges instead of inheriting a verified cookie.
   await clearVerifiedMfaSession();
   await clearPendingMfaSession();
+  await clearNotRequiredMfaSession();
   revalidatePath("/", "layout");
   redirect("/login");
 }

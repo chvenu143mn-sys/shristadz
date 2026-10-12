@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { DEALS, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +33,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
   if (!deal) return NextResponse.json({ error: "Deal not found" }, { status: 404 });
 
-  void supabase
+  // service_role-only since SEC-006; the DEALS per-IP limit above is the throttle.
+  void createAdminClient()
     .rpc("record_deal_event", { p_deal_id: id, p_kind: "view" })
     .then(({ error }: { error: { message: string } | null }) => {
       if (error) console.error("[deals] view count failed:", error.message);

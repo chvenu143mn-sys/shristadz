@@ -8,6 +8,42 @@ import { notifyUser, planLabel } from "@/lib/notify";
 
 const PLANS = new Set(["FREE", "PRO", "GOLD", "ELITE"]);
 
+/**
+ * SEC-025: admin_role is the column the platform always meant to carry
+ * finer-grained panel authority (202608150001_legal_schema.sql), and until this
+ * change exactly one route honoured it — so any admin could suspend, demote or
+ * un-verify a PEER admin. Acting on another ADMIN now requires SUPER_ADMIN;
+ * every action against an ordinary account is unchanged.
+ *
+ * Fail closed: if the target's or the caller's row cannot be read, the action is
+ * denied. An unreadable target is never assumed to be an ordinary user.
+ */
+async function mayActOn(
+  admin: ReturnType<typeof createAdminClient>,
+  callerId: string,
+  targetId: string
+): Promise<boolean> {
+  const { data: caller, error: callerErr } = await admin
+    .from("User")
+    .select("admin_role")
+    .eq("id", callerId)
+    .maybeSingle();
+  if (callerErr || !caller) return false;
+
+  const { data: target, error: targetErr } = await admin
+    .from("User")
+    .select("isAdmin, role")
+    .eq("id", targetId)
+    .maybeSingle();
+  if (targetErr || !target) return false;
+
+  const targetIsAdmin = target.isAdmin === true || target.role === "ADMIN";
+  if (!targetIsAdmin) return true;
+  return caller.admin_role === "SUPER_ADMIN";
+}
+
+const PEER_ADMIN_DENIED = "Only a super admin can act on another admin's account";
+
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireAdminOrResponse(request);
@@ -30,6 +66,10 @@ export async function GET(request: NextRequest) {
     else if (suspended === "false") query = query.neq("role", "SUSPENDED");
     // Server-side name/username/email search so matches beyond the first
     // page are found. Email uses exact-domain-safe ilike on the column.
+    // This .or() is the WHOLE predicate — there is deliberately no post-fetch
+    // filter. Filtering after .range() shrinks the page below pageSize while
+    // `count` (and therefore `total`/`hasMore`) still describes the unfiltered
+    // match set, and matches outside the fetched window are never shown.
     if (q) {
       const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
       if (safe) query = query.or(`name.ilike.%${safe}%,username.ilike.%${safe}%,email.ilike.%${safe}%`);
@@ -69,10 +109,7 @@ export async function GET(request: NextRequest) {
           videos: (row.videoCount as number) ?? 0,
           joined: createdAt ? new Date(createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
         };
-      })
-      .filter(
-        (u) => !q || u.name.toLowerCase().includes(q) || u.handle.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
-      );
+      });
 
     return NextResponse.json({
       users: rows,
@@ -104,6 +141,9 @@ export async function PATCH(request: NextRequest) {
     if (id === auth.user.id) {
       return NextResponse.json({ error: "cannot change own status" }, { status: 400 });
     }
+    if (!(await mayActOn(admin, auth.user.id, id))) {
+      return NextResponse.json({ error: PEER_ADMIN_DENIED }, { status: 403 });
+    }
     const patch: Record<string, unknown> = {};
     if (role !== undefined) {
       if (!isInSet(role, USER_ROLES)) {
@@ -128,8 +168,13 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "no changes" }, { status: 400 });
     }
     const { data: before } = await admin.from("User").select("role, isVerified").eq("id", id).maybeSingle();
-    const { error } = await admin.from("User").update(patch).eq("id", id);
+    // `.select("id")` so a mistyped/stale id answers 404 instead of a green
+    // "updated" toast and an audit row for a write that touched 0 rows.
+    const { data: updated, error } = await admin.from("User").update(patch).eq("id", id).select("id");
     if (error) throw error;
+    if (!updated || updated.length === 0) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
     await logAdminAction({
       action: "user.update",
       resourceType: "User",
@@ -202,6 +247,9 @@ export async function POST(request: NextRequest) {
     }
 
     const admin = createAdminClient();
+    if (!(await mayActOn(admin, auth.user.id, id))) {
+      return NextResponse.json({ error: PEER_ADMIN_DENIED }, { status: 403 });
+    }
     const { data: before, error: readErr } = await admin
       .from("User")
       .select('plan, "planStatus"')

@@ -1,9 +1,21 @@
 import "server-only";
-import { createHmac, randomBytes } from "crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const STEP_SECONDS = 30;
 const CODE_LENGTH = 6;
+
+/**
+ * Constant-time comparison of two 6-digit codes (SEC-021). Mirrors
+ * src/lib/totp.ts and the HMAC compares in lib/mfa-session.ts / proxy.ts, which
+ * already avoid short-circuiting on the first differing character.
+ */
+function codesMatch(expected: string, provided: string): boolean {
+  const a = Buffer.from(expected, "utf8");
+  const b = Buffer.from(provided, "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 export function generateSecret(): string {
   const bytes = randomBytes(20);
@@ -49,14 +61,22 @@ export function totpAt(secret: string, timeSeconds: number): string {
   return hotp(base32Decode(secret), counter);
 }
 
+/** Constant-time check of `code` against the TOTP value at `timeSeconds`. */
+export function totpMatches(secret: string, timeSeconds: number, code: string): boolean {
+  return codesMatch(totpAt(secret, timeSeconds), code);
+}
+
 export function verifyTotp(secret: string, code: string, window = 1): boolean {
   const cleaned = code.replace(/\s+/g, "");
   if (!/^\d{6}$/.test(cleaned)) return false;
   const now = Math.floor(Date.now() / 1000);
+  // Every step in the window is evaluated rather than returning on the first
+  // match, so the response cannot be used to tell which step matched.
+  let ok = false;
   for (let i = -window; i <= window; i++) {
-    if (totpAt(secret, now + i * STEP_SECONDS) === cleaned) return true;
+    if (totpMatches(secret, now + i * STEP_SECONDS, cleaned)) ok = true;
   }
-  return false;
+  return ok;
 }
 
 export function otpauthUri(secret: string, email: string): string {

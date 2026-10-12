@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { clearGateTicket } from "@/lib/session";
 import { adminLoginRateLimit, rateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent, maskEmail } from "@/lib/security-log";
-import { generateSecret, otpauthUri, totpAt, verifyTotp } from "@/lib/totp";
+import { generateSecret, otpauthUri, totpMatches, verifyTotp } from "@/lib/totp";
 import { generateRecoveryCodes, findUnusedIndex, hashRecoveryCode } from "@/lib/recovery-codes";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
@@ -36,7 +36,7 @@ function mfaStepForCode(secret: string, code: string): number | null {
   try {
     const cur = Math.floor(Date.now() / 1000 / 30);
     for (let s = cur + 1; s >= cur - 1; s--) {
-      if (totpAt(secret, s * 30) === cleaned) return s;
+      if (totpMatches(secret, s * 30, cleaned)) return s;
     }
   } catch {
     return null;

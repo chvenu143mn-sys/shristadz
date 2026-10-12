@@ -36,13 +36,12 @@ export const MFA_VERIFIED_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NOT_REQUIRED_TAG = "none";
 
 function signingKey(): string {
+  // Dedicated secret only. The service-role key used to be an accepted fallback,
+  // which is what pulled a RLS-bypassing credential into the Edge middleware
+  // bundle that verifies these tickets (SEC-016). Production has always thrown
+  // when nothing is configured; that is the fail-closed behaviour we want.
   const key = process.env.MFA_SIGNING_SECRET;
   if (key) return key;
-  // Dedicated secret preferred. The service-role key is server-only and present
-  // in every deployed environment, so it is a safe fallback rather than a
-  // hard failure that would lock opted-in users out of their accounts.
-  const fallback = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (fallback) return fallback;
   if (process.env.NODE_ENV === "production") {
     throw new Error("MFA_SIGNING_SECRET is not configured");
   }

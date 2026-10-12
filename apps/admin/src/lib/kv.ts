@@ -92,3 +92,23 @@ export async function kvDel(key: string): Promise<void> {
     memoryDel(key);
   }
 }
+
+/**
+ * Atomic GET + DEL (SEC-022). Used to claim the single-use gate token: a
+ * separate GET then DEL let two clients both read the value and both mint a gate
+ * ticket, so the token's "one-time" property was advisory. GETDEL makes the
+ * claim one round trip with no interleaving window.
+ *
+ * The memory fallback is equally atomic — JS is single-threaded, and there is no
+ * await between the read and the delete.
+ */
+export async function kvGetDel(key: string): Promise<string | null> {
+  try {
+    const result = await restCall(["GETDEL", key]);
+    return typeof result === "string" ? result : null;
+  } catch {
+    const value = memoryGet(key);
+    if (value !== null) memoryDel(key);
+    return value;
+  }
+}

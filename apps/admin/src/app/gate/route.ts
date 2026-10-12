@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { kvDel, kvGet, kvSetNX } from "@/lib/kv";
+import { kvGetDel, kvSetNX } from "@/lib/kv";
 import { ipKey, rateLimit } from "@/lib/rate-limit";
 
 const GATE_COOKIE = "gn_admin_gate";
@@ -111,15 +111,10 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Missing token", { status: 400 });
   }
 
-  const pending = await kvGet(`gate:token:${token}`);
+  const pending = await kvGetDel(`gate:token:${token}`);
   if (!pending) {
     return new NextResponse("Invalid or expired token", { status: 404 });
   }
-
-  // Consume the one-time token. GET-then-DEL admits a microscopic double-claim
-  // race across instances; both winners receive the identical gate cookie, so
-  // the worst case is two tabs unlocking at once — not a privilege gain.
-  await kvDel(`gate:token:${token}`);
 
   // Generate the gate ticket
   const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";

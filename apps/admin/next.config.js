@@ -9,13 +9,10 @@ const nextConfig = {
       {
         source: "/:path*",
         headers: [
-          {
-            key: "Content-Security-Policy",
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com" +
-              (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "") +
-              "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; frame-src 'self' https://iframe.mediadelivery.net https://challenges.cloudflare.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
-          },
+          // Content-Security-Policy is NOT set here: it is minted per request by
+          // src/proxy.ts with a nonce, exactly as the main app does, so script-src
+          // does not need 'unsafe-inline' (SEC-023). A static header would
+          // conflict with the per-request nonce.
           {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",

@@ -92,13 +92,17 @@ export async function logSecurityEvent(
   if (!shouldLog(type, key, windowMs)) return;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  // security_event_log is service_role-only (SEC-012): the anon key can no
+  // longer write to it, so an absent service key drops the event rather than
+  // making a call that is guaranteed to be denied.
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const clientKey = serviceKey ?? anonKey;
-  if (!url || !clientKey) return;
+  if (!url || !serviceKey) {
+    console.error("[security-log] no service key configured, dropping event:", type, key);
+    return;
+  }
 
   try {
-    await createClient(url, clientKey).rpc("security_event_log", {
+    await createClient(url, serviceKey).rpc("security_event_log", {
       p_event_type: type,
       p_scope: scope,
       p_key: key,

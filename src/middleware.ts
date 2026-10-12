@@ -213,13 +213,14 @@ function adminRedirectTarget(request: NextRequest): URL | null {
 // key, so a client that can only forge request headers (e.g. XFF rightmost)
 // cannot rotate its rate-limit bucket — minting a fresh token requires the
 // server secret. Token is stateless (no shared KV needed in the Edge runtime).
+//
+// CSP_REPORT_HMAC_KEY is the ONLY key here (SEC-016): the SUPABASE_SERVICE_ROLE_KEY
+// fallback that used to sit under it is what pulled a RLS-bypassing credential
+// into the Edge bundle. Without the key the report-uri carries no token and the
+// collector refuses to store the report — degraded telemetry, never a forged
+// bucket.
 function cspTokenKey(): string {
-  const key = process.env.CSP_REPORT_HMAC_KEY;
-  if (key) return key;
-  // Server-only secret present in every deployed environment — safe fallback.
-  const fallback = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (fallback) return fallback;
-  return "";
+  return process.env.CSP_REPORT_HMAC_KEY ?? "";
 }
 
 // Edge-compatible HMAC (crypto.subtle) — works in the middleware Edge runtime.
@@ -246,6 +247,67 @@ async function buildCspReportUri(origin: string): Promise<string> {
   return `${origin}/api/csp-report?exp=${exp}&sig=${sig}`;
 }
 
+/**
+ * Origins the browser is allowed to send data TO (SEC-017).
+ *
+ * The directive used to be `connect-src 'self' https: wss: …`, which makes the
+ * allowlist universal — so any script that survived script-src (nonce +
+ * strict-dynamic) could fetch or sendBeacon session-derived state to any host
+ * on the internet, undoing the rest of the policy. Every host below is one the
+ * app actually talks to from the browser:
+ *
+ *   Supabase  — REST/Auth/Realtime (hls-free video playback is Bunny, not this)
+ *   Bunny     — Stream HLS manifests + segments, storage pull zones
+ *   Clarity   — consent-gated analytics + replay (src/services/analytics.ts)
+ *   PostHog   — consent-gated analytics, host is env-configurable
+ *   Vercel    — Analytics / Speed Insights beacons
+ *   Turnstile — bot challenge (login/signup, src/components/ui/Turnstile.tsx)
+ *   Razorpay  — checkout modal script host and its API host
+ *
+ * If NEXT_PUBLIC_SUPABASE_URL is unset or unparseable the Supabase entries fall
+ * back to the *.supabase.co suffix rather than being dropped: an unresolvable
+ * origin must break the connection (fail closed), not silently open it up.
+ */
+function connectSrc(isDev: boolean): string {
+  let supabaseOrigin = "";
+  let supabaseWs = "";
+  try {
+    const u = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    if (u.protocol === "https:" || u.protocol === "http:") {
+      supabaseOrigin = u.origin;
+      supabaseWs = `${u.protocol === "http:" ? "ws:" : "wss:"}//${u.host}`;
+    }
+  } catch {
+    /* fall through to the wildcard below */
+  }
+  if (!supabaseOrigin) {
+    supabaseOrigin = "https://*.supabase.co";
+    supabaseWs = "wss://*.supabase.co";
+  }
+
+  const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;
+  const posthogOrigin = posthogHost && /^https:\/\//.test(posthogHost) ? posthogHost : "";
+
+  const hosts = [
+    "'self'",
+    supabaseOrigin,
+    supabaseWs,
+    "https://*.b-cdn.net",
+    "https://*.bunnycdn.com",
+    "https://iframe.mediadelivery.net",
+    "https://*.clarity.ms",
+    "https://c.bing.com",
+    ...(posthogOrigin ? [posthogOrigin] : []),
+    "https://*.i.posthog.com",
+    "https://vitals.vercel-insights.com",
+    "https://va.vercel-scripts.com",
+    "https://challenges.cloudflare.com",
+    "https://api.razorpay.com",
+    ...(isDev ? ["ws://localhost:4400", "ws://127.0.0.1:4400"] : []),
+  ];
+  return `connect-src ${hosts.join(" ")}`;
+}
+
 function buildCsp(nonce: string, reportUri: string): string {
   const isDev = process.env.NODE_ENV === "development";
   return [
@@ -254,7 +316,7 @@ function buildCsp(nonce: string, reportUri: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
-    `connect-src 'self' https: wss: https://vitals.vercel-insights.com https://challenges.cloudflare.com${isDev ? " ws://localhost:4400 ws://127.0.0.1:4400" : ""}`,
+    connectSrc(isDev),
     "frame-src 'self' https://iframe.mediadelivery.net https://challenges.cloudflare.com https://api.razorpay.com",
     "font-src 'self' data:",
     "object-src 'none'",

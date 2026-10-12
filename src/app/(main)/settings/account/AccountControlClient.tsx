@@ -42,6 +42,7 @@ type Stage =
   | { s: "delete-reason" }
   | { s: "delete-reauth" }
   | { s: "delete-final" }
+  | { s: "export-reauth" }
   | { s: "pending" };
 
 export default function AccountControlClient({
@@ -66,11 +67,36 @@ export default function AccountControlClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // GET /api/me/export requires a recent password check (SEC-019) — it returns
+  // the entire personal dataset in one request.
   async function onExport() {
+    setStage({ s: "export-reauth" });
+    setPassword("");
+    setError("");
+  }
+
+  async function onExportConfirm() {
+    if (!password) {
+      setError("Enter your password to continue.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    const res = await fetch("/api/me/verify-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    if (!res.ok) {
+      setBusy(false);
+      setError("That password is incorrect.");
+      return;
+    }
+
     try {
-      const res = await fetch("/api/me/export", { cache: "no-store" });
-      if (!res.ok) throw new Error();
-      const blob = await res.blob();
+      const dl = await fetch("/api/me/export", { cache: "no-store" });
+      if (!dl.ok) throw new Error();
+      const blob = await dl.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -79,7 +105,11 @@ export default function AccountControlClient({
       URL.revokeObjectURL(url);
       toast("Download started");
     } catch {
-      toast("Couldn't export — try again");
+      setError("Couldn't export — try again");
+    } finally {
+      setBusy(false);
+      setPassword("");
+      setStage({ s: "home" });
     }
   }
 
@@ -419,6 +449,49 @@ export default function AccountControlClient({
                 className="st-btn st-btn--destructive"
               >
                 {busy ? "Starting…" : "Delete account"}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {stage.s === "export-reauth" && (
+          <section className="st-card">
+            <p className="st-cardTitle">Confirm it&apos;s you</p>
+            <p className="st-cardBody">
+              Your export contains everything on your account, so confirm your password first.
+            </p>
+            <div className="pt-2">
+              <label className="st-field">
+                <span className="st-label">Password</span>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError("");
+                  }}
+                  autoComplete="current-password"
+                  name="export-password"
+                  className="st-input"
+                  placeholder="Your password"
+                />
+              </label>
+            </div>
+            {error && <p className="st-errorText">{error}</p>}
+            <div className="st-actionsRow">
+              <button
+                type="button"
+                className="st-btn st-btn--secondary"
+                onClick={() => {
+                  setStage({ s: "home" });
+                  setPassword("");
+                  setError("");
+                }}
+              >
+                Cancel
+              </button>
+              <button type="button" className="st-btn" disabled={busy} onClick={onExportConfirm}>
+                {busy ? "Exporting…" : "Export"}
               </button>
             </div>
           </section>

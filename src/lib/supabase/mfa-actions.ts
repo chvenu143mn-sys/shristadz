@@ -159,7 +159,7 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
       .eq("id", pendingUserId)
       .maybeSingle();
     if (profile?.totpSecret) {
-      const { verifyTotp, totpAt } = await import("@/lib/totp");
+      const { verifyTotp, totpMatches } = await import("@/lib/totp");
       // Single-use step claim: mirror the admin panel guard (actions.ts:289-294).
       // The claim is consumed BEFORE verifyTotp, so a replayed code within its
       // 30s window either fails the claim (MFA_REPLAY) or — if it was already
@@ -169,7 +169,9 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
         const cleaned = code.replace(/\s+/g, "");
         if (!/^\d{6}$/.test(cleaned)) return null;
         for (let i = 1; i >= -1; i--) {
-          if (totpAt(profile.totpSecret, currentTotpStep() + i) === cleaned) return currentTotpStep() + i;
+          if (totpMatches(profile.totpSecret, (currentTotpStep() + i) * 30, cleaned)) {
+            return currentTotpStep() + i;
+          }
         }
         return null;
       })();

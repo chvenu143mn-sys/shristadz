@@ -4,10 +4,25 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
+import { readReauthTicket } from "@/lib/reauth";
 
 export async function GET(request: Request) {
   const user = await requireAuth().catch(() => null);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  // The whole personal dataset in one GET (SEC-019). /api/me/verify-password
+  // already exists for "re-authentication for destructive actions"; a 3/hour
+  // limit does not stop a hijacked session, a shared device or an XSS, so the
+  // caller must have proved the password for THIS account in the last 15 min.
+  if (!(await readReauthTicket(user.id))) {
+    return applyHeaders(
+      NextResponse.json(
+        { error: { code: "REAUTH_REQUIRED", message: "Confirm your password to export your data" } },
+        { status: 403 }
+      ),
+      noStoreHeaders()
+    );
+  }
 
   const ip = ipKey(request);
   const rl = await rateLimit({ key: `me-export:${user.id}`, limit: 3, windowMs: 3600_000 });

@@ -37,16 +37,16 @@ function asReport(body: unknown): RawReport | null {
 // the csp-report endpoint folds a short-lived HMAC token (carried in the report-uri
 // querystring by the browser's CSP reporter) into the rate-limit bucket key. A client
 // that can only forge request headers (e.g. XFF rightmost) cannot rotate its bucket
-// because minting a fresh token requires the server secret. When the token is absent
-// (dev without CSP_REPORT_HMAC_KEY, or a forged request), the bucket keys on ipKey
-// alone exactly as before — the token only strengthens (never weakens) the key.
+// because minting a fresh token requires the server secret.
+//
+// CSP_REPORT_HMAC_KEY is the ONLY key (SEC-016): the SUPABASE_SERVICE_ROLE_KEY
+// fallback that used to sit under it is what pulled a RLS-bypassing credential
+// into this Edge bundle. With no key every report is unkeyed, so the token cannot
+// be forged — and storage is refused rather than accepted off a spoofable
+// ipKey-only bucket.
 
 function cspTokenKey(): string {
-  const key = process.env.CSP_REPORT_HMAC_KEY;
-  if (key) return key;
-  const fallback = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (fallback) return fallback;
-  return "";
+  return process.env.CSP_REPORT_HMAC_KEY ?? "";
 }
 
 async function constantTimeEqual(a: string, b: string): Promise<boolean> {
@@ -94,6 +94,15 @@ export async function POST(request: Request) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !serviceKey) return NextResponse.json({ ok: true });
+
+  // Fail closed on an unkeyed collector: without CSP_REPORT_HMAC_KEY the rate
+  // limit is keyed on ipKey alone, and since the anon INSERT grant was revoked
+  // (SEC-013) the only writer is this service-role call — so refusing to store
+  // is safe, and it makes the missing-secret condition loud instead of silent.
+  if (!cspTokenKey()) {
+    console.warn("[csp-report] CSP_REPORT_HMAC_KEY not configured — report discarded");
+    return NextResponse.json({ ok: true });
+  }
 
   let body: unknown;
   try {

@@ -65,7 +65,6 @@ export async function POST(request: NextRequest) {
   const referer = request.headers.get("referer") ?? "";
   const host = (request.headers.get("host") ?? "").split(":")[0];
   const isAllowed = (val: string) => {
-    if (!val) return true;
     try {
       const u = new URL(val);
       const hostname = u.hostname.replace(/^www\./, "");
@@ -74,7 +73,13 @@ export async function POST(request: NextRequest) {
       return false;
     }
   };
-  const originOk = isAllowed(origin) || isAllowed(referer);
+  // SEC-024: an absent Origin/Referer used to score as "allowed", so a
+  // non-browser client that simply omitted both headers walked straight past the
+  // check. At least one must now be present AND be ours. Browsers always send
+  // Origin on a POST, and the app sends Referrer-Policy:
+  // strict-origin-when-cross-origin, so the legitimate beacon is unaffected.
+  const originOk =
+    (origin.length > 0 && isAllowed(origin)) || (referer.length > 0 && isAllowed(referer));
 
   const parsePromise = request.json().then(
     (value) => ({ ok: true as const, value }),

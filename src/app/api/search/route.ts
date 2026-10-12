@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { clampLimit, normalizeSearchType } from "@/lib/validate";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { clampInt, clampLimit, normalizeSearchType } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
 import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
@@ -10,6 +11,12 @@ import { withTimeout } from "@/lib/with-timeout";
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 600 });
 // Logged-in search results reflect per-viewer visibility — never shared.
 const USER_CACHE = noStoreHeaders();
+
+// search_all takes a LIMIT, not an OFFSET, so the handler re-fetches the whole
+// prefix and slices it. Without a ceiling, page N asks for N*limit+1 rows per
+// result type. 200 is ~10 pages at the default page size — deep enough for the
+// infinite scroller, cheap enough that a runaway `page` cannot become a table scan.
+const MAX_FETCH_WINDOW = 200;
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,8 +37,11 @@ export async function GET(request: NextRequest) {
     const priceBand = searchParams.get("priceBand");
     const contentType = searchParams.get("contentType");
     const limit = clampLimit(searchParams.get("limit"));
-    const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10));
+    const page = clampInt(searchParams.get("page"), 1, 1, 1000);
     const offset = (page - 1) * limit;
+    // Past the cap the window cannot prove another page exists, so hasNext
+    // must stop claiming one.
+    const windowCapped = offset + limit + 1 > MAX_FETCH_WINDOW;
 
     // search_all filters video visibility via auth.uid() — logged-in results are
     // viewer-dependent (per-viewer cache key); anonymous results are shared.
@@ -59,7 +69,7 @@ export async function GET(request: NextRequest) {
       // row per type so hasNext is decidable. Since search_all uses LIMIT
       // (not OFFSET), we fetch up to (offset + limit + 1) rows per type and
       // slice on the API side. For page 1, offset=0 so we fetch limit+1.
-      const fetchLimit = limit + offset + 1;
+      const fetchLimit = Math.min(limit + offset + 1, MAX_FETCH_WINDOW);
       const { data, error } = await withTimeout(
         supabase.rpc("search_all", {
           p_query: q,
@@ -84,7 +94,7 @@ export async function GET(request: NextRequest) {
     for (const [key, arr] of Object.entries(result)) {
       const list = Array.isArray(arr) ? arr : [];
       sliced[key] = list.slice(offset, offset + limit);
-      if (list.length > offset + limit) hasNext = true;
+      if (!windowCapped && list.length > offset + limit) hasNext = true;
     }
 
     const total = Object.values(result).reduce(
@@ -92,8 +102,15 @@ export async function GET(request: NextRequest) {
       0
     );
     if (q.trim().length >= 2 && total === 0) {
+      // record_search_miss is service_role-only (SEC-007) and no longer reads
+      // auth.uid(), so the viewer is passed explicitly — null for an anonymous
+      // search, which the admin concierge queue renders as "Anonymous".
       Promise.resolve(
-        supabase.rpc("record_search_miss", { p_query: q.trim(), p_result_count: 0 })
+        createAdminClient().rpc("record_search_miss", {
+          p_query: q.trim(),
+          p_result_count: 0,
+          p_viewer_id: user?.id ?? null,
+        })
       ).catch(() => {});
     }
 

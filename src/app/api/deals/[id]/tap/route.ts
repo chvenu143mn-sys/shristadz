@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/session";
 import { DEAL_TAP, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
@@ -24,7 +25,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!userRl.ok) return rateLimitedResponse(userRl.retryAfterMs ?? DEAL_TAP.windowMs);
   }
 
-  const { data, error } = await supabase.rpc("record_deal_event", {
+  // record_deal_event is service_role-only (SEC-006): the app-layer DEAL_TAP
+  // limit above is the throttle, and the anon key must not be able to skip it
+  // by calling the RPC directly.
+  const { data, error } = await createAdminClient().rpc("record_deal_event", {
     p_deal_id: id,
     p_kind: "tap",
   });

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -22,8 +22,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("join_waitlist", {
+  // join_waitlist is service_role-only (SEC-007): this route stays public, and the
+// 5/hour per-IP budget above is the only throttle — the anon key must not reach
+// the RPC directly and inject arbitrary addresses into the waitlist.
+  const { error } = await createAdminClient().rpc("join_waitlist", {
     p_email: email,
     p_source: typeof body.source === "string" ? body.source.slice(0, 100) : null,
     p_variant: typeof body.variant === "string" ? body.variant.slice(0, 50) : null,

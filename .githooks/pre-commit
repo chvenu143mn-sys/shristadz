@@ -112,4 +112,19 @@ if [ -n "$CRON_STAGED" ]; then
   fi
 fi
 
+# lib-fork drift guard. apps/admin is a separate Vercel project that carries its
+# own copy of every src/lib module. Nothing used to enforce that they matched,
+# so the two rate-limiters drifted into three different x-forwarded-for trust
+# orders. Fails unless a module present in both lib trees is byte-identical, or
+# is listed with a written reason in scripts/verify-lib-fork.mjs.
+if command -v node >/dev/null 2>&1; then
+  node scripts/verify-lib-fork.mjs
+  if [ $? -ne 0 ]; then
+    echo "BLOCKED: src/lib and apps/admin/src/lib have drifted (DEBT-003)." >&2
+    exit 1
+  fi
+else
+  echo "WARNING: node not found — skipping lib-fork drift check." >&2
+fi
+
 exit 0

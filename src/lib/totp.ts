@@ -1,3 +1,4 @@
+import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -80,9 +81,18 @@ export function verifyTotp(secret: string, code: string, window = 1): boolean {
   return ok;
 }
 
-export function otpauthUri(secret: string, email: string): string {
-  const label = encodeURIComponent(`Getnayi:${email}`);
-  return `otpauth://totp/${label}?secret=${encodeURIComponent(secret)}&issuer=Getnayi&digits=6&period=30&algorithm=SHA1`;
+/**
+ * `otpauth://` enrolment URI.
+ *
+ * `issuer` is a parameter (defaulting to the consumer brand) rather than a
+ * hardcoded constant so the admin panel can label its authenticator entry
+ * "Getnayi Admin" while sharing one implementation with the main app. Both
+ * apps run identical RFC 6238 code — DEBT-003's drift guard
+ * (`npm run verify:lib-fork`) fails if these two copies diverge again.
+ */
+export function otpauthUri(secret: string, email: string, issuer = "Getnayi"): string {
+  const label = encodeURIComponent(`${issuer}:${email}`);
+  return `otpauth://totp/${label}?secret=${encodeURIComponent(secret)}&issuer=${encodeURIComponent(issuer)}&digits=6&period=30&algorithm=SHA1`;
 }
 
 export function isTotpSecretValid(secret: string): boolean {

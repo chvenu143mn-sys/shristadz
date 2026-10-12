@@ -1,10 +1,20 @@
-import { getRedisRestConfig } from "./redis";
-
 export type RateLimitResult = { ok: boolean; retryAfterMs?: number };
 
 export interface RateLimitStore {
   consume(key: string, limit: number, windowMs: number): Promise<RateLimitResult>;
   peek(key: string, limit: number, windowMs: number): Promise<RateLimitResult>;
+}
+
+// Reads the REST config inline instead of importing `lib/redis.ts`. This module
+// is byte-identical in `src/lib/` and `apps/admin/src/lib/` (DEBT-003 — one
+// shared body, enforced by `npm run verify:lib-fork`), so it must not depend on
+// a sibling module that only exists in the main app's tree. The three-line env
+// read is deliberately duplicated from `lib/redis.ts` for that reason.
+function redisRestConfig(): { url: string; token: string } {
+  return {
+    url: process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? "",
+    token: process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "",
+  };
 }
 
 const DEFAULT_MAX_BUCKETS = 10_000;
@@ -184,7 +194,7 @@ function alertMemoryFallback(): void {
 }
 
 export function createRateLimitStore(): RateLimitStore {
-  const { url, token } = getRedisRestConfig();
+  const { url, token } = redisRestConfig();
   if (url && token) {
     if (!backendLogged) {
       backendLogged = true;

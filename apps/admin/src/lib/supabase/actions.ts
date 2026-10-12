@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clearGateTicket } from "@/lib/session";
@@ -72,7 +72,7 @@ export async function signInAsAdmin(
     return { error: "Sign-in protection is misconfigured. Contact an administrator." };
   }
 
-  const blockedForMs = await adminLoginRateLimit(email);
+  const blockedForMs = await adminLoginRateLimit(email, await headers());
   if (blockedForMs !== undefined) {
     await logSecurityEvent("rate_limit_blocked", "admin", maskEmail(email), {
       reason: "admin_login",
@@ -374,7 +374,7 @@ export async function beginMfaSetup(): Promise<
     .eq("id", user.id);
   if (saveErr) return { error: "Could not start MFA setup. Try again." };
 
-  return { secret, otpauthUrl: otpauthUri(secret, profile.email ?? user.email ?? ""), enabled: false };
+  return { secret, otpauthUrl: otpauthUri(secret, profile.email ?? user.email ?? "", "Getnayi Admin"), enabled: false };
 }
 
 export async function confirmMfaSetup(

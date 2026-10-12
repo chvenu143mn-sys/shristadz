@@ -105,3 +105,45 @@ export const BILLING_STATUS = { limit: 30, windowMs: 60_000 } as const;
 export const DEALS = { limit: 30, windowMs: 60_000 } as const;
 export const DEAL_TAP = { limit: 20, windowMs: 60_000 } as const;
 export const DEAL_POST = { limit: 10, windowMs: 3_600_000 } as const;
+
+// ---------------------------------------------------------------------------
+// Admin panel limits (apps/admin). Kept here rather than in a second copy of
+// this module so the IP trust order above can never be forked: DEBT-003 traced
+// three different x-forwarded-for trust orders to three separately-maintained
+// copies of exactly this file. `npm run verify:lib-fork` fails if the admin
+// tree's copy drifts from this one again.
+// ---------------------------------------------------------------------------
+
+export const ADMIN_LOGIN_MINUTE = { limit: 3, windowMs: 60_000 } as const;
+export const ADMIN_LOGIN_HOUR = { limit: 10, windowMs: 3_600_000 } as const;
+
+export const ADMIN_API = { limit: 20, windowMs: 60_000 } as const;
+
+export function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function emailBucketKey(email: string): string {
+  return `email:${Buffer.from(normalizeEmail(email)).toString("base64url").slice(0, 22)}`;
+}
+
+/**
+ * Dual-bucket (per-IP + per-email) lockout for the admin password form.
+ *
+ * Takes the `Headers` rather than calling `headers()` itself: this module is
+ * imported by the Edge `proxy`/`middleware` entrypoints, and a `next/headers`
+ * import here would drag the dynamic-headers API into the edge bundle. The
+ * caller (a server action) already has a request scope.
+ */
+export async function adminLoginRateLimit(email: string, hdrs: Headers): Promise<number | undefined> {
+  const ip = trustedIpFromHeaders(hdrs);
+  const emailKey = emailBucketKey(email);
+  const results = await Promise.all([
+    rateLimit({ key: `admin-login:ip:${ip}`, ...ADMIN_LOGIN_MINUTE }),
+    rateLimit({ key: `admin-login:ip:${ip}`, ...ADMIN_LOGIN_HOUR }),
+    rateLimit({ key: `admin-login:${emailKey}`, ...ADMIN_LOGIN_MINUTE }),
+    rateLimit({ key: `admin-login:${emailKey}`, ...ADMIN_LOGIN_HOUR }),
+  ]);
+  const blocked = results.find((r) => !r.ok);
+  return blocked?.retryAfterMs ?? undefined;
+}

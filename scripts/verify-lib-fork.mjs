@@ -1,0 +1,204 @@
+#!/usr/bin/env node
+/**
+ * DEBT-003 drift guard.
+ *
+ * Two Vercel projects in one repo each used to carry their own copy of the same
+ * `lib/` modules. Nothing enforced that they matched, and the divergence already
+ * produced three different `x-forwarded-for` trust orders across three files
+ * that were all "the rate limiter" — each one needing its own security fix.
+ *
+ * This gate makes the class unrepresentable:
+ *   - A module that exists in BOTH `src/lib/` and `apps/admin/src/lib/` must be
+ *     byte-identical, unless it is listed in INTENTIONAL_FORKS below with a
+ *     written reason.
+ *   - Listing a fork is a reviewed code change (it lives in this file), not a
+ *     comment in the module that a diff silently satisfies.
+ *   - A stale entry (the files have since converged) also fails, so the ledger
+ *     cannot rot into a blanket exemption.
+ *
+ * Runs from pre-commit (`.githooks/pre-commit`) and from CI via
+ * `src/lib/lib-fork-drift.test.ts`, which shells out to this file so there is
+ * exactly one implementation of the rule.
+ *
+ * No npm dependencies — plain Node ESM, like the other scripts/verify-*.mjs.
+ */
+
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, posix, relative, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
+const MAIN_LIB = join(REPO_ROOT, "src", "lib");
+const ADMIN_LIB = join(REPO_ROOT, "apps", "admin", "src", "lib");
+
+/**
+ * Modules that are deliberately NOT shared, with the reason. Keyed by the
+ * module's path relative to each app's `src/` (always forward slashes).
+ *
+ * Two distinct categories live here:
+ *   1. Name collisions — the two files do the same job in name only. Merging
+ *      them would be a rewrite, not a de-duplication.
+ *   2. Genuine forks — the files share a name AND a purpose, but the two apps
+ *      need different behaviour for a documented reason.
+ */
+const INTENTIONAL_FORKS = {
+  "lib/bunny.ts": {
+    kind: "name collision",
+    reason:
+      "Main: Bunny Stream lifecycle + CDN token signing + storage upload/delete. " +
+      "Admin: category-image upload only. No shared exports; the admin panel " +
+      "never touches Stream. Rename before sharing, do not merge.",
+  },
+  "lib/routes.ts": {
+    kind: "name collision",
+    reason:
+      "Main: requireAuthOrRedirect (consumer route guard). " +
+      "Admin: requireAdmin (panel guard, service-role DB role check + redirect). " +
+      "Same filename, different guard.",
+  },
+  "lib/session.ts": {
+    kind: "name collision",
+    reason:
+      "Main: consumer profile bootstrap (create/repair the User row from the auth " +
+      "identity). Admin: panel auth (requireAdmin, MFA + idle-timeout re-checks, " +
+      "per-IP API guard, gate-cookie helpers). Only CurrentUser shares a name.",
+  },
+  "lib/supabase/actions.ts": {
+    kind: "name collision",
+    reason:
+      "Disjoint server-action sets: consumer sign-in/sign-up/reset vs admin " +
+      "sign-in + MFA enrolment. Zero shared exports.",
+  },
+  "lib/mfa-session.ts": {
+    kind: "security fork",
+    reason:
+      "Different cookie namespaces (gn_mfa_* vs gn_admin_mfa*) and different " +
+      "signing keys: the main app delegates to lib/mfa-ticket.ts so the Edge " +
+      "middleware can verify the identical ticket, while the admin copy signs " +
+      "with ADMIN_ACCESS_KEY. Merging would invalidate every live admin session " +
+      "and break the admin Edge gate.",
+  },
+  "lib/validate.ts": {
+    kind: "behavioural fork",
+    reason:
+      "clampInt/clampLimit/normalizeText are shared, but the DEFAULT BOUNDS are " +
+      "not: main caps at max=50 / clampLimit max=50, admin at MAX_SAFE_INTEGER / " +
+      "100. Thirteen admin routes call clampInt(page, 1) with two arguments and " +
+      "depend on the wider bound, so adopting main's defaults would silently cap " +
+      "admin pagination at page 50. Fixing this means passing explicit bounds at " +
+      "every admin call site, then deleting this entry.",
+  },
+};
+
+const SKIP_FILES = new Set([".DS_Store"]);
+
+/** Recursively list files under `dir`, as posix paths relative to `dir`. */
+function listFiles(dir) {
+  const out = [];
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return out;
+  }
+  for (const entry of entries) {
+    if (SKIP_FILES.has(entry)) continue;
+    const full = join(dir, entry);
+    const st = statSync(full);
+    if (st.isDirectory()) {
+      for (const nested of listFiles(full)) out.push(posix.join(entry.split(sep).join(posix.sep), nested));
+    } else {
+      out.push(entry.split(sep).join(posix.sep));
+    }
+  }
+  return out;
+}
+
+/**
+ * Normalize line endings and trailing whitespace so a CRLF checkout on Windows
+ * and an LF checkout on CI Linux compare equal. Anything beyond that counts as
+ * real drift.
+ */
+function normalize(source) {
+  return source
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+$/, ""))
+    .join("\n")
+    .replace(/\n+$/, "\n");
+}
+
+export function checkLibFork() {
+  const mainFiles = new Set(listFiles(MAIN_LIB));
+  const adminFiles = new Set(listFiles(ADMIN_LIB));
+  const shared = [...mainFiles].filter((f) => adminFiles.has(f)).sort();
+  const drifted = [];
+  const staleLedger = [];
+
+  for (const name of shared) {
+    const mainPath = join(MAIN_LIB, name);
+    const adminPath = join(ADMIN_LIB, name);
+    const a = normalize(readFileSync(mainPath, "utf8"));
+    const b = normalize(readFileSync(adminPath, "utf8"));
+    if (a === b) continue;
+    const key = `lib/${name}`;
+    if (key in INTENTIONAL_FORKS) continue;
+    drifted.push({ key, mainPath, adminPath });
+  }
+
+  for (const key of Object.keys(INTENTIONAL_FORKS)) {
+    const name = key.replace(/^lib\//, "");
+    if (!mainFiles.has(name) || !adminFiles.has(name)) {
+      staleLedger.push({ key, why: "no longer present in BOTH lib trees" });
+      continue;
+    }
+    const a = normalize(readFileSync(join(MAIN_LIB, name), "utf8"));
+    const b = normalize(readFileSync(join(ADMIN_LIB, name), "utf8"));
+    if (a === b) {
+      staleLedger.push({ key, why: "the two copies have converged — delete the entry" });
+    }
+  }
+
+  return { shared, drifted, staleLedger };
+}
+
+function main() {
+  const { shared, drifted, staleLedger } = checkLibFork();
+  const forked = Object.keys(INTENTIONAL_FORKS).length;
+  const identical = shared.length - forked;
+  const lines = [
+    `[verify:lib-fork] ${shared.length} module(s) present in both lib trees: ` +
+      `${identical} byte-identical, ${forked} intentionally forked, ${drifted.length} drifted.`,
+  ];
+
+  if (drifted.length > 0) {
+    lines.push("");
+    lines.push("BLOCKED: module(s) drifted between src/lib and apps/admin/src/lib:");
+    for (const d of drifted) {
+      lines.push(`  - ${d.key}`);
+      lines.push(`      main : ${relative(REPO_ROOT, d.mainPath)}`);
+      lines.push(`      admin: ${relative(REPO_ROOT, d.adminPath)}`);
+    }
+    lines.push("");
+    lines.push("Fix both sides in one change. If the divergence is intentional (different");
+    lines.push("contracts, different keys, different runtimes), add an entry to");
+    lines.push("INTENTIONAL_FORKS in scripts/verify-lib-fork.mjs with the reason — that");
+    lines.push("entry is reviewed in the same diff as the divergence itself.");
+    console.error(lines.join("\n"));
+    process.exit(1);
+  }
+
+  if (staleLedger.length > 0) {
+    lines.push("");
+    lines.push("BLOCKED: stale INTENTIONAL_FORKS entries in scripts/verify-lib-fork.mjs:");
+    for (const s of staleLedger) lines.push(`  - ${s.key}: ${s.why}`);
+    console.error(lines.join("\n"));
+    process.exit(1);
+  }
+
+  console.log(lines.join("\n"));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}

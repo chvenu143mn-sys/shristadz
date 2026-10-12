@@ -1,12 +1,12 @@
 /**
  * Minimal distributed key-value over Upstash Redis REST (or KV aliases),
  * with an in-memory fallback when unconfigured — same posture as
- * rate-limit-store.ts. Used for single-use gate tokens and TOTP replay
- * protection, which must all work across serverless instances (per-instance
- * Maps break claim + replay + throttle guarantees).
+ * rate-limit-store.ts. Used for single-use gate tokens, gate attempt
+ * counting, and TOTP replay protection, which must all work across
+ * serverless instances (per-instance Maps break claim + replay + throttle).
  *
- * Mirrors apps/admin/src/lib/kv.ts so the two apps share the same single-use
- * primitive surface.
+ * This body is shared verbatim with apps/admin/src/lib/kv.ts (DEBT-003);
+ * `npm run verify:lib-fork` fails if the two copies drift.
  */
 
 type Entry = { value: string; expiresAt: number };
@@ -93,5 +93,25 @@ export async function kvDel(key: string): Promise<void> {
     await restCall(["DEL", key]);
   } catch {
     memoryDel(key);
+  }
+}
+
+/**
+ * Atomic GET + DEL (SEC-022). Used to claim a single-use token: a separate GET
+ * then DEL let two clients both read the value and both act on it, so the
+ * token's "one-time" property was advisory. GETDEL makes the claim one round
+ * trip with no interleaving window.
+ *
+ * The memory fallback is equally atomic — JS is single-threaded, and there is no
+ * await between the read and the delete.
+ */
+export async function kvGetDel(key: string): Promise<string | null> {
+  try {
+    const result = await restCall(["GETDEL", key]);
+    return typeof result === "string" ? result : null;
+  } catch {
+    const value = memoryGet(key);
+    if (value !== null) memoryDel(key);
+    return value;
   }
 }

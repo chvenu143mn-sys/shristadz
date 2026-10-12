@@ -198,7 +198,7 @@ export default function CategoriesPage() {
       <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={onImageChosen} />
 
       {imageError && (
-        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
           {imageError}
         </p>
       )}
@@ -255,7 +255,7 @@ export default function CategoriesPage() {
                 aria-label={`Delete ${cat.name}`}
                 onClick={() => { setDeleteError(""); setPendingDelete(cat); }}
                 disabled={busy}
-                className="rounded-rsm p-2 text-ink-2 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-40 disabled:pointer-events-none"
+                className="rounded-rsm p-2 text-ink-2 hover:bg-error/10 hover:text-error disabled:opacity-40 disabled:pointer-events-none"
               >
                 <Trash2 size={15} />
               </button>
@@ -285,7 +285,7 @@ export default function CategoriesPage() {
               className={inputClass}
             />
           </Field>
-          {error && <p className="text-micro font-medium text-red-400">{error}</p>}
+          {error && <p className="text-micro font-medium text-error">{error}</p>}
           <Button fullWidth onClick={save} disabled={busy}>
             {busy ? "Saving…" : editing ? "Save changes" : "Create category"}
           </Button>
@@ -314,8 +314,8 @@ export default function CategoriesPage() {
                 ))}
             </select>
           </Field>
-          {transferError && <p role="alert" className="text-micro font-medium text-red-400">{transferError}</p>}
-          {transferNotice && <p role="status" className="text-micro font-medium text-emerald-400">{transferNotice}</p>}
+          {transferError && <p role="alert" className="text-micro font-medium text-error">{transferError}</p>}
+          {transferNotice && <p role="status" className="text-micro font-medium text-success">{transferNotice}</p>}
           {transferNotice ? (
             <Button fullWidth onClick={() => { setTransferring(null); setTransferNotice(""); }}>
               Done
@@ -335,7 +335,7 @@ export default function CategoriesPage() {
             This cannot be undone. Videos in this category stay on the platform.
           </p>
           {deleteError && (
-            <p role="alert" className="mt-2 text-micro text-like">{deleteError}</p>
+            <p role="alert" className="mt-2 text-micro text-error">{deleteError}</p>
           )}
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <Button variant="secondary" fullWidth onClick={() => setPendingDelete(null)}>

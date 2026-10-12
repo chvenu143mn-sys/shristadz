@@ -28,6 +28,10 @@ export const colors = {
   verified: "#D7D9DE",          // NEUTRAL grey-blue (was blue #1DA1F2)
   glassFill: "rgba(255,255,255,0.12)",
   glassBorder: "rgba(255,255,255,0.15)",
+  // Keyboard focus indicator. WCAG 2.2 SC 1.4.11 needs >=3:1; this is 16.75:1
+  // on #000000 and on #111318. Elements that call `outline:none` must restate
+  // it as var(--color-focus-ring) — a border-colour bump is not an indicator.
+  focusRing: "rgba(255,255,255,0.9)",
   scrim: "rgba(0,0,0,0.55)",        // Dark gradient blocker behind sheets/overlays
 } as const;
 

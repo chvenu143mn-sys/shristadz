@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, MessageCircle, Share2, Bookmark, Flag } from "lucide-react";
+import { Heart, MessageCircle, Share2, Bookmark, Flag, ChevronRight } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { formatCount, formatPrice } from "@/utils/format";
@@ -108,8 +108,8 @@ export function PlayerContent({
                 <span className="vp-product-title">{post.product.title}</span>
                 <span className="vp-product-price">{formatPrice(post.product.price)}</span>
               </span>
-              <span className="vp-product-cta" role="presentation">
-                Shop
+              <span className="vp-product-chevron" role="presentation">
+                <ChevronRight size={16} strokeWidth={2} aria-hidden />
               </span>
             </div>
           )}
@@ -117,24 +117,47 @@ export function PlayerContent({
 
         <div className="vp-actions">
           <span className="vp-actions-left">
-            <button type="button" onClick={onLike} className={`vp-action ${isLiked ? "vp-action--liked" : ""}`}>
-              <Heart size={28} fill={isLiked ? "currentColor" : "none"} />
+            <button
+              type="button"
+              onClick={onLike}
+              aria-pressed={isLiked}
+              aria-label={isLiked ? "Unlike" : "Like"}
+              className={`vp-action ${isLiked ? "vp-action--liked" : ""}`}
+            >
+              <Heart size={28} fill={isLiked ? "currentColor" : "none"} aria-hidden />
               <span className="vp-action-count">{formatCount(likeCount)}</span>
             </button>
 
-            <button type="button" onClick={onComments} className="vp-action">
-              <MessageCircle size={28} />
+            <button
+              type="button"
+              onClick={onComments}
+              aria-label="Comments"
+              className="vp-action"
+            >
+              <MessageCircle size={28} aria-hidden />
               <span className="vp-action-count">{formatCount(post.comments)}</span>
             </button>
 
-            <button type="button" onClick={onShare} className="vp-action">
-              <Share2 size={28} />
+            <button
+              type="button"
+              onClick={onShare}
+              aria-label="Share"
+              className="vp-action"
+            >
+              <Share2 size={28} aria-hidden />
               <span className="vp-action-count">{formatCount(post.shares)}</span>
             </button>
           </span>
 
-          <button type="button" onClick={onSave} className="vp-action vp-action--saved" data-saved={isSaved ? "true" : "false"}>
-            <Bookmark size={28} fill={isSaved ? "currentColor" : "none"} />
+          <button
+            type="button"
+            onClick={onSave}
+            aria-pressed={isSaved}
+            aria-label={isSaved ? "Remove from saved" : "Save"}
+            className="vp-action vp-action--saved"
+            data-saved={isSaved ? "true" : "false"}
+          >
+            <Bookmark size={28} fill={isSaved ? "currentColor" : "none"} aria-hidden />
             <span className="vp-action-count">{formatCount(post.saves)}</span>
           </button>
 
@@ -144,7 +167,7 @@ export function PlayerContent({
             className="vp-action vp-action--report"
             aria-label="Report video"
           >
-            <Flag size={28} />
+            <Flag size={28} aria-hidden />
           </button>
 
           <ReportSheet

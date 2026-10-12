@@ -192,7 +192,7 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
               )}
 
               {success && (
-                <p className="flex items-center gap-1.5 text-micro font-medium text-emerald-400" role="status">
+                <p className="flex items-center gap-1.5 text-micro font-medium text-success" role="status">
                   <Check size={14} />
                   {success}
                 </p>

@@ -24,7 +24,7 @@
 .cr-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
 
 .cr-topbar {
-  position: sticky; top: 0; z-index: 20;
+  position: sticky; top: 0; z-index: var(--z-chrome);
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   height: 56px; padding: 0 8px 0 4px;
   background: rgba(0,0,0,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -105,7 +105,7 @@
   background: linear-gradient(to top, rgba(0,0,0,.70), transparent);
   display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--cr-ink);
 }
-.cr-like { color: #FE2C55; }
+.cr-like { color: var(--color-like); }
 .cr-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 16px; text-align: center; }
 .cr-empty-title { font-size: 16px; font-weight: 700; color: var(--cr-ink); }
 .cr-empty-sub { margin-top: 6px; font-size: 13px; color: var(--cr-ink-3); }

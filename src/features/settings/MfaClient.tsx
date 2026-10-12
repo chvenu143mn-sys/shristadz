@@ -226,7 +226,7 @@ export function MfaClient() {
       <div className="st-card" style={{ padding: 20 }}>
         <div className="flex items-center gap-2.5">
           {state?.enabled ? (
-            <Shield className="h-5 w-5 text-emerald-400" />
+            <Shield className="h-5 w-5 text-success" />
           ) : (
             <ShieldOff className="h-5 w-5 text-ink-3" />
           )}
@@ -252,7 +252,7 @@ export function MfaClient() {
         {state?.enabled ? (
           <div className="pt-3">
             <div className="flex items-start gap-2.5" role="status">
-              <Check size={16} className="mt-0.5 flex-none text-emerald-400" />
+              <Check size={16} className="mt-0.5 flex-none text-success" />
               <div className="min-w-0">
                 <p className="text-label font-semibold text-ink">Two-factor authentication enabled</p>
                 <p className="st-help">
@@ -321,7 +321,7 @@ export function MfaClient() {
                 </ul>
                 <div className="pt-3">
                   <button type="button" className="st-btn st-btn--ghost st-btn--sm" onClick={copyCodes}>
-                    {copying ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                    {copying ? <Check size={14} className="text-success" /> : <Copy size={14} />}
                     {copying ? "Copied" : "Copy all"}
                   </button>
                 </div>
@@ -336,7 +336,7 @@ export function MfaClient() {
             <div className="mt-3 rounded-rsm border border-line bg-bg p-3">
               <code className="block break-all font-mono text-micro text-ink">{state?.secret}</code>
               <button type="button" className="st-btn st-btn--ghost st-btn--sm mt-2" onClick={copySecret}>
-                {copying ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                {copying ? <Check size={14} className="text-success" /> : <Copy size={14} />}
                 {copying ? "Copied" : "Copy secret"}
               </button>
             </div>
@@ -386,7 +386,7 @@ export function MfaClient() {
 
       <div className="st-card" style={{ padding: 20, marginTop: 12 }}>
         <div className="flex items-center gap-2.5">
-          <Mail className={state?.emailOtpEnabled ? "h-5 w-5 text-emerald-400" : "h-5 w-5 text-ink-3"} />
+          <Mail className={state?.emailOtpEnabled ? "h-5 w-5 text-success" : "h-5 w-5 text-ink-3"} />
           <h3 className="text-label font-semibold text-ink">Email code</h3>
           <span className={state?.emailOtpEnabled ? "st-planStatus st-planStatus--ok ml-auto gap-1" : "st-planStatus ml-auto"}>
             {state?.emailOtpEnabled ? (
@@ -415,7 +415,7 @@ export function MfaClient() {
             {!emailConfirmOff ? (
               <>
                 <div className="flex items-start gap-2.5" role="status">
-                  <Check size={16} className="mt-0.5 flex-none text-emerald-400" />
+                  <Check size={16} className="mt-0.5 flex-none text-success" />
                   <div className="min-w-0">
                     <p className="text-label font-semibold text-ink">Email codes enabled</p>
                     <p className="st-help">

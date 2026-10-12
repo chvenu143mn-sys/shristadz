@@ -326,7 +326,7 @@ export default function UsersPage() {
       </div>
 
       {actionError && (
-        <p role="alert" className="rounded-rsm border border-line bg-surface-2 px-3 py-2 text-micro text-like">
+        <p role="alert" className="rounded-rsm border border-line bg-surface-2 px-3 py-2 text-micro text-error">
           {actionError}
         </p>
       )}
@@ -390,7 +390,7 @@ export default function UsersPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-like hover:text-like"
+                    className="text-error hover:text-error"
                     onClick={() => {
                       setPurgeInput("");
                       setPurgeError("");
@@ -463,7 +463,7 @@ export default function UsersPage() {
               <span className="text-micro text-ink-3">{planReason.trim().length}/500</span>
             </label>
 
-            {planError && <p className="text-label text-like">{planError}</p>}
+            {planError && <p className="text-label text-error">{planError}</p>}
 
             <Button variant="primary" fullWidth disabled={planBusy} onClick={updatePlan}>
               {planBusy
@@ -501,7 +501,7 @@ export default function UsersPage() {
               />
               <span className="text-micro text-ink-3">{reason.trim().length}/500</span>
             </label>
-            {promoteError && <p className="text-label text-like">{promoteError}</p>}
+            {promoteError && <p className="text-label text-error">{promoteError}</p>}
             <Button variant="primary" fullWidth disabled={promoteBusy} onClick={requestPromotion}>
               {promoteBusy ? "Sending…" : "Send promotion request"}
             </Button>
@@ -517,7 +517,7 @@ export default function UsersPage() {
               {pendingSuspend.name} ({pendingSuspend.handle}) will lose access until reinstated. This is recorded in the audit log.
             </p>
             {actionError && (
-              <p role="alert" className="mt-2 text-micro text-like">{actionError}</p>
+              <p role="alert" className="mt-2 text-micro text-error">{actionError}</p>
             )}
             <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
               <Button variant="secondary" fullWidth onClick={() => setPendingSuspend(null)}>
@@ -561,7 +561,7 @@ export default function UsersPage() {
               />
             </label>
             {purgeError && (
-              <p role="alert" className="mt-2 text-micro text-like">{purgeError}</p>
+              <p role="alert" className="mt-2 text-micro text-error">{purgeError}</p>
             )}
             <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
               <Button variant="secondary" fullWidth onClick={() => setPendingPurge(null)}>

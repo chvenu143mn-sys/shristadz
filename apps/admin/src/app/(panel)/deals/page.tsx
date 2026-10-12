@@ -276,7 +276,7 @@ export default function DealsPage() {
               key={a.status}
               variant={a.danger ? "ghost" : "secondary"}
               size="sm"
-              className={a.danger ? "text-like hover:text-like" : undefined}
+              className={a.danger ? "text-error hover:text-error" : undefined}
               disabled={busyId === d.id}
               onClick={() => updateStatus(d.id, a.status)}
             >
@@ -297,12 +297,12 @@ export default function DealsPage() {
         </Button>
       </PageHeader>
       {actionError && (
-        <p role="alert" className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-label text-like">
+        <p role="alert" className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-label text-error">
           {actionError}
         </p>
       )}
       {loadError && (
-        <div className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-3 text-label text-like">
+        <div className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-3 text-label text-error">
           <p>{loadError}</p>
           <Button variant="secondary" size="sm" className="mt-2" onClick={() => void load()}>
             Retry
@@ -370,7 +370,7 @@ export default function DealsPage() {
                 </div>
               </div>
               {bulkError && (
-                <p role="alert" className="mt-2 text-micro text-like">{bulkError}</p>
+                <p role="alert" className="mt-2 text-micro text-error">{bulkError}</p>
               )}
             </div>
           )}
@@ -423,7 +423,7 @@ export default function DealsPage() {
                   key={a.status}
                   variant={a.danger ? "ghost" : "primary"}
                   size="sm"
-                  className={a.danger ? "text-like hover:text-like" : undefined}
+                  className={a.danger ? "text-error hover:text-error" : undefined}
                   disabled={busyId === sheetDeal.id}
                   onClick={() => void updateStatus(sheetDeal.id, a.status)}
                 >
@@ -439,7 +439,7 @@ export default function DealsPage() {
         <div className="p-6">
           <h2 className="text-headline text-ink">Create deal</h2>
           {createError && (
-            <p role="alert" className="mt-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-label text-like">
+            <p role="alert" className="mt-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-label text-error">
               {createError}
             </p>
           )}

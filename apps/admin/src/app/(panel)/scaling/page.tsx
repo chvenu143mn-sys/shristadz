@@ -29,9 +29,9 @@ type ScalingData = {
 };
 
 function levelColor(level: string) {
-  if (level === "critical") return "border-red-500/40 bg-red-500/10 text-red-300";
-  if (level === "warn") return "border-amber-500/40 bg-amber-500/10 text-amber-300";
-  return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
+  if (level === "critical") return "border-error/40 bg-error/10 text-error";
+  if (level === "warn") return "border-warning/40 bg-warning/10 text-warning";
+  return "border-success/30 bg-success/10 text-success";
 }
 
 function Sparkline({ values, label }: { values: number[]; label: string }) {
@@ -195,7 +195,7 @@ export default function ScalingPage() {
                       <p className="pt-1 text-micro opacity-80">{a.detail}</p>
                       {a.action && <p className="pt-1 text-micro font-medium">→ {a.action}</p>}
                     </div>
-                    <span className="shrink-0 rounded-full border border-current px-2 py-0.5 text-micro font-bold uppercase">{a.level}</span>
+                    <span className="shrink-0 rounded-full border border-current px-2 py-0.5 text-micro font-bold">{a.level}</span>
                   </div>
                 </div>
               ))}

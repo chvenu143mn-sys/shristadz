@@ -15,26 +15,16 @@
   padding-right: max(16px, env(safe-area-inset-right));
 }
 
-.ui-sheet-panel.ntv-material {
-  background: var(--color-glass-fill);
-  border: 1px solid var(--color-glass-border);
-  backdrop-filter: blur(20px) saturate(1.4);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+.ntv-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
 }
 
-.ui-toast.ntv-material-thin {
-  background: var(--color-glass-fill);
-  backdrop-filter: blur(12px) saturate(1.3);
-  -webkit-backdrop-filter: blur(12px) saturate(1.3);
-  border: 1px solid var(--color-glass-border);
-}
-
-.chrome-bottom.ntv-tabbar {
-  background: var(--color-glass-fill);
-  backdrop-filter: blur(24px) saturate(1.5);
-  -webkit-backdrop-filter: blur(24px) saturate(1.5);
-  border-top: 1px solid var(--color-line);
-  padding-bottom: env(safe-area-inset-bottom);
+/* Viewport-fixed chrome clears the 232px SideNav from 768px up, matching
+   .fn-sheet-scrim and .ui-sheet-overlay, so an open menu never swallows the nav. */
+@media (min-width: 768px) {
+  .ntv-menu-backdrop { left: 232px; }
 }
 
 .ntv-pressable {

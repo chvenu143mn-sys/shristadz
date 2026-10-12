@@ -177,8 +177,8 @@ export default function NotificationsPage() {
             <Button onClick={send} disabled={sending || !title.trim()}>
               <Send size={15} /> {sending ? "Sending…" : "Send notification"}
             </Button>
-            {sent && <span className="text-label text-emerald-400">Sent</span>}
-            {error && <span className="text-label text-rose-400">{error}</span>}
+            {sent && <span className="text-label text-success">Sent</span>}
+            {error && <span className="text-label text-error">{error}</span>}
           </div>
         </div>
       </section>
@@ -196,7 +196,7 @@ export default function NotificationsPage() {
         {loading ? (
           <p className="py-8 text-center text-micro text-ink-3">Loading…</p>
         ) : loadError ? (
-          <p className="py-8 text-center text-micro text-rose-400">Couldn&apos;t load broadcasts — try refreshing the page</p>
+          <p className="py-8 text-center text-micro text-error">Couldn&apos;t load broadcasts — try refreshing the page</p>
         ) : notifications.length === 0 ? (
           <p className="py-8 text-center text-micro text-ink-3">No broadcasts yet</p>
         ) : (

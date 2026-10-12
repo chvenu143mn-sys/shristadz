@@ -15,6 +15,8 @@ type VideoSurfaceProps = {
   src: string | null;
   poster: string | null;
   captionSrc?: string | null;
+  /** Accessible name for the <video> element (creator caption). */
+  label?: string | null;
   active: boolean;
   /** Only slides within the active window mount a real <video>; others show
    *  the poster image. Old/low-end phones cannot decode many HLS streams at
@@ -24,7 +26,7 @@ type VideoSurfaceProps = {
   onAutoplayBlocked: () => void;
 };
 
-export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldMount, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
+export function VideoSurface({ videoId, src, poster, captionSrc, label, active, shouldMount, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<import("hls.js").default | null>(null);
   const startedRef = useRef(false);
@@ -43,7 +45,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   // any mid-playback stall. Previously a stall showed a frozen frame with no
   // affordance — the spinner is the only new UI.
   const [buffering, setBuffering] = useState(false);
-  const [ccOn, setCcOn] = useState(false);
+  // Captions ship on by default when a track exists (WCAG 1.2.2), so the toggle
+  // starts in the same state the browser puts the track in.
+  const [ccOn, setCcOn] = useState(() => Boolean(captionSrc));
 
   const isHls = src?.includes(".m3u8") ?? false;
   const soundOnRef = useRef(soundOn);
@@ -328,10 +332,10 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
           muted
           poster={poster ?? undefined}
           onClick={togglePlay}
-          aria-hidden
+          aria-label={label ?? "Product video"}
         >
           {captionSrc && (
-            <track kind="captions" src={captionSrc} srcLang="en" label="English" default={false} />
+            <track kind="captions" src={captionSrc} srcLang="en" label="English" default />
           )}
         </video>
       ) : poster ? (
@@ -361,23 +365,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
           aria-pressed={ccOn}
           aria-label={ccOn ? "Hide captions" : "Show captions"}
           title={ccOn ? "Hide captions" : "Show captions"}
-          style={{
-            position: "absolute",
-            right: 12,
-            bottom: 96,
-            zIndex: 5,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 36,
-            height: 36,
-            borderRadius: 999,
-            border: "1px solid rgba(255,255,255,0.2)",
-            background: ccOn ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.12)",
-            color: "#fff",
-            cursor: "pointer",
-            backdropFilter: "blur(20px)",
-          }}
+          className={ccOn ? "fn-cc fn-cc--on" : "fn-cc"}
         >
           <Captions size={18} strokeWidth={1.75} aria-hidden />
         </button>

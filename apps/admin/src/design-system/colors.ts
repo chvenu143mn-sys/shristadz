@@ -18,6 +18,12 @@ export const colors = {
   accentGlow: "rgba(232,73,29,0.35)",
   like: "#FE2C55",
   verified: "#D7D9DE",
+  // Semantic layer — mirrors the main ramp (src/design-system/colors.ts) so the
+  // panel stops reaching for Tailwind palette classes that exist in neither
+  // token file.
+  error: "#E5484D",
+  success: "#30A46C",
+  warning: "#F5C518",
   glassFill: "rgba(255,255,255,0.12)",
   glassBorder: "rgba(255,255,255,0.15)",
 } as const;

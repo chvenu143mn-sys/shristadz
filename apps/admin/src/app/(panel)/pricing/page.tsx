@@ -174,7 +174,7 @@ export default function AdminPricingPage() {
       {sampleCount > 0 && (
         <section className="mb-4 rounded-rmd border border-like/30 bg-surface p-4">
           <p className="flex items-start gap-2 text-label text-ink">
-            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-like" />
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-error" />
             <span>
               {sampleCount} testimonial{sampleCount === 1 ? "" : "s"} still marked{" "}
               <strong>Sample</strong>. The public page labels them as sample, so they will not be
@@ -427,7 +427,7 @@ export default function AdminPricingPage() {
                 <button
                   type="button"
                   aria-label="Remove"
-                  className="text-ink-3 hover:text-like"
+                  className="text-ink-3 hover:text-error"
                   onClick={() =>
                     patch({ testimonials: cfg.testimonials.filter((_, idx) => idx !== i) })
                   }

@@ -38,8 +38,8 @@ export function HealthClient() {
             <div className="flex items-center justify-between">
               <h2 className="text-body font-semibold text-ink">{s.name}</h2>
               <span className="flex items-center gap-1.5 text-label">
-                <span className={s.status === "operational" ? "h-2 w-2 rounded-full bg-emerald-400" : s.status === "degraded" ? "h-2 w-2 rounded-full bg-amber-400" : "h-2 w-2 rounded-full bg-red-400"} />
-                <span className={s.status === "operational" ? "text-emerald-400" : s.status === "degraded" ? "text-amber-400" : "text-red-400"}>
+                <span className={s.status === "operational" ? "h-2 w-2 rounded-full bg-success" : s.status === "degraded" ? "h-2 w-2 rounded-full bg-warning" : "h-2 w-2 rounded-full bg-error"} />
+                <span className={s.status === "operational" ? "text-success" : s.status === "degraded" ? "text-warning" : "text-error"}>
                   {s.status === "operational" ? "Operational" : s.status === "degraded" ? "Degraded" : "Down"}
                 </span>
               </span>

@@ -50,7 +50,7 @@ export default function CmsPagesPage() {
                 <p className="font-medium text-ink">{page.title}</p>
                 <p className="text-micro text-ink-3">/{page.slug} · {page.updatedAt ? new Date(page.updatedAt).toLocaleDateString("en-IN") : "—"}</p>
               </div>
-              <span className={page.isPublished ? "text-micro text-emerald-400" : "text-micro text-ink-3"}>
+              <span className={page.isPublished ? "text-micro text-success" : "text-micro text-ink-3"}>
                 {page.isPublished ? "Published" : "Draft"}
               </span>
               <button type="button" onClick={() => togglePublish(page.id)} className="rounded-rsm border border-line px-2 py-1 text-micro text-ink hover:bg-white/8">
@@ -158,7 +158,7 @@ function CmsCreateForm({ onCreated }: { onCreated: (p: CmsPage) => void }) {
       <Field label="Content" hint="Markdown supported">
         <textarea rows={8} value={content} onChange={(e) => setContent(e.target.value)} placeholder="# About" className={textareaClass} />
       </Field>
-      {err && <p className="text-micro text-like">{err}</p>}
+      {err && <p className="text-micro text-error">{err}</p>}
       <Button fullWidth onClick={create} disabled={saving || !title || !slug}>
         {saving ? "Creating…" : "Create page"}
       </Button>

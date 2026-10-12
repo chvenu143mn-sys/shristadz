@@ -111,7 +111,7 @@
 }
 
 .pd-coupon--copy:hover {
-  border-color: var(--pd-accent, #E8491D);
+  border-color: var(--pd-accent, var(--color-accent));
 }
 
 .pd-coupon-action {
@@ -122,7 +122,7 @@
   gap: 4px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--pd-accent, #E8491D);
+  color: var(--pd-accent, var(--color-accent));
 }
 
 .pd-clicks {
@@ -192,7 +192,7 @@
   display: flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; height: 48px; min-height: 44px;
   border-radius: var(--pd-radius); border: 0;
-  background: var(--pd-accent-cta); color: #fff;
+  background: var(--pd-accent-cta); color: var(--color-ink);
   font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none;
   transition: background 150ms ease, transform 120ms ease;
 }
@@ -262,7 +262,7 @@
   height: 36px; min-height: 44px; padding: 0 16px;
   border-radius: 999px; border: 0; font-size: 12px; font-weight: 700; cursor: pointer; flex: none;
 }
-.pd-btn-follow--primary { background: var(--pd-accent-cta); border: 1px solid var(--pd-accent-cta); color: #ffffff; }
+.pd-btn-follow--primary { background: var(--pd-accent-cta); border: 1px solid var(--pd-accent-cta); color: var(--color-ink); }
 .pd-btn-follow--primary:hover { background: var(--pd-accent); border-color: var(--pd-accent); }
 .pd-btn-follow--primary:active { background: var(--pd-accent-press); border-color: var(--pd-accent-press); }
 .pd-btn-follow--following { background: transparent; border: 1px solid var(--pd-line); color: var(--pd-ink); }
@@ -312,7 +312,7 @@
   .pd-cta-wrap {
     position: sticky;
     bottom: calc(64px + env(safe-area-inset-bottom));
-    z-index: 10;
+    z-index: var(--z-overlay);
     margin: 16px 12px 0;
     padding: 10px;
     border-radius: var(--pd-radius-lg);

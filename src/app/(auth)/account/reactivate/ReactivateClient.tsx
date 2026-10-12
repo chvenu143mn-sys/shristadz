@@ -38,7 +38,7 @@ export default function ReactivateClient() {
       <div className="st-page" style={{ paddingTop: 64 }}>
         <section className="st-card" style={{ padding: 20 }}>
           <div className="flex items-center gap-2.5 pb-2">
-            <PauseCircle size={22} className="text-amber-400" />
+            <PauseCircle size={22} className="text-save" />
             <h1 className="st-cardTitle" style={{ fontSize: 17 }}>
               Your account is deactivated
             </h1>

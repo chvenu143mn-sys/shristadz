@@ -36,6 +36,7 @@ export function PlayerSurface({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={post.posterUrl || undefined} alt={post.caption} className="vp-poster" />
       ) : (
+        // eslint-disable-next-line jsx-a11y/media-has-caption -- the caption track is conditional on captionSrc
         <video
           ref={videoRef}
           className="vp-video"
@@ -72,7 +73,9 @@ export function PlayerSurface({
           }}
         >
           {captionSrc && (
-            <track kind="captions" src={captionSrc} srcLang="en" label="English" default={false} />
+            // No CC control exists on this surface, so `default={false}` made the
+            // captions unreachable (WCAG 1.2.2). Ship them on when present.
+            <track kind="captions" src={captionSrc} srcLang="en" label="English" default />
           )}
         </video>
       )}

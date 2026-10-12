@@ -10,5 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  // Target for the root layout's skip-to-content link.
+  return <div id="main" tabIndex={-1}>{children}</div>;
 }

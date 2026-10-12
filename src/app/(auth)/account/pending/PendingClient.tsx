@@ -42,7 +42,7 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
       <div className="st-page" style={{ paddingTop: 64 }}>
         <section className="st-card" style={{ padding: 20 }}>
           <div className="flex items-center gap-2.5 pb-2">
-            <CalendarClock size={22} className="text-amber-400" />
+            <CalendarClock size={22} className="text-save" />
             <h1 className="st-cardTitle" style={{ fontSize: 17 }}>
               Your account is scheduled for deletion
             </h1>

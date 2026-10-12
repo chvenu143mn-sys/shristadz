@@ -119,7 +119,7 @@ export default function PilotDetailPage() {
   }
 
   if (loading) return <p className="py-12 text-center text-micro text-ink-3">Loading pilot…</p>;
-  if (error && !pilot) return <p className="py-12 text-center text-micro text-like">{error}</p>;
+  if (error && !pilot) return <p className="py-12 text-center text-micro text-error">{error}</p>;
   if (!pilot) return <p className="py-12 text-center text-micro text-ink-3">Pilot not found</p>;
 
   return (
@@ -146,16 +146,16 @@ export default function PilotDetailPage() {
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => setPendingStatus("COMPLETED")}>
             Complete
           </Button>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setPendingStatus("REJECTED")} className="text-like hover:text-like">
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setPendingStatus("REJECTED")} className="text-error hover:text-error">
             Reject
           </Button>
         </div>
-        {error && <p role="alert" className="pt-2 text-micro text-like">{error}</p>}
+        {error && <p role="alert" className="pt-2 text-micro text-error">{error}</p>}
       </div>
 
       <div className="mt-6 rounded-rmd border border-line bg-surface p-5">
         <h2 className="text-label font-semibold text-ink">Products ({products.length})</h2>
-        {error && <p role="alert" className="pt-2 text-micro text-like">{error}</p>}
+        {error && <p role="alert" className="pt-2 text-micro text-error">{error}</p>}
         <form onSubmit={addProduct} className="mt-3 flex flex-wrap gap-2">
           <input
             type="text"
@@ -186,7 +186,7 @@ export default function PilotDetailPage() {
                   <p className="truncate text-label font-medium text-ink">{p.product_name}</p>
                   {p.product_url && <a href={p.product_url} target="_blank" rel="noopener noreferrer" className="truncate text-micro text-accent hover:underline">{p.product_url}</a>}
                 </div>
-                <button type="button" aria-label="Remove product" onClick={() => setPendingRemoveProduct(p)} disabled={busy} className="rounded-rsm p-2 text-ink-3 hover:bg-white/8 hover:text-like disabled:opacity-40">
+                <button type="button" aria-label="Remove product" onClick={() => setPendingRemoveProduct(p)} disabled={busy} className="rounded-rsm p-2 text-ink-3 hover:bg-white/8 hover:text-error disabled:opacity-40">
                   <Trash2 size={16} />
                 </button>
               </div>

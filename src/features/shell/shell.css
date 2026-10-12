@@ -21,14 +21,16 @@
   -webkit-font-smoothing:antialiased;
 }
 /* persistent bottom chrome: same nav instance on every route; feed pages
-   reserve its height via .fn-root padding so the nav never overlaps content */
+   reserve its height via .fn-root padding so the nav never overlaps content.
+   Rendered OUTSIDE .sh-root, so it reads --color-* directly rather than the
+   --sh-* aliases that only resolve inside .sh-root. */
 .chrome-bottom{
   position:fixed;
   left:0;right:0;bottom:0;
-  z-index:40;
+  z-index:var(--z-nav);
   display:flex;justify-content:center;
-  border-top:1px solid var(--sh-line);
-  background:var(--sh-bg);
+  border-top:1px solid var(--color-line);
+  background:var(--color-bg);
   padding-bottom:env(safe-area-inset-bottom);
 }
 /* Tablet + desktop: bottom nav hidden — the 232px SideNav takes over
@@ -85,7 +87,7 @@
 .sh-nav-cta{
   display:flex;align-items:center;justify-content:center;
   width:46px;height:46px;flex:none;position:relative;
-  border-radius:12px;background:var(--color-accent-cta);color:#fff;
+  border-radius:12px;background:var(--color-accent-cta);color:var(--color-ink);
   transition:transform 120ms ease,background 150ms ease;
 }
 .sh-nav-cta:active{transform:scale(0.95);background:var(--sh-accent-press)}
@@ -93,7 +95,7 @@
   position:absolute;top:-2px;right:50%;transform:translateX(12px);
   min-width:16px;height:16px;padding:0 4px;
   display:flex;align-items:center;justify-content:center;
-  border-radius:999px;background:#fff;color:#000;
+  border-radius:999px;background:var(--color-ink);color:var(--color-bg);
   font-size:10px;font-weight:700;line-height:1;
 }
 @media(prefers-reduced-motion:reduce){.sh-nav-link,.sh-nav-cta{transition:none!important}}
@@ -119,7 +121,7 @@
 @media(min-width:768px){
   .sh-sidenav{
     display:flex;flex-direction:column;
-    position:fixed;left:0;top:0;bottom:0;width:var(--sh-navcol,232px);z-index:40;
+    position:fixed;left:0;top:0;bottom:0;width:var(--sh-navcol,232px);z-index: var(--z-nav);
     padding:20px 12px 20px 16px;
     border-right:1px solid var(--sh-line);
     background:var(--sh-bg);
@@ -162,7 +164,7 @@
     position:absolute;right:10px;top:50%;transform:translateY(-50%);
     min-width:18px;height:18px;padding:0 5px;
     display:flex;align-items:center;justify-content:center;
-    border-radius:999px;background:#fff;color:#000;
+    border-radius:999px;background:var(--color-ink);color:var(--color-bg);
     font-size:10px;font-weight:700;line-height:1;
   }
   .sh-sidenav-spacer{flex:1}
@@ -170,7 +172,7 @@
     display:flex;align-items:center;justify-content:center;gap:0;
     height:46px;width:100%;margin-top:8px;
     border-radius:var(--sh-radius);
-    background:var(--color-accent-cta);color:#fff;
+    background:var(--color-accent-cta);color:var(--color-ink);
     font-size:14px;font-weight:700;letter-spacing:-0.01em;text-decoration:none;
     transition:transform 120ms ease,background 150ms ease;
   }

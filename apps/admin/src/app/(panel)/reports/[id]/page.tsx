@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -52,6 +52,27 @@ export default function ReportDetailPage() {
   const [showNotes, setShowNotes] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
   const [adminNote, setAdminNote] = useState("");
+  const notesTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Hand-rolled modal: focus in, Escape to dismiss, focus back to the opener.
+  useEffect(() => {
+    if (!showNotes) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const raf = requestAnimationFrame(() => notesTextareaRef.current?.focus());
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowNotes(false);
+        setPendingStatus(null);
+        setAdminNote("");
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
+  }, [showNotes]);
 
   useEffect(() => {
     if (!reportId) return;
@@ -158,8 +179,8 @@ export default function ReportDetailPage() {
                 </div>
               )}
               {report.adminNote && (
-                <div className="pt-4 border-t border-line bg-amber-500/10 rounded-rsm p-3">
-                  <p className="text-caption text-amber-400 mb-1">Admin Note</p>
+                <div className="pt-4 border-t border-line bg-warning/10 rounded-rsm p-3">
+                  <p className="text-caption text-warning mb-1">Admin Note</p>
                   <p className="text-body text-ink">{report.adminNote}</p>
                   {reviewedAt && (
                     <p className="text-caption text-ink-3 mt-1">Reviewed by {reviewedBy} on {reviewedAt}</p>
@@ -221,8 +242,8 @@ export default function ReportDetailPage() {
                       </div>
                     ) : null}
                     {entry.after?.adminNote && (
-                      <div className="mt-2 p-2 bg-amber-500/10 rounded text-label">
-                        <span className="text-amber-400">Note:</span> {entry.after.adminNote}
+                      <div className="mt-2 p-2 bg-warning/10 rounded text-label">
+                        <span className="text-warning">Note:</span> {entry.after.adminNote}
                       </div>
                     )}
                   </div>
@@ -304,11 +325,18 @@ export default function ReportDetailPage() {
           </div>
 
           {showNotes && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => { setShowNotes(false); setPendingStatus(null); setAdminNote(""); }}>
-              <div className="bg-surface rounded-rmd p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-                <h3 className="text-title font-semibold text-ink mb-4">Add Admin Note</h3>
+            <div className="fixed inset-0 z-sheet flex items-center justify-center p-4 bg-black/50" onClick={() => { setShowNotes(false); setPendingStatus(null); setAdminNote(""); }}>
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="admin-note-title"
+                className="bg-surface rounded-rmd p-6 w-full max-w-md"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <h3 id="admin-note-title" className="text-title font-semibold text-ink mb-4">Add Admin Note</h3>
                 <p className="text-caption text-ink-3 mb-4">This note will be attached to the report action and visible in audit history.</p>
                 <textarea
+                  ref={notesTextareaRef}
                   value={adminNote}
                   onChange={(e) => setAdminNote(e.target.value)}
                   className="w-full h-24 rounded-rsm border border-line bg-surface p-3 text-body text-ink placeholder:text-ink-3 focus:border-line-strong focus:outline-none resize-none mb-4"

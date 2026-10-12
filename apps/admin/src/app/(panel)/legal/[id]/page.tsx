@@ -228,7 +228,7 @@ export default function LegalDocumentDetailPage() {
       </PageHeader>
 
       {error && (
-        <div className="mb-4 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-micro text-like">{error}</div>
+        <div className="mb-4 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-micro text-error">{error}</div>
       )}
 
       {loading ? (
@@ -242,7 +242,7 @@ export default function LegalDocumentDetailPage() {
           )}
 
           {currentApproved && (
-            <div className="rounded-rmd border border-amber-400/30 bg-amber-400/5 px-4 py-3">
+            <div className="rounded-rmd border border-warning/30 bg-warning/5 px-4 py-3">
               <p className="text-label font-medium text-ink">
                 {currentApproved.version} is approved and ready to publish
               </p>

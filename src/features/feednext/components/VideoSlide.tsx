@@ -70,6 +70,7 @@ export function VideoSlideView({
         src={video.videoUrl}
         poster={video.thumbnailUrl}
         captionSrc={video.captionTrackUrl ?? null}
+        label={video.title || video.description || null}
         active={active}
         shouldMount={shouldMountVideo}
         soundOn={soundOn}

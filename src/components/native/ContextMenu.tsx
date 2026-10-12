@@ -26,6 +26,8 @@ export function ContextMenu({ actions, children, label, className }: ContextMenu
   const [point, setPoint] = React.useState({ x: 0, y: 0 });
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapRef = React.useRef<HTMLDivElement>(null);
+  const menuRef = React.useRef<HTMLDivElement>(null);
+  const openerRef = React.useRef<HTMLElement | null>(null);
   const reduced = useReducedMotion();
 
   const clear = () => {
@@ -42,14 +44,49 @@ export function ContextMenu({ actions, children, label, className }: ContextMenu
 
   React.useEffect(() => clear, []);
 
+  // role="menu" promises roving focus; give it one on open, then hand the
+  // keyboard back to the trigger when the menu closes.
+  React.useEffect(() => {
+    if (!open) return;
+    openerRef.current = document.activeElement as HTMLElement | null;
+    const raf = requestAnimationFrame(() => {
+      menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      openerRef.current?.focus?.();
+      openerRef.current = null;
+    };
+  }, [open]);
+
   React.useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+      if (!keys.includes(e.key)) return;
+      const items = Array.from(
+        menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []
+      );
+      if (items.length === 0) return;
+      e.preventDefault();
+      const current = items.indexOf(document.activeElement as HTMLElement);
+      const next =
+        e.key === "Home"
+          ? 0
+          : e.key === "End"
+            ? items.length - 1
+            : e.key === "ArrowDown"
+              ? (current + 1 + items.length) % items.length
+              : (current - 1 + items.length) % items.length;
+      items[next]?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open ]);
+  }, [open]);
 
   const begin = (x: number, y: number) => {
     clear();
@@ -78,16 +115,26 @@ export function ContextMenu({ actions, children, label, className }: ContextMenu
         e.preventDefault();
         show(e.clientX, e.clientY);
       }}
+      onKeyDown={(e) => {
+        // Shift+F10 / the dedicated ContextMenu key open the menu from the
+        // keyboard; without it the actions are unreachable without a pointer.
+        if (actions.length === 0 || open) return;
+        if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+          e.preventDefault();
+          const rect = wrapRef.current?.getBoundingClientRect();
+          show(rect ? rect.left + rect.width / 2 : 0, rect ? rect.top + rect.height / 2 : 0);
+        }
+      }}
     >
       {children}
       {open ? (
         <div
-          className="fixed inset-0"
-          style={{ zIndex: 60 }}
+          className="ntv-menu-backdrop"
           onClick={() => setOpen(false)}
           onContextMenu={(e) => e.preventDefault()}
         >
           <div
+            ref={menuRef}
             role="menu"
             aria-label={label}
             className="ntv-menu absolute min-w-44 max-w-64 overflow-hidden"
@@ -101,9 +148,10 @@ export function ContextMenu({ actions, children, label, className }: ContextMenu
                 key={a.label}
                 type="button"
                 role="menuitem"
+                tabIndex={-1}
                 onClick={() => pick(a)}
                 className="ntv-menu-item flex min-h-12 w-full items-center px-4 text-left text-sm font-medium"
-                style={{ color: a.destructive ? "#E5484D" : "#FFFFFF", background: "transparent", border: 0 }}
+                style={{ color: `var(--color-${a.destructive ? "error" : "ink"})`, background: "transparent", border: 0 }}
               >
                 {a.label}
               </button>

@@ -118,7 +118,7 @@ export default function CatalogPage() {
       width: 90,
       render: (r) =>
         r.dupeCount > 0 ? (
-          <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-micro font-medium text-amber-400">{r.dupeCount}</span>
+          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-micro font-medium text-warning">{r.dupeCount}</span>
         ) : (
           <span className="text-ink-3">—</span>
         ),

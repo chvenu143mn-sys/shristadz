@@ -29,6 +29,7 @@
   --color-verified: #D7D9DE;
   --color-glass-fill: rgba(255,255,255,0.12);
   --color-glass-border: rgba(255,255,255,0.15);
+  --color-focus-ring: rgba(255,255,255,0.9);
   --color-scrim: rgba(0,0,0,0.55);
   /* spacing (4px grid) */
   --space-0: 0px;

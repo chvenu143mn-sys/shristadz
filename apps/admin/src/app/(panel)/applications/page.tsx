@@ -184,12 +184,12 @@ export default function ApplicationsPage() {
         </Button>
       </PageHeader>
       {actionError && (
-        <p role="alert" className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-label text-like">
+        <p role="alert" className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-label text-error">
           {actionError}
         </p>
       )}
       {loadError && (
-        <div className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-3 text-label text-like">
+        <div className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-3 text-label text-error">
           <p>{loadError}</p>
           <Button variant="secondary" size="sm" className="mt-2" onClick={() => void load()}>
             Retry
@@ -330,7 +330,7 @@ export default function ApplicationsPage() {
               <Button
                 variant="secondary"
                 size="sm"
-                className="text-like hover:text-like"
+                className="text-error hover:text-error"
                 disabled={
                   busyKey !== null ||
                   !REVIEWABLE.has(sheetRow.status) ||

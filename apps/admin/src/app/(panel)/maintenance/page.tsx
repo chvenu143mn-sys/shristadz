@@ -32,10 +32,10 @@ export default function MaintenancePage() {
     <>
       <PageHeader title="Maintenance mode" description="Take the app offline for users" />
 
-      <section className={enabled ? "rounded-rmd border border-amber-400/40 bg-surface p-5" : "rounded-rmd border border-line bg-surface p-5"}>
+      <section className={enabled ? "rounded-rmd border border-warning/40 bg-surface p-5" : "rounded-rmd border border-line bg-surface p-5"}>
         <div className="flex flex-wrap items-center gap-4">
-          <span className={enabled ? "flex h-11 w-11 items-center justify-center rounded-rsm bg-amber-400/10" : "flex h-11 w-11 items-center justify-center rounded-rsm bg-white/8"}>
-            <AlertTriangle size={20} className={enabled ? "text-amber-400" : "text-ink-2"} />
+          <span className={enabled ? "flex h-11 w-11 items-center justify-center rounded-rsm bg-warning/10" : "flex h-11 w-11 items-center justify-center rounded-rsm bg-white/8"}>
+            <AlertTriangle size={20} className={enabled ? "text-warning" : "text-ink-2"} />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-body font-semibold text-ink">
@@ -55,7 +55,7 @@ export default function MaintenancePage() {
               setEnabled(next);
               await fetch("/api/maintenance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: next }) });
             }}
-            className={enabled ? "relative h-6 w-11 rounded-full bg-amber-400 transition-colors duration-state ease-calm" : "relative h-6 w-11 rounded-full bg-white/12 transition-colors duration-state ease-calm"}
+            className={enabled ? "relative h-6 w-11 rounded-full bg-warning transition-colors duration-state ease-calm" : "relative h-6 w-11 rounded-full bg-white/12 transition-colors duration-state ease-calm"}
           >
             <span className={enabled ? "absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-state ease-calm translate-x-5" : "absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform duration-state ease-calm"} />
           </button>
@@ -84,7 +84,7 @@ export default function MaintenancePage() {
                 <p className="font-medium text-ink">{w.window}</p>
                 <p className="text-micro text-ink-2">{w.reason}</p>
               </div>
-              <Button variant="ghost" size="sm" className="text-like hover:text-like">Cancel</Button>
+              <Button variant="ghost" size="sm" className="text-error hover:text-error">Cancel</Button>
             </div>
           ))}
         </div>

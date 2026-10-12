@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { formatCount } from "@/utils/format";
 import { useComments } from "@/hooks/useComments";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import type { FeedAuthState } from "../interactions";
 
 type CommentsSheetProps = {
@@ -51,7 +52,9 @@ export function CommentsSheet({
   const [postError, setPostError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
   const { comments, loadError, sending, postComment, reload } = useComments(videoId);
+  useFocusTrap(sheetRef, true, inputRef);
 
   const submit = useCallback(async () => {
     const trimmed = text.trim();
@@ -90,7 +93,7 @@ export function CommentsSheet({
   return (
     <>
       <div className="fn-sheet-scrim" onClick={onClose} aria-hidden />
-      <div className="fn-sheet" role="dialog" aria-modal="true" aria-label="Comments">
+      <div className="fn-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="Comments">
         <div className="fn-sheet-panel">
           <div className="fn-sheet-handle" aria-hidden />
           <div className="fn-sheet-header">

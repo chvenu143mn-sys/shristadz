@@ -15,7 +15,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PUB = join(root, "public");
 
 const INK = "#FFFFFF";
-const ACCENT = "#FF6A00";
+// Legacy #FF6A00 is BANNED (DESIGN.md §4 — 2.87:1, AA fail). Brand rasters
+// used to ship in it while the product UI is vermillion; they are one brand.
+const ACCENT = "#E8491D";
+// accent.press — replaces the untokenised #7A4B2A third orb.
+const ACCENT_DEEP = "#B23511";
 const BG = "#000000";
 
 // ---------------------------------------------------------------------------
@@ -65,13 +69,13 @@ const notificationSvg = () =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="#FFFFFF" d="${GLYPH_PATH}"/></svg>`;
 
 // Splash composition — Zomato-style: centered mark + wordmark + tagline over a
-// dark canvas with a soft product-color ambient field. Product colors are the
-// locked palette (orange accent, warm neutrals) abstracted into blurred tiles.
+// dark canvas with a soft product-color ambient field. Product colours are the
+// locked vermillion ramp; nothing off-palette.
 const PRODUCT_ORBS = [
-  { cx: 90, cy: 120, r: 120, fill: "#FF6A00", opacity: 0.28 },
+  { cx: 90, cy: 120, r: 120, fill: ACCENT, opacity: 0.28 },
   { cx: 430, cy: 90, r: 90, fill: "#FE2C55", opacity: 0.16 },
-  { cx: 60, cy: 420, r: 100, fill: "#7A4B2A", opacity: 0.22 },
-  { cx: 460, cy: 430, r: 110, fill: "#FF6A00", opacity: 0.14 },
+  { cx: 60, cy: 420, r: 100, fill: ACCENT_DEEP, opacity: 0.22 },
+  { cx: 460, cy: 430, r: 110, fill: ACCENT, opacity: 0.14 },
   { cx: 256, cy: 480, r: 70, fill: "#D7D9DE", opacity: 0.07 },
 ];
 const splashSvg = () =>
@@ -208,10 +212,10 @@ for (const [w, h] of SPLASH_SCREENS) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">
   <defs><filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${42 * u}"/></filter></defs>
   <rect width="${w}" height="${h}" fill="${BG}"/>
-  ${orb(90, 120, 120, "#FF6A00", 0.26)}
+  ${orb(90, 120, 120, ACCENT, 0.26)}
   ${orb(430, 90, 90, "#FE2C55", 0.15)}
-  ${orb(60, 420, 100, "#7A4B2A", 0.2)}
-  ${orb(460, 430, 110, "#FF6A00", 0.13)}
+  ${orb(60, 420, 100, ACCENT_DEEP, 0.2)}
+  ${orb(460, 430, 110, ACCENT, 0.13)}
   <g transform="translate(${markX} ${markY}) scale(${markScale})">${markGroup()}</g>
   <text x="${w / 2}" y="${h * 0.335 + markW + h * 0.075}" text-anchor="middle" font-family="${FONT_STACK}" font-weight="700" font-size="${56 * u}" letter-spacing="${-1.5 * u}" fill="${INK}">${WORDMARK}</text>
   <text x="${w / 2}" y="${h * 0.335 + markW + h * 0.075 + 34 * u}" text-anchor="middle" font-family="${FONT_STACK}" font-weight="500" font-size="${17 * u}" letter-spacing="${4.5 * u}" fill="rgba(255,255,255,0.5)">DISCOVER · LEARN · SHOP</text>

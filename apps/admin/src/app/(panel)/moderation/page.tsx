@@ -179,7 +179,7 @@ export default function ModerationPage() {
       <PageHeader title="Moderation queue" description={`${flagged.length + openReports.length} items awaiting review`} />
 
       {actionError && (
-        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
           {actionError}
         </p>
       )}
@@ -196,7 +196,7 @@ export default function ModerationPage() {
             )}
           >
             {t}
-            <span className="ml-1.5 rounded-full bg-amber-400/15 px-1.5 py-0.5 text-micro text-amber-400">
+            <span className="ml-1.5 rounded-full bg-warning/15 px-1.5 py-0.5 text-micro text-warning">
               {t === "Videos" ? flagged.length : openReports.length}
             </span>
           </button>
@@ -227,7 +227,7 @@ export default function ModerationPage() {
                 <Button variant="secondary" size="sm" disabled={busyId === v.id} onClick={() => updateVideo(v.id, "PUBLISHED")}>
                   <Check size={15} /> {busyId === v.id ? "Working…" : "Approve"}
                 </Button>
-                <Button variant="ghost" size="sm" disabled={busyId === v.id} className="text-like hover:text-like" onClick={() => updateVideo(v.id, "REMOVED")}>
+                <Button variant="ghost" size="sm" disabled={busyId === v.id} className="text-error hover:text-error" onClick={() => updateVideo(v.id, "REMOVED")}>
                   <Trash2 size={15} /> {busyId === v.id ? "Working…" : "Remove"}
                 </Button>
               </div>
@@ -255,7 +255,7 @@ export default function ModerationPage() {
                 <Button variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => updateReport(r.id, "RESOLVED")}>
                   <Check size={15} /> {busyId === r.id ? "Working…" : "Resolve"}
                 </Button>
-                <Button variant="ghost" size="sm" disabled={busyId === r.id} className="text-like hover:text-like" onClick={() => updateReport(r.id, "DISMISSED")}>
+                <Button variant="ghost" size="sm" disabled={busyId === r.id} className="text-error hover:text-error" onClick={() => updateReport(r.id, "DISMISSED")}>
                   <Trash2 size={15} /> {busyId === r.id ? "Working…" : "Dismiss"}
                 </Button>
               </div>

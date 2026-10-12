@@ -65,7 +65,7 @@ export function PersistentChrome() {
   if (hidden) return null;
 
   return (
-    <div className="chrome-bottom ntv-tabbar">
+    <div className="chrome-bottom">
       <BottomNav />
     </div>
   );

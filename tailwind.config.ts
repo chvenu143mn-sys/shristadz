@@ -1,5 +1,5 @@
 import type { Config } from "tailwindcss";
-import { colors, typography, radius, shadows, animations } from "./src/design-system";
+import { colors, typography, radius, shadows, animations, zIndex } from "./src/design-system";
 
 const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
@@ -18,6 +18,7 @@ const config: Config = {
           soft: colors.accentSoft,
         },
         ink: { DEFAULT: colors.ink, 2: colors.ink2, 3: colors.ink3, 4: colors.ink4 },
+        focus: colors.focusRing,
         like: colors.like,
         verified: colors.verified,
         error: colors.error,
@@ -27,6 +28,7 @@ const config: Config = {
         scrim: colors.scrim,
       },
       borderRadius: radius,
+      zIndex,
       fontFamily: typography.fontFamily,
       fontSize: typography.fontSize,
       boxShadow: shadows,

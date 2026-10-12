@@ -225,7 +225,7 @@ export default function UploadsPage() {
       key: "error",
       header: "Error",
       width: 220,
-      render: (w) => <span className={cn("text-label", w.error_message ? "text-amber-400" : "text-ink-3")}>{w.error_message || "—"}</span>,
+      render: (w) => <span className={cn("text-label", w.error_message ? "text-warning" : "text-ink-3")}>{w.error_message || "—"}</span>,
     },
     {
       key: "resolved",
@@ -272,7 +272,7 @@ export default function UploadsPage() {
       <PageHeader title="Uploads" description={subtitle} />
 
       {actionError && (
-        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
           {actionError}
         </p>
       )}
@@ -297,7 +297,7 @@ export default function UploadsPage() {
                 {t === "Uploads" ? uploadsTotal : eventsTotal}
               </span>
               {t === "Webhooks" && unresolvedCount > 0 && tab !== "Webhooks" && (
-                <span className="ml-1 rounded-full bg-amber-400/15 px-1.5 py-0.5 text-micro text-amber-400">{unresolvedCount}</span>
+                <span className="ml-1 rounded-full bg-warning/15 px-1.5 py-0.5 text-micro text-warning">{unresolvedCount}</span>
               )}
             </button>
           ))}

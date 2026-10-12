@@ -22,7 +22,7 @@
 .ct-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
 
 .ct-topbar {
-  position: sticky; top: 0; z-index: 20;
+  position: sticky; top: 0; z-index: var(--z-chrome);
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   height: 56px; padding: 0 8px 0 4px;
   background: rgba(0,0,0,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -48,9 +48,9 @@
 .ct-sortbtn[aria-expanded="true"] { color: var(--ct-ink); }
 .ct-sort-chevron { transition: transform 150ms ease; }
 .ct-sortbtn[aria-expanded="true"] .ct-sort-chevron { transform: rotate(180deg); }
-.ct-sort-scrim { position: fixed; inset: 0; z-index: 30; border: 0; background: transparent; padding: 0; cursor: default; }
+.ct-sort-scrim { position: fixed; inset: 0; z-index: var(--z-header); border: 0; background: transparent; padding: 0; cursor: default; }
 .ct-sort-menu {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 40;
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-nav);
   min-width: 180px; overflow: hidden;
   border-radius: var(--ct-radius); border: 1px solid var(--ct-line); background: var(--ct-surface);
   box-shadow: 0 12px 32px rgba(0,0,0,.45);

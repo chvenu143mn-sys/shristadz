@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, ShieldCheck, ShoppingBag, Sparkles, PlusCircle, Check, X } from "lucide-react";
 
 import { VIDEO_CONTENT_TYPES } from "@/lib/constants";
+import { colors } from "@/design-system";
 import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, USERNAME_PATTERN } from "@/lib/validate";
 import { storageService } from "@/services/storage";
 import { completeOnboarding, saveOnboardingIntent, saveOnboardingStep } from "@/lib/supabase/flow-actions";
@@ -327,7 +328,7 @@ export default function OnboardingClient({
                       style={{
                         position: "absolute",
                         right: 12,
-                        color: usernameCheck.available ? "#22c55e" : "#ef4444",
+                        color: usernameCheck.available ? colors.success : colors.error,
                       }}
                     >
                       {usernameCheck.available ? <Check size={16} /> : <X size={16} />}
@@ -337,7 +338,7 @@ export default function OnboardingClient({
                 <div
                   className="au-hint"
                   role={usernameCheck.taken ? "alert" : undefined}
-                  style={usernameCheck.taken ? { color: "#ef4444" } : undefined}
+                  style={usernameCheck.taken ? { color: colors.error } : undefined}
                 >
                   {usernameCheck.message ||
                     `${USERNAME_MIN_LENGTH}-${USERNAME_MAX_LENGTH} characters, lowercase letters, numbers, and underscores.`}

@@ -183,7 +183,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">{process.env.NODE_ENV === 'development' && process.env.RETICLE_TOKEN && process.env.RETICLE_ROOT ? (
+      <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">
+        {/* WCAG 2.4.1 Bypass Blocks: the persistent nav (SideNav + bottom nav)
+            precedes main content on every route, so keyboard users need a way
+            past it without tabbing through every chrome link each time. */}
+        <a href="#main" className="skip-to-content">
+          Skip to content
+        </a>
+        {process.env.NODE_ENV === 'development' && process.env.RETICLE_TOKEN && process.env.RETICLE_ROOT ? (
           <ReticleDev token={process.env.RETICLE_TOKEN} root={process.env.RETICLE_ROOT} />
         ) : null}
         <SplashScreen />

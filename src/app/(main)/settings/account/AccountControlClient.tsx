@@ -500,7 +500,7 @@ export default function AccountControlClient({
         {stage.s === "pending" && (
           <section className="st-card">
             <div className="flex items-center gap-2.5 pb-2">
-              <CalendarClock size={20} className="text-amber-400" />
+              <CalendarClock size={20} className="text-save" />
               <p className="st-cardTitle">Your account is scheduled for deletion</p>
             </div>
             <p className="st-cardBody">

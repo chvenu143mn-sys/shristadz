@@ -109,7 +109,7 @@ export default function LegalPendingPage() {
       header: "Behavior",
       width: 110,
       render: (r) => (
-        <Badge variant={r.behavior === "BLOCK" ? "default" : "muted"} className={r.behavior === "BLOCK" ? "border-like/30 bg-like/10 text-like" : ""}>
+        <Badge variant={r.behavior === "BLOCK" ? "default" : "muted"} className={r.behavior === "BLOCK" ? "border-like/30 bg-like/10 text-error" : ""}>
           {r.behavior}
         </Badge>
       ),

@@ -31,7 +31,7 @@ export default function CohortsPage() {
         <p className="mt-1 text-caption leading-relaxed text-ink-2">
           Cohort = users created 7–8 days ago. Retained = cohort users with at least one interaction_events row in last 24h. Main app also exposes this at <code className="rounded bg-surface-2 px-1 py-0.5">GET /api/cohorts/d7</code>.
         </p>
-        <p className="mt-2 text-micro text-ink-3">Increase retention with: WeeklyStrip (before-you-buy), price-drop alerts, and saved-to-watch prompts on profile.</p>
+        <p className="mt-2 text-micro text-ink-3">Increase retention with: price-drop alerts, and saved-to-watch prompts on profile.</p>
       </section>
     </>
   );

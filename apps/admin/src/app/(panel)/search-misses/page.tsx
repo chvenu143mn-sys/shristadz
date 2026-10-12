@@ -111,7 +111,7 @@ export default function SearchMissesPage() {
       key: "result_count",
       header: "Results",
       width: 90,
-      render: (r) => <span className={cn("font-medium", r.resultCount === 0 ? "text-amber-400" : "text-ink-2")}>{r.resultCount}</span>,
+      render: (r) => <span className={cn("font-medium", r.resultCount === 0 ? "text-warning" : "text-ink-2")}>{r.resultCount}</span>,
     },
     {
       key: "user",
@@ -208,7 +208,7 @@ export default function SearchMissesPage() {
       ) : (
         <>
           {actionError && (
-            <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+            <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
               {actionError}
             </p>
           )}

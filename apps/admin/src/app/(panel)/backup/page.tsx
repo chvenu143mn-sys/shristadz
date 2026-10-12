@@ -15,8 +15,8 @@ export default function BackupPage() {
       <PageHeader title="Backup" description="Free tier: backups are self-managed weekly dumps" />
       <section className="rounded-rmd border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="flex h-11 w-11 items-center justify-center rounded-rsm bg-emerald-400/10">
-            <CheckCircle2 size={20} className="text-emerald-400" />
+          <span className="flex h-11 w-11 items-center justify-center rounded-rsm bg-success/10">
+            <CheckCircle2 size={20} className="text-success" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-body font-semibold text-ink">DB size: {stats?.dbSize ?? "—"}</p>

@@ -62,7 +62,7 @@
 }
 .sub-btn--destructive {
   background: var(--color-error);
-  color: #fff;
+  color: var(--color-ink);
   border-color: transparent;
 }
 .sub-btn--destructive:hover:not(:disabled) {
@@ -454,7 +454,7 @@
   border-radius: var(--radius-rlg);
   background: var(--color-surface);
 }
-@media (min-width: 600px) {
+@media (min-width: 768px) {
   .sub-elite {
     flex-direction: row;
     align-items: center;

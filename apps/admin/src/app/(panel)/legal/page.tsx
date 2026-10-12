@@ -198,7 +198,7 @@ export default function LegalPage() {
           </p>
 
           {error && (
-            <p className="rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-micro text-like">{error}</p>
+            <p className="rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-micro text-error">{error}</p>
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">

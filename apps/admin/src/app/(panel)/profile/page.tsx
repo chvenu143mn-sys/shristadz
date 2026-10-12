@@ -130,7 +130,7 @@ export default function AdminProfilePage() {
             <input type="password" name="confirm-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} autoComplete="new-password" />
           </Field>
           {message && (
-            <p className={message.ok ? "text-label text-emerald-400" : "text-label text-like"}>{message.text}</p>
+            <p className={message.ok ? "text-label text-success" : "text-label text-error"}>{message.text}</p>
           )}
           <div>
             <Button type="submit" size="sm">Update password</Button>

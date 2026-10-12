@@ -110,7 +110,7 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
                 else if (ref) ref.current = node;
               }}
               aria-modal
-              className={cn("ui-sheet-panel no-scrollbar ntv-material", dragY > 0 ? "" : "animate-slide-up")}
+              className={cn("ui-sheet-panel no-scrollbar", dragY > 0 ? "" : "animate-slide-up")}
               style={{
                 transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
                 paddingBottom: "calc(env(safe-area-inset-bottom) + var(--kb-h, 0px))",

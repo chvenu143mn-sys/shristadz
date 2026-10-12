@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, MousePointerClick, ShieldCheck, X } from "lucide-react";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import {
   checkedLabel,
   destinationDomain,
@@ -35,7 +36,10 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   const [titleExpanded, setTitleExpanded] = useState(false);
   const [extraOpens, setExtraOpens] = useState(0);
   const [freshClicks, setFreshClicks] = useState<number | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
   const productId = product?.id ?? null;
+
+  useFocusTrap(sheetRef, Boolean(product));
 
   // product_open drives creator CTR and per-product click counts, so it must
   // fire for EVERY selection — not just the product resolved at mount.
@@ -113,7 +117,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   return (
     <>
       <div className="fn-sheet-scrim" onClick={onClose} aria-hidden />
-      <div className="fn-sheet" role="dialog" aria-modal="true" aria-label="Product details">
+      <div className="fn-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="Product details">
         <div className="fn-sheet-panel">
           <div className="fn-sheet-header">
             <span className="fn-sheet-title">

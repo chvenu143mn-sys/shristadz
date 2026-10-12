@@ -112,7 +112,7 @@ export default function AuditLogsPage() {
         ))}
       </div>
       {error ? (
-        <p className="py-12 text-center text-micro text-red-400">{error}</p>
+        <p className="py-12 text-center text-micro text-error">{error}</p>
       ) : loading ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading audit logs…</p>
       ) : (

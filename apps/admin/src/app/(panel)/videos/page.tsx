@@ -183,7 +183,7 @@ export default function VideosPage() {
       render: (v) => (
         <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
           {v.status !== "removed" && (
-            <Button variant="ghost" size="sm" className="text-like hover:text-like" disabled={busyId === v.id} onClick={() => updateStatus(v.id, "REMOVED")}>
+            <Button variant="ghost" size="sm" className="text-error hover:text-error" disabled={busyId === v.id} onClick={() => updateStatus(v.id, "REMOVED")}>
               {busyId === v.id ? "Working…" : "Remove"}
             </Button>
           )}
@@ -206,7 +206,7 @@ export default function VideosPage() {
     <>
       <PageHeader title="Videos" description={`${total} videos on the platform`} />
       {actionError && (
-        <p role="alert" className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-label text-like">
+        <p role="alert" className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-label text-error">
           {actionError}
         </p>
       )}
@@ -270,7 +270,7 @@ export default function VideosPage() {
                 </div>
               </div>
               {bulkError && (
-                <p role="alert" className="mt-2 text-micro text-like">{bulkError}</p>
+                <p role="alert" className="mt-2 text-micro text-error">{bulkError}</p>
               )}
             </div>
           )}

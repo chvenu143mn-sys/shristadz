@@ -143,7 +143,7 @@ export default function ReferralsPage() {
       width: 110,
       render: (r) =>
         r.isSelfReferral ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-like/10 px-2 py-0.5 text-micro font-medium text-like">
+          <span className="inline-flex items-center gap-1 rounded-full bg-like/10 px-2 py-0.5 text-micro font-medium text-error">
             <AlertTriangle size={12} />
             self-referral
           </span>
@@ -190,7 +190,7 @@ export default function ReferralsPage() {
       render: (u) =>
         u.referredBy ? (
           u.isSelfReferred ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-like/10 px-2 py-0.5 text-micro font-medium text-like">
+            <span className="inline-flex items-center gap-1 rounded-full bg-like/10 px-2 py-0.5 text-micro font-medium text-error">
               <AlertTriangle size={12} />
               self
             </span>
@@ -237,7 +237,7 @@ export default function ReferralsPage() {
           <span className="text-ink-2">{activated} activated</span>
           <span className="rounded-full bg-white/8 px-2 py-0.5 text-micro font-medium text-ink-2">{signupToActivated}%</span>
           {fraudCount > 0 && (
-            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-like/10 px-2.5 py-1 text-micro font-medium text-like">
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-like/10 px-2.5 py-1 text-micro font-medium text-error">
               <AlertTriangle size={13} />
               {fraudCount} self-referral{fraudCount === 1 ? "" : "s"} flagged
             </span>

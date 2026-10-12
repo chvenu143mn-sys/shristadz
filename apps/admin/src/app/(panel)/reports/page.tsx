@@ -172,16 +172,26 @@ export default function ReportsPage() {
                       return (
                       <th
                         key={col.key}
-                        className={cn(
-                          "text-left px-4 py-3 text-micro font-semibold text-ink-3 uppercase tracking-wider",
-                          sortable && "cursor-pointer select-none"
-                        )}
+                        scope="col"
+                        aria-sort={
+                          sortable
+                            ? sortBy === col.key
+                              ? sortDir === "asc"
+                                ? "ascending"
+                                : "descending"
+                              : "none"
+                            : undefined
+                        }
+                        className="text-left px-4 py-3 text-micro font-semibold text-ink-3"
                         style={{ width: col.width }}
-                        onClick={() => sortable && handleSort(col.key as "date" | "reason" | "status")}
                       >
-                        <div className="flex items-center gap-1">
-                          {col.label}
-                          {sortable && (
+                        {sortable ? (
+                          <button
+                            type="button"
+                            className="flex items-center gap-1 select-none"
+                            onClick={() => handleSort(col.key as "date" | "reason" | "status")}
+                          >
+                            {col.label}
                             <svg
                               width={12}
                               height={12}
@@ -189,6 +199,7 @@ export default function ReportsPage() {
                               fill="none"
                               stroke="currentColor"
                               strokeWidth={2}
+                              aria-hidden
                               className={cn(
                                 "ml-1",
                                 sortBy === col.key ? (sortDir === "asc" ? "rotate-180" : "") : ""
@@ -196,8 +207,10 @@ export default function ReportsPage() {
                             >
                               <path d="M7 16l5-5 5 5" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
-                          )}
-                        </div>
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-1">{col.label}</div>
+                        )}
                       </th>
                       );
                     })}
@@ -208,6 +221,14 @@ export default function ReportsPage() {
                     <tr
                       key={row.id}
                       className="border-t border-line hover:bg-white/2 transition-colors cursor-pointer"
+                      tabIndex={0}
+                      aria-label={`Open report from ${row.reporter}`}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          router.push(`/reports/${row.id}`);
+                        }
+                      }}
                       onClick={() => router.push(`/reports/${row.id}`)}
                     >
                       <td className="px-4 py-3 font-medium text-ink">{row.reporter}</td>

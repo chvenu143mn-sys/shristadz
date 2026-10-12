@@ -286,7 +286,7 @@
 
 .au-btn--primary {
   background: var(--au-accent-cta);
-  color: #ffffff;
+  color: var(--color-ink);
 }
 
 .au-btn--primary:hover {
@@ -315,7 +315,7 @@
 
 .au-btn--danger {
   background: var(--au-danger);
-  color: #ffffff;
+  color: var(--color-ink);
 }
 
 .au-btn--danger:hover {
@@ -968,6 +968,13 @@
 
 .au-otpInput:focus {
   outline: none;
+}
+
+/* .au-otpInput:focus{outline:none} ties .au-root :focus-visible on specificity
+   and, being later in the file, was killing the focus ring entirely. */
+.au-otpInput:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 
 .au-otpInput:-webkit-autofill {

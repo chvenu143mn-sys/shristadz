@@ -24,7 +24,7 @@ export default async function MainLayout({ children }: { children: React.ReactNo
     <div className="sh-root" data-flow-guarded="1">
       <ReferralAutoClaim />
       <SideNav />
-      <div className="sh-main">{children}</div>
+      <div className="sh-main" id="main" tabIndex={-1}>{children}</div>
       <AppBadge />
       <PolicyUpdateManager />
     </div>

@@ -149,7 +149,7 @@ export default function PromotionsPage() {
       <PageHeader title="Promotions" description="Two-admin approval for new admins" />
 
       {actionError && (
-        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
           {actionError}
         </p>
       )}

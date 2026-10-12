@@ -228,7 +228,7 @@ export default function CommentsPage() {
             <Button
               variant="ghost"
               size="sm"
-              className="text-like hover:text-like"
+              className="text-error hover:text-error"
               disabled={busyId === c.id}
               onClick={() => {
                 setActionError("");
@@ -280,12 +280,12 @@ export default function CommentsPage() {
         </div>
       </div>
       {error && (
-        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
           {error}
         </p>
       )}
       {actionError && (
-        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-like">
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
           {actionError}
         </p>
       )}
@@ -321,7 +321,7 @@ export default function CommentsPage() {
                 </div>
               </div>
               {bulkError && (
-                <p role="alert" className="mt-2 text-micro text-like">{bulkError}</p>
+                <p role="alert" className="mt-2 text-micro text-error">{bulkError}</p>
               )}
             </div>
           )}
@@ -364,7 +364,7 @@ export default function CommentsPage() {
             </p>
           )}
           {actionError && (
-            <p role="alert" className="mt-2 text-micro text-like">{actionError}</p>
+            <p role="alert" className="mt-2 text-micro text-error">{actionError}</p>
           )}
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <Button variant="secondary" size="md" fullWidth onClick={() => setPendingDelete(null)}>

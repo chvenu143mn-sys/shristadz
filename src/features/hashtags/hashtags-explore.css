@@ -24,7 +24,7 @@
 /* ─── TopBar ─── */
 
 .hn-topbar {
-  position: sticky; top: 0; z-index: 20;
+  position: sticky; top: 0; z-index: var(--z-chrome);
   display: flex; align-items: center; gap: 8px;
   height: 56px; padding: 0 8px 0 4px;
   background: rgba(0,0,0,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -166,7 +166,7 @@
 .hn-empty-icon {
   display: grid; place-items: center;
   width: 60px; height: 60px; border-radius: 12px;
-  background: #111318; border: 1px solid rgba(255,255,255,.08);
+  background: var(--color-surface); border: 1px solid rgba(255,255,255,.08);
   color: rgba(255,255,255,.56); margin-bottom: 16px;
 }
 .hn-empty-title { font-size: 16px; font-weight: 700; color: var(--hn-ink); line-height: 1.3; }

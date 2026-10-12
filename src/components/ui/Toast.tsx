@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, AlertCircle, Info } from "lucide-react";
 import { haptics } from "@/lib/haptics";
+import { colors } from "@/design-system";
 import "@/features/ui/ui.css";
 import "@/features/native/native.css";
 
@@ -34,9 +35,9 @@ const VARIANT_ICON: Record<ToastVariant, typeof Check> = {
 };
 
 const VARIANT_COLOR: Record<ToastVariant, string> = {
-  success: "#30A46C",
-  error: "#E5484D",
-  info: "#D7D9DE",
+  success: colors.success,
+  error: colors.error,
+  info: colors.verified,
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -96,7 +97,7 @@ function SwipeableToast({
   const [offsetX, setOffsetX] = useState(0);
   return (
     <div
-      className="ui-toast animate-slide-up ntv-toast-swipe ntv-pressable-sm ntv-material-thin"
+      className="ui-toast animate-slide-up ntv-toast-swipe ntv-pressable-sm"
       role="button"
       tabIndex={0}
       aria-label={`Dismiss notification: ${message}`}

@@ -45,7 +45,7 @@ export default function AdminLoginPage() {
                 autoFocus
               />
             </Field>
-            {otpState.error && <p className="text-micro font-medium text-like">{otpState.error}</p>}
+            {otpState.error && <p className="text-micro font-medium text-error">{otpState.error}</p>}
             <Button type="submit" fullWidth disabled={otpPending}>
               {otpPending ? "Checking…" : "Verify and continue"}
             </Button>
@@ -82,7 +82,7 @@ export default function AdminLoginPage() {
           </Field>
           <input type="hidden" name="turnstileToken" value={turnstileToken ?? ""} />
           <Turnstile onToken={setTurnstileToken} />
-          {state.error && <p className="text-micro font-medium text-like">{state.error}</p>}
+          {state.error && <p className="text-micro font-medium text-error">{state.error}</p>}
           <Button type="submit" fullWidth disabled={pending}>
             {pending ? "Signing in…" : "Sign in"}
           </Button>

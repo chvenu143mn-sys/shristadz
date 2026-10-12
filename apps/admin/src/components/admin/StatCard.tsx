@@ -14,7 +14,7 @@ export function StatCard({ label, value, delta, up, className }: StatCardProps) 
       <p className="text-micro text-ink-2">{label}</p>
       <p className="pt-1.5 text-title font-bold text-ink">{value}</p>
       {delta && (
-        <p className={cn("pt-1 text-micro font-medium", up ? "text-emerald-400" : "text-like")}>
+        <p className={cn("pt-1 text-micro font-medium", up ? "text-success" : "text-error")}>
           {delta}
         </p>
       )}

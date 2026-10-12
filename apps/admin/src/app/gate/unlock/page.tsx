@@ -78,7 +78,7 @@ export default function GateUnlockPage() {
               autoFocus
             />
           </Field>
-          {error && <p className="text-micro font-medium text-like" role="alert">{error}</p>}
+          {error && <p className="text-micro font-medium text-error" role="alert">{error}</p>}
           <Button type="submit" fullWidth disabled={busy || !key.trim()}>
             {busy ? "Unlocking…" : "Unlock"}
           </Button>

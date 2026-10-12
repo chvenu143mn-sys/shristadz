@@ -32,7 +32,7 @@ export default function AdminMfaPage() {
               autoFocus
             />
           </Field>
-          {state.error && <p className="text-micro font-medium text-like">{state.error}</p>}
+          {state.error && <p className="text-micro font-medium text-error">{state.error}</p>}
           <Button type="submit" fullWidth disabled={pending}>
             {pending ? "Checking…" : "Verify and continue"}
           </Button>

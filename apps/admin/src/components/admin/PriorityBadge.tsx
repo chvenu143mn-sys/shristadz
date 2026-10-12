@@ -1,6 +1,6 @@
 const tones: Record<string, string> = {
-  high: "bg-like/10 text-like",
-  medium: "bg-amber-400/10 text-amber-400",
+  high: "bg-like/10 text-error",
+  medium: "bg-warning/10 text-warning",
   low: "bg-white/8 text-ink-3",
 };
 

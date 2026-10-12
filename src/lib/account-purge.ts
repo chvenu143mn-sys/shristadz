@@ -304,7 +304,8 @@ export async function purgeAccount(userId: string): Promise<PurgeResult> {
   try {
     const { error: delErr } = await admin.auth.admin.deleteUser(userId);
     authDeleted = !delErr;
-  } catch {
+  } catch (err) {
+    console.error("[account-purge] auth identity delete threw:", err);
     authDeleted = false;
   }
 

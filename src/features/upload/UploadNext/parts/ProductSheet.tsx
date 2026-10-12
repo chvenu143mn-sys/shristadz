@@ -91,6 +91,9 @@ export function ProductSheet({
       void checkUrl();
     }, 800);
     return () => clearTimeout(t);
+    // Debounce keyed on the typed URL only. checkUrl/checking are read as
+    // in-flight guards on purpose: including them would restart the timer on
+    // every state flip and never let the check settle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, open]);
 

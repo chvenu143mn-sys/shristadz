@@ -3,16 +3,6 @@
 // iOS-like spring curves: match the --ease-spring token, never linear.
 // Consumers must respect useReducedMotion() when mounting.
 
-export const NATIVE_SPRING = "cubic-bezier(0.32,0.72,0,1)";
-export const NATIVE_CALM = "cubic-bezier(0.2,0.8,0.2,1)";
-
-export const nativeTransition = {
-  micro: `90ms ${NATIVE_SPRING}`,
-  state: `150ms ${NATIVE_SPRING}`,
-  sheet: `300ms ${NATIVE_SPRING}`,
-  sheetOut: `200ms ${NATIVE_SPRING}`,
-} as const;
-
 export const motionVariants = {
   fadeIn: {
     hidden: { opacity: 0 },

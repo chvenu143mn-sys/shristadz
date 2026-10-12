@@ -1,7 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
 export const STORAGE_KEYS = {
   appState: "getnayi:app-state",
   preferences: "getnayi:preferences",
@@ -38,14 +36,3 @@ export const storageService = {
   remove: safeRemove,
 };
 
-export function useStoredState<T>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(fallback);
-  useEffect(() => {
-    queueMicrotask(() => setValue(safeGet(key, fallback)));
-  }, [key, fallback]);
-  const update = (next: T) => {
-    setValue(next);
-    safeSet(key, next);
-  };
-  return [value, update] as const;
-}

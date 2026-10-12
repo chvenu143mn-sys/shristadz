@@ -53,7 +53,10 @@ test.describe("Feed", () => {
     const data = await response.json();
     
     if (!data.videos?.length) {
-      test.skip();
+      test.skip(
+        true,
+        "NO FEED FIXTURE: /api/feed returned zero published videos, so deep-link resolution cannot be asserted. This guard is load-bearing — seed published videos before trusting a green run."
+      );
       return;
     }
 
@@ -79,7 +82,10 @@ test.describe("Feed", () => {
     const count = await slides.count();
 
     if (count < 2) {
-      test.skip();
+      test.skip(
+        true,
+        "NO FEED FIXTURE: fewer than two slides rendered, so the windowed-player rule (liveIndex ± 1) cannot be asserted. Seed at least two published videos before trusting a green run."
+      );
       return;
     }
 
@@ -148,7 +154,10 @@ test.describe("Feed", () => {
     const data = await response.json();
 
     if (!data.videos?.length) {
-      test.skip();
+      test.skip(
+        true,
+        "NO FEED FIXTURE: /api/feed returned zero published videos, so there is no first slide to prioritise. Seed published videos before trusting a green run."
+      );
       return;
     }
 

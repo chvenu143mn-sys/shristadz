@@ -46,7 +46,9 @@ export async function POST(
       if (row && typeof (row as { likeCount?: unknown }).likeCount === "number") {
         likeCount = (row as { likeCount: number }).likeCount;
       }
-    } catch {}
+    } catch (err) {
+      console.error("[like] authoritative count read failed:", err);
+    }
 
     return NextResponse.json({ liked, ...(likeCount === null ? {} : { likeCount }) });
   } catch (error) {

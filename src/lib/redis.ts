@@ -54,14 +54,18 @@ class RedisREST {
       const cmd: (string | number)[] = ["SET", key, value];
       if (ttlSeconds) cmd.push("EX", String(ttlSeconds));
       await this.pipeline([cmd]);
-    } catch {}
+    } catch (err) {
+      console.error("[redis] set failed:", key, err);
+    }
   }
 
   async del(key: string): Promise<void> {
     if (!this.enabled) return;
     try {
       await this.pipeline([["DEL", key]]);
-    } catch {}
+    } catch (err) {
+      console.error("[redis] del failed:", key, err);
+    }
   }
 
   async incr(key: string, ttlSeconds?: number): Promise<number | null> {
@@ -105,7 +109,11 @@ export async function cachedJson<T>(
   if (hit) {
     try {
       return JSON.parse(hit) as T;
-    } catch {}
+    } catch (err) {
+      // A cache entry that will not parse is a silent cache-miss forever —
+      // log it so a poisoned key is findable.
+      console.error("[redis] cachedJson parse failed:", key, err);
+    }
   }
   // Single-flight: concurrent misses for the same key share one DB fetch
   // (prevents cache-stampede dogpiles on hot keys at expiry).

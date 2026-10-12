@@ -50,7 +50,9 @@ export async function POST(
       if (row && typeof (row as { followerCount?: unknown }).followerCount === "number") {
         followerCount = (row as { followerCount: number }).followerCount;
       }
-    } catch {}
+    } catch (err) {
+      console.error("[follow] authoritative count read failed:", err);
+    }
 
     return NextResponse.json({ following, ...(followerCount === null ? {} : { followerCount }) });
   } catch (error) {

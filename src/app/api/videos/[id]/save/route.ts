@@ -43,7 +43,9 @@ export async function POST(
       if (row && typeof (row as { saveCount?: unknown }).saveCount === "number") {
         saveCount = (row as { saveCount: number }).saveCount;
       }
-    } catch {}
+    } catch (err) {
+      console.error("[save] authoritative count read failed:", err);
+    }
 
     return NextResponse.json({ saved, ...(saveCount === null ? {} : { saveCount }) });
   } catch (error) {

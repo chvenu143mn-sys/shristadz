@@ -14,7 +14,6 @@ import { AudiencePicker } from "./parts/AudiencePicker";
 import { AudienceSection } from "./parts/AudienceSection";
 import { ProductsSection } from "./parts/ProductsSection";
 import { CaptionSection } from "./parts/CaptionSection";
-import { SchedulePicker } from "./parts/SchedulePicker";
 import { DisclosureSection } from "./parts/DisclosureSection";
 import { PublishFooter } from "./parts/PublishFooter";
 import { PublishSuccess } from "./parts/PublishSuccess";
@@ -43,7 +42,6 @@ export function UploadNext() {
   const [concerns, setConcerns] = useState<string[]>([]);
   const [priceBand, setPriceBand] = useState<string | null>(null);
   const [hashtags, setHashtags] = useState<string[]>([]);
-  const [scheduledAt, setScheduledAt] = useState<string | null>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -79,7 +77,7 @@ export function UploadNext() {
     toast("Shared content added to caption");
   }, [toast]);
 
-  const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, hashtags, scheduledAt, toast, router });
+  const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, hashtags, toast, router });
 
   const publishing = phase !== "idle";
   const productsIncomplete = products.some(
@@ -218,12 +216,8 @@ export function UploadNext() {
       : phase === "processing"
         ? "Processing video…"
         : phase === "submitting"
-          ? scheduledAt
-            ? "Scheduling post…"
-            : "Sending for review…"
-          : scheduledAt
-            ? "Schedule post"
-            : "Post video";
+          ? "Sending for review…"
+          : "Post video";
   const editingProduct = editingIndex != null ? products[editingIndex] : null;
   const stepVideo: "done" | "current" | "todo" = videoFile ? "done" : "current";
   const stepProduct: "done" | "current" | "todo" =
@@ -339,7 +333,6 @@ export function UploadNext() {
           )}
 
           <div className="up-divider" />
-          <SchedulePicker value={scheduledAt} onChange={setScheduledAt} />
 
           <AudiencePicker audience={audience} onAudienceChange={setAudience} />
 

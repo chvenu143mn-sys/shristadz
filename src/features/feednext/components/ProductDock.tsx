@@ -51,6 +51,8 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
     return () => {
       alive = false;
     };
+    // Refresh on slide change only: re-running when the product list identity
+    // changes mid-slide would fire a request per render of the dock's children.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [video.id, active]);
 

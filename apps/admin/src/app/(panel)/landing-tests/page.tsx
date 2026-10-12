@@ -17,12 +17,12 @@ export default function LandingTestsPage() {
   }, []);
   return (
     <>
-      <PageHeader title="Landing A/B tests" description="?v=a vs ?v=b — landing_view vs waitlist_started (30d), stored in landing_tests + interaction_events." />
+      <PageHeader title="Landing A/B tests" description="landing_view vs waitlist_started (30d), stored in landing_tests + interaction_events." />
       {err && <p className="rounded-rsm border border-danger/30 bg-danger/10 px-3 py-2 text-label text-danger">Failed: {err}</p>}
       {!rows ? (
         <p className="py-10 text-center text-micro text-ink-3">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="rounded-rmd border border-line bg-surface p-6 text-center text-caption text-ink-3">No A/B data yet — share getnayi.com?v=a and ?v=b, then revisit.</p>
+        <p className="rounded-rmd border border-line bg-surface p-6 text-center text-caption text-ink-3">No A/B data — the landing page that produced landing_view events has been removed.</p>
       ) : (
         <div className="grid grid-cols-2 gap-3">
           {rows.map((r) => (
@@ -49,7 +49,10 @@ export default function LandingTestsPage() {
           </table>
         </div>
       )}
-      <p className="mt-3 text-micro text-ink-3">Use getnayi.com?v=a (Dekho. Phir kharido) vs ?v=b (Har doubt ka video jawab). ABGate persists to getnayi:ab-variant cookie.</p>
+      <p className="mt-3 text-micro text-ink-3">
+        Historical rows only: the landing page and its <code>?v=</code> variant gate were removed, so no new
+        <code> landing_view</code> events are recorded. The console reads whatever the old landing page wrote.
+      </p>
     </>
   );
 }

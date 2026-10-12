@@ -45,17 +45,8 @@ export function entitlementsFor(sub: Subscription): Entitlements {
   return planEntitlements(sub.plan);
 }
 
-export async function getEntitlements(userId: string): Promise<Entitlements> {
-  return entitlementsFor(await getSubscription(userId));
-}
-
 export async function canViewAnalytics(userId: string): Promise<boolean> {
-  return (await getEntitlements(userId)).analytics;
-}
-
-export async function canUploadVideo(userId: string): Promise<boolean> {
-  const { remaining } = await getRemainingVideoQuota(userId);
-  return remaining > 0;
+  return entitlementsFor(await getSubscription(userId)).analytics;
 }
 
 /** Current month key (UTC), matching reserve_video_upload() in SQL. */

@@ -112,21 +112,6 @@ function signedQueryUrl(path: string, ttlSeconds: number): string {
   return `https://${cdnHost}${path}?token=${token}&expires=${expires}`;
 }
 
-function signedDirectoryUrl(guid: string, ttlSeconds: number): string {
-  const { cdnHost, apiKey } = streamConfig();
-  const expires = Math.floor(Date.now() / 1000) + ttlSeconds;
-  const tokenPath = `/${guid}/`;
-  const token = `HS256-${base64UrlDigest(`${tokenPath}${expires}token_path=${tokenPath}`, apiKey)}`;
-  return `https://${cdnHost}/bcdn_token=${token}&expires=${expires}&token_path=${encodeURIComponent(tokenPath)}${tokenPath}playlist.m3u8`;
-}
-
-export function signedPlaybackUrl(guid: string, opts?: { ttlSeconds?: number }): string {
-  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
-    throw new Error("Invalid video guid");
-  }
-  return signedDirectoryUrl(guid, opts?.ttlSeconds ?? PLAYBACK_TOKEN_TTL_SECONDS);
-}
-
 // Bunny Stream embed view token auth (bunny.net/docs/stream/token-authentication):
 // HEX SHA256(token_security_key + video_id + expiration). Optional — only needed
 // if "Embed View Token Authentication" is enabled on the stream library.
@@ -147,13 +132,6 @@ export function signedThumbnailUrl(guid: string): string {
   return signedQueryUrl(`/${guid}/thumbnail.jpg`, IMAGE_TOKEN_TTL_SECONDS);
 }
 
-export function signedPreviewUrl(guid: string): string {
-  if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
-    throw new Error("Invalid video guid");
-  }
-  return signedQueryUrl(`/${guid}/preview.webp`, IMAGE_TOKEN_TTL_SECONDS);
-}
-
 export function signedStreamUrl(url: string, ttlSeconds?: number): string {
   if (!isStreamConfigured()) return url;
   const { cdnHost } = streamConfig();
@@ -164,7 +142,6 @@ export function signedStreamUrl(url: string, ttlSeconds?: number): string {
   // This project's Stream pull zone uses referer protection, not token auth —
   // tokens are inert and ignored. Keep the uniform query-token format for every
   // asset (playlists, segments inherit the referer gate; no token needed per-segment).
-  // signedPlaybackUrl() remains available for a zone with token auth enabled.
   return signedQueryUrl(path, ttl);
 }
 

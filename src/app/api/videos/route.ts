@@ -59,18 +59,6 @@ export async function POST(request: Request) {
       .slice(0, 5);
     const priceBand = String(formData.get("priceBand") ?? "").trim().toUpperCase();
     const audience = String(formData.get("audience") ?? "").trim().toLowerCase() === "followers" ? "followers" : "everyone";
-    const scheduledAtRaw = String(formData.get("scheduledAt") ?? "").trim();
-    let scheduledAt: string | null = null;
-    if (scheduledAtRaw) {
-      const scheduledAtMs = Date.parse(scheduledAtRaw);
-      if (Number.isNaN(scheduledAtMs)) {
-        return NextResponse.json(
-          { error: { code: "VALIDATION_ERROR", message: "Scheduled time is not a valid date" } },
-          { status: 400 }
-        );
-      }
-      scheduledAt = new Date(scheduledAtMs).toISOString();
-    }
 
     const hashtagsRaw = String(formData.get("hashtags") ?? "").trim();
     const pHashtags = hashtagsRaw
@@ -377,7 +365,9 @@ export async function POST(request: Request) {
       p_audience: audience,
       p_caption_url: captionUrl,
       p_hashtags: pHashtags.length > 0 ? pHashtags : null,
-      p_scheduled_at: scheduledAt ? new Date(scheduledAt) : null,
+      // Scheduled publishing has no worker: a PENDING video with a
+      // scheduledAt would never flip to PUBLISHED, so nothing may set one.
+      p_scheduled_at: null,
     });
 
     if (error) {

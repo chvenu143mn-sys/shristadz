@@ -3,11 +3,14 @@ import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
-// Legacy endpoint kept for one release: the UI now uses the account
-// lifecycle (Settings → Account → Delete account → 30-day grace). This route
-// starts the SAME lifecycle (deletion request + grace window) instead of the
-// old immediate hard delete, so any stale client calls cannot bypass the
-// grace period.
+// Permanent tombstone — do NOT treat the "one release" note below as current.
+//
+// The UI now uses the account lifecycle (Settings → Account → Delete account
+// → 30-day grace), so this route's original retention window (the 2026
+// lifecycle migration) has long passed. It is kept on purpose, not
+// temporarily: any client still calling DELETE /api/me/delete — an installed
+// PWA on a cached bundle, a script, an old app build — gets an honest 410
+// instead of reaching the hard-delete path and bypassing the grace period.
 export async function DELETE(request: Request) {
   const user = await requireAuth().catch(() => null);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

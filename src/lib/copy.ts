@@ -15,5 +15,3 @@ export const COPY = {
   creatorsToFollow: "Creators to follow",
   top10: "Top 10 this week",
 } as const;
-
-export const HINGLISH = COPY;

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Help center",
   description:
-    "Answers to common Getnayi questions — uploading videos, scheduling posts, two-factor auth, changing your account email, and product linking.",
+    "Answers to common Getnayi questions — uploading videos, two-factor auth, changing your account email, and product linking.",
   alternates: { canonical: "/help" },
 };
 
@@ -21,10 +21,6 @@ const FAQ_ITEMS = [
   {
     q: "How do I upload a video?",
     a: "Tap the upload button (camera icon) at the bottom of your screen, or go to getnayi.com/upload. You can record, select from your gallery, or paste a link.",
-  },
-  {
-    q: "How do I schedule a post?",
-    a: "On the upload screen, toggle 'Schedule for later' to pick a date and time. Scheduled posts appear in your queue and publish automatically.",
   },
   {
     q: "How do I set up two-factor authentication?",

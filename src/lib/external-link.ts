@@ -91,7 +91,3 @@ export function openExternalUrl(url: string, opts: OpenOptions = {}): void {
   a.remove();
 }
 
-/** True when we are inside an installed PWA (needs the escape hatch). */
-export function isInstalledPwa(): boolean {
-  return isStandalonePwa();
-}

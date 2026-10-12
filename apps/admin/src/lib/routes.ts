@@ -42,14 +42,3 @@ export async function requireAdmin(): Promise<{ id: string; email?: string }> {
   return user;
 }
 
-/**
- * Optional admin check - returns null if not admin, otherwise user.
- * Used for conditional rendering.
- */
-export async function checkAdminAccess(): Promise<{ id: string; email?: string } | null> {
-  try {
-    return await requireAdmin();
-  } catch {
-    return null;
-  }
-}

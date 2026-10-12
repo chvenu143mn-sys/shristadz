@@ -54,12 +54,3 @@ export function buildShareContext(video: FeedVideo, url: string): ShareContext {
   return { title, context, url, image, creatorName, productTitle: product?.title, price, mrp, discount, coupon, store };
 }
 
-export function buildWhatsAppPreview(video: FeedVideo, url: string): string {
-  const { context, title, price, mrp, discount, coupon, store } = buildShareContext(video, url);
-  const parts = [context, "", title];
-  const priceLine = [price && store ? `${price} · ${store}` : price || store, mrp ? `MRP ${mrp}` : null, discount, coupon ? `Coupon ${coupon}` : null].filter(Boolean).join(" · ");
-  if (priceLine) parts.push(priceLine);
-  parts.push("", "Watch the full video and shop confidently on Getnayi.");
-  parts.push(url);
-  return parts.join("\n");
-}

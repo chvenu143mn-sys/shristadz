@@ -21,7 +21,6 @@ type UsePublishArgs = {
   products: ProductData[];
   audience: "public" | "followers";
   hashtags: string[];
-  scheduledAt: string | null;
   toast: (message: string) => void;
   router: AppRouter;
 };
@@ -40,7 +39,7 @@ export function usePublish(args: UsePublishArgs) {
   }, [phase]);
 
   const publish = async () => {
-    const { videoFile, idempotencyKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, hashtags, scheduledAt, toast, router } = args;
+    const { videoFile, idempotencyKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, hashtags, toast, router } = args;
     const canPublish =
       caption.trim().length > 0 &&
       !!videoFile &&
@@ -121,7 +120,6 @@ export function usePublish(args: UsePublishArgs) {
       }))));
       fd.set("audience", audience === "followers" ? "followers" : "everyone");
       if (hashtags.length > 0) fd.set("hashtags", hashtags.join(","));
-      if (scheduledAt) fd.set("scheduledAt", scheduledAt);
       setPhase("submitting");
       const res = await fetch("/api/videos", { method: "POST", body: fd });
       const json = await res.json().catch(() => ({}));

@@ -7,7 +7,7 @@ import { ChevronLeft, Clock, FileText, ShieldCheck } from "lucide-react";
 import { useBack } from "@/hooks/useBack";
 import { trackEvent } from "@/services/analytics";
 import { mapSubmitError, validateBrandApplication } from "@/lib/applications";
-import { CATEGORIES } from "@/constants";
+import { CATEGORIES_FALLBACK } from "@/constants";
 import "@/features/auth/auth.css";
 
 export type BrandApplicationView =
@@ -42,9 +42,7 @@ type BrandApplicationClientProps = {
   };
 };
 
-const FALLBACK_CATEGORIES = CATEGORIES.filter((category) => category.id !== "all").map(
-  (category) => category.label
-);
+const FALLBACK_CATEGORIES = CATEGORIES_FALLBACK.map((category) => category.label);
 
 const TIMING_LINE = "We review every application — you'll get an email within a few days.";
 const PROMISE_LINE =

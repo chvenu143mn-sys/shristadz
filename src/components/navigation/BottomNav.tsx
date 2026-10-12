@@ -6,7 +6,6 @@ import { Home, Search, Tag, Bell, User, Bookmark } from "lucide-react";
 import { useUnreadCount } from "@/hooks";
 import { haptics } from "@/lib/haptics";
 import "@/features/shell/shell.css";
-import "@/features/feednext/feednext.css";
 import "@/features/native/native.css";
 
 const items = [

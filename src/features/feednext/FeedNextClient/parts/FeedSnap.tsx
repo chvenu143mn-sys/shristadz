@@ -97,8 +97,19 @@ export function FeedSnap({
                 />
               )}
               {video.thumbnailUrl ? (
+                // These slides are >=3 snap positions from the live one, so they
+                // are never in the viewport: defer the poster fetch and the
+                // decode. Pre-load they already paint .fn-video's own background,
+                // so the first visible frame is unchanged.
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={video.thumbnailUrl} alt="" className="fn-video" aria-hidden />
+                <img
+                  src={video.thumbnailUrl}
+                  alt=""
+                  className="fn-video"
+                  loading="lazy"
+                  decoding="async"
+                  aria-hidden
+                />
               ) : (
                 <div className="fn-video" style={{ background: "var(--fn-surface-2)" }} aria-hidden />
               )}

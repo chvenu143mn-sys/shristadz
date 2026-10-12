@@ -2,6 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, RefreshCw, TrendingUp, TriangleAlert } from "lucide-react";
+import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { optimizedImageUrl } from "@/lib/image";
 import "./trending.css";
 
 export function TrendingNext({ videos, products, creators, brands, loadError }: any) {
@@ -43,7 +45,9 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
             <div className="tr-grid">
               {(videos || []).slice(0, 6).map((v: any) => (
                 <button key={v.id} className="tr-card" onClick={() => router.push(`/feed?v=${v.id}`)}>
-                  <img src={v.posterUrl || v.thumbnailUrl} alt="" />
+                  {(v.posterUrl || v.thumbnailUrl) ? (
+                    <OptimizedImage src={optimizedImageUrl(v.posterUrl || v.thumbnailUrl, { width: 480 })} alt="" width={480} />
+                  ) : null}
                   <span className="tr-scrim" />
                   <span className="tr-meta">
                     <span className="tr-card-creator">
@@ -62,7 +66,7 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
                 {products.slice(0, 4).map((p: any) => (
                   <button key={p.id} className="tr-product-card" onClick={() => router.push(`/product/${p.id}`)}>
                     <span className="tr-product-img">
-                      {p.imageUrl ? <img src={p.imageUrl} alt="" /> : null}
+                      {p.imageUrl ? <OptimizedImage src={optimizedImageUrl(p.imageUrl, { width: 480 })} alt="" width={480} /> : null}
                     </span>
                     <span className="tr-product-meta">
                       <span className="tr-product-title">{p.title}</span>
@@ -83,7 +87,7 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
                   <button key={c.id} className="tr-rail-item" onClick={() => router.push(`/creator/${c.id}`)}>
                     <span className="tr-rail-avatar">
                       {c.avatarUrl ? (
-                        <img src={c.avatarUrl} alt="" />
+                        <OptimizedImage src={optimizedImageUrl(c.avatarUrl, { width: 112, height: 112, fit: "cover" })} alt="" width={56} height={56} />
                       ) : (
                         <span style={{ fontSize: 20, fontWeight: 700 }}>{(c.displayName || "?").charAt(0).toUpperCase()}</span>
                       )}
@@ -102,7 +106,7 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
                 {brands.slice(0, 8).map((b: any) => (
                   <button key={b.id} className="tr-rail-item" onClick={() => router.push(`/brand/${b.id}`)}>
                     <span className="tr-rail-avatar">
-                      <img src={b.logoUrl} alt={b.name} />
+                      <OptimizedImage src={optimizedImageUrl(b.logoUrl, { width: 112, height: 112, fit: "cover" })} alt={b.name} width={56} height={56} />
                     </span>
                     <span className="tr-rail-name">{b.name}</span>
                   </button>

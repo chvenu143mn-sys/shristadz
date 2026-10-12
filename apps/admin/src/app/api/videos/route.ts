@@ -6,6 +6,11 @@ import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 
+// Ceiling on how many matching creators a single `q` may OR into the Video
+// predicate. Past this the search degrades to caption-only rather than growing
+// an unbounded `in.()` list.
+const CREATOR_MATCH_LIMIT = 100;
+
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireAdminOrResponse(request);
@@ -32,12 +37,28 @@ export async function GET(request: NextRequest) {
       .order("createdAt", { ascending: false })
       .range(from, to);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
-    // Server-side title/description search so results are not capped at the
-    // first page. Creator-name matching stays client-side on the fetched page
-    // (join filter); title/desc matches anywhere in the catalog are found.
+    // The WHOLE predicate runs in the query — caption AND creator — so `count`
+    // and the returned page describe the same set. PostgREST cannot filter on
+    // an embedded table without `!inner`, which would drop every video whose
+    // creator row is missing, so matching creators are resolved to ids first
+    // and OR-ed in on `creatorId`. A post-fetch filter instead shrinks the page
+    // below pageSize while `total`/`hasMore` still describe the wider match
+    // set, and hides matches that fell outside the fetched window entirely.
     if (q) {
       const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
-      if (safe) query = query.or(`title.ilike.%${safe}%,description.ilike.%${safe}%`);
+      if (safe) {
+        const { data: creators } = await admin
+          .from("User")
+          .select("id")
+          .or(`name.ilike.%${safe}%,username.ilike.%${safe}%`)
+          .limit(CREATOR_MATCH_LIMIT);
+        const creatorIds = (creators ?? [])
+          .map((c) => (c as { id?: string }).id)
+          .filter((cid): cid is string => typeof cid === "string" && cid.length > 0);
+        const parts = [`title.ilike.%${safe}%,description.ilike.%${safe}%`];
+        if (creatorIds.length > 0) parts.push(`creatorId.in.(${creatorIds.join(",")})`);
+        query = query.or(parts.join(","));
+      }
     }
 
     const { data: videos, error, count } = await query;
@@ -72,8 +93,7 @@ export async function GET(request: NextRequest) {
           status: v.status.toLowerCase(),
           uploaded: v.createdAt ? new Date(v.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "",
         };
-      })
-      .filter((v: any) => !q || v.caption.toLowerCase().includes(q) || v.creator.toLowerCase().includes(q));
+      });
 
     return NextResponse.json({
       videos: rows,
@@ -105,8 +125,17 @@ export async function PATCH(request: NextRequest) {
       .select('status, "creatorId", title')
       .eq("id", id)
       .maybeSingle();
-    const { error } = await admin.from("Video").update({ status: nextStatus }).eq("id", id);
+    // `.select("id")` so a mistyped/stale id answers 404 instead of a green
+    // "updated" toast and an audit row for a write that touched 0 rows.
+    const { data: updated, error } = await admin
+      .from("Video")
+      .update({ status: nextStatus })
+      .eq("id", id)
+      .select("id");
     if (error) throw error;
+    if (!updated || updated.length === 0) {
+      return NextResponse.json({ error: "Video not found" }, { status: 404 });
+    }
     await logAdminAction({
       action: "video.status.update",
       resourceType: "Video",

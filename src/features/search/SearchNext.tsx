@@ -100,32 +100,37 @@ function useRecentSearches(): {
     } catch {}
   }, []);
 
-  const persist = (newQueries: string[]) => {
+  const persist = useCallback((next: string[]) => {
+    const capped = next.slice(0, MAX_RECENT);
+    setQueries(capped);
     try {
-      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(newQueries.slice(0, MAX_RECENT)));
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(capped));
     } catch {}
-    setQueries(newQueries.slice(0, MAX_RECENT));
-  };
-
-  const add = useCallback((q: string) => {
-    const trimmed = q.trim();
-    if (!trimmed) return;
-    setQueries((prev) => {
-      const next = [trimmed, ...prev.filter((x) => x !== trimmed)];
-      persist(next);
-      return next.slice(0, MAX_RECENT);
-    });
   }, []);
 
-  const remove = useCallback((q: string) => {
-    setQueries((prev) => {
-      const next = prev.filter((x) => x !== q);
-      persist(next);
-      return next;
-    });
-  }, []);
+  // A state updater must stay pure: React may re-invoke it (StrictMode,
+  // concurrent rebase), and calling setState for the same component from inside
+  // another setState updater is unsupported. The old `add`/`remove`/`clear`
+  // each did both the localStorage write and a nested setQueries from *inside*
+  // the updater, which dropped or duplicated entries intermittently. Compute
+  // `next` in the handler and hand it to persist() once.
+  const add = useCallback(
+    (q: string) => {
+      const trimmed = q.trim();
+      if (!trimmed) return;
+      persist([trimmed, ...queries.filter((x) => x !== trimmed)]);
+    },
+    [persist, queries]
+  );
 
-  const clear = useCallback(() => persist([]), []);
+  const remove = useCallback(
+    (q: string) => {
+      persist(queries.filter((x) => x !== q));
+    },
+    [persist, queries]
+  );
+
+  const clear = useCallback(() => persist([]), [persist]);
 
   return { queries, add, remove, clear };
 }

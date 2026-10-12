@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdmin } from "@/lib/session";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 
 const WAIT_MS = 6000;
@@ -22,27 +23,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const admin = createAdminClient();
-  const { data: profile } = await admin
-    .from("User")
-    .select("admin_role,isAdmin,role")
-    .eq("id", user.id)
-    .single();
-
-  // H6: this route previously accepted ANY admin_role value (LEGAL_EDITOR,
-  // CONTENT_ADMIN, MODERATOR), while the admin panel requires
-  // `isAdmin || role === "ADMIN"`. Two different answers to "is this user an
-  // admin?" is how privilege gaps appear. Align to the panel's authority:
-  // full admins only, since this sends a real push to another account.
-  const isAdminUser =
-    profile?.isAdmin === true ||
-    profile?.role === "ADMIN" ||
-    profile?.admin_role === "SUPER_ADMIN" ||
-    profile?.admin_role === "ADMIN";
-
-  if (!isAdminUser) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // H6: this route used to accept a third definition of "is an admin" — any
+  // admin_role, plus isAdmin/role — while the admin panel accepts only
+  // `isAdmin || role === "ADMIN"` (apps/admin/src/proxy.ts:202,
+  // apps/admin/src/lib/session.ts:113). Two answers to the same question is
+  // how privilege gaps appear. requireAdmin() is the main app's copy of the
+  // panel's predicate, so read the authority from there instead of re-deriving.
+  try {
+    await requireAdmin();
+  } catch (err) {
+    if (err instanceof Error && err.message === "Unauthorized") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (err instanceof Error && err.message === "Forbidden") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    // A failed read is not a verdict — surface it instead of answering
+    // "forbidden" for an account that may well be an admin.
+    console.error("[push/test] admin check failed:", err);
+    return NextResponse.json({ error: "Failed to verify admin" }, { status: 500 });
   }
+
+  const admin = createAdminClient();
 
   const { data: subs, error: subsError } = await admin.rpc("get_user_push_subscriptions", {
     p_user_id: user.id,
@@ -88,7 +90,10 @@ export async function POST(request: Request) {
   }
 
   return NextResponse.json({
-    ok: status !== "failed",
+    // Only a row the Edge outcome callback marked 'sent' is a delivery.
+    // 'pending' after the poll window means nothing was confirmed — reporting
+    // ok:true there is how a broken push test still prints "Push sent ✓".
+    ok: status === "sent",
     notificationId: notification.id,
     subscriptions: subs.length,
     queueStatus: status,

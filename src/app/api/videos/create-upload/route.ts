@@ -144,10 +144,16 @@ export async function POST(request: Request) {
       }
     }
 
+    // Daily cap, pre-checked here so a capped user never mints a Bunny object.
+    // It MUST count the same rows create_upload_session() counts: VideoUpload
+    // sessions created today. Counting published Video rows lagged by one (the
+    // 20th Video row does not exist until publish_video in a later request),
+    // so the effective cap was 21 — and a user who abandoned 20 uploads never
+    // hit it at all.
     const { count, error } = await supabase
-      .from("Video")
+      .from("VideoUpload")
       .select("id", { count: "exact", head: true })
-      .eq("creatorId", user.id)
+      .eq("userId", user.id)
       .gte("createdAt", startOfTodayUtc());
     if (error) throw error;
     if ((count ?? 0) >= MAX_UPLOADS_PER_DAY) {

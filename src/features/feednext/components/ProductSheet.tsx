@@ -31,26 +31,23 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
     [video.products, selectedId]
   );
 
-  useEffect(() => {
-    if (!product) return;
-    sendFeedEvents([
-      { type: "product_open", targetId: video.id, meta: { productId: product.id } },
-    ]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const [copied, setCopied] = useState(false);
   const [titleExpanded, setTitleExpanded] = useState(false);
   const [extraOpens, setExtraOpens] = useState(0);
   const [freshClicks, setFreshClicks] = useState<number | null>(null);
   const productId = product?.id ?? null;
 
+  // product_open drives creator CTR and per-product click counts, so it must
+  // fire for EVERY selection — not just the product resolved at mount.
   useEffect(() => {
     setExtraOpens(0);
     setCopied(false);
     setTitleExpanded(false);
     setFreshClicks(null);
     if (!productId) return;
+    sendFeedEvents([
+      { type: "product_open", targetId: video.id, meta: { productId } },
+    ]);
     let alive = true;
     fetch(`/api/products/${encodeURIComponent(productId)}/clicks`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -61,7 +58,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
     return () => {
       alive = false;
     };
-  }, [productId]);
+  }, [productId, video.id]);
 
   if (!product) return null;
 

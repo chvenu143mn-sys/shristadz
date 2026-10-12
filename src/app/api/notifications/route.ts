@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
-import { clampLimit } from "@/lib/validate";
+import { clampLimit, isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
@@ -98,7 +98,12 @@ export async function PATCH(request: NextRequest) {
     if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 50) {
       return NextResponse.json({ error: "notificationIds required" }, { status: 400 });
     }
-    const notificationIds = rawIds.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 64);
+    // Notification.id is a uuid column: PostgREST rejects a non-UUID element
+    // with a 400, which the throw below would turn into a 500. Filter with the
+    // same isValidGuid every sibling route uses.
+    const notificationIds = rawIds.filter(
+      (id): id is string => typeof id === "string" && id.length > 0 && id.length <= 64 && isValidGuid(id)
+    );
 
     if (notificationIds.length === 0) {
       return NextResponse.json({ error: "notificationIds required" }, { status: 400 });

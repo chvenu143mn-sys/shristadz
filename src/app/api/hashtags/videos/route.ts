@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
 import { withTimeout } from "@/lib/with-timeout";
 
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const tag = (searchParams.get("tag") ?? "").trim();
-  const limit = Math.min(Math.max(parseInt(searchParams.get("limit") ?? "20"), 1), 50);
+  const limit = clampLimit(searchParams.get("limit"), 50);
   const cursor = searchParams.get("cursor") || null;
   const sort = searchParams.get("sort") === "recent" ? "recent" : "top";
 

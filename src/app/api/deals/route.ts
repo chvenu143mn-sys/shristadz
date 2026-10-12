@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DEALS, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { clampLimit, clampOffset } from "@/lib/validate";
 import { mapDealCard } from "@/lib/deals";
 
 export async function GET(request: NextRequest) {
@@ -13,13 +14,15 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const category = searchParams.get("category");
   const q = searchParams.get("q");
-  const limit = Number.parseInt(searchParams.get("limit") ?? "24", 10);
-  const offset = Number.parseInt(searchParams.get("offset") ?? "0", 10);
+  // A negative p_limit is not "no rows" in PostgREST but "the last N rows",
+  // and an unbounded one asks for the whole table.
+  const limit = clampLimit(searchParams.get("limit"), 50, 24);
+  const offset = clampOffset(searchParams.get("offset"), 0, 5000);
 
   const { data, error } = await supabase.rpc("get_deals", {
     p_category: category && category.length <= 64 ? category : null,
-    p_limit: Number.isFinite(limit) ? limit : 24,
-    p_offset: Number.isFinite(offset) ? offset : 0,
+    p_limit: limit,
+    p_offset: offset,
     p_q: q && q.length <= 80 ? q : null,
   });
 

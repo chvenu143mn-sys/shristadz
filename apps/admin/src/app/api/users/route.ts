@@ -5,8 +5,7 @@ import { requireAdminOrResponse } from "@/lib/session";
 import { isInSet, USER_ROLES } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, ADMIN_API } from "@/lib/rate-limit";
 import { notifyUser, planLabel } from "@/lib/notify";
-
-const PLANS = new Set(["FREE", "PRO", "GOLD", "ELITE"]);
+import { PLAN_IDS } from "@/lib/plans";
 
 /**
  * SEC-025: admin_role is the column the platform always meant to carry
@@ -239,7 +238,7 @@ export async function POST(request: NextRequest) {
     const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
 
     if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
-    if (!plan || !isInSet(plan, PLANS)) {
+    if (!plan || !isInSet(plan, PLAN_IDS)) {
       return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
     }
     if (reason.length < 3) {

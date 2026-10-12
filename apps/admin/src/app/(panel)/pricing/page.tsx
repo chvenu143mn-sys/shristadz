@@ -5,8 +5,8 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
 import { GripVertical, Plus, Trash2, AlertTriangle } from "lucide-react";
-
-type PlanId = "FREE" | "PRO" | "GOLD" | "ELITE";
+import { toPaise, toRupees } from "@/lib/money";
+import type { PlanId } from "@/lib/plans";
 
 type PricingPlan = {
   id: PlanId;
@@ -60,17 +60,6 @@ const EMPTY: Config = {
   testimonials: [],
   proofStats: [],
 };
-
-function toRupees(paise?: number | null): string {
-  if (paise === null || paise === undefined) return "";
-  return String(Math.round(paise / 100));
-}
-
-function toPaise(rupees: string): number | null {
-  const n = Number(rupees.replace(/[^\d.]/g, ""));
-  if (!Number.isFinite(n)) return null;
-  return Math.round(n * 100);
-}
 
 function newId(): string {
   return `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;

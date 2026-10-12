@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { PLAN_ORDER } from "@/lib/plans";
 
 const filters = ["all", "active", "suspended"] as const;
 
@@ -431,7 +432,7 @@ export default function UsersPage() {
             <div className="flex flex-col gap-1.5 text-label">
               <span className="text-micro text-ink-3">New plan</span>
               <div className="flex gap-1.5">
-                {["FREE", "PRO", "GOLD", "ELITE"].map((p) => (
+                {PLAN_ORDER.map((p) => (
                   <button
                     key={p}
                     type="button"

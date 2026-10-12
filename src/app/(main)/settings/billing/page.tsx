@@ -8,6 +8,7 @@ import {
   entitlementsFor,
   planEntitlements,
   hasCreatorCapability,
+  PLAN_ORDER,
   type PlanId,
 } from "@/lib/entitlements";
 import { getPricingConfig } from "@/lib/pricing-config";
@@ -15,8 +16,6 @@ import { INTRO_OFFERS, STANDARD_PRICE_PAISE, toPlanOffer, type PlanOffer } from 
 import BillingClient from "./BillingClient";
 
 export const dynamic = "force-dynamic";
-
-const PLAN_ORDER: PlanId[] = ["FREE", "PRO", "GOLD", "ELITE"];
 
 export default async function BillingPage({
   searchParams,

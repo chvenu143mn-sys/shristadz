@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { validateBrandApplication, mapSubmitError } from "./applications";
+import {
+  CREATOR_APPLICATION_LIMITS,
+  validateBrandApplication,
+  validateCreatorDisplayName,
+  mapSubmitError,
+} from "./applications";
 
 const valid = {
   brandName: "Aurora Labs",
@@ -25,6 +30,43 @@ describe("validateBrandApplication", () => {
   it("rejects pitch over 240 and blank required fields", () => {
     expect(validateBrandApplication({ ...valid, pitch: "x".repeat(241) }).ok).toBe(false);
     expect(validateBrandApplication({ ...valid, category: "   " }).ok).toBe(false);
+  });
+});
+
+describe("validateCreatorDisplayName", () => {
+  const [min, max] = CREATOR_APPLICATION_LIMITS.displayName;
+
+  it("accepts and trims a name inside the bounds", () => {
+    const r = validateCreatorDisplayName("  Asha Rao  ");
+    expect(r).toEqual({ ok: true, value: "Asha Rao" });
+    expect(validateCreatorDisplayName("a".repeat(min)).ok).toBe(true);
+    expect(validateCreatorDisplayName("a".repeat(max)).ok).toBe(true);
+  });
+
+  it("rejects below the minimum", () => {
+    expect(validateCreatorDisplayName("a".repeat(min - 1))).toEqual({
+      ok: false,
+      error: "Display name must be at least 2 characters.",
+    });
+    expect(validateCreatorDisplayName("   ")).toEqual({
+      ok: false,
+      error: "Display name must be at least 2 characters.",
+    });
+    expect(validateCreatorDisplayName("").ok).toBe(false);
+    expect(validateCreatorDisplayName(undefined).ok).toBe(false);
+    expect(validateCreatorDisplayName(null).ok).toBe(false);
+  });
+
+  it("rejects above the maximum", () => {
+    expect(validateCreatorDisplayName("a".repeat(max + 1))).toEqual({
+      ok: false,
+      error: "Display name must be 50 characters or less.",
+    });
+  });
+
+  it("rejects non-string input rather than coercing it", () => {
+    expect(validateCreatorDisplayName(12345).ok).toBe(false);
+    expect(validateCreatorDisplayName({ length: 20 }).ok).toBe(false);
   });
 });
 

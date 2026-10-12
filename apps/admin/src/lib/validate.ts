@@ -89,6 +89,6 @@ export function isAllowedProductUrl(value: string): boolean {
   }
 }
 
-export function isInSet(value: unknown, set: Set<string>): value is string {
+export function isInSet(value: unknown, set: ReadonlySet<string>): value is string {
   return typeof value === "string" && set.has(value.toUpperCase());
 }

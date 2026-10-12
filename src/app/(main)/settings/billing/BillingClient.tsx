@@ -17,6 +17,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
+import { PlanRank } from "@/lib/entitlements/types";
 import {
   annualPerMonth,
   planDisplayName,
@@ -24,6 +25,7 @@ import {
   type PlanOffer,
 } from "@/lib/plan-presentation";
 import type { BillingCycle, PricingConfig } from "@/lib/pricing-types";
+import { validateCreatorDisplayName } from "@/lib/applications";
 import "@/features/settings/settings.css";
 import "@/features/settings/billing.css";
 import "@/features/auth/auth.css";
@@ -47,8 +49,6 @@ type BillingClientProps = {
   creatorSetupComplete: boolean;
   pendingCheckout: { planId: string | null; since: string | null } | null;
 };
-
-const PLAN_RANK: Record<PlanId, number> = { FREE: 0, PRO: 1, GOLD: 2, ELITE: 3 };
 
 const STATUS_LABELS: Record<PlanStatus, string> = {
   NONE: "No plan",
@@ -214,12 +214,9 @@ function CreatorApplication({
   };
 
   const handleApply = async () => {
-    if (!displayName.trim() || displayName.trim().length < 2) {
-      setError("Display name must be at least 2 characters.");
-      return;
-    }
-    if (displayName.trim().length > 50) {
-      setError("Display name must be 50 characters or less.");
+    const nameCheck = validateCreatorDisplayName(displayName);
+    if (!nameCheck.ok) {
+      setError(nameCheck.error);
       return;
     }
 
@@ -582,13 +579,13 @@ export default function BillingClient({
 
   const sellableRanks = (Object.keys(purchasable) as PlanId[])
     .filter((id) => purchasable[id]?.monthly || purchasable[id]?.annual)
-    .map((id) => PLAN_RANK[id]);
+    .map((id) => PlanRank[id]);
   const highestSellableRank = sellableRanks.length ? Math.max(...sellableRanks) : -1;
   const isHighest =
-    plan === "ELITE" || (highestSellableRank >= 0 && PLAN_RANK[plan] >= highestSellableRank);
+    plan === "ELITE" || (highestSellableRank >= 0 && PlanRank[plan] >= highestSellableRank);
   const mainPlans = plans.filter((p) => {
     if (p.id === "ELITE") return false;
-    if (isEntitled) return PLAN_RANK[p.id] >= PLAN_RANK[plan];
+    if (isEntitled) return PlanRank[p.id] >= PlanRank[plan];
     return true;
   });
   const elitePlan = plans.find((p) => p.id === "ELITE") ?? null;
@@ -627,7 +624,7 @@ export default function BillingClient({
               }
             : { eyebrow: config.eyebrow, title: config.headline, sub: config.subhead };
 
-  const canBuyTarget = PLAN_RANK[config.targetPlan] > PLAN_RANK[plan];
+  const canBuyTarget = PlanRank[config.targetPlan] > PlanRank[plan];
 
   async function handleCheckout(targetPlan: PlanId) {
     setCheckoutPlan(targetPlan);
@@ -1011,7 +1008,7 @@ export default function BillingClient({
               !isHighest &&
               card.id !== "FREE" &&
               card.id !== "ELITE" &&
-              PLAN_RANK[card.id] > PLAN_RANK[plan] &&
+              PlanRank[card.id] > PlanRank[plan] &&
               sellable(card.id, effectiveCycle);
             const features = [...card.features, ...(card.extraFeatures ?? [])];
 

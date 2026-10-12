@@ -1,5 +1,17 @@
 export type PlanId = "FREE" | "PRO" | "GOLD" | "ELITE";
 
+/**
+ * The ladder, cheapest first. The runtime mirror of the union above: anything
+ * that iterates plans must read this instead of re-typing the list, or a new
+ * plan ships in some surfaces and not others.
+ */
+export const PLAN_ORDER = ["FREE", "PRO", "GOLD", "ELITE"] as const satisfies readonly PlanId[];
+
+export const PLAN_IDS: ReadonlySet<PlanId> = new Set<PlanId>(PLAN_ORDER);
+
+/** Everything above the free tier, in ladder order. */
+export const PAID_PLAN_IDS: readonly PlanId[] = PLAN_ORDER.filter((p) => p !== "FREE");
+
 export type PlanStatus =
   | "NONE"
   | "ACTIVE"
@@ -61,7 +73,7 @@ export function planEntitlements(plan: PlanId): Entitlements {
 }
 
 export function isPlanId(value: unknown): value is PlanId {
-  return value === "FREE" || value === "PRO" || value === "GOLD" || value === "ELITE";
+  return typeof value === "string" && PLAN_IDS.has(value as PlanId);
 }
 
 /** Ordering of the ladder: a checkout may only move upward while ACTIVE. */

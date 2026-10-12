@@ -18,6 +18,33 @@ export const BRAND_APPLICATION_LIMITS = {
   pitch: [10, 240] as const,
 };
 
+/**
+ * Creator-application display-name bounds.
+ *
+ * Shared by the billing client and POST /api/creator/application: the SP1
+ * capability gate lives in one place, so the two copies cannot drift the way
+ * two hand-written magic numbers did.
+ */
+export const CREATOR_APPLICATION_LIMITS = {
+  displayName: [2, 50] as const,
+} as const;
+
+const CREATOR_DISPLAY_NAME_MIN_ERROR = "Display name must be at least 2 characters.";
+const CREATOR_DISPLAY_NAME_MAX_ERROR = "Display name must be 50 characters or less.";
+
+export type CreatorDisplayNameResult =
+  | { ok: true; value: string }
+  | { ok: false; error: string };
+
+/** Trimmed display name, or the reason it is out of bounds. */
+export function validateCreatorDisplayName(raw: unknown): CreatorDisplayNameResult {
+  const value = text(raw);
+  const [min, max] = CREATOR_APPLICATION_LIMITS.displayName;
+  if (value.length < min) return { ok: false, error: CREATOR_DISPLAY_NAME_MIN_ERROR };
+  if (value.length > max) return { ok: false, error: CREATOR_DISPLAY_NAME_MAX_ERROR };
+  return { ok: true, value };
+}
+
 const BRAND_NAME_ERROR = "Brand name must be 3–80 characters.";
 const WEBSITE_ERROR = "Enter a valid website (e.g. yourbrand.com).";
 const CATEGORY_ERROR = "Choose a category.";

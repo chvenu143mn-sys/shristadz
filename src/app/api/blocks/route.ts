@@ -47,9 +47,12 @@ export async function POST(request: Request) {
 
   const { error } = await supabase.rpc("block_user", { p_blocked_id: userId });
   if (error) {
+    // block_user raises: Unauthorized | Invalid user | Cannot block yourself |
+    // User not found. Unauthorized and Invalid user are already handled above,
+    // so self-block is the one case a user can actually reach and act on.
     const message =
-      typeof error.message === "string" && error.message.includes("Invalid")
-        ? "Could not block this user"
+      typeof error.message === "string" && error.message.includes("Cannot block yourself")
+        ? "You can't block yourself"
         : "Could not block this user";
     return NextResponse.json({ error: { code: "BLOCK_FAILED", message } }, { status: 400 });
   }

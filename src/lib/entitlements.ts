@@ -1,10 +1,10 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlanId, PlanStatus, Entitlements, Subscription } from "@/lib/entitlements/types";
-import { PlanEntitlements, planEntitlements, isPlanId } from "@/lib/entitlements/types";
+import { PlanEntitlements, planEntitlements, isPlanId, PLAN_ORDER, PAID_PLAN_IDS } from "@/lib/entitlements/types";
 
 export type { PlanId, PlanStatus, Entitlements, Subscription };
-export { planEntitlements, isPlanId };
+export { planEntitlements, isPlanId, PLAN_ORDER, PAID_PLAN_IDS };
 
 /** Statuses that grant paid entitlements. Everything else falls back to FREE. */
 const ENTITLED_STATUSES: ReadonlySet<PlanStatus> = new Set<PlanStatus>(["ACTIVE"]);

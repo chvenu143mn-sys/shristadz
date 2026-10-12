@@ -26,6 +26,10 @@ export default defineConfig({
       { find: /^lucide-react$/, replacement: fileURLToPath(new URL("../../node_modules/lucide-react", import.meta.url)) },
       { find: /^@radix-ui\/react-dialog$/, replacement: fileURLToPath(new URL("../../node_modules/@radix-ui/react-dialog", import.meta.url)) },
       { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
+      // `import "server-only"` is a no-op compiler marker, but Vite still has to
+      // resolve it. The root config aliases it to the shared stub; do the same
+      // here or every admin lib with the marker is untestable.
+      { find: /^server-only$/, replacement: fileURLToPath(new URL("../../vitest-stub.js", import.meta.url)) },
     ],
   },
   esbuild: {

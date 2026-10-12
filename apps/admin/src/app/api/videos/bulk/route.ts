@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
-import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
+import { VIDEO_STATUSES } from "@/lib/validate";
+import { parseBulkRequest } from "@/lib/bulk";
 import { notifyUsers, videoStatusAlert } from "@/lib/notify";
 
 export async function PATCH(request: NextRequest) {
@@ -11,21 +12,10 @@ export async function PATCH(request: NextRequest) {
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const body = await request.json().catch(() => ({}));
-    const { ids, status } = body;
 
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return NextResponse.json({ error: "ids array is required" }, { status: 400 });
-    }
-    if (!status || !isInSet(status, VIDEO_STATUSES)) {
-      return NextResponse.json({ error: "Valid status is required" }, { status: 400 });
-    }
-
-    const nextStatus = status.toUpperCase();
-    const cleanIds = ids.filter((id: unknown) => typeof id === "string").map((id: string) => id.trim()).filter(Boolean);
-
-    if (cleanIds.length === 0) {
-      return NextResponse.json({ error: "No valid ids provided" }, { status: 400 });
-    }
+    const parsed = parseBulkRequest(body, "status", VIDEO_STATUSES, "Valid status is required");
+    if (!parsed.ok) return parsed.error;
+    const { ids: cleanIds, value: nextStatus } = parsed;
 
     const { data: existing } = await admin
       .from("Video")

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ProductDetail } from "@/features/products/productDetail";
-import { checkedLabel, disclosureLabel } from "@/lib/product-url";
+import { checkedLabel, disclosureLabel } from "@/lib/product-url.shared";
 import { useFollow } from "@/hooks/useFollow";
 import { useBack } from "@/hooks/useBack";
 import { useToast } from "@/components/ui/Toast";

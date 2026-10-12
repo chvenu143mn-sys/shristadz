@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import { clampInt, clampLimit } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,10 +11,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") ?? searchParams.get("search") ?? "").trim().toLowerCase();
     const behaviorFilter = (searchParams.get("behavior") ?? searchParams.get("block") ?? "all").toLowerCase();
-    const pageParam = parseInt(searchParams.get("page") ?? "1", 10);
-    const limitParam = parseInt(searchParams.get("limit") ?? "50", 10);
-    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
-    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 50;
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 50);
 
     const { data: requirements, count: totalPendingCount, error } = await admin
       .from("legal_reacceptance_requirements")

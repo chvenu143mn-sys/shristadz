@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
-import { dealTransitionOk, isInSet, DEAL_STATUSES } from "@/lib/validate";
+import { dealTransitionOk, DEAL_STATUSES } from "@/lib/validate";
 import { dealStatusAlert, notifyUsers, type AlertInput } from "@/lib/notify";
+import { parseBulkRequest } from "@/lib/bulk";
 
 export async function PATCH(request: NextRequest) {
   try {
@@ -11,22 +12,10 @@ export async function PATCH(request: NextRequest) {
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const body = await request.json().catch(() => ({}));
-    const { ids, status } = body;
 
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return NextResponse.json({ error: "ids array is required" }, { status: 400 });
-    }
-    if (!status || !isInSet(status, DEAL_STATUSES)) {
-      return NextResponse.json({ error: "Valid status is required" }, { status: 400 });
-    }
-    const nextStatus = status.toUpperCase();
-    const cleanIds = ids
-      .filter((v: unknown): v is string => typeof v === "string")
-      .map((v: string) => v.trim())
-      .filter(Boolean);
-    if (cleanIds.length === 0) {
-      return NextResponse.json({ error: "No valid ids provided" }, { status: 400 });
-    }
+    const parsed = parseBulkRequest(body, "status", DEAL_STATUSES, "Valid status is required");
+    if (!parsed.ok) return parsed.error;
+    const { ids: cleanIds, value: nextStatus } = parsed;
 
     const { data: existing } = await admin
       .from("Deal")

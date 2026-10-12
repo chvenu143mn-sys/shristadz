@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
 import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") || "").slice(0, 100);
     const limit = clampLimit(searchParams.get("limit"), 50, 20);
-    const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10));
+    const page = clampInt(searchParams.get("page"), 1);
     const offset = (page - 1) * limit;
 
     const {

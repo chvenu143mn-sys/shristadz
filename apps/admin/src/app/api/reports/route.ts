@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
-import { isInSet, REPORT_STATUSES } from "@/lib/validate";
+import { clampInt, clampLimit, isInSet, REPORT_STATUSES } from "@/lib/validate";
 import { notifyUser, reportStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 
@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const search = searchParams.get("search");
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 20);
     const offset = (page - 1) * limit;
 
     let query = admin

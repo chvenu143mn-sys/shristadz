@@ -1,6 +1,6 @@
 import type { FeedVideo } from "./FeedDataSource";
 import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
-import { detectAffiliate } from "@/lib/product-url";
+import { detectAffiliate } from "@/lib/product-url.shared";
 
 export function transformApiVideo(apiVideo: any): FeedVideo {
   const creator = apiVideo.creator;

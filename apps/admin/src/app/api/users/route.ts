@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
-import { isInSet, USER_ROLES } from "@/lib/validate";
+import { clampInt, clampLimit, isInSet, USER_ROLES } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, ADMIN_API } from "@/lib/rate-limit";
 import { notifyUser, planLabel } from "@/lib/notify";
 import { PLAN_IDS } from "@/lib/plans";
@@ -51,8 +51,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.toLowerCase();
     const suspended = searchParams.get("suspended");
-    const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
-    const pageSize = Math.min(100, Math.max(1, Number.parseInt(searchParams.get("limit") ?? "50", 10) || 50));
+    const page = clampInt(searchParams.get("page"), 1);
+    const pageSize = clampLimit(searchParams.get("limit"), 100, 50);
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 

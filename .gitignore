@@ -92,3 +92,9 @@ docs/security/audits/
 # Migrations proven superseded by live DB state - applying them weakens RLS.
 supabase/migrations/202610080007_video_productlink_rls.sql
 supabase/migrations/202610100001_security_rls_video_insert.sql
+# Credential spreadsheets (service keys/passwords) + local agent runtime state +
+# superseded audit scratch output. Never enter git: xlsx is zipped binary, so the
+# gitleaks pre-commit hook cannot decode it to catch a leak.
+*.xlsx
+.superpowers/brainstorm/
+verification-tenants-1.json

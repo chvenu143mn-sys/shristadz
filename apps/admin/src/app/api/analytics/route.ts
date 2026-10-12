@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     start14.setHours(0, 0, 0, 0);
     const startIso = start14.toISOString();
 
-    const [{ data: users }, { data: activeRows }, { data: videos }, { data: categoryRows }] = await Promise.all([
+    const [{ data: users }, { data: activeRows }, { data: videos }, { data: categories }] = await Promise.all([
       admin.from("User").select("createdAt").gte("createdAt", startIso).order("createdAt", { ascending: false }),
       // True DAU: distinct users with any interaction event per day.
       admin
@@ -26,7 +26,10 @@ export async function GET(request: Request) {
         .order("created_at", { ascending: false })
         .limit(50_000),
       admin.from("Video").select("title, description, viewCount, likeCount, createdAt, category:Category(name)").eq("status", "PUBLISHED").order("likeCount", { ascending: false }).limit(5),
-      admin.from("Video").select("categoryId, category:Category(name)").eq("status", "PUBLISHED"),
+      // Category histogram source: the (small) Category table, not an unbounded
+      // Video row download. Per-category published counts come from bounded
+      // head-counts below (see categoryVideoCounts).
+      admin.from("Category").select("id, name").order("name", { ascending: true }),
     ]);
 
     const days = Array.from({ length: 14 }, (_, i) => {
@@ -55,20 +58,25 @@ export async function GET(request: Request) {
     const dailyActiveUsers = activeSets.map((s) => s.size);
     const dailySignups = signupsByDay;
 
-    const categoryCount: Record<string, { name: string; count: number }> = {};
-    let totalVideos = 0;
-    for (const v of (categoryRows ?? []) as any[]) {
-      const name = Array.isArray(v.category) ? v.category?.[0]?.name : v.category?.name;
-      const key = v.categoryId;
-      if (!key) continue;
-      totalVideos += 1;
-      if (!categoryCount[key]) categoryCount[key] = { name: name ?? key, count: 0 };
-      categoryCount[key].count += 1;
-    }
-    const topCategories = Object.values(categoryCount)
+    const categoryList = (categories ?? []) as Array<{ id: string; name: string | null }>;
+
+    const categoryVideoCounts = await Promise.all(
+      categoryList.map(async (c) => {
+        const { count } = await admin
+          .from("Video")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "PUBLISHED")
+          .eq("categoryId", c.id);
+        return { id: c.id, name: c.name, count: count ?? 0 };
+      }),
+    );
+
+    const totalVideos = categoryVideoCounts.reduce((sum, c) => sum + c.count, 0);
+    const topCategories = categoryVideoCounts
+      .slice()
       .sort((a, b) => b.count - a.count)
       .slice(0, 6)
-      .map((c) => ({ name: c.name, share: totalVideos ? Math.round((c.count / totalVideos) * 100) : 0 }));
+      .map((c) => ({ name: c.name ?? c.id, share: totalVideos ? Math.round((c.count / totalVideos) * 100) : 0 }));
 
     const topVideos = (videos ?? []).map((v: any) => ({
       caption: v.title || v.description || "Untitled",

@@ -86,26 +86,49 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // Filter: also enforce video_visibility_ok on each candidate video so that
     // dupes from non-visible videos are never returned, even if Video.status is
     // PUBLISHED (which does not imply the viewer can see it).
-    const visibleCandidates = [];
-    for (const r of candidates ?? []) {
-      const vidId = r.videoId;
-      if (!vidId) continue;
-      const { data: vidRow } = await supabase
+    //
+    // The candidate Video rows are fetched in ONE batched .in() query (same
+    // columns the previous per-row select read), and the per-video visibility
+    // RPCs are issued with bounded concurrency. Candidate order is preserved by
+    // rebuilding visibleCandidates from the original array, never from the
+    // completion order of the RPCs.
+    const candList = candidates ?? [];
+    const candVideoIds = [...new Set(candList.map((r) => r.videoId).filter((v): v is string => !!v))];
+
+    const videoRowsById = new Map<string, Record<string, unknown>>();
+    if (candVideoIds.length > 0) {
+      const { data: videoRows } = await supabase
         .from("Video")
-        .select("status, deletedAt, creatorId")
-        .eq("id", vidId)
-        .maybeSingle();
-      if (!vidRow) continue;
-      const { data: vVisible } = await supabase.rpc("video_visibility_ok", {
-        p_video: vidRow as Record<string, unknown>,
-        p_viewer_id: null,
-      });
-      if (vVisible) {
-        visibleCandidates.push(r);
+        .select("id, status, deletedAt, creatorId")
+        .in("id", candVideoIds);
+      for (const row of (videoRows ?? []) as Array<Record<string, unknown>>) {
+        videoRowsById.set(String(row.id), row);
       }
     }
 
-    const rows = (visibleCandidates ?? []) as unknown as Array<{
+    const visibleVideoIds = new Set<string>();
+    const VISIBILITY_CONCURRENCY = 10;
+    for (let i = 0; i < candVideoIds.length; i += VISIBILITY_CONCURRENCY) {
+      const batch = candVideoIds.slice(i, i + VISIBILITY_CONCURRENCY);
+      const verdicts = await Promise.all(
+        batch.map(async (vidId) => {
+          const vidRow = videoRowsById.get(vidId);
+          if (!vidRow) return null;
+          const { data: vVisible } = await supabase.rpc("video_visibility_ok", {
+            p_video: vidRow,
+            p_viewer_id: null,
+          });
+          return vVisible ? vidId : null;
+        }),
+      );
+      for (const vidId of verdicts) {
+        if (vidId) visibleVideoIds.add(vidId);
+      }
+    }
+
+    const visibleCandidates = candList.filter((r) => !!r.videoId && visibleVideoIds.has(r.videoId));
+
+    const rows = visibleCandidates as unknown as Array<{
       id: string;
       title: string;
       price: string | null;

@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
 
     const { data: events, error: eventsError } = await admin
       .from("interaction_events")
-      .select("video_id, event_type, product_link_id, viewer_id, created_at")
+      .select("video_id, event_type")
       .order("created_at", { ascending: false })
       .limit(5000);
 

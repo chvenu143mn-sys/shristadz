@@ -29,7 +29,12 @@ export async function GET(request: Request) {
       admin.from("User").select("id", { count: "exact", head: true }),
       admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
       admin.from("User").select("id", { count: "exact", head: true }).eq("role", "CREATOR"),
-      admin.from("Video").select("id, title, createdAt, status").gte("createdAt", weekStart.toISOString()).order("createdAt", { ascending: false }),
+      admin.from("Video").select("title, createdAt").gte("createdAt", weekStart.toISOString()).order("createdAt", { ascending: false }),
+      // PERF-012 residual: this is still a full row download of every published
+      // Video. PostgREST has no SUM primitive and count:"exact", head:true
+      // returns a row COUNT (totalVideos), not the viewCount sum, so it cannot
+      // be substituted here without changing the totalViews contract. Needs a
+      // SQL aggregate — see audit report for the exact proposed function.
       admin.from("Video").select("viewCount").eq("status", "PUBLISHED"),
       admin.from("User").select("id, name, username, role, createdAt").order("createdAt", { ascending: false }).limit(10),
       admin.from("Report").select("id, reason, status, createdAt").order("createdAt", { ascending: false }).limit(10),

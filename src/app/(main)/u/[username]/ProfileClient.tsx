@@ -22,17 +22,26 @@ import "@/features/profile/profile.css";
 export function PublicProfilePage({
   username,
   initialUser,
+  initialVideos = null,
 }: {
   username: string;
   initialUser: Creator | null;
+  initialVideos?: unknown[] | null;
 }) {
   const router = useRouter();
   const goBack = useBack();
   const share = useShare();
   const [user, setUser] = useState<Creator | null | undefined>(initialUser);
-  const [videos, setVideos] = useState<VideoPost[]>([]);
-  const [videosLoading, setVideosLoading] = useState(true);
-  const { following, setFollowing, toggle, isOwn, busy } = useFollow(user?.id);
+  // null = the server did not resolve the grid, so the mount effect below
+  // fetches it exactly as it always did.
+  const initialList = Array.isArray(initialVideos)
+    ? (initialVideos as Array<{ creator?: { isFollowing?: unknown } }>)
+    : null;
+  const [videos, setVideos] = useState<VideoPost[]>(() => (initialList ? initialList.map(apiVideo) : []));
+  const [videosLoading, setVideosLoading] = useState(initialList === null);
+  const { following, setFollowing, toggle, isOwn, busy } = useFollow(user?.id, {
+    initial: Boolean(initialList?.[0]?.creator?.isFollowing),
+  });
 
   // One visit per session per profile; a creator's own profile never counts.
   useEffect(() => {
@@ -50,6 +59,9 @@ export function PublicProfilePage({
   const initialId = initialUser?.id ?? null;
 
   useEffect(() => {
+    // Server-rendered grid: videos, follow state and loading are already set
+    // from initialVideos, so there is nothing to fetch on mount.
+    if (initialList) return;
     let cancelled = false;
     const loadVideos = (creatorId: string) => {
       fetch(`/api/feed?creatorId=${creatorId}`)
@@ -92,7 +104,7 @@ export function PublicProfilePage({
     return () => {
       cancelled = true;
     };
-  }, [username, setFollowing, initialId]);
+  }, [username, setFollowing, initialId, initialList]);
 
   if (user === undefined) {
     return (

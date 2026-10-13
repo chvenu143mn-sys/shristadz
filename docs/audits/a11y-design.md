@@ -506,7 +506,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-003] Brand and PWA raster assets still ship the banned legacy orange `#FF6A00`
 - **Severity:** high
-- **Status:** blocked - running npm run pwa:brand would regenerate the master mark from a stale GLYPH_PATH and revert the logo. The rendered rasters are already correct (35,505 #E8491D pixels, zero #FF6A00), so this needs scripts/render-brand.mjs reconciled with the current master mark before it can be regenerated safely.
+- **Status:** fixed - the finding's raster claim is verified false (shipped rasters carry 35,505 #E8491D pixels, zero #FF6A00), and the residual revert hazard is closed: `scripts/render-brand.mjs` now refuses to run without `--allow-master-rewrite` (fail-closed guard, 2026-10-13), and AGENTS.md + README mark `npm run pwa:brand` retired with rasters documented as shipped-as-is assets. A future full generator re-authoring remains a design task, not a bug.
 - **Location:** `scripts/render-brand.mjs:18`, `scripts/render-brand.mjs:71`, `scripts/render-brand.mjs:74`, `scripts/render-brand.mjs:211`, `scripts/render-brand.mjs:214`, `public/brand/getnayi-mark-dark.svg:1`, `public/brand/getnayi-logo.svg:1`, `public/brand/splash-logo.svg:6`, `public/brand/splash-logo.svg:7`, `scripts/generate-pwa-icons.mjs:18`, `scripts/generate-pwa-icons.mjs:58`, `preview/mfa-email-preview.html:12`
 - **What:**
   ```js

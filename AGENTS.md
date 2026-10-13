@@ -145,8 +145,8 @@ One layout system across the whole app; feed is NOT special-cased anymore.
 - Unread count syncs to the home-screen icon badge via `AppBadge` (navigator.setAppBadge).
 - Manifest has `share_target` → `POST /upload/share` redirects to `/upload` and prefills the caption.
 - Bunny uploads are resumable (tus) — do not regress this; it is the native-parity trust feature for creators.
-- Brand system: ONE master mark (pure SVG geometry, no fonts) in `public/brand/` — `getnayi-mark.svg`, `getnayi-logo.svg`, `getnayi-wordmark.svg`, `notification-icon.svg`, `splash-logo.svg`. `GLYPH_PATH` lives in `scripts/render-brand.mjs`.
-- ALL raster assets render from the master SVG via headless Chrome at exact pixel size (`npm run pwa:brand` → `scripts/render-brand.mjs`, zero npm deps): PWA icons (`public/icons/`), favicons (+ rebuilt multi-size favicon.ico), apple-touch-icon, iOS splashes (`public/splash/`), OG card (`public/social/og-image.png`). Never upscale; re-run the script after any brand change.
+- Brand system: ONE master mark (pure SVG geometry, no fonts) in `public/brand/` — `getnayi-mark.svg`, `getnayi-logo.svg`, `getnayi-wordmark.svg`, `notification-icon.svg`, `splash-logo.svg`. Rasters in `public/icons/`, favicons, `apple-touch-icon`, `public/splash/`, `public/social/og-image.png` are shipped assets — already correct, never regenerate.
+- `npm run pwa:brand` (`scripts/render-brand.mjs`) is RETIRED (DESIGN-003, 2026-10-13): the generator's glyph geometry and splash/OG compositions predate the current masters, so running it would overwrite correct assets with stale output. The script refuses to run without `--allow-master-rewrite`, which exists only for a future full re-authoring — never for routine use. Do not "fix" the guard by deleting it; re-author the generator first.
 - Push notification badge uses the monochrome glyph (`/icons/notification-monochrome.png`); Android tints it automatically.
 - iOS PWA limits are accepted: push needs the two-step opt-in, no background sync. Re-engagement fallback for iOS is WhatsApp, don't try to engineer around Safari.
 

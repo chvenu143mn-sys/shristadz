@@ -1,31 +1,20 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { ChevronLeft, Shield, Smartphone, CalendarX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
 import { useBack } from "@/hooks/useBack";
-import {
-  ChevronLeft,
-  Shield,
-  Smartphone,
-  CalendarX,
-} from "lucide-react";
 import type { Entitlements, PlanId, Subscription } from "@/lib/entitlements/types";
-import { PLAN_ORDER } from "@/lib/entitlements/types";
-import { PlanRank } from "@/lib/entitlements/types";
-import {
-  STATUS_LABELS,
-  planDisplayName,
-  type PlanOffer,
-} from "@/lib/plan-presentation";
+import { PLAN_ORDER, PlanRank } from "@/lib/entitlements/types";
+import { STATUS_LABELS, planDisplayName, type PlanOffer } from "@/lib/plan-presentation";
 import type { BillingCycle } from "@/lib/pricing-types";
-import { CreatorApplication } from "@/features/settings/CreatorApplication";
+import { RazorpayWindow, loadCheckoutJs } from "@/lib/razorpay-checkout";
 import { PurchaseStateBanner } from "./PurchaseStateBanner";
 import { CurrentPlanHero } from "./CurrentPlanHero";
 import { PlanGrid } from "./PlanGrid";
 import { ComparisonTable } from "./ComparisonTable";
 import { EliteStrip } from "./EliteStrip";
-import { RazorpayWindow, loadCheckoutJs } from "@/lib/razorpay-checkout";
 import "@/features/settings/settings.css";
 
 export interface BillingClientProps {
@@ -88,7 +77,6 @@ export default function BillingClient(props: BillingClientProps) {
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(props.config.targetPlan);
   const [purchaseState, setPurchaseState] = useState<PurchaseState>({ kind: "idle" });
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [applicationSubmitted, setApplicationSubmitted] = useState(false);
 
   function sellable(cardId: PlanId, c: BillingCycle): boolean {
     if (cardId === "FREE" || cardId === "ELITE") return false;
@@ -194,11 +182,6 @@ export default function BillingClient(props: BillingClientProps) {
     }
   }
 
-  // Helper to update application submitted state
-  const handleApplicationSubmitted = useCallback(() => {
-    setApplicationSubmitted(true);
-  }, []);
-
   const isCheckingOutCard = (cardId: PlanId): boolean =>
     purchaseState.kind === "checkout_starting" && purchaseState.plan === cardId;
 
@@ -298,11 +281,7 @@ export default function BillingClient(props: BillingClientProps) {
           />
         )}
 
-        {!isEntitled && !isEntitled && isHighest && (
-          <p className="st-planNote" style={{ marginTop: 16 }}>
-            You&apos;re on our highest plan — every paid feature is already unlocked.
-          </p>
-        )}
+        <div className="st-planNote" style={{ marginTop: 16 }}></div>
 
         {/* Elite strip */}
         {!purchaseInFlight && (
@@ -311,12 +290,12 @@ export default function BillingClient(props: BillingClientProps) {
           </div>
         )}
 
-        {/* Comparison table */}
+        {/* Comparison table - always expanded */}
         {!purchaseInFlight && (
           <ComparisonTable plans={props.plans} currentPlan={plan} />
         )}
 
-        {/* Trust strip */}
+        {/* Trust strip - highlighted box */}
         <div className="st-offerTrust">
           {TRUST_ITEMS.map((item) => (
             <span key={item.label} className="st-offerTrustItem">
@@ -324,16 +303,6 @@ export default function BillingClient(props: BillingClientProps) {
             </span>
           ))}
         </div>
-
-        {/* Creator application for non-creators */}
-        {!props.isCreator && !applicationSubmitted && (
-          <CreatorApplication
-            subscriptionPlan={plan}
-            subscriptionStatus={status}
-            onSubmitted={handleApplicationSubmitted}
-            plans={props.plans}
-          />
-        )}
 
         <p className="st-footnote">
           Access unlocks as soon as your payment is confirmed, and stays active until the end of the period you paid for. Razorpay processes the payment; card details never reach our servers.

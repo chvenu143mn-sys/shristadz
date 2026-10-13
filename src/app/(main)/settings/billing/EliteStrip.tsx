@@ -22,7 +22,7 @@ export function EliteStrip({ plans }: EliteStripProps) {
         </div>
         <a
           href="mailto:support@getnayi.com?subject=Elite%20invite%20request"
-          className="st-btn st-btn--ghost st-btn--sm"
+          className="st-btn st-btn--primary st-btn--sm"
           style={{ flexShrink: 0 }}
         >
           Request an invite

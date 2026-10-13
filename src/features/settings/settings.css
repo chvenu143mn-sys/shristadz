@@ -723,6 +723,7 @@
 .st-priceSticky .st-btn{flex:none;min-width:148px}
 
 /* ── Current subscriber: a receipt, not a sales page ───────────────────── */
+.st-eliteWrap{margin-top:12px}
 .st-priceCurrent{
   border:1px solid var(--st-line);border-radius:var(--st-radius-lg);
   background:var(--st-surface);padding:20px 18px;

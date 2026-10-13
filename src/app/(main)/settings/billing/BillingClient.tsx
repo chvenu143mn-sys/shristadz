@@ -306,7 +306,9 @@ export default function BillingClient(props: BillingClientProps) {
 
         {/* Elite strip */}
         {!purchaseInFlight && (
-          <EliteStrip plans={props.plans} />
+          <div className="st-eliteWrap">
+            <EliteStrip plans={props.plans} />
+          </div>
         )}
 
         {/* Comparison table */}

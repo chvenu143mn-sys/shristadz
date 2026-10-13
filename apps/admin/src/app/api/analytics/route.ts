@@ -16,15 +16,12 @@ export async function GET(request: Request) {
     start14.setHours(0, 0, 0, 0);
     const startIso = start14.toISOString();
 
-    const [{ data: users }, { data: activeRows }, { data: videos }, { data: categories }] = await Promise.all([
+    const [{ data: users }, { data: dauRows }, { data: videos }, { data: categories }] = await Promise.all([
       admin.from("User").select("createdAt").gte("createdAt", startIso).order("createdAt", { ascending: false }),
       // True DAU: distinct users with any interaction event per day.
-      admin
-        .from("interaction_events")
-        .select("viewer_id, created_at")
-        .gte("created_at", startIso)
-        .order("created_at", { ascending: false })
-        .limit(50_000),
+      // PERF-010: aggregated in SQL (admin_dau_by_day) instead of downloading
+      // up to 50,000 event rows to build 14 Sets here.
+      admin.rpc("admin_dau_by_day", { p_start: startIso }),
       admin.from("Video").select("title, description, viewCount, likeCount, createdAt, category:Category(name)").eq("status", "PUBLISHED").order("likeCount", { ascending: false }).limit(5),
       // Category histogram source: the (small) Category table, not an unbounded
       // Video row download. Per-category published counts come from bounded
@@ -49,13 +46,13 @@ export async function GET(request: Request) {
     }
 
     // Distinct active users per day (any interaction counts as activity).
-    const activeSets: Array<Set<string>> = Array.from({ length: 14 }, () => new Set<string>());
-    for (const ev of activeRows ?? []) {
-      const key = (ev.created_at ?? "").slice(0, 10);
-      const idx = dayIndex.get(key);
-      if (idx !== undefined && ev.viewer_id) activeSets[idx].add(String(ev.viewer_id));
+    // admin_dau_by_day returns only days that had activity, so the 14-slot axis
+    // is zero-filled here — the same default the previous Set-based loop had.
+    const activeByDay = new Map<string, number>();
+    for (const row of (dauRows ?? []) as Array<{ day: string | null; dau: number | null }>) {
+      if (row?.day) activeByDay.set(String(row.day).slice(0, 10), Number(row.dau ?? 0));
     }
-    const dailyActiveUsers = activeSets.map((s) => s.size);
+    const dailyActiveUsers = days.map((d) => activeByDay.get(d) ?? 0);
     const dailySignups = signupsByDay;
 
     const categoryList = (categories ?? []) as Array<{ id: string; name: string | null }>;

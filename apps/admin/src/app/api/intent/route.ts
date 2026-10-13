@@ -30,16 +30,20 @@ export async function GET(request: NextRequest) {
     const page = clampInt(searchParams.get("page"), 1);
     const limit = clampLimit(searchParams.get("limit"), 100, 50);
 
-    const { data: events, error: eventsError } = await admin
-      .from("interaction_events")
-      .select("video_id, event_type")
-      .order("created_at", { ascending: false })
-      .limit(5000);
+    // PERF-009: counters are aggregated in SQL (admin_funnel_events) rather than
+    // downloading the 5,000 most-recent events and folding them in JS. This also
+    // corrects `totals`, which was computed from that same truncation.
+    const { data: eventCounts, error: eventsError } = await admin.rpc("admin_funnel_events");
 
     if (eventsError) {
       const msg = String((eventsError as any).message ?? "");
       const code = (eventsError as any).code;
-      if (code === "42P01" || msg.includes("does not exist")) {
+      const missing =
+        code === "42P01" ||
+        code === "PGRST202" ||
+        msg.includes("does not exist") ||
+        msg.includes("Could not find the function");
+      if (missing) {
         return NextResponse.json({ funnel: [], videos: [], total: 0, page, limit, totalPages: 0, totals: null });
       }
       throw eventsError;
@@ -48,9 +52,11 @@ export async function GET(request: NextRequest) {
     const funnelMap = new Map<string, FunnelRow>();
     const totals = { views: 0, likes: 0, saves: 0, shares: 0, comments: 0, productOpens: 0, storeClicks: 0, impressions: 0, couponCopies: 0, follows: 0, total: 0 };
 
-    for (const ev of (events as any[]) ?? []) {
+    for (const ev of ((eventCounts ?? []) as Array<{ video_id: string; event_type: string; event_count: number }>)) {
       const vid = ev.video_id as string | null;
       if (!vid) continue;
+      const n = Number(ev.event_count ?? 0);
+      if (n <= 0) continue;
       if (!funnelMap.has(vid)) {
         funnelMap.set(vid, {
           videoId: vid,
@@ -70,48 +76,48 @@ export async function GET(request: NextRequest) {
         });
       }
       const row = funnelMap.get(vid)!;
-      row.totalEvents += 1;
-      totals.total += 1;
+      row.totalEvents += n;
+      totals.total += n;
       switch (ev.event_type) {
         case "view":
-          row.views += 1;
-          totals.views += 1;
+          row.views += n;
+          totals.views += n;
           break;
         case "like":
-          row.likes += 1;
-          totals.likes += 1;
+          row.likes += n;
+          totals.likes += n;
           break;
         case "save":
-          row.saves += 1;
-          totals.saves += 1;
+          row.saves += n;
+          totals.saves += n;
           break;
         case "share":
-          row.shares += 1;
-          totals.shares += 1;
+          row.shares += n;
+          totals.shares += n;
           break;
         case "comment":
-          row.comments += 1;
-          totals.comments += 1;
+          row.comments += n;
+          totals.comments += n;
           break;
         case "product_open":
-          row.productOpens += 1;
-          totals.productOpens += 1;
+          row.productOpens += n;
+          totals.productOpens += n;
           break;
         case "store_click":
-          row.storeClicks += 1;
-          totals.storeClicks += 1;
+          row.storeClicks += n;
+          totals.storeClicks += n;
           break;
         case "product_impression":
-          row.impressions += 1;
-          totals.impressions += 1;
+          row.impressions += n;
+          totals.impressions += n;
           break;
         case "coupon_copy":
-          row.couponCopies += 1;
-          totals.couponCopies += 1;
+          row.couponCopies += n;
+          totals.couponCopies += n;
           break;
         case "follow":
-          row.follows += 1;
-          totals.follows += 1;
+          row.follows += n;
+          totals.follows += n;
           break;
         default:
           break;
@@ -136,7 +142,7 @@ export async function GET(request: NextRequest) {
           .from("Video")
           .select("id, title, thumbnailUrl, creatorId")
           .in("id", sliceIds),
-        admin.from("watch_progress").select("video_id, pct").in("video_id", sliceIds).limit(5000),
+        admin.rpc("admin_watch_avg", { p_video_ids: sliceIds }),
       ]);
 
       for (const v of (videos as any[]) ?? []) {
@@ -149,17 +155,18 @@ export async function GET(request: NextRequest) {
         for (const c of (creators as any[]) ?? []) creatorMap[c.id] = c;
       }
 
-      if (watchRows && !("code" in (watchRows as any) && (watchRows as any).code === "42P01")) {
-        const acc: Record<string, { sum: number; count: number }> = {};
-        for (const w of watchRows as any[]) {
-          const vid = w.video_id;
-          if (!vid) continue;
-          if (!acc[vid]) acc[vid] = { sum: 0, count: 0 };
-          acc[vid].sum += Number(w.pct ?? 0);
-          acc[vid].count += 1;
-        }
-        for (const [vid, v] of Object.entries(acc)) {
-          watchMap[vid] = { avgPct: v.count ? Math.round(v.sum / v.count) : 0, count: v.count };
+      // PERF-009: avg watch percentage is computed in SQL (admin_watch_avg).
+      if (watchRows) {
+        for (const w of (watchRows ?? []) as Array<{
+          video_id: string | null;
+          avg_pct: number | null;
+          watch_count: number | null;
+        }>) {
+          if (!w?.video_id) continue;
+          watchMap[w.video_id] = {
+            avgPct: Number(w.avg_pct ?? 0),
+            count: Number(w.watch_count ?? 0),
+          };
         }
       }
     }

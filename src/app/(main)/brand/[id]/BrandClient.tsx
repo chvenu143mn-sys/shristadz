@@ -13,6 +13,7 @@ import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { optimizedImageUrl } from "@/lib/image";
 import { VerifiedBadge } from "@/components/ui/Badge";
 import { formatCount } from "@/utils/format";
+import { PostDealSheet } from "./PostDealSheet";
 import "@/features/brand/brand.css";
 
 export default function BrandProfilePage({
@@ -57,6 +58,7 @@ export default function BrandProfilePage({
           </button>
           <span className="br-topbar-title">{brand.name}</span>
         </div>
+        {isOwn && <PostDealSheet />}
         <button
           type="button"
           aria-label="Share"

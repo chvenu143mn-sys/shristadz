@@ -320,8 +320,14 @@ function connectSrc(isDev: boolean): string {
   return `connect-src ${hosts.join(" ")}`;
 }
 
-function buildCsp(nonce: string, reportUri: string): string {
+function buildCsp(nonce: string, reportUri: string, isFrameExempt: boolean = false): string {
   const isDev = process.env.NODE_ENV === "development";
+  // For auth callback routes (email confirmation), allow framing since email clients
+  // load links in embedded iframes. The X-Frame-Options header is removed, and
+  // frame-ancestors is relaxed for these routes only.
+  const frameAncestors = isFrameExempt 
+    ? "frame-ancestors *" 
+    : "frame-ancestors 'self'";
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://va.vercel-scripts.com https://challenges.cloudflare.com https://checkout.razorpay.com https://www.clarity.ms${isDev ? " 'unsafe-eval'" : ""}`,
@@ -333,7 +339,7 @@ function buildCsp(nonce: string, reportUri: string): string {
     "font-src 'self' data:",
     "object-src 'none'",
     "base-uri 'self'",
-    "frame-ancestors 'self'",
+    frameAncestors,
     "form-action 'self'",
     "upgrade-insecure-requests",
     `report-uri ${reportUri}`,
@@ -578,7 +584,11 @@ export async function middleware(request: NextRequest) {
   // the bare URI when CSP_REPORT_HMAC_KEY is unset (dev), preserving today's
   // ipKey-only behavior in that case.
   const cspReportUri = await buildCspReportUri(request.nextUrl.origin);
-  const csp = buildCsp(nonce, cspReportUri);
+  // Auth callback routes need relaxed CSP (frame-ancestors *) to support
+  // email clients that load links in embedded iframes.
+  const { pathname } = request.nextUrl;
+  const isAuthCallback = pathname.startsWith("/auth/callback");
+  const csp = buildCsp(nonce, cspReportUri, isAuthCallback);
   requestHeaders.set("Content-Security-Policy", csp);
 
   const key = ipKey(request);
@@ -597,8 +607,6 @@ export async function middleware(request: NextRequest) {
     ok.headers.set("x-gn-rid", rid);
     return respond(ok, authCookies);
   }
-
-  const { pathname } = request.nextUrl;
 
   // "/" renders the feed directly (src/app/page.tsx) instead of 308-redirecting
   // to /feed. Do NOT reintroduce that redirect: /feed still serves the same feed,

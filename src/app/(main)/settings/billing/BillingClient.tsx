@@ -325,20 +325,6 @@ export default function BillingClient(props: BillingClientProps) {
           ))}
         </div>
 
-        {/* FAQ */}
-        <section className="st-faq">
-          {FAQ.map((item) => (
-            <details key={item.q} className="st-faqItem">
-              <summary className="st-faqQ">{item.q}</summary>
-              <p className="st-faqA">{item.a}</p>
-            </details>
-          ))}
-        </section>
-
-        <p className="st-footnote">
-          Access unlocks as soon as your payment is confirmed, and stays active until the end of the period you paid for. Razorpay processes the payment; card details never reach our servers.
-        </p>
-
         {/* Creator application for non-creators */}
         {!props.isCreator && !applicationSubmitted && (
           <CreatorApplication
@@ -348,6 +334,20 @@ export default function BillingClient(props: BillingClientProps) {
             plans={props.plans}
           />
         )}
+
+        <p className="st-footnote">
+          Access unlocks as soon as your payment is confirmed, and stays active until the end of the period you paid for. Razorpay processes the payment; card details never reach our servers.
+        </p>
+
+        {/* FAQ */}
+        <section className="st-faq">
+          {FAQ.map((item) => (
+            <details key={item.q} className="st-faqItem">
+              <summary className="st-faqQ">{item.q}</summary>
+              <p className="st-faqA">{item.a}</p>
+            </details>
+          ))}
+        </section>
       </div>
     </div>
   );

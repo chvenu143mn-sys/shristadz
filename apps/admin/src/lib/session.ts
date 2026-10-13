@@ -74,28 +74,29 @@ export type CurrentUserWithAuth = CurrentUser & {
 export const getCurrentUser = cache(async function getCurrentUser(): Promise<CurrentUserWithAuth | null> {
   try {
     const supabase = await createClient();
-    const [{ data: { user: authUser }, error: authErr }, { data, error }] = await Promise.all([
-      supabase.auth.getUser(),
-      supabase.rpc("get_my_auth_profile"),
-    ]);
+    const {
+      data: { user: authUser },
+      error: authErr,
+    } = await supabase.auth.getUser();
     if (authErr || !authUser?.email) return null;
+
+    // One service-role read serves both the profile row (get_my_auth_profile
+    // is exactly `WHERE id = auth.uid()`, no extra filtering) and the two TOTP
+    // columns that RPC does not return. The panel used to read the same User
+    // row twice — once through the RPC in parallel with getUser, once for the
+    // TOTP columns — in two serial phases (PERF-015).
+    const { data: row, error } = await createAdminClient()
+      .from("User")
+      .select("id, email, username, name, image, role, isAdmin, isVerified, totpEnabled, totpSecret")
+      .eq("id", authUser.id)
+      .maybeSingle();
     if (error) throw error;
-    if (data && data.length > 0) {
-      const base = data[0] as CurrentUserWithAuth;
-      // get_my_auth_profile doesn't return totpEnabled — fetch it separately.
-      const adminClient = createAdminClient();
-      const { data: totpData } = await adminClient
-        .from("User")
-        .select("totpEnabled, totpSecret")
-        .eq("id", authUser.id)
-        .maybeSingle();
-      return {
-        ...base,
-        totpEnabled: totpData?.totpEnabled ?? false,
-        totpSecret: totpData?.totpSecret ?? null,
-      };
-    }
-    return null;
+    if (!row) return null;
+    return {
+      ...(row as unknown as CurrentUserWithAuth),
+      totpEnabled: row.totpEnabled ?? false,
+      totpSecret: row.totpSecret ?? null,
+    };
   } catch (err) {
     console.error("[getCurrentUser]", err);
     throw err;

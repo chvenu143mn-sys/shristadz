@@ -107,11 +107,21 @@ export async function POST(request: NextRequest) {
       ids = [...new Set((userIds as string[]).filter((id): id is string => typeof id === "string"))].slice(0, MAX_BROADCAST_RECIPIENTS);
     } else {
       const pageSize = 1000;
+      const { count: totalUsers } = await admin
+        .from("User")
+        .select("id", { count: "exact", head: true });
+      if ((totalUsers ?? 0) > MAX_BROADCAST_RECIPIENTS) {
+        return NextResponse.json(
+          { error: `Broadcast limited to ${MAX_BROADCAST_RECIPIENTS} recipients per run` },
+          { status: 400 }
+        );
+      }
       const allIds: string[] = [];
       for (let from = 0; ; from += pageSize) {
         const { data: page, error: pageError } = await admin
           .from("User")
           .select("id")
+          .order("id", { ascending: true })
           .range(from, from + pageSize - 1);
         if (pageError) throw pageError;
         allIds.push(...(page ?? []).map((u) => u.id));

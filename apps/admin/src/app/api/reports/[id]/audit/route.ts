@@ -16,7 +16,7 @@ export async function GET(
 
     const { data: entries, error } = await admin
       .from("admin_audit_log")
-      .select("*")
+      .select("id, action, before, after, created_at, admin_id")
       .eq("resource_type", "Report")
       .eq("resource_id", id)
       .order("created_at", { ascending: false })

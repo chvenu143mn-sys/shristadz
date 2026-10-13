@@ -49,6 +49,9 @@ export function CreatorApplication({
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<CategoryOpt[]>([]);
   const [existingApplication, setExistingApplication] = useState<ExistingApplication | null>(null);
+  const [loadingApplication, setLoadingApplication] = useState(true);
+  const [loadingCategories, setLoadingCategories] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   const [displayName, setDisplayName] = useState("");
   const [tagline, setTagline] = useState("");
@@ -68,6 +71,16 @@ export function CreatorApplication({
           const json = await res.json();
           if (json.application) {
             setExistingApplication(json.application);
+            // Initialize local state from existing application
+            setDisplayName(json.application.displayName ?? "");
+            setTagline(json.application.tagline ?? "");
+            setBio(json.application.bio ?? "");
+            setCategoryId(json.application.categoryId ?? null);
+            setInstagramHandle(json.application.instagramHandle ?? "");
+            setYoutubeHandle(json.application.youtubeHandle ?? "");
+            setWebsiteUrl(json.application.websiteUrl ?? "");
+            setContentSampleUrl(json.application.contentSampleUrl ?? "");
+            setPhase("plan");
             if (json.application.status === "APPROVED") {
               setPhase("submitted");
               onSubmitted();
@@ -84,13 +97,21 @@ export function CreatorApplication({
               setPhase("review");
             }
           }
+        } else if (res.status === 404) {
+          // No existing application — that's expected for new users
+          setExistingApplication(null);
+        } else {
+          setFetchError("Could not load your application. Please try again.");
         }
       } catch {
-        // silent
+        setFetchError("Network error. Could not load your application.");
+      } finally {
+        setLoadingApplication(false);
       }
     }
 
     async function loadCategories() {
+      setLoadingCategories(true);
       try {
         const res = await fetch("/api/categories", { cache: "no-store" });
         if (res.ok) {
@@ -99,9 +120,13 @@ export function CreatorApplication({
             const next = json.categories ?? [];
             return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
           });
+        } else {
+          setFetchError("Could not load categories. Please try again.");
         }
       } catch {
-        // silent
+        setFetchError("Network error. Could not load categories.");
+      } finally {
+        setLoadingCategories(false);
       }
     }
 
@@ -179,6 +204,54 @@ export function CreatorApplication({
     return null;
   }
 
+  if (loadingApplication) {
+    return (
+      <section className="st-rise st-rise--3" role="status">
+        <p className="au-sub">Loading your creator application…</p>
+      </section>
+    );
+  }
+
+  if (fetchError && !existingApplication) {
+    return (
+      <section className="st-rise st-rise--3" role="alert">
+        <h2 className="au-title" style={{ margin: 0, marginBottom: 4 }}>
+          Unable to load application
+        </h2>
+        <p className="au-sub" style={{ marginTop: 4, marginBottom: 16 }}>
+          {fetchError}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setFetchError(null);
+            setLoadingApplication(true);
+            void (async () => {
+              try {
+                const res = await fetch("/api/creator/application", { cache: "no-store" });
+                if (res.ok) {
+                  const json = await res.json();
+                  if (json.application) {
+                    setExistingApplication(json.application);
+                  }
+                } else if (res.status === 404) {
+                  setExistingApplication(null);
+                }
+              } catch {
+                setFetchError("Network error. Could not load your application.");
+              } finally {
+                setLoadingApplication(false);
+              }
+            })();
+          }}
+          className="au-btn au-btn--secondary"
+        >
+          Retry
+        </button>
+      </section>
+    );
+  }
+
   if (phase === "review") {
     return (
       <section className="st-rise st-rise--3" role="status">
@@ -213,7 +286,7 @@ export function CreatorApplication({
               type="text"
               className="au-fieldBox"
               placeholder="Display name"
-              value={displayName || existingApplication?.displayName || ""}
+              value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={50}
             />
@@ -225,7 +298,7 @@ export function CreatorApplication({
               type="text"
               className="au-fieldBox"
               placeholder="Tagline (e.g. Beauty reviews & hauls)"
-              value={tagline || existingApplication?.tagline || ""}
+              value={tagline}
               onChange={(e) => setTagline(e.target.value)}
               maxLength={80}
             />
@@ -235,7 +308,7 @@ export function CreatorApplication({
             <textarea
               className="au-fieldBox"
               placeholder="Bio"
-              value={bio || existingApplication?.bio || ""}
+              value={bio}
               onChange={(e) => setBio(e.target.value)}
               rows={3}
               maxLength={300}
@@ -246,7 +319,7 @@ export function CreatorApplication({
           <div className="au-field">
             <select
               className="au-fieldBox"
-              value={categoryId || existingApplication?.categoryId || ""}
+              value={categoryId || ""}
               onChange={(e) => setCategoryId(e.target.value || null)}
             >
               <option value="">Select a content category</option>
@@ -263,7 +336,7 @@ export function CreatorApplication({
               type="text"
               className="au-fieldBox"
               placeholder="Instagram handle"
-              value={instagramHandle || existingApplication?.instagramHandle || ""}
+              value={instagramHandle}
               onChange={(e) => setInstagramHandle(e.target.value)}
             />
           </div>
@@ -273,7 +346,7 @@ export function CreatorApplication({
               type="text"
               className="au-fieldBox"
               placeholder="YouTube handle"
-              value={youtubeHandle || existingApplication?.youtubeHandle || ""}
+              value={youtubeHandle}
               onChange={(e) => setYoutubeHandle(e.target.value)}
             />
           </div>
@@ -283,7 +356,7 @@ export function CreatorApplication({
               type="url"
               className="au-fieldBox"
               placeholder="Website URL (optional)"
-              value={websiteUrl || existingApplication?.websiteUrl || ""}
+              value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
             />
           </div>
@@ -293,7 +366,7 @@ export function CreatorApplication({
               type="url"
               className="au-fieldBox"
               placeholder="Content sample URL"
-              value={contentSampleUrl || existingApplication?.contentSampleUrl || ""}
+              value={contentSampleUrl}
               onChange={(e) => setContentSampleUrl(e.target.value)}
             />
           </div>

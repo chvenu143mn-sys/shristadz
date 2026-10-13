@@ -79,6 +79,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid subscription ID format" }, { status: 400 });
   }
 
+  // Require strict hex format (64 chars for SHA-256) before constant-time compare
+  // to prevent timing oracle on malformed inputs.
+  if (!/^[0-9a-f]{64}$/.test(signature)) {
+    await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
+      reason: "verify_signature_format_invalid",
+      userId: user.id,
+    }).catch(() => {});
+    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
+  }
+
   const expected = createHmac("sha256", secret)
     .update(`${paymentId}|${subscriptionId}`, "utf8")
     .digest("hex");
@@ -155,22 +165,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not your subscription" }, { status: 403 });
   }
 
-  // The customer was already on a different active plan: stop that old
-  // subscription at its cycle end so two plans never charge in parallel.
-  // Best-effort — activation must not fail if Razorpay is unreachable; the
-  // failure is logged for reconciliation instead.
+  // The customer was already on a different active plan. We must NOT cancel the
+  // old subscription before the new one is safely applied — otherwise a failed
+  // activation could leave the customer without the expected entitlement.
+  // Instead: apply the new plan first, then if it succeeded and there's a
+  // different active plan, schedule the old one to end at its cycle end
+  // (best-effort).
+  let oldPlanRef: string | null = null;
   if (dbStatus.planStatus === "ACTIVE" && dbStatus.planRef && dbStatus.planRef !== subscriptionId) {
-    const oldCancelled = await cancelSubscriptionAtCycleEnd(dbStatus.planRef);
-    if (!oldCancelled) {
-      await logSecurityEvent("subscription_activated", "main", user.id, {
-        reason: "old_plan_cycle_end_cancel_failed",
-        userId: user.id,
-        detail: dbStatus.planRef,
-      }).catch(() => {});
-    }
+    oldPlanRef = dbStatus.planRef;
   }
 
-  let activated = true;
+  let activated = false;
   if (!byRef) {
     // Webhook has not bound this subscription yet — apply the same audited
     // transition it would. If it races and fails, the webhook (primary path)
@@ -189,6 +195,7 @@ export async function POST(request: Request) {
       // Do NOT notify here — the webhook is the primary notification path.
       // The verify endpoint is a fallback for the in-app checkout modal; sending
       // a notification here would duplicate the one the webhook fires.
+      activated = true;
     } catch (err) {
       activated = false;
       const message = err instanceof Error ? err.message : "unknown error";
@@ -198,16 +205,43 @@ export async function POST(request: Request) {
         detail: message,
       }).catch(() => {});
     }
+  } else {
+    // Webhook already bound this subscription — it is active. Treat as activated
+    // so we proceed to clear the pending row.
+    activated = true;
+  }
+
+  // Now that the new plan is active, schedule the old one to end at its cycle
+  // end so two plans never charge in parallel. Best-effort: if this fails,
+  // the old subscription will continue until manually reconciled. We only do
+  // this AFTER activation succeeds, preserving the invariant.
+  if (activated && oldPlanRef) {
+    const oldCancelled = await cancelSubscriptionAtCycleEnd(oldPlanRef);
+    if (!oldCancelled) {
+      await logSecurityEvent("subscription_activated", "main", user.id, {
+        reason: "old_plan_cycle_end_cancel_failed",
+        userId: user.id,
+        detail: oldPlanRef,
+      }).catch(() => {});
+    }
   }
 
   if (activated) {
     // Same equality guard as the webhook: only clear OUR pending row.
     const admin = createAdminClient();
-    await admin
+    const { error: clearError } = await admin
       .from("User")
       .update({ pendingSubscriptionId: null, pendingPlanId: null, pendingSinceAt: null })
       .eq("id", user.id)
       .eq("pendingSubscriptionId", subscriptionId);
+
+    if (clearError) {
+      await logSecurityEvent("subscription_activated", "main", user.id, {
+        reason: "pending_clear_failed",
+        userId: user.id,
+        detail: clearError.message,
+      }).catch(() => {});
+    }
   }
 
   return NextResponse.json({ 

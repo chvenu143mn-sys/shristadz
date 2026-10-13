@@ -6,12 +6,20 @@ import { ProfileHeader } from "./parts/ProfileHeader";
 import { ProfileCompletionCard } from "./parts/ProfileCompletionCard";
 import { ProfileTabs } from "./parts/ProfileTabs";
 import { ProfileGrid } from "./parts/ProfileGrid";
-import type { TabId } from "./types";
+import type { ProfileMe, TabId } from "./types";
+import type { VideoPost } from "@/types";
 import "../profile.css";
 
 export type { TabId };
 
-export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
+export type ProfileNextProps = {
+  me: ProfileMe;
+  postVideos: VideoPost[];
+  likedVideos: VideoPost[];
+  savedVideos: VideoPost[];
+};
+
+export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: ProfileNextProps) {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>("posts");
   const displayName = me?.name || me?.username || "ghost";

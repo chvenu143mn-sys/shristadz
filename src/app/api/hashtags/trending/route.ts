@@ -9,6 +9,11 @@ import { withTimeout } from "@/lib/with-timeout";
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 60 });
 const USER_CACHE = noStoreHeaders();
 
+type TrendingHashtagsData = {
+  hashtags: { tag: string; videoCount: number; viewCount: number }[];
+  viewerId: string | null;
+};
+
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
 
@@ -32,7 +37,7 @@ export async function GET(request: NextRequest) {
     const viewerKey = user?.id ?? "anon";
 
     const rKey = cacheKey("hashtags:trending:v1", { page, viewer: q ? undefined : viewerKey, q, limit });
-    const result = await cachedJson<any>(rKey, 60, async () => {
+    const result = await cachedJson<TrendingHashtagsData>(rKey, 60, async () => {
       const { data, error } = await withTimeout(
         supabase.rpc("get_trending_hashtags", {
           p_limit: limit,
@@ -46,7 +51,7 @@ export async function GET(request: NextRequest) {
       return data ?? { hashtags: [], viewerId: null };
     });
 
-    const hashtags = (result?.hashtags ?? []) as Array<{ tag: string; videoCount: number; viewCount: number }>;
+    const hashtags = result?.hashtags ?? [];
 
     return applyHeaders(
       NextResponse.json({

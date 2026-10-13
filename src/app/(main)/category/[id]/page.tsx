@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { cachedJson } from "@/lib/redis";
 import { loadFeed } from "@/features/feed/loadFeed";
-import { apiCategory, apiVideo } from "@/features/feed/mappers";
+import { apiCategory, apiVideo, type RawVideo } from "@/features/feed/mappers";
 import CategoryClient from "./CategoryClient";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
 
   const found = (cats ?? []).find((c: any) => c.slug === id || c.id === id);
   const category = found ? apiCategory(found) : null;
-  const videos = (feed.videos ?? []).map(apiVideo);
+  const videos = ((feed.videos ?? []) as RawVideo[]).map(apiVideo);
 
   return <CategoryClient category={category} videos={videos} />;
 }

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { formatFeedVideos } from "@/features/feed/loadFeed";
-import { apiVideo } from "@/features/feed/mappers";
+import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { ProfileNext } from "@/features/profile/ProfileNext";
 import "@/features/profile/profile.css";
 
@@ -56,10 +56,10 @@ export default async function ProfilePage() {
   const postsRows = (postsResult.data as { videos?: unknown[] } | null)?.videos ?? [];
   const postVideos = formatFeedVideos(postsRows).map(apiVideo);
 
-  function extractItems(raw: unknown): unknown[] {
+  function extractItems(raw: unknown): RawVideo[] {
     if (Array.isArray(raw)) return raw;
     if (raw && typeof raw === "object" && "items" in raw) {
-      const items = (raw as { items?: unknown[] }).items;
+      const items = (raw as { items?: RawVideo[] }).items;
       return Array.isArray(items) ? items : [];
     }
     return [];

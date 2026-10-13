@@ -4,9 +4,20 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, Compass, Flame, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { optimizedImageUrl } from "@/lib/image";
+import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
 import "./discover.css";
 
-export function DiscoverNext({ videos, newest, products, creators, brands, categories, loadError }: any) {
+export type DiscoverNextProps = {
+  videos: VideoPost[];
+  newest: VideoPost[];
+  products: Array<Product & { videoId?: string }>;
+  creators: Creator[];
+  brands: Brand[];
+  categories: Category[];
+  loadError?: boolean | null;
+};
+
+export function DiscoverNext({ videos, newest, products, creators, brands, categories, loadError }: DiscoverNextProps) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const hero = videos?.[0];
@@ -57,7 +68,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
 
       {categories?.length > 0 && (
         <div className="dc-cats" role="list">
-          {categories.slice(0, 6).map((c: any) => (
+          {categories.slice(0, 6).map((c) => (
             <button key={c.id} className="dc-cat" onClick={() => router.push(`/category/${c.id}`)}>
               <span className="dc-cat-img" aria-hidden>
                 {c.imageUrl ? (
@@ -82,7 +93,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
           </div>
           <div className="dc-grid-hero">
             <button type="button" className="dc-hero" onClick={() => router.push(`/feed?v=${hero.id}`)}>
-              <OptimizedImage src={optimizedImageUrl(hero.posterUrl || hero.thumbnailUrl, { width: 480 })} alt="" width={480} />
+              <OptimizedImage src={optimizedImageUrl(hero.posterUrl, { width: 480 })} alt="" width={480} />
               <span className="dc-rank">#1</span>
               <span className="dc-scrim" />
               <span className="dc-meta">
@@ -90,9 +101,9 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
               </span>
             </button>
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              {(videos || []).slice(1, 3).map((v: any, i: number) => (
+              {(videos || []).slice(1, 3).map((v, i) => (
                 <button key={v.id} type="button" className="dc-hero" style={{ flex: 1 }} onClick={() => router.push(`/feed?v=${v.id}`)}>
-                  <OptimizedImage src={optimizedImageUrl(v.posterUrl || v.thumbnailUrl, { width: 320 })} alt="" width={320} />
+                  <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
                   <span className="dc-rank">#{i + 2}</span>
                   <span className="dc-scrim" />
                 </button>
@@ -100,9 +111,9 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
             </div>
           </div>
           <div className="dc-rail">
-            {rail.map((v: any, i: number) => (
+            {rail.map((v, i) => (
               <button key={v.id} type="button" className="dc-rail-card" onClick={() => router.push(`/feed?v=${v.id}`)}>
-                <OptimizedImage src={optimizedImageUrl(v.posterUrl || v.thumbnailUrl, { width: 320 })} alt="" width={320} />
+                <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
                 <span className="dc-rank">#{i + 2}</span>
                 <span className="dc-scrim" />
               </button>
@@ -118,7 +129,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
             <button type="button" className="dc-seeall" onClick={() => router.push("/trending")}>See all</button>
           </div>
           <div className="dc-shop">
-            {shop.map((p: any) => (
+            {shop.map((p) => (
               <button key={p.id} type="button" className="dc-shop-card" onClick={() => router.push(`/product/${p.id}`)}>
                 <span className="dc-shop-img">
                   {p.imageUrl ? <OptimizedImage src={optimizedImageUrl(p.imageUrl, { width: 480 })} alt="" width={480} /> : null}
@@ -140,10 +151,10 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
             <button type="button" className="dc-seeall" onClick={() => router.push("/categories")}>See all</button>
           </div>
           <div className="dc-rail">
-            {fresh.map((v: any) => (
+            {fresh.map((v) => (
               <button key={v.id} type="button" className="dc-rail-card" onClick={() => router.push(`/feed?v=${v.id}`)}>
-                {(v.posterUrl || v.thumbnailUrl) ? (
-                  <OptimizedImage src={optimizedImageUrl(v.posterUrl || v.thumbnailUrl, { width: 320 })} alt="" width={320} />
+                {v.posterUrl ? (
+                  <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
                 ) : null}
                 <span className="dc-scrim" />
               </button>
@@ -159,7 +170,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
             <button type="button" className="dc-seeall" onClick={() => router.push("/search?tab=creators")}>See all</button>
           </div>
           <div className="dc-rail">
-            {creators.slice(0, 8).map((c: any) => (
+            {creators.slice(0, 8).map((c) => (
               <button key={c.id} type="button" className="dc-rail-card" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "12px" }} onClick={() => router.push(`/creator/${c.id}`)}>
                 {c.avatarUrl ? (
                   <OptimizedImage src={optimizedImageUrl(c.avatarUrl, { width: 96, height: 96, fit: "cover" })} alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />

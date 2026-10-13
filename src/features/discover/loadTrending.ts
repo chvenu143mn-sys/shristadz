@@ -3,22 +3,23 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { cachedJson } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
+import type { RawBrand, RawCreator, RawProduct, RawVideo } from "@/features/feed/mappers";
 
 export type TrendingProduct = {
   id: string;
   title: string;
   url: string;
-  price: string;
-  imageUrl: string;
+  price: string | null;
+  imageUrl: string | null;
   brand: string;
   videoId: string;
 };
 
 export type TrendingResult = {
-  videos: unknown[];
+  videos: RawVideo[];
   products: TrendingProduct[];
-  topCreators: unknown[];
-  topBrands: unknown[];
+  topCreators: RawCreator[];
+  topBrands: RawBrand[];
 };
 
 export async function loadTrending(limit = 30): Promise<TrendingResult> {
@@ -42,12 +43,12 @@ export async function loadTrending(limit = 30): Promise<TrendingResult> {
     if (error) throw error;
 
     const payload = data ?? {};
-    const videos: any[] = payload.videos ?? [];
+    const videos: RawVideo[] = payload.videos ?? [];
 
     const seen = new Set<string>();
     const products: TrendingProduct[] = videos
       .flatMap((v) => {
-        const videoProducts: any[] = v.products ?? [];
+        const videoProducts: RawProduct[] = v.products ?? [];
         return videoProducts.map((p) => ({
           id: p.id,
           title: p.title,

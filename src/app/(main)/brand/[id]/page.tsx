@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
-import { apiBrandCard, apiVideo } from "@/features/feed/mappers";
+import { apiBrandCard, apiVideo, type RawVideo } from "@/features/feed/mappers";
 import BrandClient from "./BrandClient";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +44,7 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
   return (
     <BrandClient
       brand={apiBrandCard(brand)}
-      videos={((feed as { videos?: unknown[] } | null)?.videos ?? []).map(apiVideo)}
+      videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
       viewerId={viewer?.id ?? null}
       initialFollowing={initialFollowing}
     />

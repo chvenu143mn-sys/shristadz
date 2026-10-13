@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson } from "@/lib/redis";
+import type { RawProduct, RawVideo } from "@/features/feed/mappers";
 
 const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300 });
 
@@ -18,11 +19,11 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_trending_data", { p_limit: 30 });
     if (error) throw error;
-    const videos: any[] = data?.videos ?? [];
+    const videos: RawVideo[] = data?.videos ?? [];
     const seen = new Set<string>();
     const products = videos
       .flatMap((v) => v.products ?? [])
-      .filter((p: any) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
+      .filter((p: RawProduct) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
     return {
       videos,
       products,

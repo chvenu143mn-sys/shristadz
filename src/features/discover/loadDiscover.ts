@@ -5,13 +5,14 @@ import { cachedJson } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
 import { formatFeedVideos } from "@/features/feed/loadFeed";
 import { loadTrending, type TrendingProduct } from "./loadTrending";
+import type { RawBrand, RawCreator, RawVideo } from "@/features/feed/mappers";
 
 export type DiscoverResult = {
-  videos: unknown[];
-  newest: unknown[];
+  videos: RawVideo[];
+  newest: RawVideo[];
   products: TrendingProduct[];
-  topCreators: unknown[];
-  topBrands: unknown[];
+  topCreators: RawCreator[];
+  topBrands: RawBrand[];
   categories: { id: string; label: string; imageUrl: string | null }[];
 };
 

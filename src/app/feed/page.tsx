@@ -2,7 +2,7 @@
 import { FeedNextClient } from "@/features/feednext/FeedNextClient";
 import type { FeedVideo } from "@/features/feed/FeedDataSource";
 import type { Metadata } from "next";
-import { transformApiVideo } from "@/features/feed/mappers";
+import { transformApiVideo, type RawVideo } from "@/features/feed/mappers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requestHasSession } from "@/lib/cookies";
@@ -84,7 +84,7 @@ export default async function FeedPage({
         </p>
       </div>
       <FeedNextClient
-        initialVideos={videos.map(transformApiVideo) as FeedVideo[]}
+        initialVideos={(videos as RawVideo[]).map(transformApiVideo) as FeedVideo[]}
         initialCursor={nextCursor}
         viewerId={viewerId}
         targetVideoId={targetVideoId}

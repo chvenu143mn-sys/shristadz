@@ -6,7 +6,7 @@ import { enqueueEvent } from "@/lib/batch-events";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, Clapperboard, Grid3x3, Heart, Lock, Share2 } from "lucide-react";
-import { apiCreator, apiVideo } from "@/features/feed/mappers";
+import { apiCreator, apiVideo, type RawVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { optimizedImageUrl } from "@/lib/image";
@@ -34,9 +34,7 @@ export function PublicProfilePage({
   const [user, setUser] = useState<Creator | null | undefined>(initialUser);
   // null = the server did not resolve the grid, so the mount effect below
   // fetches it exactly as it always did.
-  const initialList = Array.isArray(initialVideos)
-    ? (initialVideos as Array<{ creator?: { isFollowing?: unknown } }>)
-    : null;
+  const initialList = Array.isArray(initialVideos) ? (initialVideos as RawVideo[]) : null;
   const [videos, setVideos] = useState<VideoPost[]>(() => (initialList ? initialList.map(apiVideo) : []));
   const [videosLoading, setVideosLoading] = useState(initialList === null);
   const { following, setFollowing, toggle, isOwn, busy } = useFollow(user?.id, {
@@ -68,7 +66,7 @@ export function PublicProfilePage({
         .then((r) => (r.ok ? r.json() : null))
         .then((json) => {
           if (cancelled) return;
-          const list: { creator?: { isFollowing?: unknown } }[] = json?.videos ?? [];
+          const list: RawVideo[] = json?.videos ?? [];
           setVideos(list.map(apiVideo));
           const feedFollowing = list[0]?.creator?.isFollowing;
           if (typeof feedFollowing === "boolean") setFollowing(feedFollowing);

@@ -8,6 +8,22 @@ import { withTimeout } from "@/lib/with-timeout";
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 120 });
 const USER_CACHE = noStoreHeaders();
 
+type HashtagDetailData = {
+  tag: string | null;
+  videoCount: number;
+  viewCount: number;
+  topCreator: {
+    id: string;
+    username: string;
+    name: string | null;
+    image: string | null;
+    isVerified: boolean;
+    displayName: string | null;
+  } | null;
+  relatedHashtags: { tag: string; videoCount: number; relatedScore: number }[];
+  viewerId?: string | null;
+};
+
 export async function GET(request: NextRequest, { params }: { params: Promise<{ tag: string }> }) {
   const supabase = await createClient();
   const tag = decodeURIComponent((await params).tag).replace(/^#/, "");
@@ -30,7 +46,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const viewerKey = user?.id ?? "anon";
 
     const rKey = cacheKey("hashtags:detail:v1", { tag: tag.toLowerCase(), viewer: viewerKey });
-    const result = await cachedJson<any>(rKey, 120, async () => {
+    const result = await cachedJson<HashtagDetailData>(rKey, 120, async () => {
       const { data, error } = await withTimeout(
         supabase.rpc("get_hashtag_detail", { p_tag: tag }),
         8000,

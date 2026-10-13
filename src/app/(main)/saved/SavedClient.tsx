@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Bookmark, Heart, TriangleAlert } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
-import { apiVideo } from "@/features/feed/mappers";
+import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { SavedGridSkeleton } from "@/components/ui/Skeleton";
 import "@/features/operate/operate.css";
 
@@ -51,7 +51,7 @@ export function SavedClient({
     loadPage(null)
       .then((json) => {
         if (cancelled || !json) return;
-        const items = (json?.videos ?? json?.items ?? []) as unknown[];
+        const items = (json?.videos ?? json?.items ?? []) as RawVideo[];
         setSaved(items.map(apiVideo));
         setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
       })
@@ -76,7 +76,7 @@ export function SavedClient({
     try {
       const json = await loadPage(nextCursor);
       if (!json) return;
-      const items = (json?.videos ?? json?.items ?? []) as unknown[];
+      const items = (json?.videos ?? json?.items ?? []) as RawVideo[];
       setSaved((prev) => [...prev, ...items.map(apiVideo)]);
       setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
     } catch (err) {

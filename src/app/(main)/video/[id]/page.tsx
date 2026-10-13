@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isValidGuid } from "@/lib/validate";
 import { isStreamConfigured, signedStreamUrl, signedThumbnailUrl } from "@/lib/bunny";
 import { videoShareUrl } from "@/lib/share";
-import { apiVideo } from "@/features/feed/mappers";
+import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { VideoPlayerPageClient } from "./VideoPlayerPageClient";
 import { cache } from "react";
 
@@ -32,10 +32,7 @@ const loadVideo = cache(async function loadVideo(id: string) {
   if (error) throw error;
   const raw = data as Record<string, unknown> | null | undefined;
   if (!raw) return null;
-  const signed = signDetailUrls(raw) as Record<string, unknown> & {
-    isLiked?: boolean;
-    isSaved?: boolean;
-  };
+  const signed = signDetailUrls(raw) as RawVideo;
   signed.isLiked = !!(raw.isLiked === true || raw.isLiked === "true");
   signed.isSaved = !!(raw.isSaved === true || raw.isSaved === "true");
   return apiVideo(signed);

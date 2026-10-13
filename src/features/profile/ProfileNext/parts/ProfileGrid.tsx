@@ -3,9 +3,10 @@ import { Bookmark, Heart, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { OptimizedImage } from "@/components/ui/OptimizedImage";
 import { formatCount } from "@/utils/format";
+import type { VideoPost } from "@/types";
 
 type ProfileGridProps = {
-  activeVideos: any[];
+  activeVideos: VideoPost[];
   tab: "posts" | "liked" | "saved";
   onOpenVideo: (id: string) => void;
 };
@@ -21,10 +22,10 @@ export function ProfileGrid({ activeVideos, tab, onOpenVideo }: ProfileGridProps
   if (activeVideos.length > 0) {
     return (
       <div className="pf-grid">
-        {activeVideos.map((v: any) => (
+        {activeVideos.map((v) => (
           <button key={v.id} type="button" className="pf-card" aria-label="Open video" onClick={() => onOpenVideo(v.id)}>
             <OptimizedImage
-              src={v.posterUrl || v.thumbnailUrl}
+              src={v.posterUrl}
               alt=""
               width={240}
               height={320}

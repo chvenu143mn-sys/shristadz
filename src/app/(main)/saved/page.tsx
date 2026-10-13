@@ -1,7 +1,7 @@
 import { requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { clampLimit } from "@/lib/validate";
-import { apiVideo } from "@/features/feed/mappers";
+import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import type { VideoPost } from "@/types";
 import { SavedClient } from "./SavedClient";
 
@@ -23,7 +23,7 @@ export default async function SavedPage() {
     });
     if (error) throw error;
     const result = data as { items?: unknown[]; nextCursor?: string | null } | null;
-    const items = (result?.items ?? []) as Array<Record<string, unknown>>;
+    const items = (result?.items ?? []) as RawVideo[];
     initialVideos = items.map(apiVideo);
     initialNextCursor = typeof result?.nextCursor === "string" ? result.nextCursor : null;
   } catch (err) {

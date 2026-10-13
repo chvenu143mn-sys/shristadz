@@ -85,6 +85,7 @@ export default function BillingClient(props: BillingClientProps) {
   const exhausted = props.quota.remaining === 0;
 
   const [cycle, setCycle] = useState<BillingCycle>(props.config.defaultCycle);
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>(props.config.targetPlan);
   const [purchaseState, setPurchaseState] = useState<PurchaseState>({ kind: "idle" });
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [applicationSubmitted, setApplicationSubmitted] = useState(false);
@@ -292,6 +293,8 @@ export default function BillingClient(props: BillingClientProps) {
             isCheckingOutCard={isCheckingOutCard}
             checkoutError={checkoutError}
             config={props.config}
+            selectedPlan={selectedPlan}
+            onSelectPlan={setSelectedPlan}
           />
         )}
 

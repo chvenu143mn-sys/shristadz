@@ -27,6 +27,11 @@ interface PlanGridProps {
   };
 }
 
+interface PlanGridInternalProps extends PlanGridProps {
+  selectedPlan: PlanId;
+  onSelectPlan: (plan: PlanId) => void;
+}
+
 export function PlanGrid({
   plans,
   purchasable,
@@ -40,7 +45,9 @@ export function PlanGrid({
   onCheckout,
   isCheckingOutCard,
   config,
-}: PlanGridProps) {
+  selectedPlan,
+  onSelectPlan,
+}: PlanGridInternalProps) {
   function sellable(cardId: PlanId, c: BillingCycle): boolean {
     if (cardId === "FREE" || cardId === "ELITE") return false;
     return purchasable[cardId]?.[c === "annual" ? "annual" : "monthly"] ?? false;
@@ -54,7 +61,7 @@ export function PlanGrid({
     <div className="st-priceGrid">
       {displayPlans.map((card) => {
         const isCurrent = card.id === plan;
-        const isTarget = card.id === config.targetPlan;
+        const isTarget = card.id === selectedPlan;
         const annualAvailable = sellable(card.id, "annual");
         const useAnnual = effectiveCycle === "annual" && annualAvailable && card.hasAnnual;
 
@@ -90,7 +97,7 @@ export function PlanGrid({
             }`}
             onClick={() => {
               if (canAct) {
-                onCheckout(card.id);
+                onSelectPlan(card.id);
               }
             }}
             style={{ cursor: canAct ? "pointer" : "default" }}

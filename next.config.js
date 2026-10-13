@@ -19,12 +19,7 @@ const SITE_URL = resolveSiteUrl();
 
 const nextConfig = {
   outputFileTracingRoot: __dirname,
-  images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "*.b-cdn.net" },
-      { protocol: "https", hostname: "*.supabase.co" },
-    ],
-  },
+  poweredByHeader: false,
   env: {
     // Inlined at build time so the client NEVER needs a network fetch for the
     // VAPID public key between the Enable tap and pushManager.subscribe().

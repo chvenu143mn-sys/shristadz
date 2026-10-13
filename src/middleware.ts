@@ -224,8 +224,20 @@ function cspTokenKey(): string {
 }
 
 // Edge-compatible HMAC (crypto.subtle) — works in the middleware Edge runtime.
+// The key material is a constant env var, so the imported CryptoKey is cached
+// per isolate and keyed on the key string: importKey is the expensive half and
+// it used to run on every middleware invocation (documents, RSC navigations,
+// prefetches and API fetches). The same key material yields the same key, so
+// signatures are byte-identical to the per-request import.
+let cspTokenKeyCache: { material: string; key: CryptoKey } | null = null;
 async function cspTokenHmac(payload: string, key: string): Promise<string> {
-  const ck = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  let ck: CryptoKey;
+  if (cspTokenKeyCache && cspTokenKeyCache.material === key) {
+    ck = cspTokenKeyCache.key;
+  } else {
+    ck = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    cspTokenKeyCache = { material: key, key: ck };
+  }
   const sig = await crypto.subtle.sign("HMAC", ck, new TextEncoder().encode(payload));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }

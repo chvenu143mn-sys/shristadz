@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { recallAuthUser } from "@/lib/supabase/auth-user-cache";
 import { isReservedUsername } from "@/lib/validate";
 import { cache } from "react";
 
@@ -32,8 +33,11 @@ export const getCurrentUser = cache(
   ): Promise<CurrentUserWithAuth | null> {
     try {
       const sb = supabase ?? (await createClient());
+      // Reuses the verified GoTrue answer from getFlowState when both ran in
+      // this render (PERF-004); a miss — including any API route where React's
+      // cache dispatcher is absent — falls back to the original fetch.
       const [{ data: authData, error: authErr }, { data, error }] = await Promise.all([
-        sb.auth.getUser(),
+        recallAuthUser(sb) ?? sb.auth.getUser(),
         sb.rpc("get_my_auth_profile"),
       ]);
       const authUser = authData?.user ?? null;

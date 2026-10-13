@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { rememberAuthUser } from "@/lib/supabase/auth-user-cache";
 import { getRemainingVideoQuota, getSubscription, hasCreatorCapability } from "@/lib/entitlements";
 import { readVerifiedMfaSession } from "@/lib/mfa-session";
 import {
@@ -102,8 +103,10 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   let authUserId: string | null = null;
   let authFailed = false;
   try {
-    const { data, error } = await withTimeout(supabase.auth.getUser(), AUTH_TIMEOUT_MS, "auth.getUser");
+    const authResult = await withTimeout(supabase.auth.getUser(), AUTH_TIMEOUT_MS, "auth.getUser");
+    const { data, error } = authResult;
     if (error) authFailed = true;
+    else rememberAuthUser(supabase, authResult);
     authUserId = data?.user?.id ?? null;
   } catch (err) {
     authFailed = true;
@@ -118,8 +121,15 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
       return { ...INITIAL_FLOW_STATE, status: "UNAUTHENTICATED" };
     }
     try {
-      const { data } = await withTimeout(supabase.auth.refreshSession(), AUTH_TIMEOUT_MS, "auth.refreshSession");
-      authUserId = data?.user?.id ?? null;
+      const refreshResult = await withTimeout(
+        supabase.auth.refreshSession(),
+        AUTH_TIMEOUT_MS,
+        "auth.refreshSession"
+      );
+      authUserId = refreshResult.data?.user?.id ?? null;
+      // The refreshed identity is the verified one for this request; hand it
+      // to getCurrentUser so it does not re-verify over the network.
+      rememberAuthUser(supabase, refreshResult);
     } catch (err) {
       console.error("[flow] refreshSession failed:", err instanceof Error ? err.message : String(err));
       authUserId = null;

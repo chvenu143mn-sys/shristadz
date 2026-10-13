@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import type { PlanId } from "@/lib/entitlements/types";
 import type { PlanOffer } from "@/lib/plan-presentation";
 
@@ -11,21 +10,12 @@ interface ComparisonTableProps {
 }
 
 export function ComparisonTable({ plans, currentPlan }: ComparisonTableProps) {
-  const [open, setOpen] = useState(false);
   const visiblePlans = plans.filter((p) => p.id !== "ELITE");
 
   return (
     <div className="st-cmp">
-      <button
-        type="button"
-        className="st-cmpHead"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        Compare plans in detail
-        <ChevronDown size={16} strokeWidth={2} className="st-cmpChev" aria-hidden />
-      </button>
-      <div className="st-cmpScroll" data-open={open}>
+      <h3 className="st-cmpHead">Compare plans in detail</h3>
+      <div className="st-cmpScroll">
         <table className="st-cmpTable">
           <thead>
             <tr>

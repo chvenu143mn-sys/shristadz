@@ -621,26 +621,20 @@
 .st-priceTier--off{display:none}
 .st-cmpTable--off{display:none}
 
-/* ── Compact comparison: short enough to read in one screen ────────────── */
+/* ── Compact comparison: always expanded ───────────────────────────────── */
 .st-cmp{margin-top:26px}
 .st-cmpHead{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  width:100%;padding:0;border:0;background:transparent;cursor:pointer;
+  display:block;
   font-family:inherit;text-align:left;color:var(--st-ink-2);
   font-size:13px;font-weight:600;
+  margin-bottom:14px;
 }
-.st-cmpChev{color:var(--st-ink-3);transition:transform 180ms ease}
-.st-cmp[data-open="true"] .st-cmpChev{transform:rotate(180deg)}
 .st-cmpTable{
   width:100%;border-collapse:collapse;font-size:13px;
   margin-top:14px;border-top:1px solid var(--st-line);
 }
 .st-cmpScroll{
-  overflow:hidden;transition:max-height 240ms ease;
-  max-height:0;
-}
-.st-cmpScroll[data-open="true"]{
-  max-height:560px;overflow-y:auto;
+  overflow:visible;
 }
 .st-cmpTable[hidden]{display:none}
 .st-cmpTable th,.st-cmpTable td{
@@ -659,9 +653,18 @@
 }
 .st-cmpMark--on{color:var(--st-ink)}
 
-/* trust strip */
-.st-offerTrust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px}
-.st-offerTrustItem{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--st-ink-3)}
+/* trust strip - highlighted box */
+.st-offerTrust{
+  display:flex;flex-wrap:wrap;gap:10px;
+  margin-top:22px;padding:14px 16px;
+  border:1px solid var(--st-line);
+  border-radius:var(--st-radius);
+  background:var(--st-surface-2);
+}
+.st-offerTrustItem{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;color:var(--st-ink);
+}
 
 /* ── Proof: horizontal on desktop, stacked on mobile ───────────────────── */
 .st-quotes{display:flex;flex-direction:column;gap:12px;margin-top:14px}
@@ -816,8 +819,6 @@
   .st-priceH1{font-size:42px}
   .st-quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
   .st-priceSticky{display:none}
-  /* Desktop: comparison table is short enough to show fully — no scroll cap. */
-  .st-cmpScroll[data-open="true"]{max-height:none;overflow:visible}
 }
 @media(min-width:1024px){
   .st-priceH1{font-size:50px}

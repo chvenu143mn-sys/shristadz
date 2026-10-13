@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   BarChart3,
   Bookmark,
   ChevronRight,
@@ -29,22 +27,11 @@ import {
 import type { Delta } from "@/lib/analytics/derive";
 import type { FullAnalytics } from "@/lib/analytics/payload";
 import { RANGE_IDS, type RangeId } from "@/lib/analytics/range";
+import { fillIstDaySeries } from "@/lib/analytics/series";
+import { DeltaSpan, InlineEmpty } from "./parts/AnalyticsStates";
 import "./workspace.css";
 
 type DayRow = FullAnalytics["daily"][number];
-
-const EMPTY_DAY: Omit<DayRow, "day"> = {
-  views: 0,
-  watchSec: 0,
-  engagements: 0,
-  saves: 0,
-  shares: 0,
-  productOpens: 0,
-  storeClicks: 0,
-  couponCopies: 0,
-  follows: 0,
-  profileVisits: 0,
-};
 
 const RANGE_BUTTONS: Array<{ id: RangeId; label: string }> = [
   { id: "today", label: "Today" },
@@ -98,9 +85,6 @@ const CHANNEL_LABELS: Record<string, string> = {
   unknown: "Unclassified",
 };
 
-const IST_DAY_MS = 24 * 60 * 60 * 1000;
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
-
 function fmt(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
@@ -125,10 +109,6 @@ function pctOf(part: number, whole: number): number {
   return whole > 0 ? Math.round((100 * part) / whole * 10) / 10 : 0;
 }
 
-function istDayKey(ms: number): string {
-  return new Date(ms + IST_OFFSET_MS).toISOString().slice(0, 10);
-}
-
 function shortDay(key: string): string {
   const t = Date.parse(`${key}T00:00:00Z`);
   if (!Number.isFinite(t)) return key;
@@ -144,40 +124,6 @@ function fmtAgo(iso: string | null): string {
   if (s < 3600) return `Updated ${Math.round(s / 60)}m ago`;
   if (s < 86_400) return `Updated ${Math.round(s / 3600)}h ago`;
   return `Updated ${Math.round(s / 86_400)}d ago`;
-}
-
-function DeltaSpan({ d }: { d: Delta | undefined }) {
-  if (!d) return <span className="wk-kpiDelta" />;
-  if (d.dir === "new") {
-    return (
-      <span className="wk-kpiDelta">
-        <span className="wk-dNew">New</span>
-        <span className="wk-dVs">vs prev</span>
-      </span>
-    );
-  }
-  return (
-    <span
-      className={`wk-kpiDelta ${
-        d.dir === "up" ? "wk-kpiDelta--up" : d.dir === "down" ? "wk-kpiDelta--down" : ""
-      }`}
-    >
-      {d.dir === "up" && <ArrowUpRight size={13} strokeWidth={2.4} aria-hidden />}
-      {d.dir === "down" && <ArrowDownRight size={13} strokeWidth={2.4} aria-hidden />}
-      {d.pct === null ? "—" : `${d.pct > 0 ? "+" : ""}${d.pct}%`}
-      <span className="wk-dVs">vs prev</span>
-    </span>
-  );
-}
-
-function InlineEmpty({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="wk-state wk-stateInline">
-      <BarChart3 size={26} className="wk-stateIcon" aria-hidden />
-      <p className="wk-stateTitle">{title}</p>
-      <p className="wk-stateText">{body}</p>
-    </div>
-  );
 }
 
 type Props = {
@@ -215,15 +161,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
   // ranges (which do not end "today") still line up with their daily rows.
   const series = useMemo<DayRow[]>(() => {
     if (!data) return [];
-    const map = new Map(data.daily.map((d) => [d.day, d]));
-    const to = Date.parse(data.range.to);
-    if (!Number.isFinite(to)) return [];
-    const out: DayRow[] = [];
-    for (let i = data.days - 1; i >= 0; i--) {
-      const key = istDayKey(to - 1 - i * IST_DAY_MS);
-      out.push({ ...EMPTY_DAY, day: key, ...(map.get(key) ?? {}) });
-    }
-    return out;
+    return fillIstDaySeries(data.daily, data.days, data.range.to);
   }, [data]);
 
   const totals = data?.totals;

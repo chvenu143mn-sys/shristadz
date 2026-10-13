@@ -85,9 +85,15 @@ export function PlanGrid({
         return (
           <article
             key={card.id}
-            className={`st-priceTier ${card.id === "PRO" && !isCurrent ? "st-priceTier--target" : ""} ${
+            className={`st-priceTier ${isTarget && !isCurrent ? "st-priceTier--target" : ""} ${
               isCurrent ? "st-priceTier--current" : ""
             }`}
+            onClick={() => {
+              if (canAct) {
+                onCheckout(card.id);
+              }
+            }}
+            style={{ cursor: canAct ? "pointer" : "default" }}
           >
             {isTarget && !isCurrent && card.badge && (
               <span className="st-priceTierBadge">{card.badge}</span>
@@ -101,7 +107,7 @@ export function PlanGrid({
                 </span>
               )}
             </div>
-            <p className="st-priceTierFor">{card.summary ?? "For creators who want to grow" }</p>
+            <p className="st-priceTierFor">{card.summary ?? TIER_FOR[card.id as keyof typeof TIER_FOR]}</p>
 
             <div className="st-priceAmount">
               {card.wasPrice && (
@@ -112,13 +118,18 @@ export function PlanGrid({
             </div>
             {perMonthHint && <p className="st-pricePerMonth">{perMonthHint}</p>}
             {!showAnnual && !isCurrent && introHints[card.id] && (
-              <p style={{ margin: "9px 0 0", fontSize: 12.5, color: "var(--st-ink-2)" }}>
+              <p className="st-priceIntro" style={{ margin: "9px 0 0" }}>
                 First month {rupees(introHints[card.id]!.firstPaise)} via UPI AutoPay, then {rupees(introHints[card.id]!.thenPaise)}/month
               </p>
             )}
             {saveLabel && (
               <span className="st-priceSave">
                 <span>↓</span> {saveLabel}
+              </span>
+            )}
+            {showAnnual && card.annualSavePercent !== null && !isCurrent && (
+              <span className="st-priceSave st-priceSave--annual">
+                {card.annualSavePercent}% off — two months free
               </span>
             )}
 
@@ -135,7 +146,10 @@ export function PlanGrid({
               <div className="st-priceTierCta">
                 <button
                   type="button"
-                  onClick={() => onCheckout(card.id)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onCheckout(card.id);
+                  }}
                   disabled={purchaseInFlight}
                   className="st-btn st-btn--primary"
                 >

@@ -9,7 +9,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-001] `products/[id]/dupes` runs up to 61 sequential RPC round-trips per request (classic N+1)
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/products/[id]/dupes/route.ts:52-90`
 - **What:** candidate products are fetched once with `.limit(60)` (line 58), then each one is visibility-checked in a serial loop:
   ```ts
@@ -27,7 +27,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-002] `products/[id]/clicks` — 3 sequential DB round-trips, two of which re-read the same row
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/products/[id]/clicks/route.ts:20-53`
 - **What:**
   ```ts
@@ -42,7 +42,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-003] `getRemainingVideoQuota` re-reads the subscription row that the caller already read (3 call sites)
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/billing/status/route.ts:34-37`, `src/app/(main)/settings/billing/page.tsx:46-49`, `src/app/(main)/creator/workspace/page.tsx:28-31`, `src/lib/entitlements.ts:74`
 - **What:** every site does the same pair:
   ```ts
@@ -57,7 +57,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-004] Every `(main)` request issues `supabase.auth.getUser()` twice (GoTrue RTT ×2)
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/lib/flow/server.ts:105` (inside `getFlowState`), `src/lib/session.ts:29-38` (`getCurrentUser`), `src/app/(main)/layout.tsx:21` + `src/lib/routes.ts:14`
 - **What:** `getFlowState` is `cache()`-wrapped independently of `getCurrentUser`, and each performs its own `auth.getUser()`:
   ```ts
@@ -75,7 +75,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-005] `/settings` serialises 5 independent DB reads into 5 sequential phases
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/(main)/settings/page.tsx:15-22`
 - **What:**
   ```ts
@@ -90,7 +90,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-006] `/api/search` fetch window grows linearly with page number (O(n²) deep pagination)
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/search/route.ts:62-88`
 - **What:**
   ```ts
@@ -108,7 +108,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-007] Upload gate reads `UsageCounter` it discards and re-reads the plan row
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/lib/entitlements.ts:100-109`, `src/lib/entitlements.ts:194-249`
 - **What:** `reserveVideoUpload` calls the full quota chain but only destructures `limit`:
   ```ts
@@ -123,7 +123,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-008] `hasCreatorCapability` re-reads `User.role` even though the caller already has it
 - **Severity:** low
-- **Status:** confirmed (SP2 logged this as an accepted Wave-1 deviation — see progress.md line 284(f) — and never closed it)
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/lib/flow/server.ts:161`, `src/lib/entitlements.ts:149-156`
 - **What:** `getFlowState` calls `hasCreatorCapability(authUserId)` with **no** `roleHint`, so:
   ```ts
@@ -136,7 +136,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-009] Admin `/api/intent` pulls 10,000 rows to render 50
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/intent/route.ts:34-38`, `:140`, `:200-211`
 - **What:**
   ```ts
@@ -156,7 +156,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-010] Admin `/api/analytics` downloads 50,000 event rows + every published video row
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/analytics/route.ts:19-30`, `:50-54`, `:60-67`
 - **What:**
   ```ts
@@ -170,7 +170,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-011] Admin `/api/brand-dashboard` pulls 20,000 events for 200 products
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/brand-dashboard/route.ts:33-46`
 - **What:**
   ```ts
@@ -187,7 +187,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-012] Admin `/api/counts` still downloads every published video to `SUM(viewCount)` (SP2 residual)
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/counts/route.ts:33`, `:51`
 - **What:**
   ```ts
@@ -201,7 +201,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-013] Admin `/api/legal/pending` pulls 500 rows then filters/sorts/pages them in JS
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/legal/pending/route.ts:18-23`, `:138-164`
 - **What:** `.select(..., { count: "exact" }).eq("status","PENDING").order(...).limit(500)` then 3 hydration queries (`:56-63`, `:74-77`) and behaviour/search filters applied to the 500-row array in JS (`:138-159`) before `.slice(offset, offset+limit)` (`:164`).
 - **Why it matters:** 500 rows × ~6 fields + up to 200 `User` rows (`:61` `userIds.slice(0,200)` — silently truncates) are shipped per page view to display 50. Filters and pagination belong in the `where`/`range`.
@@ -209,7 +209,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-014] Admin audit-log routes `select("*")` including both JSONB snapshots, 500 rows at a time
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/audit-logs/route.ts:13-17` + `:42`, `apps/admin/src/app/api/reports/[id]/audit/route.ts:17-23` + `:43-44`
 - **What:** `.from("admin_audit_log").select("*").limit(500)`. `before` and `after` are full JSONB snapshots of the mutated resource. The mapper at audit-logs `:42` uses `e.after ?? e.before ?? null` — so `before` is transferred for every row even when `after` is present (the common case).
 - **Why it matters:** 500 audit rows × 2 JSONB blobs per page load. Audit snapshots on this app include whole user/video objects (`after: { title, body, sent, attempted, audience, batchId }`, `before: { status }` etc.), so payloads are not trivially small.
@@ -217,7 +217,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-015] Admin `getCurrentUser` reads the profile row twice, in two serial phases
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/lib/session.ts:80-94`
 - **What:**
   ```ts
@@ -235,7 +235,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-016] Admin broadcast enumerates the entire `User` table *before* checking the recipient cap
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/notifications/route.ts:109-129`
 - **What:**
   ```ts
@@ -254,7 +254,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-017] `/api/deals` passes an unclamped `limit`/`offset` straight into the RPC
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/deals/route.ts:16-24`
 - **What:**
   ```ts
@@ -270,7 +270,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-018] Admin edge proxy runs 2 serial DB round-trips on static asset requests
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/proxy.ts:242-244` (matcher), `:190`, `:196-200`
 - **What:** the matcher is `"/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"` — it excludes only images and `_next/static`. So `/sw.js`, `/manifest.json`, `/robots.txt`, `/_next/static/chunks/app/*.woff2` etc. all reach `:190 supabase.auth.getUser()` then `:196 supabase.from("User").select("role, isAdmin, totpEnabled")` — two sequential network calls.
 - **Why it matters:** the service worker is re-fetched by the browser on every SW update check and on every PWA activation; each fetch pays two serial Supabase RTTs before returning bytes it already has cached.
@@ -278,7 +278,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-019] CSP report-uri HMAC re-imports the key on every request
 - **Severity:** low
-- **Status:** needs-validation
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/middleware.ts:217-221`, called from `:230` via `:356`
 - **What:** `cspTokenHmac` does `await crypto.subtle.importKey("raw", …)` then `sign`, on every single middleware invocation, including every `/api/*` fetch. The key material is a constant env var (`cspTokenKey()`, `:207-214`).
 - **Why it matters:** `importKey` is a non-trivial WebCrypto operation repeated N times per page load (1 document + every client API call). Magnitude is unmeasured.
@@ -286,7 +286,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-020] Creator analytics routes serialise 3 independent auth/entitlement reads
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/creator/analytics/route.ts:10-23`, `src/app/api/creator/analytics/export/route.ts:11-24`, `src/app/api/creator/videos/[id]/analytics/route.ts:33-45`
 - **What:** each route is `await rateLimit(...)` → `await supabase.auth.getUser()` → `await canViewAnalytics(user.id)` (which internally does a service-role `User` select via `getSubscription`). Three sequential network phases before any analytics work starts.
 - **Why it matters:** `canViewAnalytics` re-reads the exact `User` plan row that `getFlowState` already resolved during the SSR render of `/creator/workspace` for the same page load. The rate-limit call is independent of the other two and could be `Promise.all`'d (this is the residual class SP2 PERF-004 explicitly logged as "55 cold sites accepted").
@@ -298,7 +298,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-021] `feednext.css` (38.3 KB) ships to every `(main)` page, not just the feed
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/components/navigation/BottomNav.tsx:9`, consumed by `src/app/(main)/layout.tsx:26`
 - **What:** `BottomNav.tsx` exports both `SideNav` and `BottomNav` and statically imports the feed stylesheet:
   ```ts
@@ -312,7 +312,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-022] `tldts` (123.5 KB minified) is statically imported into the client bundle of /feed, /saved, /u/[username]
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/lib/product-url.ts:1`, reached via `src/features/feed/mappers.ts:3`, `src/features/feednext/components/ProductDock.tsx:6`, `src/features/feednext/FeedNextClient/index.tsx:21`, `src/app/(main)/saved/page.tsx:9`
 - **What:** `import { parse } from "tldts";`. Measured on disk: `node_modules/tldts/dist/index.esm.min.js` = **123.5 KB** minified (plus `dist/data/trie.js` 135 KB raw source for the public-suffix list). `mappers.ts` is imported by `"use client"` files — `saved/page.tsx` is literally `"use client"` (`:1`) and imports `apiVideo` from `mappers.ts`, which imports `detectAffiliate` from `product-url.ts`.
 - **Why it matters:** 123.5 KB of a public-suffix-list trie shipped to every feed/saved/profile client, to answer "is this one of 54 hard-coded marketplace domains" (`MARKETPLACE_DOMAINS`, `product-url.ts:72-125`) and "what is the registrable domain of this store link". The parsing work itself is trivially replaceable.
@@ -320,7 +320,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-023] Feed downloads full-resolution posters for every video in an unbounded array
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/FeedNextClient/parts/FeedSnap.tsx:92-104`, `src/features/feednext/components/VideoSlide.tsx:61-67`, `src/features/feed/FeedController.tsx:98-107`
 - **What:** every slide in the `videos` array renders BOTH a CSS background and an `<img>` with no lazy loading:
   ```tsx
@@ -333,7 +333,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-024] `/trending` eagerly loads ~26 raw-resolution images; the sibling `/discover` page does it correctly
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/trending/TrendingNext.tsx:46, 65, 86, 105` vs `src/features/discover/DiscoverNext.tsx:64, 85, 95, 124, 165`
 - **What:** `TrendingNext` renders bare `<img>` with no `loading`, no `width`/`height`, and no `optimizedImageUrl`:
   ```tsx
@@ -348,7 +348,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-025] `next/image` is not used anywhere; `images.remotePatterns` is dead config and there is no image optimisation at all
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `next.config.js:22-27`, `src/components/ui/OptimizedImage.tsx:37-38` (with `eslint-disable @next/next/no-img-element`), `src/app/layout.tsx:29`
 - **What:** `grep -n "next/image" src/**/*.tsx` returns **zero** matches. Every image in the app is a raw `<img>`. `next.config.js` still declares:
   ```js
@@ -359,7 +359,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-026] `motion/react` is statically imported by two components mounted in the root layout
 - **Severity:** medium
-- **Status:** needs-validation
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/components/pwa/PushPrompt.tsx:4`, `src/components/pwa/InstallPrompt.tsx:4`, mounted at `src/app/layout.tsx:198-199`
 - **What:** both import `import { motion, AnimatePresence, useReducedMotion } from "motion/react"`, and `motion/dist/es/react.mjs` resolves to `import * as fm from 'framer-motion'; export * from 'framer-motion';` — a **namespace import of the whole barrel**. Both components render unconditionally in `<body>` on every route.
 - **Why it matters:** the animation runtime is in the shared client chunk graph of every page, including `/login`, `/settings`, `/offline`. Note: SP2 explicitly logged this as **deferred, not fixed** — progress.md Task 20 log: *"motion-library cut DEFERRED with reasoning in Task 20 log"*. So it is an open item, not a closed one.
@@ -368,7 +368,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-027] Unread-count poll keeps firing in hidden tabs (the class SP2 fixed for deals but not here)
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/providers/unread-count-provider.tsx:57-59`
 - **What:**
   ```ts
@@ -380,7 +380,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-028] `/saved` is a fully client-side page: skeleton LCP + one RTT after hydration
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/(main)/saved/page.tsx:1`, `:39-61`, `:92-94`
 - **What:** the page file itself is `"use client"` (`:1`) and fetches everything in a mount effect:
   ```ts
@@ -392,7 +392,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-029] `/u/[username]` video grid is client-fetched even though the server already resolved the profile
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/(main)/u/[username]/page.tsx:7-14`, `:65`, `src/app/(main)/u/[username]/ProfileClient.tsx:50-93`
 - **What:** the page resolves the profile via `fetchProfileByUsername` (React-`cache`d) and passes it as `initialUser` (`:65`), but the video grid is fetched in a mount effect:
   ```ts
@@ -404,7 +404,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-030] Feed subscribes to an unfiltered, platform-wide `Video` realtime channel
 - **Severity:** medium
-- **Status:** needs-validation
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/FeedNextClient/hooks/useFeedRuntime.ts:322-350`, `src/lib/realtime.ts:30-67`
 - **What:**
   ```ts
@@ -421,7 +421,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-031] `legal.css` (11.3 KB) and `ui.css` (13.6 KB) reach every page through root-mounted components
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/legal/PreferencesDialog.tsx:16`, `src/components/ui/Toast.tsx:6-7`, `src/components/pwa/InstallPrompt.tsx:8`, `src/components/pwa/PushPrompt.tsx:24`, `src/components/pwa/StuckUserDetector.tsx:7`
 - **What:** `PreferencesDialog` is rendered by `ConsentProvider` (`src/providers/consent-provider.tsx:174`) which lives in the root `Providers` (`src/providers/index.tsx:16`), and `ToastProvider` is at `src/providers/index.tsx:13`. Both pull feature stylesheets into the shared chunk graph of every route.
 - **Why it matters:** 24.9 KB of source CSS (≈30% of the always-loaded total after PERF-021 is fixed) for components that are hidden on almost every page — `ToastProvider` renders nothing until a toast fires; `PreferencesDialog` returns null unless consent is undecided.
@@ -429,7 +429,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-032] Product/store images are rendered at 48–104 px from unoptimised source URLs
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/components/ProductDock.tsx:95-100`, `src/features/feednext/components/FeedDesktopSide.tsx:100`, `src/features/feednext/components/ProductSheet.tsx:133`, `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerContent.tsx:106`
 - **What:**
   ```tsx
@@ -446,7 +446,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-033] `next.config.js` is missing `poweredByHeader: false` and ships a dead `images` block
 - **Severity:** info
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `next.config.js:20-27`
 - **What:** the config object has `outputFileTracingRoot`, `images`, `env`, `headers`. No `poweredByHeader`, no `compress` (Next 15 defaults it on), no `reactStrictMode`, no `productionBrowserSourceMaps`. `images.remotePatterns` is unreachable because `next/image` is never imported (see PERF-025).
 - **Why it matters:** `X-Powered-By: Next.js` on every response (~40 responses per page load per the SP2 probe) is ~22 bytes each and advertises the framework + version class. The dead `images` block misleads the next reader into thinking image optimization is configured.
@@ -454,7 +454,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-034] `vercel.json` has no static-asset cache policy and no function/region config
 - **Severity:** info
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `vercel.json:1-16`
 - **What:** the file contains only `crons` (3 daily jobs, Hobby-compliant per `AGENTS.md`). No `headers`, no `regions`, no `functions` block.
 - **Why it matters:** (a) No explicit `Cache-Control` for `/icons/*`, `/brand/*`, `/splash/*` or `manifest.json` — these fall back to Vercel defaults, which are usually fine for `public/` assets, so the ceiling is low; (b) no `regions` pin means functions run in the default region while Supabase (likely ap-south-1 for an India-targeted app per the Zoho `.in` datacenter notes in `AGENTS.md`) is elsewhere — every one of the ~13 sequential DB round-trips in PERF-004/PERF-005 pays cross-region RTT.
@@ -462,7 +462,7 @@ Context read first: `AGENTS.md`, `.superpowers/sdd/2026-10-08-perf-hygiene/progr
 
 ### [PERF-035] `middleware.ts` clones every request's headers and mints a per-request HMAC for static-ish navigations
 - **Severity:** info
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/middleware.ts:335-358`
 - **What:** every request pays `new Headers(request.headers)` (full copy) + `btoa(crypto.randomUUID())` nonce + `crypto.subtle.importKey` + `crypto.subtle.sign` before any routing decision, and the matcher (`:507-512`) excludes only `_next/static`, `_next/image`, `_next/data` and a handful of filenames — so RSC navigations, prefetches and every `/api/*` fetch all run it.
 - **Why it matters:** small per invocation, but it multiplies by request count. SP2 PERF-UI-004 already hoisted the rate-limit/maintenance reads one tick earlier; the remaining crypto work is unmeasured.

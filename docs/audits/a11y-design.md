@@ -15,7 +15,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-001] Admin panel focus indicator is 1.35:1 — effectively invisible
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/globals.css:28`, `apps/admin/src/app/globals.css:29`, `apps/admin/src/components/admin/form.tsx:20`, `apps/admin/src/components/admin/form.tsx:23`, `apps/admin/src/app/(panel)/reports/[id]/page.tsx:299`, `apps/admin/src/app/(panel)/reports/[id]/page.tsx:314`
 - **What:**
   ```css
@@ -33,7 +33,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-002] Admin `Sheet` renders a bare `<div>` — no dialog semantics and no focus trap (24 call sites)
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/components/ui/Sheet.tsx:39`, `apps/admin/src/components/ui/Sheet.tsx:100`, `apps/admin/src/app/(panel)/applications/page.tsx:269`, `apps/admin/src/app/(panel)/categories/page.tsx:267`, `apps/admin/src/app/(panel)/categories/page.tsx:295`, `apps/admin/src/app/(panel)/categories/page.tsx:331`, `apps/admin/src/app/(panel)/cms/page.tsx:72`, `apps/admin/src/app/(panel)/comments/page.tsx:355`, `apps/admin/src/app/(panel)/deals/page.tsx:392`, `apps/admin/src/app/(panel)/deals/page.tsx:438`, `apps/admin/src/app/(panel)/legal/page.tsx:192`, `apps/admin/src/app/(panel)/legal/[id]/page.tsx:330`, `apps/admin/src/app/(panel)/legal/[id]/page.tsx:366`, `apps/admin/src/app/(panel)/legal/[id]/page.tsx:413`, `apps/admin/src/app/(panel)/legal/[id]/page.tsx:431`, `apps/admin/src/app/(panel)/maintenance/page.tsx:93`, `apps/admin/src/app/(panel)/moderation/page.tsx:272`, `apps/admin/src/app/(panel)/moderation/page.tsx:295`, `apps/admin/src/app/(panel)/pilots/[id]/page.tsx:198`, `apps/admin/src/app/(panel)/promotions/page.tsx:184`, `apps/admin/src/app/(panel)/security/page.tsx:462`, `apps/admin/src/app/(panel)/security/page.tsx:485`, `apps/admin/src/app/(panel)/support/page.tsx:51`, `apps/admin/src/app/(panel)/users/page.tsx:342`, `apps/admin/src/app/(panel)/users/page.tsx:408`, `apps/admin/src/app/(panel)/users/page.tsx:478`, `apps/admin/src/app/(panel)/users/page.tsx:511`, `apps/admin/src/app/(panel)/users/page.tsx:542`, `apps/admin/src/app/(panel)/videos/page.tsx:291`, `apps/admin/src/app/(panel)/api-keys/page.tsx:54`
 - **What:**
   ```tsx
@@ -52,7 +52,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-003] Admin `DataTable` rows are mouse-only — no keyboard path to any record
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/components/admin/DataTable.tsx:122`, `apps/admin/src/components/admin/DataTable.tsx:125`, `apps/admin/src/components/admin/DataTable.tsx:129`
 - **What:**
   ```tsx
@@ -72,7 +72,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-004] Admin reports table: sortable headers and rows are click-only
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/(panel)/reports/page.tsx:173`, `apps/admin/src/app/(panel)/reports/page.tsx:177`, `apps/admin/src/app/(panel)/reports/page.tsx:180`, `apps/admin/src/app/(panel)/reports/page.tsx:208`, `apps/admin/src/app/(panel)/reports/page.tsx:211`
 - **What:**
   ```tsx
@@ -97,7 +97,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-005] Hand-rolled modal on the admin report detail page: no dialog role, no Escape, no focus handling
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/(panel)/reports/[id]/page.tsx:307`, `apps/admin/src/app/(panel)/reports/[id]/page.tsx:308`
 - **What:**
   ```tsx
@@ -115,7 +115,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-006] `ContextMenu` opens only on long-press / right-click and never moves focus into its `role="menu"`
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/components/native/ContextMenu.tsx:69`, `src/components/native/ContextMenu.tsx:76`, `src/components/native/ContextMenu.tsx:83`, `src/components/native/ContextMenu.tsx:90`, `src/components/native/ContextMenu.tsx:91`, `src/components/native/ContextMenu.tsx:99`
 - **What:**
   ```tsx
@@ -137,7 +137,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-007] Feed sheets declare `aria-modal="true"` but never move focus in and never trap it
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/components/CommentsSheet.tsx:92`, `src/features/feednext/components/CommentsSheet.tsx:93`, `src/features/feednext/components/CommentsSheet.tsx:53`, `src/features/feednext/components/CommentsSheet.tsx:193`, `src/features/feednext/components/ProductSheet.tsx:118`, `src/features/feednext/components/ProductSheet.tsx:119`, `src/features/feednext/components/AuthSheet.tsx:51`, `src/features/feednext/components/AuthSheet.tsx:52`, `src/features/feednext/FeedNextClient/index.tsx:85`
 - **What:**
   ```tsx
@@ -153,7 +153,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-008] The feed's `<video>` is `aria-hidden` and caption tracks are `default={false}`
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/components/VideoSurface.tsx:321`, `src/features/feednext/components/VideoSurface.tsx:328`, `src/features/feednext/components/VideoSurface.tsx:329`, `src/features/feednext/components/VideoSurface.tsx:332`, `src/features/feednext/components/VideoSurface.tsx:355`, `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerSurface.tsx:74`, `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerSurface.tsx:75`
 - **What:**
   ```tsx
@@ -173,7 +173,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-009] `.dl-badge`: white 12px text on `#E8491D` = 3.89:1 — fails AA and breaks the locked accent ramp
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/deals/deals.css:72`, `src/features/deals/deals.css:75`, `src/features/deals/deals.css:76`, `src/features/deals/deals.css:11`
 - **What:**
   ```css
@@ -192,7 +192,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-010] `.sr-highlight` search-match text = 2.68:1
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/search/search.css:202`, `src/features/search/search.css:203`, `src/features/search/search.css:204`, `src/features/search/SearchNext.tsx:208`
 - **What:**
   ```css
@@ -211,7 +211,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-011] `.dl-soon` 11px accent text on accent-soft = 4.09:1
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/deals/deals.css:79`, `src/features/deals/deals.css:82`, `src/features/deals/deals.css:83`, `src/design-system/colors.ts:23`
 - **What:**
   ```css
@@ -230,7 +230,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-012] `.lg-dialogLocked` 12px copy at 2.89:1 inside the blocking consent dialog
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/legal/legal.css:399`, `src/features/legal/legal.css:315`, `src/features/legal/PreferencesDialog.tsx:169`, `src/design-system/colors.ts:10`
 - **What:**
   ```css
@@ -245,7 +245,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-013] `/video/[id]` action buttons have no accessible name and no `aria-pressed`
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerContent.tsx:120`, `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerContent.tsx:125`, `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerContent.tsx:130`, `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerContent.tsx:136`, `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerContent.tsx:145`
 - **What:**
   ```tsx
@@ -263,7 +263,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-014] Deals page uses a 1.72:1 focus ring while every other feature uses 16.75:1
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/deals/deals.css:26`
 - **What:**
   ```css
@@ -278,7 +278,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-015] Input focus state is a border-colour bump to 1.72:1 across the app
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/ui/ui.css:59`, `src/features/ui/ui.css:80`, `src/features/ui/ui.css:89`, `src/features/search/search.css:61`, `src/features/profile/profile.css:71`, `src/features/profile/profile.css:74`, `src/features/profile/profile.css:100`, `src/features/settings/settings.css:144`, `src/features/settings/settings.css:162`, `src/features/settings/settings.css:186`, `src/features/upload/upload.css:140`, `src/features/upload/upload.css:150`, `src/features/trending/trending.css:75`, `src/features/landing/landing.css:49`, `src/features/feednext/feednext.css:1427`, `src/features/auth/auth.css:949`, `src/features/auth/auth.css:969`
 - **What:**
   ```css
@@ -294,7 +294,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-016] No skip-to-content link; persistent chrome precedes main content on every route
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/layout.tsx:114`, `src/app/(main)/layout.tsx:24`, `src/app/(main)/layout.tsx:26`, `src/components/navigation/PersistentChrome.tsx:67`, `src/components/navigation/PersistentChrome.tsx:69`, `src/components/navigation/BottomNav.tsx:52`, `src/components/navigation/BottomNav.tsx:57`, `src/components/navigation/BottomNav.tsx:86`
 - **What:** `PersistentChrome` renders a 6-item nav (`BottomNav.tsx:99-142` → `sh-nav`) plus a separate Deals CTA and a Saved link in `SideNav` (`BottomNav.tsx:81-90`), and `src/app/(main)/layout.tsx:26` mounts `<SideNav />` before the page body. A repo-wide grep for `skip`/`Skip to`/`skip-link` returns no such element, and `src/app/layout.tsx` has no `<main id>` / landmark target.
 - **Why it matters:** WCAG 2.4.1 Bypass Blocks (A). A keyboard user landing on `/feed`, `/discover` or `/settings` must Tab through ~12 chrome links (7 sidenav + 1 brand + splash/install/push prompts from `src/app/layout.tsx:9-16`) before reaching the page's own first control — on every single navigation, because the chrome is persistent by design (`PersistentChrome.tsx:9-12`).
@@ -304,7 +304,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-017] Blocking policy re-acceptance `alertdialog` has no focus entry, no scroll lock, no description
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/legal/PolicyUpdateManager.tsx:139`, `src/features/legal/PolicyUpdateManager.tsx:140`, `src/features/legal/PolicyUpdateManager.tsx:141`, `src/features/legal/PolicyUpdateManager.tsx:145`, `src/features/legal/PolicyUpdateManager.tsx:148`
 - **What:**
   ```tsx
@@ -321,7 +321,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-018] `AppBoot` failure `alertdialog` is a full-screen overlay without `aria-modal`
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/components/flow/AppBoot.tsx:132`, `src/components/flow/AppBoot.tsx:134`, `src/components/flow/AppBoot.tsx:137`, `src/components/flow/AppBoot.tsx:145`
 - **What:**
   ```tsx
@@ -337,7 +337,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-019] The consent Preferences dialog is `role="region"`, not a dialog
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/legal/PreferencesDialog.tsx:139`, `src/features/legal/PreferencesDialog.tsx:142`, `src/features/legal/PreferencesDialog.tsx:143`
 - **What:**
   ```tsx
@@ -352,7 +352,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-020] Admin mobile drawer: bare `<div>`, no dialog semantics, no focus trap, no Escape
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/components/admin/AdminSidebar.tsx:207`, `apps/admin/src/components/admin/AdminSidebar.tsx:208`, `apps/admin/src/components/admin/AdminSidebar.tsx:210`, `apps/admin/src/components/admin/AdminSidebar.tsx:216`
 - **What:**
   ```tsx
@@ -370,7 +370,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-021] Comment-post errors are rendered with no live region
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/components/CommentsSheet.tsx:186`, `src/features/feednext/components/CommentsSheet.tsx:187`, `src/features/feednext/components/CommentsSheet.tsx:188`
 - **What:**
   ```tsx
@@ -389,7 +389,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-022] Privacy-settings error uses `role="status"` where the rest of the app uses `role="alert"`
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/(main)/settings/privacy/PrivacySettingsClient.tsx:170`, `src/app/(main)/settings/privacy/PrivacySettingsClient.tsx:171`
 - **What:**
   ```tsx
@@ -407,7 +407,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-023] Trending video cards are announced by creator name only; the video itself is `alt=""`
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/trending/TrendingNext.tsx:45`, `src/features/trending/TrendingNext.tsx:46`, `src/features/trending/TrendingNext.tsx:49`, `src/features/trending/TrendingNext.tsx:50`, `src/features/trending/trending.css:88`
 - **What:**
   ```tsx
@@ -428,7 +428,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [A11Y-024] Onboarding username-availability feedback is icon-and-colour only
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/(auth)/onboarding/OnboardingClient.tsx:326`, `src/app/(auth)/onboarding/OnboardingClient.tsx:328`, `src/app/(auth)/onboarding/OnboardingClient.tsx:331`, `src/app/(auth)/onboarding/OnboardingClient.tsx:334`, `src/app/(auth)/onboarding/OnboardingClient.tsx:338`, `src/app/(auth)/onboarding/OnboardingClient.tsx:340`
 - **What:**
   ```tsx
@@ -450,7 +450,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-001] Glassmorphism applied to solid-background surfaces app-wide (bottom nav, toasts, sheets)
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/native/native.css:18`, `src/features/native/native.css:19`, `src/features/native/native.css:21`, `src/features/native/native.css:25`, `src/features/native/native.css:27`, `src/features/native/native.css:32`, `src/features/native/native.css:33`, `src/features/native/native.css:34`, `src/features/ui/ui.css:151`, `src/features/ui/ui.css:172`, `src/features/shell/shell.css:25`, `src/features/shell/shell.css:32`, `src/components/navigation/PersistentChrome.tsx:68`, `src/components/ui/Toast.tsx:99`, `src/components/ui/Sheet.tsx:113`
 - **What:**
   ```css
@@ -483,7 +483,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-002] Video-comment composer clears the sidebar at 1024px, not 768px
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/video/video.css:261`, `src/features/video/video.css:262`, `src/features/video/video.css:267`, `src/features/video/video.css:268`, `src/features/shell/shell.css:119`, `src/features/shell/shell.css:122`, `src/features/feednext/feednext.css:1011`, `src/features/feednext/feednext.css:1013`, `src/features/ui/ui.css:148`, `src/features/ui/ui.css:149`, `src/features/ui/ui.css:169`, `src/features/ui/ui.css:170`
 - **What:**
   ```css
@@ -506,7 +506,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-003] Brand and PWA raster assets still ship the banned legacy orange `#FF6A00`
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** blocked - running npm run pwa:brand would regenerate the master mark from a stale GLYPH_PATH and revert the logo. The rendered rasters are already correct (35,505 #E8491D pixels, zero #FF6A00), so this needs scripts/render-brand.mjs reconciled with the current master mark before it can be regenerated safely.
 - **Location:** `scripts/render-brand.mjs:18`, `scripts/render-brand.mjs:71`, `scripts/render-brand.mjs:74`, `scripts/render-brand.mjs:211`, `scripts/render-brand.mjs:214`, `public/brand/getnayi-mark-dark.svg:1`, `public/brand/getnayi-logo.svg:1`, `public/brand/splash-logo.svg:6`, `public/brand/splash-logo.svg:7`, `scripts/generate-pwa-icons.mjs:18`, `scripts/generate-pwa-icons.mjs:58`, `preview/mfa-email-preview.html:12`
 - **What:**
   ```js
@@ -523,7 +523,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-004] Admin panel ships a different accent entirely — neon chartreuse `#9FFF00`
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/design-system/colors.ts:3`, `apps/admin/src/design-system/colors.ts:4`, `apps/admin/src/design-system/colors.ts:10`, `apps/admin/src/design-system/colors.ts:13`, `apps/admin/tailwind.config.ts:12`, `apps/admin/tailwind.config.ts:16`, `apps/admin/src/app/globals.css:24`, `apps/admin/src/components/admin/AdminSidebar.tsx:190`, `apps/admin/src/components/admin/AdminSidebar.tsx:213`
 - **What:**
   ```ts
@@ -543,7 +543,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-005] Two ad-hoc breakpoints for page composition (560px, 600px)
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/(main)/creator/workspace/workspace.css:183`, `src/app/(main)/creator/workspace/workspace.css:184`, `src/app/(main)/creator/workspace/workspace.css:186`, `src/features/settings/billing.css:457`, `src/features/settings/billing.css:458`, `src/features/settings/billing.css:459`
 - **What:**
   ```css
@@ -566,7 +566,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-006] 55 raw `z-index: N` declarations instead of `var(--z-*)`, including off-ladder values
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/deals/deals.css:31`, `src/features/deals/deals.css:47`, `src/features/discover/discover.css:32`, `src/features/discover/discover.css:102`, `src/features/feednext/feednext.css:28`, `src/features/feednext/feednext.css:176`, `src/features/feednext/feednext.css:231`, `src/features/feednext/feednext.css:301`, `src/features/feednext/feednext.css:378`, `src/features/feednext/feednext.css:553`, `src/features/feednext/feednext.css:678`, `src/features/feednext/feednext.css:914`, `src/features/feednext/feednext.css:938`, `src/features/feednext/feednext.css:1007`, `src/features/feednext/feednext.css:1022`, `src/features/feednext/feednext.css:1494`, `src/features/feednext/feednext.css:1569`, `src/features/ui/ui.css:129`, `src/features/ui/ui.css:147`, `src/features/ui/ui.css:151`, `src/features/ui/ui.css:168`, `src/features/upload/upload.css:32`, `src/features/upload/upload.css:310`, `src/features/upload/upload.css:356`, `src/features/upload/upload.css:392`, `src/features/shell/shell.css:28`, `src/features/shell/shell.css:122`, `src/features/shell/shell.css:198`, `src/features/shell/shell.css:222`, `src/features/profile/profile.css:7`, `src/features/profile/profile.css:81`, `src/features/pwa/pwa.css:8`, `src/features/category/category.css:25`, `src/features/category/category.css:51`, `src/features/category/category.css:53`, `src/features/product/product.css:315`, `src/features/video/video.css:89`, `src/features/video/video.css:101`, `src/features/video/video.css:124`, `src/features/video/video.css:185`, `src/features/video/video.css:232`, `src/features/video/video.css:262`, `src/features/operate/operate.css:35`, `src/features/operate/operate.css:44`, `src/features/operate/operate.css:244`, `src/features/operate/operate.css:251`, `src/features/auth/auth.css:557`, `src/features/auth/auth.css:587`, `src/features/brand/brand.css:30`, `src/features/creator/creator.css:27`, `src/features/hashtags/hashtags-explore.css:27`, `src/features/search/search.css:32`, `src/features/settings/settings.css:36`, `src/features/settings/settings.css:735`, `src/features/settings/billing.css:729`, `src/features/static/static.css:30`, `src/features/trending/trending.css:32`, `src/components/native/ContextMenu.tsx:86`, `src/components/flow/AppBoot.tsx:137`, `src/components/pwa/SplashScreen.tsx:68`
 - **What:** e.g. `deals.css:47` → `z-index: 29;`, `discover.css:102` → `z-index: 19;`, `ContextMenu.tsx:86` → `zIndex: 60`, `AppBoot.tsx:137` → `zIndex: 10000`, `SplashScreen.tsx:68` → `zIndex: 9999`. Meanwhile `src/features/settings/billing.css:819` and `src/features/settings/settings.css:694` correctly use `var(--z-nav)`.
 - **Why it matters:** `AGENTS.md:114` — "Tokens only: `colors`, `spacing`, `typography`, `zIndex` from `src/design-system/`". The ladder in `src/design-system/z.ts` is `{base:0, overlay:10, chrome:20, header:30, nav:40, sheet:50, toast:60, critical:100}`; 19 and 29 are not on it, and 10000/9999 are 100× past `critical`. When a layer collision happens the fix is guesswork. `verify-tokens.mjs` does not look at `z-index` at all.
@@ -576,7 +576,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-007] Main app reaches for Tailwind palette colours that already have locked tokens
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/settings/MfaClient.tsx:229`, `src/features/settings/MfaClient.tsx:255`, `src/features/settings/MfaClient.tsx:324`, `src/features/settings/MfaClient.tsx:339`, `src/features/settings/MfaClient.tsx:389`, `src/features/settings/MfaClient.tsx:418`, `src/app/(main)/settings/security/SecurityClient.tsx:195`, `src/app/(auth)/account/pending/PendingClient.tsx:45`, `src/app/(auth)/account/reactivate/ReactivateClient.tsx:41`, `src/app/(main)/settings/account/AccountControlClient.tsx:430`
 - **What:**
   ```tsx
@@ -592,7 +592,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-008] Admin app has no error/success/warning tokens, so ~90 raw Tailwind palette utilities are in use
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/design-system/colors.ts:1`, `apps/admin/tailwind.config.ts:8`, `apps/admin/tailwind.config.ts:21`, `apps/admin/src/components/admin/StatusBadge.tsx:9`, `apps/admin/src/components/admin/StatusBadge.tsx:10`, `apps/admin/src/components/admin/StatusBadge.tsx:15`, `apps/admin/src/components/admin/StatusBadge.tsx:22`, `apps/admin/src/components/admin/StatusBadge.tsx:31`, `apps/admin/src/components/admin/PriorityBadge.tsx:3`, `apps/admin/src/components/admin/StatCard.tsx:17`, `apps/admin/src/app/(panel)/health/HealthClient.tsx:41`, `apps/admin/src/app/(panel)/health/HealthClient.tsx:42`, `apps/admin/src/app/(panel)/security/page.tsx:93`, `apps/admin/src/app/(panel)/security/page.tsx:104`, `apps/admin/src/app/(panel)/security/page.tsx:105`, `apps/admin/src/app/(panel)/security/page.tsx:359`, `apps/admin/src/app/(panel)/security/page.tsx:417`, `apps/admin/src/app/(panel)/scaling/page.tsx:32`, `apps/admin/src/app/(panel)/scaling/page.tsx:33`, `apps/admin/src/app/(panel)/scaling/page.tsx:34`, `apps/admin/src/app/(panel)/maintenance/page.tsx:35`, `apps/admin/src/app/(panel)/maintenance/page.tsx:58`, `apps/admin/src/app/(panel)/legal/[id]/page.tsx:245`, `apps/admin/src/app/(panel)/reports/[id]/page.tsx:161`, `apps/admin/src/app/(panel)/notifications/page.tsx:181`, `apps/admin/src/app/(panel)/categories/page.tsx:258`, `apps/admin/src/app/(panel)/categories/page.tsx:317`, `apps/admin/src/app/(panel)/categories/page.tsx:318`, `apps/admin/src/app/(panel)/audit-logs/page.tsx:115`, `apps/admin/src/app/(panel)/cms/page.tsx:53`, `apps/admin/src/app/(panel)/backup/page.tsx:19`, `apps/admin/src/app/(panel)/uploads/page.tsx:228`, `apps/admin/src/app/(panel)/uploads/page.tsx:300`, `apps/admin/src/app/(panel)/search-misses/page.tsx:114`, `apps/admin/src/app/(panel)/moderation/page.tsx:199`, `apps/admin/src/app/(panel)/profile/page.tsx:133`
 - **What:** `apps/admin/src/design-system/colors.ts` defines only `{bg, surface, surface2, line, lineStrong, ink, ink2, ink3, accent, accentInk, accentSoft, accentGlow, like, verified, glassFill, glassBorder}` — no `error`, `success`, `save`, or `warning`. `apps/admin/tailwind.config.ts:8-21` therefore exposes none of them, and the codebase falls back to raw Tailwind classes: `bg-emerald-400/10 text-emerald-400`, `bg-amber-400/10 text-amber-400`, `text-red-400`, `text-red-300`, `text-rose-400`, `border-red-500/40`, `bg-amber-500/10`. Counted: `text-emerald-400` ×25, `text-amber-400` ×21, `bg-amber-400` ×14, `text-red-400` ×11, plus ~20 more.
 - **Why it matters:** `AGENTS.md:114` requires tokens from `src/design-system/`; `apps/admin/src/design-system/` is missing the semantic layer, and `verify:tokens.mjs:85` explicitly globs only `src/features/**/*.css` and `src/app/**/*.css` — the admin app is outside every gate. Nine different reds/ambers/greens are now live in one panel (`red-300`, `red-400`, `red-500`, `rose-400`, `amber-300`, `amber-400`, `amber-500`, `emerald-300`, `emerald-400`, `emerald-500`).
@@ -602,7 +602,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-009] `text-like` (the Like pink) is used as the admin error colour
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/(panel)/profile/page.tsx:133`
 - **What:**
   ```tsx
@@ -618,7 +618,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-010] Raw hex literals in TSX inline styles where the token already exists
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/components/ui/Toast.tsx:37`, `src/components/ui/Toast.tsx:38`, `src/components/ui/Toast.tsx:39`, `src/components/ui/Toast.tsx:133`, `src/app/(auth)/onboarding/OnboardingClient.tsx:331`, `src/app/(auth)/onboarding/OnboardingClient.tsx:341`, `src/components/ReportSheet.tsx:170`, `src/components/native/ContextMenu.tsx:106`, `src/components/navigation/BottomNav.tsx:39`, `src/components/WeeklyStrip.tsx:35`, `src/components/WeeklyStrip.tsx:45`, `src/components/WeeklyStrip.tsx:47`, `src/components/pwa/InstallPrompt.tsx:164`, `src/components/pwa/PushPrompt.tsx:159`, `src/components/pwa/SplashScreen.tsx:166`, `src/components/flow/AppBoot.tsx:145`, `src/components/flow/AppBoot.tsx:159`, `src/components/states/LoadingState.tsx:93`, `src/components/ui/Checkbox.tsx:18`, `src/components/ui/ListRow.tsx:21`, `src/components/ui/ProductCard.tsx:46`, `src/components/ui/SettingsRow.tsx:22`, `src/features/upload/UploadNext/parts/VideoSection.tsx:30`, `src/features/upload/UploadNext/parts/VideoSection.tsx:74`, `src/features/upload/UploadNext/parts/ProductFormFields.tsx:54`, `src/features/upload/UploadNext/parts/ProductSheet.tsx:264`, `src/features/upload/UploadNext/parts/ProductsSection.tsx:41`, `src/features/search/SearchNext.tsx:236`, `src/app/(main)/video/[id]/comments/CommentsClient.tsx:191`, `src/components/ShareSheet/index.tsx:151`, `src/components/ShareSheet/index.tsx:159`, `src/components/ShareSheet/index.tsx:175`, `src/components/ShareSheet/parts/ShareActions.tsx:36`, `src/components/ShareSheet/parts/ShareActions.tsx:40`, `src/features/analytics/VideoAnalyticsView.tsx:163`, `src/features/analytics/VideoAnalyticsView.tsx:368`, `src/features/analytics/VideoAnalyticsView.tsx:424`, `src/app/maintenance/page.tsx:17`, `src/app/offline/page.tsx:18`, `src/app/(main)/discover/loading.tsx:5`, `src/app/(main)/trending/loading.tsx:5`, `src/app/(main)/video/[id]/loading.tsx:5`
 - **What:** ~65 sites. The clearest is the toast variant palette, which duplicates the token file verbatim:
   ```tsx
@@ -643,7 +643,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-011] Raw hex in ordinary CSS property declarations across the feature stylesheets
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/creator/creator.css:108`, `src/features/operate/operate.css:159`, `src/features/operate/operate.css:199`, `src/features/profile/profile.css:76`, `src/features/profile/profile.css:198`, `src/features/profile/profile.css:77`, `src/features/hashtags/hashtags-explore.css:169`, `src/features/search/search.css:155`, `src/features/brand/brand.css:64`, `src/features/shell/shell.css:96`, `src/features/shell/shell.css:165`, `src/features/shell/shell.css:232`, `src/features/shell/shell.css:233`, `src/features/shell/shell.css:234`, `src/app/globals.css:21`, `src/app/globals.css:23`, `src/app/globals.css:24`, `src/app/globals.css:37`, `src/app/globals.css:38`, `src/app/globals.css:55`, `src/app/globals.css:94`, `src/app/globals.css:107`, `src/features/ui/ui.css:39`, `src/features/ui/ui.css:40`, `src/features/ui/ui.css:41`, `src/features/ui/ui.css:42`, `src/features/ui/ui.css:46`, `src/features/ui/ui.css:54`, `src/features/ui/ui.css:92`, `src/features/ui/ui.css:104`, `src/features/ui/ui.css:124`, `src/features/ui/ui.css:127`, `src/features/ui/ui.css:129`, `src/features/ui/ui.css:146`
 - **What:**
   ```css
@@ -664,7 +664,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-012] Viewport-fixed scrims that don't clear the sidebar while their `fn-sheet` twin does
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/profile/profile.css:81`, `src/features/profile/profile.css:89`, `src/features/upload/upload.css:391`, `src/features/upload/upload.css:427`, `src/features/upload/upload.css:355`, `src/components/native/ContextMenu.tsx:85`, `src/components/native/ContextMenu.tsx:86`, `src/features/feednext/feednext.css:1004`, `src/features/feednext/feednext.css:1011`, `src/features/feednext/feednext.css:1013`
 - **What:**
   ```css
@@ -687,7 +687,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-013] Uppercase labels in the admin panel
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/(panel)/reports/page.tsx:176`, `apps/admin/src/app/(panel)/scaling/page.tsx:198`
 - **What:**
   ```tsx
@@ -706,7 +706,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-014] `/video/[id]` product card carries a 44px pill "Shop" button, diverging from the locked Product Tag spec
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerContent.tsx:111`, `src/app/(main)/video/[id]/VideoPlayerClient/parts/PlayerContent.tsx:112`, `src/features/video/video.css:160`, `src/features/video/video.css:162`, `src/features/video/video.css:166`, `DESIGN.md:96`, `DESIGN.md:98`, `AGENTS.md:113`
 - **What:**
   ```tsx
@@ -730,7 +730,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-015] `/video/[id]` product tag uses an off-spec glass recipe
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/video/video.css:153`, `src/features/video/video.css:154`, `src/features/video/video.css:156`, `src/features/video/video.css:164`, `src/app/globals.css:87`, `src/app/globals.css:88`, `src/design-system/colors.ts:29`
 - **What:**
   ```css
@@ -750,7 +750,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-016] Admin `::selection` uses neon lime where the main app uses neutral white
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/globals.css:23`, `apps/admin/src/app/globals.css:24`, `apps/admin/src/app/globals.css:25`, `src/app/globals.css:54`, `src/app/globals.css:55`
 - **What:**
   ```css
@@ -765,7 +765,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-017] `#8A8F98` — an off-palette grey in the OG image
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/opengraph-image.tsx:20`, `src/app/opengraph-image.tsx:24`, `src/app/opengraph-image.tsx:27`, `src/app/opengraph-image.tsx:30`
 - **What:**
   ```tsx
@@ -785,7 +785,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-018] Main `tailwind.config.ts` never maps the `zIndex` token
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `tailwind.config.ts:29`, `tailwind.config.ts:30`, `tailwind.config.ts:31`, `apps/admin/tailwind.config.ts:22`, `apps/admin/tailwind.config.ts:23`, `src/design-system/z.ts:1`
 - **What:** the main `tailwind.config.ts` `theme.extend` ends at `keyframes` (`tailwind.config.ts:36`) with no `zIndex,` entry, while `apps/admin/tailwind.config.ts:23` has `zIndex,`. `src/design-system/z.ts` exists and `tokens.css` emits `--z-base … --z-critical`, but Tailwind's `z-*` utilities are not generated from it. Consequently every `z-*` class in the codebase uses a hardcoded step (`bg-white/2`, `z-overlay`, `z-sheet`, `z-nav`, `z-critical` appear via raw strings/arbitrary values rather than the ladder) — see DESIGN-006.
 - **Why it matters:** `AGENTS.md:114` lists `zIndex` as one of the four mandatory token modules. As configured, Tailwind cannot express it, which is the structural reason 55 raw `z-index: N` values exist. The admin app proves the fix is one line.
@@ -795,7 +795,7 @@ Excluded: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `.agents`, `
 
 ### [DESIGN-019] Inline `style={{...}}` colour literals on the feed CC toggle (and 64 other inline-style sites)
 - **Severity:** info
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/components/VideoSurface.tsx:373`, `src/features/feednext/components/VideoSurface.tsx:374`, `src/features/feednext/components/VideoSurface.tsx:375`, `src/features/feednext/components/VideoSurface.tsx:377`
 - **What:**
   ```tsx

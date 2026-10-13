@@ -12,6 +12,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-001] Batch event queue re-sends every event twice after any first-attempt failure
 - **Severity:** high
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/lib/batch-events.ts:74-101`
 - **Confidence:** confirmed
 - **What:** In `flush()`, on a failed first `postBatch`, the batch is pushed back onto `queue` (lines 82-85) and then immediately re-POSTed (line 88). If that retry succeeds (`ok2 === true`, line 89-90), the code only clears `retriedBatch` — it never removes the already-delivered events from `queue`.
@@ -22,6 +23,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-002] Bunny webhook re-runs quota-refund compensation on every redelivery despite the dedupe upsert
 - **Severity:** high
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/webhooks/bunny/route.ts:212-269`
 - **Confidence:** confirmed
 - **What:** The journal upsert uses `{ onConflict: "fingerprint", ignoreDuplicates: true }` (line 222) and its result is discarded, so a redelivered webhook for an already-journalled guid is silently ignored. But the `if (assetBroken)` compensation block (lines 231-269) runs unconditionally afterwards.
@@ -32,6 +34,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-003] MFA `disable` action has no rate limit — TOTP can be brute-forced to turn off 2FA
 - **Severity:** high
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/auth/mfa/route.ts:130-160`
 - **Confidence:** confirmed
 - **What:** The `action === "verify"` (line 94), `"recovery-codes"` (line 165), `"email-enable-start"` (line 203) and `"email-enable"` (line 228) branches all call `rateLimit(...)`. The `action === "disable"` branch calls none.
@@ -42,6 +45,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-004] Capability lookup failure rethrows and 500s every protected page, defeating the documented degrade path
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/lib/flow/server.ts:161-164`, `src/lib/flow/server.ts:307-308`
 - **Confidence:** confirmed
 - **What:** `get_my_flow_state`, `get_my_mfa_state` and the entitlement read are all wrapped so a failure degrades gracefully (lines 145-177, 179-189, 239-249, 267-279), but `hasCreatorCapability` is only wrapped into `{ok:false}` — and line 308 then does `if (!capabilityOutcome.ok) throw capabilityOutcome.err`. `hasCreatorCapability` itself throws on any DB error (`src/lib/entitlements.ts:153-155`, `:162-163`).
@@ -52,6 +56,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-005] Feed crashes on a null creator because the mapper can emit one but the type says it cannot
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/FeedNextClient/hooks/useFeedRuntime.ts:88-96`, `src/features/feed/loadFeed.ts:46-59`, `src/features/feed/FeedDataSource.ts:23-32`
 - **Confidence:** confirmed
 - **What:** `formatFeedVideos` explicitly maps a missing creator to `creator: null` (`loadFeed.ts:46`, `v.creator ? {...} : null`) and returns `any[]`, so the null flows into `FeedVideo[]`. `FeedVideo.creator` is typed non-nullable (`FeedDataSource.ts:23-32`), so `useFeedRuntime` dereferences it unconditionally at line 91: `creatorId: v.creator.id`.
@@ -62,6 +67,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-006] MFA setup POST consumes but never enforces the per-user rate limit
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/auth/mfa/route.ts:39-43`
 - **Confidence:** confirmed
 - **What:** `const [ipLimit] = await Promise.all([ rateLimit(ip…), rateLimit(user…) ])` destructures only the first element; the user-bucket result is computed (and consumed) then discarded.
@@ -72,6 +78,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-007] Invalid `scheduledAt` throws inside the route and surfaces as a 500
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/videos/route.ts:62-63`
 - **Confidence:** confirmed
 - **What:** `const scheduledAt = scheduledAtRaw ? new Date(scheduledAtRaw).toISOString() : null;` — `Date.prototype.toISOString()` throws `RangeError: Invalid time value` on an unparseable string.
@@ -82,6 +89,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-008] Username length contract differs between the availability check and the save
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/username/availability/route.ts:6,31-33`, `src/app/api/me/route.ts:85-89`
 - **Confidence:** confirmed
 - **What:** The availability endpoint uses `USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/` and answers `"Username must be 3–30 characters."`. The save endpoint (`PATCH /api/me`) uses `/^[a-z0-9_]{3,20}$/` and answers `"Username must be 3-20 chars (a-z, 0-9, _)"`.
@@ -92,6 +100,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-009] Admin API rate-limit guard keys on the client-spoofable (leftmost) `X-Forwarded-For`
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/lib/session.ts:22-27` (used by `rateLimitGuard`, lines 42-50)
 - **Confidence:** confirmed
 - **What:** `getClientIp()` returns `forwarded.split(",")[0].trim()` — the leftmost, client-controlled entry — whereas the admin's own `ipKey()` deliberately takes the **rightmost** trusted hop and documents exactly why (`apps/admin/src/lib/rate-limit.ts:11-25`, and `src/lib/rate-limit.ts:24-34` for the same rule in the main app).
@@ -102,6 +111,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-010] Admin maintenance GET throws on malformed JSON in an AppSetting value
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/maintenance/route.ts:16`
 - **Confidence:** confirmed
 - **What:** `windows: map.maintenance_windows ? JSON.parse(map.maintenance_windows) : []` — an unguarded `JSON.parse` of a free-text DB column, and the `GET` handler has **no** try/catch at all (unlike every sibling admin route).
@@ -112,6 +122,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-011] Landing A/B events are silently discarded twice over, so the admin landing-test console is permanently empty
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/components/landing/ABGate.tsx:16-31`, `src/lib/events-validate.ts:88-91`, `src/app/api/events/batch/route.ts:95-99`, `supabase/migrations/2026-09-28-0009_ctr_maturity_guard.sql:51-56`, `apps/admin/src/app/api/landing-tests/route.ts:11-13`
 - **Confidence:** confirmed
 - **What:** `ABGate` posts `{ type: "landing_view", variant: v, ts: … }` — no `targetId`. `sanitizeEvents` drops every item whose `targetId` is not a valid GUID (`events-validate.ts:88-91`), so `valid` is empty and `/api/events/batch` returns 204 before doing anything. Even if it got through, the SQL allowlist in `record_events_batch` does not include `landing_view` (nor `waitlist_started`, which is what `landing-tests` also queries).
@@ -122,6 +133,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-012] Feed sound toggle silently does nothing after an autoplay block
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/components/VideoSurface.tsx:49`, `:69-98`, `:277-284`
 - **Confidence:** confirmed
 - **What:** `const effectiveSoundOn = soundOn && !blockedRef.current;` (line 49). `blockedRef.current` is set `true` once in the autoplay-rejection handler (line 225) and is only reset inside the effect keyed on `[active, videoId]` (line 72) — i.e. only when the slide's active state *flips*.
@@ -132,6 +144,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-013] `/api/reports` cursor is hard-coded to 50 while `limit` defaults to 20 — pagination can never advance
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/reports/route.ts:93`, `:104`, `:116`
 - **Confidence:** confirmed
 - **What:** `const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 50)` (default 20, max 50), but the cursor is emitted only when `data.length === 50`: `nextCursor: data.length === 50 ? \`${data[49].createdAt}|${data[49].id}\` : null`.
@@ -142,6 +155,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-014] Non-numeric `limit` query params become `NaN` and 500 the request
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/reports/route.ts:93`, `src/app/api/hashtags/videos/route.ts:14`
 - **Confidence:** confirmed
 - **What:** Both compute the page size with raw `parseInt` + `Math.min`/`Math.max` and never check `Number.isNaN` — unlike every sibling route, which routes through `clampLimit`/`clampInt` (`src/lib/validate.ts:1-9`) precisely to avoid this.
@@ -152,6 +166,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-015] `clampLimit` arguments are inverted on trending hashtags — the default page is 50, not 20
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/hashtags/trending/route.ts:25`, `src/lib/validate.ts:7-9`
 - **Confidence:** confirmed
 - **What:** `clampLimit(value, max = 50, fallback = Math.min(20, max))`. The call is `clampLimit(searchParams.get("limit"), 20, 50)` — i.e. `max = 20` and `fallback = 50`, which is `clampInt(value, 50, 1, 20)`.
@@ -162,6 +177,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-016] Product sheet records `product_open` only for the initially-selected product
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/feednext/components/ProductSheet.tsx:34-40`, `:191`
 - **Confidence:** confirmed
 - **What:** The `product_open` beacon is in a `useEffect` with an empty dependency array, so it fires exactly once on mount using whatever `product` resolved to at mount. Selecting another product (the chip row at line 191 calls `setSelectedId`) re-runs only the clicks-refresh effect (lines 48-64) — no new `product_open`.
@@ -172,6 +188,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-017] Search fetches a window that grows linearly with the page number
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/search/route.ts:57-88`
 - **Confidence:** confirmed
 - **What:** Because `search_all` uses `LIMIT` rather than `OFFSET`, the handler compensates with `const fetchLimit = limit + offset + 1` (line 62) and slices on the API side (`list.slice(offset, offset + limit)`, line 86). Each distinct `page` is also a distinct `cachedJson` key (line 45).
@@ -182,6 +199,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-018] `POST /api/videos` daily-upload cap counts published videos, so the limit is off by one
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/videos/create-upload/route.ts:147-163`
 - **Confidence:** confirmed (the `Video` SELECT additionally depends on an RLS/grant fact — see note)
 - **What:** The guard counts rows in `Video` for `creatorId = user.id` created today — but `Video` rows are only written by `publish_video` in a *later* request (`src/app/api/videos/route.ts:342`), never by `create-upload`.
@@ -193,6 +211,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-019] Admin user/video status updates report success for rows that do not exist
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/users/route.ts:130-133`, `apps/admin/src/app/api/videos/route.ts:107-110`
 - **Confidence:** confirmed
 - **What:** Both `PATCH` handlers read `before` with `maybeSingle()`, then run the update without checking the returned row count, and return `{ ok: true }`. (`apps/admin/src/app/api/moderation/route.ts:109-113` and `.../videos/bulk` do check, so the correct pattern exists in the same codebase.)
@@ -203,6 +222,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-020] Admin list endpoints filter after paging, so `total`/`hasMore` disagree with the rows returned
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/users/route.ts:41-83`, `apps/admin/src/app/api/videos/route.ts:59-84`
 - **Confidence:** confirmed
 - **What:** The server-side `.or(...)` search is followed by a second in-process `.filter(...)` over the fetched page (lines 73-75 / 76). `total` comes from the pre-filter `count` and `hasMore` from `from + rows.length < count`.
@@ -213,6 +233,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-021] `/api/push/test` returns `ok: true` when the push never delivered
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/push/test/route.ts:73-97`
 - **Confidence:** confirmed
 - **What:** After a 6-second polling window, `return NextResponse.json({ ok: status !== "failed", ... })`. If the row is still `pending` when the loop expires, `status === "pending"`, so `ok` is `true`.
@@ -223,6 +244,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-022] `/api/users/[id]/liked` hard-codes 50 rows with no cursor — the liked grid silently truncates
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/users/[id]/liked/route.ts:27-37`
 - **Confidence:** confirmed
 - **What:** `supabase.rpc("get_public_liked_videos", { p_user_id: id, p_limit: 50 })` with no cursor argument, and the response is `{ videos }` only — `nextCursor` is never returned.
@@ -233,6 +255,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-023] Notification read-marking accepts non-UUID ids and 500s on them
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/notifications/route.ts:96-113`
 - **Confidence:** needs-validation
 - **What:** `notificationIds` is validated only as "string, length 1..64" (line 101) — unlike `isValidGuid`, which every sibling route uses (`videos/[id]/like`, `videos/[id]/comments`, `blocks/[id]`, `alerts/[id]`). The array then goes straight into `.in("id", notificationIds)` and `throw error` on failure (line 113).
@@ -244,6 +267,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-024] Deals list passes an unclamped, possibly negative `limit`/`offset` straight to the RPC
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/deals/route.ts:16-24`
 - **Confidence:** needs-validation
 - **What:** `Number.parseInt` guards against `NaN` (`Number.isFinite(limit) ? limit : 24`) but there is no range clamp at all — `limit=100000` and `limit=-5` both pass through unchanged.
@@ -255,6 +279,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-025] Recent-search persistence performs side effects and a nested `setState` inside a state updater
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/features/search/SearchNext.tsx:102-127`
 - **Confidence:** confirmed
 - **What:** `add`, `remove` and `clear` all call `persist()` from inside a `setQueries((prev) => …)` updater. `persist` writes `localStorage` *and* calls `setQueries(...)` again.
@@ -265,6 +290,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-026] Push "test" path asserts an admin role set that disagrees with the panel's authority model
 - **Severity:** info
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/push/test/route.ts:26-45`
 - **Confidence:** confirmed
 - **What:** `isAdminUser` accepts `admin_role ∈ {SUPER_ADMIN, ADMIN}` *in addition to* `isAdmin === true || role === "ADMIN"`, while the panel's gate (`apps/admin/src/proxy.ts:202`) and `requireAdmin` (`apps/admin/src/lib/session.ts:114-116`) accept only `isAdmin || role === "ADMIN"`. The comment at lines 32-36 says the two must not disagree, yet this route keeps the wider set.
@@ -275,6 +301,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-027] Admin proxy idle cookie can be written to a response object that is later replaced
 - **Severity:** info
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/proxy.ts:168-186`, `:196-200`, `:231-237`
 - **Confidence:** needs-validation
 - **What:** `response` is created at line 168 and reassigned to a brand-new `NextResponse.next({request})` inside the Supabase `setAll` callback (line 179). The idle cookie is set on whatever `response` points to at line 231 — i.e. *after* `auth.getUser()`, but *before* the `User` role query at line 196-200 that could in principle trigger another `setAll`.
@@ -286,6 +313,7 @@ Excluded from scope: `node_modules`, `.next`, `dist`, `build`, `graphify-out`, `
 
 ### [BUG-028] Feed GET silently downgrades an authenticated session to anonymous on a transient `getUser()` failure
 - **Severity:** info
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/feed/route.ts:9`, `src/features/feed/loadFeed.ts:129-160`
 - **Confidence:** confirmed
 - **What:** `await supabase.auth.getUser().catch(() => ({ data: { user: null } as never }))` swallows the error and hands `viewer = null` to `loadFeed`. With no viewer, `isAnonFeed` (`loadFeed.ts:129`) becomes true and the response is served from — and written into — the shared `feed:anon` Redis cache.

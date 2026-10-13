@@ -10,7 +10,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-001] Second factor is never enforced on the `/api/*` surface; the only API gate is a 10-minute cookie
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/middleware.ts:415-439`, `src/lib/mfa-ticket.ts:21-22`, `src/lib/session.ts:29-96`, `src/lib/supabase/actions.ts:148-167`, `src/lib/flow/server.ts:281-297`
 - **Principal:** attacker holding only the victim's password (first factor), or anyone who steals an established `sb-*` session cookie.
 - **Boundary + result:** the entire authenticated REST API becomes reachable without the second factor. Concretely they get `POST /api/auth/change-password` (add their own password, then `signOut({scope:"global"})` kills the victim's sessions — permanent account takeover), `POST /api/auth/change-email`, `DELETE /api/auth/linked-accounts` (unlink the victim's Google identity), `GET /api/me/export` (full GDPR data dump), `POST /api/me/avatar`, `GET /api/saved`, `GET /api/notifications`.
@@ -21,7 +21,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-002] `POST /api/auth/mfa` returns the live TOTP secret for an account whose MFA is already enabled
 - **Severity:** high
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/auth/mfa/route.ts:61-67`
 - **Principal:** any authenticated session holder for the target account — a hijacked session, a shared device, or anything that can read one HTTP response (browser extension, proxy, XSS).
 - **Boundary + result:** the account's `totpSecret` is disclosed verbatim inside `otpauthUrl`. Possession of the secret makes the attacker a permanent second factor: they can mint valid codes forever, including after the victim rotates the authenticator, so MFA stops protecting the account at all.
@@ -32,7 +32,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-003] No rate limit on the TOTP check in `PATCH /api/auth/mfa` `action:"disable"` → offline-rate MFA brute force
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/auth/mfa/route.ts:130-160` (compare `:94`, `:165`, `:228` which do limit `verify`, `recovery-codes`, `email-enable`), `src/middleware.ts:428`
 - **Principal:** a session holder who does **not** have the second factor (i.e. exactly the attacker MFA is meant to stop).
 - **Boundary + result:** the 6-digit TOTP can be brute-forced to turn MFA off for the account. `verifyTotp` (`src/lib/totp.ts:52-60`) accepts a ±1 step window, so 3 of 10^6 values are live at any instant → ~333k guesses. The only brake is the middleware's 300 req/min per-IP ceiling (`src/middleware.ts:25`); from a handful of source IPs this is hours, not days.
@@ -43,7 +43,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-004] `PATCH /api/auth/mfa` `action:"disable"` skips TOTP verification entirely when `totpSecret` is null
 - **Severity:** (none — needs validation)
-- **Status:** needs-validation
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/auth/mfa/route.ts:140-155`
 - **Principal:** any authenticated session holder for the account.
 - **Boundary + result:** if a row can reach `totpEnabled = true` with `totpSecret = NULL`, MFA is disabled with **no** proof of the second factor. Combined with SEC-003 that is an unconditional MFA bypass.
@@ -55,7 +55,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-005] `/api/markdown` serves viewer-scoped content under a public shared-cache directive with no `Vary: Cookie`
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/markdown/route.ts:12-21`, `:80-111`, `:120-149`
 - **Principal:** any anonymous visitor (or any CDN node) after an authenticated follower has fetched the same URL.
 - **Boundary + result:** the markdown body of a `followers` / `only_me` video, or of a private account's profile, is stored in the shared cache and served to unauthenticated users. The mirror case (a cached 404 poisoning the CDN against a legitimate follower) also holds.
@@ -66,7 +66,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-006] `record_deal_event` is `SECURITY DEFINER`, granted to `anon`, and unthrottled in the database
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `supabase/migrations/202610020001_deals.sql:132-170`; rate limits that are bypassed: `src/app/api/deals/[id]/tap/route.ts:8-12`, `src/app/api/deals/[id]/route.ts:35-39`, `src/lib/rate-limit.ts:105-106`
 - **Principal:** unauthenticated holder of the public anon key (`NEXT_PUBLIC_SUPABASE_ANON_KEY`, shipped to every browser).
 - **Boundary + result:** `POST /rest/v1/rpc/record_deal_event {"p_deal_id":…,"p_kind":"tap"}` in a loop inflates `Deal.viewCount` / `Deal.tapCount` without limit and inserts one `interaction_events` row per call — unbounded commerce-metric forgery plus unbounded table growth, entirely outside `DEAL_TAP` (20/min) and `DEALS` (30/min).
@@ -77,7 +77,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-007] Five `SECURITY DEFINER` write RPCs stay executable by `anon`, so every app-layer rate limit around them is optional
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `supabase/migrations/202608230001_intent_graph_measurement.sql:167-187` (`join_waitlist`), `:190-217` (`record_search_miss`), `:220-245` (`record_landing_test`), `:202608230005_referral_program.sql:120` (`record_referral_visit`); limits bypassed: `src/app/api/waitlist/route.ts:10-11`, `src/app/api/search/route.ts:16-22,94-98`
 - **Principal:** unauthenticated holder of the public anon key.
 - **Boundary + result:** unbounded inserts into `waitlist`, `search_misses`, `landing_tests` and `referral_events`. Concretely: `join_waitlist` has no route-level protection when called directly, so arbitrary third-party addresses can be injected into the marketing waitlist (only the `unique(email)` constraint limits repeats); `record_search_miss` accepts an arbitrary `p_query`/`p_result_count` pair and pollutes the concierge queue the team reads in `apps/admin/src/app/api/search-misses/route.ts`.
@@ -88,7 +88,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-008] Any authenticated user can grant themselves the Verified badge via direct PostgREST
 - **Severity:** medium
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `supabase/migrations/202609260001_restore_user_client_grants.sql:36`, `supabase/migrations/202608090001_moderation_hardening.sql:61-82`, `supabase/migrations/202608150001_legal_schema.sql:16-33`, `supabase/migrations/202609160002_tier1_subscription_foundation.sql:58-88`, `supabase/migrations/20260831040000_account_lifecycle_consolidated.sql:38-71`
 - **Principal:** any logged-in user holding the public anon key.
 - **Boundary + result:** `PATCH /rest/v1/User?id=eq.<own id>` body `{"isVerified": true}` sets the platform trust badge on their own profile, which is then rendered everywhere the app surfaces verification (`get_user_profile`, feed, comments, `search_all`, profile markdown — e.g. `supabase/migrations/202608200004_settings_privacy_video.sql:652`).
@@ -99,7 +99,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-009] The account owner can rewrite `User.email` out of band with the Supabase Auth identity
 - **Severity:** medium
-- **Status:** confirmed (impact partially needs-validation)
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `supabase/migrations/202609260001_restore_user_client_grants.sql:36`, `supabase/migrations/202608090001_moderation_hardening.sql:61-82`
 - **Principal:** any logged-in user holding the public anon key.
 - **Boundary + result:** `User.email` — the column the app treats as the account's address — can be set to any value by the row owner with no email-confirmation step, because Supabase Auth (`auth.users`) is never involved. It is the lookup key for the admin login-OTP fallback (`apps/admin/src/lib/supabase/actions.ts:151-191`, queried with the service role by `email`) and the address subscription/reminder mail is sent to (`src/app/api/cron/subscription-reminders/route.ts:39,60-65`, `src/app/api/me/export/route.ts:23`).
@@ -111,7 +111,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-010] Admin IP derivation trusts the client-supplied leftmost `X-Forwarded-For`, defeating the gate throttle and the audit trail
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/gate/route.ts:43-52` (and the audit rows written at `:66`, `:90-95`, `:144-149`), `apps/admin/src/lib/session.ts:22-27,42-50`, `apps/admin/src/lib/audit.ts:14-19,47-56`; contrast the hardened helper `apps/admin/src/lib/rate-limit.ts:11-25`
 - **Principal:** unauthenticated attacker against `admin.getnayi.com`.
 - **Boundary + result:** the "5 unlock attempts per 10 min per IP" throttle on `POST /gate` is keyed on `gate:attempt:ip:<attacker-chosen value>`, so rotating the header removes the only brake on guessing `ADMIN_ACCESS_KEY`. Separately, every `admin_audit_log.ip` and every gate audit row records the same attacker-chosen value, so the security log can be forged at will.
@@ -122,7 +122,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-011] `creator_100` roster is readable by the public anon key
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `supabase/migrations/202608230002_catalog_earnings_growth.sql:151-163`
 - **Principal:** unauthenticated holder of the public anon key.
 - **Boundary + result:** `GET /rest/v1/creator_100` returns the full roster of the paid creator programme — every member's `user_id` and join date. The companion earnings function was explicitly locked down for exactly this reason (`202609160001_tier0_security_fixes.sql:89-92`), but this table's select policy is `using (true)`.
@@ -133,7 +133,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-012] `security_event_log` is executable by `anon`, so the admin Security Events console can be forged
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `supabase/migrations/202609300003_security_events_telemetry_fix.sql:14-17`, rendered by `apps/admin/src/app/api/security-events/route.ts:14-50`
 - **Principal:** unauthenticated holder of the public anon key.
 - **Boundary + result:** `POST /rest/v1/rpc/security_event_log {"p_event_type":"admin_login_failed","p_scope":"admin","p_key":"…","p_detail":{…}}` writes rows into the table the admin `/security` console renders, including the `admin_login_failed` / `gate_failed` / `rate_limit_blocked` counters that drive incident triage. No account or console row is created, so it is telemetry poisoning rather than privilege gain.
@@ -144,7 +144,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-013] `csp_reports` accepts unauthenticated inserts with `WITH CHECK (true)`
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `supabase/migrations/202608300001_csp_reports.sql:36-39`, sink at `src/app/api/csp-report/route.ts:113-126`
 - **Principal:** unauthenticated holder of the public anon key.
 - **Boundary + result:** `POST /rest/v1/csp_reports` with an arbitrary body writes a row directly, bypassing the route's rate limit entirely (the route's 30/min bucket is at `csp-report/route.ts:89-92`, and its token/IP bucketing is irrelevant when PostgREST is called directly). Result is unbounded write amplification plus attacker-controlled `script_sample` / `blocked_uri` text landing in the same table operators use to triage CSP violations.
@@ -155,7 +155,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-014] `/api/vitals` is an unauthenticated log-forging sink
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/vitals/route.ts:14-16,18-40,42-66`
 - **Principal:** unauthenticated caller.
 - **Boundary + result:** attacker-chosen `name`, `value`, `rating` and `page` strings are written verbatim to server stdout/log aggregation, up to 20 items × 8 KB per request, with no rate limit of its own (only the proxy's 300/min per IP). Result is log injection (forged "web-vital" lines, ANSI/newline smuggling into log viewers) and cheap log-volume exhaustion on a shared log pipeline.
@@ -166,7 +166,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-015] Unauthenticated `/api/version` and `/api/health` disclose deployment and infrastructure facts
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/version/route.ts:17-27`, `src/app/api/health/route.ts:22-35`
 - **Principal:** unauthenticated caller.
 - **Boundary + result:** `GET /api/version` returns `VERCEL_DEPLOYMENT_ID` or `VERCEL_GIT_COMMIT_SHA`; `GET /api/health` returns per-integration `{supabase, redis, bunnyStream, bunnyStorage}` status, which tells an attacker exactly which mitigations are live (e.g. "redis: unconfigured" ⇒ the rate-limit store is per-instance memory, so every limit in this report is N× weaker).
@@ -177,7 +177,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-016] The service-role key is referenced from the main app's Edge bundle, contradicting the documented isolation posture
 - **Severity:** low
-- **Status:** needs-validation
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/middleware.ts:34,207-214`, `src/lib/mfa-ticket.ts:24-36`, `src/lib/security-log.ts:94-98`, `src/app/api/csp-report/route.ts:44-50,94-108`, `src/lib/supabase/admin.ts:1-15`; policy statement at `AGENTS.md:88`
 - **Principal:** depends on deployment configuration.
 - **Boundary + result:** if `SUPABASE_SERVICE_ROLE_KEY` is present in the main Vercel project's environment, it is pulled into the Edge middleware bundle (where the code explicitly falls back to it for two HMAC keys at `middleware.ts:211` and `csp-report/route.ts:47`) and used for unauthenticated `security_events` / `csp_reports` writes. The key bypasses RLS entirely.
@@ -189,7 +189,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-017] Main-app CSP allows `connect-src` to any https origin
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/middleware.ts:242`
 - **Principal:** any script that survives `script-src` (nonce + `strict-dynamic`) — i.e. a future injection, or a compromised dependency script already trusted by the nonce.
 - **Boundary + result:** such a script can `fetch`/`sendBeacon` to any https host, exfiltrating DOM, cookies-adjacent state, or session-derived data off-origin. `script-src` is otherwise strict (nonce + `strict-dynamic`, no `unsafe-inline` in prod), so this is the one directive that undoes that work.
@@ -200,7 +200,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-018] Product Q&A exposes the asker's internal `userId` to anonymous readers
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `supabase/migrations/20260913120000_product_questions.sql:31-34`, `src/app/api/products/[id]/questions/route.ts:30-46`
 - **Principal:** unauthenticated reader of any product page.
 - **Boundary + result:** `GET /api/products/[id]/questions` (and the underlying `product_questions` select) returns the stable internal `userId` of every question author to anyone, not just their `@username`. Internal ids are the join key used across the admin API (`apps/admin/src/app/api/...` everywhere reads `User.id`), so this hands out an enumerable identifier for account-targeted enumeration and correlation with any other id-leaking surface.
@@ -211,7 +211,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-019] `GET /api/me/export` returns the entire personal dataset without the re-authentication the codebase mandates elsewhere
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/me/export/route.ts:8-92`, contrast `src/app/api/me/verify-password/route.ts:7-16`
 - **Principal:** any authenticated session holder (stolen cookie, shared device, XSS).
 - **Boundary + result:** one GET returns profile, notification preferences, consent history, every video, product, comment, like, save, follow, follower, block, watch-progress row, 1000 interaction events, 500 notification-event payloads and every push endpoint host. There is no password re-auth and only a 3/hour limit keyed on the user id.
@@ -222,7 +222,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-020] `/api/push/test` accepts a *third* definition of "is an admin", contradicting its own comment
 - **Severity:** low
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/push/test/route.ts:26-45`, contrast `apps/admin/src/proxy.ts:202`, `apps/admin/src/lib/session.ts:116`, `apps/admin/src/lib/routes.ts:37`
 - **Principal:** a user holding only an `admin_role` value (`LEGAL_EDITOR`, `CONTENT_ADMIN`, `MODERATOR`, …) but not `isAdmin` / `role = 'ADMIN'`.
 - **Boundary + result:** the account can create a `Notification` row and trigger the push delivery pipeline (`push/test/route.ts:56-70`, service-role insert) even though the admin panel would bounce it to the main site. Blast radius is limited to a push addressed to the caller's own account, but it is a concrete "two answers to is-this-user-an-admin" gap of exactly the kind the file's own comment says it closed.
@@ -233,7 +233,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-021] Non-constant-time comparison of the 6-digit TOTP in both apps
 - **Severity:** info
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/lib/totp.ts:52-60`, `src/lib/supabase/mfa-actions.ts:168-175`, `apps/admin/src/lib/supabase/actions.ts:33-45`
 - **Principal:** an attacker measuring response timing against the MFA endpoints.
 - **Boundary + result:** nothing demonstrated — this is a deviation from the constant-time pattern used correctly everywhere else in the codebase (`src/lib/mfa-ticket.ts:50-55`, `apps/admin/src/lib/mfa-session.ts:47-52`, `src/app/api/webhooks/*/route.ts`).
@@ -244,7 +244,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-022] `GET /gate` claims the single-use token with GET-then-DEL, so two clients can both mint a gate ticket
 - **Severity:** info
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/gate/route.ts:115-140`
 - **Principal:** anyone who has observed or intercepted a valid one-time unlock token (referrer log, proxy log, shoulder-surf).
 - **Boundary + result:** both racers receive an identical `gn_admin_gate` cookie bound only to their User-Agent hash. No privilege is gained over the legitimate holder; the effect is that the "single-use" property does not hold.
@@ -255,7 +255,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-023] Admin CSP ships `script-src 'unsafe-inline'` with no nonce, unlike the main app
 - **Severity:** info
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/next.config.js:12-18`, contrast `src/middleware.ts:234-252`
 - **Principal:** any HTML/JS injection into an admin-rendered string.
 - **Boundary + result:** would be full script execution in the admin origin — i.e. every panel action, with the operator's live `sb-*` session. **I found no reachable injection point**: the only `dangerouslySetInnerHTML` in either app is the static JSON-LD block at `src/app/layout.tsx:181-184`, and all admin-rendered values (`admin_note`, comment `text`, video titles) go through normal JSX text nodes.
@@ -266,7 +266,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-024] `/api/events/batch` origin check is a no-op whenever `Origin` and `Referer` are both absent
 - **Severity:** info
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `src/app/api/events/batch/route.ts:64-86`
 - **Principal:** a non-browser client posting directly.
 - **Boundary + result:** nothing beyond what the IP-keyed per-video/per-product throttles already bound; the telemetry-integrity consequences of this endpoint were already closed by `202609160001_tier0_security_fixes.sql` (service-role-only `increment_views_batch`) and by the per-IP product/profile/impression/coupon budgets at `events/batch/route.ts:109-115`.
@@ -277,7 +277,7 @@ query → response, cross-checked against the SQL that the handler depends on.
 
 ### [SEC-025] Admin `PATCH /api/users` lets any admin rewrite another admin's role and verification flag
 - **Severity:** info
-- **Status:** confirmed
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Location:** `apps/admin/src/app/api/users/route.ts:90-174`
 - **Principal:** any authenticated admin on the panel.
 - **Boundary + result:** subject to the self-change guard (`id === auth.user.id`, `:104-106`) and the ADMIN-promotion block (`:113-118`), one admin can suspend, demote or un-verify a *peer* admin; `POST` on the same route can also grant a paid plan to anyone (`:183-249`). This is same-trust-tier peer action, so it is an authorisation-model observation rather than a privilege boundary crossing — but it means the panel has no separation between "moderator" and "super admin" beyond the `isAdmin || role === 'ADMIN'` boolean.

@@ -9,6 +9,7 @@ reference searches except where noted.
 
 ### [TODO-001] Scheduled-post feature ships a UI + DB column + index but the publishing worker was never built
 - **Severity:** high
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** stub
 - **Location:** `src/features/upload/UploadNext/parts/SchedulePicker.tsx:66`, `src/features/upload/UploadNext/index.tsx:46`, `src/app/api/videos/route.ts:370`, `supabase/migrations/202609250005_scheduled_posts.sql:3`, `supabase/migrations/202609250005_scheduled_posts.sql:9`, `src/app/(main)/help/page.tsx:27`
 - **What:** A complete scheduling UI (picker, "Schedule post" CTA label, `scheduledAt` form field, `p_scheduled_at` plpgsql param, `Video.scheduledAt` column, and a partial index `idx_video_scheduled_due` built explicitly "for the background job") exists — but the migration's own header says *"A background job (**future cron**) will flip status to PUBLISHED at the scheduled time"*, and that job does not exist. `vercel.json` has only `account-cleanup`, `subscription-reconcile`, `subscription-reminders`. No route, no pg_cron, no SQL function anywhere flips `PENDING` → `PUBLISHED` on `scheduledAt <= now()`.
@@ -19,6 +20,7 @@ reference searches except where noted.
 
 ### [TODO-002] Admin "API keys" panel is a hardcoded mock that mints a literal fake key
 - **Severity:** high
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** placeholder-content
 - **Location:** `apps/admin/src/app/(panel)/api-keys/page.tsx:22`, `:62`, `:68`, `apps/admin/src/components/admin/AdminSidebar.tsx:116`
 - **What:** `const apiKeys: ApiKeyRow[] = []` is hardcoded empty. The "Generate key" button just flips local state, and the "generated" key rendered is the string literal `(demo placeholder) gn_live_9f2k_x8q1_mz4p_t7w0_abcd`. The adjacent `Revoke` button's only handler is `onClick={(e) => e.stopPropagation()}`. There is no `/api/api-keys` route in the admin app.
@@ -29,6 +31,7 @@ reference searches except where noted.
 
 ### [TODO-003] Admin "Support tickets" panel is a shell over a permanently-empty array
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** placeholder-content
 - **Location:** `apps/admin/src/app/(panel)/support/page.tsx:23`, `:43`, `:46`, `:71`, `:78`, `apps/admin/src/components/admin/AdminSidebar.tsx:126`
 - **What:** `const tickets: SupportTicket[] = []` is hardcoded. The `DataTable`, `StatusBadge` columns, detail sheet, "Send reply" and "Resolve/Reopen" buttons are all written and all unreachable — `selected` can never become non-null. Line 71 renders a canned reply, "Thanks for reporting. We are looking into this and will update you within 24 hours," that no code ever sends.
@@ -39,6 +42,7 @@ reference searches except where noted.
 
 ### [TODO-004] `/api/deals/new` — implemented, rate-limited, tested, and called by nothing
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/app/api/deals/new/route.ts:1`, `src/app/api/deals/new/route.test.ts:38`, `tests/e2e/deals.spec.ts:49`
 - **What:** Full POST handler with role+profile gate (migration `202610060004`), unit tests and e2e tests — but no production caller. The only client for deals is `src/features/deals/DealsClient.tsx:92`, which fetches `/api/deals` (list) and `/api/deals/{id}/tap`; it never POSTs to `/api/deals/new`. Repo-wide grep for `deals/new` returns only the route, its tests, the migration, and e2e.
@@ -49,6 +53,7 @@ reference searches except where noted.
 
 ### [TODO-005] `/api/billing/plan-change` — full Razorpay plan-change flow with no caller
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/app/api/billing/plan-change/route.ts:22`, `src/app/api/billing/status/route.ts:91`
 - **What:** A complete upgrade/downgrade endpoint (validate target plan → verify ownership → idempotent Razorpay subscription update → `pendingPlanChangeTo`/`pendingPlanChangeAt` bookkeeping → `apply_plan_event`). `BillingClient.tsx` only calls `/api/billing/checkout`, `/api/billing/verify`, `/api/billing/cancel`, `/api/creator/application`, `/api/categories`. Nothing POSTs to `/api/billing/plan-change`; `BillingClient` renders plan cards whose only action is checkout.
@@ -59,6 +64,7 @@ reference searches except where noted.
 
 ### [TODO-006] `/api/billing/status` — only reachable from an e2e test
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/app/api/billing/status/route.ts:1`, `tests/e2e/creator-subscription.spec.ts:88`
 - **What:** The handler returns plan, status, entitlements, quota and `pendingCheckout`/`pendingPlanChange` (lines 101-121). The billing page computes all of this server-side directly (`src/app/(main)/settings/billing/page.tsx:50-74`) and passes it as props; nothing in the app fetches `/api/billing/status`. The single reference in the repo is an e2e test.
@@ -69,6 +75,7 @@ reference searches except where noted.
 
 ### [TODO-007] `/api/push/status` — orphaned endpoint, never fetched
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/app/api/push/status/route.ts:4`, `src/lib/push.ts:3`
 - **What:** Returns `{ supported, permission: "unknown", clientCheckRequired: true, subscriptions }`. No source file references the string `push/status`. `src/lib/push.ts` calls `/api/push/vapid-public-key`, `/api/push/subscribe`, `/api/push/unsubscribe` only; `NotificationsSettingsClient` calls `/api/push/preferences`.
@@ -79,6 +86,7 @@ reference searches except where noted.
 
 ### [TODO-008] `/api/push/test` — admin-only diagnostic endpoint with no UI
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/app/api/push/test/route.ts:13`, `:14`, `:76`
 - **What:** Sends a real "Getnayi test notification" push to the calling admin's own account, then busy-polls `push_delivery_queue` for up to 6 seconds (`WAIT_MS = 6000`, `sleep(700)` in a loop) before answering. Nothing fetches it. The admin app has a `/api/push-health` route and a `scaling` panel instead.
@@ -89,6 +97,7 @@ reference searches except where noted.
 
 ### [TODO-009] `/api/me/history` — "continue watching" endpoint with no consumer
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/app/api/me/history/route.ts:15`, `src/lib/batch-events.ts:2`
 - **What:** A paginated reader for `get_my_watch_history` whose own doc comment says "The heartbeat writer (record_events_batch) is the source; this is its reader — previously write-only." Nothing in `src/` calls `/api/me/history`. No continue-watching row exists on the profile or feed.
@@ -99,6 +108,7 @@ reference searches except where noted.
 
 ### [TODO-010] Nine source files under `src/` with zero importers
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/components/landing/WaitlistForm.tsx:11`, `src/features/landing/LandingForm.tsx:3`, `src/components/native/Pressable.tsx:13`, `src/components/native/Reveal.tsx:7`, `src/components/native/StateCrossfade.tsx:7`, `src/components/states/NoInternet.tsx:7`, `src/components/ui/DisclosureChip.tsx:17`, `src/components/ui/Textarea.tsx:9`, `src/hooks/useBatchViews.ts:8`
 - **What:** Verified zero importers each (repo-wide grep, `node_modules`/`.next`/outputs excluded; only self-references and, for `WaitlistForm`, a CHANGELOG line). Notable:
@@ -112,6 +122,7 @@ reference searches except where noted.
 
 ### [TODO-011] `src/features/landing/landing.css` — 99-line stylesheet imported by nobody
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/features/landing/landing.css:1` (`.ln-root`), `:45` (`.ln-form`), `:88` (media queries)
 - **What:** Defines the complete `ln-*` landing-page system (`.ln-root`, `.ln-shell`, `.ln-hero`, `.ln-form`, `.ln-demo-grid`, `.ln-cta`, `.ln-footer`, plus 768/1024 media queries). Repo-wide grep for `landing.css` returns **0 hits**. Its only consumers would be `LandingForm.tsx` (itself dead, TODO-010) and `WaitlistForm.tsx` (dead, uses `ui/` classes). The only `.ln-*` references anywhere are inside this file plus `LandingForm.tsx`.
@@ -122,6 +133,7 @@ reference searches except where noted.
 
 ### [TODO-012] `WeeklyStrip` and `ABGate` — components for a landing page that no longer exists
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/components/WeeklyStrip.tsx:12`, `src/components/landing/ABGate.tsx:8`
 - **What:** Neither is imported anywhere (`src/app/page.tsx` renders the feed; there is no landing route in the 58 `page.tsx` files). `WeeklyStrip` fetches `/api/weekly` (which does exist and calls `get_weekly_trending_videos`); `ABGate` reads `?v=` and POSTs `landing_view` to `/api/events/batch`.
@@ -132,6 +144,7 @@ reference searches except where noted.
 
 ### [TODO-013] Five unused runtime dependencies in the main `package.json`
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `package.json:33` (`bcryptjs`), `package.json:34` (`class-variance-authority`), `package.json:37` (`lenis`), `package.json:41` (`next-auth`), `package.json:48` (`zod`); plus `package.json:57` (`@types/bcryptjs`)
 - **What:** Grepped the package name **and** its common import subpaths across `src/`, `tests/`, `visual/`, `scripts/` — zero imports for all five.
@@ -147,6 +160,7 @@ reference searches except where noted.
 
 ### [TODO-014] `hinglish`/`HINGLISH` copy alias and other unreferenced exports
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/lib/copy.ts:19` (`export const HINGLISH = COPY`), `src/design-system/animations.ts:7` (`NATIVE_CALM`), `src/design-system/animations.ts:9` (`nativeTransition`), `src/utils/format.ts:8` (`formatFollowers`), `src/services/storage.ts:41` (`useStoredState`), `src/lib/external-link.ts:95` (`isInstalledPwa`), `src/lib/batch-events.ts:123` (`flushNow`), `src/lib/batch-events.ts:132` (`getQueueSize`), `src/lib/shareCopy.ts:57` (`buildWhatsAppPreview`)
 - **What:** Each identifier appears **only at its own definition line** (verified by whole-tree grep incl. tests). Notes:
@@ -160,6 +174,7 @@ reference searches except where noted.
 
 ### [TODO-015] Dead helper exports in `entitlements.ts`, `admin/lib`, and `bunny.ts`
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/lib/entitlements.ts:48` (`getEntitlements`), `src/lib/entitlements.ts:56` (`canUploadVideo`), `src/lib/bunny.ts:123` (`signedPlaybackUrl`), `src/lib/bunny.ts:150` (`signedPreviewUrl`), `apps/admin/src/lib/routes.ts:49` (`checkAdminAccess`), `apps/admin/src/lib/session.ts:42` (`rateLimitGuard`), `apps/admin/src/lib/session.ts:29` (`rateLimitResponse`)
 - **What:**
@@ -174,6 +189,7 @@ reference searches except where noted.
 
 ### [TODO-016] `src/constants/index.ts` ships a second, parallel copy of app config and nav
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** dead-code
 - **Location:** `src/constants/index.ts:1` (`APP_CONFIG`), `:10` (`NAV_ITEMS`), `:18` (`CATEGORIES`)
 - **What:** A second constants module duplicating live config. `APP_CONFIG` is imported by nobody (grep: only `startup-docs/trd/TRD-002-frontend-architecture.md:114`). It hardcodes `maxCaptionLength: 280`, `supportEmail: "support@Getnayi.app"` (note the `.app` TLD, and capital G), `tagline`, `apiUrl` from `NEXT_PUBLIC_API_URL`. `NAV_ITEMS` is imported only by `apps/design-lab/src/components/Gallery.tsx:59` — a separate app that hardcodes its own copy. `CATEGORIES` (8 hardcoded slugs) is imported by `BrandApplicationClient.tsx:10` and `CookiesClient.tsx:16`, while the live category list comes from `/api/categories` (`BrandApplicationClient.tsx:177` fetches it).
@@ -184,6 +200,7 @@ reference searches except where noted.
 
 ### [TODO-017] Three fabricated creator testimonials ship as the live pricing default
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** placeholder-content
 - **Location:** `src/lib/pricing-config.ts:18` (`SAMPLE_TESTIMONIALS`), `:25`, `:36`, `:47`, `:110`, `src/lib/pricing-config.ts:111` (`proofStats: []`)
 - **What:** Three invented endorsements with named handles — "Ananya Rao" `@ananya.reviews`, "Karthik Menon" `@karthik.tech`, "Priya Nair" `@priya.home` — with specific outcome claims ("Went from 4 to 20 uploads a month", "Doubled product-link clicks in a month"). They are the default `testimonials` when no `pricing_config` AppSetting row exists. `mergeConfig` (line 136) force-defaults `isSample: t.isSample !== false`, so stored entries are also treated as sample unless explicitly unchecked.
@@ -194,6 +211,7 @@ reference searches except where noted.
 
 ### [TODO-018] Every `catch {}` in the codebase is silent — 69 occurrences, several on money and delete paths
 - **Severity:** medium
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** stub
 - **Location:** `src/services/storage.ts:25`, `:32`, `src/components/landing/ReferralCapture.tsx:17`, `src/components/landing/ABGate.tsx:21`, `:33`, `src/app/api/videos/[id]/like/route.ts:49`, `src/app/api/videos/[id]/save/route.ts:46`, `src/app/api/users/[id]/follow/route.ts:53`, `src/lib/redis.ts:57`, `:64`, `:108`, `src/lib/supabase/pool.ts:31`, `:46`, `src/features/feednext/components/ProductSheet.tsx:97` (and ~55 more; grouped)
 - **What:** Empty catch blocks swallow every error with zero logging. Most are benign (localStorage reads, analytics beacons). Several are not: the like/save/follow handlers and `pool.ts` cookie-setting catch-and-drop on the write path.
@@ -205,6 +223,7 @@ reference searches except where noted.
 
 ### [TODO-019] Two e2e tests self-skip whenever the feed is empty or has one slide
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** disabled-code
 - **Location:** `tests/e2e/feed.spec.ts:56`, `:82`, `tests/e2e/feed.spec.ts:151`
 - **What:** `test.skip()` inside the test body when `!data.videos?.length`, when `count < 2`, and (line 151) a third data-dependent skip. These report as **skipped, not failed**, so a green CI run proves nothing about deep-link resolution or single-active-player behaviour.
@@ -216,6 +235,7 @@ reference searches except where noted.
 
 ### [TODO-020] Stale `eslint-disable` comments that no longer suppress anything
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** marker
 - **Location:** `src/features/feednext/components/ProductDock.tsx:54`, `src/features/feednext/components/ProductSheet.tsx:39`, `src/features/upload/UploadNext/parts/ProductSheet.tsx:94`, `src/features/feednext/FeedNextClient/hooks/useFeedRuntime.ts:234`
 - **What:** Four `// eslint-disable-next-line react-hooks/exhaustive-deps` suppressions. `ProductDock` and both `ProductSheet`s import no hooks from `react` at all (their state is props-driven), so the rule cannot fire on the following line. The `ProductSheet` ones sit directly above `useEffect` bodies that do read their deps.
@@ -226,6 +246,7 @@ reference searches except where noted.
 
 ### [TODO-021] `/api/me/delete` is a permanent 410 tombstone kept "for one release" — still shipping
 - **Severity:** low
+- **Status:** fixed - remediated on branch remediation/audit-2026-10-11; full gate green (typecheck, lint, verify:css, verify:illustrations, verify:tokens, verify:lib-fork, test:visual 12/12 with zero baseline updates, root + admin production builds).
 - **Type:** disabled-code
 - **Location:** `src/app/api/me/delete/route.ts:6`, `:23`
 - **What:** The file header says *"Legacy endpoint kept for one release"* (2026 era; the comment dates to the lifecycle migration). The handler authenticates, rate-limits, then unconditionally returns HTTP 410 with a fixed message. No client references it (grep for `me/delete` in `src/` returns only this file).
@@ -236,6 +257,7 @@ reference searches except where noted.
 
 ### [TODO-022] Zero `TODO`/`FIXME`/`HACK`/`XXX`/`@ts-ignore` in source; the 14 "TODOs" are a false positive
 - **Severity:** info
+- **Status:** no action - negative result; verified clean, nothing to fix (see Fix: None).
 - **Type:** marker
 - **Location:** `src/features/upload/UploadNext/index.tsx:228-232`, `src/features/feednext/geometry.ts:12`, `:21`, `:39`, `:48`, `:64`, `:74`, `:79`, `:164`, `:169`
 - **What:** The prior count of "TODO 14" is an artifact of case-insensitive substring matching against `…GapToDock`, `…contentGapToDock` and the upload step machine's literal `"todo"` step state. A case-sensitive `\b(TODO|FIXME|HACK|XXX)\b` sweep over `src/`, `apps/` returns **one** match, and it is in `.agents/skills/impeccable/scripts/live-browser.js:7247` — vendored skill tooling, not project source.
@@ -246,6 +268,7 @@ reference searches except where noted.
 
 ### [TODO-023] Categories are clean: no unused CSS classes, no orphaned routes, no disabled feature flags
 - **Severity:** info
+- **Status:** no action - negative result; verified clean, nothing to fix (see Fix: None).
 - **Type:** dead-code
 - **Location:** n/a
 - **What:** Verified and clean:

@@ -5,16 +5,15 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Download, X } from "lucide-react";
 import { ENGAGED_EVENT, isEngagedForInstall } from "@/lib/pwa/engagement";
 import { PUSH_SHEET_OPENED_EVENT, PUSH_SHEET_RESOLVED_EVENT } from "@/lib/pwa/push-prompt";
+import {
+  getCapturedInstallPromptEvent,
+  type BeforeInstallPromptEvent,
+} from "./install-prompt-event";
 import "@/features/ui/ui.css";
 
 function fireSheetEvent(name: string) {
   window.dispatchEvent(new Event(name));
 }
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
 
 const DISMISS_KEY = "getnayi-pwa-dismissed-at";
 const INSTALLED_KEY = "getnayi-pwa-installed";
@@ -64,6 +63,11 @@ export function InstallPrompt() {
     if (isStandalone() || wasRecentlyDismissed() || wasInstalled()) return;
 
     const installable = { current: false };
+    const captured = getCapturedInstallPromptEvent();
+    if (captured) {
+      installable.current = true;
+      setDeferred(captured);
+    }
 
     const maybeShow = () => {
       if (isEngagedForInstall() && (installable.current || isIOSFallbackDevice())) {

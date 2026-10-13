@@ -13,7 +13,6 @@ import {
   type LegalStatusDoc,
   type PendingDoc,
 } from "./consent-gate";
-import "@/features/legal/legal.css";
 
 const NECESSARY = [
   {

@@ -191,6 +191,7 @@ Before outputting any UI code, state your "Design Read" in one line: **"Reading 
 ## Knowledge graph (graphify) — OPTIONAL
 
 - The repo knowledge graph lives at `graphify-out/graph.json` (scope: `src/` + `apps/admin/` only; `.graphifyignore` is authoritative for the corpus).
+- **The checked-in graph is stale (verified 2026-10-13):** `graph.json` still carries nodes and import edges for files that no longer exist — `src/app/(main)/profile/ProfileClient.tsx`, deleted in the `ProfileNext` migration, is one (see DEBT-022 in `docs/audits/tech-debt.md`) — because `graphify update .` has not been re-run since. Prefer `grep`/`glob` for file-level questions until someone with the CLI rebuilds the graph, then delete this note.
 - **Graphify is a convenience, not a gate.** If the `graphify` CLI is available on PATH, you MAY use it to orient quickly:
   - `graphify query "<question>"` — scoped subgraph (BFS from matched nodes); add `--budget 4000` for more output
   - `graphify path "<Symbol A>" "<Symbol B>"` — how two nodes connect
@@ -198,6 +199,8 @@ Before outputting any UI code, state your "Design Read" in one line: **"Reading 
 - **If graphify is NOT installed or fails, do NOT wait for it or try to install it.** Immediately fall back to standard exploration: `grep`, `glob`, `read`, and the `task` tool (explore subagent). Never block a task on graphify availability.
 - **New/changed files join automatically** (when graphify is installed): git hooks (`graphify hook install`) do an incremental AST rebuild after every commit (log: `~/.cache/graphify-rebuild.log`). After a real refactor run `graphify update .` manually (AST-only, no LLM cost).
 - Never index vendored/skill directories — if the corpus scope needs to change, edit `.graphifyignore`, never delete it.
+
+> **Hand-maintained note (2026-10-13, DEBT-021):** the block below is verbatim template output. The only copy of its generator in this repo ships with the admin app — `apps/admin/node_modules/next/dist/server/lib/generate-agent-files.js` (Next 16.3.1); the root app is on Next 15.5.26, which has no such file, so the bare `node_modules/next/...` path inside the block does not resolve from this directory. `hasCurrentAgentRules()` currently returns true for both `.` and `./apps/admin`, so an upsert rewrites nothing — edit **outside** the markers (here) and never inside them, because that mismatch is the only thing that makes the generator write.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

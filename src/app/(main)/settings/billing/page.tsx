@@ -146,17 +146,23 @@ export default async function BillingPage({
 
   return (
     <BillingClient
-      plan={subscription.plan}
-      status={subscription.status}
-      renewsAt={subscription.renewsAt}
+      subscription={subscription}
       entitlements={entitlements}
       quota={quota}
-      dunning={dunning}
       plans={plans}
       purchasable={purchasable}
       introHints={introHints}
       prefill={{ name: user!.name ?? null, email: user!.email }}
-      config={config}
+      config={{
+        eyebrow: config.eyebrow,
+        headline: config.headline,
+        subhead: config.subhead,
+        ctaLabel: config.ctaLabel,
+        targetPlan: config.targetPlan,
+        ctaReassurance: config.ctaReassurance,
+        defaultCycle: config.defaultCycle,
+        annualNote: config.annualNote,
+      }}
       intent={intent}
       isCreator={await hasCreatorCapability(user!.id, state.role)}
       creatorSetupComplete={state.creatorSetupComplete}

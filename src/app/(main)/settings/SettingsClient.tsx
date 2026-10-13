@@ -23,6 +23,7 @@ import {
   MessageSquareQuote,
   User,
   Briefcase,
+  CreditCard,
 } from "lucide-react";
 import { Avatar } from "@/lib/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
@@ -120,6 +121,15 @@ export function SettingsClient({ me, blockedCount, quota, accountSection }: Prop
       icon: <Film size={20} />,
       label: "Your videos",
       href: "/settings/media",
+    },
+  ];
+
+  const SUBSCRIPTION: SettingItem[] = [
+    {
+      id: "billing",
+      icon: <CreditCard size={20} />,
+      label: "Plan & billing",
+      href: "/settings/billing",
     },
   ];
 
@@ -250,6 +260,11 @@ export function SettingsClient({ me, blockedCount, quota, accountSection }: Prop
         <section className="st-section">
           <p className="st-section-head">General</p>
           {renderGroup(GENERAL)}
+        </section>
+
+        <section className="st-section">
+          <p className="st-section-head">Subscription</p>
+          {renderGroup(SUBSCRIPTION)}
         </section>
 
         <section className="st-section">

@@ -139,6 +139,13 @@ export default function BillingClient({
   const [justUpgraded, setJustUpgraded] = useState<null | "confirmed" | "mandate" | "delayed">(
     null
   );
+  const [planChangePlan, setPlanChangePlan] = useState<PlanId | null>(null);
+  const [planChangeError, setPlanChangeError] = useState<string | null>(null);
+  const [planChangeErrorPlan, setPlanChangeErrorPlan] = useState<PlanId | null>(null);
+  const [pendingPlanChange, setPendingPlanChange] = useState<{
+    toPlan: string;
+    since: string;
+  } | null>(null);
 
   /** A cycle is sellable only when the SERVER catalog resolves it. */
   function sellable(cardId: PlanId, c: BillingCycle): boolean {
@@ -317,6 +324,67 @@ export default function BillingClient({
     }
   }
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/billing/status", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = await res.json();
+        if (!cancelled && body?.pendingPlanChange) {
+          setPendingPlanChange(body.pendingPlanChange);
+        }
+      } catch {
+        setPendingPlanChange(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handlePlanChange(targetPlan: PlanId) {
+    setPlanChangePlan(targetPlan);
+    setPlanChangeError(null);
+    setPlanChangeErrorPlan(null);
+    try {
+      const res = await fetch("/api/billing/plan-change", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toPlanId: targetPlan }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body?.ok) {
+        setPlanChangePlan(null);
+        setPendingPlanChange({ toPlan: targetPlan, since: new Date().toISOString() });
+        toast(
+          `Plan change to ${
+            plans.find((p) => p.id === targetPlan)?.nameOverride ??
+            plans.find((p) => p.id === targetPlan)?.name ??
+            targetPlan
+          } scheduled.`
+        );
+        router.refresh();
+        return;
+      }
+
+      const code = typeof body?.error?.code === "string" ? body.error.code : null;
+      if (code === "NO_ACTIVE_SUBSCRIPTION" || code === "NO_SUBSCRIPTION_REF") {
+        setPlanChangePlan(null);
+        await handleCheckout(targetPlan);
+        return;
+      }
+
+      setPlanChangeError(body?.error?.message ?? "Could not change plan");
+      setPlanChangeErrorPlan(targetPlan);
+      setPlanChangePlan(null);
+    } catch {
+      setPlanChangeError("Network error. Please try again.");
+      setPlanChangeErrorPlan(targetPlan);
+      setPlanChangePlan(null);
+    }
+  }
+
   // Show "Payment processing" state when a pending checkout exists
   const isProcessing = Boolean(pendingCheckout);
 
@@ -418,6 +486,25 @@ export default function BillingClient({
             >
               Dismiss
             </button>
+          </section>
+        )}
+
+        {pendingPlanChange && (
+          <section className="sub-alert sub-alert--soft" role="status" aria-live="polite">
+            <span className="sub-alertIcon">
+              <Sparkles size={17} strokeWidth={2.2} aria-hidden />
+            </span>
+            <div className="sub-alertBody">
+              <h2 className="sub-alertTitle">Plan change scheduled</h2>
+              <p className="sub-alertText">
+                Switching to{" "}
+                {plans.find((p) => p.id === pendingPlanChange.toPlan)?.nameOverride ??
+                  plans.find((p) => p.id === pendingPlanChange.toPlan)?.name ??
+                  pendingPlanChange.toPlan}
+                {renewsAt ? ` — effective ${formatDate(renewsAt)}.` : "."} Your current plan stays
+                active until then.
+              </p>
+            </div>
           </section>
         )}
 
@@ -656,8 +743,10 @@ export default function BillingClient({
                   <div className="sub-planCta">
                     <button
                       type="button"
-                      onClick={() => handleCheckout(card.id)}
-                      disabled={checkoutPlan === card.id}
+                      onClick={() =>
+                        isEntitled ? void handlePlanChange(card.id) : void handleCheckout(card.id)
+                      }
+                      disabled={checkoutPlan === card.id || planChangePlan === card.id}
                       className={`sub-btn ${
                         isTarget && status !== "PAST_DUE"
                           ? "sub-btn--primary"
@@ -666,14 +755,23 @@ export default function BillingClient({
                     >
                       {checkoutPlan === card.id
                         ? "Starting…"
-                        : isTarget
-                          ? config.ctaLabel
-                          : `Start ${card.nameOverride ?? card.name}`}
+                        : planChangePlan === card.id
+                          ? "Updating…"
+                          : isEntitled
+                            ? `Switch to ${card.nameOverride ?? card.name}`
+                            : isTarget
+                              ? config.ctaLabel
+                              : `Start ${card.nameOverride ?? card.name}`}
                     </button>
                     {isTarget && <p className="sub-planHint">{config.ctaReassurance}</p>}
                     {checkoutError && checkoutErrorPlan === card.id && (
                       <p className="sub-planHint sub-planHint--error" role="alert">
                         {checkoutError}
+                      </p>
+                    )}
+                    {planChangeError && planChangeErrorPlan === card.id && (
+                      <p className="sub-planHint sub-planHint--error" role="alert">
+                        {planChangeError}
                       </p>
                     )}
                   </div>

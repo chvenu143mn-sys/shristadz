@@ -4,9 +4,9 @@ import { Search, X, UserX, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useMemo, useState } from "react";
-import { Avatar } from "@/components/ui/Avatar";
-import { Sheet } from "@/components/ui/Sheet";
-import { useToast } from "@/components/ui/Toast";
+import { Avatar } from "@/lib/ui/Avatar";
+import { Sheet } from "@/lib/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import "@/features/settings/settings.css";
 

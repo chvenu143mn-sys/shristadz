@@ -4,7 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { areSlidePropsEqual, type VideoSlideProps } from "./VideoSlide";
 import { ProductDock } from "./ProductDock";
-import { ToastProvider } from "@/components/ui/Toast";
+import { ToastProvider } from "@/lib/ui/Toast";
 import type { FeedVideo } from "@/types/feed";
 
 function baseProps(): VideoSlideProps {

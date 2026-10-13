@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { videoShareUrl } from "@/lib/share";
 import { useOptimisticLike } from "@/hooks/useOptimisticLike";
 import { useOptimisticSave } from "@/hooks/useOptimisticSave";

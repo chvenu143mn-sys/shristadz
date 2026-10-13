@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { isAppBusy } from "@/lib/app-busy";
 
 const UPDATED_FLAG = "getnayi:app-updated";

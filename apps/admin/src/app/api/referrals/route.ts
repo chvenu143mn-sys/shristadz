@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
     if (eventTypeParam && eventTypeParam !== "all") {
       const lower = eventTypeParam.toLowerCase();
       if (!EVENT_TYPES.has(lower)) {
-        return NextResponse.json({ error: "Invalid event_type" }, { status: 400 });
+        return adminError(request, "Invalid event_type", 400);
       }
       eventsQuery = eventsQuery.eq("event_type", lower);
     }
@@ -165,6 +166,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin referrals API error:", error);
-    return NextResponse.json({ error: "Failed to fetch referrals" }, { status: 500 });
+    return adminError(request, "Failed to fetch referrals", 500);
   }
 }

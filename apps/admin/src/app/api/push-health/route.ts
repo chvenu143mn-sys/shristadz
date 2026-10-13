@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
@@ -180,6 +181,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin push-health API error:", error);
-    return NextResponse.json({ error: "Failed to fetch push health" }, { status: 500 });
+    return adminError(request, "Failed to fetch push health", 500);
   }
 }

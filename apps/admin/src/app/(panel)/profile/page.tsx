@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/lib/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
 import { Field, inputClass } from "@/components/admin/form";
 import { createClient } from "@/lib/supabase/client";
 

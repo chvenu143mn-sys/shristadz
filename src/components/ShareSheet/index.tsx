@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { X } from "lucide-react";
-import { Sheet } from "@/components/ui/Sheet";
-import { useToast } from "@/components/ui/Toast";
+import { Sheet } from "@/lib/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
 import "@/features/ui/ui.css";
 import { withAttribution as withAttributionLib } from "@/lib/share";
 import { sendFeedEvents } from "@/features/feednext/interactions";

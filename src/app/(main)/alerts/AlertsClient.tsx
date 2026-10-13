@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BellRing, Trash2, ArrowUpRight, Package } from "lucide-react";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { formatPrice } from "@/utils/format";
 import "@/features/operate/operate.css";
 

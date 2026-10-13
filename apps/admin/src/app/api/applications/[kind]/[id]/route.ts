@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const admin = createAdminClient();
     const { kind, id } = await params;
     if (kind !== "brand" && kind !== "creator") {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return adminError(request, "Not found", 404);
     }
 
     const body = await request.json().catch(() => ({}));
@@ -50,10 +51,10 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       typeof body.decision === "string" && DECISIONS.has(body.decision) ? body.decision : null;
     const feedback = typeof body.feedback === "string" ? body.feedback.trim() : "";
     if (!decision) {
-      return NextResponse.json({ error: "Invalid decision" }, { status: 400 });
+      return adminError(request, "Invalid decision", 400);
     }
     if (decision === "REJECT" && !feedback) {
-      return NextResponse.json({ error: "Feedback is required" }, { status: 400 });
+      return adminError(request, "Feedback is required", 400);
     }
 
     let rpcName: string;
@@ -78,13 +79,13 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     if (rpcError) {
       const message = String(rpcError.message ?? rpcError);
       if (/already|not found|not eligible|no longer eligible/i.test(message)) {
-        return NextResponse.json({ error: message }, { status: 409 });
+        return adminError(request, message, 409);
       }
       if (/feedback is required/i.test(message)) {
-        return NextResponse.json({ error: message }, { status: 400 });
+        return adminError(request, message, 400);
       }
       console.error("Admin application review RPC error:", rpcError);
-      return NextResponse.json({ error: "Failed to review application" }, { status: 500 });
+      return adminError(request, "Failed to review application", 500);
     }
 
     const status =
@@ -143,6 +144,6 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     return NextResponse.json({ ok: true, status, application: data ?? null });
   } catch (error) {
     console.error("Admin application review error:", error);
-    return NextResponse.json({ error: "Failed to review application" }, { status: 500 });
+    return adminError(request, "Failed to review application", 500);
   }
 }

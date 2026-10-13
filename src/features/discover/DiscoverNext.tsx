@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Compass, Flame, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { optimizedImageUrl } from "@/lib/image";
 import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
 import "./discover.css";

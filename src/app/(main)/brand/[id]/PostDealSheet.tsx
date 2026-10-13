@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Sheet } from "@/components/ui/Sheet";
-import { useToast } from "@/components/ui/Toast";
+import { Sheet } from "@/lib/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
 
 type DealForm = {
   title: string;

@@ -4,7 +4,7 @@ import { MfaClient } from "./MfaClient";
 
 const { toastMock } = vi.hoisted(() => ({ toastMock: vi.fn() }));
 
-vi.mock("@/components/ui/Toast", () => ({
+vi.mock("@/lib/ui/Toast", () => ({
   useToast: () => ({ toast: toastMock }),
 }));
 

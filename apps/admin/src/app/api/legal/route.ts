@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
@@ -70,7 +71,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ documents: rows });
   } catch (error) {
     console.error("Admin legal list error:", error);
-    return NextResponse.json({ error: "Failed to load legal documents" }, { status: 500 });
+    return adminError(request, "Failed to load legal documents", 500);
   }
 }
 
@@ -96,22 +97,22 @@ export async function POST(request: Request) {
     const requiresReacceptance = body?.requiresReacceptance === true;
 
     if (!title || title.length > 200) {
-      return NextResponse.json({ error: "A title (1–200 chars) is required" }, { status: 400 });
+      return adminError(request, "A title (1–200 chars) is required", 400);
     }
     if (!slug || !/^[a-z0-9-]+$/.test(slug) || slug.length > 100) {
-      return NextResponse.json({ error: "Slug must be lowercase letters, numbers and hyphens" }, { status: 400 });
+      return adminError(request, "Slug must be lowercase letters, numbers and hyphens", 400);
     }
     if (!DOCUMENT_TYPES.includes(documentType)) {
-      return NextResponse.json({ error: "Valid document type required" }, { status: 400 });
+      return adminError(request, "Valid document type required", 400);
     }
     if (!AUDIENCES.includes(audience)) {
-      return NextResponse.json({ error: "Valid audience required" }, { status: 400 });
+      return adminError(request, "Valid audience required", 400);
     }
     if (description && description.length > 500) {
-      return NextResponse.json({ error: "Description must be 500 chars or fewer" }, { status: 400 });
+      return adminError(request, "Description must be 500 chars or fewer", 400);
     }
     if (!content || content.length < 200) {
-      return NextResponse.json({ error: "Draft content must be provided (at least 200 characters)" }, { status: 400 });
+      return adminError(request, "Draft content must be provided (at least 200 characters)", 400);
     }
 
     const admin = createAdminClient();
@@ -136,7 +137,7 @@ export async function POST(request: Request) {
       .single();
     if (docError) {
       if (docError.code === "23505") {
-        return NextResponse.json({ error: "A document with that slug already exists" }, { status: 409 });
+        return adminError(request, "A document with that slug already exists", 409);
       }
       throw docError;
     }
@@ -170,6 +171,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ document: { id: doc.id, slug: doc.slug, title: doc.title, documentType: doc.document_type, audience: doc.audience, version: version.version } }, { status: 201 });
   } catch (error) {
     console.error("Admin legal create error:", error);
-    return NextResponse.json({ error: "Failed to create legal document" }, { status: 500 });
+    return adminError(request, "Failed to create legal document", 500);
   }
 }

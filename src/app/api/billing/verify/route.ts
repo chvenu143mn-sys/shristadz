@@ -6,7 +6,6 @@ import { logSecurityEvent } from "@/lib/security-log";
 import { applyPlanEvent, configForPlan, findUserByPlanRef } from "@/lib/subscriptions";
 import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { notifySubscriptionEvent } from "@/lib/subscription-alerts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,6 +67,16 @@ export async function POST(request: Request) {
       { error: { code: "INVALID_PAYLOAD", message: "Missing payment confirmation fields" } },
       { status: 400 }
     );
+  }
+
+  // Validate subscription ID format to prevent path injection
+  if (!/^[a-zA-Z0-9-]+$/.test(subscriptionId)) {
+    await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
+      reason: "invalid_subscription_id_format",
+      userId: user.id,
+      subscriptionId,
+    }).catch(() => {});
+    return NextResponse.json({ error: "Invalid subscription ID format" }, { status: 400 });
   }
 
   const expected = createHmac("sha256", secret)
@@ -201,5 +210,10 @@ export async function POST(request: Request) {
       .eq("pendingSubscriptionId", subscriptionId);
   }
 
-  return NextResponse.json({ ok: true, activated, subscriptionStatus: subStatus });
+  return NextResponse.json({ 
+  ok: true, 
+  activated, 
+  subscriptionStatus: subStatus,
+  ...(activated === false && { message: "Payment confirmed but activation is pending" })
+});
 }

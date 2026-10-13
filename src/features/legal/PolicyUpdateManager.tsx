@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import { useLegalStatus, type StatusPayload } from "@/providers/consent-provider";
 import type {
   LegalPendingRequirement,

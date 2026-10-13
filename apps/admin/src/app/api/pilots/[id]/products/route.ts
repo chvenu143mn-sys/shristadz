@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
@@ -10,13 +11,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const admin = createAdminClient();
 
   const { data: pilot } = await admin.from("brand_pilots").select("id").eq("id", pilotId).maybeSingle();
-  if (!pilot) return NextResponse.json({ error: "Pilot not found" }, { status: 404 });
+  if (!pilot) return adminError(request, "Pilot not found", 404);
 
   let body: any;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return adminError(request, "Invalid JSON", 400);
   }
 
   const productId = String(body.productId ?? "").trim();
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
   }
 
-  if (!finalName) return NextResponse.json({ error: "productId or productName is required" }, { status: 400 });
+  if (!finalName) return adminError(request, "productId or productName is required", 400);
 
   const newId = `bpp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   const { data, error } = await admin
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   if (error) {
     console.error("add pilot product error", error);
-    return NextResponse.json({ error: "Failed to add product" }, { status: 500 });
+    return adminError(request, "Failed to add product", 500);
   }
 
   await logAdminAction({
@@ -74,10 +75,10 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const { id: pilotId } = await params;
   const { searchParams } = new URL(request.url);
   const productId = searchParams.get("productId");
-  if (!productId) return NextResponse.json({ error: "productId required" }, { status: 400 });
+  if (!productId) return adminError(request, "productId required", 400);
   const admin = createAdminClient();
   const { error } = await admin.from("brand_pilot_products").delete().eq("id", productId).eq("pilot_id", pilotId);
-  if (error) return NextResponse.json({ error: "Failed to remove product" }, { status: 500 });
+  if (error) return adminError(request, "Failed to remove product", 500);
   await logAdminAction({
     action: "brand_pilot.product.remove",
     resourceType: "brand_pilot_products",

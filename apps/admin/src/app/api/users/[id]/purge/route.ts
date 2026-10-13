@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -14,10 +15,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { id: paramId } = await params;
     const { userId } = await request.json();
     if (typeof userId !== "string" || !userId) {
-      return NextResponse.json({ error: "userId is required" }, { status: 400 });
+      return adminError(request, "userId is required", 400);
     }
     if (paramId !== userId) {
-      return NextResponse.json({ error: "route id must match userId" }, { status: 400 });
+      return adminError(request, "route id must match userId", 400);
     }
 
     const admin = createAdminClient();
@@ -26,19 +27,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       .select('id, "accountStatus", "purgeAt", email, username')
       .eq("id", userId)
       .maybeSingle();
-    if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (!user) return adminError(request, "User not found", 404);
 
     if (user.accountStatus !== "DELETION_PENDING") {
-      return NextResponse.json(
-        { error: "Only accounts pending deletion can be purged" },
-        { status: 400 }
-      );
+      return adminError(request, "Only accounts pending deletion can be purged", 400);
     }
     if (!user.purgeAt || new Date(user.purgeAt).getTime() > Date.now()) {
-      return NextResponse.json(
-        { error: "Grace window has not expired yet — the user can still cancel" },
-        { status: 400 }
-      );
+      return adminError(request, "Grace window has not expired yet — the user can still cancel", 400);
     }
 
     // Inline purge (same logic as the main app's lib, kept local to the admin
@@ -139,6 +134,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ ok: true, authDeleted, videos: videos?.length ?? 0, bunnyGuids: guids.length });
   } catch (error) {
     console.error("Admin purge error:", error);
-    return NextResponse.json({ error: "Purge failed" }, { status: 500 });
+    return adminError(request, "Purge failed", 500);
   }
 }

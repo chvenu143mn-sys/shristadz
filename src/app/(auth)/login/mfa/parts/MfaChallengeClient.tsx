@@ -3,7 +3,7 @@
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, ChevronLeft } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import {
   abandonMfaChallenge,
   sendEmailMfaCode,

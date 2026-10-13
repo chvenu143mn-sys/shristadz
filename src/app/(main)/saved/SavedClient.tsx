@@ -7,7 +7,7 @@ import { Bookmark, Heart, TriangleAlert } from "lucide-react";
 import type { VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
 import { apiVideo, type RawVideo } from "@/features/feed/mappers";
-import { SavedGridSkeleton } from "@/components/ui/Skeleton";
+import { SavedGridSkeleton } from "@/lib/ui/Skeleton";
 import "@/features/operate/operate.css";
 
 export function SavedClient({

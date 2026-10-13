@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
     const offset = (page - 1) * limit;
 
     if (!COMMENT_STATUSES.has(status)) {
-      return NextResponse.json({ error: "Invalid status. Allowed: all, active, deleted" }, { status: 400 });
+      return adminError(request, "Invalid status. Allowed: all, active, deleted", 400);
     }
 
     let query = admin
@@ -96,7 +97,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin comments GET error:", error);
-    return NextResponse.json({ error: "Failed to fetch comments" }, { status: 500 });
+    return adminError(request, "Failed to fetch comments", 500);
   }
 }
 
@@ -107,7 +108,7 @@ export async function DELETE(request: NextRequest) {
     const admin = createAdminClient();
     const body = await request.json().catch(() => ({}));
     const id = typeof body?.id === "string" ? body.id.trim() : "";
-    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!id) return adminError(request, "id is required", 400);
 
     const { data: before, error: fetchError } = await admin
       .from("Comment")
@@ -115,8 +116,8 @@ export async function DELETE(request: NextRequest) {
       .eq("id", id)
       .maybeSingle();
     if (fetchError) throw fetchError;
-    if (!before) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
-    if (before.deletedAt) return NextResponse.json({ error: "Comment already deleted" }, { status: 400 });
+    if (!before) return adminError(request, "Comment not found", 404);
+    if (before.deletedAt) return adminError(request, "Comment already deleted", 400);
 
     const now = new Date().toISOString();
     const { error: updateError } = await admin
@@ -147,7 +148,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ ok: true, id, deletedAt: now });
   } catch (error) {
     console.error("Admin comment DELETE error:", error);
-    return NextResponse.json({ error: "Failed to delete comment" }, { status: 500 });
+    return adminError(request, "Failed to delete comment", 500);
   }
 }
 
@@ -159,7 +160,7 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const id = typeof body?.id === "string" ? body.id.trim() : "";
     const action = typeof body?.action === "string" ? body.action.toLowerCase() : "restore";
-    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!id) return adminError(request, "id is required", 400);
 
     const { data: before, error: fetchError } = await admin
       .from("Comment")
@@ -167,10 +168,10 @@ export async function PATCH(request: NextRequest) {
       .eq("id", id)
       .maybeSingle();
     if (fetchError) throw fetchError;
-    if (!before) return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+    if (!before) return adminError(request, "Comment not found", 404);
 
     if (action === "restore") {
-      if (!before.deletedAt) return NextResponse.json({ error: "Comment is not deleted" }, { status: 400 });
+      if (!before.deletedAt) return adminError(request, "Comment is not deleted", 400);
       const { error: updateError } = await admin
         .from("Comment")
         .update({ deletedAt: null, deletedByUserId: null })
@@ -198,7 +199,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (action === "delete") {
-      if (before.deletedAt) return NextResponse.json({ error: "Comment already deleted" }, { status: 400 });
+      if (before.deletedAt) return adminError(request, "Comment already deleted", 400);
       const now = new Date().toISOString();
       const { error: updateError } = await admin
         .from("Comment")
@@ -226,9 +227,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ ok: true, id, deletedAt: now });
     }
 
-    return NextResponse.json({ error: "Invalid action. Use delete or restore" }, { status: 400 });
+    return adminError(request, "Invalid action. Use delete or restore", 400);
   } catch (error) {
     console.error("Admin comment PATCH error:", error);
-    return NextResponse.json({ error: "Failed to update comment" }, { status: 500 });
+    return adminError(request, "Failed to update comment", 500);
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
@@ -27,7 +28,7 @@ export async function GET(
 
     if (error) throw error;
     if (!report) {
-      return NextResponse.json({ error: "Report not found" }, { status: 404 });
+      return adminError(request, "Report not found", 404);
     }
 
     let comment: any = null;
@@ -88,6 +89,6 @@ export async function GET(
     });
   } catch (error) {
     console.error("Admin report detail API error:", error);
-    return NextResponse.json({ error: "Failed to fetch report" }, { status: 500 });
+    return adminError(request, "Failed to fetch report", 500);
   }
 }

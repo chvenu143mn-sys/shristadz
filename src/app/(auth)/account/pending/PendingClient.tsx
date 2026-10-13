@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { cancelAccountDeletion } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";

@@ -9,7 +9,7 @@ import {
   setFollowReverted,
   subscribeFollow,
 } from "@/lib/follow-store";
-import { useOptionalToast } from "@/components/ui/Toast";
+import { useOptionalToast } from "@/lib/ui/Toast";
 
 export type FeedAuthState = "LOADING" | "ANONYMOUS" | "AUTHENTICATED";
 

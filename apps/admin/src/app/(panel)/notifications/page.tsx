@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatCard } from "@/components/admin/StatCard";

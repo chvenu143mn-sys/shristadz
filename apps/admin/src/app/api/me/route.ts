@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse, type CurrentUser } from "@/lib/session";
 
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ user: safeUser });
   } catch (error) {
     console.error("Admin me API error:", error);
-    return NextResponse.json({ error: "Failed to fetch profile" }, { status: 500 });
+    return adminError(request, "Failed to fetch profile", 500);
   }
 }
 
@@ -31,7 +32,7 @@ export async function PATCH(request: NextRequest) {
     const rawName = typeof body?.name === "string" ? body.name : "";
     const clean = rawName.normalize("NFKC").replace(/\s+/g, " ").trim();
     if (clean.length < 2 || clean.length > 50 || /[\x00-\x1f\x7f]/.test(clean)) {
-      return NextResponse.json({ error: "Name must be 2-50 characters" }, { status: 400 });
+      return adminError(request, "Name must be 2-50 characters", 400);
     }
 
     const admin = createAdminClient();
@@ -40,6 +41,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true, name: clean });
   } catch (error) {
     console.error("Admin me update error:", error);
-    return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
+    return adminError(request, "Failed to update profile", 500);
   }
 }

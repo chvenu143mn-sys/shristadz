@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import { Field, inputClass } from "@/components/admin/form";
 
 /**

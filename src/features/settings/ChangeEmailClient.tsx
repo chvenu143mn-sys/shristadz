@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { apiErrorMessage } from "@/lib/api-error";
 import { Mail } from "lucide-react";
 import "@/features/settings/settings.css";

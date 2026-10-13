@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -30,13 +31,13 @@ export async function POST(request: NextRequest) {
   const name = String(body?.name ?? "");
   const enabled = Boolean(body?.enabled);
   const rollout = Math.max(0, Math.min(100, Number(body?.rollout ?? 0)));
-  if (!(FLAGS as readonly string[]).includes(name)) return NextResponse.json({ error: "unknown flag" }, { status: 400 });
+  if (!(FLAGS as readonly string[]).includes(name)) return adminError(request, "unknown flag", 400);
   const admin = createAdminClient();
   const value = JSON.stringify({ enabled, rollout });
   const { error } = await admin.from("AppSetting").upsert({ key: `feature:${name}`, value }, { onConflict: "key" });
   if (error) {
     console.error("[admin-feature-flags] upsert failed:", error);
-    return NextResponse.json({ error: "Request failed" }, { status: 500 });
+    return adminError(request, "Request failed", 500);
   }
   await logAdminAction({
     action: "feature-flag.update",

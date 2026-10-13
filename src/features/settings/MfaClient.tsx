@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Shield, ShieldOff, Copy, Check, RefreshCw, Mail } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import {
   mfaRequest,
   type BeginSetupResponse,

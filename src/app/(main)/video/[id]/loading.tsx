@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Skeleton } from "@/lib/ui/Skeleton";
 
 export default function VideoLoading() {
   return (

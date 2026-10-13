@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { Bell, CheckCheck, Heart, MessageCircle, UserPlus, MessageSquareQuote, Scale, ChevronLeft } from "lucide-react";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import { useFollow } from "@/hooks/useFollow";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 import "@/features/operate/operate.css";
 

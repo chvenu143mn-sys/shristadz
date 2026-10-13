@@ -4,7 +4,7 @@ import { Eye, EyeOff, ChevronLeft, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useState } from "react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { MfaClient } from "@/features/settings/MfaClient";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { firstUnmetRule } from "@/lib/password-policy";

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Badge } from "@/lib/ui/Badge";
+import { Button } from "@/lib/ui/Button";
 import { Search, Download } from "lucide-react";
 
 type WaitlistRow = {

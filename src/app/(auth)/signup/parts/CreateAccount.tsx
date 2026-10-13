@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { signUpWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 import { firstUnmetRule, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";

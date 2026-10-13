@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { Check, ChevronLeft } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { useConsent } from "@/providers/consent-context";
 import type { ConsentPurpose } from "@/lib/consent-client";
 import { partitionLegalDocs, type PendingDoc } from "@/features/legal/consent-gate";

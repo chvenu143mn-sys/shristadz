@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -62,6 +63,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true, count: cleanIds.length });
   } catch (error) {
     console.error("Admin video bulk update error:", error);
-    return NextResponse.json({ error: "Failed to update videos" }, { status: 500 });
+    return adminError(request, "Failed to update videos", 500);
   }
 }

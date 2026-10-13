@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
@@ -27,6 +28,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ cohortSize: ids.length, retained, rate, window: "D7" });
   } catch (err) {
     console.error("admin cohort d7", err);
-    return NextResponse.json({ error: "Failed" }, { status: 500 });
+    return adminError(request, "Failed", 500);
   }
 }

@@ -9,7 +9,7 @@ import {
   FeedSkeleton,
   VideoGridSkeleton,
   ListRowSkeleton,
-} from "@/components/ui/Skeleton";
+} from "@/lib/ui/Skeleton";
 
 type LoadingStateProps = {
   variant?: "feed" | "grid" | "list" | "profile" | "default";

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
@@ -181,6 +182,6 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("Scaling API error:", error);
-    return NextResponse.json({ error: "Failed to fetch scaling stats" }, { status: 500 });
+    return adminError(request, "Failed to fetch scaling stats", 500);
   }
 }

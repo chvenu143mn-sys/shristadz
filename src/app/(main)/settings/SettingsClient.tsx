@@ -24,10 +24,10 @@ import {
   User,
   Briefcase,
 } from "lucide-react";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet } from "@/lib/ui/Sheet";
 import type { BrandPathRow } from "@/lib/account-paths";
 import "@/features/settings/settings.css";
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 
 type MetricsSnapshot = {
   captured_at: string;

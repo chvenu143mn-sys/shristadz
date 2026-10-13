@@ -7,7 +7,7 @@ import { destinationDomain } from "@/lib/product-url";
 import { optimizedImageUrl } from "@/lib/image";
 import { formatCount, formatPrice } from "@/utils/format";
 import { sendFeedEvents } from "../interactions";
-import { CouponCopy } from "@/components/ui/CouponCopy";
+import { CouponCopy } from "@/lib/ui/CouponCopy";
 
 type ProductDockProps = {
   video: FeedVideo;

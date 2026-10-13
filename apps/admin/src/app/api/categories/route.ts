@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ categories: rows });
   } catch (error) {
     console.error("Admin categories API error:", error);
-    return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 });
+    return adminError(request, "Failed to fetch categories", 500);
   }
 }
 
@@ -66,15 +67,15 @@ export async function POST(request: NextRequest) {
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     const slug = typeof body?.slug === "string" ? body.slug.trim().toLowerCase() : "";
     if (!NAME_RE.test(name)) {
-      return NextResponse.json({ error: "Name must be 1-64 characters" }, { status: 400 });
+      return adminError(request, "Name must be 1-64 characters", 400);
     }
     if (!SLUG_RE.test(slug)) {
-      return NextResponse.json({ error: "Slug must be lowercase letters, numbers, and hyphens (1-64 chars)" }, { status: 400 });
+      return adminError(request, "Slug must be lowercase letters, numbers, and hyphens (1-64 chars)", 400);
     }
 
     const admin = createAdminClient();
     if (await slugTaken(admin, slug)) {
-      return NextResponse.json({ error: `A category with slug "${slug}" already exists` }, { status: 400 });
+      return adminError(request, `A category with slug "${slug}" already exists`, 400);
     }
 
     const { data: inserted, error: insertErr } = await admin
@@ -95,6 +96,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, category: { ...inserted, imageUrl: null, videos: 0 } });
   } catch (error) {
     console.error("Admin category create error:", error);
-    return NextResponse.json({ error: "Failed to create category" }, { status: 500 });
+    return adminError(request, "Failed to create category", 500);
   }
 }

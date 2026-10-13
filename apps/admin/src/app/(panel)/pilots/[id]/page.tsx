@@ -7,8 +7,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { ArrowLeft, Trash2 } from "lucide-react";
 
 type Pilot = { id: string; brand_user_id: string; brand_name: string; status: string; notes: string | null; createdAt: string };

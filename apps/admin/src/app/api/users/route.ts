@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -119,7 +120,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin users API error:", error);
-    return NextResponse.json({ error: "Failed to fetch users" }, { status: 500 });
+    return adminError(request, "Failed to fetch users", 500);
   }
 }
 
@@ -136,35 +137,32 @@ export async function PATCH(request: NextRequest) {
 
     const admin = createAdminClient();
     const { id, role, isVerified, plan } = await request.json();
-    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!id) return adminError(request, "id is required", 400);
     if (id === auth.user.id) {
-      return NextResponse.json({ error: "cannot change own status" }, { status: 400 });
+      return adminError(request, "cannot change own status", 400);
     }
     if (!(await mayActOn(admin, auth.user.id, id))) {
-      return NextResponse.json({ error: PEER_ADMIN_DENIED }, { status: 403 });
+      return adminError(request, PEER_ADMIN_DENIED, 403);
     }
     const patch: Record<string, unknown> = {};
     if (role !== undefined) {
       if (!isInSet(role, USER_ROLES)) {
-        return NextResponse.json({ error: "Invalid role" }, { status: 400 });
+        return adminError(request, "Invalid role", 400);
       }
       const normalized = role.toUpperCase();
       if (normalized === "ADMIN") {
-        return NextResponse.json(
-          { error: "Promotions require two-admin approval — use the /promotions workflow" },
-          { status: 400 }
-        );
+        return adminError(request, "Promotions require two-admin approval — use the /promotions workflow", 400);
       }
       patch.role = normalized;
     }
     if (isVerified !== undefined) {
       if (typeof isVerified !== "boolean") {
-        return NextResponse.json({ error: "isVerified must be a boolean" }, { status: 400 });
+        return adminError(request, "isVerified must be a boolean", 400);
       }
       patch.isVerified = isVerified;
     }
     if (Object.keys(patch).length === 0) {
-      return NextResponse.json({ error: "no changes" }, { status: 400 });
+      return adminError(request, "no changes", 400);
     }
     const { data: before } = await admin.from("User").select("role, isVerified").eq("id", id).maybeSingle();
     // `.select("id")` so a mistyped/stale id answers 404 instead of a green
@@ -172,7 +170,7 @@ export async function PATCH(request: NextRequest) {
     const { data: updated, error } = await admin.from("User").update(patch).eq("id", id).select("id");
     if (error) throw error;
     if (!updated || updated.length === 0) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return adminError(request, "User not found", 404);
     }
     await logAdminAction({
       action: "user.update",
@@ -213,7 +211,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin user update error:", error);
-    return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
+    return adminError(request, "Failed to update user", 500);
   }
 }
 
@@ -237,17 +235,17 @@ export async function POST(request: NextRequest) {
     const plan = typeof body?.plan === "string" ? body.plan.toUpperCase() : null;
     const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
 
-    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!id) return adminError(request, "id is required", 400);
     if (!plan || !isInSet(plan, PLAN_IDS)) {
-      return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
+      return adminError(request, "Invalid plan", 400);
     }
     if (reason.length < 3) {
-      return NextResponse.json({ error: "A reason is required (min 3 characters)" }, { status: 400 });
+      return adminError(request, "A reason is required (min 3 characters)", 400);
     }
 
     const admin = createAdminClient();
     if (!(await mayActOn(admin, auth.user.id, id))) {
-      return NextResponse.json({ error: PEER_ADMIN_DENIED }, { status: 403 });
+      return adminError(request, PEER_ADMIN_DENIED, 403);
     }
     const { data: before, error: readErr } = await admin
       .from("User")
@@ -255,7 +253,7 @@ export async function POST(request: NextRequest) {
       .eq("id", id)
       .maybeSingle();
     if (readErr) throw readErr;
-    if (!before) return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (!before) return adminError(request, "User not found", 404);
 
     const isRevoke = plan === "FREE";
     const { error: rpcErr } = await admin.rpc("apply_plan_event", {
@@ -292,6 +290,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin plan update error:", error);
-    return NextResponse.json({ error: "Failed to update plan" }, { status: 500 });
+    return adminError(request, "Failed to update plan", 500);
   }
 }

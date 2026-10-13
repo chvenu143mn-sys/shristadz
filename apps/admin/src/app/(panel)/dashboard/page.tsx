@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
-import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/lib/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
 import { Flag, Sparkles, Video } from "lucide-react";
 import Link from "next/link";
 

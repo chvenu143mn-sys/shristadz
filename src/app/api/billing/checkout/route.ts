@@ -133,9 +133,27 @@ async function createRazorpaySubscription(
 
   const sub = await response.json();
 
+  // Validate Razorpay subscription ID format before continuing
+  const subscriptionId = typeof sub.id === "string" ? sub.id : "";
+  if (!subscriptionId || subscriptionId.length < 10) {
+    console.error("[billing/checkout] Invalid subscription ID from Razorpay");
+    throw new Error("Invalid subscription ID from Razorpay");
+  }
+
+  // Validate Razorpay response contains required fields
+  if (!sub.id || !sub.short_url) {
+    console.error("[billing/checkout] Invalid Razorpay response structure:", {
+      hasId: !!sub.id,
+      hasShortUrl: !!sub.short_url
+    });
+    throw new Error("Incomplete subscription data from Razorpay");
+  }
+
   // Store the pending subscription so we can detect duplicates
+  // Note: Supabase types are quirky here - the update returns data but we just
+  // need to know it succeeded (error = null means success)
   const admin = createAdminClient();
-  await admin
+  const { error: updateError } = await admin
     .from("User")
     .update({
       pendingSubscriptionId: sub.id,
@@ -144,9 +162,14 @@ async function createRazorpaySubscription(
     })
     .eq("id", userId);
 
+  if (updateError) {
+    console.error("[billing/checkout] Failed to save pending subscription:", updateError);
+    throw new Error("Failed to save subscription state");
+  }
+
   return {
     checkoutUrl: sub.short_url,
-    subscriptionId: sub.id,
+    subscriptionId,
     pendingPlanId: planId,
   };
 }
@@ -185,7 +208,15 @@ export async function POST(request: Request) {
       return rateLimitedResponse(userRateCheck.retryAfterMs ?? 60_000, "Too many checkout attempts");
     }
 
-    const planId = body.planId as unknown;
+    // Validate request body
+    if (!body || typeof body !== "object") {
+      return NextResponse.json(
+        { error: { code: "INVALID_REQUEST", message: "Invalid request body" } },
+        { status: 400 }
+      );
+    }
+
+    const planId = body.planId as PlanId | undefined;
 
     // Validate planId — must be a real plan from our enum
     if (!isPlanId(planId)) {
@@ -195,8 +226,17 @@ export async function POST(request: Request) {
       );
     }
 
-    // Validate cycle if provided (default: monthly)
-    const cycle = (body.cycle as unknown) === "annual" ? "annual" : "monthly";
+    // Validate cycle - must be explicit monthly or annual
+    const cycleInput = body.cycle as unknown;
+    const cycle: BillingCycle = cycleInput === "annual" ? "annual" : "monthly";
+    
+    // Invalid cycle values should be rejected, not silently defaulted
+    if (cycleInput !== undefined && cycleInput !== "monthly" && cycleInput !== "annual") {
+      return NextResponse.json(
+        { error: { code: "INVALID_CYCLE", message: "Invalid billing cycle. Must be 'monthly' or 'annual'" } },
+        { status: 400 }
+      );
+    }
 
     // Resolve plan from server-side catalog (never trust client amount/plan_id)
     const resolved = resolveRazorpayPlan(planId, cycle);
@@ -207,7 +247,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check for existing subscription (prevent duplicates)
+    // Check for existing subscription (prevent duplicates) - only when already on exact same plan
     const existing = await getUserSubscriptionStatus(user.id);
     if (existing.planStatus === "ACTIVE" && existing.plan === planId) {
       return NextResponse.json(

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ requests, currentAdminId: auth.user.id });
   } catch (error) {
     console.error("Admin promotions API error:", error);
-    return NextResponse.json({ error: "Failed to fetch promotions" }, { status: 500 });
+    return adminError(request, "Failed to fetch promotions", 500);
   }
 }
 
@@ -56,13 +57,13 @@ export async function POST(request: NextRequest) {
     const targetUserId = body?.targetUserId;
     const reason = body?.reason;
     if (typeof targetUserId !== "string" || !targetUserId) {
-      return NextResponse.json({ error: "targetUserId is required" }, { status: 400 });
+      return adminError(request, "targetUserId is required", 400);
     }
     if (typeof reason !== "string" || !REASON_RE.test(reason.trim())) {
-      return NextResponse.json({ error: "Reason must be 3-500 characters" }, { status: 400 });
+      return adminError(request, "Reason must be 3-500 characters", 400);
     }
     if (targetUserId === auth.user.id) {
-      return NextResponse.json({ error: "Cannot request promotion for yourself" }, { status: 400 });
+      return adminError(request, "Cannot request promotion for yourself", 400);
     }
 
     const { data: target, error: targetErr } = await admin
@@ -71,12 +72,12 @@ export async function POST(request: NextRequest) {
       .eq("id", targetUserId)
       .maybeSingle();
     if (targetErr) throw targetErr;
-    if (!target) return NextResponse.json({ error: "User not found" }, { status: 404 });
+    if (!target) return adminError(request, "User not found", 404);
     if (target.role === "ADMIN" || target.isAdmin) {
-      return NextResponse.json({ error: "User is already an admin" }, { status: 400 });
+      return adminError(request, "User is already an admin", 400);
     }
     if (target.role === "SUSPENDED") {
-      return NextResponse.json({ error: "User is suspended" }, { status: 400 });
+      return adminError(request, "User is suspended", 400);
     }
 
     const { data: inserted, error: insertErr } = await admin
@@ -87,10 +88,7 @@ export async function POST(request: NextRequest) {
     if (insertErr) {
       // 23505 = partial unique index (duplicate PENDING for this target)
       if (insertErr.code === "23505") {
-        return NextResponse.json(
-          { error: "A pending promotion request already exists for this user" },
-          { status: 400 }
-        );
+        return adminError(request, "A pending promotion request already exists for this user", 400);
       }
       throw insertErr;
     }
@@ -106,6 +104,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, id: inserted?.id });
   } catch (error) {
     console.error("Admin promotion create error:", error);
-    return NextResponse.json({ error: "Failed to create promotion request" }, { status: 500 });
+    return adminError(request, "Failed to create promotion request", 500);
   }
 }

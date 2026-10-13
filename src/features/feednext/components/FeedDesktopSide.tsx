@@ -6,7 +6,7 @@ import type { FeedVideo } from "@/types/feed";
 import { destinationDomain, isAllowedProductUrl, sanitizeProductUrl } from "@/lib/product-url";
 import { optimizedImageUrl } from "@/lib/image";
 import { formatCount, formatPrice } from "@/utils/format";
-import { CouponCopy } from "@/components/ui/CouponCopy";
+import { CouponCopy } from "@/lib/ui/CouponCopy";
 import { openStoreLink } from "@/lib/open-store";
 import { sendFeedEvents } from "../interactions";
 

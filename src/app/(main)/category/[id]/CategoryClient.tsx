@@ -6,8 +6,8 @@ import { useBack } from "@/hooks/useBack";
 import { ChevronDown, ChevronLeft, FileQuestion, LayoutGrid, Video } from "lucide-react";
 import type { Category, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
-import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
+import { Button } from "@/lib/ui/Button";
 import { COPY } from "@/lib/copy";
 import "@/features/category/category.css";
 

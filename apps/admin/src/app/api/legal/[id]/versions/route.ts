@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
@@ -20,6 +21,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ versions: data ?? [] });
   } catch (error) {
     console.error("Admin legal versions list error:", error);
-    return NextResponse.json({ error: "Failed to load versions" }, { status: 500 });
+    return adminError(request, "Failed to load versions", 500);
   }
 }

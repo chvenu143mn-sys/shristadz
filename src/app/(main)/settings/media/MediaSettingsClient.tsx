@@ -4,8 +4,8 @@ import { BarChart3, ChevronLeft, Clapperboard, Eye, Heart, MessageCircle, Plus, 
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useCallback, useState } from "react";
-import { Sheet } from "@/components/ui/Sheet";
-import { useToast } from "@/components/ui/Toast";
+import { Sheet } from "@/lib/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 
 import "@/features/settings/settings.css";

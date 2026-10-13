@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
   const { data, error } = await admin.from("CmsPage").select("id, slug, title, content, isPublished, updatedAt").order("updatedAt", { ascending: false });
   if (error) {
     console.error("[admin-cms] list failed:", error);
-    return NextResponse.json({ error: "Request failed" }, { status: 500 });
+    return adminError(request, "Request failed", 500);
   }
   return NextResponse.json({ pages: data ?? [] });
 }
@@ -23,14 +24,14 @@ export async function POST(request: NextRequest) {
   const slug = String(body?.slug ?? "").trim().toLowerCase().slice(0, 80);
   const content = String(body?.content ?? "").slice(0, 50000);
   const isPublished = Boolean(body?.isPublished);
-  if (!title || !slug) return NextResponse.json({ error: "title and slug required" }, { status: 400 });
-  if (!/^[a-z0-9-]+$/.test(slug)) return NextResponse.json({ error: "slug must be a-z0-9-" }, { status: 400 });
+  if (!title || !slug) return adminError(request, "title and slug required", 400);
+  if (!/^[a-z0-9-]+$/.test(slug)) return adminError(request, "slug must be a-z0-9-", 400);
   const admin = createAdminClient();
   const { data, error } = await admin.from("CmsPage").insert({ id: crypto.randomUUID(), slug, title, content, isPublished }).select("id, slug, title, content, isPublished, updatedAt").single();
   if (error) {
-    if (error.message.includes("duplicate")) return NextResponse.json({ error: "slug already exists" }, { status: 400 });
+    if (error.message.includes("duplicate")) return adminError(request, "slug already exists", 400);
     console.error("[admin-cms] create failed:", error);
-    return NextResponse.json({ error: "Request failed" }, { status: 500 });
+    return adminError(request, "Request failed", 500);
   }
   await logAdminAction({
     action: "cms.create",

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { apiErrorMessage } from "@/lib/api-error";
 import { resizeAvatarFile } from "@/lib/image";
 import { EditTopbar } from "./parts/EditTopbar";

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Comment, VideoPost } from "@/types";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { useComments } from "@/hooks/useComments";
 import { useBack } from "@/hooks/useBack";
 import { CommentsTopbar } from "./parts/CommentsTopbar";

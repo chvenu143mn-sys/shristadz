@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircle, Send, Loader2 } from "lucide-react";
 import { COPY } from "@/lib/copy";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { apiErrorMessage } from "@/lib/api-error";
 
 type QA = {

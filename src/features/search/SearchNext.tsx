@@ -11,8 +11,8 @@ import { apiErrorMessage } from "@/lib/api-error";
 import { openStoreLink } from "@/lib/open-store";
 import { isAllowedProductUrl, destinationDomain } from "@/lib/product-url";
 import { cn } from "@/utils/cn";
-import { VerifiedBadge } from "@/components/ui/Badge";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { VerifiedBadge } from "@/lib/ui/Badge";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { optimizedImageUrl, responsiveSrcSet } from "@/lib/image";
 
 const SEARCH_LIMIT = 16;

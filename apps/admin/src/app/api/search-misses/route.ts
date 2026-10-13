@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
@@ -78,7 +79,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin search-misses API error:", error);
-    return NextResponse.json({ error: "Failed to fetch search misses" }, { status: 500 });
+    return adminError(request, "Failed to fetch search misses", 500);
   }
 }
 
@@ -90,7 +91,7 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json();
     const id = body.id ?? body.missId ?? body.searchMissId;
     if (id === undefined || id === null || String(id).trim() === "") {
-      return NextResponse.json({ error: "id is required" }, { status: 400 });
+      return adminError(request, "id is required", 400);
     }
 
     let nextResolved: boolean | null = null;
@@ -106,7 +107,7 @@ export async function PATCH(request: NextRequest) {
       else if (a === "reopen" || a === "unresolve" || a === "unresolved") nextResolved = false;
     }
     if (nextResolved === null) {
-      return NextResponse.json({ error: "resolved is required (boolean)" }, { status: 400 });
+      return adminError(request, "resolved is required (boolean)", 400);
     }
 
     const { data: before } = await admin.from("search_misses").select("resolved_at").eq("id", id).maybeSingle();
@@ -126,6 +127,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true, resolved: nextResolved, resolved_at: nextResolvedAt });
   } catch (error) {
     console.error("Admin search-miss update error:", error);
-    return NextResponse.json({ error: "Failed to update search miss" }, { status: 500 });
+    return adminError(request, "Failed to update search miss", 500);
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
@@ -62,7 +63,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin webhooks API error:", error);
-    return NextResponse.json({ error: "Failed to fetch webhook events" }, { status: 500 });
+    return adminError(request, "Failed to fetch webhook events", 500);
   }
 }
 
@@ -73,7 +74,7 @@ export async function PATCH(request: NextRequest) {
     const admin = createAdminClient();
     const body = await request.json();
     const id = body.id ?? body.eventId;
-    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!id) return adminError(request, "id is required", 400);
 
     let nextResolved: boolean | null = null;
     if (typeof body.resolved === "boolean") nextResolved = body.resolved;
@@ -110,6 +111,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true, resolved: nextResolved });
   } catch (error) {
     console.error("Admin webhook update error:", error);
-    return NextResponse.json({ error: "Failed to update webhook event" }, { status: 500 });
+    return adminError(request, "Failed to update webhook event", 500);
   }
 }

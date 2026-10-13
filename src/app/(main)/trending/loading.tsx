@@ -1,4 +1,4 @@
-import { DiscoverGridSkeleton } from "@/components/ui/Skeleton";
+import { DiscoverGridSkeleton } from "@/lib/ui/Skeleton";
 
 export default function TrendingLoading() {
   return (

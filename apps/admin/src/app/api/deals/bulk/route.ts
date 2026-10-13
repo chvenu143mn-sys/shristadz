@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -26,7 +27,7 @@ export async function PATCH(request: NextRequest) {
     const movable = rows.filter((r) => r.status !== nextStatus && dealTransitionOk(r.status, nextStatus));
 
     if (movable.length === 0) {
-      return NextResponse.json({ error: "No deals accept that transition" }, { status: 400 });
+      return adminError(request, "No deals accept that transition", 400);
     }
 
     const { error } = await admin
@@ -62,6 +63,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true, updated: movable.length });
   } catch (error) {
     console.error("Admin deals bulk error:", error);
-    return NextResponse.json({ error: "Failed to update deals" }, { status: 500 });
+    return adminError(request, "Failed to update deals", 500);
   }
 }

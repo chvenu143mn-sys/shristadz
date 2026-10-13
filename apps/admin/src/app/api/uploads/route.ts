@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
@@ -71,7 +72,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin uploads API error:", error);
-    return NextResponse.json({ error: "Failed to fetch uploads" }, { status: 500 });
+    return adminError(request, "Failed to fetch uploads", 500);
   }
 }
 
@@ -81,10 +82,10 @@ export async function PATCH(request: NextRequest) {
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { guid, status } = await request.json();
-    if (!guid || !status) return NextResponse.json({ error: "guid and status are required" }, { status: 400 });
+    if (!guid || !status) return adminError(request, "guid and status are required", 400);
     const normalized = String(status).toLowerCase();
     if (!["pending", "used"].includes(normalized)) {
-      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+      return adminError(request, "Invalid status", 400);
     }
     const { data: before } = await admin.from("VideoUpload").select("status").eq("guid", guid).maybeSingle();
     const { error } = await admin.from("VideoUpload").update({ status: normalized }).eq("guid", guid);
@@ -100,6 +101,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin upload update error:", error);
-    return NextResponse.json({ error: "Failed to update upload" }, { status: 500 });
+    return adminError(request, "Failed to update upload", 500);
   }
 }

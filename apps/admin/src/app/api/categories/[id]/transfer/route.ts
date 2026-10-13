@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
@@ -12,10 +13,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const body = await request.json().catch(() => null);
     const targetId = typeof body?.targetId === "string" ? body.targetId.trim() : "";
     if (!targetId || targetId === id) {
-      return NextResponse.json(
-        { error: "Pick a different category to move the videos into" },
-        { status: 400 }
-      );
+      return adminError(request, "Pick a different category to move the videos into", 400);
     }
 
     const admin = createAdminClient();
@@ -27,8 +25,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (targetRes.error) throw targetRes.error;
     const source = sourceRes.data;
     const target = targetRes.data;
-    if (!source) return NextResponse.json({ error: "Source category not found" }, { status: 404 });
-    if (!target) return NextResponse.json({ error: "Target category not found" }, { status: 404 });
+    if (!source) return adminError(request, "Source category not found", 404);
+    if (!target) return adminError(request, "Target category not found", 404);
 
     const { count, error: countErr } = await admin
       .from("Video")
@@ -37,7 +35,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (countErr) throw countErr;
     const moved = count ?? 0;
     if (moved === 0) {
-      return NextResponse.json({ error: `${source.name} has no videos to move` }, { status: 400 });
+      return adminError(request, `${source.name} has no videos to move`, 400);
     }
 
     const { error: updateErr } = await admin
@@ -58,6 +56,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ ok: true, moved, targetName: target.name });
   } catch (error) {
     console.error("Admin category transfer error:", error);
-    return NextResponse.json({ error: "Failed to transfer videos" }, { status: 500 });
+    return adminError(request, "Failed to transfer videos", 500);
   }
 }

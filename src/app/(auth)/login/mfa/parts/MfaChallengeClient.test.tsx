@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceMock, refresh: refreshMock }),
 }));
 
-vi.mock("@/components/ui/Toast", () => ({
+vi.mock("@/lib/ui/Toast", () => ({
   useToast: () => ({ toast: toastMock }),
 }));
 

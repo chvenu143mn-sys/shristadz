@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
@@ -12,20 +13,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if ("error" in auth) return auth.error;
 
     if (!storageConfigured()) {
-      return NextResponse.json(
-        { error: "Image CDN is not configured — add BUNNY_STORAGE_ZONE, BUNNY_STORAGE_API_KEY, BUNNY_STORAGE_CDN_HOSTNAME" },
-        { status: 503 }
-      );
+      return adminError(request, "Image CDN is not configured — add BUNNY_STORAGE_ZONE, BUNNY_STORAGE_API_KEY, BUNNY_STORAGE_CDN_HOSTNAME", 503);
     }
 
     const { id } = await params;
     const form = await request.formData();
     const file = form.get("image");
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: "Image file is required" }, { status: 400 });
+      return adminError(request, "Image file is required", 400);
     }
     if (file.size > MAX_BYTES) {
-      return NextResponse.json({ error: "Image must be smaller than 5 MB" }, { status: 400 });
+      return adminError(request, "Image must be smaller than 5 MB", 400);
     }
 
     const admin = createAdminClient();
@@ -36,7 +34,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       .maybeSingle();
     if (fetchErr) throw fetchErr;
     if (!existing) {
-      return NextResponse.json({ error: "Category not found" }, { status: 404 });
+      return adminError(request, "Category not found", 404);
     }
 
     const bytes = await file.arrayBuffer();
@@ -47,17 +45,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       console.error("Category image upload error:", err);
       const reason = err instanceof Error ? err.message : "unknown error";
       if (reason === "Unsupported image type") {
-        return NextResponse.json(
-          { error: "That photo format isn't supported — use JPG, PNG, WebP or GIF" },
-          { status: 400 }
-        );
+        return adminError(request, "That photo format isn't supported — use JPG, PNG, WebP or GIF", 400);
       }
-      return NextResponse.json(
-        {
-          error: `Image upload failed (${reason}). Use the Storage Zone PASSWORD (Storage → FTP & API Access), not the account/Stream API key, and set BUNNY_STORAGE_ENDPOINT to the regional hostname if the zone is outside DE.`,
-        },
-        { status: 502 }
-      );
+      return adminError(request, `Image upload failed (${reason}). Use the Storage Zone PASSWORD (Storage → FTP & API Access), not the account/Stream API key, and set BUNNY_STORAGE_ENDPOINT to the regional hostname if the zone is outside DE.`, 502);
     }
 
     const { data: updated, error: updateErr } = await admin
@@ -79,6 +69,6 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ ok: true, category: updated });
   } catch (error) {
     console.error("Admin category image error:", error);
-    return NextResponse.json({ error: "Failed to upload category image" }, { status: 500 });
+    return adminError(request, "Failed to upload category image", 500);
   }
 }

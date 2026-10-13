@@ -1,8 +1,8 @@
 "use client";
 
 import { Heart, MessageCircle, Share2, Bookmark, Flag, ChevronRight } from "lucide-react";
-import { Avatar } from "@/components/ui/Avatar";
-import { VerifiedBadge } from "@/components/ui/Badge";
+import { Avatar } from "@/lib/ui/Avatar";
+import { VerifiedBadge } from "@/lib/ui/Badge";
 import { formatCount, formatPrice } from "@/utils/format";
 import { optimizedImageUrl } from "@/lib/image";
 import { HashtagText } from "@/components/HashtagText";

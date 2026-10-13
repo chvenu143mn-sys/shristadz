@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { MessageSquareQuote, RotateCcw, X } from "lucide-react";
-import { Button, IconButton } from "@/components/ui/Button";
+import { Button, IconButton } from "@/lib/ui/Button";
 import { useStuckDetection } from "@/hooks/useStuckDetection";
 import "@/features/pwa/pwa.css";
 

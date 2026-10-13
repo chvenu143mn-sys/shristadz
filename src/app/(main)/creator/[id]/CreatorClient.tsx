@@ -9,11 +9,11 @@ import { formatCount } from "@/utils/format";
 import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
 import { userShareUrl } from "@/lib/share";
-import { useToast } from "@/components/ui/Toast";
-import { Avatar } from "@/components/ui/Avatar";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { useToast } from "@/lib/ui/Toast";
+import { Avatar } from "@/lib/ui/Avatar";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { optimizedImageUrl } from "@/lib/image";
-import { VerifiedBadge } from "@/components/ui/Badge";
+import { VerifiedBadge } from "@/lib/ui/Badge";
 import { openExternalUrl } from "@/lib/external-link";
 import "@/features/creator/creator.css";
 

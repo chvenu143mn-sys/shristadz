@@ -1,4 +1,4 @@
-import { DiscoverSkeleton } from "@/components/ui/Skeleton";
+import { DiscoverSkeleton } from "@/lib/ui/Skeleton";
 
 export default function DiscoverLoading() {
   return (

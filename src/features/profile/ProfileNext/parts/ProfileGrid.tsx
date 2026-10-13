@@ -1,7 +1,7 @@
 "use client";
 import { Bookmark, Heart, Video } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { formatCount } from "@/utils/format";
 import type { VideoPost } from "@/types";
 

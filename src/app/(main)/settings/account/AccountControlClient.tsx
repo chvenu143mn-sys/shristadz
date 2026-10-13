@@ -11,7 +11,7 @@ import {
   CalendarClock,
   ShieldCheck,
 } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import {
   requestAccountDeletion,
   cancelAccountDeletion,

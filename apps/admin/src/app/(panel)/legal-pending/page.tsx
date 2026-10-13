@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/lib/ui/Badge";
 import { StatCard } from "@/components/admin/StatCard";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
 

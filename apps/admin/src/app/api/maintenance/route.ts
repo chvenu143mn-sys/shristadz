@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("Admin maintenance API error:", error);
-    return NextResponse.json({ error: "Failed to fetch maintenance state" }, { status: 500 });
+    return adminError(request, "Failed to fetch maintenance state", 500);
   }
 }
 
@@ -72,6 +73,6 @@ export async function POST(request: NextRequest) {
     // window never changes — the maintenance page then reads back the old
     // state with no explanation. Surface the failure instead.
     console.error("Admin maintenance update API error:", error);
-    return NextResponse.json({ error: "Failed to update maintenance state" }, { status: 500 });
+    return adminError(request, "Failed to update maintenance state", 500);
   }
 }

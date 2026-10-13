@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
@@ -84,6 +85,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ dailyActiveUsers, dailySignups, topCategories, topVideos });
   } catch (error) {
     console.error("Admin analytics API error:", error);
-    return NextResponse.json({ error: "Failed to fetch analytics" }, { status: 500 });
+    return adminError(request, "Failed to fetch analytics", 500);
   }
 }

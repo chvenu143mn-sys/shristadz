@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/Toast";
-import { Sheet } from "@/components/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
+import { Sheet } from "@/lib/ui/Sheet";
 import { storageService } from "@/services/storage";
 import { BEAUTY_PROFILE_KEY, type BeautyProfile } from "@/lib/constants";
 import { UploadTopbar } from "./parts/UploadTopbar";

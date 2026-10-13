@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
-import { OnlineRetry } from "@/components/ui/OnlineRetry";
+import { OnlineRetry } from "@/lib/ui/OnlineRetry";
 
 import "@/features/static/static.css";
 

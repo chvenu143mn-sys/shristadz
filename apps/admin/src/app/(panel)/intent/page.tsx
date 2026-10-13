@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatCard } from "@/components/admin/StatCard";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/lib/ui/Badge";
 import { Search, Play } from "lucide-react";
 import { cn } from "@/utils/cn";
 

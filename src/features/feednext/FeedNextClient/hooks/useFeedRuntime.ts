@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { useFeedAuth } from "@/providers/feed-context";
 import { useFeedController, type FeedTab } from "@/features/feed/FeedController";
 import type { FeedVideo } from "@/types/feed";

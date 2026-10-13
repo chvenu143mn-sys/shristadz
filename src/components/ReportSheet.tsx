@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Flag, ChevronLeft, ChevronRight, ImagePlus, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
-import { Sheet } from "@/components/ui/Sheet";
-import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
 import { cn } from "@/utils/cn";
 import { REPORT_REASONS, getReportReasonLabel } from "@/lib/report-reasons";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { apiErrorMessage } from "@/lib/api-error";
 
 export type ReportableType = "video" | "comment" | "product" | "profile" | "creator" | "message";

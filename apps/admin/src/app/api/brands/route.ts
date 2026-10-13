@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ brands: rows, total: rows.length });
   } catch (error) {
     console.error("Admin brands API error:", error);
-    return NextResponse.json({ error: "Failed to fetch brands" }, { status: 500 });
+    return adminError(request, "Failed to fetch brands", 500);
   }
 }
 
@@ -52,9 +53,9 @@ export async function PATCH(request: NextRequest) {
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status } = await request.json();
-    if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+    if (!id || !status) return adminError(request, "id and status are required", 400);
     if (status !== "suspended" && status !== "active") {
-      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+      return adminError(request, "Invalid status", 400);
     }
     const role = status === "suspended" ? "SUSPENDED" : "BRAND";
     const { data: before } = await admin.from("User").select("role").eq("id", id).maybeSingle();
@@ -90,6 +91,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin brand update error:", error);
-    return NextResponse.json({ error: "Failed to update brand" }, { status: 500 });
+    return adminError(request, "Failed to update brand", 500);
   }
 }

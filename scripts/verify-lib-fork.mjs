@@ -88,6 +88,43 @@ const INTENTIONAL_FORKS = {
       "admin pagination at page 50. Fixing this means passing explicit bounds at " +
       "every admin call site, then deleting this entry.",
   },
+  "lib/ui/Avatar.tsx": {
+    kind: "behavioural fork",
+    reason:
+      "Main renders the avatar through OptimizedImage + the Bunny CDN pull zone; " +
+      "admin uses a plain <img>. Same name and slot, different image pipeline. " +
+      "Mirroring either direction changes rendering in one app.",
+  },
+  "lib/ui/Badge.tsx": {
+    kind: "behavioural fork",
+    reason:
+      "Same badge slot, divergent variants/tokens per app: the main-app badge " +
+      "follows the locked consumer token ramp, the admin badge follows panel " +
+      "styling. Unifying would restyle one surface.",
+  },
+  "lib/ui/Button.tsx": {
+    kind: "behavioural fork",
+    reason:
+      "Main Button adds loading (Loader2 + data-loading), a destructive variant, " +
+      "and haptics.tap/warning on click; admin Button has neither loading nor " +
+      "destructive and uses inline Tailwind instead of ui-btn--* classes. " +
+      "Adopting either copy restyles or de-features the other app's CTAs.",
+  },
+  "lib/ui/Sheet.tsx": {
+    kind: "behavioural fork",
+    reason:
+      "Same dialog slot, different builds: admin Sheet is 34 lines longer " +
+      "(cva + radix wiring, different z-index tokens) than the main-app Sheet. " +
+      "Unifying changes overlay stacking or behaviour in one app.",
+  },
+  "lib/api-error.ts": {
+    kind: "name collision",
+    reason:
+      "Main: client-side response parser (apiErrorMessage reads string-or-object " +
+      "error bodies). Admin: server-side error constructor (adminError emits " +
+      "{ error, requestId } plus a correlated console.error line). Zero shared " +
+      "exports; different runtimes (client vs route handler).",
+  },
 };
 
 const SKIP_FILES = new Set([".DS_Store"]);

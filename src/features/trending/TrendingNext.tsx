@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, RefreshCw, TrendingUp, TriangleAlert } from "lucide-react";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { optimizedImageUrl } from "@/lib/image";
 import type { Brand, Creator, Product, VideoPost } from "@/types";
 import "./trending.css";

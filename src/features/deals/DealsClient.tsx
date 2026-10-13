@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Tag, Truck, RefreshCw } from "lucide-react";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { openStoreLink } from "@/lib/open-store";
 import { trackDealTap } from "@/services/analytics";
 import { type DealCard } from "@/lib/deals";

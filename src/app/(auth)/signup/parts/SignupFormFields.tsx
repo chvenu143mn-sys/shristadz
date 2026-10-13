@@ -3,7 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import Link from "next/link";
 import { User, Mail, Lock, Eye, EyeOff, Check } from "lucide-react";
-import { Turnstile } from "@/components/ui/Turnstile";
+import { Turnstile } from "@/lib/ui/Turnstile";
 import { Field } from "@/features/auth/AuthShared";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 

@@ -6,9 +6,9 @@ import { ChevronLeft, Eye, Heart, Package, Play, ShoppingBag } from "lucide-reac
 import { createClient } from "@/lib/supabase/server";
 import { BEST_QUERIES, bestQueryIntro, formatCategoryLabel, parseBestSlug } from "@/lib/bestQueries";
 import { formatCount, formatPrice } from "@/utils/format";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { BackAnchor } from "@/components/navigation/BackAnchor";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import "@/features/static/static.css";
 
 export const revalidate = 3600;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
@@ -124,7 +125,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ reports: rows, total: count ?? 0 });
   } catch (error) {
     console.error("Admin reports API error:", error);
-    return NextResponse.json({ error: "Failed to fetch reports" }, { status: 500 });
+    return adminError(request, "Failed to fetch reports", 500);
   }
 }
 
@@ -134,9 +135,9 @@ export async function PATCH(request: NextRequest) {
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status, adminNote } = await request.json();
-    if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+    if (!id || !status) return adminError(request, "id and status are required", 400);
     if (!isInSet(status, REPORT_STATUSES)) {
-      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+      return adminError(request, "Invalid status", 400);
     }
     const nextStatus = status.toUpperCase();
     const { data: before } = await admin
@@ -182,6 +183,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin report update error:", error);
-    return NextResponse.json({ error: "Failed to update report" }, { status: 500 });
+    return adminError(request, "Failed to update report", 500);
   }
 }

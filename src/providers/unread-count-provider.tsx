@@ -53,16 +53,40 @@ export function UnreadCountProvider({ children }: { children: React.ReactNode })
         if (!cancelled) setUserId(data.user?.id ?? null);
       })
       .catch(() => {});
+    // Poll only while the tab is visible: a backgrounded tab gets no request
+    // budget burned on a badge it cannot see, and the resume fetch brings the
+    // count back up to date instead of waiting for the next tick.
+    let interval: number | null = null;
+    const start = () => {
+      if (interval !== null || cancelled) return;
+      interval = window.setInterval(() => {
+        if (!cancelled) void fetchCount();
+      }, 60_000);
+    };
+    const stop = () => {
+      if (interval === null) return;
+      window.clearInterval(interval);
+      interval = null;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        stop();
+        return;
+      }
+      void fetchCount();
+      start();
+    };
     const initial = window.setTimeout(() => {
-      if (!cancelled) void fetchCount();
+      if (cancelled || document.visibilityState === "hidden") return;
+      void fetchCount();
+      start();
     }, 0);
-    const interval = setInterval(() => {
-      if (!cancelled) void fetchCount();
-    }, 60_000);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
       clearTimeout(initial);
-      clearInterval(interval);
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [active, fetchCount]);
 

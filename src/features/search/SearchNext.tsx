@@ -97,7 +97,9 @@ function useRecentSearches(): {
     try {
       const raw = localStorage.getItem(RECENT_STORAGE_KEY);
       if (raw) setQueries(JSON.parse(raw));
-    } catch {}
+    } catch {
+      // Unreadable or corrupt history starts the recents list empty.
+    }
   }, []);
 
   const persist = useCallback((next: string[]) => {
@@ -105,7 +107,9 @@ function useRecentSearches(): {
     setQueries(capped);
     try {
       localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(capped));
-    } catch {}
+    } catch {
+      // Recents are convenience only; a quota error must not fail the search itself.
+    }
   }, []);
 
   // A state updater must stay pure: React may re-invoke it (StrictMode,

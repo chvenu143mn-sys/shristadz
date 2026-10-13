@@ -27,7 +27,9 @@ export async function GET(request: Request) {
       if (data && Array.isArray((data as any).slowQueries)) {
         slowQueries = (data as any).slowQueries;
       }
-    } catch {}
+    } catch {
+      // get_scaling_stats is optional infrastructure; when it is unavailable the slow-query panel degrades to an empty list.
+    }
     // Fallback: query pg_stat_statements directly via RPC if helper not exists
     if (slowQueries.length === 0) {
       try {
@@ -35,7 +37,9 @@ export async function GET(request: Request) {
         if (!error && data) {
           slowQueries = data.map((r: any) => ({ query: r.query?.slice(0, 80) ?? "", mean_ms: Math.round(r.mean_exec_time), calls: r.calls }));
         }
-      } catch {}
+      } catch {
+        // pg_stat_statements is an extension table that may be absent or unreadable — this is only a second attempt at the same optional data.
+      }
     }
 
     // Connection stats via pg_stat_activity count

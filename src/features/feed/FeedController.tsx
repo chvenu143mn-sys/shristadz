@@ -77,7 +77,9 @@ export function useFeedController(
             // (isLiked/isSaved/isFollowing) win over the stale cached snapshot.
             merged = Array.from(new Map([...cached, ...result.videos].map((v: FeedVideo) => [v.id, v])).values());
           }
-        } catch {}
+        } catch {
+          // A corrupt or absent session cache only costs the merge step — the fresh API rows merged above still render.
+        }
       }
 
       setState({

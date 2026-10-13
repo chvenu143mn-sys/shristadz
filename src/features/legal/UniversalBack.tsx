@@ -20,7 +20,9 @@ export function UniversalBack({ fallback = "/legal", label = "Back" }: { fallbac
             router.back();
             return;
           }
-        } catch {}
+        } catch {
+          // An unparsable referrer skips the same-origin test and falls through to the unconditional router.back below.
+        }
         router.back();
         // fallback after short delay if back didn't change location (e.g., initial entry with history length spoofed)
         setTimeout(() => {
@@ -32,7 +34,9 @@ export function UniversalBack({ fallback = "/legal", label = "Back" }: { fallbac
         }, 300);
         return;
       }
-    } catch {}
+    } catch {
+      // History and referrer access can throw in sandboxed contexts — router.push(fallback) below is the universal fallback.
+    }
     router.push(fallback);
   };
   return (

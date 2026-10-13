@@ -88,7 +88,9 @@ export function useFeedDataSource() {
       try {
         cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]") as FeedVideo[];
         if (cached.find((v: FeedVideo) => v.id === videoId)) return true;
-      } catch {}
+      } catch {
+        // An unreadable cache reads as not-cached, which is the path that triggers the fetch below.
+      }
 
       // Fetch current feed - use fetchFeed from closure
       let hasVideo = false;
@@ -110,8 +112,12 @@ export function useFeedDataSource() {
           );
           const allVideos = [...cached, ...stripped];
           sessionStorage.setItem("getnayi:feed-cache", JSON.stringify(allVideos));
-        } catch {}
-      } catch {}
+        } catch {
+          // The cache write is a perf optimisation: a quota error must not turn a successful lookup into a failure.
+        }
+      } catch {
+        // A failed feed fetch answers false (not in feed); this guard must not throw into the callers navigation path.
+      }
       
       return hasVideo;
     },

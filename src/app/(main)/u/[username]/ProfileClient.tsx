@@ -41,7 +41,9 @@ export function PublicProfilePage({
       const key = `getnayi:pv:${user.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // The once-per-session view marker is a de-duplication hint; without storage we count at most one extra view.
+    }
     enqueueEvent({ type: "profile_visit", targetId: user.id, at: Date.now() });
   }, [user, isOwn]);
 

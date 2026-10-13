@@ -15,7 +15,9 @@ export async function GET(request: Request) {
       dbSize = (data as any).dbSize ?? "—";
       tables = (data as any).tables ?? [];
     }
-  } catch {}
+  } catch {
+    // Storage stats are advisory: leave dbSize and tables at their defaults rather than 500ing the panel.
+  }
   // Fallback: count based sizes
   if (tables.length === 0) {
     const [{ count: vids }, { count: users }, { count: events }] = await Promise.all([

@@ -61,7 +61,9 @@ export function useLiveTable({ table, event = "*", filter, onEvent, enabled = tr
       if (channel) {
         try {
           void realtimeClient().removeChannel(channel);
-        } catch {}
+        } catch {
+          // The teardown closure already set cancelled = true; an unsubscribe failure must not throw out of effect cleanup.
+        }
       }
     };
   }, [table, event, filter, enabled]);

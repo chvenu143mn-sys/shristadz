@@ -32,7 +32,9 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
       const key = `getnayi:pi:${video.id}:${primary.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // Product impressions are de-duplicated with this key; without storage we may log one extra impression.
+    }
     sendFeedEvents([
       { type: "product_impression", targetId: video.id, meta: { productId: primary.id } },
     ]);

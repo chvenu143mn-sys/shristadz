@@ -50,7 +50,9 @@ function wasInstalled(): boolean {
 function markInstalled() {
   try {
     localStorage.setItem(INSTALLED_KEY, "1");
-  } catch {}
+  } catch {
+    // Without storage the installed flag is session-scoped, so the prompt may return next visit rather than throwing.
+  }
 }
 
 export function InstallPrompt() {
@@ -108,7 +110,9 @@ export function InstallPrompt() {
     fireSheetEvent(PUSH_SHEET_RESOLVED_EVENT);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    } catch {}
+    } catch {
+      // Dismissal is remembered only when storage works; the sheet is already hidden by setVisible above.
+    }
   };
 
   const install = async () => {

@@ -59,7 +59,9 @@ export function openExternalUrl(url: string, opts: OpenOptions = {}): void {
     try {
       window.location.href = safari;
       return;
-    } catch {}
+    } catch {
+      // Assigning location.href can throw when the navigation is refused; the anchor hand-off below still runs.
+    }
   }
 
   // 2) Android — intent:// escapes the WebView to the browser or native app.
@@ -75,7 +77,9 @@ export function openExternalUrl(url: string, opts: OpenOptions = {}): void {
         `S.browser_fallback_url=${encodeURIComponent(target)};end`;
       window.location.href = intent;
       return;
-    } catch {}
+    } catch {
+      // An unparsable URL or a refused intent hand-off falls through to the anchor click below, which every browser accepts.
+    }
   }
 
   // 3) Desktop and browser tabs — a real new tab. Using an anchor with

@@ -69,7 +69,9 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       if (refParam) {
         try {
           localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
-        } catch {}
+        } catch {
+          // Referral attribution is best-effort: private-mode or quota-blocked storage must not block email signup.
+        }
       }
       // The server deliberately hides whether this email already has an
       // account (no enumeration), so the copy here — pulled from the result —
@@ -104,7 +106,9 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       if (refParam) {
         try {
           localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
-        } catch {}
+        } catch {
+          // Same best-effort referral stash on the Google path — the account already exists by this point.
+        }
       }
       await signInWithGoogle();
     } finally {

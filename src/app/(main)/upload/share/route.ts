@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
-  let fields: Record<string, string> = {};
+  const fields: Record<string, string> = {};
   try {
     const form = await request.formData();
     for (const key of ["title", "text", "url"]) {

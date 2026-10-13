@@ -10,7 +10,9 @@ export async function claimReferral(paramRef: string | null) {
   if (!code) {
     try {
       code = localStorage.getItem(REFERRAL_CODE_KEY);
-    } catch {}
+    } catch {
+      // No readable stored code simply means there is nothing to claim.
+    }
   }
   if (!code || code.length < 4) return;
   try {
@@ -19,7 +21,9 @@ export async function claimReferral(paramRef: string | null) {
     if ((data as { ok?: boolean } | null)?.ok) {
       localStorage.removeItem(REFERRAL_CODE_KEY);
     }
-  } catch {}
+  } catch {
+    // The claim runs after sign-in and is best-effort; a failed referral claim must never fail the login.
+  }
 }
 
 export function Field({

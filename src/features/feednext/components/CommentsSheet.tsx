@@ -62,7 +62,9 @@ export function CommentsSheet({
     if (authState !== "AUTHENTICATED") {
       try {
         sessionStorage.setItem(`getnayi:comment-draft:${videoId}`, trimmed);
-      } catch {}
+      } catch {
+        // Stashing the draft is a convenience for after sign-in; onRequireAuth below runs either way.
+      }
       onRequireAuth();
       return;
     }
@@ -71,7 +73,9 @@ export function CommentsSheet({
     setText("");
     try {
       sessionStorage.removeItem(`getnayi:comment-draft:${videoId}`);
-    } catch {}
+    } catch {
+      // Clearing a posted draft is cosmetic bookkeeping.
+    }
     const result = await postComment(trimmed);
     setPending(null);
     if (result.ok) {
@@ -81,7 +85,9 @@ export function CommentsSheet({
     if (result.reason === "unauthorized") {
       try {
         sessionStorage.setItem(`getnayi:comment-draft:${videoId}`, trimmed);
-      } catch {}
+      } catch {
+        // Keep the text for after sign-in; if storage is full the input is restored on the next line anyway.
+      }
       setText(trimmed);
       onRequireAuth();
       return;

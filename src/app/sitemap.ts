@@ -59,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { data, error } = await supabase.rpc("get_sitemap_data");
     if (!error) supabaseData = (data ?? {}) as typeof supabaseData;
   } catch {
+    // The sitemap still emits its static routes when Supabase is unreachable — supabaseData keeps the empty defaults declared above.
   }
 
   const d = supabaseData;

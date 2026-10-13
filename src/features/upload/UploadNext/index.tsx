@@ -63,7 +63,9 @@ export function UploadNext() {
           setConcerns((prev) => (prev.length === 0 ? saved.concerns.slice(0, 3) : prev));
         if (saved.priceBand) setPriceBand((prev) => prev ?? saved.priceBand);
       }
-    } catch {}
+    } catch {
+      // Restoring a saved draft is a convenience — without storage the form simply starts empty.
+    }
   }, []);
 
   useEffect(() => {

@@ -106,7 +106,9 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
         return [...fresh, ...prev];
       });
       if (data.nextCursor) setNextCursor(data.nextCursor);
-    } catch {}
+    } catch {
+      // Live refresh runs on a 15s throttle: a failed poll keeps the current list untouched rather than surfacing an error on the activity tab.
+    }
   }, []);
 
   const throttledRefresh = useThrottledLive(refresh, 15_000);

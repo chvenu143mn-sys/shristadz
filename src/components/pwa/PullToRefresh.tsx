@@ -94,7 +94,9 @@ export function PullToRefresh() {
       setRefreshing(true);
       try {
         router.refresh();
-      } catch {}
+      } catch {
+        // The 650ms timer below always clears the refreshing state, so a synchronous router.refresh failure still ends the gesture.
+      }
       window.clearTimeout(refreshTimerRef.current);
       refreshTimerRef.current = window.setTimeout(() => {
         refreshingRef.current = false;

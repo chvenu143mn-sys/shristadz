@@ -71,7 +71,9 @@ export default function ScalingPage() {
     try {
       const res = await fetch("/api/scaling", { cache: "no-store" });
       if (res.ok) setData(await res.json());
-    } catch {}
+    } catch {
+      // Scaling stats poll periodically; a failed poll keeps the last known numbers visible instead of erroring the page.
+    }
     setLoading(false);
   }, []);
 

@@ -15,7 +15,9 @@ export async function GET(request: Request) {
   const flags = FLAGS.map((name) => {
     const raw = map[`feature:${name}`];
     let enabled = false, rollout = 0;
-    try { const j = raw ? JSON.parse(raw) : null; enabled = !!j?.enabled; rollout = Number(j?.rollout ?? 0); } catch {}
+    try { const j = raw ? JSON.parse(raw) : null; enabled = !!j?.enabled; rollout = Number(j?.rollout ?? 0); } catch {
+      // One malformed flag row must not fail the whole flags response — the enabled=false, rollout=0 defaults set above stand.
+    }
     return { id: name, name, enabled, rollout, description: name.replace(/_/g, " ") };
   });
   return NextResponse.json({ flags });

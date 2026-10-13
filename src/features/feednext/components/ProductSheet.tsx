@@ -95,7 +95,9 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand("copy"); } catch {}
+      try { document.execCommand("copy"); } catch {
+        // execCommand is the legacy fallback for the rejected clipboard promise above and throws where unsupported — setCopied below runs regardless.
+      }
       ta.remove();
     }
     setCopied(true);

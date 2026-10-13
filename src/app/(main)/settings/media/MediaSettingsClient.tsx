@@ -87,7 +87,9 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
           createdAt: typeof item.createdAt === "string" ? item.createdAt : null,
         }))
       );
-    } catch {}
+    } catch {
+      // This refetch is also driven by a realtime event, so a failure must not reject into the subscription handler; the previous rows stay.
+    }
   }, []);
 
   const throttledRefetch = useThrottledLive(refetch, 15_000);

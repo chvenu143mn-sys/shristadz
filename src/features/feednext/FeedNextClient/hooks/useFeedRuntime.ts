@@ -46,7 +46,9 @@ export function useFeedRuntime({
       if (Array.isArray(cached) && cached.length > 0) {
         setCachedVideos((cached as FeedVideo[]).filter((v) => v?.creator));
       }
-    } catch {}
+    } catch {
+      // The cached feed is only a paint optimisation — the real fetch runs regardless.
+    }
   }, [initialVideos, initialTab]);
 
   const mergedVideos = useMemo(() => {
@@ -208,7 +210,9 @@ export function useFeedRuntime({
     if (restoreRef.current === "restored") {
       try {
         sessionStorage.setItem("getnayi:feed-position", JSON.stringify({ videoId: video.id, at: Date.now() }));
-      } catch {}
+      } catch {
+        // The position hint is restored best-effort; a quota error does not affect playback.
+      }
     }
     if (liveIndex >= videos.length - 3) loadMore();
   }, [liveIndex, videos, loadMore]);
@@ -291,7 +295,9 @@ export function useFeedRuntime({
       const seen = new Set(videosRef.current.map((v) => v.id));
       const unseen = fresh.filter((v) => !seen.has(v.id)).length;
       if (unseen > 0) setNewCount((prev) => Math.max(prev, unseen));
-    } catch {}
+    } catch {
+      // New-posts polling is best-effort: a failed poll just delays the pill until the next tick.
+    }
   }, [initialTab]);
 
   const throttledCheck = useThrottledLive(checkFresh, 20_000);
@@ -316,7 +322,9 @@ export function useFeedRuntime({
         const kept = cached.filter((v: FeedVideo) => !ids.includes(v.id));
         sessionStorage.setItem("getnayi:feed-cache", JSON.stringify(kept));
       }
-    } catch {}
+    } catch {
+      // Trimming hidden videos from the cache is bookkeeping — a stale entry costs one extra render, not correctness.
+    }
     restoreAfterRefresh.current = videosRef.current[liveIndexRef.current]?.id ?? null;
     toast("Feed updated");
     await loadInitialFeed();

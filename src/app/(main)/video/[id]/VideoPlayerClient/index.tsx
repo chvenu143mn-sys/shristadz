@@ -138,7 +138,9 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
       const key = `getnayi:wv:${post.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // Same once-per-session view marker: a storage failure costs one duplicate beacon, never the player.
+    }
     enqueueEvent({ type: "view", targetId: post.id, at: Date.now() });
   }, [post.id]);
 

@@ -143,7 +143,9 @@ export default function UploadsPage() {
   const copyGuid = useCallback(async (guid: string) => {
     try {
       await navigator.clipboard.writeText(guid);
-    } catch {}
+    } catch {
+      // Clipboard writes are refused in insecure contexts and by permission policy; the GUID is still selectable in its row.
+    }
   }, []);
 
   const uploadColumns: Column<UploadRow>[] = [

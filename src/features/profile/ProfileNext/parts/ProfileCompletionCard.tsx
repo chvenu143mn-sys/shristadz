@@ -50,7 +50,9 @@ export function ProfileCompletionCard({
           onClick={() => {
             try {
               sessionStorage.setItem("getnayi:profile-complete-dismissed", "1");
-            } catch {}
+            } catch {
+              // Without storage the dismissal is session-scoped; the card returning later is acceptable, an unhandled throw is not.
+            }
             setDismissed(true);
           }}
         >

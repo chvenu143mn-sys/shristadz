@@ -24,6 +24,7 @@ async function createClientImpl() {
               cookieStore.set(name, value, options)
             );
           } catch {
+            // Server Components cannot set cookies — the SSR adapter calls setAll during every auth refresh, so dropping it here is the contract rather than a swallow.
           }
         },
       },

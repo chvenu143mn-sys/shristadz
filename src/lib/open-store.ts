@@ -18,7 +18,9 @@ export function openStoreLink(rawUrl: string, productId?: string): void {
     const u = new URL(clean);
     u.searchParams.set("src", "getnayi");
     decorated = u.toString();
-  } catch {}
+  } catch {
+    // If the store URL cannot be parsed we open it undecorated rather than dropping the link.
+  }
 
   openExternalUrl(decorated);
 }

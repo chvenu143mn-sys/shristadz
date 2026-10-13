@@ -45,7 +45,9 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
         // App row first — deleting only auth.users orphans the profile row
         await admin.from("User").delete().eq("id", createdUserId);
         await admin.auth.admin.deleteUser(createdUserId);
-      } catch {}
+      } catch {
+        // afterEach teardown runs after the result is decided — an already-deleted user or a missing key must not turn a pass into a failure.
+      }
       createdUserId = null;
     }
   });

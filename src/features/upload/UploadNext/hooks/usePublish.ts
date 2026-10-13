@@ -88,7 +88,9 @@ export function usePublish(args: UsePublishArgs) {
         try {
           const previousUploads = await upload.findPreviousUploads();
           if (previousUploads.length) upload.resumeFromPreviousUpload(previousUploads[0]);
-        } catch {}
+        } catch {
+          // Resuming a previous tus upload is an optimisation; any failure just means upload.start below begins from zero.
+        }
         upload.start();
       });
       setProgress(null);
@@ -132,7 +134,9 @@ export function usePublish(args: UsePublishArgs) {
       try {
         sessionStorage.removeItem("getnayi:feed-cache");
         sessionStorage.removeItem("getnayi:feed-position");
-      } catch {}
+      } catch {
+        // The publish already succeeded at this point — a stale feed cache is refreshed by the next fetch anyway.
+      }
       toast("Submitted for review — track its status in Settings → Media");
       setTimeout(() => router.push("/settings/media"), 1600);
     } catch (err) {

@@ -47,13 +47,17 @@ function useRecentSearches(): {
     try {
       const raw = localStorage.getItem(RECENT_STORAGE_KEY);
       if (raw) setQueries(JSON.parse(raw));
-    } catch {}
+    } catch {
+      // Unreadable or corrupt history starts the recents list empty.
+    }
   }, []);
 
   const persist = (newQueries: string[]) => {
     try {
       localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(newQueries.slice(0, MAX_RECENT)));
-    } catch {}
+    } catch {
+      // Recents are convenience only; a quota error must not fail the hashtag query.
+    }
     setQueries(newQueries.slice(0, MAX_RECENT));
   };
 

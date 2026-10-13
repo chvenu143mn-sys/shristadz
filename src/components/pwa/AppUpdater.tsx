@@ -36,7 +36,9 @@ export function AppUpdater() {
         sessionStorage.removeItem(UPDATED_FLAG);
         toast("App updated to the latest version");
       }
-    } catch {}
+    } catch {
+      // The updated toast is one-shot decoration; without storage we skip it instead of crashing the updater.
+    }
   }, [toast]);
 
   useEffect(() => {
@@ -46,7 +48,9 @@ export function AppUpdater() {
     const reloadIntoUpdate = () => {
       try {
         sessionStorage.setItem(UPDATED_FLAG, "1");
-      } catch {}
+      } catch {
+        // The flag only coordinates the post-reload toast — the reload on the next line runs either way.
+      }
       window.location.reload();
     };
 
@@ -75,24 +79,32 @@ export function AppUpdater() {
         let seen: string | null = null;
         try {
           seen = localStorage.getItem(BUILD_KEY);
-        } catch {}
+        } catch {
+          // An unreadable baseline is treated as no baseline, which the seen === null branch below already handles.
+        }
         if (seen === null) {
           try {
             localStorage.setItem(BUILD_KEY, build);
-          } catch {}
+          } catch {
+            // Writing the first-seen baseline is best-effort; failing it means the next tick re-baselines without reloading.
+          }
           return; // first sighting sets the baseline — never reload on first visit
         }
         if (seen === build) return;
         try {
           localStorage.setItem(BUILD_KEY, build);
-        } catch {}
+        } catch {
+          // Persisting the new build id is best-effort — the update below is applied regardless.
+        }
         regRef.current?.update().catch(() => {});
         if (regRef.current?.waiting) {
           regRef.current.waiting.postMessage({ type: "SKIP_WAITING" });
         }
         pendingRef.current = true;
         tryApply();
-      } catch {}
+      } catch {
+        // The build probe is advisory: a failed version check simply waits for the next hourly tick.
+      }
     };
 
     const register = async () => {
@@ -155,7 +167,9 @@ export function AppUpdater() {
           document.removeEventListener("visibilitychange", onVis);
           navigator.serviceWorker.removeEventListener("controllerchange", onController);
         };
-      } catch {}
+      } catch {
+        // Registration fails outright in unsupported or insecure contexts — the app keeps working as a plain web page.
+      }
       return undefined;
     };
 

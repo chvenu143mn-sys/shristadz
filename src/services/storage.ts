@@ -20,14 +20,18 @@ function safeSet(key: string, value: unknown) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+  } catch {
+    // safeSet is the storage wrapper that exists to absorb quota and private-mode errors.
+  }
 }
 
 function safeRemove(key: string) {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(key);
-  } catch {}
+  } catch {
+    // safeRemove is the mirror of safeSet — removing a key that never existed is a no-op, not an error.
+  }
 }
 
 export const storageService = {

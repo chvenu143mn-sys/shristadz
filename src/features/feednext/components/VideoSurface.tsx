@@ -230,7 +230,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
           try {
             await video.play();
             onAutoplayBlocked();
-          } catch {}
+          } catch {
+            // A second rejection, still blocked after muting, is left to the tap-to-play path — no user-facing error is warranted.
+          }
         }
       }
     };
@@ -300,7 +302,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
         if (tracks && tracks.length > 0 && tracks[0]) {
           tracks[0].mode = next ? "showing" : "disabled";
         }
-      } catch {}
+      } catch {
+        // UI state is already committed by setCcOn above; some browsers throw when the text track is not yet available.
+      }
     },
     [ccOn]
   );

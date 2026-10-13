@@ -102,7 +102,9 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(SHELL_CACHE);
       try {
         await cache.addAll(PRECACHE_URLS);
-      } catch {}
+      } catch {
+        // One missing precache URL must not block install; runtime caching covers the gap and the next activate retries.
+      }
       // NOTE: we deliberately do NOT pre-cache route HTML (e.g. /feed) here.
       // Cached HTML from a previous deploy references dead hashed chunks after
       // the next deploy, which booted users into a broken shell until they
@@ -118,7 +120,9 @@ self.addEventListener("activate", (event) => {
       if (self.registration.navigationPreload) {
         try {
           await self.registration.navigationPreload.enable();
-        } catch {}
+        } catch {
+          // Navigation preload is an optimisation that insecure contexts and older engines refuse — the plain fetch path still works.
+        }
       }
       const keys = await caches.keys();
       await Promise.all(
@@ -138,7 +142,9 @@ self.addEventListener("activate", (event) => {
             .filter((r) => r.mode === "navigate" || (r.destination || "") === "document")
             .map((r) => shell.delete(r))
         );
-      } catch {}
+      } catch {
+        // A stale shell entry we cannot delete is retried on the next activate; activation itself must still complete.
+      }
       await self.clients.claim();
     })()
   );
@@ -223,7 +229,9 @@ async function navigationHandler(event) {
     try {
       const offline = await caches.match("/offline");
       if (offline) return offline;
-    } catch {}
+    } catch {
+      // No offline page is cached yet — fall through to the network response instead of throwing out of respondWith.
+    }
     return new Response("Offline \u2014 connect to continue browsing Getnayi.", {
       status: 503,
       headers: { "Content-Type": "text/html" },
@@ -352,7 +360,9 @@ self.addEventListener("push", (event) => {
             body: JSON.stringify({ notificationId, eventType: "shown" }),
             keepalive: true,
           });
-        } catch {}
+        } catch {
+          // Shown-tracking is an analytics beacon; a dropped event must never affect notification delivery.
+        }
       }
     })()
   );
@@ -440,7 +450,9 @@ self.addEventListener("pushsubscriptionchange", (event) => {
             serverKey = bytes;
           }
         }
-      } catch {}
+      } catch {
+        // A bad or unfetchable VAPID key leaves serverKey null, which is exactly what the fallbackOptions branch below handles.
+      }
       const fallbackOptions =
         event.oldSubscription && event.oldSubscription.options
           ? event.oldSubscription.options

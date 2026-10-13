@@ -29,7 +29,9 @@ export function PwaSelfHeal() {
             const regs = await navigator.serviceWorker.getRegistrations();
             await Promise.all(regs.map((r) => r.unregister()));
           }
-        } catch {}
+        } catch {
+          // Cleanup is best-effort — the reload on the next line must run even when only some caches or registrations cleared.
+        }
         window.location.reload();
       })();
     };

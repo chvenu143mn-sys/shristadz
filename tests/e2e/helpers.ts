@@ -74,7 +74,9 @@ export async function markOnboarded(userId: string): Promise<void> {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     await setOnboarded(admin, userId);
-  } catch {}
+  } catch {
+    // The credential guard above already returns early, so a failed seed degrades the downstream assertion instead of throwing here.
+  }
 }
 
 export function lastE2eUserId(): string | null {
@@ -105,7 +107,9 @@ export async function seedUnreadNotification(userId: string): Promise<void> {
       isRead: false,
       data: {},
     });
-  } catch {}
+  } catch {
+    // Without credentials the helper is a no-op above, so a failed insert degrades the badge assertion rather than aborting the suite.
+  }
 }
 
 export async function setUserRole(userId: string, role: "USER" | "CREATOR" | "BRAND" | "ADMIN"): Promise<void> {
@@ -118,7 +122,9 @@ export async function setUserRole(userId: string, role: "USER" | "CREATOR" | "BR
       auth: { persistSession: false, autoRefreshToken: false },
     });
     await admin.from("User").update({ role }).eq("id", userId);
-  } catch {}
+  } catch {
+    // Same credential guard as above: a failed role grant leaves the user at the default role for the spec to observe.
+  }
 }
 
 export async function loginAsFreshUser(context: BrowserContext, baseUrl = "http://localhost:3000"): Promise<void> {

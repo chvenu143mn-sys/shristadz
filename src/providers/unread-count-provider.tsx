@@ -26,7 +26,9 @@ export function UnreadCountProvider({ children }: { children: React.ReactNode })
       if (!res.ok) return;
       const body = (await res.json()) as { count?: unknown };
       setCount(typeof body.count === "number" ? body.count : 0);
-    } catch {}
+    } catch {
+      // Badge sync is best-effort: a failed poll keeps the last known count instead of erroring the provider.
+    }
   }, []);
 
   const subscribe = useCallback<Subscribe>(() => {

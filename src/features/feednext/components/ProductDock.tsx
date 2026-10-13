@@ -77,7 +77,9 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
       const key = `getnayi:pi:${video.id}:${p.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // Same impression de-duplication key as FeedDesktopSide — one extra impression is the acceptable failure.
+    }
     sendFeedEvents([{ type: "product_impression", targetId: video.id, meta: { productId: p.id } }]);
   }, [active, page, video.id, products]);
 

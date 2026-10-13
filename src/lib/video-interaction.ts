@@ -10,29 +10,14 @@ export type InteractionLimit = { limit: number; windowMs: number };
 type CounterColumn = "likeCount" | "saveCount";
 
 export type VideoInteractionOptions = {
-  /** Rate-limit namespace. Also the key prefix and the counter log tag. */
   action: "like" | "save" | "share";
-  /** RPC performing the mutation; all three take a single `p_video_id`. */
   rpc: string;
   limit: InteractionLimit;
-  /** Toggle routes only: the RPC's boolean field plus the counter to re-read. */
   toggle?: { boolField: "liked" | "saved"; counterColumn: CounterColumn };
-  /** Server log tag for the outer catch. */
   logLabel: string;
-  /** Client-facing 500 copy. */
   failureMessage: string;
 };
 
-/**
- * Shared body of POST /api/videos/[id]/{like,save,share}.
- *
- * The three routes differ only in their RPC, their rate-limit bucket and the
- * counter they reconcile afterwards, so the auth → dual rate limit → id guard →
- * RPC → unauthorized mapping → catch chain lives here once. Each route keeps its
- * own response contract: the toggles re-read the authoritative counter so the
- * client can reconcile optimistic UI, `share` returns the counts the RPC
- * already produced.
- */
 export async function handleVideoInteraction(
   request: NextRequest,
   params: Promise<{ id: string }>,
@@ -73,9 +58,6 @@ export async function handleVideoInteraction(
     }
 
     const boolField = result[toggle.boolField] ?? false;
-    // Return the authoritative count so the client can reconcile optimistic UI
-    // instead of drifting after races/failures. Best-effort: the toggle itself
-    // already succeeded.
     const count = await readCounter(supabase, videoId, toggle.counterColumn, action);
     return NextResponse.json({
       [toggle.boolField]: boolField,

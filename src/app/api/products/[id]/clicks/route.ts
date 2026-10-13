@@ -17,9 +17,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Invalid product id" }, { status: 400 });
   }
 
+  // One read serves both the visibility gate (videoId) and the final response
+  // (clickCount) — the third round-trip re-read this same row by the same id.
   const { data: current, error: curErr } = await supabase
     .from("ProductLink")
-    .select("id, videoId")
+    .select("id, videoId, clickCount")
     .eq("id", id)
     .maybeSingle();
   if (curErr) {
@@ -54,19 +56,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }
 
-  const { data, error } = await supabase
-    .from("ProductLink")
-    .select("clickCount")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) {
-    return NextResponse.json({ error: "Failed to load clicks" }, { status: 500 });
-  }
-  if (!data) {
-    return NextResponse.json({ error: "Product not found" }, { status: 404 });
-  }
   return NextResponse.json(
-    { clickCount: (data as { clickCount?: number }).clickCount ?? 0 },
+    { clickCount: (current as { clickCount?: number }).clickCount ?? 0 },
     { headers: { "Cache-Control": "no-store, private" } }
   );
 }

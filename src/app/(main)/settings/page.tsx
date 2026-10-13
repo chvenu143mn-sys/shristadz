@@ -12,14 +12,18 @@ export default async function SettingsPage() {
   if (!user) redirect("/login");
   const supabase = await createClient();
 
-  const { data: blocks } = await supabase.rpc("get_my_blocked_users");
+  // Mutually independent reads: blocked-users, plan row and account paths.
+  const [{ data: blocks }, subscription, paths] = await Promise.all([
+    supabase.rpc("get_my_blocked_users"),
+    getSubscription(user.id),
+    getAccountPaths(user.id),
+  ]);
   const blockedCount = Array.isArray(blocks) ? blocks.length : 0;
 
-  const subscription = await getSubscription(user.id);
-  const quota = await getRemainingVideoQuota(user.id, subscription);
-
-  const paths = await getAccountPaths(user.id);
-  const capability = await hasCreatorCapability(user.id, paths.role);
+  const [quota, capability] = await Promise.all([
+    getRemainingVideoQuota(user.id, subscription),
+    hasCreatorCapability(user.id, paths.role),
+  ]);
   const accountSection = {
     personal: { state: "ACTIVE", label: "Active" },
     creator: creatorPathState({ role: paths.role, capability, latestApplication: paths.creatorApplication }),

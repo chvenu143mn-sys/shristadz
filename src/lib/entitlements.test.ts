@@ -117,14 +117,14 @@ describe("currentPeriod", () => {
 
 describe("reserveVideoUpload", () => {
   it("passes the server-side limit into the atomic RPC and reports the result", async () => {
-    // getRemainingVideoQuota -> getSubscription (plan) then counter row.
-    maybeSingleMock
-      .mockResolvedValueOnce({ data: { plan: "PRO", planStatus: "ACTIVE" }, error: null })
-      .mockResolvedValueOnce({ data: { used: 3 }, error: null });
+    // Only the plan row is read: the usage counter is not an input to the
+    // reservation (PERF-007), so the counter select is gone from this chain.
+    maybeSingleMock.mockResolvedValueOnce({ data: { plan: "PRO", planStatus: "ACTIVE" }, error: null });
     rpcMock.mockResolvedValue({ data: true, error: null });
 
     const ok = await reserveVideoUpload("u1");
     expect(ok).toBe(true);
+    expect(maybeSingleMock).toHaveBeenCalledTimes(1);
     expect(rpcMock).toHaveBeenCalledWith("reserve_video_upload", {
       p_user_id: "u1",
       p_limit: 20,
@@ -132,9 +132,7 @@ describe("reserveVideoUpload", () => {
   });
 
   it("uses FREE limits for a non-entitled status so the client cannot inflate them", async () => {
-    maybeSingleMock
-      .mockResolvedValueOnce({ data: { plan: "PRO", planStatus: "EXPIRED" }, error: null })
-      .mockResolvedValueOnce({ data: { used: 4 }, error: null });
+    maybeSingleMock.mockResolvedValueOnce({ data: { plan: "PRO", planStatus: "EXPIRED" }, error: null });
     rpcMock.mockResolvedValue({ data: false, error: null });
 
     const ok = await reserveVideoUpload("u1");
@@ -145,16 +143,14 @@ describe("reserveVideoUpload", () => {
     });
   });
 
-  it("treats a missing counter row as zero used", async () => {
-    maybeSingleMock
-      .mockResolvedValueOnce({ data: { plan: "FREE", planStatus: "NONE" }, error: null })
-      .mockResolvedValueOnce({ data: null, error: null });
+  it("derives the limit from a subscription the caller already resolved", async () => {
     rpcMock.mockResolvedValue({ data: true, error: null });
 
-    await reserveVideoUpload("u1");
+    await reserveVideoUpload("u1", sub("GOLD", "ACTIVE"));
+    expect(maybeSingleMock).not.toHaveBeenCalled();
     expect(rpcMock).toHaveBeenCalledWith("reserve_video_upload", {
       p_user_id: "u1",
-      p_limit: 4,
+      p_limit: 60,
     });
   });
 });
@@ -213,23 +209,21 @@ describe("gateVideoUpload — publish pin for converted BRAND (spec §17 test 7)
     //  1. AppSetting read (creator_approval_required)
     //  2. User.role read (hasCreatorCapability)
     //  3. CreatorApplication approved-rows limit(1)  [capability = true]
-    //  4. getSubscription (plan) for reservation
-    //  5. UsageCounter read (used) for reservation
-    //  6. reserve_video_upload RPC
-    //  7. getSubscription + UsageCounter again (final remaining)
+    //  4. getSubscription (plan) — the single plan read for the whole gate
+    //  5. reserve_video_upload RPC
+    //  6. UsageCounter read (post-reservation remaining)
     maybeSingleMock
       .mockResolvedValueOnce({ data: { value: true }, error: null }) // (1) gate ON
       .mockResolvedValueOnce({ data: { role: "BRAND" }, error: null }) // (2) role
       .mockResolvedValueOnce({ data: { plan: "PRO", planStatus: "ACTIVE" }, error: null }) // (4) subscription
-      .mockResolvedValueOnce({ data: { used: 3 }, error: null }) // (5) counter
-      .mockResolvedValueOnce({ data: { plan: "PRO", planStatus: "ACTIVE" }, error: null }) // (7a) subscription
-      .mockResolvedValueOnce({ data: { used: 3 }, error: null }); // (7b) counter
+      .mockResolvedValueOnce({ data: { used: 3 }, error: null }); // (6) counter
     approvedRowsMock.mockResolvedValueOnce({ data: [{ id: "c1" }], error: null }); // (3) approved
-    rpcMock.mockResolvedValueOnce({ data: true, error: null }); // (6) reserved
+    rpcMock.mockResolvedValueOnce({ data: true, error: null }); // (5) reserved
 
     const result = await gateVideoUpload("u-approved-brand");
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.remaining).toBe(17); // PRO limit 20 − used 3
+    expect(maybeSingleMock).toHaveBeenCalledTimes(4); // no duplicated plan read
     expect(rpcMock).toHaveBeenCalledWith("reserve_video_upload", {
       p_user_id: "u-approved-brand",
       p_limit: 20,
@@ -260,13 +254,12 @@ describe("gateVideoUpload — publish pin for converted BRAND (spec §17 test 7)
     maybeSingleMock
       .mockResolvedValueOnce({ data: null, error: null }) // (1) gate OFF
       .mockResolvedValueOnce({ data: { plan: "FREE", planStatus: "ACTIVE" }, error: null }) // subscription
-      .mockResolvedValueOnce({ data: null, error: null }) // counter → 0 used
-      .mockResolvedValueOnce({ data: { plan: "FREE", planStatus: "ACTIVE" }, error: null })
-      .mockResolvedValueOnce({ data: null, error: null });
+      .mockResolvedValueOnce({ data: null, error: null }); // counter → 0 used
     rpcMock.mockResolvedValueOnce({ data: true, error: null });
 
     const result = await gateVideoUpload("u-anyone");
     expect(result.ok).toBe(true);
+    if (result.ok) expect(result.remaining).toBe(4); // FREE limit − 0 used
     expect(approvedRowsMock).not.toHaveBeenCalled(); // capability never consulted
     expect(rpcMock).toHaveBeenCalledWith("reserve_video_upload", {
       p_user_id: "u-anyone",

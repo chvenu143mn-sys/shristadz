@@ -158,10 +158,9 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     (result) => ({ ok: true as const, result }),
     (err: unknown) => ({ ok: false as const, err })
   );
-  const capabilityRead = hasCreatorCapability(authUserId).then(
-    (value) => ({ ok: true as const, value }),
-    (err: unknown) => ({ ok: false as const, err })
-  );
+  // Started without a role hint would cost an extra service-role query; the
+  // hint is only known once the flow row resolves, so resolve it there instead
+  // (PERF-008). The status block below is the only consumer.
   const entitlementsRead = withTimeout(
     getSubscription(authUserId).then((subscription) =>
       getRemainingVideoQuota(authUserId, subscription).then((remaining) => ({
@@ -304,15 +303,17 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   if (onboardingRequired) {
     status = "ONBOARDING_REQUIRED";
   } else {
-    const capabilityOutcome = await capabilityRead;
+    // The role hint is row!.role — the same column hasCreatorCapability would
+    // re-read — so non-BRAND roles cost zero queries and BRAND costs one
+    // (PERF-008). The fire-and-forget variant above this point also used to
+    // burn a query for users who never reach this branch.
     let hasCapability = false;
-    if (capabilityOutcome.ok) {
-      hasCapability = capabilityOutcome.value;
-    } else {
+    try {
+      hasCapability = await hasCreatorCapability(authUserId, role);
+    } catch (err) {
       // Same degrade contract as the flow/MFA/entitlement reads above: a failed
       // service-role read is never a routing decision, and must not 500 every
       // protected page. Assume no capability so the user lands on the plain app.
-      const err = capabilityOutcome.err;
       console.error("[flow] capability read failed:", err instanceof Error ? err.message : String(err));
     }
     if (!hasCapability) status = "ONBOARDING_COMPLETE";

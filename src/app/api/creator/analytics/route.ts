@@ -7,14 +7,18 @@ import { buildAnalyticsPayload } from "@/lib/analytics/payload";
 import { resolveRange } from "@/lib/analytics/range";
 
 export async function GET(request: NextRequest) {
-  const lim = await rateLimit({
-    key: `creator-workspace-analytics:${ipKey(request)}`,
-    limit: 60,
-    windowMs: 60_000,
-  });
+  // The rate-limit store and the cookie-bound client are independent — one
+  // network phase instead of two (PERF-020).
+  const [lim, supabase] = await Promise.all([
+    rateLimit({
+      key: `creator-workspace-analytics:${ipKey(request)}`,
+      limit: 60,
+      windowMs: 60_000,
+    }),
+    createClient(),
+  ]);
   if (!lim.ok) return rateLimitedResponse(lim.retryAfterMs ?? 60_000);
 
-  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

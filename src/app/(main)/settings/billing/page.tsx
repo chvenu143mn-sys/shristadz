@@ -54,7 +54,7 @@ export default async function BillingPage({
   // the one page whose job is to sell the plan.
   let quota = { used: 0, limit: entitlements.videoLimit, remaining: entitlements.videoLimit };
   try {
-    quota = await getRemainingVideoQuota(user!.id);
+    quota = await getRemainingVideoQuota(user!.id, subscription);
   } catch (err) {
     console.error("[billing] quota read failed:", err instanceof Error ? err.message : String(err));
   }

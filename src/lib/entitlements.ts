@@ -54,17 +54,8 @@ export function currentPeriod(now: Date = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/**
- * Remaining uploads this month. Reads the authoritative counter row; a missing
- * row means zero used (the counter is only created on first reservation).
- */
-export async function getRemainingVideoQuota(
-  userId: string,
-  subscription?: Subscription
-): Promise<{ used: number; limit: number; remaining: number }> {
-  const sub = subscription ?? (await getSubscription(userId));
-  const limit = entitlementsFor(sub).videoLimit;
-
+/** UsageCounter row for the current month; a missing row means zero used. */
+async function videoUploadUsage(userId: string, limit: number): Promise<{ used: number; limit: number; remaining: number }> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("UsageCounter")
@@ -81,15 +72,30 @@ export async function getRemainingVideoQuota(
 }
 
 /**
+ * Remaining uploads this month. Reads the authoritative counter row; a missing
+ * row means zero used (the counter is only created on first reservation).
+ */
+export async function getRemainingVideoQuota(
+  userId: string,
+  subscription?: Subscription
+): Promise<{ used: number; limit: number; remaining: number }> {
+  const sub = subscription ?? (await getSubscription(userId));
+  return videoUploadUsage(userId, entitlementsFor(sub).videoLimit);
+}
+
+/**
  * Atomically reserve one upload slot. Returns false when the plan limit is
  * already reached — callers must not proceed.
  *
  * The limit is passed from here (the single config source) into the SQL
  * function, which performs the check-and-increment under a row lock so
- * concurrent requests cannot both consume the last slot.
+ * concurrent requests cannot both consume the last slot. The limit derives
+ * from the plan row alone — the usage counter is not an input, so it is not
+ * read here.
  */
-export async function reserveVideoUpload(userId: string): Promise<boolean> {
-  const { limit } = await getRemainingVideoQuota(userId);
+export async function reserveVideoUpload(userId: string, subscription?: Subscription): Promise<boolean> {
+  const sub = subscription ?? (await getSubscription(userId));
+  const limit = entitlementsFor(sub).videoLimit;
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("reserve_video_upload", {
     p_user_id: userId,
@@ -226,9 +232,13 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
     }
   }
 
-  const reserved = await reserveVideoUpload(userId);
+  // One plan read serves the reservation (limit), the denial message and the
+  // post-reservation usage read — the chain used to re-read the plan row twice.
+  const subscription = await getSubscription(userId);
+  const limit = entitlementsFor(subscription).videoLimit;
+
+  const reserved = await reserveVideoUpload(userId, subscription);
   if (!reserved) {
-    const { limit } = await getRemainingVideoQuota(userId);
     return {
       ok: false,
       code: "UPLOAD_LIMIT_REACHED",
@@ -236,6 +246,6 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
     };
   }
 
-  const { remaining } = await getRemainingVideoQuota(userId);
+  const { remaining } = await videoUploadUsage(userId, limit);
   return { ok: true, remaining };
 }

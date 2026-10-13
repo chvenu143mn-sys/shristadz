@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedProvider } from "@/providers/feed-context";
 import type { FeedTab } from "@/features/feed/FeedController";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { FeedEmptyState, FeedErrorState, FeedLoadingState } from "../components/FeedStates";
 import { useFeedRuntime } from "./hooks/useFeedRuntime";
 import { FeedSnap } from "./parts/FeedSnap";

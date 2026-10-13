@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useFeedAuth } from "@/providers/feed-context";
 import { useFeedController, type FeedTab } from "@/features/feed/FeedController";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { getSoundPref, setSoundPref } from "@/features/feed/soundPref";
 import { isAllowedProductUrl } from "@/lib/product-url";
 import { openExternalUrl } from "@/lib/external-link";

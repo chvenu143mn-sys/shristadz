@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink, MousePointerClick } from "lucide-react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { destinationDomain, isAllowedProductUrl, sanitizeProductUrl } from "@/lib/product-url";
+import { optimizedImageUrl } from "@/lib/image";
 import { formatCount, formatPrice } from "@/utils/format";
 import { CouponCopy } from "@/components/ui/CouponCopy";
 import { openStoreLink } from "@/lib/open-store";
@@ -99,7 +100,12 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
               const image = primary.realImageUrl || primary.imageUrl;
               return image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={image} alt="" className="fn-dt-product-img" loading="lazy" />
+                <img
+                  src={optimizedImageUrl(image, { width: 480, height: 480, fit: "cover" })}
+                  alt=""
+                  className="fn-dt-product-img"
+                  loading="lazy"
+                />
               ) : null;
             })()}
             <span className="fn-dt-product-title">{primary.title}</span>

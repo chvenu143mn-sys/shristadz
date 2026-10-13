@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { areSlidePropsEqual, type VideoSlideProps } from "./VideoSlide";
 import { ProductDock } from "./ProductDock";
 import { ToastProvider } from "@/components/ui/Toast";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 
 function baseProps(): VideoSlideProps {
   const noop = () => {};

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { FeedDesktopSide } from "./FeedDesktopSide";
 import { ToastProvider } from "@/components/ui/Toast";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 
 function videoFixture(): FeedVideo {
   return {

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProductDock } from "./ProductDock";
 import { ToastProvider } from "@/components/ui/Toast";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 
 const fetchMock = vi.fn(async () => ({
   ok: true,

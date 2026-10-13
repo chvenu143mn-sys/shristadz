@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, MousePointerClick } from "lucide-react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { destinationDomain } from "@/lib/product-url";
+import { optimizedImageUrl } from "@/lib/image";
 import { formatCount, formatPrice } from "@/utils/format";
 import { sendFeedEvents } from "../interactions";
 import { CouponCopy } from "@/components/ui/CouponCopy";
@@ -101,7 +102,14 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
       <div key={product.id} data-product-card className="fn-product-card">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="fn-product-img" width={48} height={48} loading="lazy" />
+          <img
+            src={optimizedImageUrl(image, { width: 96, height: 96, fit: "cover" })}
+            alt=""
+            className="fn-product-img"
+            width={48}
+            height={48}
+            loading="lazy"
+          />
         ) : (
           <span className="fn-product-img" aria-hidden />
         )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import type { FeedGeometry } from "../geometry";
 import type { CreatorInteractionState, FeedAuthState, VideoInteractionState } from "../interactions";
 import { VideoSurface } from "./VideoSurface";

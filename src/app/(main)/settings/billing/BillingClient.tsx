@@ -92,6 +92,18 @@ function Mark({ on }: { on: boolean }) {
   );
 }
 
+/**
+ * Single source of truth for the purchase flow state machine.
+ * Replaces the previous overlapping booleans (justUpgraded, checkoutPlan)
+ * that could all be true simultaneously and cause duplicate rendering.
+ */
+type PurchaseState =
+  | { kind: "idle" }
+  | { kind: "checkout_starting"; plan: PlanId }
+  | { kind: "confirming" }
+  | { kind: "success"; plan: PlanId; status: "confirmed" | "mandate" }
+  | { kind: "payment_failed" };
+
 export default function BillingClient({
   plan,
   status,
@@ -131,14 +143,11 @@ export default function BillingClient({
 
   const [cmpOpen, setCmpOpen] = useState(false);
   const [cycle, setCycle] = useState<BillingCycle>(config.defaultCycle);
-  const [checkoutPlan, setCheckoutPlan] = useState<PlanId | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [checkoutErrorPlan, setCheckoutErrorPlan] = useState<PlanId | null>(null);
   const [cancelState, setCancelState] = useState<"idle" | "confirming" | "processing" | "done">("idle");
   const [cancelError, setCancelError] = useState<string | null>(null);
-  const [justUpgraded, setJustUpgraded] = useState<null | "confirmed" | "mandate" | "delayed">(
-    null
-  );
+  const [purchaseState, setPurchaseState] = useState<PurchaseState>({ kind: "idle" });
   const [planChangePlan, setPlanChangePlan] = useState<PlanId | null>(null);
   const [planChangeError, setPlanChangeError] = useState<string | null>(null);
   const [planChangeErrorPlan, setPlanChangeErrorPlan] = useState<PlanId | null>(null);
@@ -206,10 +215,14 @@ export default function BillingClient({
 
   const canBuyTarget = PlanRank[config.targetPlan] > PlanRank[plan];
 
-  async function handleCheckout(targetPlan: PlanId) {
-    setCheckoutPlan(targetPlan);
+  function handleCheckout(targetPlan: PlanId) {
+    setPurchaseState({ kind: "checkout_starting", plan: targetPlan });
     setCheckoutError(null);
     setCheckoutErrorPlan(null);
+    void startCheckout(targetPlan);
+  }
+
+  async function startCheckout(targetPlan: PlanId) {
     try {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
@@ -220,7 +233,7 @@ export default function BillingClient({
       if (!res.ok) {
         setCheckoutError(body?.error?.message ?? "Could not start checkout");
         setCheckoutErrorPlan(targetPlan);
-        setCheckoutPlan(null);
+        setPurchaseState({ kind: "idle" });
         return;
       }
 
@@ -247,7 +260,7 @@ export default function BillingClient({
         key: keyId,
         subscription_id: subscriptionId,
         name: "Getnayi",
-        description: `${card?.name ?? targetPlan} — ${card?.price} ${card?.cadence ?? ""}`.trim(),
+        description: `${card?.name ?? targetPlan} — ${card?.price ?? ""} ${card?.cadence ?? ""}`.trim(),
         theme: { color: "#C93E17" },
         prefill: { name: prefill.name ?? "", email: prefill.email },
         handler: async (response: Record<string, string | undefined>) => {
@@ -255,6 +268,7 @@ export default function BillingClient({
           if (!razorpay_payment_id || !razorpay_subscription_id || !razorpay_signature) {
             return openHostedFallback();
           }
+          setPurchaseState({ kind: "confirming" });
           try {
             const vr = await fetch("/api/billing/verify", {
               method: "POST",
@@ -262,42 +276,44 @@ export default function BillingClient({
               body: JSON.stringify({ razorpay_payment_id, razorpay_subscription_id, razorpay_signature }),
             });
             const vj = await vr.json();
-            setCheckoutPlan(null);
             if (vr.ok && vj.ok) {
-              router.refresh();
-              setJustUpgraded(
-                vj.subscriptionStatus === "authenticated" ? "mandate" : "confirmed"
-              );
+              setPurchaseState({
+                kind: "success",
+                plan: targetPlan,
+                status: vj.subscriptionStatus === "authenticated" ? "mandate" : "confirmed",
+              });
               toast(
                 vj.subscriptionStatus === "authenticated"
                   ? "Payment received. Your plan activates once the UPI mandate is approved."
                   : "Payment received — your plan is activating"
               );
+              // Refresh after a short delay so the user sees the success state
+              // before the server-authoritative state replaces it.
+              setTimeout(() => router.refresh(), 1500);
             } else {
               // The webhook is still the primary path — never claim failure
               // of money, only of this confirmation attempt.
-              setJustUpgraded("delayed");
+              setPurchaseState({ kind: "payment_failed" });
               toast("Payment received — confirmation is delayed; your plan activates automatically.");
             }
           } catch {
-            setCheckoutPlan(null);
-            setJustUpgraded("delayed");
+            setPurchaseState({ kind: "payment_failed" });
             toast("Payment received — confirmation is delayed; your plan activates automatically.");
           }
         },
         modal: {
           ondismiss: () => {
-            setCheckoutPlan(null);
+            setPurchaseState({ kind: "idle" });
             toast("Checkout closed — you have not been charged.");
           },
         },
       });
       rzp.open();
-      setCheckoutPlan(null);
+      setPurchaseState({ kind: "idle" });
     } catch {
+      setPurchaseState({ kind: "idle" });
       setCheckoutError("Network error. Please try again.");
       setCheckoutErrorPlan(targetPlan);
-      setCheckoutPlan(null);
     }
   }
 
@@ -385,8 +401,13 @@ export default function BillingClient({
     }
   }
 
-  // Show "Payment processing" state when a pending checkout exists
+
   const isProcessing = Boolean(pendingCheckout);
+  const purchaseInFlight = purchaseState.kind !== "idle";
+
+  // Computed outside JSX narrowing scope so TypeScript can narrow properly
+  const isCheckingOutCard = (cardId: PlanId): boolean =>
+    purchaseState.kind === "checkout_starting" && purchaseState.plan === cardId;
 
   return (
     <div className="st-root">
@@ -458,34 +479,79 @@ export default function BillingClient({
           </section>
         )}
 
-        {justUpgraded && (
-          <section className="sub-paid sub-in" role="status">
+        {/* Purchase states — when active, the plan grid is HIDDEN to prevent
+          duplicate plan details rendering alongside success messages. */}
+        {purchaseState.kind === "success" && (
+          <section className="sub-paid sub-in" role="status" aria-labelledby="purchase-success-title">
             <span className="sub-paidIcon">
               <Check size={17} strokeWidth={2.5} aria-hidden />
             </span>
             <div className="sub-paidBody">
-              <h2 className="sub-paidTitle">
-                {justUpgraded === "confirmed"
-                  ? "Payment confirmed"
-                  : justUpgraded === "mandate"
-                    ? "Mandate submitted"
-                    : "Payment received"}
+              <h2 id="purchase-success-title" className="sub-paidTitle">
+                Your plan is active
               </h2>
               <p className="sub-paidText">
-                {justUpgraded === "confirmed"
-                  ? "Your subscription is active — the plan card below is now your live plan."
-                  : justUpgraded === "mandate"
-                    ? "Approve the UPI mandate in your banking app and your plan activates automatically."
-                    : "Confirmation is delayed, but your plan activates automatically the moment it lands."}
+                {purchaseState.status === "mandate"
+                  ? "Approve the UPI mandate in your banking app and your plan activates automatically."
+                  : "Your subscription is active — the plan card below now reflects your live plan."}
               </p>
             </div>
             <button
               type="button"
               className="sub-paidDismiss"
-              onClick={() => setJustUpgraded(null)}
+              onClick={() => {
+                setPurchaseState({ kind: "idle" });
+                router.refresh();
+              }}
             >
-              Dismiss
+              Go to billing
             </button>
+          </section>
+        )}
+
+        {purchaseState.kind === "confirming" && (
+          <section className="sub-paid sub-in" role="status" aria-live="polite">
+            <span className="sub-paidIcon">
+              <Sparkles size={17} strokeWidth={2.2} aria-hidden />
+            </span>
+            <div className="sub-paidBody">
+              <h2 className="sub-paidTitle">Payment received — confirming your plan</h2>
+              <p className="sub-paidText">
+                Confirmation can take a little time. If your plan doesn&apos;t activate shortly,
+                the webhook will complete it automatically.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {purchaseState.kind === "payment_failed" && (
+          <section className="sub-alert sub-alert--soft" role="status" aria-live="polite">
+            <span className="sub-alertIcon">
+              <AlertTriangle size={17} strokeWidth={2.2} aria-hidden />
+            </span>
+            <div className="sub-alertBody">
+              <h2 className="sub-alertTitle">Payment received — confirmation delayed</h2>
+              <p className="sub-alertText">
+                Your payment was received but confirmation is delayed. Your plan activates
+                automatically once the webhook lands. No need to retry — retrying could create
+                a duplicate subscription.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {purchaseState.kind === "checkout_starting" && (
+          <section className="sub-alert sub-alert--soft" role="status" aria-live="polite">
+            <span className="sub-alertIcon">
+              <Sparkles size={17} strokeWidth={2.2} aria-hidden />
+            </span>
+            <div className="sub-alertBody">
+              <h2 className="sub-paidTitle">Starting checkout…</h2>
+              <p className="sub-paidText">
+                Opening the payment page for {planDisplayName(purchaseState.plan)} —{" "}
+                {effectiveCycle === "annual" ? "yearly" : "monthly"}.
+              </p>
+            </div>
           </section>
         )}
 
@@ -508,6 +574,10 @@ export default function BillingClient({
           </section>
         )}
 
+        {/* Plan content (current summary + catalogue) — hidden while a purchase
+          state is active to prevent duplicate plan rendering. */}
+        {!purchaseInFlight && (
+        <>
         {isEntitled ? (
           <section className="sub-hero sub-in" aria-labelledby="current-plan">
             <div className="sub-heroTop">
@@ -671,6 +741,7 @@ export default function BillingClient({
               PlanRank[card.id] > PlanRank[plan] &&
               sellable(card.id, effectiveCycle);
             const features = [...card.features, ...(card.extraFeatures ?? [])];
+            const isCheckingOut = isCheckingOutCard(card.id);
 
             const showAnnual = useAnnual && card.annualPricePaise !== null;
             const amount = showAnnual ? rupees(card.annualPricePaise as number) : card.price;
@@ -746,14 +817,14 @@ export default function BillingClient({
                       onClick={() =>
                         isEntitled ? void handlePlanChange(card.id) : void handleCheckout(card.id)
                       }
-                      disabled={checkoutPlan === card.id || planChangePlan === card.id}
+                      disabled={purchaseState.kind !== "idle" || planChangePlan === card.id}
                       className={`sub-btn ${
                         isTarget && status !== "PAST_DUE"
                           ? "sub-btn--primary"
                           : "sub-btn--secondary"
                       }`}
                     >
-                      {checkoutPlan === card.id
+                      {isCheckingOut
                         ? "Starting…"
                         : planChangePlan === card.id
                           ? "Updating…"
@@ -915,9 +986,14 @@ export default function BillingClient({
             plans={plans}
           />
         )}
+
+        </>
+        )}
       </div>
 
-      {canBuyTarget && target && (
+      {canBuyTarget && target && (() => {
+        const targetCheckingOut = isCheckingOutCard(config.targetPlan);
+        return (
         <div className="sub-sticky">
           <div className="sub-stickyBody">
             <p className="sub-stickyPrice">
@@ -938,13 +1014,14 @@ export default function BillingClient({
           <button
             type="button"
             onClick={() => handleCheckout(config.targetPlan)}
-            disabled={checkoutPlan === config.targetPlan}
+            disabled={targetCheckingOut}
             className="sub-btn sub-btn--primary"
           >
-            {checkoutPlan === config.targetPlan ? "Starting…" : config.ctaLabel}
+            {targetCheckingOut ? "Starting…" : config.ctaLabel}
           </button>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

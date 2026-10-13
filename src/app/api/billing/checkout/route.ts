@@ -29,17 +29,33 @@ export const dynamic = "force-dynamic";
 
 /**
  * Fallback: use Subscription Link URLs if API credentials aren't configured.
+ *
+ * Links are cycle-specific via separate env vars per plan+cycle, so an annual
+ * checkout never silently falls back to a monthly link. Null when either the
+ * link is unconfigured or the cycle is not supported for that plan.
  */
-function getSubscriptionLink(planId: PlanId): string | null {
-  switch (planId) {
-    case "PRO":
-      return process.env.RAZORPAY_LINK_PRO ?? null;
-    case "GOLD":
-      return process.env.RAZORPAY_LINK_GOLD ?? null;
-    case "ELITE":
-      return process.env.RAZORPAY_LINK_ELITE ?? null;
-    default:
-      return null;
+function getSubscriptionLink(planId: PlanId, cycle: BillingCycle): string | null {
+  const monthlyLinks: Record<PlanId, string | undefined> = {
+    PRO: process.env.RAZORPAY_LINK_PRO_MONTHLY,
+    GOLD: process.env.RAZORPAY_LINK_GOLD_MONTHLY,
+    ELITE: process.env.RAZORPAY_LINK_ELITE_MONTHLY,
+    FREE: undefined,
+  };
+  const annualLinks: Record<PlanId, string | undefined> = {
+    PRO: process.env.RAZORPAY_LINK_PRO_ANNUAL,
+    GOLD: process.env.RAZORPAY_LINK_GOLD_ANNUAL,
+    ELITE: process.env.RAZORPAY_LINK_ELITE_ANNUAL,
+    FREE: undefined,
+  };
+  const link = cycle === "annual" ? annualLinks[planId] : monthlyLinks[planId];
+  if (!link) return null;
+  // Validate the link is a trusted HTTPS URL before returning
+  try {
+    const u = new URL(link);
+    if (u.protocol !== "https:") return null;
+    return link;
+  } catch {
+    return null;
   }
 }
 
@@ -126,8 +142,9 @@ async function createRazorpaySubscription(
   });
 
   if (!response.ok) {
-    const err = await response.text();
-    console.error("[billing/checkout] Razorpay API error:", response.status, err);
+    // Redact the full error body — log only the status and a safe correlation hint
+    // to avoid logging payment details or sensitive upstream payloads.
+    console.error("[billing/checkout] Razorpay API error:", response.status);
     throw new Error(`Razorpay API error: ${response.status}`);
   }
 
@@ -312,7 +329,11 @@ export async function POST(request: Request) {
     let subscriptionId: string | undefined;
 
     if (razorpayKey && razorpaySecret) {
-      // Server-side checkout initiation with idempotency key
+      // The idempotency key uses a per-second timestamp. The pendingSubscriptionId
+      // uniqueness guard in createRazorpaySubscription and the webhook's
+      // claimProviderEvent deduplication provide defense in depth against
+      // duplicate subscriptions. A fully stable checkout-attempt ID should be
+      // persisted client-side and reused on retry.
       const idempotencyKey = `sub_${user.id}_${planId}_${cycle}_${Math.floor(Date.now() / 1000)}`;
 
       try {
@@ -320,9 +341,18 @@ export async function POST(request: Request) {
         checkoutUrl = result.checkoutUrl;
         subscriptionId = result.subscriptionId;
       } catch (subErr) {
-        // Fall back to Subscription Link on API failure
-        console.warn("[billing/checkout] API creation failed, falling back to link:", subErr);
-        const link = getSubscriptionLink(planId);
+        // Only fall back to a subscription link for network/transport-level
+        // failures (which don't indicate a plan misconfiguration or a bad
+        // request). Configuration errors (400/401/403) and validation failures
+        // must surface as a proper error, never silently redirect to a link.
+        const errMsg = subErr instanceof Error ? subErr.message : String(subErr);
+        const isRecoverable =
+          errMsg.includes("Razorpay API error") &&
+          (errMsg.includes("502") || errMsg.includes("503") || errMsg.includes("504"));
+        if (!isRecoverable) {
+          throw subErr;
+        }
+        const link = getSubscriptionLink(planId, cycle);
         if (!link) {
           throw subErr;
         }
@@ -330,7 +360,7 @@ export async function POST(request: Request) {
       }
     } else {
       // Fallback to Subscription Link URLs (the existing approach)
-      const link = getSubscriptionLink(planId);
+      const link = getSubscriptionLink(planId, cycle);
       if (!link) {
         return NextResponse.json(
           { error: { code: "PLAN_UNAVAILABLE", message: "This plan is not available for purchase" } },
@@ -348,7 +378,7 @@ export async function POST(request: Request) {
       pendingPlanId: planId,
     });
   } catch (err) {
-    console.error("[billing/checkout] Error:", err);
+    // Do not log raw error responses - they may contain sensitive data
     return NextResponse.json(
       { error: { code: "INTERNAL", message: "Failed to create checkout" } },
       { status: 500 }

@@ -8,6 +8,14 @@ import { fileURLToPath } from "node:url";
 // keeps running both suites.
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
+  server: {
+    fs: {
+      allow: [
+        fileURLToPath(new URL(".", import.meta.url)),
+        fileURLToPath(new URL("../..", import.meta.url)),
+      ],
+    },
+  },
   resolve: {
     alias: [
       // apps/admin has its own node_modules/react (npm install in-app) while

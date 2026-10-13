@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -11,6 +11,8 @@ import { Sheet } from "@/components/ui/Sheet";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { PLAN_ORDER } from "@/lib/plans";
+import { useAdminList } from "@/lib/useAdminList";
+import { useAdminAction } from "@/lib/useAdminAction";
 
 const filters = ["all", "active", "suspended"] as const;
 
@@ -33,91 +35,63 @@ type UserRow = {
 };
 
 export default function UsersPage() {
-  const [rows, setRows] = useState<UserRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [promoting, setPromoting] = useState<UserRow | null>(null);
   const [reason, setReason] = useState("");
-  const [promoteError, setPromoteError] = useState("");
-  const [promoteBusy, setPromoteBusy] = useState(false);
-  const [actionError, setActionError] = useState("");
-  const [actionBusyId, setActionBusyId] = useState("");
   const [pendingSuspend, setPendingSuspend] = useState<UserRow | null>(null);
   const [pendingPurge, setPendingPurge] = useState<UserRow | null>(null);
   const [purgeInput, setPurgeInput] = useState("");
-  const [purgeError, setPurgeError] = useState("");
-  const [purgeBusy, setPurgeBusy] = useState(false);
   const [planEditing, setPlanEditing] = useState<UserRow | null>(null);
   const [planChoice, setPlanChoice] = useState("PRO");
   const [planReason, setPlanReason] = useState("");
-  const [planBusy, setPlanBusy] = useState(false);
-  const [planError, setPlanError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (filter !== "all") params.set("suspended", filter === "suspended" ? "true" : "false");
-      if (query) params.set("q", query);
-      const res = await fetch(`/api/users?${params}`);
-      if (res.ok) {
-        const data = await res.json();
-        setRows(data.users ?? []);
-        setTotal(data.total ?? 0);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [filter, query]);
-
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load]);
-
-  const update = useCallback(
-    async (id: string, role: string) => {
-      if (actionBusyId) return;
-      setActionBusyId(id);
-      setActionError("");
-      try {
-        const res = await fetch("/api/users", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, role }),
-        });
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          setActionError(data?.error ?? "Request failed");
-          return;
-        }
-        load();
-      } catch (err) {
-        console.error(err);
-        setActionError("Request failed — check your connection and try again");
-      } finally {
-        setActionBusyId("");
-      }
+  const { rows, total, loading, refetch } = useAdminList<UserRow>({
+    path: "/api/users",
+    params: {
+      ...(filter !== "all" ? { suspended: filter === "suspended" ? "true" : "false" } : {}),
+      ...(query ? { q: query } : {}),
     },
-    [actionBusyId, load]
-  );
+    debounceMs: 250,
+    parse: (data) => ({ rows: data.users ?? [], total: data.total ?? 0 }),
+  });
 
-  const updatePlan = useCallback(async () => {
-    if (planBusy) return;
+  const action = useAdminAction();
+
+  const actionError = action.errors.role ?? "";
+  const planError = action.errors.plan ?? "";
+  const purgeError = action.errors.purge ?? "";
+  const promoteError = action.errors.promote ?? "";
+  const roleBusy = action.isBusy("role");
+  const planBusy = action.isBusy("plan");
+  const purgeBusy = action.isBusy("purge");
+  const promoteBusy = action.isBusy("promote");
+
+  const update = (id: string, role: string) =>
+    action.run("role", {
+      url: "/api/users",
+      init: {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, role }),
+      },
+      fallbackError: "Request failed",
+      networkError: "Request failed — check your connection and try again",
+      onSuccess: () => {
+        refetch();
+      },
+    });
+
+  const updatePlan = () => {
     if (!planEditing) return;
     if (planReason.trim().length < 3) {
-      setPlanError("Reason must be at least 3 characters");
+      action.setError("plan", "Reason must be at least 3 characters");
       return;
     }
-    setPlanBusy(true);
-    setPlanError("");
-    try {
-      const res = await fetch("/api/users", {
+    return action.run("plan", {
+      url: "/api/users",
+      init: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -125,82 +99,62 @@ export default function UsersPage() {
           plan: planChoice,
           reason: planReason.trim(),
         }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setPlanError(data?.error ?? "Request failed");
-        return;
-      }
-      setPlanEditing(null);
-      setPlanReason("");
-      load();
-    } catch (err) {
-      console.error(err);
-      setPlanError("Request failed — check your connection and try again");
-    } finally {
-      setPlanBusy(false);
-    }
-  }, [planEditing, planChoice, planReason, planBusy, load]);
+      },
+      fallbackError: "Request failed",
+      networkError: "Request failed — check your connection and try again",
+      onSuccess: () => {
+        setPlanEditing(null);
+        setPlanReason("");
+        refetch();
+      },
+    });
+  };
 
-  const runPurge = useCallback(async () => {
-    if (purgeBusy || !pendingPurge) return;
+  const runPurge = () => {
+    if (!pendingPurge) return;
     if (purgeInput.trim() !== "PURGE") {
-      setPurgeError('Type PURGE to confirm');
+      action.setError("purge", "Type PURGE to confirm");
       return;
     }
-    setPurgeBusy(true);
-    setPurgeError("");
-    try {
-      const res = await fetch(`/api/users/${pendingPurge.id}/purge`, {
+    return action.run("purge", {
+      url: `/api/users/${pendingPurge.id}/purge`,
+      init: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: pendingPurge.id }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setPurgeError(data?.error ?? "Purge failed");
-        return;
-      }
-      setPendingPurge(null);
-      setPurgeInput("");
-      setSelected(null);
-      load();
-    } catch (err) {
-      console.error(err);
-      setPurgeError("Purge failed — check your connection and try again");
-    } finally {
-      setPurgeBusy(false);
-    }
-  }, [purgeBusy, pendingPurge, purgeInput, load]);
+      },
+      fallbackError: "Purge failed",
+      networkError: "Purge failed — check your connection and try again",
+      onSuccess: () => {
+        setPendingPurge(null);
+        setPurgeInput("");
+        setSelected(null);
+        refetch();
+      },
+    });
+  };
 
-  const requestPromotion = useCallback(async () => {    if (promoteBusy) return;
+  const requestPromotion = () => {
     if (!promoting || reason.trim().length < 3) {
-      setPromoteError("Reason must be at least 3 characters");
+      action.setError("promote", "Reason must be at least 3 characters");
       return;
     }
-    setPromoteBusy(true);
-    setPromoteError("");
-    try {
-      const res = await fetch("/api/promotions", {
+    return action.run("promote", {
+      url: "/api/promotions",
+      init: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetUserId: promoting.id, reason: reason.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setPromoteError(data?.error ?? "Request failed");
-        return;
-      }
-      setPromoting(null);
-      setReason("");
-      load();
-    } catch (err) {
-      console.error(err);
-      setPromoteError("Request failed");
-    } finally {
-      setPromoteBusy(false);
-    }
-  }, [promoting, reason, promoteBusy, load]);
+      },
+      fallbackError: "Request failed",
+      networkError: "Request failed",
+      onSuccess: () => {
+        setPromoting(null);
+        setReason("");
+        refetch();
+      },
+    });
+  };
 
   const columns: Column<UserRow>[] = [
     {
@@ -253,7 +207,7 @@ export default function UsersPage() {
                 e.stopPropagation();
                 setPlanChoice(u.plan === "FREE" ? "PRO" : "FREE");
                 setPlanReason("");
-                setPlanError("");
+                action.setError("plan", null);
                 setPlanEditing(u);
               }}
             >
@@ -267,7 +221,7 @@ export default function UsersPage() {
               onClick={(e) => {
                 e.stopPropagation();
                 setReason("");
-                setPromoteError("");
+                action.setError("promote", null);
                 setPromoting(u);
               }}
             >
@@ -365,7 +319,7 @@ export default function UsersPage() {
               <Button
                 variant="primary"
                 fullWidth
-                disabled={actionBusyId !== ""}
+                disabled={roleBusy}
                 className={selected.status === "active" ? "bg-like hover:brightness-110" : ""}
                 onClick={() => {
                   if (selected.status === "active") {
@@ -393,7 +347,7 @@ export default function UsersPage() {
                     className="text-error hover:text-error"
                     onClick={() => {
                       setPurgeInput("");
-                      setPurgeError("");
+                      action.setError("purge", null);
                       setPendingPurge(selected);
                     }}
                   >
@@ -406,7 +360,7 @@ export default function UsersPage() {
         )}
       </Sheet>
 
-      <Sheet open={!!planEditing} onOpenChange={() => { setPlanEditing(null); setPlanReason(""); setPlanError(""); }}>
+      <Sheet open={!!planEditing} onOpenChange={() => { setPlanEditing(null); setPlanReason(""); action.setError("plan", null); }}>
         {planEditing && (
           <div className="flex flex-col gap-4 px-5 pb-8">
             <div className="flex items-center gap-3">
@@ -476,7 +430,7 @@ export default function UsersPage() {
         )}
       </Sheet>
 
-      <Sheet open={!!promoting} onOpenChange={() => { setPromoting(null); setReason(""); setPromoteError(""); }}>
+      <Sheet open={!!promoting} onOpenChange={() => { setPromoting(null); setReason(""); action.setError("promote", null); }}>
         {promoting && (
           <div className="flex flex-col gap-4 px-5 pb-8">
             <div className="flex items-center gap-3">
@@ -527,13 +481,13 @@ export default function UsersPage() {
                 variant="primary"
                 fullWidth
                 className="bg-like text-white hover:brightness-110"
-                disabled={actionBusyId !== ""}
+                disabled={roleBusy}
                 onClick={() => {
                   update(pendingSuspend.id, "SUSPENDED");
                   setPendingSuspend(null);
                 }}
               >
-                {actionBusyId !== "" ? "Suspending…" : "Suspend"}
+                {roleBusy ? "Suspending…" : "Suspend"}
               </Button>
             </div>
           </div>

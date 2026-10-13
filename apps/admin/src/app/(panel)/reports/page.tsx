@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { PriorityBadge } from "@/components/admin/PriorityBadge";
@@ -9,6 +9,8 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/utils/cn";
+import { useAdminList } from "@/lib/useAdminList";
+import { useAdminAction } from "@/lib/useAdminAction";
 import { Search, Filter, ChevronDown, MoreHorizontal, Eye, CheckCircle2, XCircle, AlertTriangle, Loader2 } from "lucide-react";
 
 const FILTERS = ["all", "open", "in_review", "resolved", "dismissed", "escalated"] as const;
@@ -51,10 +53,6 @@ type ReportRow = {
 
 export default function ReportsPage() {
   const router = useRouter();
-  const [rows, setRows] = useState<ReportRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -62,46 +60,32 @@ export default function ReportsPage() {
   const [sortBy, setSortBy] = useState<"date" | "reason" | "status">("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
-  const load = useCallback(() => {
-    const params = new URLSearchParams({
+  const { rows, total, loading, error, refetch } = useAdminList<ReportRow>({
+    path: "/api/reports",
+    params: {
       status: filter !== "all" ? filter : "",
       search,
       page: page.toString(),
       limit: pageSize.toString(),
-    });
-    fetch(`/api/reports?${params.toString()}`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to fetch reports");
-        const data = await res.json();
-        setRows(data.reports || []);
-        setTotal(data.total || 0);
-        setLoadError(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setLoadError(true);
-      })
-      .finally(() => setLoading(false));
-  }, [filter, search, page, pageSize]);
+    },
+    loadingOnRefetch: false,
+    parse: (data) => ({ rows: data.reports || [], total: data.total || 0 }),
+  });
+  const action = useAdminAction();
+  const loadError = error !== null;
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const updateStatus = useCallback(async (id: string, status: string) => {
-    try {
-      const res = await fetch("/api/reports", {
+  const updateStatus = (id: string, status: string) =>
+    action.run("status", {
+      url: "/api/reports",
+      init: {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status }),
-      });
-      if (res.ok) {
-        load();
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  }, [load]);
+      },
+      onSuccess: () => {
+        refetch();
+      },
+    });
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);

@@ -332,33 +332,41 @@ export function useFeedRuntime({
 
   const throttledFlush = useThrottledLive(() => void flushRemovals(), 10_000);
 
+  // Narrow subscriptions rather than one `event: "*"` sweep: Video rows are
+  // rewritten on every counter bump, so an unfiltered channel pushed every
+  // view/like/save on the platform here only for the handler to discard it.
+  // DELETEs keep no filter so a hard delete of a published video still lands.
   useLiveTable({
     table: "Video",
-    event: "*",
-    onEvent: ({ eventType, new: row, old: oldRow }) => {
-      const id =
-        eventType === "DELETE"
-          ? String(oldRow.id ?? "")
-          : String((row.id ?? oldRow.id ?? "") as string);
+    event: "INSERT",
+    filter: "status=eq.PUBLISHED",
+    onEvent: ({ new: row }) => {
+      if (String(row.status ?? "") === "PUBLISHED") throttledCheck();
+    },
+  });
+
+  useLiveTable({
+    table: "Video",
+    event: "DELETE",
+    onEvent: ({ old: oldRow }) => {
+      const id = String(oldRow.id ?? "");
       if (!id) return;
-      // A publish anywhere lands here instantly; the pill (not a list jump)
-      // tells the viewer, and tapping it refreshes from the top.
-      if (eventType === "INSERT") {
-        if (String(row.status ?? "") === "PUBLISHED") throttledCheck();
-        return;
-      }
-      if (eventType === "DELETE") {
-        pendingRemovals.current.add(id);
-        throttledFlush();
-        return;
-      }
-      if (eventType === "UPDATE") {
-        const status = String(row.status ?? "");
-        if (status && status !== "PUBLISHED") {
-          pendingRemovals.current.add(id);
-          throttledFlush();
-        }
-      }
+      pendingRemovals.current.add(id);
+      throttledFlush();
+    },
+  });
+
+  useLiveTable({
+    table: "Video",
+    event: "UPDATE",
+    filter: "status=neq.PUBLISHED",
+    onEvent: ({ new: row }) => {
+      const status = String(row.status ?? "");
+      if (!status || status === "PUBLISHED") return;
+      const id = String(row.id ?? "");
+      if (!id) return;
+      pendingRemovals.current.add(id);
+      throttledFlush();
     },
   });
 

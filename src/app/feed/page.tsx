@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { transformApiVideo, type RawVideo } from "@/features/feed/mappers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requestHasSession } from "@/lib/cookies";
 import "@/features/feednext/feednext.css";
 
@@ -29,10 +30,20 @@ export default async function FeedPage({
 
   const shareSource = typeof params.src === "string" ? params.src.slice(0, 20) : undefined;
   if (shareSource) {
-    const supabase = await createClient();
+    // Phase 1 security fix: record_events_batch is no longer directly callable
+    // by anon/authenticated. Use the trusted RPC with a server-validated viewer ID.
+    const sessionSupabase = await createClient();
+    const adminSupabase = createAdminClient();
+    let viewerId: string | null = null;
+    try {
+      const { data: { user } } = await sessionSupabase.auth.getUser();
+      if (user) viewerId = user.id;
+    } catch {
+      // Anonymous referral visit — viewerId stays null. Preserves existing behavior.
+    }
     // Fire-and-forget analytics: never block the feed render on this write.
     Promise.resolve(
-      supabase.rpc("record_events_batch", {
+      adminSupabase.rpc("record_events_batch_trusted", {
         p_events: [
           {
             type: "referral_visit",
@@ -41,6 +52,7 @@ export default async function FeedPage({
             meta: { channel: shareSource },
           },
         ],
+        p_viewer_id: viewerId,
       })
     ).catch(() => {});
   }

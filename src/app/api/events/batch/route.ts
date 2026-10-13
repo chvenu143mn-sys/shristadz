@@ -143,17 +143,42 @@ export async function POST(request: NextRequest) {
   );
   const rpcEvents = toRpcEvents(sourced);
 
-  const supabase = await createClient();
+  // Phase 1 security fix (P0): Resolve the viewer identity from a validated
+  // server-side session, NOT from the request body. The old code used
+  // createClient() (anon key + session JWT), which meant record_events_batch
+  // was directly callable by anon/authenticated roles — bypassing this
+  // route's validation, rate limiting, and origin checks.
+  //
+  // The trusted RPC record_events_batch_trusted accepts an explicit p_viewer_id
+  // parameter. We pass the verified session user's ID (or NULL for anonymous
+  // beacon requests). The RPC function itself cannot be called by anon or
+  // authenticated — it is service_role-only, so no public caller can spoof
+  // another user's identity by fabricating a parameter.
+  const sessionSupabase = await createClient();
+  let viewerId: string | null = null;
+  try {
+    const { data: { user } } = await sessionSupabase.auth.getUser();
+    if (user) viewerId = user.id;
+  } catch {
+    // Unauthenticated beacon — viewerId remains null. Preserves the existing
+    // anonymous analytics behavior (events inserted with viewer_id = NULL).
+  }
+
+  const admin = createAdminClient();
 
   const promises: Promise<unknown>[] = [
-    Promise.resolve(supabase.rpc("record_events_batch", { p_events: rpcEvents })).then(() => {}),
+    Promise.resolve(
+      admin.rpc("record_events_batch_trusted", {
+        p_events: rpcEvents,
+        p_viewer_id: viewerId,
+      })
+    ).then(() => {}),
   ];
 
   if (viewIds.length > 0) {
     // increment_views_batch is service_role-only: exposing it to anon let
     // anyone inflate any video's viewCount directly via PostgREST, bypassing
     // this route's rate limit, origin check and per-video view throttle.
-    const admin = createAdminClient();
     promises.push(
       Promise.resolve(admin.rpc("increment_views_batch", { p_ids: viewIds })).then(() => {})
     );

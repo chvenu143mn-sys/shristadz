@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { join } from "path";
 import type { BrowserContext, Page } from "@playwright/test";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
@@ -55,6 +54,7 @@ type AdminClient = ReturnType<typeof createServiceClient>;
 async function setOnboarded(admin: AdminClient, userId: string): Promise<void> {
   await admin
     .from("User")
+    // @ts-expect-error no Database generic on the service client, so row payloads resolve to never
     .update({ onboardingCompletedAt: new Date().toISOString(), onboardingStep: "DONE" })
     .eq("id", userId);
 }
@@ -74,6 +74,7 @@ export async function markOnboarded(userId: string): Promise<void> {
     const admin = createServiceClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    // @ts-expect-error an untyped client is not assignable to the AdminClient alias
     await setOnboarded(admin, userId);
   } catch {
     // The credential guard above already returns early, so a failed seed degrades the downstream assertion instead of throwing here.
@@ -160,6 +161,7 @@ export async function loginAsFreshUser(context: BrowserContext, baseUrl = "http:
   // onboarding here (the same grandfathering migration 202609230001 applies to
   // pre-existing accounts). Specs that test the gate itself must use
   // installSessionCookie(), which deliberately leaves onboarding incomplete.
+  // @ts-expect-error an untyped client is not assignable to the AdminClient alias
   await setOnboarded(admin, data.user.id);
 
   const { data: signIn, error: signInError } = await admin.auth.signInWithPassword({ email, password });
@@ -272,9 +274,11 @@ export async function seedBrandProfile(userId: string, brandName = "E2E Brand"):
   }
   const now = new Date().toISOString();
   const { error } = await admin.from("BrandProfile").insert({
+    // @ts-expect-error no Database generic, so column keys are not checked
     id: crypto.randomUUID(),
     userId,
     brandName,
+    // @ts-expect-error no Database generic, so category resolves to never
     categoryId: category.id,
     createdAt: now,
     updatedAt: now,
@@ -309,6 +313,7 @@ export async function seedBrandApplication(
   const id = crypto.randomUUID();
   const status = overrides.status ?? "PENDING";
   const { error } = await admin.from("BrandApplication").insert({
+    // @ts-expect-error no Database generic, so column keys are not checked
     id,
     userId,
     status,
@@ -349,6 +354,7 @@ export async function seedCreatorApplication(
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
   const { error } = await admin.from("CreatorApplication").insert({
+    // @ts-expect-error no Database generic, so column keys are not checked
     id,
     userId,
     status,
@@ -455,6 +461,7 @@ export async function seedFeedVideos(count = 3): Promise<FeedFixture> {
   // 'everyone' — pin both instead of trusting column defaults.
   const { error: privacyError } = await admin
     .from("User")
+    // @ts-expect-error no Database generic on the service client, so row payloads resolve to never
     .update({ isPrivateAccount: false, videoVisibility: "everyone" })
     .eq("id", creatorId);
   if (privacyError) {
@@ -468,6 +475,7 @@ export async function seedFeedVideos(count = 3): Promise<FeedFixture> {
     const id = `e2e-feed-${crypto.randomUUID()}`;
     const guid = FEED_FIXTURE_GUIDS[i % FEED_FIXTURE_GUIDS.length];
     const { error } = await admin.from("Video").insert({
+      // @ts-expect-error no Database generic, so column keys are not checked
       id,
       creatorId,
       title: `[TEST] feed fixture ${i + 1}`,
@@ -477,6 +485,7 @@ export async function seedFeedVideos(count = 3): Promise<FeedFixture> {
       duration: 48,
       status: "PUBLISHED",
       contentType: "REVIEW",
+      // @ts-expect-error no Database generic, so category resolves to never
       categoryId: category.id,
       viewCount: 100 + i * 37,
       likeCount: 0,

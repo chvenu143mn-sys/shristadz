@@ -17,13 +17,13 @@ export default function VerifiedPage() {
         </div>
         <h1 className="au-verifyTitle">Your email is verified</h1>
         <p className="au-verifySub">
-          You're all set! Getnayi connects creators, brands, and shoppers through short videos.
+          You&apos;re all set! Getnayi connects creators, brands, and shoppers through short videos.
         </p>
 
         <div className="au-verifyCard">
           <h2 className="au-verifyCardHead">
             <ShieldCheck size={17} strokeWidth={1.75} />
-            What's next?
+            What&apos;s next?
           </h2>
           <ul className="au-verifyList">
             <li>

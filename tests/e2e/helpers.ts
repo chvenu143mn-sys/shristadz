@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { join } from "path";
 import type { BrowserContext, Page } from "@playwright/test";
 import { createClient as createServiceClient } from "@supabase/supabase-js";

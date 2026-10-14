@@ -32,7 +32,22 @@
 
 ---
 
-### Task 1: TODO-019 — prove the e2e fixture with a real run
+### Task 1: TODO-019 — prove the e2e fixture with a real run ✅ DONE
+
+Ran `npx playwright test tests/e2e/feed.spec.ts` against the real DB.
+
+- [x] **Result: 7 passed, 0 skipped**, and **no `NO FEED FIXTURE` warning** — `seedFeedVideos()` in `beforeAll` worked, so the three guards that used to self-skip now execute real assertions:
+  - `deep link /feed?v=VIDEO_ID resolves` (4.6s) — was guarded on `/api/feed` returning zero published videos
+  - `single active player` (4.9s) — was guarded on fewer than two `.fn-slide` rows rendering
+  - `first video gets highest priority` (9.2s) — was guarded on there being no first slide
+
+**One failure on the first (cold-server) run, characterised and not a product bug:**
+- `Following tab as guest requires login` timed out at 45s. Verified with `curl` that a cookie-less guest gets `307 → /login?redirect=%2Ffeed%3Ftab%3Dfollowing` while `/feed` returns 200 — the auth gate is correct. The server log shows the difference: document requests 307, RSC/flight requests return 200 with the redirect embedded for the client router (followed by the observed `/login?redirect=…` fetches).
+- Passes in isolation (9.0s) and passes in full-file order on a warm server. This is the cold-compile flake the test's own comment already warns about, not a regression.
+
+Scope note: this run was scoped to `feed.spec.ts` deliberately — a bare `npm run test:e2e` would also execute the concurrent session's in-progress `tests/e2e/billing-screenshot.spec.ts`.
+
+### Task 2: DEBT-008 — additive `requestId` across all API error sites ✅ DONE (landed via 8b21a8f8)
 
 **Files:**
 - Read: `tests/e2e/*.spec.ts` (feed-guard specs), existing seed/fixture files under `tests/`
@@ -112,6 +127,25 @@ Lead implemented Option A (unanimous recommendation):
 - [ ] **Step 5: Verify + report.** Run: `npm run verify:tokens`, `npm run verify:illustrations`. Expected: both clean. Report: generator diff, raster inventory, verification output. No git commands.
 
 ### Task 5: Push the branch (lead only, after all four land + full gate)
+
+- [x] **Step 1–2:** Branch context changed mid-flight — a concurrent session switched the worktree to `main` and merged `remediation/audit-2026-10-11` into it, so the audit commits are ancestors of `main` and already reached `origin/main`.
+- [x] **Step 3: Final full gate** — all green:
+  - `typecheck` root + admin: exit 0 · `lint` root + admin: exit 0 (4 pre-existing warnings)
+  - `verify:css` 28 stylesheets · `verify:illustrations` 897 files · `verify:tokens` 24 stylesheets + 25 brand SVGs · `verify:crons` 3 crons · `verify:lib-fork` **24 shared, 13 identical, 11 intentionally forked, 0 drifted**
+  - `npm test` **115/115** · `test:visual` **12/12, ZERO baseline updates**
+  - root production build exit 0 · admin production build exit 0
+- [x] **Step 4: Push** — nothing to push; `main` is in sync with `origin/main`.
+- [x] **Step 5: Flip dispositions** — `docs/audits/tech-debt.md` DEBT-008 + DEBT-010 → `fixed` (`af578f84`). Tally: **175 fixed + 2 no-action, zero deferred or blocked.**
+
+### Build-harness note (not a repo defect)
+
+An admin build failed first with `Can't resolve 'class-variance-authority'` from `src/lib/ui/Sheet.tsx`. That was my own temp-copy setup: I had junctioned only the **root** `node_modules` into the synced copy, so `apps/admin/node_modules` (which is where `class-variance-authority` lives — the root does not have it) was absent. Adding it as a junction then failed because Turbopack rejects symlinks pointing outside the project root. Building in place with `node ../../scripts/ensure-next-cache.mjs && npx next build` gives **exit 0**. Worth knowing: the synced-copy recipe used for `test:visual` needs a per-app junction for `apps/admin`, and Turbopack will not accept it.
+
+## Left open for a human
+
+- `tests/e2e/helpers.ts` carries `// @ts-nocheck` (added by a concurrent session, `0745e1d6`). Probed in-repo: it masks **9 genuine strict-mode type errors**, all from untyped Supabase client generics (`SupabaseClient<any,…>` vs `SupabaseClient<unknown,…>`) making `.from()` resolve to `never`. The file is already in `tsconfig.json`'s `exclude`, so `npm run typecheck` never sees it; `@ts-nocheck` only affects the Next.js TS plugin. Not fixed here — it belongs to the session that added it.
+- `tests/e2e/global-setup.ts` exists (warms `/feed`, `/feed?tab=following`, `/become-creator` to dodge cold-compile cost) but `playwright.config.ts` has **no `globalSetup` key**, so it never runs. Wiring it up would likely remove the cold-compile flake seen in Task 1.
+- ~302 root-app API sites still use the plain `{ error: "string" }` envelope with no `requestId`. The admin envelope is fixed; root consolidation is its own batch per the recorded decision.
 
 - [ ] **Step 1: Read the push guidelines.** Read: `docs/security/GITHUB-PUSH-GUIDELINES.md` in full before any push command.
 - [ ] **Step 2: Final tree check.** Run: `git status --porcelain` (expect only intended files), `git log --oneline 3f28749..HEAD` (expect one commit per finding group, no stragglers).

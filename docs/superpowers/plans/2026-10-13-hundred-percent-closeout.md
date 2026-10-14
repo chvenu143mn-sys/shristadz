@@ -141,11 +141,17 @@ Lead implemented Option A (unanimous recommendation):
 
 An admin build failed first with `Can't resolve 'class-variance-authority'` from `src/lib/ui/Sheet.tsx`. That was my own temp-copy setup: I had junctioned only the **root** `node_modules` into the synced copy, so `apps/admin/node_modules` (which is where `class-variance-authority` lives — the root does not have it) was absent. Adding it as a junction then failed because Turbopack rejects symlinks pointing outside the project root. Building in place with `node ../../scripts/ensure-next-cache.mjs && npx next build` gives **exit 0**. Worth knowing: the synced-copy recipe used for `test:visual` needs a per-app junction for `apps/admin`, and Turbopack will not accept it.
 
-## Left open for a human
+### Both previously-open issues — RESOLVED (`d10ebb88`)
 
-- `tests/e2e/helpers.ts` carries `// @ts-nocheck` (added by a concurrent session, `0745e1d6`). Probed in-repo: it masks **9 genuine strict-mode type errors**, all from untyped Supabase client generics (`SupabaseClient<any,…>` vs `SupabaseClient<unknown,…>`) making `.from()` resolve to `never`. The file is already in `tsconfig.json`'s `exclude`, so `npm run typecheck` never sees it; `@ts-nocheck` only affects the Next.js TS plugin. Not fixed here — it belongs to the session that added it.
-- `tests/e2e/global-setup.ts` exists (warms `/feed`, `/feed?tab=following`, `/become-creator` to dodge cold-compile cost) but `playwright.config.ts` has **no `globalSetup` key**, so it never runs. Wiring it up would likely remove the cold-compile flake seen in Task 1.
-- ~302 root-app API sites still use the plain `{ error: "string" }` envelope with no `requestId`. The admin envelope is fixed; root consolidation is its own batch per the recorded decision.
+**`tests/e2e/helpers.ts` `@ts-nocheck`** — the probe found **10** errors (an earlier truncated read said 9), all one root cause: no `Database` generic on the service client, so row payloads resolve to `never`. The file-wide pragma was load-bearing (removing it fails `next build`) but suppressed the entire file. Replaced with ten targeted `@ts-expect-error` directives, each with a one-line reason.
+
+Proven by **negative control**, not by "the build is green": a deliberate type error injected into the file makes `next build` exit 1. Under `@ts-nocheck` that canary would have passed silently.
+
+**`tests/e2e/global-setup.ts` was dead code** — `playwright.config.ts` had no `globalSetup` key. Wiring it *as written was a regression*, and the A/B is the reason to trust the fix: identical cold runs gave **7/7 with it disabled** and **2 failures with it enabled** (TEST F error-state, TEST G first-video). Cause was its `/api/feed?limit=1` warm pinning the guest feed cache — precisely the hazard `feed.spec.ts` already documents in its `beforeAll`. Removing that warm (and the video-detail warms derived from its response) fixes it: cold run **7 passed / 0 skipped** with the three `[warm]` lines present, and TEST B's cold-compile time drops 18.6s → 7.6s.
+
+Lesson worth keeping: enabling never-run code without an A/B would have shipped a broken e2e suite under a commit message claiming a flake fix.
+
+Still open (unchanged, not in scope): ~302 root-app API sites use the plain `{ error: "string" }` envelope with no `requestId`; the admin envelope is fixed. Real fix for the helper's `never` payloads is generating `database.types.ts` and wiring it into every client factory — project-wide, not a test-helper change.
 
 - [ ] **Step 1: Read the push guidelines.** Read: `docs/security/GITHUB-PUSH-GUIDELINES.md` in full before any push command.
 - [ ] **Step 2: Final tree check.** Run: `git status --porcelain` (expect only intended files), `git log --oneline 3f28749..HEAD` (expect one commit per finding group, no stragglers).

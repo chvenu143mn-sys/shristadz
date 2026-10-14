@@ -279,6 +279,38 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  width: min(400px, calc(100vw - 24px));
+  max-width: 400px;
+}
+
+/* Bottom sheets (fn-sheet z 60, ui-sheet z 50) must win over the banner
+   (z-header 30): while any sheet is open the banner yields entirely, so its
+   card can never cover a sheet CTA — e.g. the auth sheet Sign in on 320x568,
+   where a nested feed stacking context otherwise paints the banner on top.
+   Above-bottom-nav placement (bottom 88px) is unchanged when no sheet is
+   open, and the banner returns as soon as the sheet closes. */
+body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
+  display: none;
+}
+
+/* Tablet (768-1023px): narrower than desktop, fixed-right positioning */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lg-consent {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    width: min(340px, calc(100vw - 48px));
+  }
+}
+
+/* Desktop (≥1024px): wider card layout with fixed-right positioning */
+@media (min-width: 1024px) {
+  .lg-consent {
+    left: auto;
+    right: 24px;
+    bottom: 24px;
+    width: min(380px, calc(100vw - 48px));
+  }
 }
 
 .lg-consentText {
@@ -311,42 +343,6 @@
 .lg-consentBtn:focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.9);
   outline-offset: 2px;
-}
-
-/* Bottom sheets (fn-sheet z 60, ui-sheet z 50) must win over the banner
-   (z-header 30): while any sheet is open the banner yields entirely, so its
-   card can never cover a sheet CTA — e.g. the auth sheet Sign in on 320x568,
-   where a nested feed stacking context otherwise paints the banner on top.
-   Above-bottom-nav placement (bottom 88px) is unchanged when no sheet is
-   open, and the banner returns as soon as the sheet closes. */
-body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
-  display: none;
-}
-
-/* Tablet (768-1023px): slightly wider than mobile, less than desktop */
-@media (min-width: 768px) and (max-width: 1023px) {
-  .lg-consent {
-    left: auto;
-    right: 24px;
-    bottom: 24px;
-    width: min(340px, calc(100vw - 48px));
-  }
-  .lg-consent.lg-dialog {
-    width: min(340px, calc(100vw - 48px));
-  }
-}
-
-/* Desktop (≥1024px): wider card layout */
-@media (min-width: 1024px) {
-  .lg-consent {
-    left: auto;
-    right: 24px;
-    bottom: 24px;
-    width: min(380px, calc(100vw - 48px));
-  }
-  .lg-consent.lg-dialog {
-    width: min(440px, calc(100vw - 48px));
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

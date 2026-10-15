@@ -6,7 +6,7 @@
 
 **Architecture:** Four workstreams run in parallel on provably disjoint file sets (one worker each); the lead verifies every workstream, commits each with explicit paths, re-runs the full gate after each landing, then pushes. No workstream runs `test:visual:update`, `npm run build` in the worktree, or any git command.
 
-**Tech Stack:** Next.js 15 (root) + Next.js 16 (apps/admin), TypeScript, Supabase (target project `zsxlcjgickerzatlzqnj`), Playwright (e2e + visual), headless-Chrome brand renderer (`scripts/render-brand.mjs`).
+**Tech Stack:** Next.js 15 (root) + Next.js 16 (apps/admin), TypeScript, Supabase (project ref read from `.env.local`, never hardcoded), Playwright (e2e + visual), headless-Chrome brand renderer (`scripts/render-brand.mjs`).
 
 **Spec:** The 2026-10-11 six-axis audit in `docs/audits/` (all 175 findings dispositioned in `bc2fe9a`; only DEBT-008, DEBT-010, DESIGN-003 remain non-`fixed`), plus the SDD ledger `.superpowers/sdd/2026-10-11-audit-remediation/progress.md` and `AGENTS.md` (stack, gates, OneDrive gotchas).
 

@@ -42,9 +42,9 @@ export async function processMediaCleanupBatch(limit = 20): Promise<{ processed:
 
   let done = 0;
   let failed = 0;
-  const doneIds: Array<string | number> = [];
+  const doneIds: number[] = [];
   type FailureGroup = {
-    ids: Array<string | number>;
+    ids: number[];
     attempts: number;
     exhausted: boolean;
     lastError: string;
@@ -248,8 +248,8 @@ export async function purgeAccount(userId: string): Promise<PurgeResult> {
     admin.from("push_delivery_queue").delete().eq("user_id", userId),
     admin.from("notification_events").delete().eq("user_id", userId),
     admin.from("Notification").delete().eq("userId", userId),
-    admin.from("watch_progress").delete().eq("user_id", userId),
-    admin.from("interaction_events").update({ user_id: null }).eq("user_id", userId),
+    admin.from("watch_progress").delete().eq("viewer_id", userId),
+    admin.from("interaction_events").update({ viewer_id: null }).eq("viewer_id", userId),
     admin.from("user_consents").delete().eq("user_id", userId),
     admin.from("user_notification_preferences").delete().eq("user_id", userId),
     admin.from("user_agreement_acceptances").delete().eq("user_id", userId),

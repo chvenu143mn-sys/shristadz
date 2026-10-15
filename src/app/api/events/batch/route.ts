@@ -166,13 +166,16 @@ export async function POST(request: NextRequest) {
 
   const admin = createAdminClient();
 
-  const promises: Promise<unknown>[] = [
+  const promises: Promise<{ name: string; error: unknown }>[] = [
     Promise.resolve(
       admin.rpc("record_events_batch_trusted", {
         p_events: rpcEvents,
         p_viewer_id: viewerId,
       })
-    ).then(() => {}),
+    ).then(
+      (res) => ({ name: "record_events_batch_trusted", error: (res as { error?: unknown })?.error ?? null }),
+      (err) => ({ name: "record_events_batch_trusted", error: err })
+    ),
   ];
 
   if (viewIds.length > 0) {
@@ -180,12 +183,27 @@ export async function POST(request: NextRequest) {
     // anyone inflate any video's viewCount directly via PostgREST, bypassing
     // this route's rate limit, origin check and per-video view throttle.
     promises.push(
-      Promise.resolve(admin.rpc("increment_views_batch", { p_ids: viewIds })).then(() => {})
+      Promise.resolve(admin.rpc("increment_views_batch", { p_ids: viewIds })).then(
+        (res) => ({ name: "increment_views_batch", error: (res as { error?: unknown })?.error ?? null }),
+        (err) => ({ name: "increment_views_batch", error: err })
+      )
     );
   }
 
   try {
-    await Promise.allSettled(promises);
+    const settled = await Promise.all(promises);
+    for (const { name, error } of settled) {
+      // Fire-and-forget for the beacon sender (always 204 below), but loud in
+      // server logs. A missing RPC once dropped every analytics event for two
+      // days with no error surfaced anywhere.
+      if (error) {
+        console.error(
+          "[events/batch] RPC failed:",
+          name,
+          error instanceof Error ? error.message : String((error as { message?: unknown })?.message ?? error)
+        );
+      }
+    }
   } catch {
     // fire-and-forget: never surface errors to the beacon sender
   }

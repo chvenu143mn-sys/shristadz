@@ -266,4 +266,23 @@ describe("gateVideoUpload — publish pin for converted BRAND (spec §17 test 7)
       p_limit: 4, // FREE limit
     });
   });
+
+  it("treats AppSetting string variants as gate ON (text column, not boolean)", async () => {
+    // AppSetting.value is text. Seed writes 'true'. Must accept case/whitespace
+    // variants, otherwise 'TRUE' silently disables the gate.
+    for (const variant of ["true", "TRUE", " True ", "true\n"]) {
+      maybeSingleMock.mockReset();
+      approvedRowsMock.mockReset();
+      rpcMock.mockReset();
+      maybeSingleMock
+        .mockResolvedValueOnce({ data: { value: variant }, error: null })
+        .mockResolvedValueOnce({ data: { role: "BRAND" }, error: null })
+        .mockResolvedValueOnce({ data: null, error: null });
+      approvedRowsMock.mockResolvedValueOnce({ data: [], error: null });
+
+      const result = await gateVideoUpload("u-pure-brand");
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.code).toBe("CREATOR_APPROVAL_REQUIRED");
+    }
+  });
 });

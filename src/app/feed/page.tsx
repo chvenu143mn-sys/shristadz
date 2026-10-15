@@ -42,6 +42,7 @@ export default async function FeedPage({
       // Anonymous referral visit — viewerId stays null. Preserves existing behavior.
     }
     // Fire-and-forget analytics: never block the feed render on this write.
+    // Log RPC failures so a missing function can never silently drop events again.
     Promise.resolve(
       adminSupabase.rpc("record_events_batch_trusted", {
         p_events: [
@@ -54,7 +55,20 @@ export default async function FeedPage({
         ],
         p_viewer_id: viewerId,
       })
-    ).catch(() => {});
+    ).then(
+      (res) => {
+        const err = (res as { error?: unknown })?.error;
+        if (err) {
+          console.error(
+            "[feed/page] referral_visit RPC failed:",
+            err instanceof Error ? err.message : String((err as { message?: unknown })?.message ?? err)
+          );
+        }
+      },
+      (err) => {
+        console.error("[feed/page] referral_visit RPC failed:", err instanceof Error ? err.message : String(err));
+      }
+    );
   }
 
   // Following tab is auth-gated: anonymous users are sent to the login/signup gate.

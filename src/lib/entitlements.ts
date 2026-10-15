@@ -132,7 +132,7 @@ async function creatorApprovalRequiredInternal(): Promise<boolean> {
     console.error("[entitlements] creator_approval_required read failed", error.message);
     return true;
   }
-  return data?.value === true || data?.value === "true";
+  return String(data?.value ?? "").trim().toLowerCase() === "true";
 }
 
 /**

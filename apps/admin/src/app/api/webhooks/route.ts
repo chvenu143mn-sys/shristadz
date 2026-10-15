@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
 import { logAdminAction } from "@/lib/audit";
+import type { Database } from "@/types/database.types";
 
 export async function GET(request: NextRequest) {
   try {
@@ -89,7 +90,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     const { data: before } = await admin.from("webhook_events").select("resolved, error_message").eq("id", id).maybeSingle();
-    const update: Record<string, unknown> = { resolved: nextResolved };
+    const update: Database["public"]["Tables"]["webhook_events"]["Update"] = { resolved: nextResolved };
     if (nextResolved === true && before?.error_message) {
       update.error_message = null;
     }

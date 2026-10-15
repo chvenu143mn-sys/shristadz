@@ -42,8 +42,8 @@ export async function loadTrending(limit = 30): Promise<TrendingResult> {
     );
     if (error) throw error;
 
-    const payload = data ?? {};
-    const videos: RawVideo[] = payload.videos ?? [];
+    const payload = (data as { videos?: unknown; topCreators?: unknown; topBrands?: unknown } | null) ?? {};
+    const videos = (Array.isArray(payload.videos) ? payload.videos : []) as RawVideo[];
 
     const seen = new Set<string>();
     const products: TrendingProduct[] = videos
@@ -64,8 +64,8 @@ export async function loadTrending(limit = 30): Promise<TrendingResult> {
     return {
       videos,
       products,
-      topCreators: payload.topCreators ?? [],
-      topBrands: payload.topBrands ?? [],
+      topCreators: (Array.isArray(payload.topCreators) ? payload.topCreators : []) as RawCreator[],
+      topBrands: (Array.isArray(payload.topBrands) ? payload.topBrands : []) as RawBrand[],
     };
   };
   if (user) return fetchTrending();

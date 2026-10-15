@@ -30,15 +30,16 @@ export async function GET(request: NextRequest) {
     // Instagram-style rows. Falls back to the plain RPC on older deployments.
     if (enriched) {
       const { data, error } = await supabase.rpc("get_notifications_feed", {
-        p_cursor_ts: cursorTs,
-        p_cursor_id: cursorId,
+        p_cursor_ts: cursorTs ?? undefined,
+        p_cursor_id: cursorId ?? undefined,
         p_limit: limit,
       });
       if (!error) {
+        const feed = data as { notifications?: unknown; nextCursor?: unknown } | null;
         return applyHeaders(
           NextResponse.json({
-            notifications: data?.notifications ?? [],
-            nextCursor: data?.nextCursor ?? undefined,
+            notifications: Array.isArray(feed?.notifications) ? feed.notifications : [],
+            nextCursor: typeof feed?.nextCursor === "string" ? feed.nextCursor : undefined,
           }),
           noStoreHeaders()
         );
@@ -47,16 +48,17 @@ export async function GET(request: NextRequest) {
     }
 
     const { data, error } = await supabase.rpc("get_notifications_page", {
-      p_cursor_ts: cursorTs,
-      p_cursor_id: cursorId,
+      p_cursor_ts: cursorTs ?? undefined,
+      p_cursor_id: cursorId ?? undefined,
       p_limit: limit,
     });
     if (error) throw error;
 
+    const page = data as { notifications?: unknown; nextCursor?: unknown } | null;
     return applyHeaders(
       NextResponse.json({
-        notifications: data?.notifications ?? [],
-        nextCursor: data?.nextCursor ?? undefined,
+        notifications: Array.isArray(page?.notifications) ? page.notifications : [],
+        nextCursor: typeof page?.nextCursor === "string" ? page.nextCursor : undefined,
       }),
       noStoreHeaders()
     );

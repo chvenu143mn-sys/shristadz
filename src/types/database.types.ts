@@ -1802,6 +1802,9 @@ isOneToOne: false
 "record_events_batch":
 { Args: { "p_events": Json }; Returns: number
                            },
+"record_events_batch_trusted":
+{ Args: { "p_events": Json; "p_viewer_id": string }; Returns: number
+                           },
 "record_landing_test":
 { Args: { "p_answer"?: string,"p_is_correct"?: boolean,"p_meta"?: Json,"p_test_type": string,"p_variant"?: string }; Returns: Json
                            },

@@ -1,7 +1,7 @@
-# Typed Supabase clients — scoped, unstarted
+# Typed Supabase clients — complete
 
-Status: **investigated 2026-10-15, deliberately not applied.** Applying it requires
-a dedicated piece of work; see "Why it is not a small change" below.
+Status: **landed 2026-10-16.** Both typechecks clean, 827 + 120 tests passing,
+`verify:lib-fork` 0 drifted, visual 12/12.
 
 ## What exists
 
@@ -59,11 +59,29 @@ analytics event is failing at runtime. Confirm against `pg_proc` before assuming
 
 ## Suggested order of work
 
-1. Fix the five runtime bugs above on their own, with tests. Independent of typing.
-2. Apply `<Database>` in both trees. Get `typecheck` + `verify:lib-fork` green.
-3. Clear the `null` → omitted-argument errors (mechanical, safe).
-4. Clear the `Json` return-type errors last — these are the ones that make the typed
-   client actually worth having.
+Landed 2026-10-16 in this order:
+
+1. Runtime bugs fixed on their own, with tests (prior commit).
+2. `<Database>` applied in both trees; typecheck green.
+3. `null` → omitted-argument errors cleared (mechanical).
+4. `Json` return-type errors cleared with structural narrowing, never `as any`.
+
+Two judgment calls worth knowing:
+
+- `record_events_batch_trusted` was missing from the generated types (types
+  postdate the migration). Added surgically to both copies — byte-identical —
+  instead of a full regeneration, which would have produced diff noise across
+  the whole file. Next full regeneration will absorb it.
+- `video_visibility_ok(p_video)` callers pass `null` viewers and (in the dupes
+  path) a 5-column row. Both verified against the live function body: it reads
+  exactly `status, deletedAt, creatorId, audience` and tolerates null viewers.
+  `audience` was ADDED to the dupes candidate select — previously it nulled out,
+  and `coalesce(null, 'everyone')` treated followers-only videos as public in
+  that path. That was a real visibility-weakening, fixed as part of this work.
+- Admin `AppSetting` upserts now send `id: key` (deterministic, stable across
+  repeated upserts; nothing reads `AppSetting.id`). Admin `CmsPage` inserts now
+  send `updatedAt`. Both columns are NOT NULL without defaults — first-writes
+  previously failed.
 
 Do not merge 2-4 without 1: the compiler will keep flagging the same broken queries
 and it is tempting to "fix" them with casts instead of fixing them.

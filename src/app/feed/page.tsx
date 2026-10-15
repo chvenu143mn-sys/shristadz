@@ -43,6 +43,9 @@ export default async function FeedPage({
     }
     // Fire-and-forget analytics: never block the feed render on this write.
     // Log RPC failures so a missing function can never silently drop events again.
+    // p_viewer_id is null for anonymous visits: the function declares no default
+    // (so the arg is required) but explicitly tolerates null via
+    // coalesce(p_viewer_id, '') — verified against the live function body.
     Promise.resolve(
       adminSupabase.rpc("record_events_batch_trusted", {
         p_events: [
@@ -53,7 +56,7 @@ export default async function FeedPage({
             meta: { channel: shareSource },
           },
         ],
-        p_viewer_id: viewerId,
+        p_viewer_id: viewerId as unknown as string,
       })
     ).then(
       (res) => {

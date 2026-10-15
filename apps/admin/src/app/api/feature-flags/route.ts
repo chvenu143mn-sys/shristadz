@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   if (!(FLAGS as readonly string[]).includes(name)) return adminError(request, "unknown flag", 400);
   const admin = createAdminClient();
   const value = JSON.stringify({ enabled, rollout });
-  const { error } = await admin.from("AppSetting").upsert({ key: `feature:${name}`, value }, { onConflict: "key" });
+  const { error } = await admin.from("AppSetting").upsert({ id: `feature:${name}`, key: `feature:${name}`, value }, { onConflict: "key" });
   if (error) {
     console.error("[admin-feature-flags] upsert failed:", error);
     return adminError(request, "Request failed", 500);

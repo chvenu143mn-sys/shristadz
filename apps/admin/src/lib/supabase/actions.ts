@@ -321,11 +321,15 @@ export async function verifyMfa(
       return { error: "Could not verify the recovery code. Try again." };
     }
     
-    if (!result?.success) {
+    const resultRecord =
+      typeof result === "object" && result !== null && !Array.isArray(result)
+        ? (result as { success?: unknown; reason?: unknown })
+        : null;
+    if (!resultRecord?.success) {
       await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
         id: profile.id,
         mfa: "recovery_code_invalid",
-        reason: result?.reason,
+        reason: typeof resultRecord?.reason === "string" ? resultRecord.reason : undefined,
       });
       return { error: "That code was already used or is invalid. Try again." };
     }

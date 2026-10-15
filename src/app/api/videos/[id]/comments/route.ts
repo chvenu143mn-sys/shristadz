@@ -73,14 +73,15 @@ export async function GET(
 
       const { data, error } = await supabase.rpc("get_public_video_comments", {
         p_video_id: videoId,
-        p_cursor_ts: cursorTs,
-        p_cursor_id: cursorId,
+        p_cursor_ts: cursorTs ?? undefined,
+        p_cursor_id: cursorId ?? undefined,
         p_limit: limit,
       });
       if (error) throw error;
+      const page = data as { comments?: unknown; nextCursor?: unknown } | null;
       return {
-        comments: data?.comments ?? [],
-        nextCursor: data?.nextCursor ?? undefined,
+        comments: Array.isArray(page?.comments) ? page.comments : [],
+        nextCursor: typeof page?.nextCursor === "string" ? page.nextCursor : undefined,
       };
     };
 
@@ -197,7 +198,8 @@ export async function POST(
       throw error;
     }
 
-    const comment = data?.comment;
+    const created = data as { comment?: unknown } | null;
+    const comment = created?.comment;
     // Bump the per-video comment epoch so every viewer-scoped GET key
     // (video:comments:v1:<viewer>:<videoId>:<cursor>:<limit>) misses and refetches.
     await redis.incr(`video:comments:epoch:v1:${videoId}`);

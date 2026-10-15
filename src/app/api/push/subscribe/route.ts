@@ -70,8 +70,8 @@ export async function POST(request: Request) {
     p_endpoint: endpoint,
     p_p256dh: p256dh,
     p_auth: authKey,
-    p_user_agent: request.headers.get("user-agent") || null,
-    p_device_name: null,
+    p_user_agent: request.headers.get("user-agent") || undefined,
+    p_device_name: undefined,
   });
 
   if (error) {

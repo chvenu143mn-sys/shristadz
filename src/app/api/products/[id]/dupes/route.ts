@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import type { Database } from "@/types/database.types";
 
 const CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 300, varyCookie: true });
 
@@ -76,7 +77,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       }
       const { data: baseVisible } = await supabase.rpc("video_visibility_ok", {
         p_video: baseVideo,
-        p_viewer_id: null,
+        p_viewer_id: null as unknown as string,
       });
       if (!baseVisible) {
         return NextResponse.json({ error: "Product not found" }, { status: 404 });
@@ -99,7 +100,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (candVideoIds.length > 0) {
       const { data: videoRows } = await supabase
         .from("Video")
-        .select("id, status, deletedAt, creatorId")
+        .select("id, status, deletedAt, creatorId, audience")
         .in("id", candVideoIds);
       for (const row of (videoRows ?? []) as Array<Record<string, unknown>>) {
         videoRowsById.set(String(row.id), row);
@@ -114,9 +115,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         batch.map(async (vidId) => {
           const vidRow = videoRowsById.get(vidId);
           if (!vidRow) return null;
+          // The candidate rows carry exactly the Video fields the function reads
+          // (status, deletedAt, creatorId, audience — verified against the live
+          // function body), so they behave identically to full rows here.
+          // `audience` is selected deliberately: omitting it would null it, and
+          // coalesce(null, 'everyone') would treat followers-only videos as
+          // public in this path.
           const { data: vVisible } = await supabase.rpc("video_visibility_ok", {
-            p_video: vidRow,
-            p_viewer_id: null,
+            p_video: vidRow as unknown as Database["public"]["Tables"]["Video"]["Row"],
+            p_viewer_id: null as unknown as string,
           });
           return vVisible ? vidId : null;
         }),

@@ -44,7 +44,7 @@ export async function GET(
   const { data, error } = await supabase.rpc("get_following", {
     p_user_id: userId,
     p_limit: 50,
-    p_cursor: cursor ?? null,
+    p_cursor: cursor ?? undefined,
   });
   if (error) {
     console.error("Following list error:", error);

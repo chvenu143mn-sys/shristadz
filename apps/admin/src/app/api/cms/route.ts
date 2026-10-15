@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   if (!title || !slug) return adminError(request, "title and slug required", 400);
   if (!/^[a-z0-9-]+$/.test(slug)) return adminError(request, "slug must be a-z0-9-", 400);
   const admin = createAdminClient();
-  const { data, error } = await admin.from("CmsPage").insert({ id: crypto.randomUUID(), slug, title, content, isPublished }).select("id, slug, title, content, isPublished, updatedAt").single();
+  const { data, error } = await admin.from("CmsPage").insert({ id: crypto.randomUUID(), slug, title, content, isPublished, updatedAt: new Date().toISOString() }).select("id, slug, title, content, isPublished, updatedAt").single();
   if (error) {
     if (error.message.includes("duplicate")) return adminError(request, "slug already exists", 400);
     console.error("[admin-cms] create failed:", error);

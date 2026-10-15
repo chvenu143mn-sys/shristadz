@@ -57,25 +57,30 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       return adminError(request, "Feedback is required", 400);
     }
 
-    let rpcName: string;
-    let rpcArgs: Record<string, unknown>;
+    let rpcName: "review_brand_application" | "approve_creator_application" | "reject_creator_application";
     if (kind === "brand") {
       rpcName = "review_brand_application";
-      rpcArgs = {
-        p_id: id,
-        p_decision: decision,
-        p_feedback: feedback || null,
-        p_admin_user_id: adminUserId,
-      };
     } else if (decision === "APPROVE") {
       rpcName = "approve_creator_application";
-      rpcArgs = { p_application_id: id, p_admin_user_id: adminUserId };
     } else {
       rpcName = "reject_creator_application";
-      rpcArgs = { p_application_id: id, p_admin_user_id: adminUserId, p_reason: feedback };
     }
 
-    const { data, error: rpcError } = await admin.rpc(rpcName, rpcArgs);
+    const { data, error: rpcError } =
+      rpcName === "review_brand_application"
+        ? await admin.rpc(rpcName, {
+            p_id: id,
+            p_decision: decision,
+            p_feedback: (feedback || null) as unknown as string,
+            p_admin_user_id: adminUserId,
+          })
+        : rpcName === "approve_creator_application"
+          ? await admin.rpc(rpcName, { p_application_id: id, p_admin_user_id: adminUserId })
+          : await admin.rpc(rpcName, {
+              p_application_id: id,
+              p_admin_user_id: adminUserId,
+              p_reason: feedback,
+            });
     if (rpcError) {
       const message = String(rpcError.message ?? rpcError);
       if (/already|not found|not eligible|no longer eligible/i.test(message)) {
@@ -88,9 +93,13 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       return adminError(request, "Failed to review application", 500);
     }
 
+    const resultRecord =
+      typeof data === "object" && data !== null && !Array.isArray(data)
+        ? (data as { status?: unknown })
+        : null;
     const status =
-      data && typeof data === "object" && typeof data.status === "string" && data.status
-        ? data.status
+      typeof resultRecord?.status === "string" && resultRecord.status
+        ? resultRecord.status
         : decision === "APPROVE"
           ? "APPROVED"
           : "REJECTED";

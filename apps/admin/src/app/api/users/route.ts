@@ -7,6 +7,7 @@ import { clampInt, clampLimit, isInSet, USER_ROLES } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, ADMIN_API } from "@/lib/rate-limit";
 import { notifyUser, planLabel } from "@/lib/notify";
 import { PLAN_IDS } from "@/lib/plans";
+import type { Database } from "@/types/database.types";
 
 /**
  * SEC-025: admin_role is the column the platform always meant to carry
@@ -144,7 +145,7 @@ export async function PATCH(request: NextRequest) {
     if (!(await mayActOn(admin, auth.user.id, id))) {
       return adminError(request, PEER_ADMIN_DENIED, 403);
     }
-    const patch: Record<string, unknown> = {};
+    const patch: Database["public"]["Tables"]["User"]["Update"] = {};
     if (role !== undefined) {
       if (!isInSet(role, USER_ROLES)) {
         return adminError(request, "Invalid role", 400);
@@ -263,7 +264,6 @@ export async function POST(request: NextRequest) {
       p_to_status: isRevoke ? "EXPIRED" : "ACTIVE",
       p_reason: reason,
       p_actor: auth.user.id,
-      p_provider_ref: null,
       p_meta: { source: "admin_manual", adminId: auth.user.id },
     });
     if (rpcErr) throw rpcErr;

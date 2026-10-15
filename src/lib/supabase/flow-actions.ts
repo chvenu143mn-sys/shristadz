@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database.types";
 import { getFlowState } from "@/lib/flow/server";
 import { postAuthDestination, resolveDestination, type FlowState, type OnboardingStep } from "@/lib/flow/state";
 
@@ -34,7 +35,7 @@ function validProfile(profile: unknown): Record<string, unknown> | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
-function validContentPreferences(prefs: unknown): unknown {
+function validContentPreferences(prefs: unknown): string[] | null {
   if (prefs === null || prefs === undefined) return null;
   if (!Array.isArray(prefs)) return null;
   const valid = new Set(["REVIEW", "DUPE", "HAUL", "GRWM", "TUTORIAL", "DEMO"]);
@@ -49,9 +50,9 @@ export async function completeOnboarding(
 ): Promise<FlowActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("complete_my_onboarding", {
-    p_profile: validProfile(profile),
-    p_username: username?.trim() || null,
-    p_content_preferences: validContentPreferences(contentPreferences),
+    p_profile: (validProfile(profile) ?? undefined) as unknown as Json | undefined,
+    p_username: username?.trim() || undefined,
+    p_content_preferences: validContentPreferences(contentPreferences) ?? undefined,
   });
   if (error) {
     console.error("[flow] complete_my_onboarding failed:", error.message);
@@ -77,7 +78,7 @@ const INTENTS = new Set(["CREATOR", "BRAND"]);
 export async function saveOnboardingIntent(intent: "CREATOR" | "BRAND" | null): Promise<FlowActionResult> {
   if (intent !== null && !INTENTS.has(intent)) return { ok: false, error: "Unknown intent." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_my_onboarding_intent", { p_intent: intent });
+  const { error } = await supabase.rpc("set_my_onboarding_intent", { p_intent: intent as unknown as string });
   if (error) {
     console.error("[flow] set_my_onboarding_intent failed:", error.message);
     return { ok: false, error: "We couldn't save your choice." };
@@ -98,8 +99,8 @@ export async function saveCreatorProfile(input: {
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_my_creator_profile", {
     p_display_name: displayName,
-    p_tagline: input.tagline?.trim() ? input.tagline.trim().slice(0, 120) : null,
-    p_category_id: input.categoryId ?? null,
+    p_tagline: input.tagline?.trim() ? input.tagline.trim().slice(0, 120) : undefined,
+    p_category_id: input.categoryId ?? undefined,
     p_social_links: input.socialLinks ?? null,
   });
   if (error) {

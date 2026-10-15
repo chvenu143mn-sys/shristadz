@@ -24,7 +24,7 @@ export async function GET(
       .limit(LIMIT);
     if (error) throw error;
 
-    const adminIds = [...new Set((entries ?? []).map((e) => e.admin_id).filter(Boolean))];
+    const adminIds = [...new Set((entries ?? []).map((e) => e.admin_id).filter((id): id is string => Boolean(id)))];
     const admins: Record<string, { name: string | null; username: string; email: string | null }> = {};
     if (adminIds.length > 0) {
       const { data: profiles } = await admin

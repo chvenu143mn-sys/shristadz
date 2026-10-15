@@ -34,7 +34,7 @@ export async function GET(
   const { data, error } = await supabase.rpc("get_public_liked_videos", {
     p_user_id: id,
     p_limit: limit,
-    p_cursor: cursor,
+    p_cursor: cursor ?? undefined,
   });
   if (error) {
     console.error("Liked videos error:", error);

@@ -141,12 +141,12 @@ export async function loadFeed(
     const { data, error } = await withTimeout(
       supabase.rpc("get_feed_videos", {
         p_limit: limit,
-        p_cursor_ts: cursorTs,
-        p_cursor_id: cursorId,
-        p_creator_id: creatorId ?? null,
-        p_category_slug: categorySlug ?? null,
-        p_creator_ids: creatorIds,
-        p_viewer_id: user?.id ?? null,
+        p_cursor_ts: cursorTs ?? undefined,
+        p_cursor_id: cursorId ?? undefined,
+        p_creator_id: creatorId ?? undefined,
+        p_category_slug: categorySlug ?? undefined,
+        p_creator_ids: creatorIds ?? undefined,
+        p_viewer_id: user?.id ?? undefined,
       }),
       8000
     );
@@ -154,8 +154,9 @@ export async function loadFeed(
       console.error("[loadFeed] RPC error:", error.message);
       throw new Error(`Feed RPC failed: ${error.message}`);
     }
-    const videos = Array.isArray(data?.videos) ? data.videos : [];
-    const nextCursor = data?.nextCursor ?? undefined;
+    const feedPayload = data as { videos?: unknown; nextCursor?: string } | null;
+    const videos = Array.isArray(feedPayload?.videos) ? feedPayload.videos : [];
+    const nextCursor = feedPayload?.nextCursor ?? undefined;
     return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
   };
 

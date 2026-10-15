@@ -271,7 +271,7 @@ async function recordLoginDevice(
     const ip = ipKeyFromHeaders(hdrs);
     const ua = hdrs.get("user-agent") ?? "";
     const { data, error } = await supabase.rpc("update_my_login_meta", {
-      p_ip: ip === "unknown" ? null : ip,
+      p_ip: (ip === "unknown" ? null : ip) as unknown as string,
       p_ua: ua,
     });
     if (error || !data) return;

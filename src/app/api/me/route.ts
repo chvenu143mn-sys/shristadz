@@ -69,7 +69,7 @@ export async function PATCH(request: Request) {
     const body = await request.json().catch(() => null);
     const { name, bio, image, username } = body ?? {};
 
-    const patch: Record<string, unknown> = {};
+    const patch: { name?: string; bio?: string; image?: string; username?: string } = {};
     if (typeof name === "string" && name.trim()) patch.name = normalizeText(name).slice(0, 60);
     if (typeof bio === "string") patch.bio = normalizeText(bio).slice(0, 150);
     if (typeof image === "string" && image.trim()) {

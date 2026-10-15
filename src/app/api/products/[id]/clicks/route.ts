@@ -48,9 +48,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }
 
+  // video_visibility_ok takes p_viewer_id without a default but handles null
+  // (anonymous) in its body — verified. The cast documents that.
   const { data: visible } = await supabase.rpc("video_visibility_ok", {
     p_video: videoRow,
-    p_viewer_id: null,
+    p_viewer_id: null as unknown as string,
   });
   if (!visible) {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });

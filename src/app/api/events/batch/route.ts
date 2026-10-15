@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/types/database.types";
 import { consumeMany, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import {
   capViewProgress,
@@ -169,8 +170,10 @@ export async function POST(request: NextRequest) {
   const promises: Promise<{ name: string; error: unknown }>[] = [
     Promise.resolve(
       admin.rpc("record_events_batch_trusted", {
-        p_events: rpcEvents,
-        p_viewer_id: viewerId,
+        p_events: rpcEvents as unknown as Json,
+        // Null viewer = anonymous beacon; the function tolerates null via
+        // coalesce(p_viewer_id, '') — verified against the live function body.
+        p_viewer_id: viewerId as unknown as string,
       })
     ).then(
       (res) => ({ name: "record_events_batch_trusted", error: (res as { error?: unknown })?.error ?? null }),

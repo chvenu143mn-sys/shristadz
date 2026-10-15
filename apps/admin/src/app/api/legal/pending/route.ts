@@ -66,13 +66,13 @@ export async function GET(request: NextRequest) {
         ? await inChunks<{
             id: string;
             document_id: string;
-            version: string;
+            version: string | null;
             major_version: number;
             minor_version: number;
             change_severity: string;
             status: string;
-            effective_at: string;
-            published_at: string;
+            effective_at: string | null;
+            published_at: string | null;
           }>(versionIds, (chunk) =>
             admin
               .from("legal_document_versions")
@@ -149,7 +149,7 @@ export async function GET(request: NextRequest) {
 
     const users =
       userIds.length > 0
-        ? await inChunks<{ id: string; name: string; username: string; email: string; image: string }>(
+        ? await inChunks<{ id: string; name: string | null; username: string; email: string; image: string | null }>(
             userIds,
             (chunk) =>
               admin.from("User").select("id, name, username, email, image").in("id", chunk)

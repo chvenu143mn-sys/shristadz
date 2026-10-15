@@ -37,7 +37,7 @@ type SettingWrite = { key: string; value: string };
 async function upsertSetting(admin: ReturnType<typeof createAdminClient>, { key, value }: SettingWrite) {
   const { error } = await admin
     .from("AppSetting")
-    .upsert({ key, value }, { onConflict: "key" });
+    .upsert({ id: key, key, value }, { onConflict: "key" });
   if (error) throw new Error(`AppSetting upsert failed for ${key}: ${error.message}`);
 }
 

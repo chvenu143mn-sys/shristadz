@@ -36,7 +36,7 @@ export async function GET(
       const { data } = await admin.from("Comment").select("id, text").eq("id", report.commentId).maybeSingle();
       comment = data;
     }
-    const targetUserIds = [report.profileId, report.creatorId].filter(Boolean);
+    const targetUserIds = [report.profileId, report.creatorId].filter((id): id is string => Boolean(id));
     const targetUsers: any[] = targetUserIds.length
       ? (await admin.from("User").select("id, username, name").in("id", targetUserIds)).data ?? []
       : [];

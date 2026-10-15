@@ -3,6 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
+import type { Database } from "@/types/database.types";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdminOrResponse(request);
@@ -10,7 +11,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const { id } = await params;
   const body = await request.json().catch(() => null);
   const admin = createAdminClient();
-  const patch: Record<string, unknown> = {};
+  const patch: Database["public"]["Tables"]["CmsPage"]["Update"] = {};
   if (typeof body?.title === "string") patch.title = body.title.trim().slice(0, 120);
   if (typeof body?.slug === "string") patch.slug = body.slug.trim().toLowerCase().slice(0, 80);
   if (typeof body?.content === "string") patch.content = body.content.slice(0, 50000);

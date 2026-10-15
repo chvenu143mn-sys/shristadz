@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
   const admin = createAdminClient();
   const { error } = await admin
     .from("AppSetting")
-    .upsert({ key: KEY, value: serialized }, { onConflict: "key" });
+    .upsert({ id: KEY, key: KEY, value: serialized }, { onConflict: "key" });
 
   if (error) return adminError(request, error.message, 500);
 

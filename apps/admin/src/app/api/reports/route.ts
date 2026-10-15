@@ -6,6 +6,7 @@ import { requireAdminOrResponse } from "@/lib/session";
 import { clampInt, clampLimit, isInSet, REPORT_STATUSES } from "@/lib/validate";
 import { notifyUser, reportStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
+import type { Database } from "@/types/database.types";
 
 export async function GET(request: NextRequest) {
   try {
@@ -146,7 +147,7 @@ export async function PATCH(request: NextRequest) {
       .eq("id", id)
       .maybeSingle();
     
-    const updateData: Record<string, any> = { status: nextStatus };
+    const updateData: Database["public"]["Tables"]["Report"]["Update"] = { status: nextStatus };
     if (adminNote) {
       updateData.admin_note = adminNote;
       updateData.reviewed_by = auth.user.id;

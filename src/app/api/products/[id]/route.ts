@@ -22,7 +22,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     console.error("Product detail error:", error);
     return NextResponse.json({ error: "Failed to load product" }, { status: 500 });
   }
-  if (!data?.product) {
+  const productDetail = data as { product?: unknown } | null;
+  if (!productDetail?.product) {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }
   return applyHeaders(NextResponse.json(data), CACHE);

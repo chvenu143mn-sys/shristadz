@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/types/database.types";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
 import { INTRO_OFFERS } from "@/lib/plan-presentation";
 
@@ -113,12 +114,12 @@ export async function applyPlanEvent(input: PlanEventInput): Promise<void> {
   const { error } = await admin.rpc("apply_plan_event", {
     p_user_id: input.userId,
     p_event: input.event,
-    p_to_plan: input.toPlan ?? null,
-    p_to_status: input.toStatus ?? null,
-    p_reason: input.reason ?? null,
-    p_actor: input.actor ?? null,
-    p_provider_ref: input.providerRef ?? null,
-    p_meta: input.meta ?? {},
+    p_to_plan: input.toPlan ?? undefined,
+    p_to_status: input.toStatus ?? undefined,
+    p_reason: input.reason ?? undefined,
+    p_actor: input.actor ?? undefined,
+    p_provider_ref: input.providerRef ?? undefined,
+    p_meta: (input.meta ?? {}) as Json,
   });
   if (error) throw error;
 }
@@ -142,7 +143,7 @@ export async function claimProviderEvent(
     .insert({
       source,
       provider_event_id: providerEventId,
-      payload: payload as Record<string, unknown>,
+      payload: payload as NonNullable<Json>,
       resolved: false,
     })
     .select("id");

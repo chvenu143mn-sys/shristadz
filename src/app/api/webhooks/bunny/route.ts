@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStreamVideo } from "@/lib/bunny";
 import { isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import type { Json } from "@/types/database.types";
 
 const ENCODE_DONE = new Set([3, 4]);
 const ENCODE_FAILED = new Set([5]);
@@ -219,7 +220,7 @@ export async function POST(request: Request) {
       .from("webhook_events")
       .insert({
         source: "bunny",
-        payload: payload as object,
+        payload: payload as unknown as NonNullable<Json>,
         fingerprint,
         error_message,
         resolved,

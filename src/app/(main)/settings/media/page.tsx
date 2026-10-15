@@ -18,7 +18,8 @@ export default async function MediaSettingsPage() {
   if (error) {
     console.error("[settings/media] get_my_videos failed:", error.message);
   } else {
-    const items = (data?.items ?? []) as Record<string, unknown>[];
+    const rawItems = (data as { items?: unknown } | null)?.items;
+    const items = (Array.isArray(rawItems) ? rawItems : []) as Record<string, unknown>[];
     videos = items.map((item) => ({
       id: String(item.id ?? ""),
       title: typeof item.title === "string" ? item.title : "",

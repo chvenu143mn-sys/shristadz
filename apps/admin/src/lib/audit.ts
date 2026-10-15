@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey } from "@/lib/rate-limit";
+import type { Json } from "@/types/database.types";
 
 export type AdminAuditInput = {
   action: string;
@@ -42,6 +43,11 @@ async function resolveAdminId(): Promise<string | null> {
   }
 }
 
+function toJson(value: unknown): Json | null {
+  if (value === undefined) return null;
+  return JSON.parse(JSON.stringify(value) ?? "null") as Json | null;
+}
+
 export async function logAdminAction({
   action,
   resourceType,
@@ -62,8 +68,8 @@ export async function logAdminAction({
       action,
       resource_type: resourceType ?? null,
       resource_id: resourceId ? String(resourceId) : null,
-      before: before ?? null,
-      after: after ?? null,
+      before: toJson(before),
+      after: toJson(after),
       ip: extractClientIp(request),
       request_id: crypto.randomUUID(),
     });

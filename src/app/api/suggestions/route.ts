@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       // Anonymous suggestions are viewer-independent — cacheable for everyone.
       const creators = await cachedJson("suggestions:anon:v1", 30, async () => {
         const { data, error } = await supabase.rpc("get_suggestions_data", {
-          p_exclude_ids: null,
+          p_exclude_ids: undefined,
           p_limit: 12,
         });
         if (error) throw error;
@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
     }
 
     const { data, error } = await supabase.rpc("get_suggestions_data", {
-      p_exclude_ids: excludeIds,
+      p_exclude_ids: excludeIds ?? undefined,
       p_limit: 12,
     });
     if (error) throw error;

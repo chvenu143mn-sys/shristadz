@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
 // the RPC directly and inject arbitrary addresses into the waitlist.
   const { error } = await createAdminClient().rpc("join_waitlist", {
     p_email: email,
-    p_source: typeof body.source === "string" ? body.source.slice(0, 100) : null,
-    p_variant: typeof body.variant === "string" ? body.variant.slice(0, 50) : null,
+    p_source: typeof body.source === "string" ? body.source.slice(0, 100) : undefined,
+    p_variant: typeof body.variant === "string" ? body.variant.slice(0, 50) : undefined,
   });
 
   if (error) {

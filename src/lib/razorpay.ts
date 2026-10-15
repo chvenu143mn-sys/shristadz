@@ -78,13 +78,13 @@ export async function hasActiveOrPendingSubscription(userId: string): Promise<bo
     return true;
   }
   if (status.pendingSubscriptionId) {
+    // No timestamp means we cannot prove the row is stale, so treat it as a
+    // live checkout and keep the duplicate guard. Falling through here would
+    // let a partially-written row bypass the guard entirely.
+    if (!status.pendingSinceAt) return true;
     // Pending older than 24 hours is stale — treat as no pending.
-    if (status.pendingSinceAt) {
-      const pendingAge = Date.now() - new Date(status.pendingSinceAt).getTime();
-      if (pendingAge < 24 * 60 * 60 * 1000) {
-        return true;
-      }
-    }
+    const pendingAge = Date.now() - new Date(status.pendingSinceAt).getTime();
+    return pendingAge < 24 * 60 * 60 * 1000;
   }
   return false;
 }

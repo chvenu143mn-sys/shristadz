@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, BILLING_CANCEL } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
-import { getUserSubscriptionStatus } from "@/lib/razorpay";
 import { getSubscription } from "@/lib/entitlements";
 
 export const runtime = "nodejs";
@@ -84,15 +83,15 @@ export async function POST(request: Request) {
       );
     }
 
-    // Idempotency: if the subscription is already being cancelled (pending),
-    // return success without re-triggering
-    const dbStatus = await getUserSubscriptionStatus(user.id);
-
-    // Check if already in process of being cancelled via pendingSubscriptionId
-    // For now, we check the webhook_events for a recent cancellation event
-    // This is a simple idempotency guard
-    const now = new Date();
-    const idempotencyKey = `cancel_${user.id}_${Math.floor(now.getTime() / 1000)}`;
+    // Idempotency: the key is stable for a given subscription + cancel mode so
+    // a double-click, a retry after a timeout, or a replayed request all collapse
+    // into ONE Razorpay operation (Razorpay dedupes on the key for 24h). It used
+    // to embed epoch seconds, so two calls a second apart produced two different
+    // keys and the second was treated as new work. Razorpay subscriptions cannot
+    // be un-cancelled, so a stable key never blocks a legitimate retry.
+    const idempotencyKey = `cancel_${subscription.providerRef}_${
+      cancelAtPeriodEnd ? "cycle_end" : "immediate"
+    }`;
 
     const razorpayKey = process.env.RAZORPAY_KEY_ID;
     const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;

@@ -15,6 +15,9 @@ const mocks = vi.hoisted(() => ({
     currency: string;
   },
   userByRef: null as null | { userId: string; plan: string; status: string },
+  lookups: [] as string[],
+  pendingLookups: [] as string[],
+  pendingOwner: null as null | { userId: string },
   dbStatus: {
     planStatus: "NONE" as string,
     planRef: null as string | null,
@@ -36,7 +39,15 @@ vi.mock("@/lib/subscriptions", () => ({
   settleProviderEvent: async (_s: string, id: string, error?: string) => {
     mocks.settled.push({ id, error });
   },
-  findUserByPlanRef: async () => mocks.userByRef,
+  findUserByPlanRef: async (ref: string) => {
+    mocks.lookups.push(ref);
+    return mocks.userByRef;
+  },
+  pendingOwner: null as null | { userId: string },
+  findUserByPendingSubscriptionId: async (ref: string) => {
+    mocks.pendingLookups.push(ref);
+    return mocks.pendingOwner;
+  },
   configForPlan: () => mocks.planConfig,
   applyPlanEvent: async (input: Record<string, unknown>) => {
     mocks.applied.push(input);
@@ -112,6 +123,9 @@ beforeEach(() => {
   mocks.settled = [];
   mocks.planConfig = { plan: "PRO", amountPaise: 39900, currency: "INR" };
   mocks.userByRef = { userId: "u1", plan: "FREE", status: "NONE" };
+  mocks.lookups = [];
+  mocks.pendingLookups = [];
+  mocks.pendingOwner = null;
   mocks.dbStatus = { planStatus: "NONE", planRef: null, plan: "FREE" };
   mocks.cancelCalls = [];
   process.env.RAZORPAY_WEBHOOK_SECRET = SECRET;
@@ -304,5 +318,271 @@ describe("POST /api/webhooks/razorpay — switching plans while active (F-UPGRAD
     const res = await post(body, sign(body));
     expect(res.status).toBe(200);
     expect(mocks.cancelCalls).toEqual([]);
+  });
+});
+
+// Razorpay fires subscription.cancelled the moment the customer REQUESTS a
+// cancel-at-cycle-end, carrying cancel_at in the future. Revoking access there
+// cut off a customer who had already paid for the rest of the period.
+describe("POST /api/webhooks/razorpay — cancel at cycle end (F2)", () => {
+  const FUTURE = Math.floor(Date.now() / 1000) + 20 * 86_400;
+
+  it("keeps a scheduled cancellation ACTIVE instead of revoking access", async () => {
+    const body = JSON.stringify({
+      event: "subscription.cancelled",
+      created_at: 1700000000,
+      payload: {
+        subscription: {
+          entity: {
+            id: "sub_123",
+            plan_id: "plan_pro",
+            status: "cancelled",
+            cancel_at: FUTURE,
+          },
+        },
+      },
+    });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.applied).toHaveLength(0);
+  });
+
+  it("revokes access when cancel_at has already passed", async () => {
+    const body = JSON.stringify({
+      event: "subscription.cancelled",
+      created_at: 1700000000,
+      payload: {
+        subscription: {
+          entity: {
+            id: "sub_123",
+            plan_id: "plan_pro",
+            status: "cancelled",
+            cancel_at: Math.floor(Date.now() / 1000) - 86_400,
+          },
+        },
+      },
+    });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.applied[0]).toMatchObject({
+      event: "CANCELLED",
+      toStatus: "CANCELLED",
+    });
+  });
+
+  it("revokes access on an immediate cancel that carries no cancel_at", async () => {
+    const body = JSON.stringify({
+      event: "subscription.cancelled",
+      created_at: 1700000000,
+      payload: {
+        subscription: {
+          entity: { id: "sub_123", plan_id: "plan_pro", status: "cancelled" },
+        },
+      },
+    });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.applied[0]).toMatchObject({
+      event: "CANCELLED",
+      toStatus: "CANCELLED",
+    });
+  });
+});
+
+// ROOT CAUSE (live, 2026-10-14): 8 unresolved webhooks, all
+// "no user for subscription sub_…", and planEventsLast24h = 0. Resolution read
+// ONLY User."planRef" — but on a first activation planRef is still NULL,
+// because apply_plan_event() is what writes it. Our checkout writes
+// "pendingSubscriptionId" instead, so the binding the webhook demanded could
+// never exist yet and every new customer's activation was dropped, answered
+// 200, never retried.
+describe("POST /api/webhooks/razorpay — first activation has no planRef yet (F12)", () => {
+  function activatedPayload(subId = "sub_FiXtUrE000000AA") {
+    return JSON.stringify({
+      event: "subscription.activated",
+      created_at: 1700000000,
+      payload: {
+        subscription: {
+          entity: { id: subId, plan_id: "plan_pro", status: "active", notes: {} },
+        },
+      },
+    });
+  }
+
+  it("activates via the pending checkout row when no planRef exists yet", async () => {
+    mocks.userByRef = null; // planRef lookup finds nothing — first activation
+    mocks.pendingOwner = { userId: "u1" };
+    const body = activatedPayload();
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.pendingLookups).toContain("sub_FiXtUrE000000AA");
+    expect(mocks.applied[0]).toMatchObject({
+      userId: "u1",
+      event: "ACTIVATED",
+      toStatus: "ACTIVE",
+      toPlan: "PRO",
+    });
+  });
+
+  it("still resolves through planRef once the subscription is bound", async () => {
+    mocks.userByRef = { userId: "u1", plan: "PRO", status: "ACTIVE" };
+    mocks.pendingOwner = null;
+    const body = activatedPayload("sub_alreadyBound123");
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.applied[0]).toMatchObject({ userId: "u1", event: "ACTIVATED" });
+  });
+
+  it("leaves a genuinely unknown subscription unresolved", async () => {
+    // Abandoned checkout: neither planRef nor a pending row. Must NOT activate
+    // anyone — this is the case an operator has to triage by hand.
+    mocks.userByRef = null;
+    mocks.pendingOwner = null;
+    const body = activatedPayload("sub_nobodyOwnsThis1");
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect((await res.json()).unresolved).toBe(true);
+    expect(mocks.applied).toHaveLength(0);
+  });
+
+  it("never trusts a payload note to claim an unbound subscription", async () => {
+    mocks.userByRef = null;
+    mocks.pendingOwner = null;
+    const body = JSON.stringify({
+      event: "subscription.activated",
+      created_at: 1700000000,
+      payload: {
+        subscription: {
+          entity: {
+            id: "sub_forgedNotes12345",
+            plan_id: "plan_pro",
+            status: "active",
+            notes: { getnayi_user_id: "attacker" },
+          },
+        },
+      },
+    });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.applied).toHaveLength(0);
+  });
+});
+
+// Razorpay refund payloads carry `refund` + `payment`, NOT a top-level
+// `subscription` entity. Resolution read only the subscription entity, so every
+// refund resolved to no user, was settled as an error, and returned 200 — the
+// customer kept paid entitlements and nobody was paged.
+describe("POST /api/webhooks/razorpay — refund resolution (F4)", () => {
+  function refundPayload(subscriptionIdOnPayment?: string) {
+    return JSON.stringify({
+      event: "refund.processed",
+      created_at: 1700000000,
+      payload: {
+        refund: { entity: { id: "rfnd_1", amount: 39900, payment_id: "pay_9" } },
+        payment: {
+          entity: {
+            id: "pay_9",
+            amount: 39900,
+            currency: "INR",
+            ...(subscriptionIdOnPayment ? { subscription_id: subscriptionIdOnPayment } : {}),
+          },
+        },
+      },
+    });
+  }
+
+  it("resolves the subscriber from payment.subscription_id and revokes access", async () => {
+    const body = refundPayload("sub_123");
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.lookups).toContain("sub_123");
+    expect(mocks.applied[0]).toMatchObject({
+      userId: "u1",
+      event: "REFUNDED",
+      toStatus: "REFUNDED",
+    });
+  });
+
+  it("still refuses to resolve a refund with no provider subscription id", async () => {
+    const body = refundPayload();
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect((await res.json()).unresolved).toBe(true);
+    expect(mocks.applied).toHaveLength(0);
+  });
+});
+
+// The intro price is a first-cycle-only amount. Accepting it on every renewal
+// meant a mispriced renewal silently renewed the paid period.
+describe("POST /api/webhooks/razorpay — intro price is first-cycle only (F8)", () => {
+  it("rejects the intro amount on a renewal for an already-active subscriber", async () => {
+    mocks.planConfig = {
+      plan: "PRO",
+      amountPaise: 39900,
+      introAmountPaise: 9900,
+      currency: "INR",
+    };
+    mocks.dbStatus = { planStatus: "ACTIVE", planRef: "sub_123", plan: "PRO" };
+    mocks.userByRef = { userId: "u1", plan: "PRO", status: "ACTIVE" };
+    const body = chargedPayload({ amount: 9900 });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect((await res.json()).rejected).toBe("amount_mismatch");
+    expect(mocks.applied).toHaveLength(0);
+  });
+
+  it("still accepts the intro amount on a first activation", async () => {
+    mocks.planConfig = {
+      plan: "PRO",
+      amountPaise: 39900,
+      introAmountPaise: 9900,
+      currency: "INR",
+    };
+    mocks.dbStatus = { planStatus: "NONE", planRef: null, plan: "FREE" };
+    const body = chargedPayload({ amount: 9900 });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.applied).toHaveLength(1);
+  });
+});
+
+// subscription.activated carries no payment entity, so amount validation could
+// not run. The plan is still derived from OUR catalog by OUR plan id, so the
+// entitlement invariant holds — but the exemption must be explicit, not silent.
+describe("POST /api/webhooks/razorpay — activation without a payment entity (F5)", () => {
+  it("activates on the catalog plan when the payload carries no payment", async () => {
+    const body = JSON.stringify({
+      event: "subscription.activated",
+      created_at: 1700000000,
+      payload: {
+        subscription: {
+          entity: { id: "sub_123", plan_id: "plan_pro", status: "active", notes: {} },
+        },
+      },
+    });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect(mocks.applied[0]).toMatchObject({
+      event: "ACTIVATED",
+      toPlan: "PRO",
+      toStatus: "ACTIVE",
+    });
+  });
+
+  it("never activates an unconfigured plan even without a payment entity", async () => {
+    mocks.planConfig = null;
+    const body = JSON.stringify({
+      event: "subscription.activated",
+      created_at: 1700000000,
+      payload: {
+        subscription: {
+          entity: { id: "sub_123", plan_id: "plan_attacker", status: "active" },
+        },
+      },
+    });
+    const res = await post(body, sign(body));
+    expect(res.status).toBe(200);
+    expect((await res.json()).rejected).toBe("unconfigured_plan");
+    expect(mocks.applied).toHaveLength(0);
   });
 });

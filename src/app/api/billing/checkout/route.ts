@@ -297,7 +297,24 @@ export async function POST(request: Request) {
         current.plan !== planId &&
         planRank(planId) > planRank(current.plan);
 
-      if (!abandoned && !switchingPlans) {
+      // A failed renewal (subscription.halted / payment.failed) leaves the
+      // customer on PAST_DUE with no pending row — the webhook cleared it when
+      // it applied the transition. Neither escape above applies, so this used
+      // to 409 until reconcile_subscriptions expired them 2-3 days later, with
+      // a message about a "subscription being set up" that never existed.
+      // PAST_DUE grants no entitlements (entitlements.ts ENTITLED_STATUSES),
+      // so there is nothing to protect: let them re-subscribe immediately.
+      // Gated on a null pending row so a genuine in-flight checkout still
+      // blocks, and on planRank so a lapsed customer cannot "upgrade" into a
+      // tier they were never entitled to — they may only retry at or below
+      // what they last held.
+      const retryingLapsedPayment =
+        current.pendingSubscriptionId === null &&
+        current.planStatus !== "ACTIVE" &&
+        planId !== "FREE" &&
+        planRank(planId) <= planRank(current.plan);
+
+      if (!abandoned && !switchingPlans && !retryingLapsedPayment) {
         await logSecurityEvent(
           "subscription_activated",
           "main",

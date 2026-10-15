@@ -165,8 +165,8 @@ export default async function BillingPage({
       }}
       intent={intent}
       isCreator={await hasCreatorCapability(user!.id, state.role)}
-      creatorSetupComplete={state.creatorSetupComplete}
       pendingCheckout={pendingCheckout}
+      dunning={dunning}
     />
   );
 }

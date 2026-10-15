@@ -69,8 +69,12 @@ export async function POST(request: Request) {
     );
   }
 
-  // Validate subscription ID format to prevent path injection
-  if (!/^[a-zA-Z0-9-]+$/.test(subscriptionId)) {
+  // Validate subscription ID format to prevent path injection. Underscore MUST be
+  // allowed: every real Razorpay subscription id is `sub_` + 12 alphanumerics, so
+  // excluding it rejected every genuine payment with a 400 before the signature
+  // was ever checked. This class still excludes '/', '?', '#', '.' and '%', which
+  // are the only characters that could alter the upstream URL path.
+  if (!/^[a-zA-Z0-9_-]+$/.test(subscriptionId)) {
     await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
       reason: "invalid_subscription_id_format",
       userId: user.id,

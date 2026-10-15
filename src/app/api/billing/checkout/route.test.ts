@@ -13,6 +13,10 @@ const mocks = vi.hoisted(() => ({
   fetchCalls: [] as { url: string; body: Record<string, unknown> }[],
 }));
 
+// Razorpay subscription ids are `sub_` + 12 alphanumerics. The route rejects
+// anything shorter than 10 chars, so fixtures must use a realistic length.
+const REAL_SUB_ID = "sub_L5xQRjmOL2UZdK";
+
 vi.mock("@/lib/session", () => ({ getCurrentUser: async () => mocks.user }));
 
 vi.mock("@/lib/rate-limit", () => ({
@@ -82,7 +86,10 @@ beforeEach(() => {
       });
       return {
         ok: true,
-        json: async () => ({ id: "sub_new", short_url: "https://rzp.io/l/xyz" }),
+        json: async () => ({
+          id: REAL_SUB_ID,
+          short_url: "https://rzp.io/l/xyz",
+        }),
       };
     })
   );
@@ -100,7 +107,7 @@ describe("POST /api/billing/checkout (subscriptions v2)", () => {
     const json = await res.json();
     expect(json).toMatchObject({
       checkoutUrl: "https://rzp.io/l/xyz",
-      subscriptionId: "sub_new",
+      subscriptionId: REAL_SUB_ID,
       pendingPlanId: "PRO",
     });
     expect(json.keyId).toBe("rzp_test_key");
@@ -204,5 +211,39 @@ describe("switching plans while a subscription is active (F-UPGRADE)", () => {
     mocks.hasPending = true;
     const res = await post({ planId: "PRO", cycle: "monthly" });
     expect(res.status).toBe(409);
+  });
+});
+
+// A failed renewal leaves the customer on PAST_DUE. hasActiveOrPendingSubscription
+// treats that as blocking, but the webhook has already cleared the pending row, so
+// neither escape hatch applied and checkout 409'd until the reconcile cron expired
+// them 2-3 days later. PAST_DUE grants no entitlements, so it must be retryable.
+describe("re-subscribing after a failed payment (F1)", () => {
+  it("lets a PAST_DUE customer start a new checkout", async () => {
+    mocks.status = { planStatus: "PAST_DUE", plan: "GOLD", pendingSubscriptionId: null };
+    mocks.hasPending = true;
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(200);
+    expect(lastPayload().plan_id).toBe("plan_GOLD_M");
+  });
+
+  it("lets a PAST_DUE customer re-buy the very plan they failed to renew", async () => {
+    mocks.status = { planStatus: "PAST_DUE", plan: "PRO", pendingSubscriptionId: null };
+    mocks.hasPending = true;
+    mocks.resolved = { razorpayPlanId: "plan_SILVER_M" };
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+    expect(res.status).toBe(200);
+    expect(lastPayload().plan_id).toBe("plan_SILVER_M");
+  });
+
+  it("still blocks while a pending checkout row is genuinely in flight", async () => {
+    mocks.status = { planStatus: "PAST_DUE", plan: "GOLD", pendingSubscriptionId: "sub_inflight" };
+    mocks.hasPending = true;
+    mocks.resolved = { razorpayPlanId: "plan_GOLD_M" };
+    const res = await post({ planId: "GOLD", cycle: "monthly" });
+    expect(res.status).toBe(409);
+    const json = await res.json();
+    expect(json.error.code).toBe("CHECKOUT_IN_PROGRESS");
   });
 });

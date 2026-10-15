@@ -98,3 +98,6 @@ supabase/migrations/202610100001_security_rls_video_insert.sql
 *.xlsx
 .superpowers/brainstorm/
 verification-tenants-1.json
+
+# Supabase CLI scratch (version markers, local state). Never tracked.
+supabase/.temp/

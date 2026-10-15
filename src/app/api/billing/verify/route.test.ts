@@ -122,6 +122,41 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("POST /api/billing/verify — subscription id format (F11)", () => {
+  // Every real Razorpay subscription id is `sub_` + 12 alphanumerics, so it
+  // always contains an underscore. The path-injection guard used the class
+  // [a-zA-Z0-9-], which excludes "_", so it rejected every genuine id with
+  // 400 before the signature was ever checked. The in-app checkout modal was
+  // broken in production; only the webhook path still activated plans.
+  const REAL_SUB = "sub_L5xQRjmOL2UZdK";
+
+  it("accepts a real Razorpay subscription id", async () => {
+    mocks.sub = {
+      id: REAL_SUB,
+      status: "authenticated",
+      plan_id: "plan_SILVER_M",
+      notes: { getnayi_user_id: "u1" },
+    };
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: REAL_SUB,
+      razorpay_signature: sign("pay_1", REAL_SUB),
+    });
+    expect(res.status).toBe(200);
+    expect((await res.json()).ok).toBe(true);
+  });
+
+  it("still rejects an id carrying a path separator", async () => {
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc/../../admin",
+      razorpay_signature: "0".repeat(64),
+    });
+    expect(res.status).toBe(400);
+    expect(mocks.applied).toHaveLength(0);
+  });
+});
+
 describe("POST /api/billing/verify (subscriptions v2)", () => {
   it("activates when the signature matches and the subscription is confirmed", async () => {
     const res = await post({
@@ -170,6 +205,30 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
     expect(res.status).toBe(403);
     expect(mocks.applied).toHaveLength(0);
     expect(mocks.logged.some((l) => l.detail.reason === "verify_owner_mismatch")).toBe(true);
+  });
+
+  it("403s even when this session's pending row AND notes match a bound subscription", async () => {
+    // Confused-deputy guard: the subscription is already bound to another user.
+    // Neither a matching pending row nor matching notes may override that —
+    // pendingSubscriptionId and notes are server-written only (no UPDATE policy
+    // on "User" for authenticated, and checkout writes notes), but the
+    // authoritative planRef binding must still win.
+    mocks.userByRef = { userId: "victim" };
+    mocks.dbStatus = { pendingSubscriptionId: "sub_abc", planStatus: "NONE", planRef: null };
+    mocks.sub = {
+      id: "sub_abc",
+      status: "authenticated",
+      plan_id: "plan_SILVER_M",
+      notes: { getnayi_user_id: "u1" },
+    };
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+    expect(res.status).toBe(403);
+    expect(mocks.applied).toHaveLength(0);
+    expect(mocks.pendingUpdates).toHaveLength(0);
   });
 
   it("skips applyPlanEvent when the webhook already bound this subscription", async () => {

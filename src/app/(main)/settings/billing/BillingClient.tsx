@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { ChevronLeft, Shield, Smartphone, CalendarX } from "lucide-react";
+import { ChevronLeft, Clock, CreditCard, Shield, Smartphone, CalendarX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
 import { useBack } from "@/hooks/useBack";
@@ -37,8 +37,13 @@ export interface BillingClientProps {
   };
   intent: "creator" | null;
   isCreator: boolean;
-  creatorSetupComplete: boolean;
   pendingCheckout: { planId: string | null; since: string | null } | null;
+  /**
+   * Recovery affordance for a failed renewal. Null for everyone else. The page
+   * used to compute this and drop it on the floor, so a PAST_DUE subscriber was
+   * told to "Reactivate" with nothing to reactivate with.
+   */
+  dunning: { retryUrl: string | null; supportEmail: string } | null;
 }
 
 export type { PurchaseState };
@@ -95,6 +100,14 @@ export default function BillingClient(props: BillingClientProps) {
   const isHighest = isEntitled && PlanRank[plan] >= highestRank;
 
   const title = props.isCreator || props.intent === "creator" ? "Creator & billing" : "Plan & billing";
+
+  // A failed renewal must always leave a way forward. Prefer the hosted
+  // mandate-update page; fall back to email when it is not configured, so the
+  // customer is never told to reactivate with no way to do it.
+  const dunning = props.dunning;
+  const dunningHref = dunning
+    ? dunning.retryUrl ?? `mailto:${dunning.supportEmail}`
+    : null;
 
   const handleCheckout = (targetPlanId: PlanId) => {
     setPurchaseState({ kind: "checkout_starting", plan: targetPlanId });
@@ -199,6 +212,28 @@ export default function BillingClient(props: BillingClientProps) {
       <div className="st-shell st-price">
         <PurchaseStateBanner purchaseState={purchaseState} effectiveCycle={effectiveCycle} />
 
+        {/* A live pending row makes /api/billing/checkout answer 409. Say so
+            here, before the customer clicks Buy and meets an unexplained
+            error. The checkout page itself expires in 30 minutes. */}
+        {props.pendingCheckout && !purchaseInFlight && (
+          <section className="st-processing" role="status" aria-live="polite">
+            <div className="st-processingIcon">
+              <Clock size={18} strokeWidth={2} aria-hidden />
+            </div>
+            <div className="st-processingBody">
+              <h2 className="st-processingTitle">Checkout already in progress</h2>
+              <p className="st-processingText">
+                You already have a checkout open
+                {props.pendingCheckout.planId
+                  ? ` for ${planDisplayName(props.pendingCheckout.planId as PlanId)}`
+                  : ""}
+                . Finish it in the payment window, or start again once it expires — an abandoned
+                checkout clears itself after 30 minutes.
+              </p>
+            </div>
+          </section>
+        )}
+
         {exhausted ? (
           <section className="st-priceHero">
             <span className="st-priceEyebrow">Out of uploads</span>
@@ -211,12 +246,46 @@ export default function BillingClient(props: BillingClientProps) {
             <h2 className="st-priceH1">Your paid features are paused.</h2>
             <p className="st-priceSub">Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.</p>
           </section>
-        ) : isEntitled ? null : (
+        ) : isEntitled ? (
+          null
+        ) : (
           <section className="st-priceHero">
             <span className="st-priceEyebrow">{props.config.eyebrow}</span>
             <h2 className="st-priceH1">{props.config.headline}</h2>
             <p className="st-priceSub">{props.config.subhead}</p>
             <div className="st-priceHeroRule" />
+          </section>
+        )}
+
+        {/* Failed-renewal recovery. Rendered above the plan grid so the way back
+            is the first thing a PAST_DUE customer sees, not a scroll away.
+            Suppressed while a checkout is in flight — that customer has not
+            failed a payment, and telling them so would be wrong. */}
+        {dunning && dunningHref && !props.pendingCheckout && (
+          <section className="st-dun" role="status">
+            <div className="st-dunIcon">
+              <CreditCard size={20} strokeWidth={2} aria-hidden />
+            </div>
+            <div className="st-dunBody">
+              <h2 className="st-dunTitle">We couldn&apos;t take your payment</h2>
+              <p className="st-dunText">
+                Your plan is paused, not cancelled. Retry the payment or update your mandate and
+                your analytics, priority review and upload allowance come straight back — nothing
+                was deleted. Stuck? Email{" "}
+                <a href={`mailto:${dunning.supportEmail}`}>{dunning.supportEmail}</a>.
+              </p>
+              <div className="st-dunActions">
+                <a
+                  href={dunningHref}
+                  className="st-btn st-btn--primary"
+                  {...(dunning.retryUrl
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                >
+                  {dunning.retryUrl ? "Retry payment" : "Email support"}
+                </a>
+              </div>
+            </div>
           </section>
         )}
 

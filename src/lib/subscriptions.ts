@@ -182,3 +182,33 @@ export async function findUserByPlanRef(
   if (!row) return null;
   return { userId: row.user_id, plan: row.plan, status: row.status };
 }
+
+/**
+ * Resolve the local user for a provider subscription id that is not bound yet —
+ * i.e. the FIRST activation.
+ *
+ * findUserByPlanRef() cannot resolve a first activation: `planRef` is written by
+ * apply_plan_event(), so it is still NULL while the event that would create it is
+ * being processed. The binding that DOES exist at that moment is the pending
+ * checkout row written by /api/billing/checkout when it created the Razorpay
+ * subscription.
+ *
+ * Safe to trust as an ownership binding: pendingSubscriptionId is written only by
+ * our own service-role routes, and "User" has no UPDATE policy for the
+ * authenticated role, so a customer cannot point it at someone else's
+ * subscription. This is the same guarantee /api/billing/verify relies on, and it
+ * is why provider-side notes remain untrusted for resolution.
+ */
+export async function findUserByPendingSubscriptionId(
+  providerRef: string
+): Promise<{ userId: string } | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("User")
+    .select("id")
+    .eq("pendingSubscriptionId", providerRef)
+    .maybeSingle();
+  if (error) throw error;
+  const id = (data as { id?: unknown } | null)?.id;
+  return typeof id === "string" && id ? { userId: id } : null;
+}

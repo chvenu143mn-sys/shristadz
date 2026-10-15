@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { applyPlanEvent, claimProviderEvent, configForPlan, findUserByPlanRef, settleProviderEvent, type PlanEventInput } from "@/lib/subscriptions";
+import { applyPlanEvent, claimProviderEvent, configForPlan, findUserByPlanRef, findUserByPendingSubscriptionId, settleProviderEvent, type PlanEventInput } from "@/lib/subscriptions";
 import { logSecurityEvent } from "@/lib/security-log";
 import { notifySubscriptionEvent } from "@/lib/subscription-alerts";
 import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
@@ -77,8 +77,19 @@ function transitionFor(event: string, subscription: RazorpayEntity): TransitionR
     }
     case "subscription.halted":
       return { kind: "apply", event: "PAST_DUE", toStatus: "PAST_DUE" };
-    case "subscription.cancelled":
+    case "subscription.cancelled": {
+      // Razorpay fires this the moment the customer REQUESTS a cancel at cycle
+      // end, with cancel_at in the FUTURE. Revoking access there cut off a
+      // customer who had already paid for the rest of the period, and
+      // contradicted the promise on the billing page. Stay ACTIVE until
+      // cancel_at passes; reconcile_subscriptions expires them once
+      // planRenewsAt lapses, which is the same event that ends the paid period.
+      const cancelAt = num(subscription.cancel_at);
+      if (cancelAt !== null && cancelAt * 1000 > Date.now()) {
+        return { kind: "ignore" };
+      }
       return { kind: "apply", event: "CANCELLED", toStatus: "CANCELLED" };
+    }
     case "subscription.completed":
       return { kind: "apply", event: "EXPIRED", toStatus: "EXPIRED" };
     case "payment.failed":
@@ -187,12 +198,34 @@ export async function POST(request: Request) {
     // because those are client-controlled and could be forged to attach a
     // payment to the wrong account. The subscription must have been created
     // through our server-side checkout flow to have a planRef binding.
-    const subscriptionId = str(subscription?.id);
+    //
+    // Razorpay refund payloads carry `refund` + `payment` but NO top-level
+    // `subscription` entity, so the payment's own provider-assigned
+    // subscription_id is the fallback identifier. It is assigned by Razorpay,
+    // not supplied by the customer, so it carries the same trust as the
+    // subscription entity id — and resolution still goes through planRef only.
+    const subscriptionId =
+      str(subscription?.id) ?? str(payment?.subscription_id);
 
     let userId: string | null = null;
+    let byRef: { userId: string; plan: string; status: string } | null = null;
     if (subscriptionId) {
-      const byRef = await findUserByPlanRef(subscriptionId);
+      byRef = await findUserByPlanRef(subscriptionId);
       if (byRef) userId = byRef.userId;
+    }
+
+    // FIRST ACTIVATION. planRef is written by apply_plan_event(), so on the very
+    // first event it is still NULL — the binding the lookup above wants cannot
+    // exist yet. Without this fallback every new customer's subscription.activated
+    // resolved to nobody, was settled as "no user for subscription ...", answered
+    // 200 and never retried: the payment was taken and the plan never turned on.
+    // (Observed live 2026-10-14: 8 such dropped events, planEventsLast24h = 0.)
+    // The pending checkout row is the binding that DOES exist at that moment, and
+    // only our own service-role routes ever write it — see
+    // findUserByPendingSubscriptionId() for why that is safe to trust.
+    if (!userId && subscriptionId) {
+      const pendingOwner = await findUserByPendingSubscriptionId(subscriptionId);
+      if (pendingOwner) userId = pendingOwner.userId;
     }
 
     if (!userId) {
@@ -202,7 +235,13 @@ export async function POST(request: Request) {
     }
 
     // Amount + currency validation against OUR catalog. Only enforced when we
-    // can see a payment and the target plan is a paid one.
+    // can see a payment. `subscription.activated` arrives WITHOUT a payment
+    // entity, so there is no amount to compare and the check is a deliberate
+    // no-op there — the entitlement it would protect still holds, because the
+    // plan is derived from OUR catalog keyed on OUR plan id, never from the
+    // payload. Unconfigured plan ids are still rejected upstream in
+    // transitionFor(). The first cycle is re-validated on the matching
+    // subscription.charged.
     if (payment && transition.toPlan && transition.toPlan !== "FREE") {
       const planId = str(subscription?.plan_id);
       const config = planId ? configForPlan(planId) : null;
@@ -214,9 +253,16 @@ export async function POST(request: Request) {
       const currency = str(payment.currency);
       // Exactly the configured amounts are ever accepted: the standard price and,
       // when present, the introductory first-cycle price. Never a client value.
-      const acceptedAmounts = [config.amountPaise, config.introAmountPaise].filter(
-        (v): v is number => typeof v === "number"
-      );
+      // The intro price is a FIRST-CYCLE amount: accepting it on a renewal of an
+      // already-ACTIVE subscription let a mispriced renewal silently extend the
+      // paid period. byRef is non-null here (userId resolved above implies it), but
+      // is typed nullable, so read it defensively — a null simply means "not an
+      // active renewal", which keeps the intro price eligible.
+      const isActiveRenewal = byRef?.status === "ACTIVE";
+      const acceptedAmounts = [
+        config.amountPaise,
+        isActiveRenewal ? undefined : config.introAmountPaise,
+      ].filter((v): v is number => typeof v === "number");
       if (amount === null || !acceptedAmounts.includes(amount) || currency !== config.currency) {
         await settleProviderEvent(
           SOURCE,

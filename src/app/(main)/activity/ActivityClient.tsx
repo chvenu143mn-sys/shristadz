@@ -137,11 +137,11 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
     return () => observer.disconnect();
   }, [loadMore, nextCursor]);
 
-  const newItems = items.filter((n) => !n.isRead);
-  const earlierItems = items.filter((n) => n.isRead);
+  const newItems = items.filter((n) => n.isRead !== true);
+  const earlierItems = items.filter((n) => n.isRead === true);
 
   const markAllRead = useCallback(async () => {
-    const unread = items.filter((n) => !n.isRead);
+    const unread = items.filter((n) => n.isRead !== true);
     if (unread.length === 0) return;
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
@@ -158,15 +158,20 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   }, [items, refresh]);
 
   const open = (item: NotificationItem) => {
-    if (!item.isRead) {
+    if (item.isRead !== true) {
+      // Mark as read locally immediately
       setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)));
+      // Update the newItems count by filtering
+      // Note: items update will cause newItems to re-compute
       fetch("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notificationIds: [item.id] }),
       })
         .then((res) => {
-          if (res.ok) window.dispatchEvent(new Event("gn:notifications-read"));
+          if (res.ok) {
+            window.dispatchEvent(new Event("gn:notifications-read"));
+          }
         })
         .catch(() => {});
     }

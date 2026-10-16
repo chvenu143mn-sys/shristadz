@@ -329,8 +329,8 @@ export default function BillingClient(props: BillingClientProps) {
           </div>
         )}
 
-        {/* Plan grid for non-entitled users */}
-        {!isEntitled && !purchaseInFlight && (
+        {/* Plan grid - shown for all users to browse upgrades */}
+        {!purchaseInFlight && (
           <PlanGrid
             plans={props.plans}
             purchasable={props.purchasable}

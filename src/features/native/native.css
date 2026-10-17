@@ -407,6 +407,21 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* The last switch used to sit half-clipped against the action bar with no
+     cue that the body scrolls. A breathing pad + a slim scrollbar make the
+     clipped state self-explanatory. */
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.lg-dialogBody::-webkit-scrollbar {
+  width: 5px;
+}
+
+.lg-dialogBody::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
 }
 
 .lg-dialogSection { display: flex; flex-direction: column; gap: 8px; }

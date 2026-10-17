@@ -4,6 +4,7 @@ import {
   isHiddenConsentPage,
   partitionLegalDocs,
   shouldShowPreferences,
+  versionLabel,
   type LegalStatusDoc,
 } from "./consent-gate";
 
@@ -27,6 +28,7 @@ const base = {
   trackingDecided: false,
   blockingCount: 0,
   policyUpdatePending: false,
+  stateResolved: true,
 };
 
 describe("partitionLegalDocs", () => {
@@ -127,6 +129,23 @@ describe("shouldShowPreferences", () => {
     expect(
       shouldShowPreferences({ ...base, analyticsEnabled: false, trackingDecided: false, blockingCount: 0 })
     ).toBe(false);
+  });
+
+  it("stays hidden while the first server status sync has not finished", () => {
+    // Decision truth (granted/declined, pending policies) only becomes known
+    // once /api/legal/status + /api/legal/consent resolve; showing the dialog
+    // before that flashed it over decided users on every page load.
+    expect(shouldShowPreferences({ ...base, stateResolved: false })).toBe(false);
+  });
+});
+
+describe("versionLabel", () => {
+  it("never doubles the v prefix", () => {
+    expect(versionLabel("v2.1")).toBe("v2.1");
+    expect(versionLabel("2.1")).toBe("v2.1");
+    expect(versionLabel("V2.1")).toBe("V2.1");
+    expect(versionLabel(null)).toBe("v?");
+    expect(versionLabel(undefined)).toBe("v?");
   });
 });
 

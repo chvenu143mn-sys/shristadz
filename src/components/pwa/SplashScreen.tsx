@@ -10,10 +10,19 @@ const ORBS = [
 ];
 
 export function SplashScreen() {
+  const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
 
+  // Splash only ever renders AFTER client hydration. If this component is
+  // server-rendered (SSR / a hydration bailout), `visible=true` used to paint
+  // the full-viewport splash with no effect ever running to remove it, walling
+  // the app off forever behind z-9999 (seen under hydration-bail conditions).
+  // Gating on mount makes the server output (and any non-hydrated document)
+  // splash-free by construction; the sessionStorage guard below still keeps
+  // repeat client visits splash-less.
   useEffect(() => {
+    setMounted(true);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const splashShown = sessionStorage.getItem("getnayi:splash-shown");
     if (splashShown) {
@@ -59,7 +68,7 @@ export function SplashScreen() {
     };
   }, []);
 
-  if (!visible) return null;
+  if (!mounted || !visible) return null;
 
   return (
     <div

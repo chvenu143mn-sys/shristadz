@@ -322,11 +322,15 @@ export async function POST(request: Request) {
     if (
       transition.event === "ACTIVATED" ||
       transition.event === "RENEWED" ||
-      transition.event === "CANCELLED"
+      transition.event === "CANCELLED" ||
+      transition.event === "REFUNDED"
     ) {
       await notifySubscriptionEvent({
         userId,
-        kind: transition.event === "CANCELLED" ? "cancelled" : "payment_success",
+        kind:
+          transition.event === "CANCELLED" || transition.event === "REFUNDED"
+            ? "cancelled"
+            : "payment_success",
       });
     }
 

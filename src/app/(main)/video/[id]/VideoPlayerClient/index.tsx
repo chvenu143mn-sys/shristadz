@@ -208,7 +208,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
         : rootRef.current?.querySelector<HTMLElement>(".vp-progress-fill");
     if (!fill) return;
     fillRef.current = fill;
-    fill.style.width = `${pendingPctRef.current}%`;
+    fill.style.transform = `scaleX(${pendingPctRef.current / 100})`;
   }, []);
 
   useEffect(() => {

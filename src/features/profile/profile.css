@@ -8,9 +8,9 @@
 .pf-topbar-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .pf-topbar-title{font-size:17px;font-weight:700;letter-spacing:-0.02em;color:var(--pf-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;line-height:1;margin:0}
 .pf-topbar-right{display:flex;align-items:center;gap:2px;flex-shrink:0}
-.pf-backbtn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:0;border-radius:999px;background:transparent;color:var(--pf-ink2);cursor:pointer}
+.pf-backbtn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border:0;border-radius:999px;background:transparent;color:var(--pf-ink2);cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background 150ms ease,color 150ms ease,transform 120ms ease}
 @media(hover:hover){.pf-backbtn:hover{background:var(--pf-surface2);color:var(--pf-ink)}}
-.pf-backbtn:active{transform:scale(0.97)}
+.pf-backbtn:active{color:var(--pf-ink);transform:scale(0.97)}
 .pf-topbar-count{font-size:12px;color:var(--pf-ink3);font-variant-numeric:tabular-nums;padding-right:4px}
 .pf-identity{display:flex;align-items:flex-start;gap:16px;padding:20px 16px 0 16px}
 .pf-avatar{width:76px;height:76px;flex:none;border-radius:50%;background:var(--pf-surface2);border:1px solid var(--pf-line);outline:2px solid var(--pf-line-strong);outline-offset:3px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--pf-ink);font-size:24px;font-weight:700;letter-spacing:-0.02em}

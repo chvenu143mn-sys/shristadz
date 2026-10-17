@@ -46,6 +46,7 @@
   width:44px;height:44px;flex:none;
   border:0;border-radius:999px;background:transparent;color:var(--up-ink-2);
   cursor:pointer;transition:background 150ms ease,color 150ms ease,transform 120ms ease;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
 .up-backbtn:hover{background:var(--up-surface-2);color:var(--up-ink)}
 .up-backbtn:active{transform:scale(0.97)}

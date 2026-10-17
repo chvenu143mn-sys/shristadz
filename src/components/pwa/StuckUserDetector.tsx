@@ -43,8 +43,10 @@ export function StuckUserDetector() {
         tell us what went wrong?
       </p>
       <div className="stuck-cardActions">
+        {/* No autoFocus: this card is a non-modal idle prompt and must never
+            yank focus away from whatever the user mid-typed or was about to
+            tap. Escape (below) and the visible controls are enough. */}
         <Button
-          autoFocus
           onClick={() => {
             report("reload");
             window.location.reload();

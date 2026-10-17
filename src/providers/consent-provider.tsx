@@ -17,10 +17,6 @@ import { PreferencesDialog } from "@/features/legal/PreferencesDialog";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { applyAnalyticsConsent } from "@/services/analytics";
 
-// Consent only matters when the SDK can actually run; without a baked-in key
-// there is nothing to gate, so neither the banner nor the sync pass do work.
-const analyticsEnabled = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
-
 export type StatusPayload = {
   status: {
     documents: LegalStatusDoc[];
@@ -105,7 +101,12 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     // Guests keep consent purely in localStorage — skip both session APIs so a
     // logged-out visit never fires 401s (same gate as unread-count-provider).
     if (!hasSessionCookie()) return;
-    const consentSync = analyticsEnabled
+    // Runtime env read (NOT a module const): tests stub this env per-test, and
+    // a frozen module value decided the whole sync path at import time — the
+    // consent row sync silently never ran, leaving decided users "unknown"
+    // forever. The same env is read live in applyAnalyticsConsent().
+    const analyticsEnabledNow = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
+    const consentSync = analyticsEnabledNow
       ? (async () => {
           try {
             const res = await fetch("/api/legal/consent", { cache: "no-store" });
@@ -116,12 +117,22 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
               : [];
             if (cancelled) return;
             const byPurpose = new Map(rows.map((row) => [row.purpose, row.status]));
+            // A non-empty row list means this user has a consent record on
+            // file — the withdraw path stores absence (the row is deleted), so
+            // an unrecorded purpose after that is the explicit opt-out
+            // default, NOT "never asked". Defaulting it to unknown used to
+            // re-show the dialog forever for users who deliberately turned a
+            // purpose off. An empty record (never touched consent) stays
+            // undecided so the dialog still shows.
+            const hasRecord = rows.length > 0;
             for (const purpose of CONSENT_PURPOSES) {
               const status = byPurpose.get(purpose);
               if (status === "GRANTED" || status === "WITHDRAWN") {
                 setConsentState(purpose, status === "GRANTED" ? "granted" : "declined");
               } else if (getLocalGranted(purpose)) {
                 persist(purpose, true);
+              } else if (hasRecord) {
+                setConsentState(purpose, "declined");
               }
             }
           } catch {

@@ -19,6 +19,7 @@ prisma/dev.db
 # QA probe scripts (may embed throwaway test credentials — never commit)
 qa-probe*.cjs
 scripts/qa-*.cjs
+test-*.ps1
 
 # Vercel CLI pulled env + local env backups (may contain secrets)
 .env.vercel

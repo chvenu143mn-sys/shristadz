@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState, type
 import { Check, AlertCircle, Info } from "lucide-react";
 import { haptics } from "@/lib/haptics";
 import { colors } from "@/design-system";
+import { cn } from "@/utils/cn";
 import "@/features/ui/ui.css";
 import "@/features/native/native.css";
 
@@ -68,7 +69,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="ui-toast-wrap" role="status" aria-live="polite">
         {toasts.map((t) => {
-          const Icon = VARIANT_ICON[t.variant];
           return (
             <SwipeableToast
               key={t.id}
@@ -95,17 +95,24 @@ function SwipeableToast({
   const Icon = VARIANT_ICON[variant];
   const startX = useRef<number | null>(null);
   const [offsetX, setOffsetX] = useState(0);
+  const [exiting, setExiting] = useState(false);
+
+  const startExit = useCallback(() => {
+    setExiting(true);
+    setTimeout(() => onDismiss(), 200);
+  }, [onDismiss]);
+
   return (
     <div
-      className="ui-toast animate-slide-up ntv-toast-swipe ntv-pressable-sm"
+      className={cn("ui-toast ntv-toast-swipe ntv-pressable-sm", exiting ? "ui-toast-exit" : "ui-toast-enter")}
       role="button"
       tabIndex={0}
       aria-label={`Dismiss notification: ${message}`}
-      onClick={onDismiss}
+      onClick={startExit}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
           e.preventDefault();
-          onDismiss();
+          startExit();
         }
       }}
       style={{
@@ -124,7 +131,7 @@ function SwipeableToast({
       onTouchEnd={() => {
         if (Math.abs(offsetX) > 72) {
           haptics.dismiss();
-          onDismiss();
+          startExit();
         }
         startX.current = null;
         setOffsetX(0);

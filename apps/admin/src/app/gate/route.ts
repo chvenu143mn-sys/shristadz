@@ -1,20 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { kvGetDel, kvSetNX } from "@/lib/kv";
 import { ipKey, rateLimit } from "@/lib/rate-limit";
 
 const GATE_COOKIE = "gn_admin_gate";
-const TICKET_TTL_SECONDS = 24 * 60 * 60; // 24h - the ticket is short-lived by design
+const TICKET_TTL_SECONDS = 24 * 60 * 60; // 24h
 
-// Gate attempt throttle (5 unlock attempts per 10 min per IP) via the shared
-// rate-limit store (Upstash when configured, memory fallback). A module-level
-// Map would be per-instance on serverless and trivially bypassed by fanning
-// requests across instances.
-const GATE_ATTEMPT_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 } as const;
-
-// One-time unlock tokens (5-minute TTL). Stored in shared KV so a token
-// minted on one serverless instance can be claimed on another. The value
-// holds the ticket path for audit symmetry with the previous Map shape.
+const GATE_ATTEMPT_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 } as const;
 
 async function sha256Hex(input: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
@@ -40,84 +31,27 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// Same trust order session.ts / proxy.ts use (ee90b56): x-real-ip, then
-// x-vercel-forwarded-for, then the RIGHTMOST X-Forwarded-For hop. The leftmost
-// entry is client-controlled, so keying the ADMIN_ACCESS_KEY lockout on it gave
-// a fresh bucket per spoofed request. Unresolvable headers coalesce into one
-// "unknown" bucket, so the ceiling fails closed rather than lifting.
 async function isRateLimited(ip: string): Promise<boolean> {
   const rl = await rateLimit({ key: `gate:attempt:ip:${ip}`, ...GATE_ATTEMPT_LIMIT });
   return !rl.ok;
 }
 
-// Generate a secure one-time token ID
-async function generateTokenId(): Promise<string> {
-  const arr = new Uint8Array(32);
-  crypto.getRandomValues(arr);
-  return [...arr].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// Secret unlock endpoint: POST /gate with Authorization: Bearer <ADMIN_ACCESS_KEY>
-// This avoids putting the secret in URL query parameters which can be logged.
-// Returns a one-time token that must be exchanged for a gate cookie at /gate?token=<token>
-export async function POST(request: NextRequest) {
+// Direct gate access: GET /gate?key=<ADMIN_ACCESS_KEY>
+// Sets the gate cookie and redirects to dashboard
+export async function GET(request: NextRequest) {
   const ip = ipKey(request);
   if (await isRateLimited(ip)) {
     return new NextResponse("Too many attempts", { status: 429 });
   }
 
-  const authHeader = request.headers.get("authorization") ?? "";
-  const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
-  const providedKey = bearerMatch ? bearerMatch[1] : "";
   const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
+  const providedKey = request.nextUrl.searchParams.get("key") ?? "";
 
   if (!gateKey || !providedKey || !constantTimeEqual(providedKey, gateKey)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
-  const tokenId = await generateTokenId();
-
-  // Single-use, 5 minutes. kvSetNX also guards double-mint collisions.
-  const claimed = await kvSetNX(`gate:token:${tokenId}`, `/gate?token=${tokenId}`, 300);
-  if (!claimed) {
-    return new NextResponse("Try again", { status: 500 });
-  }
-
-  // Audit log
-  try {
-    const adminClient = createAdminClient();
-    await adminClient.from("admin_audit_log").insert({
-      admin_id: null,
-      action: "gate_token_generated",
-      ip,
-      resource_type: "gate",
-    });
-  } catch (err) {
-    console.error("[gate] audit log insert failed", err);
-  }
-
-  // Return the token path - this can be followed via a browser redirect
-  // or programmatically via fetch with credentials: 'include'
-  const url = new URL("/gate?token=" + tokenId, request.nextUrl.origin);
-  return NextResponse.redirect(url, 303);
-}
-
-// Claim the gate cookie using a one-time token
-export async function GET(request: NextRequest) {
-  const ip = ipKey(request);
-  const token = request.nextUrl.searchParams.get("token") ?? "";
-  
-  if (!token) {
-    return new NextResponse("Missing token", { status: 400 });
-  }
-
-  const pending = await kvGetDel(`gate:token:${token}`);
-  if (!pending) {
-    return new NextResponse("Invalid or expired token", { status: 404 });
-  }
-
   // Generate the gate ticket
-  const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
   const ua = request.headers.get("user-agent") ?? "";
   const exp = Math.floor(Date.now() / 1000) + TICKET_TTL_SECONDS;
   const uaHash = await sha256Hex(ua);

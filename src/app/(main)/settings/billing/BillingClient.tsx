@@ -15,6 +15,7 @@ import { CurrentPlanHero } from "./CurrentPlanHero";
 import { PlanGrid } from "./PlanGrid";
 import { ComparisonTable } from "./ComparisonTable";
 import { EliteStrip } from "./EliteStrip";
+import { CreatorApplication } from "@/features/settings/CreatorApplication";
 import "@/features/settings/settings.css";
 
 export interface BillingClientProps {
@@ -72,6 +73,10 @@ export default function BillingClient(props: BillingClientProps) {
   const router = useRouter();
   const { toast } = useToast();
   const goBack = useBack("/settings");
+
+  // Stable identity: CreatorApplication lists onSubmitted in a useEffect dep
+  // array, so an inline arrow would refetch on every cycle/purchaseState change.
+  const refresh = useCallback(() => router.refresh(), [router]);
 
   const { plan, status, renewsAt } = props.subscription;
   const isEntitled = status === "ACTIVE" && plan !== "FREE";
@@ -329,39 +334,38 @@ export default function BillingClient(props: BillingClientProps) {
           </div>
         )}
 
-        {/* Plan grid - shown for all users to browse upgrades */}
-        {!purchaseInFlight && (
-          <PlanGrid
-            plans={props.plans}
-            purchasable={props.purchasable}
-            introHints={props.introHints}
-            cycle={cycle}
-            effectiveCycle={effectiveCycle}
-            plan={plan}
-            isEntitled={isEntitled}
-            isHighest={isHighest}
-            purchaseInFlight={purchaseInFlight}
-            onCheckout={handleCheckout}
-            isCheckingOutCard={isCheckingOutCard}
-            checkoutError={checkoutError}
-            config={props.config}
-            selectedPlan={selectedPlan}
-            onSelectPlan={setSelectedPlan}
-          />
-        )}
+        {/* Plan grid, Elite strip and comparison table are all plan surfaces.
+            Hidden only while the creator block below will render — otherwise an
+            approved creator following an ?intent=creator link gets no plans at all. */}
+        {!purchaseInFlight &&
+          (props.intent !== "creator" || props.isCreator) && (
+          <>
+            <PlanGrid
+              plans={props.plans}
+              purchasable={props.purchasable}
+              introHints={props.introHints}
+              cycle={cycle}
+              effectiveCycle={effectiveCycle}
+              plan={plan}
+              isEntitled={isEntitled}
+              isHighest={isHighest}
+              purchaseInFlight={purchaseInFlight}
+              onCheckout={handleCheckout}
+              isCheckingOutCard={isCheckingOutCard}
+              checkoutError={checkoutError}
+              config={props.config}
+              selectedPlan={selectedPlan}
+              onSelectPlan={setSelectedPlan}
+            />
 
-        <div className="st-planNote" style={{ marginTop: 16 }}></div>
+            <div className="st-planNote" style={{ marginTop: 16 }}></div>
 
-        {/* Elite strip */}
-        {!purchaseInFlight && (
-          <div className="st-eliteWrap">
-            <EliteStrip plans={props.plans} />
-          </div>
-        )}
+            <div className="st-eliteWrap">
+              <EliteStrip plans={props.plans} />
+            </div>
 
-        {/* Comparison table - always expanded */}
-        {!purchaseInFlight && (
-          <ComparisonTable plans={props.plans} currentPlan={plan} />
+            <ComparisonTable plans={props.plans} currentPlan={plan} />
+          </>
         )}
 
         {/* Trust strip - highlighted box */}
@@ -372,6 +376,17 @@ export default function BillingClient(props: BillingClientProps) {
             </span>
           ))}
         </div>
+
+        {/* Creator application — only on the creator funnel, and only until approved. */}
+        {!purchaseInFlight && props.intent === "creator" && !props.isCreator && (
+          <CreatorApplication
+            subscriptionPlan={plan}
+            subscriptionStatus={status}
+            onSubmitted={refresh}
+            onCheckout={handleCheckout}
+            plans={props.plans}
+          />
+        )}
 
         <p className="st-footnote">
           Access unlocks as soon as your payment is confirmed, and stays active until the end of the period you paid for. Razorpay processes the payment; card details never reach our servers.

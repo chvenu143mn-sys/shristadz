@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
@@ -12,6 +11,8 @@ import {
   type PlanOffer,
 } from "@/lib/plan-presentation";
 import { validateCreatorDisplayName } from "@/lib/applications";
+
+import "@/features/settings/billing.css";
 
 type CategoryOpt = { id: string; name: string };
 
@@ -31,14 +32,15 @@ export function CreatorApplication({
   subscriptionPlan,
   subscriptionStatus,
   onSubmitted,
+  onCheckout,
   plans,
 }: {
   subscriptionPlan: string;
   subscriptionStatus: string;
   onSubmitted: () => void;
+  onCheckout: (plan: PlanId) => void;
   plans: PlanOffer[];
 }) {
-  const router = useRouter();
   const { toast } = useToast();
   type Phase = "plan" | "form" | "submitted" | "review";
   const [phase, setPhase] = useState<Phase>("plan");
@@ -149,7 +151,7 @@ export function CreatorApplication({
     }
 
     if (plan === "PRO" || plan === "GOLD") {
-      router.push("/settings/billing");
+      onCheckout(plan);
       return;
     }
 
@@ -205,9 +207,23 @@ export function CreatorApplication({
   }
 
   if (loadingApplication) {
+    // Keep the section shell — id, heading and copy — during the fetch. The
+    // #become-creator anchor is what settings links target, and a slow
+    // /api/creator/application would otherwise leave the page with no
+    // identifiable creator surface at all.
     return (
-      <section className="st-rise st-rise--3" role="status">
-        <p className="au-sub">Loading your creator application…</p>
+      <section className="sub-apply" id="become-creator" data-testid="become-creator">
+        <div className="sub-applyHead">
+          <div>
+            <h2 className="sub-applyTitle">Become a creator</h2>
+            <p className="sub-applySub">
+              Choose a plan to unlock your creator workspace and start publishing product videos.
+            </p>
+          </div>
+        </div>
+        <p className="au-sub" role="status" style={{ marginTop: 0 }}>
+          Loading your creator application…
+        </p>
       </section>
     );
   }
@@ -416,8 +432,15 @@ export function CreatorApplication({
     applied: subscriptionPlan === id,
     active: subscriptionPlan === id && subscriptionStatus === "ACTIVE",
   });
+  // Never resell a plan they already hold. FREE always renders: it is the entry
+  // point that opens the application form, not a purchase.
   const planOffers = plans
     .filter((p) => p.id !== "ELITE")
+    .filter(
+      (p) =>
+        p.id === "FREE" ||
+        !(subscriptionPlan === p.id && subscriptionStatus === "ACTIVE")
+    )
     .map((p) => ({
       id: p.id,
       name: p.nameOverride ?? p.name,
@@ -429,7 +452,7 @@ export function CreatorApplication({
     }));
 
   return (
-    <section className="sub-apply" id="become-creator">
+    <section className="sub-apply" id="become-creator" data-testid="become-creator">
       <div className="sub-applyHead">
         <div>
           <h2 className="sub-applyTitle">Become a creator</h2>
@@ -451,6 +474,7 @@ export function CreatorApplication({
             onClick={() => handlePlanSelect(plan.id)}
             className="sub-applyCard"
             data-sel={selectedPlan === plan.id}
+            data-plan={plan.id}
           >
             <div className="sub-applyCardTop">
               <div>
@@ -476,6 +500,8 @@ export function CreatorApplication({
               <div className="sub-applyState sub-applyState--active">Active plan</div>
             ) : plan.applied ? (
               <div className="sub-applyState sub-applyState--applied">Applied</div>
+            ) : plan.recommended ? (
+              <span className="sub-applyCta">Continue with {plan.name}</span>
             ) : null}
           </button>
         ))}

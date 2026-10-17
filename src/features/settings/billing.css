@@ -1,9 +1,3 @@
-.st-shell.st-price {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 .sub-btn {
   display: inline-flex;
   align-items: center;
@@ -854,9 +848,6 @@
   .sub-sticky {
     display: flex;
   }
-  .st-shell.st-price {
-    padding-bottom: calc(148px + env(safe-area-inset-bottom));
-  }
 }
 
 .sub-apply {
@@ -897,11 +888,13 @@
   margin-top: 16px;
 }
 .sub-applyCard {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
   width: 100%;
-  padding: 16px;
+  padding: 20px;
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-rlg);
+  border-radius: var(--radius-rmd);
   background: var(--color-surface);
   color: var(--color-ink);
   font: inherit;
@@ -919,14 +912,16 @@
   transform: scale(var(--press-scale));
 }
 .sub-applyCard[data-sel="true"] {
-  border-color: var(--color-line-strong);
+  border-color: var(--color-accent);
   background: var(--color-surface2);
 }
 .sub-applyCardTop {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-line);
 }
 .sub-applyPlan {
   display: flex;
@@ -954,11 +949,12 @@
 }
 .sub-applyPrice {
   flex: none;
-  font-size: 17px;
+  font-size: 32px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  line-height: 1.05;
 }
 .sub-applyFeats {
   display: flex;
@@ -987,6 +983,20 @@
 }
 .sub-applyState--applied {
   color: var(--color-ink3);
+}
+.sub-applyCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--radius-rmd);
+  background: var(--color-accent-cta);
+  color: var(--color-accent-ink);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 @keyframes sub-grow {

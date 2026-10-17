@@ -1,0 +1,223 @@
+/**
+ * Gating contract for the creator application surface (docs/tasks/TASK-131),
+ * covering the decisions in docs/superpowers/plans/2026-10-16-creator-funnel-repair.md:
+ *
+ *  - the form mounts only on `?intent=creator` and only while `!isCreator`
+ *  - exactly one plan list renders: PlanGrid, EliteStrip and ComparisonTable
+ *    are all suppressed under the creator intent                            (D2)
+ *  - a plan the visitor already holds is never resold, but FREE always stays
+ *    because it is the Apply button                                          (D4)
+ *  - a Silver/Gold tap runs checkout in place instead of `router.push`-ing
+ *    off the funnel                                                          (D5)
+ */
+import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { pushSpy, refreshSpy, fetchSpy } = vi.hoisted(() => ({
+  pushSpy: vi.fn(),
+  refreshSpy: vi.fn(),
+  fetchSpy: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: pushSpy,
+    replace: vi.fn(),
+    back: vi.fn(),
+    refresh: refreshSpy,
+    prefetch: vi.fn(),
+    pathname: "/settings/billing",
+  }),
+  useSearchParams: () => new URLSearchParams("intent=creator"),
+  usePathname: () => "/settings/billing",
+}));
+
+vi.mock("@/hooks/useBack", () => ({ useBack: () => vi.fn() }));
+vi.mock("@/lib/ui/Toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/lib/razorpay-checkout", () => ({
+  loadCheckoutJs: vi.fn(),
+  RazorpayWindow: {},
+}));
+
+import BillingClient from "./BillingClient";
+import type { PlanOffer } from "@/lib/plan-presentation";
+import { toPlanOffer } from "@/lib/plan-presentation";
+import { PlanEntitlements } from "@/lib/entitlements/types";
+
+function makePlans(): PlanOffer[] {
+  // FREE is included on purpose: D4 requires it to survive the owned-plan
+  // filter, so it has to be in the offer list to begin with.
+  return (["FREE", "PRO", "GOLD"] as const).map((id) =>
+    toPlanOffer({
+      id,
+      entitlements: PlanEntitlements[id],
+      pricePaise: id === "FREE" ? 0 : id === "PRO" ? 39900 : 79900,
+      wasPricePaise: null,
+      annualPricePaise: id === "FREE" ? 0 : id === "PRO" ? 399000 : 799000,
+      annualWasPricePaise: null,
+    })
+  );
+}
+
+type Overrides = Partial<React.ComponentProps<typeof BillingClient>>;
+
+function renderBilling(overrides: Overrides = {}) {
+  const props = {
+    subscription: {
+      plan: "FREE" as const,
+      status: "NONE" as const,
+      startedAt: null,
+      renewsAt: null,
+      providerRef: null,
+    },
+    entitlements: PlanEntitlements.FREE,
+    quota: { used: 0, limit: 4, remaining: 4 },
+    plans: makePlans(),
+    purchasable: {
+      FREE: { monthly: false, annual: false },
+      PRO: { monthly: true, annual: true },
+      GOLD: { monthly: true, annual: true },
+      ELITE: { monthly: false, annual: false },
+    },
+    introHints: { FREE: null, PRO: null, GOLD: null, ELITE: null },
+    prefill: { name: "Test", email: "t@example.com" },
+    config: {
+      eyebrow: "Go further",
+      headline: "Pick a plan",
+      subhead: "Raise your limits",
+      ctaLabel: "Continue",
+      targetPlan: "GOLD" as const,
+      ctaReassurance: "Cancel anytime",
+      defaultCycle: "monthly" as const,
+      annualNote: "",
+    },
+    intent: "creator" as const,
+    isCreator: false,
+    pendingCheckout: null,
+    ...overrides,
+  };
+  return render(<BillingClient {...(props as React.ComponentProps<typeof BillingClient>)} />);
+}
+
+beforeEach(() => {
+  pushSpy.mockReset();
+  refreshSpy.mockReset();
+  fetchSpy.mockReset();
+  fetchSpy.mockImplementation(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    const body =
+      url === "/api/creator/application"
+        ? { status: "NONE" }
+        : url === "/api/billing/checkout"
+          ? { ok: false, error: "test" }
+          : [];
+    return { ok: url !== "/api/billing/checkout", status: 200, json: async () => body } as Response;
+  });
+  globalThis.fetch = fetchSpy as unknown as typeof fetch;
+});
+
+describe("creator application gating", () => {
+  it("mounts the creator application on the creator intent", async () => {
+    renderBilling();
+    expect(await screen.findByTestId("become-creator")).toBeInTheDocument();
+  });
+
+  it("does not mount for an approved creator", async () => {
+    renderBilling({ isCreator: true });
+    await waitFor(() =>
+      expect(document.querySelector(".st-priceGrid")).not.toBeNull()
+    );
+    expect(screen.queryByTestId("become-creator")).not.toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalledWith("/api/creator/application");
+  });
+
+  it("does not mount without the creator intent", async () => {
+    renderBilling({ intent: null });
+    await waitFor(() =>
+      expect(document.querySelector(".st-priceGrid")).not.toBeNull()
+    );
+    expect(screen.queryByTestId("become-creator")).not.toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalledWith("/api/creator/application");
+  });
+
+  it("renders the creator surface exactly once", async () => {
+    renderBilling();
+    await screen.findByTestId("become-creator");
+    expect(
+      document.querySelectorAll('[data-testid="become-creator"]')
+    ).toHaveLength(1);
+  });
+
+  // D2 — suppressing PlanGrid alone left ComparisonTable reprinting the same
+  // three plans directly above the creator cards.
+  it("renders exactly one plan list under the creator intent", async () => {
+    renderBilling();
+    await screen.findByTestId("become-creator");
+    expect(document.querySelector(".st-priceGrid")).toBeNull();
+    expect(document.querySelector(".st-cmp")).toBeNull();
+    expect(document.querySelector(".st-priceCurrent")).toBeNull();
+  });
+
+  it("keeps the general pricing surfaces for everyone else", async () => {
+    renderBilling({ intent: null });
+    await waitFor(() => {
+      expect(document.querySelector(".st-priceGrid")).not.toBeNull();
+      expect(document.querySelector(".st-cmp")).not.toBeNull();
+    });
+  });
+
+  // D4 — the owned card drops, but FREE stays: it is the button that opens
+  // the application form, and the e2e selects it by this exact text.
+  it("keeps FREE and filters a plan the visitor already holds", async () => {
+    renderBilling({
+      subscription: {
+        plan: "PRO",
+        status: "ACTIVE",
+        startedAt: "2026-08-01T00:00:00.000Z",
+        renewsAt: null,
+        providerRef: null,
+      },
+      entitlements: PlanEntitlements.PRO,
+    });
+    const surface = await screen.findByTestId("become-creator");
+    // Scope to the cards: the header prints "Current: <plan>" and the FAQ
+    // below repeats plan names, so the whole surface is not a clean probe.
+    const cards = surface.querySelector(".sub-applyList") as HTMLElement;
+    await waitFor(() => expect(cards).toHaveTextContent("4 videos per month"));
+    expect(cards).not.toHaveTextContent("Creator Silver");
+    expect(cards).toHaveTextContent("Creator Gold");
+  });
+
+  // D5 — router.push("/settings/billing") from a component mounted ON that
+  // route stripped ?intent=creator and dumped the visitor into PlanGrid.
+  it("runs checkout in place instead of navigating away on a paid card", async () => {
+    renderBilling();
+    const surface = await screen.findByTestId("become-creator");
+    const gold = surface.querySelector('[data-plan="GOLD"]') as HTMLElement | null;
+    expect(gold).not.toBeNull();
+
+    gold!.click();
+
+    // The tap must transact (checkout endpoint hit) rather than navigate:
+    // the old code router.push("/settings/billing") from inside that same
+    // route, stripping ?intent=creator mid-funnel.
+    await waitFor(() =>
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/api/billing/checkout",
+        expect.anything()
+      )
+    );
+    expect(pushSpy).not.toHaveBeenCalled();
+  });
+
+  // Consequence of D2: the grid must come back for an approved creator, who
+  // gets no creator block, or they would land on a page with no plans at all.
+  it("restores the pricing surfaces for an approved creator on the same URL", async () => {
+    renderBilling({ intent: "creator", isCreator: true });
+    await waitFor(() => {
+      expect(document.querySelector(".st-priceGrid")).not.toBeNull();
+      expect(document.querySelector(".st-cmp")).not.toBeNull();
+    });
+    expect(screen.queryByTestId("become-creator")).not.toBeInTheDocument();
+  });
+});

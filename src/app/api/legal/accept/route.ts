@@ -50,6 +50,10 @@ export async function POST(request: NextRequest) {
     });
     invalidateStatusCache(request);
 
+    if (!result.ok) {
+      return NextResponse.json({ error: "Failed to accept legal version" }, { status: 400 });
+    }
+
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {

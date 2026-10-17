@@ -12,6 +12,25 @@ type Kind = "brand" | "creator";
 
 const DECISIONS = new Set(["APPROVE", "REJECT"]);
 
+// PostgREST hands back a `returns jsonb` result already parsed, but depending on
+// client/version it can arrive as a JSON string (or an array). Normalise once so
+// both `status` and `applicantEmail` are read from the same shape — reading the
+// raw value for one and a guarded value for the other is how an approved
+// application ends up with no recipient and a silently skipped email.
+function asRecord(raw: unknown): Record<string, unknown> | null {
+  let value = raw;
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
 function decisionSubject(kind: Kind, decision: "APPROVE" | "REJECT", feedback: string): string {
   const noun = kind === "brand" ? "brand application" : "creator application";
   if (decision === "APPROVE") return `Your Getnayi ${noun} was approved`;
@@ -93,10 +112,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       return adminError(request, "Failed to review application", 500);
     }
 
-    const resultRecord =
-      typeof data === "object" && data !== null && !Array.isArray(data)
-        ? (data as { status?: unknown })
-        : null;
+    const resultRecord = asRecord(data);
     const status =
       typeof resultRecord?.status === "string" && resultRecord.status
         ? resultRecord.status
@@ -114,10 +130,10 @@ export async function POST(request: NextRequest, { params }: Ctx) {
 
     let emailTo: string | null = null;
     if (kind === "brand") {
-      const candidate = (data as Record<string, unknown> | null)?.applicantEmail;
+      const candidate = resultRecord?.applicantEmail;
       emailTo = typeof candidate === "string" && candidate ? candidate : null;
     } else {
-      const resultUserId = (data as Record<string, unknown> | null)?.userId;
+      const resultUserId = resultRecord?.userId;
       if (typeof resultUserId === "string" && resultUserId) {
         const { data: applicant } = await admin
           .from("User")
@@ -141,13 +157,30 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       }
     }
 
-    if (emailTo) {
+    if (!emailTo) {
+      console.error(
+        "[applications] no applicant email resolved:",
+        kind,
+        decision,
+        "recipientSource=rpc"
+      );
+    } else {
       const subject = decisionSubject(kind, decision, feedback);
-      await sendEmail({
+      const sent = await sendEmail({
         to: emailTo,
         subject,
         html: decisionHtml(subject, decisionBody(kind, decision, feedback)),
       });
+      if (sent.ok) {
+        console.log("[applications] decision email dispatched:", kind, decision);
+      } else {
+        console.error("[applications] decision email NOT sent:", {
+          kind,
+          decision,
+          reason: sent.skipped ? "skipped" : "error",
+          detail: sent.error ?? "unknown",
+        });
+      }
     }
 
     return NextResponse.json({ ok: true, status, application: data ?? null });

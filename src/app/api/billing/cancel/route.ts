@@ -138,7 +138,10 @@ export async function POST(request: Request) {
       const result = await response.json();
 
       await logSecurityEvent(
-        "subscription_activated", // closest event type for cancellation
+        // Was "subscription_activated" with a comment calling it the "closest
+        // event type", which made every cancellation show up in activation
+        // queries — the exact opposite of what happened.
+        "subscription_cancelled",
         "main",
         user.id,
         {

@@ -157,6 +157,7 @@ export type SecurityEventType =
   | "plan_transition_rejected"
   | "subscription_activated"
   | "subscription_denied"
+  | "subscription_cancelled"
   | "subscription_reconciled";
 
 export async function logSecurityEvent(

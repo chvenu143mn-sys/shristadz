@@ -10,7 +10,11 @@ const mocks = vi.hoisted(() => ({
     pendingSubscriptionId: null as string | null,
   },
   hasPending: false,
-  fetchCalls: [] as { url: string; body: Record<string, unknown> }[],
+  fetchCalls: [] as {
+    url: string;
+    body: Record<string, unknown>;
+    headers: Record<string, string>;
+  }[],
 }));
 
 // Razorpay subscription ids are `sub_` + 12 alphanumerics. The route rejects
@@ -79,10 +83,11 @@ beforeEach(() => {
 
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (_url: unknown, init?: { body?: string }) => {
+    vi.fn(async (_url: unknown, init?: { body?: string; headers?: Record<string, string> }) => {
       mocks.fetchCalls.push({
         url: String(_url),
         body: JSON.parse(String(init?.body)),
+        headers: init?.headers ?? {},
       });
       return {
         ok: true,
@@ -245,5 +250,57 @@ describe("re-subscribing after a failed payment (F1)", () => {
     expect(res.status).toBe(409);
     const json = await res.json();
     expect(json.error.code).toBe("CHECKOUT_IN_PROGRESS");
+  });
+});
+
+describe("checkout idempotency key", () => {
+  // Razorpay honours the key for ~24h, so it is what actually collapses a
+  // double-click into one subscription. It used a per-second stamp; the
+  // pendingSubscriptionId guard that was meant to catch a second attempt is
+  // written only AFTER the call returns, so two rapid clicks both cleared it
+  // and each reached Razorpay under a different key — two subscriptions.
+  const key = (i: number) => mocks.fetchCalls[i].headers["X-Razorpay-Idempotency-Key"];
+
+  /** Freeze Date.now so the assertions are about the scheme, not test speed. */
+  function withClock(at: number, fn: () => Promise<void>) {
+    const real = Date.now;
+    Date.now = () => at;
+    return fn().finally(() => {
+      Date.now = real;
+    });
+  }
+
+  it("reuses one key across rapid retries of the same plan", async () => {
+    await withClock(1_770_000_000_000, async () => {
+      await post({ planId: "PRO", cycle: "monthly" });
+      await post({ planId: "PRO", cycle: "monthly" });
+    });
+    expect(mocks.fetchCalls).toHaveLength(2);
+    expect(key(0)).toBeTruthy();
+    expect(key(0)).toBe(key(1));
+  });
+
+  it("rolls to a fresh key once the window passes, so an abandoned checkout is not pinned", async () => {
+    let clock = 1_770_000_000_000;
+    const real = Date.now;
+    Date.now = () => clock;
+    try {
+      await post({ planId: "PRO", cycle: "monthly" });
+      clock += 3 * 60_000; // three minutes on: a genuinely new attempt
+      await post({ planId: "PRO", cycle: "monthly" });
+    } finally {
+      Date.now = real;
+    }
+    expect(key(0)).not.toBe(key(1));
+  });
+
+  it("keeps plans and cycles apart — one key per intent", async () => {
+    await withClock(1_770_000_000_000, async () => {
+      await post({ planId: "PRO", cycle: "monthly" });
+      await post({ planId: "GOLD", cycle: "monthly" });
+      await post({ planId: "PRO", cycle: "annual" });
+    });
+    const keys = [key(0), key(1), key(2)];
+    expect(new Set(keys).size).toBe(3);
   });
 });

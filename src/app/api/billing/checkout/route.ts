@@ -316,7 +316,9 @@ export async function POST(request: Request) {
 
       if (!abandoned && !switchingPlans && !retryingLapsedPayment) {
         await logSecurityEvent(
-          "subscription_activated",
+          // A refusal, not an activation. Logging it as "subscription_activated"
+          // made blocked checkouts inflate activation counts.
+          "subscription_denied",
           "main",
           user.id,
           { reason: "checkout_blocked_existing_subscription", planId }
@@ -346,12 +348,18 @@ export async function POST(request: Request) {
     let subscriptionId: string | undefined;
 
     if (razorpayKey && razorpaySecret) {
-      // The idempotency key uses a per-second timestamp. The pendingSubscriptionId
-      // uniqueness guard in createRazorpaySubscription and the webhook's
-      // claimProviderEvent deduplication provide defense in depth against
-      // duplicate subscriptions. A fully stable checkout-attempt ID should be
-      // persisted client-side and reused on retry.
-      const idempotencyKey = `sub_${user.id}_${planId}_${cycle}_${Math.floor(Date.now() / 1000)}`;
+      // Razorpay honours an idempotency key for ~24h, so it must be stable
+      // across retries of the SAME checkout intent and differ between genuinely
+      // different ones. This used a per-second stamp, which meant two impatient
+      // clicks a second apart each created a subscription: the
+      // pendingSubscriptionId guard that was supposed to collapse them is
+      // written only AFTER this call returns, so both requests cleared it and
+      // both reached Razorpay with distinct keys. Bucketing to two minutes
+      // makes the second click replay the first response instead of charging
+      // again, and is short enough that a genuinely abandoned attempt is not
+      // pinned to a stale response for long.
+      const bucket = Math.floor(Date.now() / (2 * 60_000));
+      const idempotencyKey = `sub_${user.id}_${planId}_${cycle}_${bucket}`;
 
       try {
         const result = await createRazorpaySubscription(planId, user.id, idempotencyKey, cycle);

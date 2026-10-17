@@ -141,12 +141,21 @@ export async function POST(request: Request) {
 
   // Idempotency key: prefer Razorpay's own event id header, else derive a
   // stable fingerprint from the event + entity ids.
+  //
+  // `created_at` is a NUMBER on real Razorpay payloads, and `str()` only
+  // accepts strings, so it silently collapsed to "-" and the fingerprint was
+  // never actually timestamped. Accept either representation. This only
+  // affects deliveries missing the event-id header (Razorpay normally sends
+  // it), so re-hashing existing rows is bounded to that fallback.
   const headerEventId = request.headers.get("x-razorpay-event-id");
+  const createdAt = body.created_at;
+  const createdAtPart =
+    typeof createdAt === "string" || typeof createdAt === "number" ? String(createdAt) : "-";
   const derivedId = [
     event,
     str(subscription?.id) ?? "-",
     str(payment?.id) ?? "-",
-    str(body.created_at) ?? "-",
+    createdAtPart,
   ].join(":");
   const providerEventId = headerEventId || createHmac("sha256", secret).update(derivedId).digest("hex");
 

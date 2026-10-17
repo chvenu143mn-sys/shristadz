@@ -131,7 +131,10 @@ export async function isPendingSubscriptionUnpayable(subscriptionId: string): Pr
  * rejects the call (already cancelled, expired, …) or the network fails, so
  * callers can log and continue rather than fail an activation.
  */
-export async function cancelSubscriptionAtCycleEnd(subscriptionId: string): Promise<boolean> {
+export async function cancelSubscriptionAtCycleEnd(
+  subscriptionId: string,
+  opts: { immediate?: boolean } = {}
+): Promise<boolean> {
   const key = process.env.RAZORPAY_KEY_ID;
   const secret = process.env.RAZORPAY_KEY_SECRET;
   if (!key || !secret || !subscriptionId) return false;
@@ -141,7 +144,10 @@ export async function cancelSubscriptionAtCycleEnd(subscriptionId: string): Prom
     const res = await fetch(`https://api.razorpay.com/v1/subscriptions/${subscriptionId}/cancel`, {
       method: "POST",
       headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ cancel_at_cycle_end: true }),
+      // `immediate` is for an explicit surrender (accepting an Elite offer): the
+      // customer has chosen to give the plan up now, so leaving it billing until
+      // period end would charge for something they no longer hold.
+      body: JSON.stringify({ cancel_at_cycle_end: !opts.immediate }),
       cache: "no-store",
     });
     return res.ok;

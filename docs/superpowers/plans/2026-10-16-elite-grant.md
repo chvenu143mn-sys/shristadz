@@ -536,3 +536,66 @@ edit lands in **both** in the same commit, or an `INTENTIONAL_FORKS` entry with 
 
 **~14 files, 1 new table, 4 new RPCs, 0 new cron entries** — this exceeds the complexity
 threshold on purpose and should be challenged in review rather than shrunk silently.
+
+---
+
+## IMPLEMENTATION ADDENDUM (2026-10-17)
+
+Plan executed and pushed. Four things went differently than written, each because the
+source said otherwise — recorded here rather than silently patched.
+
+**R1 — expiry event name.** The plan's Elite sweep called `apply_plan_event` with
+`MANUAL_REVOKE`. The paid sweep immediately below it in the *same function* uses
+`EXPIRED` for the identical concept (a period lapsed). Two names for one event inside
+one function is drift, not clarity, so the Elite sweep uses `EXPIRED` too.
+
+**R2 — the capability rule has no RPC.** The plan's `submit_elite_request` cited
+`has_creator_capability(uuid)`. That function does not exist in the schema (verified
+against `pg_proc`: only `plan_status_next` of the two was present). The rule is
+`hasCreatorCapability()` in `src/lib/entitlements.ts`. The SQL inlines the same
+predicate — `role in (CREATOR,ADMIN) OR (BRAND AND EXISTS approved CreatorApplication)`
+— instead of calling an RPC that was never created.
+
+**R3 — `durationDays` must be nullable.** The plan declared it `not null default 0`
+while also specifying a `between 1 and 3660` check; the first insert would have failed
+its own constraint. A request has no duration until an admin picks one, so the column
+is `integer check (durationDays is null or between 1 and 3660)` and
+`submit_elite_request` self-heals stale `REQUESTED` rows (older than 60 days) itself,
+since the cron sweep only touches `state='ACTIVE'`.
+
+**R4 — `apply_plan_event` was rewritten verbatim.** First draft corrupted the
+`PlanEvent` column order, dropped the `renewsAt` return key and altered `planRef`
+handling. The final body is the original from `202609160003` byte-for-byte plus two
+marked additions (the `p_renews_at` guard and the `elsif` renewal branch). The
+`drop function` of the 8-arg signature runs **after** the 9-arg create and its revoke —
+a 9th parameter is a NEW signature, so `create or replace` would only have added an
+overload and left every existing caller silently resolving the old body. Verified
+post-apply: `pronargs = 9`, exactly 1 overload, `apply_plan_event` granted only to
+`postgres`/`service_role`.
+
+**Migration count.** The plan listed two files (`...0001_elite_grant.sql` +
+`...0002_elite_expiry.sql`). They shipped as one: the expiry sweep edits
+`reconcile_subscriptions`, which lives in the same migration, and splitting it would
+have left a window where the table existed with no expiry path.
+
+**`reconcile_subscriptions` return shape.** First draft renamed the return keys. That
+would have broken `subscription-consistency.test.ts`'s exact-equality assertion and the
+cron route's `result.expired` / `result.checked` reads. `checked`/`expired` kept their
+names; `eliteExpired` is purely additive.
+
+**Types were spliced, not regenerated.** `generate_typescript_types` returns a
+different (newer) format than the checked-in file — regenerating would have churned all
+2051 lines for no semantic gain. The Elite entries were spliced into the existing
+format instead. `apps/admin/src/types/database.types.ts` is a byte-identical copy of the
+root one, so it was synced by copy rather than by repeating the edits.
+
+**R5 — a self-review slip that reached production and was caught by a test.** First\ndraft of the rewritten `apply_plan_event` declared `v_next_status text;` (scalar)\ninstead of `text[]`. plpgsql I/O-stringifies `plan_status_next()`'s array into a\nstring, so `v_status = any (v_next_status)` raises `42809 op ANY/ALL (array)\nrequires array on right side` on **every** status change — the exact failure\n`src/lib/subscriptions/plan-status-transitions.test.ts` was written to prevent\nafter the same bug cost 14 days in September (its comment at lines 59-64 says so).\nThe migration was applied live before the suite ran, so `apply_plan_event` was\nbroken in production for the duration of one test cycle. Fixed in\n`fix_apply_plan_event_array_regression`, re-applied, and verified by actually\ncalling the function (`NONE -> EXPIRED` on a rolled-back e2e user) rather than by\nasserting on the source text. **The lesson for anyone touching this function:**\nsource-text assertions are a proxy; the probe above is the proof.\n\n**Not shipped:** `docs/penpot-ui-rebuild-plan.md` and the `test:visual` run. The visual
+suite is unusable here (see AGENTS.md): its failures are `page.goto` 60s timeouts on a
+dying dev server, reproducible on a clean tree, and all 12 billing baselines remain
+pristine. The billing surface changed shape (EliteStrip is now stateful), so a baseline
+refresh is due on the next redesign pass, not silently now.
+
+**Gate, as run:** `typecheck` (root + admin), `lint` (root + admin, 0 errors),
+`verify:css` / `verify:illustrations` / `verify:tokens` / `verify:lib-fork` /
+`verify:crons`, vitest both suites, `npm run build` in the temp copy (OneDrive `.next`
+corruption), `test:e2e:creator` 9/9, plus the new `creator-elite.spec.ts`.

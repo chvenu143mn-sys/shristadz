@@ -460,6 +460,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"EliteGrant": {
+                  Row: {
+                    "createdAt": string,"decidedAt": string | null,"decisionBy": string | null,"durationDays": number | null,"feedback": string | null,"grantedAt": string | null,"grantedById": string | null,"id": string,"note": string | null,"priorPlan": string | null,"priorStatus": string | null,"state": string,"userId": string,"validUntil": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "createdAt"?: string,"decidedAt"?: string | null,"decisionBy"?: string | null,"durationDays"?: number | null,"feedback"?: string | null,"grantedAt"?: string | null,"grantedById"?: string | null,"id"?: string,"note"?: string | null,"priorPlan"?: string | null,"priorStatus"?: string | null,"state"?: string,"userId": string,"validUntil"?: string | null
+                  }
+                  Update: {
+                    "createdAt"?: string,"decidedAt"?: string | null,"decisionBy"?: string | null,"durationDays"?: number | null,"feedback"?: string | null,"grantedAt"?: string | null,"grantedById"?: string | null,"id"?: string,"note"?: string | null,"priorPlan"?: string | null,"priorStatus"?: string | null,"state"?: string,"userId"?: string,"validUntil"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "EliteGrant_grantedById_fkey"
+      columns: ["grantedById"]
+isOneToOne: false
+      referencedRelation: "User"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "EliteGrant_userId_fkey"
+      columns: ["userId"]
+isOneToOne: false
+      referencedRelation: "User"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"Follow": {
                   Row: {
                     "createdAt": string,"followerId": string,"followingId": string,"id": string
@@ -1384,6 +1410,9 @@ isOneToOne: false
 "_test_agg":
 { Args: { "p_limit": number }; Returns: Json
                            },
+"accept_elite_offer":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "accept_legal_version":
 { Args: { "p_acceptance_method"?: string,"p_document_id": string,"p_source"?: string,"p_version_id": string }; Returns: Json
                            },
@@ -1417,7 +1446,7 @@ isOneToOne: false
             }[]
                            },
 "apply_plan_event":
-{ Args: { "p_actor"?: string,"p_event": string,"p_meta"?: Json,"p_provider_ref"?: string,"p_reason"?: string,"p_to_plan"?: string,"p_to_status"?: string,"p_user_id": string }; Returns: Json
+{ Args: { "p_actor"?: string,"p_event": string,"p_meta"?: Json,"p_provider_ref"?: string,"p_reason"?: string,"p_renews_at"?: string,"p_to_plan"?: string,"p_to_status"?: string,"p_user_id": string }; Returns: Json
                            },
 "approve_creator_application":
 { Args: { "p_admin_user_id": string,"p_application_id": string }; Returns: Json
@@ -1479,8 +1508,14 @@ isOneToOne: false
 "deal_in_window":
 { Args: { "p_ends": string,"p_starts": string,"p_status": string }; Returns: boolean
                            },
+"decide_elite_request":
+{ Args: { "p_admin"?: string,"p_decision": string,"p_duration_days"?: number,"p_feedback"?: string,"p_id": string }; Returns: Json
+                           },
 "decide_promotion_request":
 { Args: { "p_approve": boolean,"p_decided_by": string,"p_decision_note"?: string,"p_request_id": string }; Returns: Json
+                           },
+"decline_elite_offer":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "delete_comment":
 { Args: { "p_comment_id": string }; Returns: undefined
@@ -1565,6 +1600,11 @@ isOneToOne: false
 "get_my_creator_application":
 { Args: Record<PropertyKey, never>; Returns: {
               "bio": string,"categoryId": string,"categoryName": string,"contentSampleUrl": string,"createdAt": string,"displayName": string,"id": string,"instagramHandle": string,"rejectionReason": string,"reviewedAt": string,"status": string,"tagline": string,"updatedAt": string,"websiteUrl": string,"youtubeHandle": string
+            }[]
+                           },
+"get_my_elite_grant":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "createdAt": string,"decidedAt": string | null,"decisionBy": string | null,"durationDays": number | null,"feedback": string | null,"grantedAt": string | null,"grantedById": string | null,"id": string,"note": string | null,"priorPlan": string | null,"priorStatus": string | null,"state": string,"userId": string,"validUntil": string | null
             }[]
                            },
 "get_my_flow_state":
@@ -1876,6 +1916,9 @@ isOneToOne: false
                            },
 "submit_creator_application":
 { Args: { "p_bio"?: string,"p_category_id"?: string,"p_content_sample_type"?: string,"p_content_sample_url"?: string,"p_display_name": string,"p_instagram_handle"?: string,"p_portfolio_urls"?: (string)[],"p_tagline"?: string,"p_user_id": string,"p_website_url"?: string,"p_youtube_handle"?: string }; Returns: Json
+                           },
+"submit_elite_request":
+{ Args: { "p_note"?: string }; Returns: Json
                            },
 "submit_review_legal_version":
 { Args: { "p_actor_id": string,"p_version_id": string }; Returns: Json

@@ -174,3 +174,87 @@ describe("GET /api/applications — dual-kind queue merge (Task 11)", () => {
     expect((await res.json()).error).toBe("Failed to fetch applications");
   });
 });
+
+const ELITE_ROWS = [
+  {
+    id: "e1", userId: "u5", state: "REQUESTED", feedback: null, note: "Want to grow",
+    priorPlan: "PRO", priorStatus: "ACTIVE", durationDays: null, validUntil: null,
+    grantedById: null, grantedAt: null, decidedAt: null, decisionBy: null,
+    createdAt: "2026-10-07",
+  },
+  {
+    id: "e2", userId: "u6", state: "REJECTED", feedback: "Eligibility unverified", note: null,
+    priorPlan: "FREE", priorStatus: "NONE", durationDays: null, validUntil: null,
+    grantedById: null, grantedAt: null, decidedAt: "2026-10-02", decisionBy: "admin-1",
+    createdAt: "2026-10-01",
+  },
+];
+
+describe("GET /api/applications — the Elite queue joins the merge", () => {
+  beforeEach(() => {
+    h.state.queries.length = 0;
+    h.state.results = {};
+    vi.mocked(requireAdminOrResponse).mockResolvedValue({ user: { id: "admin-1" } } as any);
+  });
+
+  it("maps a grant row to status=state, and only surfaces feedback as a rejection reason when it WAS rejected", async () => {
+    h.state.results["EliteGrant"] = [{ data: ELITE_ROWS, error: null }];
+    const body = await (await GET(requestWithQuery(""))).json();
+
+    const requested = body.applications.find((a: any) => a.id === "e1");
+    expect(requested.kind).toBe("elite");
+    expect(requested.status).toBe("REQUESTED");
+    // `feedback` doubles as the admin's approval note — showing it under a
+    // "Rejection reason" heading on an approved row would be a lie.
+    expect(requested.rejectionReason).toBeNull();
+    expect(requested.payload).toMatchObject({
+      note: "Want to grow",
+      priorPlan: "PRO",
+      durationDays: null,
+      validUntil: null,
+    });
+
+    const rejected = body.applications.find((a: any) => a.id === "e2");
+    expect(rejected.rejectionReason).toBe("Eligibility unverified");
+    expect(rejected.status).toBe("REJECTED");
+  });
+
+  it("falls back to the row's own userId for a name, since EliteGrant carries no display field", async () => {
+    h.state.results["EliteGrant"] = [{ data: [ELITE_ROWS[0]], error: null }];
+    const body = await (await GET(requestWithQuery(""))).json();
+    expect(body.applications[0].applicant).toMatchObject({ id: "u5", username: "u5", email: null });
+  });
+
+  it("filters by kind=elite and by status=REQUESTED", async () => {
+    h.state.results["EliteGrant"] = [
+      { data: ELITE_ROWS, error: null },
+      { data: ELITE_ROWS, error: null },
+      { data: ELITE_ROWS, error: null },
+    ];
+
+    const byKind = await (await GET(requestWithQuery("kind=elite"))).json();
+    expect(byKind.applications).toHaveLength(2);
+    expect(byKind.applications.every((a: any) => a.kind === "elite")).toBe(true);
+
+    const byStatus = await (await GET(requestWithQuery("status=REQUESTED"))).json();
+    expect(byStatus.applications).toHaveLength(1);
+    expect(byStatus.applications[0].id).toBe("e1");
+  });
+
+  it("queries EliteGrant with its own applicant join", async () => {
+    await GET(requestWithQuery(""));
+    const q = h.state.queries.find((x) => x.table === "EliteGrant");
+    expect(q).toBeDefined();
+    expect(String(q!.selectArgs)).toContain(
+      'applicant:User!EliteGrant_userId_fkey(id, username, email, role, "isAdmin")'
+    );
+    expect(q!.orderArgs).toBe("createdAt");
+  });
+
+  it("500s when the Elite queue errors", async () => {
+    h.state.results["EliteGrant"] = [{ data: null, error: { message: "db down" } }];
+    const res = await GET(requestWithQuery(""));
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toBe("Failed to fetch applications");
+  });
+});

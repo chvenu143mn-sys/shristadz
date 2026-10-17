@@ -8,7 +8,7 @@ import { sendEmail } from "@/lib/email";
 
 type Ctx = { params: Promise<{ kind: string; id: string }> };
 
-type Kind = "brand" | "creator";
+type Kind = "brand" | "creator" | "elite";
 
 const DECISIONS = new Set(["APPROVE", "REJECT"]);
 
@@ -31,15 +31,50 @@ function asRecord(raw: unknown): Record<string, unknown> | null {
     : null;
 }
 
+function nounFor(kind: Kind): string {
+  if (kind === "brand") return "brand application";
+  if (kind === "creator") return "creator application";
+  return "Elite request";
+}
+
 function decisionSubject(kind: Kind, decision: "APPROVE" | "REJECT", feedback: string): string {
-  const noun = kind === "brand" ? "brand application" : "creator application";
+  const noun = nounFor(kind);
   if (decision === "APPROVE") return `Your Getnayi ${noun} was approved`;
   if (feedback.trim()) return `Your Getnayi ${noun} needs changes`;
   return `Your Getnayi ${noun} reviewed`;
 }
 
-function decisionBody(kind: Kind, decision: "APPROVE" | "REJECT", feedback: string): string {
+// Elite approvals need more than a boolean: a creator on FREE is activated
+// immediately (ACTIVE), while a paying Silver/Gold holder keeps their plan and
+// only receives an offer to switch (OFFERED). One generic "you're approved"
+// line would tell the paying half of them something untrue.
+interface DecisionContext {
+  status?: string | null;
+  durationDays?: number | null;
+  validUntil?: string | null;
+}
+
+function decisionBody(
+  kind: Kind,
+  decision: "APPROVE" | "REJECT",
+  feedback: string,
+  ctx: DecisionContext = {}
+): string {
   if (decision === "APPROVE") {
+    if (kind === "elite") {
+      const until = ctx.validUntil
+        ? new Date(ctx.validUntil).toLocaleDateString("en-IN")
+        : null;
+      const window =
+        ctx.durationDays && until
+          ? ` for ${ctx.durationDays} days (until ${until})`
+          : until
+            ? ` until ${until}`
+            : "";
+      return ctx.status === "OFFERED"
+        ? `Your Elite request was approved${window}. You keep your current plan — switch to Elite from Settings → Billing whenever you are ready.`
+        : `Your Elite access is active${window}. Switching is done from Settings → Billing.`;
+    }
     return kind === "brand"
       ? "Your brand account is ready. Complete your brand profile to start posting deals."
       : "Your creator account is ready. You can now upload videos and post deals.";
@@ -61,7 +96,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const adminUserId = auth.user.id;
     const admin = createAdminClient();
     const { kind, id } = await params;
-    if (kind !== "brand" && kind !== "creator") {
+    if (kind !== "brand" && kind !== "creator" && kind !== "elite") {
       return adminError(request, "Not found", 404);
     }
 
@@ -76,8 +111,34 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       return adminError(request, "Feedback is required", 400);
     }
 
-    let rpcName: "review_brand_application" | "approve_creator_application" | "reject_creator_application";
-    if (kind === "brand") {
+    // Elite is granted for a chosen period, so approving one means choosing a
+    // duration. Validate here rather than letting the RPC's CHECK raise: this
+    // answers 400 with a sentence the console can render. Rejecting takes no
+    // duration. Accepts a number or a numeric string because a number input's
+    // DOM value is a string.
+    let eliteDurationDays: number | null = null;
+    if (kind === "elite" && decision === "APPROVE") {
+      const raw = body.durationDays;
+      const days =
+        typeof raw === "number"
+          ? Math.trunc(raw)
+          : typeof raw === "string" && raw.trim() !== ""
+            ? Math.trunc(Number(raw))
+            : NaN;
+      if (!Number.isFinite(days) || days < 1 || days > 3660) {
+        return adminError(request, "Duration must be between 1 and 3660 days", 400);
+      }
+      eliteDurationDays = days;
+    }
+
+    let rpcName:
+      | "review_brand_application"
+      | "approve_creator_application"
+      | "reject_creator_application"
+      | "decide_elite_request";
+    if (kind === "elite") {
+      rpcName = "decide_elite_request";
+    } else if (kind === "brand") {
       rpcName = "review_brand_application";
     } else if (decision === "APPROVE") {
       rpcName = "approve_creator_application";
@@ -86,7 +147,15 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     }
 
     const { data, error: rpcError } =
-      rpcName === "review_brand_application"
+      rpcName === "decide_elite_request"
+        ? await admin.rpc(rpcName, {
+            p_id: id,
+            p_decision: decision,
+            p_duration_days: eliteDurationDays ?? undefined,
+            p_feedback: feedback || undefined,
+            p_admin: adminUserId,
+          })
+        : rpcName === "review_brand_application"
         ? await admin.rpc(rpcName, {
             p_id: id,
             p_decision: decision,
@@ -105,7 +174,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       if (/already|not found|not eligible|no longer eligible/i.test(message)) {
         return adminError(request, message, 409);
       }
-      if (/feedback is required/i.test(message)) {
+      if (/feedback is required|duration must be between/i.test(message)) {
         return adminError(request, message, 400);
       }
       console.error("Admin application review RPC error:", rpcError);
@@ -120,11 +189,32 @@ export async function POST(request: NextRequest, { params }: Ctx) {
           ? "APPROVED"
           : "REJECTED";
 
+    // `decide_elite_request` reports the real outcome (ACTIVE = already applied
+    // on a FREE account, OFFERED = a paying creator must still opt in), and the
+    // grant window it set. The email needs both to say something true.
+    const ctx: DecisionContext = {
+      status,
+      durationDays:
+        typeof resultRecord?.durationDays === "number"
+          ? resultRecord.durationDays
+          : eliteDurationDays,
+      validUntil: typeof resultRecord?.validUntil === "string" ? resultRecord.validUntil : null,
+    };
+
     await logAdminAction({
       action: `application.${kind}.review`,
-      resourceType: kind === "brand" ? "BrandApplication" : "CreatorApplication",
+      resourceType:
+        kind === "brand"
+          ? "BrandApplication"
+          : kind === "creator"
+            ? "CreatorApplication"
+            : "EliteGrant",
       resourceId: id,
-      after: { decision, feedback: feedback || null },
+      after: {
+        decision,
+        feedback: feedback || null,
+        ...(kind === "elite" ? { durationDays: eliteDurationDays, status } : {}),
+      },
       request,
     });
 
@@ -141,18 +231,31 @@ export async function POST(request: NextRequest, { params }: Ctx) {
           .eq("id", resultUserId)
           .maybeSingle();
         emailTo = applicant?.email ?? null;
+        const isElite = kind === "elite";
         await notifyUser({
           userId: resultUserId,
           type: "ACCOUNT_UPDATE",
-          title:
-            decision === "APPROVE"
+          title: isElite
+            ? decision === "APPROVE"
+              ? "Elite request approved"
+              : "Elite request reviewed"
+            : decision === "APPROVE"
               ? "Creator application approved"
               : "Creator application reviewed",
-          body:
-            decision === "APPROVE"
+          body: isElite
+            ? decision === "APPROVE"
+              ? ctx.status === "OFFERED"
+                ? "Your Elite request was approved. Switch to Elite from Settings → Billing when ready."
+                : "Your Elite access is active."
+              : `Your Elite request needs changes: ${feedback}`.slice(0, 500)
+            : decision === "APPROVE"
               ? "Your creator application was approved. Your creator account is ready."
               : `Your creator application needs changes: ${feedback}`.slice(0, 500),
-          data: { kind: "creator_application", applicationId: id, decision },
+          data: {
+            kind: isElite ? "elite_grant" : "creator_application",
+            applicationId: id,
+            decision,
+          },
         });
       }
     }
@@ -169,7 +272,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
       const sent = await sendEmail({
         to: emailTo,
         subject,
-        html: decisionHtml(subject, decisionBody(kind, decision, feedback)),
+        html: decisionHtml(subject, decisionBody(kind, decision, feedback, ctx)),
       });
       if (sent.ok) {
         console.log("[applications] decision email dispatched:", kind, decision);

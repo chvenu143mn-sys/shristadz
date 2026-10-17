@@ -166,6 +166,19 @@ One layout system across the whole app; feed is NOT special-cased anymore.
 ## Rate-limit store (Upstash)
 - `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` are set in Vercel env and `.env.example`. When unreachable (QA-6 audit 2026-09-13), `src/lib/rate-limit-store.ts` silently falls back to per-process memory — limits still enforce per-instance but NOT globally across warm serverless instances. If logs show `[rate-limit] Upstash unavailable, using in-memory fallback`, check the REST URL/token first; do not treat the fallback itself as the bug.
 
+## Creator funnel & Elite grants (shipped 2026-10-16/17)
+- **Capability rule** (`hasCreatorCapability`, `src/lib/entitlements.ts`): `role∈{CREATOR,ADMIN} OR (BRAND AND EXISTS approved CreatorApplication)`. Every creator gate keys off it. There is **no** `has_creator_capability()` Postgres function — SQL that needs the rule inlines the same predicate rather than calling an RPC that does not exist.
+- **Application form is intent-gated**: the creator form renders ONLY under `/settings/billing?intent=creator`, and that route hides `ComparisonTable` + `EliteStrip` so a surface never shows two plan lists.
+- **Elite is requested, never sold.** `checkout` 404s on `ELITE` by design and must keep doing so. Funnel: creator `POST /api/creator/elite {action:"request"}` → admin approves with a **chosen duration** (1-3660 days, no charge) →
+  - holder on **FREE**: applied immediately (`state=ACTIVE`, `apply_plan_event` `MANUAL_GRANT` with `p_renews_at` = grant end)
+  - holder on **PRO/GOLD**: `state=OFFERED` and their plan is **untouched** until they personally accept
+  - **accept** is the ONLY action that can end a paid plan. It warns "no gold or silver will be now longer available" behind an acknowledgement checkbox, and best-effort cancels the Razorpay subscription immediately (`cancelSubscriptionAtCycleEnd(id, {immediate:true})`) — reading `providerRef` BEFORE the RPC, because the old sub id is unrecoverable once the plan has flipped. A Razorpay failure must never undo the accepted switch; it logs loudly and still returns 200.
+  - **reject** requires feedback and is never a dead end — a new request may be filed.
+- `apply_plan_event` is the only writer of `User.plan`/`planStatus` (`protect_user_plan` invariant), so Elite must not become a second writer. Plan 2 added an optional 9th arg `p_renews_at` (default `null` = the original 30-day logic), reserved to `MANUAL_GRANT`/`MANUAL_REVOKE`. The migration **drops the 8-arg signature AFTER creating the 9-arg one**: a 9th parameter is a NEW signature, so `create or replace` alone would only have added an overload and left every existing caller silently resolving the old body.
+- **Expiry rides the existing cron.** `reconcile_subscriptions` gained an Elite sweep that runs FIRST (so a row is never double-processed) and an additive `eliteExpired` return key; `checked`/`expired` keep their original names and meaning because the cron route reads them with `?? 0`.
+- `EliteGrant` (RLS read-own, one open row per user via a partial unique index) stores the request/grant. Its `feedback` column doubles as the admin's approval note, so the API exposes it as `rejectionReason` only when `state='REJECTED'` — otherwise the sheet would show an approval note under a "Rejection reason" heading.
+- Admin console: `POST /api/applications/elite/[id]` → `decide_elite_request`, approve requires `durationDays` (400 without). **Both** types files must be updated together — `src/types/database.types.ts` and `apps/admin/src/types/database.types.ts` are byte-identical copies, and the two apps cannot import across each other's build roots.
+
 ## Design Taste Skill (MANDATORY)
 
 Every agent MUST load and use the `design-taste-frontend` skill before generating UI components or pages. This skill enforces premium, anti-slop frontend engineering standards including:

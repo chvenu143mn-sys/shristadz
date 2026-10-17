@@ -15,6 +15,8 @@ const BRAND_SELECT =
   '*, applicant:User!BrandApplication_userId_fkey(id, username, email, role, "isAdmin")';
 const CREATOR_SELECT =
   '*, applicant:User!CreatorApplication_userId_fkey(id, username, email, role, "isAdmin")';
+const ELITE_SELECT =
+  '*, applicant:User!EliteGrant_userId_fkey(id, username, email, role, "isAdmin")';
 
 function normalizeApplicant(raw: unknown): JoinedApplicant | null {
   if (Array.isArray(raw)) return (raw[0] as JoinedApplicant) ?? null;
@@ -22,11 +24,17 @@ function normalizeApplicant(raw: unknown): JoinedApplicant | null {
 }
 
 function fallbackApplicant(
-  kind: "brand" | "creator",
+  kind: "brand" | "creator" | "elite",
   row: Record<string, unknown>
 ): JoinedApplicant {
   const name =
-    kind === "creator" ? String(row.displayName ?? "") : String(row.brandName ?? "");
+    kind === "creator"
+      ? String(row.displayName ?? "")
+      : kind === "brand"
+        ? String(row.brandName ?? "")
+        : // EliteGrant carries no display field of its own — the join supplies
+          // the name. Fall back to the id so the cell is never blank.
+          String(row.userId ?? "");
   return {
     id: String(row.userId ?? ""),
     username: name.toLowerCase(),
@@ -57,6 +65,12 @@ export async function GET(request: NextRequest) {
       .select(CREATOR_SELECT)
       .order("createdAt", { ascending: false });
     if (creatorError) throw creatorError;
+
+    const { data: elites, error: eliteError } = await admin
+      .from("EliteGrant")
+      .select(ELITE_SELECT)
+      .order("createdAt", { ascending: false });
+    if (eliteError) throw eliteError;
 
     const brandRows = (brands ?? []).map((row: Record<string, any>) => ({
       kind: "brand" as const,
@@ -96,11 +110,30 @@ export async function GET(request: NextRequest) {
       applicant: normalizeApplicant(row.applicant) ?? fallbackApplicant("creator", row),
     }));
 
-    let applications: Array<(typeof brandRows)[number] | (typeof creatorRows)[number]> = [
-      ...brandRows,
-      ...creatorRows,
-    ];
-    if (kindFilter === "brand" || kindFilter === "creator") {
+    const eliteRows = (elites ?? []).map((row: Record<string, any>) => ({
+      kind: "elite" as const,
+      id: row.id,
+      userId: row.userId,
+      status: row.state,
+      // `feedback` doubles as the admin's approval note, so it must not be
+      // rendered under a "rejection" label on rows that were approved.
+      rejectionReason: row.state === "REJECTED" ? (row.feedback ?? null) : null,
+      createdAt: row.createdAt,
+      payload: {
+        note: row.note ?? null,
+        priorPlan: row.priorPlan ?? null,
+        durationDays:
+          row.durationDays == null ? null : `${row.durationDays} days`,
+        validUntil: row.validUntil ?? null,
+        grantedBy: row.grantedById ?? null,
+      },
+      applicant: normalizeApplicant(row.applicant) ?? fallbackApplicant("elite", row),
+    }));
+
+    let applications: Array<
+      (typeof brandRows)[number] | (typeof creatorRows)[number] | (typeof eliteRows)[number]
+    > = [...brandRows, ...creatorRows, ...eliteRows];
+    if (kindFilter === "brand" || kindFilter === "creator" || kindFilter === "elite") {
       applications = applications.filter((a) => a.kind === kindFilter);
     }
     if (statusFilter) {

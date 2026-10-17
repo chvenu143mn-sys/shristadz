@@ -5,7 +5,7 @@ import type { PlanId } from "@/lib/entitlements";
 
 export const SUBSCRIPTION_NOTIFICATION_TYPE = "SUBSCRIPTION";
 
-export type SubscriptionAlertKind = "payment_success" | "cancelled" | "expiring";
+export type SubscriptionAlertKind = "payment_success" | "cancelled" | "expiring" | "refunded";
 
 export const EXPIRY_EMAIL_DAYS = [7, 3, 1] as const;
 
@@ -48,6 +48,7 @@ export type AlertContext = {
   renewsAt?: string | null;
   daysLeft?: number;
   endsWord: boolean;
+  amountPaise?: number;
 };
 
 export type AlertCopy = {
@@ -82,6 +83,19 @@ export function buildAlert(kind: SubscriptionAlertKind, ctx: AlertContext): Aler
       emailSubject: `Your Getnayi payment — ${ctx.planName}`,
       emailHeading: "Payment successful",
       emailLines: [body, "Your subscription is active."],
+    };
+  }
+
+  if (kind === "refunded") {
+    const body = date
+      ? `We've refunded ${ctx.planName}. ₹${(ctx.amountPaise! / 100).toLocaleString("en-IN")} has been returned to your original payment method. You can resubscribe anytime.`
+      : `We've refunded ${ctx.planName}. Access remains active until the paid period ends. You can resubscribe anytime.`;
+    return {
+      title: "Refund processed",
+      body,
+      emailSubject: `Your Getnayi refund — ${ctx.planName}`,
+      emailHeading: "Refund processed",
+      emailLines: [body],
     };
   }
 
@@ -126,18 +140,36 @@ function escapeHtml(value: string): string {
   );
 }
 
-export function renderAlertEmail(copy: AlertCopy, ctaUrl: string): string {
+function formatRupees(paise: number): string {
+  return `₹${(paise / 100).toLocaleString("en-IN")}`;
+}
+
+export function renderAlertEmail(copy: AlertCopy, ctaUrl: string, paymentDetails?: NotifySubscriptionInput["paymentDetails"]): string {
   const lines = copy.emailLines
     .map(
       (line) =>
         `<tr><td style="color:rgba(255,255,255,.72);font-size:15px;line-height:1.5;padding-bottom:12px;">${escapeHtml(line)}</td></tr>`
     )
     .join("");
+
+  // Add payment receipt details if available
+  const paymentDetailsRow = paymentDetails
+    ? `<tr><td style="padding-top:16px;padding-bottom:8px;">
+         <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin-bottom:12px;">
+         <tr><td style="color:#FFFFFF;font-size:14px;font-weight:600;padding-bottom:8px;">Payment Details</td></tr>
+         <tr><td style="color:rgba(255,255,255,.72);font-size:14px;line-height:1.4;padding-bottom:4px;">
+           <strong>${formatRupees(paymentDetails.amountPaise)}</strong> • ${escapeHtml(paymentDetails.currency)}<br>
+           <span style="color:rgba(255,255,255,.48);font-weight:normal;">Payment ID: ${escapeHtml(paymentDetails.paymentId)}</span>
+         </td></tr>
+       </td></tr>`
+    : "";
+
   return `<!doctype html><html><body style="margin:0;padding:0;background:#000000;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000000;padding:24px 12px;"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#111318;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:24px;">
 <tr><td style="color:#FFFFFF;font-size:18px;font-weight:600;padding-bottom:14px;">${escapeHtml(copy.emailHeading)}</td></tr>
 ${lines}
+${paymentDetailsRow}
 <tr><td style="padding-top:6px;padding-bottom:8px;"><a href="${ctaUrl}" style="display:inline-block;background:#C93E17;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:12px 20px;border-radius:12px;">Manage subscription</a></td></tr>
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;padding:14px 4px;"><tr><td style="color:rgba(255,255,255,.48);font-size:12px;line-height:1.5;">You're receiving this because you have a Getnayi subscription. Getnayi · getnayi.com</td></tr></table>
@@ -157,6 +189,14 @@ export type NotifySubscriptionInput = {
   kind: SubscriptionAlertKind;
   daysLeft?: number;
   user?: AlertUser;
+  amountPaise?: number;
+  /** Payment details for rich receipts (amount in paise, currency, payment id) */
+  paymentDetails?: {
+    amountPaise: number;
+    currency: string;
+    paymentId: string;
+    paidAt: string;
+  };
 };
 
 export type NotifySubscriptionResult = {
@@ -199,6 +239,7 @@ export async function notifySubscriptionEvent(
       renewsAt: user.planRenewsAt,
       daysLeft: input.daysLeft,
       endsWord,
+      amountPaise: input.amountPaise,
     });
 
     // Atomic claim: the DB function advisory-locks user+kind, re-checks the
@@ -234,7 +275,7 @@ export async function notifySubscriptionEvent(
     const result = await sendEmail({
       to: user.email,
       subject: copy.emailSubject,
-      html: renderAlertEmail(copy, BILLING_CTA_URL),
+      html: renderAlertEmail(copy, BILLING_CTA_URL, input.paymentDetails),
     });
     return {
       notified: true,

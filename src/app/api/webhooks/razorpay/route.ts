@@ -325,12 +325,37 @@ export async function POST(request: Request) {
       transition.event === "CANCELLED" ||
       transition.event === "REFUNDED"
     ) {
+      // Build payment details for receipt (only for payment_success, and only if we have payment data)
+      const paymentDetails =
+        transition.event === "ACTIVATED" || transition.event === "RENEWED"
+          ? payment && num(payment.amount) && str(payment.currency) && str(payment.id)
+            ? {
+                amountPaise: num(payment.amount)!,
+                currency: str(payment.currency)!,
+                paymentId: str(payment.id)!,
+                paidAt: new Date().toISOString(),
+              }
+            : undefined
+          : transition.event === "REFUNDED" && payment && num(payment.amount) && str(payment.currency)
+            ? {
+                amountPaise: num(payment.amount)!,
+                currency: str(payment.currency)!,
+                paymentId: str(payment.id)!,
+                paidAt: new Date().toISOString(),
+              }
+            : undefined;
+
       await notifySubscriptionEvent({
         userId,
         kind:
-          transition.event === "CANCELLED" || transition.event === "REFUNDED"
+          transition.event === "CANCELLED"
             ? "cancelled"
-            : "payment_success",
+            : transition.event === "REFUNDED"
+              ? "refunded"
+              : "payment_success",
+        daysLeft: undefined, // Not needed for these events
+        amountPaise: paymentDetails?.amountPaise,
+        paymentDetails,
       });
     }
 

@@ -17,6 +17,7 @@ import { ComparisonTable } from "./ComparisonTable";
 import { EliteStrip } from "./EliteStrip";
 import { CreatorApplication } from "@/features/settings/CreatorApplication";
 import "@/features/settings/settings.css";
+import "@/features/auth/auth.css";
 
 export interface BillingClientProps {
   subscription: Subscription;
@@ -361,7 +362,11 @@ export default function BillingClient(props: BillingClientProps) {
             <div className="st-planNote" style={{ marginTop: 16 }}></div>
 
             <div className="st-eliteWrap">
-              <EliteStrip plans={props.plans} />
+              <EliteStrip
+                plans={props.plans}
+                currentPlanName={props.plans.find((p) => p.id === plan)?.name}
+                onSwitched={refresh}
+              />
             </div>
 
             <ComparisonTable plans={props.plans} currentPlan={plan} />

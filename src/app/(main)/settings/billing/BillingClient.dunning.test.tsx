@@ -74,6 +74,11 @@ function renderBilling(overrides: Partial<React.ComponentProps<typeof BillingCli
     },
     intent: null,
     isCreator: true,
+    approved: true,
+    application: {
+      creator: { state: "ACTIVE" as const, label: "Active" },
+      brand: { state: "NOT_STARTED" as const, label: "Not started" },
+    },
     pendingCheckout: null,
     dunning: {
       retryUrl: "https://razorpay.com/update",

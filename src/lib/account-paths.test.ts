@@ -5,7 +5,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({ rpc
 vi.mock("@/lib/session", () => ({ getCurrentUser: vi.fn(async () => ({ id: "me" })) }));
 vi.mock("server-only", () => ({}));
 
-import { brandState, creatorPathState, getAccountPaths } from "./account-paths";
+import { brandState, creatorPathState, getAccountPaths, canSeeBilling } from "./account-paths";
 
 const app = (status: string) => ({ status, rejectionReason: null, createdAt: "2026-10-01" });
 
@@ -91,5 +91,32 @@ describe("getAccountPaths", () => {
       brandApplication: { status: "PENDING", rejectionReason: null, createdAt: "2026-10-05" },
       creatorApplication: null, brandProfileComplete: false,
     });
+  });
+});
+
+describe("canSeeBilling — who may open the purchasing surface", () => {
+  it("lets an approved creator in, whatever their role", () => {
+    expect(canSeeBilling({ role: "CREATOR", creatorCapability: true, brandApplication: null })).toBe(true);
+    // A BRAND holding an approved CreatorApplication has the capability too.
+    expect(canSeeBilling({ role: "BRAND", creatorCapability: true, brandApplication: null })).toBe(true);
+  });
+
+  it("lets any BRAND in — spec A10 treats those accounts as operating", () => {
+    expect(canSeeBilling({ role: "BRAND", creatorCapability: false, brandApplication: null })).toBe(true);
+    expect(canSeeBilling({ role: "BRAND", creatorCapability: false, brandApplication: app("PENDING") })).toBe(true);
+  });
+
+  it("lets in an approved brand application on any other role", () => {
+    expect(canSeeBilling({ role: "USER", creatorCapability: false, brandApplication: app("APPROVED") })).toBe(true);
+  });
+
+  it("keeps out a plain account", () => {
+    expect(canSeeBilling({ role: "USER", creatorCapability: false, brandApplication: null })).toBe(false);
+  });
+
+  it("keeps out pending and rejected brand applications — approval is the gate", () => {
+    for (const status of ["PENDING", "REVIEW", "REJECTED", "NEEDS_CHANGES"]) {
+      expect(canSeeBilling({ role: "USER", creatorCapability: false, brandApplication: app(status) })).toBe(false);
+    }
   });
 });

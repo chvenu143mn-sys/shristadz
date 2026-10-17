@@ -93,6 +93,14 @@ function renderBilling(overrides: Overrides = {}) {
     },
     intent: "creator" as const,
     isCreator: false,
+    // An applicant who has not been approved yet — the default for this suite,
+    // which is all about the creator funnel. Tests that stand in for an already
+    // approved account pass `approved: true` alongside `isCreator: true`.
+    approved: false,
+    application: {
+      creator: { state: "NOT_STARTED" as const, label: "Not started" },
+      brand: { state: "NOT_STARTED" as const, label: "Not started" },
+    },
     pendingCheckout: null,
     ...overrides,
   };
@@ -123,7 +131,7 @@ describe("creator application gating", () => {
   });
 
   it("does not mount for an approved creator", async () => {
-    renderBilling({ isCreator: true });
+    renderBilling({ isCreator: true, approved: true });
     await waitFor(() =>
       expect(document.querySelector(".st-priceGrid")).not.toBeNull()
     );
@@ -132,7 +140,7 @@ describe("creator application gating", () => {
   });
 
   it("does not mount without the creator intent", async () => {
-    renderBilling({ intent: null });
+    renderBilling({ intent: null, approved: true });
     await waitFor(() =>
       expect(document.querySelector(".st-priceGrid")).not.toBeNull()
     );
@@ -158,12 +166,26 @@ describe("creator application gating", () => {
     expect(document.querySelector(".st-priceCurrent")).toBeNull();
   });
 
-  it("keeps the general pricing surfaces for everyone else", async () => {
-    renderBilling({ intent: null });
+  it("keeps the general pricing surfaces for an approved account without the intent", async () => {
+    renderBilling({ intent: null, approved: true });
     await waitFor(() => {
       expect(document.querySelector(".st-priceGrid")).not.toBeNull();
       expect(document.querySelector(".st-cmp")).not.toBeNull();
     });
+  });
+
+  // The other half of that rule, now that canSeeBilling() decides: an
+  // unapproved account arriving without the intent gets the funnel instead of
+  // a storefront. BillingClient.gating.test.tsx covers it in depth; asserted
+  // here too so the two suites can never drift into disagreeing about what
+  // "everyone else" is allowed to see.
+  it("gives an unapproved account without the intent the funnel, not a storefront", async () => {
+    renderBilling({ intent: null, approved: false });
+    expect(await screen.findByText("Getting started")).toBeInTheDocument();
+    expect(document.querySelector(".st-priceGrid")).toBeNull();
+    // "Continue" is this suite's ctaLabel, so none can appear while checkout
+    // is locked — the unapproved visitor only gets application links.
+    expect(screen.queryAllByRole("button", { name: /continue/i })).toHaveLength(0);
   });
 
   // D4 — the owned card drops, but FREE stays: it is the button that opens
@@ -213,7 +235,7 @@ describe("creator application gating", () => {
   // Consequence of D2: the grid must come back for an approved creator, who
   // gets no creator block, or they would land on a page with no plans at all.
   it("restores the pricing surfaces for an approved creator on the same URL", async () => {
-    renderBilling({ intent: "creator", isCreator: true });
+    renderBilling({ intent: "creator", isCreator: true, approved: true });
     await waitFor(() => {
       expect(document.querySelector(".st-priceGrid")).not.toBeNull();
       expect(document.querySelector(".st-cmp")).not.toBeNull();

@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSubscription, getRemainingVideoQuota, hasCreatorCapability } from "@/lib/entitlements";
-import { getAccountPaths, brandState, creatorPathState } from "@/lib/account-paths";
+import { getAccountPaths, brandState, creatorPathState, canSeeBilling } from "@/lib/account-paths";
 import { SettingsClient } from "./SettingsClient";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,16 @@ export default async function SettingsPage() {
     brand: brandState(paths.role, paths.brandApplication, paths.brandProfileComplete),
   };
 
+  // Plan & billing is a purchasing surface: it is offered only to accounts that
+  // have been approved to hold the plan they would be buying. Everyone else
+  // reaches the application from the Account rows above, which already link to
+  // /settings/billing?intent=creator and /brand/application.
+  const seeBilling = canSeeBilling({
+    role: paths.role,
+    creatorCapability: capability,
+    brandApplication: paths.brandApplication,
+  });
+
   return (
     <SettingsClient
       me={{
@@ -42,6 +52,7 @@ export default async function SettingsPage() {
       blockedCount={blockedCount}
       quota={quota}
       accountSection={accountSection}
+      canSeeBilling={seeBilling}
     />
   );
 }

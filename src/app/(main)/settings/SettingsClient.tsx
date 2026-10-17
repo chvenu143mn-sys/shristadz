@@ -61,9 +61,21 @@ type Props = {
   blockedCount: number;
   quota: { used: number; limit: number; remaining: number };
   accountSection?: AccountSection;
+  /**
+   * Approved brands and creators only. The Account rows above always render,
+   * so an unqualified user still has a route into both application flows — they
+   * are simply never offered a plan they could not activate.
+   */
+  canSeeBilling: boolean;
 };
 
-export function SettingsClient({ me, blockedCount, quota, accountSection }: Props) {
+export function SettingsClient({
+  me,
+  blockedCount,
+  quota,
+  accountSection,
+  canSeeBilling,
+}: Props) {
   const router = useRouter();
   const goBack = useBack();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -262,10 +274,12 @@ export function SettingsClient({ me, blockedCount, quota, accountSection }: Prop
           {renderGroup(GENERAL)}
         </section>
 
-        <section className="st-section">
-          <p className="st-section-head">Subscription</p>
-          {renderGroup(SUBSCRIPTION)}
-        </section>
+        {canSeeBilling && (
+          <section className="st-section">
+            <p className="st-section-head">Subscription</p>
+            {renderGroup(SUBSCRIPTION)}
+          </section>
+        )}
 
         <section className="st-section">
           <p className="st-section-head">Trust and safety</p>

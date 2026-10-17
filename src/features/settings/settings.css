@@ -900,3 +900,93 @@
   font-size:13px;line-height:1.5;color:var(--st-success);font-weight:500
 }
 
+/* ---------------------------------------------------------------------------
+   Unapproved application funnel: checklist first, then read-only plan detail.
+
+   This block only renders when canSeeBilling() is false, so nothing here may
+   read as a purchase affordance. Deliberately no filled accent on any plan,
+   no hover that implies an action, and the primary accent is spent once — on
+   the "Apply as a creator" button — the single thing we actually want clicked.
+------------------------------------------------------------------------------ */
+.st-appCheck{
+  border:1px solid var(--st-line);
+  background:var(--st-surface-2);
+  border-radius:var(--st-radius);
+  padding:16px;
+}
+.st-appCheckTitle{
+  margin:0 0 12px;
+  font-size:15px;font-weight:600;color:var(--st-ink);
+}
+.st-appSteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.st-appStep{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 12px;
+  border:1px solid var(--st-line);
+  border-radius:10px;
+  background:var(--st-bg);
+}
+.st-appStep[data-state="current"]{border-color:var(--st-accent)}
+.st-appStep[data-state="locked"]{opacity:.62}
+.st-appStepIcon{
+  display:flex;align-items:center;justify-content:center;
+  width:24px;height:24px;flex:none;
+  border-radius:var(--st-radius-pill);
+  background:var(--st-surface-3);
+  color:var(--st-ink-2);
+}
+.st-appStep[data-state="done"] .st-appStepIcon{background:var(--st-accent-soft);color:var(--st-accent)}
+.st-appStepBody{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.st-appStepTitle{font-size:13.5px;font-weight:600;color:var(--st-ink)}
+.st-appStepDetail{font-size:12px;line-height:1.5;color:var(--st-ink-3)}
+.st-appStepTag{flex:none;font-size:11px;font-weight:600;color:var(--st-ink-3);padding-top:2px}
+.st-appStep[data-state="current"] .st-appStepTag{color:var(--st-accent)}
+.st-appCheckActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.st-appCheckBtn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 14px;
+  border:1px solid var(--st-line-strong);
+  border-radius:var(--st-radius);
+  background:var(--st-surface);
+  color:var(--st-ink);
+  font-size:13.5px;font-weight:600;
+  text-decoration:none;
+}
+.st-appCheckBtn:hover{background:var(--st-surface-3)}
+.st-appCheckBtn--primary{
+  border-color:transparent;
+  background:var(--st-accent-cta);
+  color:#fff;
+}
+.st-appCheckBtn--primary:hover{background:var(--st-accent-press)}
+
+/* Read-only plan detail — each paid plan under its own heading. */
+.st-roPlans{margin-top:20px}
+.st-roPlansTitle{margin:0 0 12px;font-size:15px;font-weight:600;color:var(--st-ink)}
+.st-roPlansList{display:flex;flex-direction:column;gap:12px}
+.st-roPlan{
+  border:1px solid var(--st-line);
+  background:var(--st-surface);
+  border-radius:var(--st-radius);
+  padding:16px;
+}
+.st-roPlanName{margin:0;font-size:16px;font-weight:600;color:var(--st-ink)}
+.st-roPlanBadge{
+  display:inline-block;margin-top:6px;
+  padding:2px 8px;border-radius:var(--st-radius-pill);
+  background:var(--st-accent-soft);color:var(--st-accent);
+  font-size:11px;font-weight:600;
+}
+.st-roPlanPrice{margin:8px 0 0;display:flex;align-items:baseline;gap:3px}
+.st-roPlanAmount{font-size:22px;font-weight:700;color:var(--st-ink)}
+.st-roPlanCadence{font-size:13px;color:var(--st-ink-3)}
+.st-roPlanWas{margin:2px 0 0;font-size:12px;color:var(--st-ink-3);text-decoration:line-through}
+.st-roPlanSummary{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--st-ink-2)}
+.st-roPlanFeatures{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.st-roPlanFeature{
+  display:flex;align-items:flex-start;gap:7px;
+  font-size:13px;line-height:1.5;color:var(--st-ink-2);
+}
+.st-roPlanFeature svg{flex:none;margin-top:2px;color:var(--st-ink-3)}
+.st-roPlansNote{margin:14px 0 0;font-size:12.5px;line-height:1.55;color:var(--st-ink-3)}
+

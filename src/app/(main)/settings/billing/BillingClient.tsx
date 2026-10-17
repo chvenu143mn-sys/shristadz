@@ -11,6 +11,9 @@ import { STATUS_LABELS, planDisplayName, type PlanOffer } from "@/lib/plan-prese
 import type { BillingCycle } from "@/lib/pricing-types";
 import { RazorpayWindow, loadCheckoutJs } from "@/lib/razorpay-checkout";
 import { PurchaseStateBanner } from "./PurchaseStateBanner";
+import { ApplicationChecklist } from "./ApplicationChecklist";
+import { ReadOnlyPlans } from "./ReadOnlyPlans";
+import type { BrandPathRow, CreatorPathRow } from "@/lib/account-paths";
 import { CurrentPlanHero } from "./CurrentPlanHero";
 import { PlanGrid } from "./PlanGrid";
 import { ComparisonTable } from "./ComparisonTable";
@@ -39,6 +42,15 @@ export interface BillingClientProps {
   };
   intent: "creator" | null;
   isCreator: boolean;
+  /**
+   * Whether this account is an approved creator or brand. Server-computed by
+   * `canSeeBilling`, the same predicate the settings nav uses to decide whether
+   * to link here at all. When false the page becomes a funnel: checklist, then
+   * application, then read-only plan detail — and no checkout anywhere.
+   */
+  approved: boolean;
+  /** The applicant's real, per-path application state for the checklist. */
+  application: { creator: CreatorPathRow; brand: BrandPathRow };
   pendingCheckout: { planId: string | null; since: string | null } | null;
   /**
    * Recovery affordance for a failed renewal. Null for everyone else. The page
@@ -304,8 +316,20 @@ export default function BillingClient(props: BillingClientProps) {
           />
         )}
 
-        {/* Cycle switcher for non-entitled users browsing upgrades */}
-        {!purchaseInFlight && !isEntitled && annualSellable && (
+        {/* Unapproved visitor: check the application, then apply. Rendered
+            before every plan surface so status is never mistaken for a plan
+            they are already able to buy. */}
+        {!purchaseInFlight && !props.approved && (
+          <ApplicationChecklist
+            creator={props.application.creator}
+            brand={props.application.brand}
+            intent={props.intent}
+          />
+        )}
+
+        {/* Cycle switcher for non-entitled users browsing upgrades. Approved
+            only — there is no cycle to pick while checkout is still locked. */}
+        {!purchaseInFlight && props.approved && !isEntitled && annualSellable && (
           <div className="st-cycleWrap">
             <div className="st-cycle">
               <div className="st-cyclePill" data-annual={cycle === "annual"} />
@@ -337,8 +361,11 @@ export default function BillingClient(props: BillingClientProps) {
 
         {/* Plan grid, Elite strip and comparison table are all plan surfaces.
             Hidden only while the creator block below will render — otherwise an
-            approved creator following an ?intent=creator link gets no plans at all. */}
+            approved creator following an ?intent=creator link gets no plans at
+            all. Gated on `approved` first: this is the one block that carries
+            Buy buttons, so it is where an unqualified visitor must stop. */}
         {!purchaseInFlight &&
+          props.approved &&
           (props.intent !== "creator" || props.isCreator) && (
           <>
             <PlanGrid
@@ -392,6 +419,11 @@ export default function BillingClient(props: BillingClientProps) {
             plans={props.plans}
           />
         )}
+
+        {/* Read-only plan detail last: by now the visitor has seen their
+            application status and the form itself, so prices land as reference
+            material rather than an invitation to check out. */}
+        {!purchaseInFlight && !props.approved && <ReadOnlyPlans plans={props.plans} />}
 
         <p className="st-footnote">
           Access unlocks as soon as your payment is confirmed, and stays active until the end of the period you paid for. Razorpay processes the payment; card details never reach our servers.

@@ -112,7 +112,7 @@
 .st-row-title{font-size:14px;font-weight:600;color:var(--st-ink);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-row-sub{font-size:12px;color:var(--st-ink-3);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-row-sub--wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.st-row-value{font-size:12px;color:var(--st-ink-3);white-space:nowrap;flex:none}
+.st-row-value{font-size:12px;color:var(--st-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;max-width:60%}
 .st-row-value--cap{font-size:11px;letter-spacing:0.02em}
 .st-row-right{display:flex;align-items:center;gap:8px;flex:none}
 .st-chevron{color:var(--st-ink-3);flex:none;display:flex;transition:transform 150ms ease}
@@ -728,6 +728,14 @@
 
 /* ── Current subscriber: a receipt, not a sales page ───────────────────── */
 .st-eliteWrap{margin-top:12px}
+.st-eliteAction{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.st-elitePending,.st-eliteActive{
+  display:inline-flex;align-items:center;height:32px;padding:0 12px;
+  border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;
+}
+.st-elitePending{background:var(--st-surface-3);color:var(--st-ink-2)}
+.st-eliteActive{background:var(--st-accent-soft);color:var(--st-accent-ink)}
+.st-eliteError{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-danger)}
 .st-priceCurrent{
   border:1px solid var(--st-line);border-radius:var(--st-radius-lg);
   background:var(--st-surface);padding:20px 18px;

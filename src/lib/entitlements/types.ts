@@ -23,6 +23,7 @@ export type PlanStatus =
 
 export type Entitlements = {
   videoLimit: number;
+  dealLimit: number;
   analytics: boolean;
   maxResolution: "720p" | "1080p";
   priorityModeration: boolean;
@@ -40,6 +41,7 @@ export type Subscription = {
 export const PlanEntitlements: Record<PlanId, Entitlements> = {
   FREE: {
     videoLimit: 4,
+    dealLimit: 0,
     analytics: false,
     maxResolution: "720p",
     priorityModeration: false,
@@ -47,6 +49,7 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
   },
   PRO: {
     videoLimit: 20,
+    dealLimit: 10,
     analytics: true,
     maxResolution: "1080p",
     priorityModeration: true,
@@ -54,6 +57,7 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
   },
   GOLD: {
     videoLimit: 60,
+    dealLimit: 50,
     analytics: true,
     maxResolution: "1080p",
     priorityModeration: true,
@@ -61,6 +65,7 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
   },
   ELITE: {
     videoLimit: 100,
+    dealLimit: 200,
     analytics: true,
     maxResolution: "1080p",
     priorityModeration: true,

@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
 
     const rows = (users ?? [])
       .map((u) => {
-        const row = u as Record<string, unknown>;
+        const row = u as any as Record<string, unknown>;
         const accountStatus = (row.accountStatus as string) ?? "ACTIVE";
         const role = (row.role as string) ?? "USER";
         const createdAt = row.createdAt as string | null;
@@ -108,6 +108,7 @@ export async function GET(request: NextRequest) {
           planRenewsAt: (row.planRenewsAt as string | null) ?? null,
           followers: (row.followerCount as number) ?? 0,
           videos: (row.videoCount as number) ?? 0,
+          dealLimit: (row.dealLimit as number) ?? 0,
           joined: createdAt ? new Date(createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
         };
       });
@@ -145,7 +146,7 @@ export async function PATCH(request: NextRequest) {
     if (!(await mayActOn(admin, auth.user.id, id))) {
       return adminError(request, PEER_ADMIN_DENIED, 403);
     }
-    const patch: Database["public"]["Tables"]["User"]["Update"] = {};
+    const patch = {} as Record<string, unknown>;
     if (role !== undefined) {
       if (!isInSet(role, USER_ROLES)) {
         return adminError(request, "Invalid role", 400);
@@ -168,20 +169,21 @@ export async function PATCH(request: NextRequest) {
     const { data: before } = await admin.from("User").select("role, isVerified").eq("id", id).maybeSingle();
     // `.select("id")` so a mistyped/stale id answers 404 instead of a green
     // "updated" toast and an audit row for a write that touched 0 rows.
-    const { data: updated, error } = await admin.from("User").update(patch).eq("id", id).select("id");
+    const { data: updated, error } = await admin.from("User").update(patch as any).eq("id", id).select("id");
     if (error) throw error;
     if (!updated || updated.length === 0) {
       return adminError(request, "User not found", 404);
     }
+    const beforeTyped = before as any;
     await logAdminAction({
       action: "user.update",
       resourceType: "User",
       resourceId: id,
-      before: { role: before?.role, isVerified: before?.isVerified },
+      before: { role: beforeTyped?.role, isVerified: beforeTyped?.isVerified },
       after: { role: patch.role, isVerified: patch.isVerified },
       request,
     });
-    if (patch.role !== undefined && before?.role !== patch.role) {
+    if (patch.role !== undefined && beforeTyped?.role !== patch.role) {
       if (patch.role === "SUSPENDED") {
         await notifyUser({
           userId: id,
@@ -190,7 +192,7 @@ export async function PATCH(request: NextRequest) {
           body: "Your account has been suspended. You can't post, comment or interact until it's reactivated.",
           data: { action: "suspended" },
         });
-      } else if (before?.role === "SUSPENDED") {
+      } else if (beforeTyped?.role === "SUSPENDED") {
         await notifyUser({
           userId: id,
           type: "ACCOUNT_UPDATE",
@@ -200,7 +202,7 @@ export async function PATCH(request: NextRequest) {
         });
       }
     }
-    if (patch.isVerified === true && before?.isVerified === false) {
+    if (patch.isVerified !== undefined && beforeTyped?.isVerified === false) {
       await notifyUser({
         userId: id,
         type: "ACCOUNT_UPDATE",

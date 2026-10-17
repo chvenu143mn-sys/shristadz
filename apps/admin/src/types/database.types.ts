@@ -460,6 +460,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"DealCategory": {
+                  Row: {
+                    "createdAt": string,"description": string | null,"id": string,"isActive": boolean,"name": string,"slotCount": number,"slug": string,"updatedAt": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "createdAt"?: string,"description"?: string | null,"id"?: string,"isActive"?: boolean,"name": string,"slotCount"?: number,"slug": string,"updatedAt"?: string
+                  }
+                  Update: {
+                    "createdAt"?: string,"description"?: string | null,"id"?: string,"isActive"?: boolean,"name"?: string,"slotCount"?: number,"slug"?: string,"updatedAt"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"DealSlot": {
+                  Row: {
+                    "brandId": string,"categoryId": string,"createdAt": string,"expiresAt": string | null,"reservedAt": string | null,"status": string,"usedAt": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brandId": string,"categoryId": string,"createdAt"?: string,"expiresAt"?: string | null,"id"?: string,"reservedAt"?: string | null,"status"?: string,"usedAt"?: string | null
+                  }
+                  Update: {
+                    "brandId"?: string,"categoryId"?: string,"createdAt"?: string,"expiresAt"?: string | null,"id"?: string,"reservedAt"?: string | null,"status"?: string,"usedAt"?: string | null
+                  }
+                  Relationships: [
+                    {
+       foreignKeyName: "DealSlot_brandId_fkey"
+       columns: ["brandId"]
+ isOneToOne: false
+       referencedRelation: "User"
+       referencedColumns: ["id"]
+     },{
+       foreignKeyName: "DealSlot_categoryId_fkey"
+       columns: ["categoryId"]
+ isOneToOne: false
+       referencedRelation: "DealCategory"
+       referencedColumns: ["id"]
+     }
+                  ]
                 },"EliteGrant": {
                   Row: {
                     "createdAt": string,"decidedAt": string | null,"decisionBy": string | null,"durationDays": number | null,"feedback": string | null,"grantedAt": string | null,"grantedById": string | null,"id": string,"note": string | null,"priorPlan": string | null,"priorStatus": string | null,"state": string,"userId": string,"validUntil": string | null
@@ -1152,11 +1192,11 @@ isOneToOne: false
                   ]
                 },"User": {
                   Row: {
-                    "accountStatus": string,"admin_role": string | null,"allowComments": boolean,"beautyProfile": Json | null,"bio": string | null,"contentPreferences": Json | null,"createdAt": string,"deletedAt": string | null,"email": string,"followerCount": number,"followingCount": number,"id": string,"image": string | null,"isAdmin": boolean,"isPrivateAccount": boolean,"isVerified": boolean,"lastLoginAt": string | null,"lastLoginIp": string | null,"lastLoginUa": string | null,"likeCount": number,"mfaEmailEnabled": boolean,"name": string | null,"onboardingCompletedAt": string | null,"onboardingIntent": string | null,"onboardingStep": string | null,"passwordHash": string | null,"pendingPlanChangeAt": string | null,"pendingPlanChangeTo": string | null,"pendingPlanId": string | null,"pendingSinceAt": string | null,"pendingSubscriptionId": string | null,"plan": string,"planRef": string | null,"planRenewsAt": string | null,"planStartedAt": string | null,"planStatus": string,"purgeAt": string | null,"referralCode": string | null,"referralCount": number,"referredBy": string | null,"restoreSnapshot": Json | null,"role": string,"showActivityStatus": boolean,"showLikedVideos": boolean,"totpConfirmedAt": string | null,"totpEnabled": boolean,"totpRecoveryCodes": NonNullable<Json>,"totpSecret": string | null,"updatedAt": string,"username": string,"videoCount": number,"videoVisibility": string
+                    "accountStatus": string,"admin_role": string | null,"allowComments": boolean,"beautyProfile": Json | null,"bio": string | null,"contentPreferences": Json | null,"createdAt": string,"deletedAt": string | null,"dealLimit": number,"email": string,"followerCount": number,"followingCount": number,"id": string,"image": string | null,"isAdmin": boolean,"isPrivateAccount": boolean,"isVerified": boolean,"lastLoginAt": string | null,"lastLoginIp": string | null,"lastLoginUa": string | null,"likeCount": number,"mfaEmailEnabled": boolean,"name": string | null,"onboardingCompletedAt": string | null,"onboardingIntent": string | null,"onboardingStep": string | null,"passwordHash": string | null,"pendingPlanChangeAt": string | null,"pendingPlanChangeTo": string | null,"pendingPlanId": string | null,"pendingSinceAt": string | null,"pendingSubscriptionId": string | null,"plan": string,"planRef": string | null,"planRenewsAt": string | null,"planStartedAt": string | null,"planStatus": string,"purgeAt": string | null,"referralCode": string | null,"referralCount": number,"referredBy": string | null,"restoreSnapshot": Json | null,"role": string,"showActivityStatus": boolean,"showLikedVideos": boolean,"totpConfirmedAt": string | null,"totpEnabled": boolean,"totpRecoveryCodes": NonNullable<Json>,"totpSecret": string | null,"updatedAt": string,"username": string,"videoCount": number,"videoVisibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accountStatus"?: string,"admin_role"?: string | null,"allowComments"?: boolean,"beautyProfile"?: Json | null,"bio"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string,"deletedAt"?: string | null,"email": string,"followerCount"?: number,"followingCount"?: number,"id": string,"image"?: string | null,"isAdmin"?: boolean,"isPrivateAccount"?: boolean,"isVerified"?: boolean,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number,"mfaEmailEnabled"?: boolean,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingIntent"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanChangeAt"?: string | null,"pendingPlanChangeTo"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string,"showActivityStatus"?: boolean,"showLikedVideos"?: boolean,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean,"totpRecoveryCodes"?: NonNullable<Json>,"totpSecret"?: string | null,"updatedAt": string,"username": string,"videoCount"?: number,"videoVisibility"?: string
+                    "accountStatus"?: string,"admin_role"?: string | null,"allowComments"?: boolean,"beautyProfile"?: Json | null,"bio"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string,"deletedAt"?: string | null,"dealLimit"?: number,"email": string,"followerCount"?: number,"followingCount"?: number,"id": string,"image"?: string | null,"isAdmin"?: boolean,"isPrivateAccount"?: boolean,"isVerified"?: boolean,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number,"mfaEmailEnabled"?: boolean,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingIntent"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanChangeAt"?: string | null,"pendingPlanChangeTo"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string,"showActivityStatus"?: boolean,"showLikedVideos"?: boolean,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean,"totpRecoveryCodes"?: NonNullable<Json>,"totpSecret"?: string | null,"updatedAt": string,"username": string,"videoCount"?: number,"videoVisibility"?: string
                   }
                   Update: {
                     "accountStatus"?: string,"admin_role"?: string | null,"allowComments"?: boolean,"beautyProfile"?: Json | null,"bio"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string,"deletedAt"?: string | null,"email"?: string,"followerCount"?: number,"followingCount"?: number,"id"?: string,"image"?: string | null,"isAdmin"?: boolean,"isPrivateAccount"?: boolean,"isVerified"?: boolean,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number,"mfaEmailEnabled"?: boolean,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingIntent"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanChangeAt"?: string | null,"pendingPlanChangeTo"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string,"showActivityStatus"?: boolean,"showLikedVideos"?: boolean,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean,"totpRecoveryCodes"?: NonNullable<Json>,"totpSecret"?: string | null,"updatedAt"?: string,"username"?: string,"videoCount"?: number,"videoVisibility"?: string
@@ -1238,7 +1278,7 @@ isOneToOne: true
                   ]
                 },"user_orphan_backup_20260926": {
                   Row: {
-                    "accountStatus": string | null,"admin_role": string | null,"allowComments": boolean | null,"beautyProfile": Json | null,"bio": string | null,"contentPreferences": Json | null,"createdAt": string | null,"deletedAt": string | null,"email": string | null,"followerCount": number | null,"followingCount": number | null,"id": string | null,"image": string | null,"isAdmin": boolean | null,"isPrivateAccount": boolean | null,"isVerified": boolean | null,"lastLoginAt": string | null,"lastLoginIp": string | null,"lastLoginUa": string | null,"likeCount": number | null,"mfaEmailEnabled": boolean | null,"name": string | null,"onboardingCompletedAt": string | null,"onboardingStep": string | null,"passwordHash": string | null,"pendingPlanId": string | null,"pendingSinceAt": string | null,"pendingSubscriptionId": string | null,"plan": string | null,"planRef": string | null,"planRenewsAt": string | null,"planStartedAt": string | null,"planStatus": string | null,"purgeAt": string | null,"referralCode": string | null,"referralCount": number | null,"referredBy": string | null,"restoreSnapshot": Json | null,"role": string | null,"showActivityStatus": boolean | null,"showLikedVideos": boolean | null,"totpConfirmedAt": string | null,"totpEnabled": boolean | null,"totpRecoveryCodes": Json | null,"totpSecret": string | null,"updatedAt": string | null,"username": string | null,"videoCount": number | null,"videoVisibility": string | null
+                    "accountStatus": string | null,"admin_role": string | null,"allowComments": boolean | null,"beautyProfile": Json | null,"bio": string | null,"contentPreferences": Json | null,"createdAt": string | null,"deletedAt": string | null,"dealLimit": number,"email": string | null,"followerCount": number | null,"followingCount": number | null,"id": string | null,"image": string | null,"isAdmin": boolean | null,"isPrivateAccount": boolean | null,"isVerified": boolean | null,"lastLoginAt": string | null,"lastLoginIp": string | null,"lastLoginUa": string | null,"likeCount": number | null,"mfaEmailEnabled": boolean | null,"name": string | null,"onboardingCompletedAt": string | null,"onboardingStep": string | null,"passwordHash": string | null,"pendingPlanId": string | null,"pendingSinceAt": string | null,"pendingSubscriptionId": string | null,"plan": string | null,"planRef": string | null,"planRenewsAt": string | null,"planStartedAt": string | null,"planStatus": string | null,"purgeAt": string | null,"referralCode": string | null,"referralCount": number | null,"referredBy": string | null,"restoreSnapshot": Json | null,"role": string | null,"showActivityStatus": boolean | null,"showLikedVideos": boolean | null,"totpConfirmedAt": string | null,"totpEnabled": boolean | null,"totpRecoveryCodes": Json | null,"totpSecret": string | null,"updatedAt": string | null,"username": string | null,"videoCount": number | null,"videoVisibility": string | null
                   }
                   ComputedFields: never
                   Insert: {
@@ -1507,6 +1547,23 @@ isOneToOne: false
                            },
 "deal_in_window":
 { Args: { "p_ends": string,"p_starts": string,"p_status": string }; Returns: boolean
+                           },
+"get_deal_quota":
+{ Args: { "p_user_id": string }; Returns: { "remaining": number,"limit": number,"used": number }
+                           },
+"get_category_slots":
+{ Args: { "p_category_slug": string }; Returns: {
+              "available": number,"total": number,"brandId": string
+            }
+                           },
+"mark_deal_used":
+{ Args: { "p_category_slug": string,"p_user_id": string }; Returns: undefined
+                           },
+"release_deal_post":
+{ Args: { "p_category_slug": string,"p_user_id": string }; Returns: undefined
+                           },
+"reserve_deal_post":
+{ Args: { "p_category_slug": string,"p_user_id": string }; Returns: string
                            },
 "decide_elite_request":
 { Args: { "p_admin"?: string,"p_decision": string,"p_duration_days"?: number,"p_feedback"?: string,"p_id": string }; Returns: Json

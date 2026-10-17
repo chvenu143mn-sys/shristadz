@@ -112,6 +112,111 @@ export async function releaseVideoUpload(userId: string): Promise<void> {
 }
 
 /**
+ * Deal limit configuration per plan. FREE brands cannot post deals.
+ */
+export const DEAL_LIMITS: Record<PlanId, number> = {
+  FREE: 0,
+  PRO: 10,
+  GOLD: 50,
+  ELITE: 200,
+};
+
+/**
+ * Deal slot functions - category-based slot management
+ * Admins control slot quotas via DealCategory.slotCount
+ * 
+ * These functions are now implemented as RPCs in the database.
+ * The entitlements.ts file provides helper functions for the main app.
+ */
+
+export type DealSlotInfo = {
+  available: number;
+  total: number;
+  brandId: string | null;
+};
+
+/**
+ * Check available slots for a category
+ */
+export async function getCategorySlots(categorySlug: string): Promise<DealSlotInfo | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("get_category_slots", {
+    p_category_slug: categorySlug,
+  });
+  if (error) throw error;
+  if (!data || !Array.isArray(data) || data.length === 0) return null;
+  return data[0] as DealSlotInfo;
+}
+
+/**
+ * Reserve a deal slot for a brand
+ * Returns the slot ID if successful, null otherwise
+ */
+export async function reserveDealSlot(userId: string, categorySlug: string): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("reserve_deal_post", {
+    p_user_id: userId,
+    p_category_slug: categorySlug,
+  });
+  if (error) throw error;
+  return typeof data === "string" ? data : null;
+}
+
+/**
+ * Release a reserved deal slot
+ */
+export async function releaseDealSlot(userId: string, categorySlug: string): Promise<void> {
+  const admin = createAdminClient();
+  await admin.rpc("release_deal_post", {
+    p_user_id: userId,
+    p_category_slug: categorySlug,
+  });
+}
+
+/**
+ * Mark a deal slot as used (when deal is published)
+ */
+export async function markDealSlotUsed(userId: string, categorySlug: string): Promise<void> {
+  const admin = createAdminClient();
+  await admin.rpc("mark_deal_used", {
+    p_user_id: userId,
+    p_category_slug: categorySlug,
+  });
+}
+
+/**
+ * Check if user can post deals based on their role
+ * Slot availability is checked at reservation time
+ */
+export async function canPostDeal(userId: string): Promise<{ canPost: boolean; reason?: string }> {
+  const admin = createAdminClient();
+  
+  // Check if user is a BRAND
+  const { data: user, error: userError } = await admin
+    .from("User")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (userError) throw userError;
+
+  if (user?.role !== "BRAND") {
+    return { canPost: false, reason: "Only brand accounts can post deals" };
+  }
+
+  return { canPost: true };
+}
+
+/** Legacy capacity check for backward compatibility */
+export async function checkAndReserveDealSlot(userId: string): Promise<{ success: boolean; code?: string; error?: string }> {
+  const { canPost, reason } = await canPostDeal(userId);
+  if (!canPost) {
+    return { success: false, code: "BRAND_ONLY", error: reason };
+  }
+  return { success: true };
+}
+
+/**
  * Creator approval gate.
  *
  * Controlled by the `creator_approval_required` AppSetting so enabling

@@ -255,16 +255,21 @@ export default function OnboardingClient({
 
   return (
     <main className="au-onboardingMain">
-      {step > 0 && (
-        <button type="button" onClick={back} className="au-onboardingBack" disabled={saving}>
-          Back
+      <div className="au-onboardingTopbar">
+        {step > 0 ? (
+          <button type="button" onClick={back} className="au-onboardingBack" disabled={saving}>
+            Back
+          </button>
+        ) : (
+          <span className="au-onboardingTopbarSpacer" aria-hidden="true" />
+        )}
+        <button type="button" onClick={skip} className="au-skipBtn" disabled={saving}>
+          Skip
         </button>
-      )}
-      <button type="button" onClick={skip} className="au-skipBtn" disabled={saving}>
-        Skip
-      </button>
+      </div>
 
       <div className="au-onboardingBody">
+        <div className="au-onboardingHero">
         {isWelcome ? (
           <div key={step}>
             <div className="au-onboardingIcon">
@@ -384,6 +389,7 @@ export default function OnboardingClient({
         ) : (
           <div />
         )}
+        </div>
 
         <div className="au-onboardingFooter">
           {error ? (

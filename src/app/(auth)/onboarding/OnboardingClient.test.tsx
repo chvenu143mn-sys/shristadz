@@ -26,6 +26,28 @@ async function renderAtPathScreen() {
   render(<OnboardingClient resumeStep="creator-intent" role="USER" />);
 }
 
+it("renders Back and Skip in one topbar row — the flow layout, not stacked absolute overlays", async () => {
+  render(<OnboardingClient resumeStep="interests" role="USER" />);
+  const topbar = document.querySelector(".au-onboardingTopbar");
+  expect(topbar).toBeTruthy();
+  const back = topbar?.querySelector("button.au-onboardingBack");
+  const skip = topbar?.querySelector("button.au-skipBtn");
+  expect(back?.textContent).toBe("Back");
+  expect(skip?.textContent).toBe("Skip");
+  // Siblings in one flow row: the old absolutely-positioned overlay pair is
+  // what let Back paint directly over the icon tile.
+  expect((back as Element).parentElement).toBe(topbar);
+  expect((skip as Element).parentElement).toBe(topbar);
+  expect(document.querySelector(".au-onboardingHero")).toBeTruthy();
+});
+
+it("shows a spacer instead of Back on the first slide", async () => {
+  render(<OnboardingClient resumeStep="welcome" role="USER" />);
+  expect(document.querySelector("button.au-onboardingBack")).toBeNull();
+  expect(document.querySelector(".au-onboardingTopbarSpacer")).toBeTruthy();
+  expect(document.querySelector("button.au-skipBtn")).toBeTruthy();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
 });

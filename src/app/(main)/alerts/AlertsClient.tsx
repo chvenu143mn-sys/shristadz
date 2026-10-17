@@ -83,7 +83,7 @@ export default function AlertsClient() {
         </div>
       </header>
       <div className="op-page-pad">
-        <p className="op-sub">We will notify you when a price drops · {alerts.length} active</p>
+        <p className="op-sub">We&apos;ll alert you the moment a price drops · {alerts.length} active</p>
       </div>
 
       {needsAuth ? (

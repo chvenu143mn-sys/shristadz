@@ -45,7 +45,10 @@ export function FeedEmptyState({ tab }: { tab: "for-you" | "following" }) {
           ? "Follow some creators to see their videos here."
           : "Be the first to upload a product video."}
       </p>
-      <Link href={tab === "following" ? "/discover" : "/upload"} className="fn-state-btn">
+      <Link
+        href={tab === "following" ? "/discover" : "/upload"}
+        className={`fn-state-btn${tab === "for-you" ? " fn-state-btn--primary" : ""}`}
+      >
         <Compass size={16} strokeWidth={2} aria-hidden />
         {tab === "following" ? "Find creators" : "Upload a video"}
       </Link>

@@ -1556,6 +1556,15 @@
   transition: transform 120ms ease;
 }
 
+.fn-state-btn--primary {
+  border: 0;
+  background: var(--fn-accent-cta);
+  color: var(--fn-ink);
+}
+.fn-state-btn--primary:hover {
+  background: var(--fn-accent-hover);
+}
+
 .fn-state-btn:active {
   transform: scale(0.96);
 }

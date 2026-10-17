@@ -3,19 +3,28 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
-import type { Entitlements, PlanId, Subscription } from "@/lib/entitlements/types";
-import { STATUS_LABELS, planDisplayName } from "@/lib/plan-presentation";
+import type { Entitlements, Subscription } from "@/lib/entitlements/types";
+import { STATUS_LABELS, planDisplayName, type PlanOffer } from "@/lib/plan-presentation";
 
 interface CurrentPlanHeroProps {
   subscription: Subscription;
   entitlements: Entitlements;
   quota: { used: number; limit: number; remaining: number };
+  /**
+   * The offer for the plan on this subscription, so the price on screen is the
+   * same price checkout charges. This was hardcoded to ₹399/₹799, which drifts
+   * from the server catalog the moment an admin overrides a display price — the
+   * customer would be quoted one number and charged another. Null falls back to
+   * the historical literals so a missing offer never blanks the line.
+   */
+  planOffer?: PlanOffer | null;
 }
 
 export function CurrentPlanHero({
   subscription,
   entitlements,
   quota,
+  planOffer,
 }: CurrentPlanHeroProps) {
   const { plan, status, renewsAt } = subscription;
   const isEntitled = status === "ACTIVE" && plan !== "FREE";
@@ -57,7 +66,16 @@ export function CurrentPlanHero({
     return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   }
 
-  const priceDisplay = plan === "FREE" ? "Free" : plan === "PRO" ? "₹399/month" : plan === "GOLD" ? "₹799/month" : "Free";
+  // Prefer the live offer; the literals remain only as a guard against a
+  // missing offer blanking the price line for a paying customer.
+  const priceDisplay =
+    plan === "FREE" || plan === "ELITE"
+      ? "Free"
+      : planOffer
+        ? `${planOffer.price}/${planOffer.cadence}`
+        : plan === "PRO"
+          ? "₹399/month"
+          : "₹799/month";
 
   return (
     <section className="st-priceCurrent">

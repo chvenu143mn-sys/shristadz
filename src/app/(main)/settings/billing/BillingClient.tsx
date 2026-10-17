@@ -313,6 +313,9 @@ export default function BillingClient(props: BillingClientProps) {
             subscription={props.subscription}
             entitlements={props.entitlements}
             quota={props.quota}
+            // Same offer the plan grid prices from, so the hero can never quote
+            // a number checkout would not charge.
+            planOffer={props.plans.find((p) => p.id === props.subscription.plan) ?? null}
           />
         )}
 

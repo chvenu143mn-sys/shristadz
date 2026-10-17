@@ -98,8 +98,18 @@ async function capture(page: Page, options: { mask?: Locator[] } = {}): Promise<
     scale: "css",
     // Cross-OS tolerance: same webfont rasterizes slightly differently on
     // Windows (baselines) vs Ubuntu (CI). Layout shifts blow far past this.
-    maxDiffPixelRatio: 0.03,
-    threshold: 0.3,
+    //
+    // CAPS (2026-10-17): the historical 0.03/0.3 was PROVEN unable to catch
+    // layout shifts on this app — threshold 0.3 scores every dark-on-dark
+    // pixel as "same" (charcoal tiles, dim copy on the black canvas), so the
+    // only counted pixels were the handful of bright glyphs (~2.6% of the
+    // image), and a 230px vertical layout move slipped under a 3% cap and
+    // matched. Verified empirically (red-canvas control, arbiter run). The
+    // current caps: ratio 0.008 ≈ 2600px on the 390x844 viewport (~2x the
+    // cross-OS font-AA noise), threshold 0.12 keeps font-AA sub-noise while
+    // making any bright-element move pop past the ratio cap.
+    maxDiffPixelRatio: 0.008,
+    threshold: 0.12,
     ...options,
   });
 }

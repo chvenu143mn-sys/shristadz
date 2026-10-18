@@ -125,6 +125,33 @@ export async function applyPlanEvent(input: PlanEventInput): Promise<void> {
 }
 
 /**
+ * Apply a validated plan transition WITH atomic pending state clearing.
+ * 
+ * This is an atomic version of applyPlanEvent() that also clears pending
+ * subscription columns in the SAME transaction. Use this in webhook handlers
+ * where you need to ensure pending state is cleared if the subscription
+ * event succeeds.
+ * 
+ * SECURITY: This function MUST be called from server-side code only (via
+ * service_role). The SQL function is granted only to service_role.
+ */
+export async function applySubscriptionEventWithPendingClear(input: PlanEventInput): Promise<null> {
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("apply_subscription_event_with_pending_clear", {
+    p_user_id: input.userId,
+    p_event: input.event,
+    p_to_plan: input.toPlan ?? undefined,
+    p_to_status: input.toStatus ?? undefined,
+    p_reason: input.reason ?? undefined,
+    p_actor: input.actor ?? undefined,
+    p_provider_ref: input.providerRef ?? undefined,
+    p_meta: (input.meta ?? {}) as Json,
+  });
+  if (error) throw error;
+  return null;
+}
+
+/**
  * Claim a provider event id for idempotent processing.
  *
  * Returns true when this call is the FIRST to see the event (process it), and

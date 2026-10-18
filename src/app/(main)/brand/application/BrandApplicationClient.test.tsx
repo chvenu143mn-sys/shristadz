@@ -15,7 +15,7 @@ vi.mock("@/hooks/useBack", () => ({ useBack: () => vi.fn() }));
 
 vi.mock("@/services/analytics", () => ({ trackEvent: trackEventMock }));
 
-import { BrandApplicationClient } from "./BrandApplicationClient";
+import { BrandApplicationClient, type BrandPathState } from "./BrandApplicationClient";
 
 const FIELD_LABELS = ["Brand name", "Website", "Category", "Contact email", "Pitch"];
 
@@ -291,11 +291,12 @@ describe("BrandApplicationClient approved holding", () => {
     email: "ravi@example.com",
     initial: {
       brandRow: {
-        state: "APPROVED_HOLDING",
+        state: "APPROVED_HOLDING" as BrandPathState,
         label: "Approved — Complete your brand profile",
         href: "/brand/application",
       },
       creatorCapability: false,
+      brandProfileComplete: false,
     },
   };
 

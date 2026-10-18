@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { applyPlanEvent, claimProviderEvent, configForPlan, findUserByPlanRef, findUserByPendingSubscriptionId, settleProviderEvent, type PlanEventInput } from "@/lib/subscriptions";
+import { claimProviderEvent, configForPlan, findUserByPlanRef, findUserByPendingSubscriptionId, settleProviderEvent, applySubscriptionEventWithPendingClear, type PlanEventInput } from "@/lib/subscriptions";
 import { logSecurityEvent } from "@/lib/security-log";
 import { notifySubscriptionEvent } from "@/lib/subscription-alerts";
 import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
@@ -308,7 +308,11 @@ export async function POST(request: Request) {
       }
     }
 
-    await applyPlanEvent({
+    // Use atomic function that clears pending state in same transaction as plan event.
+    // This ensures: subscription is active AND pending columns are cleared together,
+    // preventing the edge case where pending columns would remain after a successful
+    // subscription activation (blocking future checkouts).
+    await applySubscriptionEventWithPendingClear({
       userId,
       event: transition.event,
       toPlan: transition.toPlan ?? null,
@@ -357,39 +361,6 @@ export async function POST(request: Request) {
         amountPaise: paymentDetails?.amountPaise,
         paymentDetails,
       });
-    }
-
-    // Any confirmed webhook for this subscription ends the "pending checkout"
-    // state — activated, cancelled, halted or refunded alike. Clearing only on
-    // ACTIVATED meant every other outcome left the customer locked out of
-    // checkout until the pending row went stale.
-    if (subscriptionId) {
-      const admin = createAdminClient();
-      await admin
-        .from("User")
-        .update({
-          pendingSubscriptionId: null,
-          pendingPlanId: null,
-          pendingSinceAt: null,
-        })
-        .eq("id", userId)
-        .eq("pendingSubscriptionId", subscriptionId);
-    }
-
-    // A plan change takes effect when the webhook confirms the NEW plan. Clear
-    // the intent only on match — a webhook for the old plan (or an unrelated
-    // event) must not erase it. Best-effort: missing columns are ignored.
-    if (transition.toPlan && (transition.event === "ACTIVATED" || transition.event === "RENEWED")) {
-      try {
-        const admin = createAdminClient();
-        await admin
-          .from("User")
-          .update({ pendingPlanChangeTo: null, pendingPlanChangeAt: null })
-          .eq("id", userId)
-          .eq("pendingPlanChangeTo", transition.toPlan);
-      } catch (clearErr) {
-        console.error("[razorpay] pending-plan-change clear failed", clearErr);
-      }
     }
 
     await settleProviderEvent(SOURCE, providerEventId);

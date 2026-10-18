@@ -64,6 +64,7 @@ const navGroups = [
     items: [
       { href: "/videos", label: "Videos", icon: Video },
       { href: "/deals", label: "Deals", icon: Tag },
+      { href: "/deal-categories", label: "Deal Slots", icon: IndianRupee },
       { href: "/categories", label: "Categories", icon: FolderOpen },
       { href: "/moderation", label: "Moderation", icon: ShieldAlert },
       { href: "/reports", label: "Reports", icon: Flag },

@@ -1488,6 +1488,9 @@ isOneToOne: false
 "apply_plan_event":
 { Args: { "p_actor"?: string,"p_event": string,"p_meta"?: Json,"p_provider_ref"?: string,"p_reason"?: string,"p_renews_at"?: string,"p_to_plan"?: string,"p_to_status"?: string,"p_user_id": string }; Returns: Json
                            },
+"apply_subscription_event_with_pending_clear":
+{ Args: { "p_actor"?: string,"p_event": string,"p_meta"?: Json,"p_provider_ref"?: string,"p_reason"?: string,"p_to_plan"?: string,"p_to_status"?: string,"p_user_id": string }; Returns: Json
+                            },
 "approve_creator_application":
 { Args: { "p_admin_user_id": string,"p_application_id": string }; Returns: Json
                            },

@@ -52,6 +52,9 @@ vi.mock("@/lib/subscriptions", () => ({
   applyPlanEvent: async (input: Record<string, unknown>) => {
     mocks.applied.push(input);
   },
+  applySubscriptionEventWithPendingClear: async (input: Record<string, unknown>) => {
+    mocks.applied.push(input);
+  },
 }));
 
 vi.mock("@/lib/security-log", () => ({

@@ -30,6 +30,14 @@ import { SESSION_MARKER_COOKIE } from "@/lib/flow/client-role";
 
 const SESSION_COOKIE_RE = /^sb-.*-auth-token/;
 const SESSION_REFRESH_TIMEOUT_MS = 4_000;
+// updateSession()'s only effect is the cookie rotation it returns — its GoTrue
+// answer is discarded (src/lib/supabase/middleware.ts awaits getUser() and uses
+// nothing), so while the access token we already hold is well inside its
+// lifetime there is nothing to rotate. Reading `exp` off that cookie removes one
+// GoTrue round trip — DNS+TLS on a cold instance — from the critical path of
+// most requests. An unreadable claim, a missing claim or an imminent expiry all
+// fall through to the full check, so a malformed cookie can never pin a session.
+const SESSION_REFRESH_SKIP_WHILE_FRESH_MS = 5 * 60_000;
 
 const PROXY = { limit: 300, windowMs: 60_000 } as const;
 const MAINTENANCE_CACHE_MS = 30_000;
@@ -361,6 +369,10 @@ async function refreshAuthSession(
   requestHeaders: Headers
 ): Promise<ResponseCookie[] | null> {
   if (!request.cookies.getAll().some((c) => SESSION_COOKIE_RE.test(c.name))) return null;
+  const expiresAt = sessionClaims(request)?.expiresAt;
+  if (expiresAt !== null && expiresAt !== undefined && expiresAt - Date.now() > SESSION_REFRESH_SKIP_WHILE_FRESH_MS) {
+    return null;
+  }
   try {
     const sessionResponse = await Promise.race([
       updateSession(request),
@@ -439,11 +451,12 @@ function decodeBase64Url(value: string): string {
 /**
  * Identity of the signed-in account, read locally out of the Supabase session
  * cookie: `sub` to bind the MFA tickets to, `iat` to bind the no-factor proof
- * to one session. Nothing here authorises anything on its own — the signature
- * is checked by Supabase on the way in and again inside `requireAuth` — it only
- * tells the gate WHICH account the tickets must belong to.
+ * to one session, `exp` to tell whether the session refresh has anything left to
+ * rotate. Nothing here authorises anything on its own — the signature is checked
+ * by Supabase on the way in and again inside `requireAuth` — it only tells the
+ * gate WHICH account the tickets must belong to.
  */
-function sessionClaims(request: NextRequest): { userId: string; issuedAt: number; accessToken: string } | null {
+function sessionClaims(request: NextRequest): { userId: string; issuedAt: number; accessToken: string; expiresAt: number | null } | null {
   const chunks: Array<{ index: number; value: string }> = [];
   for (const cookie of request.cookies.getAll()) {
     const match = cookie.name.match(SESSION_CHUNK_RE);
@@ -464,9 +477,9 @@ function sessionClaims(request: NextRequest): { userId: string; issuedAt: number
 
   const segments = accessToken.split(".");
   if (segments.length !== 3) return null;
-  let claims: { sub?: unknown; iat?: unknown };
+  let claims: { sub?: unknown; iat?: unknown; exp?: unknown };
   try {
-    claims = JSON.parse(decodeBase64Url(segments[1])) as { sub?: unknown; iat?: unknown };
+    claims = JSON.parse(decodeBase64Url(segments[1])) as { sub?: unknown; iat?: unknown; exp?: unknown };
   } catch {
     return null;
   }
@@ -475,6 +488,7 @@ function sessionClaims(request: NextRequest): { userId: string; issuedAt: number
     userId: claims.sub,
     issuedAt: typeof claims.iat === "number" ? claims.iat : 0,
     accessToken,
+    expiresAt: typeof claims.exp === "number" ? claims.exp * 1000 : null,
   };
 }
 
@@ -788,6 +802,13 @@ export const config = {
   runtime: "nodejs",
   matcher: [
     "/api/:path*",
-    "/((?!_next/static|_next/image|_next/data|favicon.ico|sw\\.js|manifest\\.json|sitemap\\.xml|robots\\.txt|llms\\.txt|screenshots/|widgets/|\\.well-known/)(?!api/).*)",
+    // Shipped brand assets (icons/brand/splash/social) stay out of the chain on
+    // purpose: next.config.js headers() still covers them with nosniff and
+    // Permissions-Policy, CSP on an asset response governs nothing (the document
+    // that embeds it supplies the CSP), and they carry no session to refresh —
+    // yet each first-open fetch was paying the maintenance read, the proxy rate
+    // limit and a GoTrue round trip. Live logs showed /icons/icon-144.png
+    // running this middleware.
+    "/((?!_next/static|_next/image|_next/data|favicon.ico|sw\\.js|manifest\\.json|sitemap\\.xml|robots\\.txt|llms\\.txt|screenshots/|widgets/|icons/|brand/|splash/|social/|\\.well-known/)(?!api/).*)",
   ],
 };

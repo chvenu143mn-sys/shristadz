@@ -52,11 +52,11 @@ begin
   -- or rejected events (unconfigured plan).
   update "User"
   set
-    pendingSubscriptionId = null,
-    pendingPlanId = null,
-    pendingSinceAt = null
+    "pendingSubscriptionId" = null,
+    "pendingPlanId" = null,
+    "pendingSinceAt" = null
   where id = p_user_id
-    and pendingSubscriptionId is not null;
+    and "pendingSubscriptionId" is not null;
 
   -- Clear pending plan change on ACTIVATED or RENEWED events
   -- The plan change applies to the NEW plan, so only clear when transitioning
@@ -64,17 +64,17 @@ begin
   if v_status in ('ACTIVE', 'CANCELLED') and p_to_plan is not null then
     update "User"
     set
-      pendingPlanChangeTo = null,
-      pendingPlanChangeAt = null
+      "pendingPlanChangeTo" = null,
+      "pendingPlanChangeAt" = null
     where id = p_user_id
-      and pendingPlanChangeTo = p_to_plan;
+      and "pendingPlanChangeTo" = p_to_plan;
   end if;
 
   return v_result;
 end;
 $$;
 
-revoke all on function public.apply_subscription_event_with_pending_clear(text, text, text, text, text, text, text, jsonb) from public;
-revoke all on function public.apply_subscription_event_with_pending_clear(text, text, text, text, text, text, text, jsonb) from anon;
-revoke all on function public.apply_subscription_event_with_pending_clear(text, text, text, text, text, text, text, jsonb) from authenticated;
-grant execute on function public.apply_subscription_event_with_pending_clear(text, text, text, text, text, text, text, jsonb) to service_role;
+GRANT EXECUTE ON FUNCTION public.apply_subscription_event_with_pending_clear(text, text, text, text, text, text, text, jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.apply_subscription_event_with_pending_clear(text, text, text, text, text, text, text, jsonb) FROM public;
+REVOKE ALL ON FUNCTION public.apply_subscription_event_with_pending_clear(text, text, text, text, text, text, text, jsonb) FROM anon;
+REVOKE ALL ON FUNCTION public.apply_subscription_event_with_pending_clear(text, text, text, text, text, text, text, jsonb) FROM authenticated;

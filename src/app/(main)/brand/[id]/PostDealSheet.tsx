@@ -120,7 +120,18 @@ export function PostDealSheet() {
         });
         return;
       }
-      if (res.status === 403 && body?.code === "CATEGORY_SLOTS_EXHAUSTED") {
+      if (res.status === 403 && body?.code === "DEAL_PLAN_REQUIRED") {
+        setError({
+          message: body?.error || "Deal posting requires an active subscription",
+          href: "/settings/billing",
+          linkLabel: "Upgrade your plan",
+        });
+        return;
+      }
+      if (
+        res.status === 403 &&
+        (body?.code === "DEAL_LIMIT_REACHED" || body?.code === "CATEGORY_SLOTS_EXHAUSTED")
+      ) {
         // Refetch categories to update available slots, then show error
         await fetchCategories();
         setError({ message: body?.error || "No slots available in this category" });

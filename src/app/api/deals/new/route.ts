@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/session";
 import { validateDealInput } from "@/lib/deals";
+import { releaseDealSlot, reserveDealSlot } from "@/lib/entitlements";
+import { isPlanId, planEntitlements } from "@/lib/entitlements/types";
 import { DEAL_POST, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 // Default category slug for deals when none specified
@@ -34,6 +36,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // SP1 §14: deals are a paid-plan feature. The per-plan ceiling is 0 on FREE,
+    // so a free brand is rejected BEFORE any slot is reserved — the category slot
+    // pool must never be consumed by an account that cannot post at all.
+    const admin = createAdminClient();
+    const { data: planRow, error: planError } = await admin
+      .from("User")
+      .select('id, plan, "planStatus"')
+      .eq("id", user.id)
+      .maybeSingle();
+    if (planError) throw planError;
+    const plan = isPlanId(planRow?.plan) ? planRow.plan : "FREE";
+    if (planEntitlements(plan).dealLimit <= 0) {
+      return NextResponse.json(
+        {
+          error: "Deal posting requires an active subscription. Upgrade your plan to post deals.",
+          code: "DEAL_PLAN_REQUIRED",
+        },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json().catch(() => null);
     const parsed = validateDealInput(body);
     if (!parsed.ok) {
@@ -46,49 +69,25 @@ export async function POST(request: NextRequest) {
       return bodyData?.category_slug || bodyData?.categoryId || DEFAULT_CATEGORY_SLUG;
     })();
 
-    // Check available slots and reserve using admin client
-    const admin = createAdminClient();
-    
-    // Try to get category slots info
-    const { data: slotInfo, error: slotError } = await admin.rpc("get_category_slots", {
-      p_category_slug: categorySlug,
-    });
-
-    if (slotInfo && Array.isArray(slotInfo) && slotInfo.length > 0) {
-      const available = (slotInfo[0] as { available?: number }).available;
-      const total = (slotInfo[0] as { total?: number }).total;
-      
-      if (typeof available === "number" && available <= 0) {
-        return NextResponse.json(
-          {
-            error: `No slots available in "${categorySlug}" category. Admin has set the quota to ${total || 0} slots.`,
-            code: "CATEGORY_SLOTS_EXHAUSTED",
-          },
-          { status: 403 }
-        );
-      }
-    }
-
-    // Reserve the slot for this brand
-    const { data: slotIdResult, error: reserveError } = await admin.rpc("reserve_deal_post", {
-      p_user_id: user.id,
-      p_category_slug: categorySlug,
-    });
-
-    if (reserveError) {
-      console.error("[deals] reserve_deal_post error:", reserveError.message);
+    // Reserve the slot. The RPC is the authority on availability (it takes the
+    // row lock), so a null result means the category quota is exhausted.
+    let slotId: string | null = null;
+    try {
+      slotId = await reserveDealSlot(user.id, categorySlug);
+    } catch (err) {
+      console.error("[deals] reserve_deal_post error:", err instanceof Error ? err.message : err);
       return NextResponse.json(
         { error: "Failed to reserve deal slot. Try again.", code: "SLOT_RESERVATION_FAILED" },
         { status: 500 }
       );
     }
 
-    // The RPC returns a string (slot ID) on success, or null on failure
-    const slotId = typeof slotIdResult === "string" ? slotIdResult : null;
-    
     if (!slotId) {
       return NextResponse.json(
-        { error: "Unable to reserve slot. Try again.", code: "SLOT_RESERVATION_FAILED" },
+        {
+          error: `You have reached your deal limit in "${categorySlug}". Upgrade your plan or try again next cycle.`,
+          code: "DEAL_LIMIT_REACHED",
+        },
         { status: 403 }
       );
     }
@@ -108,14 +107,9 @@ export async function POST(request: NextRequest) {
     if (error) {
       console.error("[deals] deal insert failed:", error.message);
       // Release the slot since deal creation failed
-      try {
-        await admin.rpc("release_deal_post", {
-          p_user_id: user.id,
-          p_category_slug: categorySlug,
-        });
-      } catch {
-        // Ignore errors in cleanup
-      }
+      await releaseDealSlot(user.id, categorySlug).catch((err) => {
+        console.error("[deals] slot release failed:", err instanceof Error ? err.message : err);
+      });
       return NextResponse.json({ error: "Failed to create deal" }, { status: 500 });
     }
 

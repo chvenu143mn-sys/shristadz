@@ -108,7 +108,6 @@ export async function GET(request: NextRequest) {
           planRenewsAt: (row.planRenewsAt as string | null) ?? null,
           followers: (row.followerCount as number) ?? 0,
           videos: (row.videoCount as number) ?? 0,
-          dealLimit: (row.dealLimit as number) ?? 0,
           joined: createdAt ? new Date(createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
         };
       });

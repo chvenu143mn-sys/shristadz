@@ -93,7 +93,7 @@ export async function GET(request: Request) {
     }
 
     // Replica/pooler config check (env presence)
-    const hasPooler = Boolean(process.env.SUPABASE_POOLER_URL || process.env.DATABASE_URL?.includes("pooler"));
+    const hasPooler = Boolean(process.env.SUPABASE_POOLER_URL);
     const hasReplica = Boolean(process.env.NEXT_PUBLIC_SUPABASE_READ_REPLICA_URL);
 
     // Queue backlog (the GF-04 trigger: >1000 pending)

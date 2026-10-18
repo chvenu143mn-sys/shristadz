@@ -66,6 +66,11 @@ function buildQueue(status: NonNullable<StatusPayload["status"]>): QueueItem[] {
 export function PolicyUpdateManager() {
   const legalStatus = useLegalStatus();
   const [queue, setQueue] = useState<QueueItem[]>([]);
+  // Versions the server has ruled it will never accept (superseded, not yet
+  // effective, closed). Dropping from the queue alone loses that decision the
+  // next time legalStatus is set, so the filter holds it off screen for the rest
+  // of the session instead of letting a stale read put it back.
+  const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
   const [blocking, setBlocking] = useState(false);
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
@@ -78,11 +83,11 @@ export function PolicyUpdateManager() {
   useEffect(() => {
     if (legalStatus === undefined) return;
     if (legalStatus.status) {
-      setQueue(buildQueue(legalStatus.status));
+      setQueue(buildQueue(legalStatus.status).filter((item) => !dropped.has(item.versionId)));
       setBlocking(legalStatus.status.hasBlockingReacceptance);
     }
     setLoading(false);
-  }, [legalStatus]);
+  }, [legalStatus, dropped]);
 
   if (loading || closed || !current) return null;
 
@@ -110,6 +115,14 @@ export function PolicyUpdateManager() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
+        if ((res.status === 409 || res.status === 403) && typeof body?.code === "string") {
+          // The server has ruled this version unacceptable for good — the item
+          // is stale, not broken, so drop it rather than offering a Retry that
+          // can never succeed. The filtered status read rebuilds a correct queue.
+          setDropped((prev) => new Set(prev).add(current.versionId));
+          setQueue((q) => q.slice(1));
+          return;
+        }
         throw new Error(body?.error ?? "Could not record your acceptance");
       }
       setQueue((q) => q.slice(1));

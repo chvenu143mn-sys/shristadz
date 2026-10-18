@@ -155,4 +155,84 @@ describe("PolicyUpdateManager", () => {
     expect(await screen.findByText(OFFLINE_COPY)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
+
+  it("drops a version the server ruled unacceptable instead of offering a Retry that can never succeed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        statusRoute(),
+        {
+          match: (u) => u.includes("/api/legal/accept"),
+          handle: () => ({
+            status: 409,
+            body: { error: "That version is no longer open for acceptance", code: "VERSION_NOT_IN_EFFECT" },
+          }),
+        },
+      ])
+    );
+
+    await renderAndAccept();
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(screen.queryByText(FAILED_COPY)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("advances to the next pending update when one version is ruled unacceptable", async () => {
+    const twoItemStatus = (): Route => ({
+      match: (u) => u.includes("/api/legal/status"),
+      handle: () => ({
+        status: 200,
+        body: {
+          status: {
+            documents: [],
+            pendingRequirements: [
+              {
+                id: "r-stale",
+                versionId: "v-stale",
+                documentId: "d-privacy",
+                slug: "privacy-policy",
+                title: "Privacy Policy",
+                version: "2.0",
+                changeSeverity: "MATERIAL",
+                status: "PENDING",
+                createdAt: "2026-10-01T00:00:00.000Z",
+              },
+              {
+                id: "r-current",
+                versionId: "v-terms",
+                documentId: "d-terms",
+                slug: "terms",
+                title: "Terms of Service",
+                version: "1.4",
+                changeSeverity: "MINOR",
+                status: "PENDING",
+                createdAt: "2026-10-06T00:00:00.000Z",
+              },
+            ],
+            pendingNotifications: [],
+            hasBlockingReacceptance: true,
+          },
+          acceptances: [],
+        },
+      }),
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        twoItemStatus(),
+        {
+          match: (u) => u.includes("/api/legal/accept"),
+          handle: () => ({ status: 409, body: { error: "Stale", code: "VERSION_NOT_IN_EFFECT" } }),
+        },
+      ])
+    );
+
+    await renderAndAccept();
+
+    await waitFor(() => expect(screen.getByText("Terms of Service")).toBeInTheDocument());
+    expect(screen.queryByText("Privacy Policy")).toBeNull();
+    expect(screen.queryByText(FAILED_COPY)).toBeNull();
+  });
 });

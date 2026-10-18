@@ -48,7 +48,7 @@
 
 ## Env (admin app, apps/admin/.env.local)
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-- `NEXT_PUBLIC_SITE_URL=https://admin.getnayi.com`, `NEXT_PUBLIC_MAIN_SITE_URL=https://getnayi.com`
+- `NEXT_PUBLIC_MAIN_SITE_URL=https://getnayi.com` — main app origin; non-admins are bounced here (`src/proxy.ts:262`, `src/lib/supabase/actions.ts:249`). NOTE: the admin app has **no** `NEXT_PUBLIC_SITE_URL` — a previous value existed here and on the Vercel project but was read by zero admin code (the auth callback derives its origin from the live request, `src/app/auth/callback/route.ts:5`), so it was removed from all four places on 2026-10-18. Do not re-add it: if the admin ever needs its own absolute origin (sitemap/canonical), add a `siteUrl()` helper mirroring `src/lib/site.ts` in the same commit that first reads it.
 - `ADMIN_ACCESS_KEY` — SECRET gate key. The admin app returns 404 to anyone without the HttpOnly gate cookie. Unlock: `POST /gate` with header `Authorization: Bearer <ADMIN_ACCESS_KEY>` (key never appears in a URL) → 303 to `/gate?token=<one-time>` → that GET sets the 24-hour `gn_admin_gate` cookie and redirects to `/dashboard`. Generate with `openssl rand -hex 32`. Also protects the panel from crawlers (the app is `noindex` + robots disallow already). The same key signs the MFA cookies.
 - `ADMIN_IDLE_TIMEOUT_SECONDS` — idle timeout (default 28800 = 8h); proxy force-ends sessions and clears `sb-` cookies.
 - `ALERT_WEBHOOK_URL` — optional webhook fired on security events (rate-limit blocks, failed admin logins) from `src/lib/security-log.ts`.

@@ -17,6 +17,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # `npm test` runs BOTH suites (root vitest, then apps/admin/vitest.config.ts),
+      # and the admin suite resolves deps like class-variance-authority out of
+      # apps/admin/node_modules only. Installing admin deps AFTER `npm test` left
+      # that directory absent and failed the run on an unresolved import, so the
+      # install has to precede the tests it feeds.
+      - name: Install admin app deps
+        run: npm ci
+        working-directory: apps/admin
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run verify:css
@@ -26,5 +34,5 @@ jobs:
       - run: npm run verify:lib-fork
       - run: npm test
       - name: Typecheck admin app
-        run: npm ci && npm run typecheck
+        run: npm run typecheck
         working-directory: apps/admin

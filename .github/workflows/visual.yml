@@ -11,7 +11,14 @@ on:
 
 jobs:
   screenshots:
-    runs-on: ubuntu-latest
+    # Must stay on Windows: Playwright names baselines by OS
+    # (visual-<page>-<viewport>-<os>.png), and every baseline committed in
+    # visual/*.spec.ts-snapshots/ is -win32.png, generated on the dev machine
+    # that AGENTS.md mandates `npm run test:visual` be run from. On ubuntu
+    # there is no -linux.png baseline, so all 10 cases fail with
+    # "A snapshot doesn't exist ... writing actual" every single run — a
+    # platform mismatch, never a real regression.
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

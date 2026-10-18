@@ -338,7 +338,7 @@ export default function DealCategoriesPage() {
       <Sheet open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null); }}>
         <div style={{ padding: 20 }}>
           <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-            Delete "{pendingDelete?.name}"?
+            Delete &quot;{pendingDelete?.name}&quot;?
           </h2>
           {deleteError && (
             <p role="alert" className="mt-2 text-micro text-error">{deleteError}</p>

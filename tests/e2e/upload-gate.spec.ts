@@ -89,7 +89,7 @@ test.describe("Deals nav entry + creator upload gate", () => {
     await context.addCookies([{ ...session!, httpOnly: true }]);
 
     const countFetch = page
-      .waitForRequest((req) => req.url().includes("/rpc/get_unread_notification_count"), {
+      .waitForRequest((req) => req.url().includes("/api/notifications/unread"), {
         timeout: 25_000,
       })
       .catch(() => null);
@@ -103,6 +103,11 @@ test.describe("Deals nav entry + creator upload gate", () => {
     // ...but the middleware stamped the presence marker the client gate trusts.
     expect(jar).toContain("gn_authed=1");
     // And the gate opens: the client attempts the authed unread-count fetch.
+    // It targets the route handler, not PostgREST directly — since 9efea7e7 the
+    // browser calls GET /api/notifications/unread and the RPC runs server-side,
+    // so waiting for a browser-side /rpc/get_unread_notification_count can never
+    // match. The marker is what decides whether this request happens at all,
+    // which is exactly what finding I1 pins.
     expect(
       await countFetch,
       "unread-count fetch must fire through the gn_authed marker"

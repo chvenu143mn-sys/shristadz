@@ -618,6 +618,12 @@
 }
 
 .au-skipBtn {
+  /* Anchors the ::after tap-target below. Without it that pseudo-element
+     resolves against .au-onboardingMain (the nearest positioned ancestor) and
+     its `inset: -6px` becomes a full-screen invisible layer that intercepts
+     every pointer event on the onboarding screen — the Next button could not
+     be clicked at all, which blocked onboarding entirely. */
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;

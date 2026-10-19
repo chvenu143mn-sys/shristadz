@@ -102,3 +102,15 @@ verification-tenants-1.json
 
 # Supabase CLI scratch (version markers, local state). Never tracked.
 supabase/.temp/
+
+# Performance-measurement scratch (PERF-041). `.meas-jar.txt` is a live
+# Supabase session cookie and `.meas-cookie.txt` a raw Cookie header — both are
+# credentials. Nothing here belongs in git; the scripts that produce them
+# (scripts/collect-curl.mjs, scripts/mint-measurement-session.mjs) are tracked,
+# their OUTPUT is not.
+.tmp/
+.meas-cookie.txt
+.meas-jar.txt
+.verceljar.txt
+.vercelhdr.txt
+.vercelbody.html

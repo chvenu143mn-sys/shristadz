@@ -1,9 +1,10 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
-import { recallAuthUser } from "@/lib/supabase/auth-user-cache";
+import { recallFlowProfile, verifyAuthUser } from "@/lib/supabase/auth-user-cache";
 import { isReservedUsername } from "@/lib/validate";
 import { cache } from "react";
+import { beginRenderTiming } from "@/lib/server-timing-render";
 
 export type CurrentUser = {
   id: string;
@@ -33,14 +34,30 @@ export const getCurrentUser = cache(
   ): Promise<CurrentUserWithAuth | null> {
     try {
       const sb = supabase ?? (await createClient());
-      // Reuses the verified GoTrue answer from getFlowState when both ran in
-      // this render (PERF-004); a miss — including any API route where React's
-      // cache dispatcher is absent — falls back to the original fetch.
+      // Two reads, both resolved once per request no matter who asks first
+      // (PERF-004). The GoTrue verification is SHARED with getFlowState: the
+      // App Router renders this page and the (main) layout concurrently, so
+      // whichever reaches auth.getUser() first would otherwise leave the other
+      // paying a second round-trip for the same verified answer.
+      //
+      // The profile read is served by get_my_flow_state's row when the flow gate
+      // resolved first: that RPC is SECURITY DEFINER, returns every column
+      // get_my_auth_profile returns, and read the same User row under the same
+      // auth.uid() scope. Any miss — API route, unauthenticated, degraded flow,
+      // or the page having simply run first — still issues the RPC.
+      const handedOverProfile = recallFlowProfile(sb);
       const [{ data: authData, error: authErr }, { data, error }] = await Promise.all([
-        recallAuthUser(sb) ?? sb.auth.getUser(),
-        sb.rpc("get_my_auth_profile"),
+        verifyAuthUser(sb),
+        handedOverProfile
+          ? Promise.resolve({ data: [handedOverProfile], error: null })
+          : sb.rpc("get_my_auth_profile"),
       ]);
       const authUser = authData?.user ?? null;
+      // Same x-gn-rid as getFlowState's scope, so this lands on the same store.
+      (await beginRenderTiming())?.mark(
+        "session_reads_resolved",
+        handedOverProfile ? "profile served from flow row" : "get_my_auth_profile resolved"
+      );
       if (authErr || !authUser?.email) return null;
 
       const auth: CurrentUserAuth = {

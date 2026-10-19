@@ -150,9 +150,16 @@ export async function POST(request: Request) {
     // 20th Video row does not exist until publish_video in a later request),
     // so the effective cap was 21 — and a user who abandoned 20 uploads never
     // hit it at all.
+    //
+    // The select column is `guid`, not `id`: VideoUpload is keyed by guid (there
+    // is no id column), unlike the Video table this query used to read. PostgREST
+    // validates the column list even for a HEAD/count request, so `id` made every
+    // call fail with an empty-message PostgrestError and the route answer 500
+    // before the entitlement gate could run — i.e. every upload, for every user,
+    // was broken. The count is unaffected by which column is named.
     const { count, error } = await supabase
       .from("VideoUpload")
-      .select("id", { count: "exact", head: true })
+      .select("guid", { count: "exact", head: true })
       .eq("userId", user.id)
       .gte("createdAt", startOfTodayUtc());
     if (error) throw error;

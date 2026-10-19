@@ -14,6 +14,7 @@ import {
   verifyTicket,
 } from "@/lib/mfa-ticket";
 import { SESSION_MARKER_COOKIE } from "@/lib/flow/client-role";
+import { edgeTiming, sanitizeTimingHeaders } from "@/lib/server-timing";
 
 // Security + routing chain for the main app.
 // Next 15 resolves src/middleware.ts ONLY (src/proxy.ts is the Next 16
@@ -570,13 +571,33 @@ function respondBase(response: NextResponse, authCookies: ResponseCookie[] | nul
 }
 
 export async function middleware(request: NextRequest) {
+  // Per-request id FIRST: it scopes the timing store, and it must exist before
+  // anything can be measured. Nothing about timing is stored on the module.
+  const rid = crypto.randomUUID();
+
+  // Opt-in phase timing. OFF unless SERVER_TIMING_ALLOWED is set AND the request
+  // carries `x-gn-timing: 1`; the client's own header is stripped below and the
+  // render pass is enabled by the internal flag this sets, so an unauthenticated
+  // caller can neither turn it on nor read another request's numbers.
+  const timing = edgeTiming(rid, request.headers);
+  timing?.mark("mw_enter", "middleware entry");
+
   // Single exit funnel: every return below goes through respond(), which
   // mirrors refreshed auth cookies AND stamps the session marker.
-  const respond = (response: NextResponse, authCookies: ResponseCookie[] | null) =>
-    stampSessionMarker(respondBase(response, authCookies), request);
+  const respond = (response: NextResponse, authCookies: ResponseCookie[] | null) => {
+    const stamped = stampSessionMarker(respondBase(response, authCookies), request);
+    if (timing) {
+      timing.mark("mw_total", "middleware entry to response");
+      const st = timing.header();
+      if (st) stamped.headers.set("Server-Timing", st);
+      // No request-id echo here: every exit path already stamps `x-gn-rid`,
+      // which is the correlation key for the render-side log line.
+    }
+    return stamped;
+  };
 
-  const rid = crypto.randomUUID();
   const requestHeaders = new Headers(request.headers);
+  sanitizeTimingHeaders(requestHeaders, timing != null);
   requestHeaders.set("x-gn-rid", rid);
   // x-pathname stamp: server components (requireAuth in src/lib/routes.ts)
   // redirect back to the originally requested page after login. The search
@@ -608,10 +629,12 @@ export async function middleware(request: NextRequest) {
   const key = ipKey(request);
   const maintenanceP = maintenanceEnabled();
   const rateLimitP = rateLimit({ key: `proxy:${key}`, ...PROXY });
+  timing?.mark("mw_guards_started", "maintenance + rate limit issued");
 
   // Refresh before anything else reads cookies, so downstream server
   // components in THIS request see a valid token.
   let authCookies = await refreshAuthSession(request, requestHeaders);
+  timing?.mark("mw_session_refresh", "updateSession (skipped when the token is fresh)");
 
   if (request.method === "OPTIONS") {
     if (!allowedOrigin(request)) {
@@ -716,6 +739,7 @@ export async function middleware(request: NextRequest) {
   }
 
   const result = await rateLimitP;
+  timing?.mark("mw_ratelimit_resolved", "rate limit verdict");
   if (!result.ok) {
     await logSecurityEvent(
       "rate_limit_blocked",

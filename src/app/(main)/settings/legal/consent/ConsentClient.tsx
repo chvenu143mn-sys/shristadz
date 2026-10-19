@@ -108,6 +108,7 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
         syncLocal(purpose as ConsentPurpose, next);
       }
       toast(next ? "Consent granted" : "Consent withdrawn");
+      router.refresh();
       await refresh();
     } catch {
       toast(next ? "Could not grant consent. Try again." : "Could not withdraw consent. Try again.", "error");
@@ -135,6 +136,7 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
         return;
       }
       toast("Policy accepted");
+      router.refresh();
       await refreshLegal();
     } catch {
       toast("Could not record your acceptance.", "error");

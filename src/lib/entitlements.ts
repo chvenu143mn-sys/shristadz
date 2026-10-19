@@ -45,6 +45,28 @@ export function entitlementsFor(sub: Subscription): Entitlements {
   return planEntitlements(sub.plan);
 }
 
+/**
+ * Build the subscription from an ALREADY-READ `User` row, without a query.
+ *
+ * Same normalisation getSubscription() applies, so a caller already holding the
+ * plan columns — get_my_flow_state is SECURITY DEFINER and returns the true
+ * `User.plan` / `User.planStatus` — gets identical entitlements without paying a
+ * second round-trip for a row it is literally holding.
+ *
+ * The three provider fields are not part of the plan decision surface and are
+ * left null: pass this only where plan/status/limits are needed, never where
+ * plan dates or a Razorpay reference are rendered.
+ */
+export function subscriptionFromPlanRow(plan: unknown, planStatus: unknown): Subscription {
+  return {
+    plan: isPlanId(plan) ? plan : "FREE",
+    status: (planStatus as PlanStatus) ?? "NONE",
+    startedAt: null,
+    renewsAt: null,
+    providerRef: null,
+  };
+}
+
 export async function canViewAnalytics(userId: string): Promise<boolean> {
   return entitlementsFor(await getSubscription(userId)).analytics;
 }

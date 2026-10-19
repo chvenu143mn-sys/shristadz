@@ -91,6 +91,11 @@ export function EditProfileClient() {
       if (res.ok) {
         setInitial({ ...draft });
         toast("Profile updated");
+        // experimental.staleTimes.dynamic (15s) can serve the previous history
+        // entry from the client router cache on router.back(), which would show
+        // the OLD name/username/bio. Refresh first so the back navigation is
+        // served by a freshly rendered profile.
+        router.refresh();
         router.back();
       } else {
         const j = await res.json().catch(() => null);
@@ -115,6 +120,9 @@ export function EditProfileClient() {
       if (res.ok && j?.user) {
         setMe((m) => (m ? { ...m, image: j.user.image } : m));
         toast("Photo updated");
+        // Drop the client router cache so the profile the user goes back to is
+        // re-rendered with the new avatar rather than the pre-upload snapshot.
+        router.refresh();
       } else {
         toast(apiErrorMessage(j?.error, "Could not update photo"), "error");
       }

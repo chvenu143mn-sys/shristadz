@@ -3,9 +3,10 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { rememberAuthUser } from "@/lib/supabase/auth-user-cache";
-import { getRemainingVideoQuota, getSubscription, hasCreatorCapability } from "@/lib/entitlements";
+import { rememberAuthUser, rememberFlowProfile, verifyAuthUser } from "@/lib/supabase/auth-user-cache";
+import { getRemainingVideoQuota, hasCreatorCapability, subscriptionFromPlanRow } from "@/lib/entitlements";
 import { readVerifiedMfaSession } from "@/lib/mfa-session";
+import { beginRenderTiming } from "@/lib/server-timing-render";
 import {
   INITIAL_FLOW_STATE,
   resolveDestination,
@@ -49,6 +50,18 @@ async function withTimeout<T>(work: PromiseLike<T>, ms: number, label: string): 
   }
 }
 
+/**
+ * A read that can never reject: the outcome is always an explicit verdict, so a
+ * timeout or transport failure is handled where the value is consumed rather
+ * than escaping as an unhandled rejection.
+ */
+function settled<T>(work: PromiseLike<T>, ms: number, label: string) {
+  return withTimeout(work, ms, label).then(
+    (result) => ({ ok: true as const, result }),
+    (err: unknown) => ({ ok: false as const, err })
+  );
+}
+
 function authError(reason: string): FlowState {
   console.error("[flow] AUTH_ERROR:", reason);
   return { ...INITIAL_FLOW_STATE, status: "AUTH_ERROR", error: reason };
@@ -65,9 +78,13 @@ async function hasSessionCookie(): Promise<boolean> {
 
 type FlowRow = {
   userId: string;
+  email: string | null;
   username: string | null;
+  name: string | null;
+  image: string | null;
   role: string | null;
   isAdmin: boolean | null;
+  isVerified: boolean | null;
   "onboardingCompletedAt": string | null;
   "onboardingStep": string | null;
   plan: string | null;
@@ -92,6 +109,11 @@ function nextOnboardingStep(row: FlowRow): OnboardingStep | null {
 }
 
 export const getFlowState = cache(async function getFlowState(): Promise<FlowState> {
+  // Scoped to THIS request by x-gn-rid; null on every normal request, so the
+  // marks below cost one `?.` check. Enabled only by the internal header the
+  // Edge proxy sets after checking the env opt-in AND the client's request.
+  const timing = await beginRenderTiming();
+  timing?.mark("render_enter", "first render function entry");
   let supabase: Awaited<ReturnType<typeof createClient>>;
   try {
     supabase = await createClient();
@@ -100,10 +122,34 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   }
 
   // ---- 1. Authentication (conclusive) -------------------------------------
+  //
+  // Two of the three reads below need nothing from GoTrue: get_my_flow_state
+  // and get_my_mfa_state take no arguments, scope themselves with auth.uid()
+  // inside SQL, and ride the access token @supabase/ssr has already decoded out
+  // of the cookie. Serialising them behind the verification spent a whole
+  // round-trip doing nothing, so they start in the same tick and overlap it.
+  //
+  // Speculating is gated on a session cookie: with none, every branch below
+  // returns UNAUTHENTICATED without reading anything, so guessing would spend
+  // two round-trips on a guest. The starters stay callable so an authenticated
+  // request that somehow arrived without a cookie still gets its read instead
+  // of a null dereference.
+  const maybeSession = await hasSessionCookie();
+  timing?.mark("flow_cookie_checked", "session cookie present?");
+  const startFlowRead = () => settled(supabase.rpc("get_my_flow_state"), STATE_TIMEOUT_MS, "get_my_flow_state");
+  const startMfaRead = () => settled(supabase.rpc("get_my_mfa_state"), STATE_TIMEOUT_MS, "get_my_mfa_state");
+  const flowRead = maybeSession ? startFlowRead() : null;
+  const mfaRead = maybeSession ? startMfaRead() : null;
+  timing?.mark("flow_rpcs_issued", "speculative flow + mfa RPCs issued");
+
   let authUserId: string | null = null;
   let authFailed = false;
   try {
-    const authResult = await withTimeout(supabase.auth.getUser(), AUTH_TIMEOUT_MS, "auth.getUser");
+    // Shared with getCurrentUser (PERF-004): one verification per request, not
+    // one per caller — the App Router renders the (main) layout and the route's
+    // page concurrently, so both used to reach GoTrue independently.
+    const authResult = await withTimeout(verifyAuthUser(supabase), AUTH_TIMEOUT_MS, "auth.getUser");
+    timing?.mark("flow_auth_verified", "GoTrue verification resolved");
     const { data, error } = authResult;
     if (error) authFailed = true;
     else rememberAuthUser(supabase, authResult);
@@ -152,40 +198,8 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   let row: FlowRow | null = null;
   let rpcError: string | null = null;
 
-  const flowRead = withTimeout(
-    supabase.rpc("get_my_flow_state"),
-    STATE_TIMEOUT_MS,
-    "get_my_flow_state"
-  ).then(
-    (result) => ({ ok: true as const, result }),
-    (err: unknown) => ({ ok: false as const, err })
-  );
-  const mfaRead = withTimeout(
-    supabase.rpc("get_my_mfa_state"),
-    STATE_TIMEOUT_MS,
-    "get_my_mfa_state"
-  ).then(
-    (result) => ({ ok: true as const, result }),
-    (err: unknown) => ({ ok: false as const, err })
-  );
-  // Started without a role hint would cost an extra service-role query; the
-  // hint is only known once the flow row resolves, so resolve it there instead
-  // (PERF-008). The status block below is the only consumer.
-  const entitlementsRead = withTimeout(
-    getSubscription(authUserId).then((subscription) =>
-      getRemainingVideoQuota(authUserId, subscription).then((remaining) => ({
-        subscription,
-        remaining,
-      }))
-    ),
-    ENTITLEMENT_TIMEOUT_MS,
-    "entitlements"
-  ).then(
-    (value) => ({ ok: true as const, value }),
-    (err: unknown) => ({ ok: false as const, err })
-  );
-
-  const flowOutcome = await flowRead;
+  const flowOutcome = await (flowRead ?? startFlowRead());
+  timing?.mark("flow_flowrpc_resolved", "get_my_flow_state resolved");
   if (flowOutcome.ok) {
     const { data, error } = flowOutcome.result;
     if (error) {
@@ -242,24 +256,62 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
    // ---- 3. Plan / quota from the single entitlements source ----------------
   // row is guaranteed non-null here: the early-return guards above cover
   // both (!row && rpcError) and (!row && !rpcError) cases.
-  let plan = row! .plan ?? "FREE";
-  let planStatus = row! ["planStatus"] ?? "NONE";
+  //
+  // The plan is NOT read again. get_my_flow_state is SECURITY DEFINER and hands
+  // back the true `User.plan` / `User.planStatus` — the very two columns
+  // getSubscription() was re-fetching through the service role for the same
+  // row, a round-trip later. Because the upload limit is derived from those
+  // columns, that read also serialised the counter read behind it, adding a
+  // second round-trip level to the critical path of EVERY authenticated page.
+  const subscription = subscriptionFromPlanRow(row! .plan, row! ["planStatus"]);
+  const plan = subscription.plan;
+  const planStatus = subscription.status;
   let quota: FlowState["quota"] = null;
-  const entitlementsOutcome = await entitlementsRead;
-  if (entitlementsOutcome.ok) {
-    plan = entitlementsOutcome.value.subscription.plan;
-    planStatus = entitlementsOutcome.value.subscription.status;
-    quota = entitlementsOutcome.value.remaining;
+  const quotaOutcome = await settled(
+    getRemainingVideoQuota(authUserId, subscription),
+    ENTITLEMENT_TIMEOUT_MS,
+    "entitlements"
+  );
+  if (quotaOutcome.ok) {
+    quota = quotaOutcome.result;
   } else {
     // Quota is informational for routing; a failure here must not block the
     // user or fake an entitlement change.
-    const err = entitlementsOutcome.err;
+    const err = quotaOutcome.err;
     console.error("[flow] entitlement read failed:", err instanceof Error ? err.message : String(err));
   }
+  timing?.mark("flow_quota_resolved", "usage counter resolved");
 
   const role = row!.role ?? "USER";
   const onboardingRequired = !row! ["onboardingCompletedAt"];
   const subscriptionEntitled = plan !== "FREE" && planStatus === "ACTIVE";
+
+  // This read already paid for the profile columns get_my_auth_profile() would
+  // otherwise re-fetch later in the same render — same row, same auth.uid()
+  // scope. Handing them over lets getCurrentUser() skip that RPC entirely
+  // (see src/lib/supabase/auth-user-cache.ts).
+  //
+  // Guarded, never coerced: those columns are NOT NULL in the schema, so the
+  // guard only trips on a schema change. When it does, nothing is published and
+  // getCurrentUser() issues its own RPC exactly as before.
+  if (
+    row!.email !== null &&
+    row!.username !== null &&
+    row!.role !== null &&
+    row!.isAdmin !== null &&
+    row!.isVerified !== null
+  ) {
+    rememberFlowProfile(supabase, {
+      id: row! .userId,
+      email: row!.email,
+      username: row!.username,
+      name: row!.name,
+      image: row!.image,
+      role: row!.role,
+      isAdmin: row!.isAdmin,
+      isVerified: row!.isVerified,
+    });
+  }
   const creatorSetupComplete = row! ["creatorProfileComplete"] === true;
   // An admin is never subject to the creator journey: isCreatorRole() treats
   // ADMIN as a creator, so without this exemption an admin without a paid plan
@@ -273,7 +325,8 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // missing or unreadable cookie means "not verified", which routes to the
   // challenge rather than silently admitting the user.
   let mfa: MfaRow | null = null;
-  const mfaOutcome = await mfaRead;
+  const mfaOutcome = await (mfaRead ?? startMfaRead());
+  timing?.mark("flow_mfarpc_resolved", "get_my_mfa_state resolved");
   if (mfaOutcome.ok) {
     const { data, error } = mfaOutcome.result;
     if (!error) mfa = ((data as MfaRow[] | null)?.[0] ?? null) as MfaRow | null;
@@ -331,6 +384,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     else if (!creatorSetupComplete) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
     else status = "CREATOR_ACTIVE";
   }
+  timing?.mark("flow_gate_done", "flow state fully resolved");
 
   return {
     status,

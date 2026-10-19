@@ -287,6 +287,36 @@ export async function seedBrandProfile(userId: string, brandName = "E2E Brand"):
 }
 
 /**
+ * Ensures the default DealCategory row the deal route hardcodes exists.
+ *
+ * POST /api/deals/new falls back to DEFAULT_CATEGORY_SLUG = "main" when the
+ * request carries no category, and reserve_deal_post() resolves that slug
+ * against DealCategory with `isActive = true`. The table is admin-managed
+ * (apps/admin /deal-categories) and ships EMPTY, so on a fresh database every
+ * deal post is answered 403 DEAL_LIMIT_REACHED — indistinguishable from a real
+ * quota exhaustion. Idempotent: safe to call before every deal fixture.
+ */
+export async function ensureDealCategory(slug = "main", name = "Main"): Promise<void> {
+  const admin = service();
+  const { data: existing, error: readErr } = await admin
+    .from("DealCategory")
+    .select("id")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (readErr) throw new Error(`ensureDealCategory: lookup failed: ${readErr.message}`);
+  if (existing) return;
+
+  const { error } = await admin.from("DealCategory").insert({
+    id: crypto.randomUUID(),
+    name,
+    slug,
+    slotCount: 10,
+    isActive: true,
+  });
+  if (error) throw new Error(`ensureDealCategory: insert failed: ${error.message}`);
+}
+
+/**
  * Seeds a BrandApplication row directly via service-role. The submit RPC enforces
  * its own validation/cap/duplicate rules; fixtures that need a row in a specific
  * state (PENDING, REJECTED+reason, createdAt back-dated for the 30-day cap) use

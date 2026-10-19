@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { cachedJson } from "@/lib/redis";
 import { loadFeed } from "@/features/feed/loadFeed";
 import { apiCategory, apiVideo, type RawVideo } from "@/features/feed/mappers";
+import { getFlowState } from "@/lib/flow/server";
 import CategoryClient from "./CategoryClient";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   const found = (cats ?? []).find((c: any) => c.slug === id || c.id === id);
   const category = found ? apiCategory(found) : null;
   const videos = ((feed.videos ?? []) as RawVideo[]).map(apiVideo);
+  // Request-cached: the (main) layout's enforceFlow() already resolved this.
+  const flow = await getFlowState();
 
-  return <CategoryClient category={category} videos={videos} />;
+  return <CategoryClient category={category} videos={videos} canUpload={flow.canUpload} />;
 }

@@ -5,6 +5,7 @@ import {
   lastE2eUserId,
   setUserRole,
   seedUnreadNotification,
+  seedCreatorApplication,
 } from "./helpers";
 
 test.describe("Deals nav entry + creator upload gate", () => {
@@ -132,5 +133,96 @@ test.describe("Deals nav entry + creator upload gate", () => {
 
     await page.goto("/feed", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".sh-nav-badge")).toBeVisible({ timeout: 25_000 });
+  });
+});
+
+// The upload affordance is a creator surface, not a generic one. These pin the
+// visibility rule the product states: approved creators see it (free or paid
+// plan — the plan only sets the quota), while a normal user, a pending
+// applicant and a plain business account never do. Server-side gates
+// (/upload, the media console, create-upload) already enforce the same
+// predicate; these assertions are about not advertising a door that redirects.
+test.describe("upload affordances are creator-gated", () => {
+  test.describe.configure({ timeout: 90_000 });
+
+  test.afterEach(async () => {
+    await cleanupE2eUser();
+  });
+
+  test("plain USER sees no upload affordance in Settings or on their profile", async ({
+    context,
+    page,
+  }) => {
+    await loginAsFreshUser(context);
+
+    await page.goto("/settings", { waitUntil: "domcontentloaded" });
+    // The "Your videos" row is the Settings door into the media console.
+    await expect(page.locator(".st-row-title", { hasText: "Your videos" })).toHaveCount(0, {
+      timeout: 20_000,
+    });
+
+    await page.goto("/profile", { waitUntil: "domcontentloaded" });
+    // Empty posts tab: the CTA points at content, never at the uploader.
+    await expect(page.locator(".pf-emptyCta")).toHaveText(/discover videos/i, { timeout: 20_000 });
+    await expect(page.locator(".pf-emptyCta", { hasText: "Create a review" })).toHaveCount(0);
+
+    // Direct URL: the media console is a creator surface, so it forwards into
+    // the same funnel /upload uses.
+    await page.goto("/settings/media", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/(become-creator|settings\/billing)/, { timeout: 15_000 });
+    expect(page.url()).not.toMatch(/\/settings\/media/);
+  });
+
+  test("pending creator applicant stays hidden", async ({ context, page }) => {
+    await loginAsFreshUser(context);
+    const userId = lastE2eUserId();
+    expect(userId).toBeTruthy();
+    await seedCreatorApplication(userId!, "PENDING");
+
+    await page.goto("/settings", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".st-row-title", { hasText: "Your videos" })).toHaveCount(0, {
+      timeout: 20_000,
+    });
+
+    await page.goto("/upload", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/(become-creator|settings\/billing)/, { timeout: 15_000 });
+  });
+
+  test("plain BRAND (no approved creator application) stays hidden", async ({ context, page }) => {
+    await loginAsFreshUser(context);
+    const userId = lastE2eUserId();
+    expect(userId).toBeTruthy();
+    await setUserRole(userId!, "BRAND");
+
+    await page.goto("/settings", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".st-row-title", { hasText: "Your videos" })).toHaveCount(0, {
+      timeout: 20_000,
+    });
+
+    await page.goto("/settings/media", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/(become-creator|settings\/billing)/, { timeout: 15_000 });
+  });
+
+  test("CREATOR on the FREE plan sees every upload affordance", async ({ context, page }) => {
+    // The point of the free-vs-paid half of the rule: capability is what gates
+    // the button, and a creator who has not subscribed still has it.
+    await loginAsFreshUser(context);
+    const userId = lastE2eUserId();
+    expect(userId).toBeTruthy();
+    await setUserRole(userId!, "CREATOR");
+
+    await page.goto("/settings", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".st-row-title", { hasText: "Your videos" })).toHaveCount(1, {
+      timeout: 20_000,
+    });
+
+    await page.goto("/profile", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".pf-emptyCta")).toHaveText(/create a review/i, { timeout: 20_000 });
+
+    await page.goto("/settings/media", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/settings\/media/, { timeout: 15_000 });
+    await expect(page.locator("button", { hasText: "Upload a video" })).toBeVisible({
+      timeout: 20_000,
+    });
   });
 });

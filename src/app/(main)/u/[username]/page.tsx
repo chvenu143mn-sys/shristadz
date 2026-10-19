@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { apiCreator, type RawCreator } from "@/features/feed/mappers";
 import { loadFeed } from "@/features/feed/loadFeed";
+import { getFlowState } from "@/lib/flow/server";
 import { PublicProfilePage } from "./ProfileClient";
 
 const fetchProfileByUsername = cache(async (username: string) => {
@@ -78,7 +79,15 @@ export default async function UserProfilePage({
         })
     : null;
 
+  // Request-cached: the (main) layout's enforceFlow() already resolved this.
+  const flow = await getFlowState();
+
   return (
-    <PublicProfilePage username={username} initialUser={creator} initialVideos={initialVideos} />
+    <PublicProfilePage
+      username={username}
+      initialUser={creator}
+      initialVideos={initialVideos}
+      canUpload={flow.canUpload}
+    />
   );
 }

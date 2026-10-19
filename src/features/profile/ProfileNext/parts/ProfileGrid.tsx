@@ -9,6 +9,8 @@ type ProfileGridProps = {
   activeVideos: VideoPost[];
   tab: "posts" | "liked" | "saved";
   onOpenVideo: (id: string) => void;
+  /** Canonical creator capability. Gates the posts-tab upload CTA. */
+  canUpload: boolean;
 };
 
 const EMPTY_COPY: Record<ProfileGridProps["tab"], { Icon: typeof Video; title: string; sub: string; cta: string; href: string }> = {
@@ -17,7 +19,18 @@ const EMPTY_COPY: Record<ProfileGridProps["tab"], { Icon: typeof Video; title: s
   saved: { Icon: Bookmark, title: "Nothing saved", sub: "Save videos to find them here later.", cta: "Discover videos", href: "/discover" },
 };
 
-export function ProfileGrid({ activeVideos, tab, onOpenVideo }: ProfileGridProps) {
+// A viewer who cannot upload has no "Create a review" action to take — the
+// upload route would redirect them to /become-creator. Point them at content
+// instead of at a dead end.
+const NO_UPLOAD_POSTS_COPY = {
+  Icon: Video,
+  title: "No reviews yet",
+  sub: "Follow creators to see their product reviews here.",
+  cta: "Discover videos",
+  href: "/discover",
+};
+
+export function ProfileGrid({ activeVideos, tab, onOpenVideo, canUpload }: ProfileGridProps) {
   const router = useRouter();
   if (activeVideos.length > 0) {
     return (
@@ -42,7 +55,7 @@ export function ProfileGrid({ activeVideos, tab, onOpenVideo }: ProfileGridProps
       </div>
     );
   }
-  const empty = EMPTY_COPY[tab];
+  const empty = tab === "posts" && !canUpload ? NO_UPLOAD_POSTS_COPY : EMPTY_COPY[tab];
   const EmptyIcon = empty.Icon;
   return (
     <div className="pf-empty">

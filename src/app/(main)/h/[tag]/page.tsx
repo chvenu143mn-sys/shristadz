@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Tag, TriangleAlert } from "lucide-react";
 import { apiVideo } from "@/features/feed/mappers";
+import { getFlowState } from "@/lib/flow/server";
 import "@/features/search/search.css";
 import "@/features/hashtags/hashtags-explore.css";
 
@@ -79,6 +80,8 @@ export default async function HashtagPage({
   const { cursor, sort: rawSort } = await searchParams;
   const tag = rawTag.replace(/^#/, "").toLowerCase();
   const sort = rawSort === "recent" ? "recent" : "top";
+  // Request-cached: the (main) layout's enforceFlow() already resolved this.
+  const flow = await getFlowState();
 
   let videos: any[] = [];
   let nextCursor: string | null = null;
@@ -168,9 +171,11 @@ export default async function HashtagPage({
           <p className="sr-empty-sub">
             No videos have been tagged #{tag}. Be the first to post!
           </p>
-          <Link href="/upload" className="sr-tab active" style={{ marginTop: 16, width: "fit-content" }}>
-            Create a video
-          </Link>
+          {flow.canUpload ? (
+            <Link href="/upload" className="sr-tab active" style={{ marginTop: 16, width: "fit-content" }}>
+              Create a video
+            </Link>
+          ) : null}
         </div>
       ) : (
         <>

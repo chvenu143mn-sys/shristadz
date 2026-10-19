@@ -23,10 +23,13 @@ export function PublicProfilePage({
   username,
   initialUser,
   initialVideos = null,
+  canUpload = false,
 }: {
   username: string;
   initialUser: Creator | null;
   initialVideos?: unknown[] | null;
+  /** Canonical creator capability of the VIEWER (flow state). */
+  canUpload?: boolean;
 }) {
   const router = useRouter();
   const goBack = useBack();
@@ -251,13 +254,25 @@ export function PublicProfilePage({
         <div className="pf-public-center">
           <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="pf-public-centerTitle">No videos yet</p>
-          <p className="pf-public-centerSub">{isOwn ? "Upload your first video and it will show up here." : "Check back soon."}</p>
+          <p className="pf-public-centerSub">
+            {isOwn
+              ? canUpload
+                ? "Upload your first video and it will show up here."
+                : "Follow creators to discover product reviews."
+              : "Check back soon."}
+          </p>
           <button
             type="button"
             className="pf-public-centerBtn"
-            onClick={() => router.push(isOwn ? "/upload" : "/feed")}
+            onClick={() => {
+              // Only an owner the upload route would admit gets the upload
+              // action; everyone else is pointed at content, never at a
+              // redirect to /become-creator.
+              if (isOwn && canUpload) router.push("/upload");
+              else router.push(isOwn ? "/discover" : "/feed");
+            }}
           >
-            {isOwn ? "Upload video" : "Back to feed"}
+            {isOwn && canUpload ? "Upload video" : isOwn ? "Discover videos" : "Back to feed"}
           </button>
         </div>
       )}

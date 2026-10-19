@@ -354,6 +354,8 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
         planStatus,
         quota: null,
         creatorSetupComplete: false,
+        // A pending MFA challenge is not an uploadable session yet.
+        canUpload: false,
       };
     }
   }
@@ -363,6 +365,9 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // never made to subscribe or finish creator setup to use the app) but an
   // admin who IS an entitled, set-up creator still resolves to CREATOR_ACTIVE.
   let status: FlowState["status"];
+  // Only ever true on the branch that actually resolved the predicate, so a
+  // degraded or unfinished request can never expose an upload affordance.
+  let canUpload = false;
   if (onboardingRequired) {
     status = "ONBOARDING_REQUIRED";
   } else {
@@ -379,6 +384,11 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
       // protected page. Assume no capability so the user lands on the plain app.
       console.error("[flow] capability read failed:", err instanceof Error ? err.message : String(err));
     }
+    // Set BEFORE the status ladder below. Admins resolve to ONBOARDING_COMPLETE
+    // (they skip the creator journey) yet still pass hasCreatorCapability, and
+    // they must keep the upload affordance; conversely a free-plan creator
+    // resolves to a "required" status but is still allowed to upload.
+    canUpload = hasCapability;
     if (!hasCapability) status = "ONBOARDING_COMPLETE";
     else if (!subscriptionEntitled) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SUBSCRIPTION_REQUIRED";
     else if (!creatorSetupComplete) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
@@ -397,6 +407,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     planStatus,
     quota,
     creatorSetupComplete,
+    canUpload,
   };
 });
 

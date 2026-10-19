@@ -49,6 +49,19 @@ export type FlowState = {
   planStatus: string;
   quota: { used: number; limit: number; remaining: number } | null;
   creatorSetupComplete: boolean;
+  /**
+   * Creator capability for THIS viewer — the exact predicate the /upload route
+   * and the upload API enforce: role in {CREATOR, ADMIN}, or a BRAND with an
+   * APPROVED CreatorApplication. Plan is deliberately absent: an approved
+   * creator on FREE can upload, the plan only sets the quota.
+   *
+   * Resolved here because the flow gate already reads it (one query for a
+   * non-BRAND, two for a BRAND); surfacing it lets every "show an upload button"
+   * decision reuse that read instead of adding another. Guests and every status
+   * short of a resolved capability are false, so the UI hides the action rather
+   * than linking to a route that redirects.
+   */
+  canUpload: boolean;
   /** Human-readable reason, only set for AUTH_ERROR. */
   error?: string;
 };
@@ -64,6 +77,7 @@ export const INITIAL_FLOW_STATE: FlowState = {
   planStatus: "NONE",
   quota: null,
   creatorSetupComplete: false,
+  canUpload: false,
 };
 
 /**

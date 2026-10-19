@@ -128,12 +128,21 @@ export function SettingsClient({
       label: "Deals",
       href: "/deals",
     },
-    {
-      id: "media",
-      icon: <Film size={20} />,
-      label: "Your videos",
-      href: "/settings/media",
-    },
+    // "Your videos" opens the creator media console (and an "Upload a video"
+    // action when empty). An account without creator capability can never
+    // fill it, so the row is hidden rather than shown as a permanent empty
+    // page. ACTIVE is creatorPathState's capability state, mappable 1:1 onto
+    // hasCreatorCapability — the same predicate /upload enforces.
+    ...(accountSection?.creator.state === "ACTIVE"
+      ? [
+          {
+            id: "media",
+            icon: <Film size={20} />,
+            label: "Your videos",
+            href: "/settings/media",
+          },
+        ]
+      : []),
   ];
 
   const SUBSCRIPTION: SettingItem[] = [

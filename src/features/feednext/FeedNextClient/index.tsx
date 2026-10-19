@@ -30,6 +30,8 @@ type FeedContentProps = {
   targetVideoId?: string;
   initialTab: FeedTab;
   productIntent?: string;
+  /** Canonical creator capability (flow state). Gates the upload affordance. */
+  canUpload: boolean;
 };
 
 function FeedContent({
@@ -39,6 +41,7 @@ function FeedContent({
   targetVideoId,
   initialTab,
   productIntent,
+  canUpload,
 }: FeedContentProps) {
   const runtime = useFeedRuntime({
     initialVideos,
@@ -185,7 +188,7 @@ function FeedContent({
         ) : isLoading ? (
           <FeedLoadingState poster={mergedVideos[0]?.thumbnailUrl} />
         ) : videos.length === 0 ? (
-          <FeedEmptyState tab={initialTab} />
+          <FeedEmptyState tab={initialTab} canUpload={canUpload} />
         ) : (
           <>
             <FeedSnap

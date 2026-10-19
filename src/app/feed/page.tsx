@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requestHasSession } from "@/lib/cookies";
+import { getFlowState } from "@/lib/flow/server";
 import "@/features/feednext/feednext.css";
 
 export const dynamic = "force-dynamic";
@@ -88,6 +89,12 @@ export default async function FeedPage({
 
   const hasSession = await requestHasSession();
 
+  // The flow gate already ran in feed/layout.tsx (and in app/page.tsx for "/"),
+  // and getFlowState() is request-cached — so this is the same read, not a new
+  // one. canUpload is the canonical capability predicate, which is what the
+  // /upload route and the upload API enforce.
+  const flow = await getFlowState();
+
   const feedParams = new URLSearchParams();
   if (tab === "following") feedParams.set("tab", "following");
   // skipAuth=true renders the feed without viewer personalization (isLiked/isSaved
@@ -119,6 +126,7 @@ export default async function FeedPage({
         targetVideoId={targetVideoId}
         initialTab={tab}
         productIntent={params.product}
+        canUpload={flow.canUpload}
       />
     </>
   );

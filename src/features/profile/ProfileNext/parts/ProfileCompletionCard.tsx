@@ -9,11 +9,13 @@ export function ProfileCompletionCard({
   hasName,
   hasBio,
   hasPost,
+  canUpload,
 }: {
   hasAvatar: boolean;
   hasName: boolean;
   hasBio: boolean;
   hasPost: boolean;
+  canUpload: boolean;
 }) {
   const [dismissed, setDismissed] = useState(() => {
     try {
@@ -27,7 +29,10 @@ export function ProfileCompletionCard({
     { done: hasAvatar, label: "Add avatar" },
     { done: hasName, label: "Set display name" },
     { done: hasBio, label: "Add bio" },
-    { done: hasPost, label: "Post first review" },
+    // "Post first review" is a creator step: only an account the upload route
+    // admits can ever complete it. Counting it for everyone else parked a
+    // permanent, uncompletable step in front of a button that redirects away.
+    ...(canUpload ? [{ done: hasPost, label: "Post first review" }] : []),
   ];
   const done = steps.filter((s) => s.done).length;
   if (done >= steps.length || dismissed) return null;
@@ -36,7 +41,7 @@ export function ProfileCompletionCard({
 
   const go = () => {
     if (!hasAvatar || !hasName || !hasBio) router.push("/profile/edit");
-    else router.push("/upload");
+    else if (canUpload) router.push("/upload");
   };
 
   return (

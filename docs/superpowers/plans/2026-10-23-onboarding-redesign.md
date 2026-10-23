@@ -400,6 +400,7 @@ export default function OnboardingShell({
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   transition: color 150ms ease, background 150ms ease;
 }
 
@@ -884,6 +885,7 @@ export default function InterestsScreen({
   font-size: 14px;
   line-height: 1.55;
   color: var(--au-ink-2);
+  letter-spacing: 0.01em;
 }
 
 .au-onbStage {
@@ -900,9 +902,10 @@ export default function InterestsScreen({
   height: 40px;
   border-radius: 10px;
   background: var(--au-surface-2);
-  border: 1px solid var(--au-line);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 8px;
   box-sizing: border-box;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 4px rgba(232, 73, 29, 0.12), 0 14px 30px -14px rgba(232, 73, 29, 0.35);
 }
 
 .au-onbLanes {
@@ -919,6 +922,7 @@ export default function InterestsScreen({
   border: 1px solid var(--au-line);
   position: relative;
   overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 26px -16px rgba(0, 0, 0, 0.6);
 }
 
 .au-onbLane::after {
@@ -945,7 +949,9 @@ export default function InterestsScreen({
   width: 18px;
   height: 18px;
   border-radius: var(--au-radius-pill);
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
   color: var(--au-ink);
   display: flex;
   align-items: center;
@@ -1031,6 +1037,7 @@ export default function InterestsScreen({
   font-size: 11px;
   color: var(--au-ink-3);
   margin-top: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .au-onbGrid {
@@ -1047,6 +1054,8 @@ export default function InterestsScreen({
   background: linear-gradient(135deg, var(--au-surface-2), var(--au-surface-3));
   position: relative;
   overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
   display: flex;
   align-items: flex-end;
   padding: 8px;
@@ -1070,6 +1079,7 @@ export default function InterestsScreen({
 
 .au-onbTile--sel {
   border-color: var(--au-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 0 3px rgba(232, 73, 29, 0.22), 0 10px 24px -12px rgba(232, 73, 29, 0.45);
 }
 
 .au-onbTileLabel {
@@ -1091,6 +1101,7 @@ export default function InterestsScreen({
   align-items: center;
   justify-content: center;
   flex: none;
+  box-shadow: 0 0 0 2.5px rgba(232, 73, 29, 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1345,10 +1356,17 @@ const [status, setStatus] = useState<UsernameStatus>(IDLE);
   border-radius: var(--au-radius);
   border: 1.5px solid var(--au-line);
   background: var(--au-surface);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px -18px rgba(0, 0, 0, 0.6);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.au-onbFieldRow:focus-within {
+  border-color: rgba(232, 73, 29, 0.55);
 }
 
 .au-onbFieldRow--ok {
-  border-color: var(--au-success);
+  border-color: rgba(63, 174, 118, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 3px rgba(46, 125, 84, 0.16), 0 10px 24px -16px rgba(46, 125, 84, 0.4);
 }
 
 .au-onbFieldRow--danger {
@@ -1375,12 +1393,13 @@ const [status, setStatus] = useState<UsernameStatus>(IDLE);
   width: 16px;
   height: 16px;
   border-radius: var(--au-radius-pill);
-  background: var(--au-success);
-  color: var(--color-on-accent);
+  background: #2E7D54;
+  color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  box-shadow: 0 0 0 2.5px rgba(46, 125, 84, 0.3);
 }
 
 .au-onbHint {
@@ -1401,8 +1420,8 @@ const [status, setStatus] = useState<UsernameStatus>(IDLE);
 }
 
 .au-onbSugChip {
-  border: 1px solid var(--au-line);
-  background: var(--au-surface);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--au-ink-2);
   font-size: 12px;
   font-weight: 600;
@@ -1411,6 +1430,13 @@ const [status, setStatus] = useState<UsernameStatus>(IDLE);
   padding: 0 12px;
   cursor: pointer;
   font-family: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.au-onbSugChip:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--au-ink);
 }
 ```
 

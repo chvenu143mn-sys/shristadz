@@ -211,12 +211,12 @@ grant execute on function public.complete_my_onboarding(jsonb, text, jsonb, text
 ```
 
 - [ ] **Step 6: Update BOTH type files identically** — grep `"contentPreferences": Json | null` in both `database.types.ts` files; in `Row` and the authed-User `Insert`/`Update` add `"preferredCategories": string[]` / `?: string[] | null` (matching the not-null-default column). Under `Functions` → `complete_my_onboarding` Args add `p_categories?: string[]`. Apply the exact same edit to `apps/admin/src/types/database.types.ts` (byte-identical rule; `verify:lib-fork` also asserts `database.types.ts` equality in pre-commit).
-- [ ] **Step 7: Verify + commit** — `npx vitest run src/lib/supabase/flow-actions.test.ts` PASS; then:
-
-```bash
 - [ ] **Step 7: Asset copy (rides this task's commit)** — copy the supplied brand kit's `Getnayi-Brand-Assets-Copy2\brand\getnayi-mark.svg` (mark-only G glyph + dot, no wordmark) into `public/brand/getnayi-mark-v2.svg` as a NEW file — do NOT overwrite the existing `getnayi-mark.svg` master (different geometry, used app-wide). The welcome PRIMARY `public/brand/getnayi-wordmark-tight.svg` (ink-cropped derivative of `getnayi-wordmark.svg`, viewBox `4 -76 370 96.5`) is already committed with the design docs — never regenerate it. Include `getnayi-mark-v2.svg` in the git add below.
 
-git add supabase/migrations/202610230001_onboarding_categories.sql src/types/database.types.ts apps/admin/src/types/database.types.ts src/lib/supabase/flow-actions.ts src/lib/supabase/flow-actions.test.ts public/brand/getnayi-mark-v2.svg
+- [ ] **Step 8: Verify + commit** — `npx vitest run src/lib/supabase/flow-actions.test.ts` PASS; apply the SQL (hand-apply in Supabase SQL editor per AGENTS rule, or the idempotent self-verifying apply script `scripts/apply-onboarding-categories-migration.mjs` mirroring the 2026-10-18 precedent — it falls back to the IPv4 session pooler when the IPv6-only direct host is unreachable); then:
+
+```bash
+git add supabase/migrations/202610230001_onboarding_categories.sql scripts/apply-onboarding-categories-migration.mjs src/types/database.types.ts apps/admin/src/types/database.types.ts src/lib/supabase/flow-actions.ts src/lib/supabase/flow-actions.test.ts public/brand/getnayi-mark-v2.svg
 git commit -m "feat(onboarding): preferredCategories column + p_categories RPC param"
 ```
 

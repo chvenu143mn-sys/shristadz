@@ -43,17 +43,34 @@ function validContentPreferences(prefs: unknown): string[] | null {
   return filtered.length > 0 ? filtered : null;
 }
 
+function validCategorySlugs(slugs: unknown): string[] | null {
+  if (slugs === null || slugs === undefined) return null;
+  if (!Array.isArray(slugs)) return null;
+  const filtered = slugs
+    .filter((s): s is string => typeof s === "string")
+    .map((s) => s.trim().toLowerCase())
+    .filter((s) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(s));
+  const unique = Array.from(new Set(filtered)).slice(0, 12);
+  return unique.length > 0 ? unique : null;
+}
+
 export async function completeOnboarding(
   profile?: unknown,
   username?: string,
   contentPreferences?: unknown,
+  categories?: unknown,
 ): Promise<FlowActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("complete_my_onboarding", {
-    p_profile: (validProfile(profile) ?? undefined) as unknown as Json | undefined,
-    p_username: username?.trim() || undefined,
-    p_content_preferences: validContentPreferences(contentPreferences) ?? undefined,
-  });
+  const args: Record<string, unknown> = {};
+  const profileArg = validProfile(profile) ?? undefined;
+  if (profileArg !== undefined) args.p_profile = profileArg as unknown as Json;
+  const usernameArg = username?.trim() || undefined;
+  if (usernameArg !== undefined) args.p_username = usernameArg;
+  const prefsArg = validContentPreferences(contentPreferences) ?? undefined;
+  if (prefsArg !== undefined) args.p_content_preferences = prefsArg;
+  const categoriesArg = validCategorySlugs(categories) ?? undefined;
+  if (categoriesArg !== undefined) args.p_categories = categoriesArg;
+  const { error } = await supabase.rpc("complete_my_onboarding", args);
   if (error) {
     console.error("[flow] complete_my_onboarding failed:", error.message);
     return { ok: false, error: "We couldn't save your preferences. Please try again." };

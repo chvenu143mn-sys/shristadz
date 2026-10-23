@@ -437,6 +437,8 @@ export default function OnboardingShell({
   max-width: 420px;
   margin: 0 auto;
   padding: 0 20px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .au-onbFoot {
@@ -602,10 +604,7 @@ import WelcomeScreen from "./WelcomeScreen";
 it("renders value copy, brand mark and starts on CTA", () => {
   const onStart = vi.fn();
   render(<WelcomeScreen onStart={onStart} />);
-  expect(document.querySelector("img[alt='Getnayi']")).toBeTruthy();
-  expect(["/brand/getnayi-mark.svg"]).toContain(
-    document.querySelector("img[alt='Getnayi']")?.getAttribute("src"),
-  );
+  expect(document.querySelector(".au-onbMark")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Get started" }));
   expect(onStart).toHaveBeenCalledOnce();
 });
@@ -618,19 +617,52 @@ plus `import { screen } from "@testing-library/react";` in the import line (sing
 ```tsx
 "use client";
 
+import { useState } from "react";
+import { Play } from "lucide-react";
+
 export default function WelcomeScreen({ onStart }: { onStart: () => void }) {
+  const [markBroken, setMarkBroken] = useState(false);
+
   return (
     <section className="au-onbScreen" data-testid="ob-welcome">
       <div className="au-onbStage">
-        <img className="au-onbMark" src="/brand/getnayi-mark.svg" alt="Getnayi" width={40} height={40} />
+        {markBroken ? (
+          <span className="au-onbMark au-onbMark--mono" aria-hidden="true">
+            G
+          </span>
+        ) : (
+          <img
+            className="au-onbMark"
+            src="/brand/getnayi-mark.svg"
+            alt="Getnayi"
+            width={40}
+            height={40}
+            onError={() => setMarkBroken(true)}
+          />
+        )}
         <h1 className="au-onbTitle">From video to product, one tap away.</h1>
         <p className="au-onbSub">
-          Watch creators you trust and shop the products they use. No carts, no pressure.
+          Watch creators you trust and discover the products &amp; deals they love. No carts, no pressure.
         </p>
         <div className="au-onbLanes" aria-hidden="true">
-          <span className="au-onbLane" />
-          <span className="au-onbLane au-onbLane--accent" />
-          <span className="au-onbLane" />
+          <span className="au-onbLane">
+            <span className="au-onbLanePlay">
+              <Play size={9} strokeWidth={2.5} />
+            </span>
+            <span className="au-onbLaneTag" style={{ width: 26 }} />
+          </span>
+          <span className="au-onbLane au-onbLane--accent">
+            <span className="au-onbLanePlay">
+              <Play size={9} strokeWidth={2.5} />
+            </span>
+            <span className="au-onbLaneTag" style={{ width: 18 }} />
+          </span>
+          <span className="au-onbLane">
+            <span className="au-onbLanePlay">
+              <Play size={9} strokeWidth={2.5} />
+            </span>
+            <span className="au-onbLaneTag" style={{ width: 34 }} />
+          </span>
         </div>
       </div>
       <button type="button" className="au-onbCta" onClick={onStart}>
@@ -641,6 +673,8 @@ export default function WelcomeScreen({ onStart }: { onStart: () => void }) {
   );
 }
 ```
+
+(`.au-onbMark--mono` renders the same geometry as the mark with an inline "G" glyph — the fallback exists so a broken or missing `/brand/getnayi-mark.svg` can never show the browser's broken-image icon. CSS for both appended with the Task 5 batch.)
 
 - [ ] **Step 4: Run to pass**, commit:
 
@@ -660,7 +694,7 @@ git commit -m "feat(onboarding): welcome screen"
 
 **Interfaces:**
 - Produces: `export type CategoryOption = { id: string; name: string; slug: string; imageUrl: string | null }` (defined in `InterestsScreen.tsx`, re-exported by Task 7/8), props `{ categories: CategoryOption[]; selected: string[]; onToggle(slug: string): void; onContinue(): void; onSkipFlow(): void }`. `onSkipFlow` renders as the Skip action when < 3 selected (wire in Task 8 via shell-based Skip; if shell Skip is present this prop handler may belong to the flow — Task 8 resolves the exact binding; screen must still render counters + Continue).
-- Classes: `.au-onbHead`, `.au-onbGrid`, `.au-onbTile`, `.au-onbTile--sel`, `.au-onbTileImg`, `.au-onbTileScrim`, `.au-onbTileCheck`, `.au-onbTileLabel`, `.au-onbScreen` (entry animation), `.au-onbStage`, `.au-onbMark`, `.au-onbMarkGlyph`, `.au-onbLanes`, `.au-onbLane`, `.au-onbLane--accent`, `.au-onbTitle`, `.au-onbSub`, `.au-onbCta`, `.au-onbMicro`, `.au-onbAlert`, `.au-onbFootMeta`, `.au-onbFieldRow` (. `--ok`/`--danger`), `.au-onbFieldAt`, `.au-onbFieldInput`, `.au-onbFieldOk`, `.au-onbHint`, `.au-onbSugRow`, `.au-onbSugChip`, `.au-onbPayWrap`, `.au-onbPayLabel`, `.au-onbPayChip`, `.au-onbPayEmpty`, `.au-onbChoice`, `.au-onbChoiceIcon`, `.au-onbChoiceTx`, `.au-onbChoiceTitle`, `.au-onbChoiceBody`, `.au-onbChoiceChev`.
+- Classes: `.au-onbHead`, `.au-onbGrid`, `.au-onbTile`, `.au-onbTile--sel`, `.au-onbTileImg`, `.au-onbTileScrim`, `.au-onbTileCheck`, `.au-onbTileLabel`, `.au-onbScreen` (entry animation), `.au-onbStage`, `.au-onbMark`, `.au-onbMarkGlyph`, `.au-onbLanes`, `.au-onbLane`, `.au-onbLane--accent`, `.au-onbTitle`, `.au-onbSub`, `.au-onbCta`, `.au-onbMicro`, `.au-onbAlert`, `.au-onbFootMeta`, `.au-onbFieldRow` (. `--ok`/`--danger`), `.au-onbFieldAt`, `.au-onbFieldInput`, `.au-onbFieldOk`, `.au-onbHint`, `.au-onbSugRow`, `.au-onbSugChip`, `.au-onbStatus`, `.au-onbStatusTuned`, `.au-onbStatusDot`, `.au-onbStatusChips`, `.au-onbStatChip`, `.au-onbHero`, `.au-onbHero--sel`, `.au-onbHeroTop`, `.au-onbHeroBadge`, `.au-onbHeroCheck`, `.au-onbHeroMain`, `.au-onbHeroIcon`, `.au-onbHeroTx`, `.au-onbHeroTitle`, `.au-onbHeroBody`, `.au-onbHeroHead`, `.au-onbDivider`, `.au-onbDock`, `.au-onbDockCard`, `.au-onbDockCard--sel`, `.au-onbDockTop`, `.au-onbDockIcon`, `.au-onbDockCheck`, `.au-onbDockTitle`, `.au-onbDockBody`, `.au-onbPayEmpty`, and the Lane anatomy classes `.au-onbLanePlay` / `.au-onbLaneTag`.
 
 - [ ] **Step 1: Failing tests** `InterestsScreen.test.tsx` (include both fallback safeguards):
 
@@ -860,19 +894,66 @@ export default function InterestsScreen({
   width: 52px;
   height: 76px;
   border-radius: 10px;
-  background: var(--au-surface-2);
+  background: linear-gradient(155deg, var(--au-surface-2) 0%, var(--au-bg) 55%, var(--au-surface) 100%);
   border: 1px solid var(--au-line);
   position: relative;
+  overflow: hidden;
+}
+
+.au-onbLane::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), transparent 45%);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 .au-onbLane--accent {
   border-color: rgba(232, 73, 29, 0.55);
 }
 
+.au-onbLane--accent::after {
+  background: linear-gradient(160deg, rgba(232, 73, 29, 0.3), transparent 50%);
+}
+
+.au-onbLanePlay {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--au-radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--au-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.au-onbLaneTag {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  height: 7px;
+  border-radius: var(--au-radius-pill);
+  background: rgba(255, 255, 255, 0.24);
+  z-index: 1;
+}
+
+.au-onbLane--accent .au-onbLaneTag {
+  background: rgba(232, 73, 29, 0.75);
+}
+
 .au-onbCta {
   margin-top: 16px;
   width: 100%;
   min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   border: 0;
   border-radius: var(--au-radius-pill);
   background: var(--au-accent-cta);
@@ -924,7 +1005,7 @@ export default function InterestsScreen({
 }
 
 .au-onbTile {
-  height: 72px;
+  height: 64px;
   border: 1.5px solid transparent;
   border-radius: var(--au-radius);
   background: linear-gradient(135deg, var(--au-surface-2), var(--au-surface-3));
@@ -1312,10 +1393,11 @@ git commit -m "feat(onboarding): required handle screen with live check and sugg
 - Create: `src/features/auth/onboarding/IntentScreen.tsx`
 - Test: `src/features/auth/onboarding/IntentScreen.test.tsx`
 
-**Interfaces:**
-- Consumes: CategoryOption lookups happen in the flow; IntentScreen receives lyric-ready `tunedFor: string[]` labels.
-- Produces: props `{ tunedFor: string[]; onChoose(path: "user" | "creator" | "brand"): void; saving: boolean }`. Routing decisions stay in the flow. Lucide icons only: `ShoppingBag`, `Sparkles`, `Store`.
-- Payoff fallback (spec §5.3): `tunedFor.length === 0` → render `Your feed is ready to explore.` empty-state line beneath the header, suppress the chip row + its label.
+**Interfaces (Option A — hero spotlight + partner dock, user-pinned):**
+- Consumes: `tunedFor: string[]` labels from the flow. Intent selection is LIFTED to the flow (`intentChoice`, default `"user"`) because the sticky-footer confirm CTA shares it with the shell.
+- Produces: props `{ tunedFor: string[]; selected: "user" | "creator" | "brand"; onSelect(path): void }` — a pure select surface with NO internal confirm. The flow renders the footer CTA with the label map `user → "Start exploring feed →"`, `creator → "Continue as Creator →"`, `brand → "Book Brand Deal Slots →"`; pressing it runs save-intent + complete + route.
+- Structure (showcase copy verbatim): status banner (pulse dot + `Tuned for:` + tinted chips) → headline `How will you use Getnayi?` + sub `Choose your primary experience — you can switch anytime in Settings.` → HERO viewer card (`Most popular` badge, filled check, play icon chip, title `Explore & discover deals`, body `Watch trusted creator videos and unlock curated product deals. No carts, no pressure.`, default-selected) → divider `Or join as a partner` → 2-col dock: `Create & earn` (`Post honest video reviews & grow your audience.`) and `Feature brand` (`Buy display slots on Deals to showcase products.`) with hairline checks. Icons Lucide (`Play`, `Sparkles`, `Tag`, `Check`); badges/divider sentence case (no-uppercase-label rule).
+- Payoff fallback (spec §5.3): `tunedFor.length === 0` → status banner suppressed entirely; static `Your feed is ready to explore.` line renders instead.
 
 - [ ] **Step 1: Failing tests** `IntentScreen.test.tsx`:
 
@@ -1324,26 +1406,26 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import IntentScreen from "./IntentScreen";
 
-const base = { onChoose: vi.fn(), saving: false };
-
-it("echoes tuned-for chips when selections exist", () => {
-  render(<IntentScreen {...base} tunedFor={["Skincare", "Makeup"]} />);
-  expect(document.querySelector(".au-onbPayLabel")?.textContent).toBe("Your feed is tuned for");
+it("renders the status banner, tuned chips and the default-selected hero", () => {
+  render(<IntentScreen tunedFor={["Skincare", "Makeup"]} selected="user" onSelect={vi.fn()} />);
+  expect(screen.getByText("Tuned for:")).toBeTruthy();
   expect(screen.getByText("Skincare")).toBeTruthy();
   expect(screen.getByText("Makeup")).toBeTruthy();
-})
-
-it("renders fallback copy and suppresses chip row when nothing selected", () => {
-  render(<IntentScreen {...base} tunedFor={[]} />);
-  expect(screen.getByText("Your feed is ready to explore.")).toBeTruthy();
-  expect(document.querySelector(".au-onbPayLabel")).toBeNull();
+  expect(screen.getByText("Explore & discover deals")).toBeTruthy();
+  expect(document.querySelector(".au-onbHero")).toBeTruthy();
 });
 
-it("routes choices to flow handler", () => {
-  const onChoose = vi.fn();
-  render(<IntentScreen tunedFor={[]} onChoose={onChoose} saving={false} />);
+it("renders fallback copy and suppresses the banner when nothing selected", () => {
+  render(<IntentScreen tunedFor={[]} selected="user" onSelect={vi.fn()} />);
+  expect(screen.getByText("Your feed is ready to explore.")).toBeTruthy();
+  expect(document.querySelector(".au-onbStatus")).toBeNull();
+});
+
+it("emits selection changes from the hero and dock", () => {
+  const onSelect = vi.fn();
+  render(<IntentScreen tunedFor={[]} selected="user" onSelect={onSelect} />);
   fireEvent.click(screen.getByRole("button", { name: /Create & earn/ }));
-  expect(onChoose).toHaveBeenCalledWith("creator");
+  expect(onSelect).toHaveBeenCalledWith("creator");
 });
 ```
 
@@ -1353,63 +1435,90 @@ it("routes choices to flow handler", () => {
 ```tsx
 "use client";
 
-import { ShoppingBag, Sparkles, Store } from "lucide-react";
+import { Check, Play, Sparkles, Tag } from "lucide-react";
 
-const CHOICES = [
-  { path: "user", icon: ShoppingBag, title: "Shop & discover", body: "Find products through real videos." },
-  { path: "creator", icon: Sparkles, title: "Create & earn", body: "Post videos and build your audience." },
-  { path: "brand", icon: Store, title: "Sell on Getnayi", body: "List your catalog and publish deal pricing." },
+const DOCK = [
+  { path: "creator", icon: Sparkles, title: "Create & earn", body: "Post honest video reviews & grow your audience." },
+  { path: "brand", icon: Tag, title: "Feature brand", body: "Buy display slots on Deals to showcase products." },
 ] as const;
 
 export default function IntentScreen({
   tunedFor,
-  onChoose,
-  saving,
+  selected,
+  onSelect,
 }: {
   tunedFor: string[];
-  onChoose: (path: "user" | "creator" | "brand") => void;
-  saving: boolean;
+  selected: "user" | "creator" | "brand";
+  onSelect: (path: "user" | "creator" | "brand") => void;
 }) {
   return (
     <section className="au-onbScreen" data-testid="ob-intent">
       {tunedFor.length > 0 ? (
-        <div className="au-onbPayWrap">
-          <p className="au-onbPayLabel">Your feed is tuned for</p>
-          <div className="au-onbPayChips">
+        <div className="au-onbStatus">
+          <span className="au-onbStatusTuned">
+            <span className="au-onbStatusDot" aria-hidden="true" />
+            Tuned for:
+          </span>
+          <span className="au-onbStatusChips">
             {tunedFor.map((t) => (
-              <span key={t} className="au-onbPayChip">
+              <span key={t} className="au-onbStatChip">
                 {t}
               </span>
             ))}
-          </div>
+          </span>
         </div>
       ) : (
         <p className="au-onbPayEmpty">Your feed is ready to explore.</p>
       )}
-      <div className="au-onbHead" style={{ paddingTop: 8 }}>
-        <h1 className="au-onbTitle" style={{ fontSize: 20 }}>
-          Last — what brings you here?
-        </h1>
-      </div>
-      <div className="au-onbChoices">
-        {CHOICES.map((c) => (
-          <button key={c.path} type="button" className="au-onbChoice" disabled={saving} onClick={() => onChoose(c.path)}>
-            <span className="au-onbChoiceIcon">
-              <c.icon size={16} strokeWidth={1.75} />
+      <h1 className="au-onbTitle au-onbHeroHead">How will you use Getnayi?</h1>
+      <p className="au-onbSub">Choose your primary experience — you can switch anytime in Settings.</p>
+      <button
+        type="button"
+        className={selected === "user" ? "au-onbHero au-onbHero--sel" : "au-onbHero"}
+        aria-pressed={selected === "user"}
+        onClick={() => onSelect("user")}
+      >
+        <span className="au-onbHeroTop">
+          <span className="au-onbHeroBadge">Most popular</span>
+          <span className="au-onbHeroCheck" aria-hidden="true">
+            <Check size={10} strokeWidth={3} />
+          </span>
+        </span>
+        <span className="au-onbHeroMain">
+          <span className="au-onbHeroIcon" aria-hidden="true">
+            <Play size={15} strokeWidth={2} />
+          </span>
+          <span className="au-onbHeroTx">
+            <span className="au-onbHeroTitle">Explore &amp; discover deals</span>
+            <span className="au-onbHeroBody">Watch trusted creator videos and unlock curated product deals. No carts, no pressure.</span>
+          </span>
+        </span>
+      </button>
+      <div className="au-onbDivider" aria-hidden="true">Or join as a partner</div>
+      <div className="au-onbDock">
+        {DOCK.map((c) => (
+          <button
+            key={c.path}
+            type="button"
+            className={selected === c.path ? "au-onbDockCard au-onbDockCard--sel" : "au-onbDockCard"}
+            aria-pressed={selected === c.path}
+            onClick={() => onSelect(c.path)}
+          >
+            <span className="au-onbDockTop">
+              <span className="au-onbDockIcon" aria-hidden="true">
+                <c.icon size={13} strokeWidth={2} />
+              </span>
+              <span className="au-onbDockCheck" aria-hidden="true">
+                {selected === c.path ? <Check size={10} strokeWidth={3} /> : null}
+              </span>
             </span>
-            <span className="au-onbChoiceTx">
-              <span className="au-onbChoiceTitle">{c.title}</span>
-              <span className="au-onbChoiceBody">{c.body}</span>
-            </span>
-            <span className="au-onbChoiceChev" aria-hidden="true">
-              ›
+            <span>
+              <span className="au-onbDockTitle">{c.title}</span>
+              <span className="au-onbDockBody">{c.body}</span>
             </span>
           </button>
         ))}
       </div>
-      <p className="au-onbMicro" style={{ textAlign: "left", marginTop: 10 }}>
-        Change anytime in Settings.
-      </p>
     </section>
   );
 }
@@ -1418,100 +1527,269 @@ export default function IntentScreen({
 - [ ] **Step 4: CSS (same auth.css append):**
 
 ```css
-.au-onbPayWrap {
-  margin-top: 14px;
-}
-
-.au-onbPayLabel {
-  margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--au-ink-3);
-}
-
-.au-onbPayChips,
-.au-onbChoices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.au-onbPayChip {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--au-ink);
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--au-radius-pill);
-  padding: 5px 11px;
-}
-
-.au-onbPayEmpty {
-  margin: 14px 0 0;
-  font-size: 13px;
-  color: var(--au-ink-2);
-}
-
-.au-onbChoices {
-  flex-direction: column;
-  margin-top: 12px;
-}
-
-.au-onbChoice {
+.au-onbStatus {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 10px;
   border-radius: var(--au-radius);
   background: var(--au-surface);
   border: 1px solid var(--au-line);
-  color: var(--au-ink);
+}
+
+.au-onbStatusTuned {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--au-ink-3);
+  flex: none;
+}
+
+.au-onbStatusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--au-radius-pill);
+  background: var(--au-success);
+  box-shadow: 0 0 6px var(--au-success);
+  animation: au-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes au-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.au-onbStatusChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+.au-onbStatChip {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--au-accent);
+  background: var(--au-accent-soft);
+  border-radius: var(--au-radius-pill);
+  padding: 4px 10px;
+}
+
+.au-onbHeroHead {
+  margin-top: 12px;
+}
+
+.au-onbHero {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
   text-align: left;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1.5px solid var(--au-line);
+  border-radius: var(--au-radius-lg);
+  background: var(--au-surface);
+  color: var(--au-ink);
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 150ms ease;
 }
 
-.au-onbChoice:hover:not(:disabled) {
-  border-color: var(--au-line-strong);
+.au-onbHero--sel {
+  border-color: var(--au-accent);
+  background: linear-gradient(150deg, var(--au-accent-soft) 0%, var(--au-surface) 62%, var(--au-surface-2) 100%);
 }
 
-.au-onbChoice:disabled {
-  opacity: 0.5;
-  cursor: default;
+.au-onbHero--sel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 100% 0%, var(--au-accent-soft), transparent 55%);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
-.au-onbChoiceIcon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--au-surface-3);
+.au-onbHeroTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.au-onbHeroBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--au-accent);
+  color: #fff;
+  border-radius: var(--au-radius-pill);
+  padding: 3px 8px;
+}
+
+.au-onbHeroCheck {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--au-radius-pill);
+  background: var(--au-accent);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  position: relative;
+  z-index: 1;
 }
 
-.au-onbChoiceTx {
-  flex: 1;
-  min-width: 0;
+.au-onbHeroMain {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
 }
 
-.au-onbChoiceTitle {
+.au-onbHeroIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--au-radius);
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--au-line-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--au-ink);
+}
+
+.au-onbHeroTx {
+  min-width: 0;
+}
+
+.au-onbHeroTitle {
+  display: block;
   font-size: 14px;
   font-weight: 700;
 }
 
-.au-onbChoiceBody {
+.au-onbHeroBody {
+  display: block;
   font-size: 12px;
+  line-height: 1.5;
+  color: var(--au-ink-2);
+  margin-top: 3px;
+}
+
+.au-onbDivider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 8px;
+  color: var(--au-ink-3);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.au-onbDivider::before,
+.au-onbDivider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--au-line);
+}
+
+.au-onbDock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.au-onbDockCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 118px;
+  padding: 10px;
+  border-radius: var(--au-radius-lg);
+  background: var(--au-surface);
+  border: 1.5px solid var(--au-line);
+  color: var(--au-ink);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.au-onbDockCard--sel {
+  border-color: var(--au-accent);
+  background: linear-gradient(145deg, var(--au-accent-soft), var(--au-surface) 70%);
+}
+
+.au-onbDockTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.au-onbDockIcon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--au-radius);
+  background: var(--au-surface-3);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
   color: var(--au-ink-2);
 }
 
-.au-onbChoiceChev {
-  color: var(--au-ink-3);
+.au-onbDockCheck {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--au-radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: #fff;
+  background: transparent;
+  border: 1px solid var(--au-line-strong);
+}
+
+.au-onbDockCard--sel .au-onbDockCheck {
+  background: var(--au-accent);
+  border-color: var(--au-accent);
+}
+
+.au-onbDockTitle {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.au-onbDockBody {
+  display: block;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--au-ink-2);
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au-onbStatusDot {
+    animation: none;
+  }
 }
 ```
 
@@ -1535,7 +1813,7 @@ git commit -m "feat(onboarding): intent screen with payoff echo and route choice
 
 **Interfaces:**
 - Consumes: `completeOnboarding(undefined, username|undefined, undefined, slugs|undefined)`, `saveOnboardingStep`, `saveOnboardingIntent` (Task 1 contract), `OnboardingShell`, all four screens.
-- Produces: default export `OnboardingFlow({ resumeStep, username, categories })`. sessionStorage key `getnayi:ob-selections` storing `{"ids": string[]}`.
+- Produces: default export `OnboardingFlow({ resumeStep, username, categories })`. sessionStorage key `getnayi:ob-selections` storing `{"ids": string[]}`. Screen-4 selection is flow state (`intentChoice`, default `"user"`); the step-3 footer CTA label maps `user → "Start exploring feed →"` / `creator → "Continue as Creator →"` / `brand → "Book Brand Deal Slots →"` and its press runs `choosePath(intentChoice)`.
 
 - [ ] **Step 1: Failing tests** `OnboardingFlow.test.tsx` (mock children-callable screens through real components; mocks of `flow-actions` + navigation as in the current client test):
 
@@ -1605,11 +1883,11 @@ it("restores selections from sessionStorage on remount (Back/refresh invariant)"
   });
 });
 
-it("intent screen echoes tuned labels + skips flow-complete to /feed", async () => {
+it("intent screen echoes tuned labels and confirms viewer route via CTA", async () => {
   window.sessionStorage.setItem("getnayi:ob-selections", JSON.stringify({ ids: ["makeup"] }));
   render(<OnboardingFlow resumeStep="creator-intent" categories={CATEGORIES} />);
   expect(screen.getByText("Makeup")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: /Continue as a viewer|Skip/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Start exploring feed →" }));
   await waitFor(() => {
     expect(actions.completeOnboarding).toHaveBeenCalledWith(undefined, undefined, undefined, ["makeup"]);
     expect(replaceMock).toHaveBeenCalledWith("/feed");
@@ -1621,9 +1899,10 @@ it("intent fallback copy renders when zero selections", () => {
   expect(screen.getByText("Your feed is ready to explore.")).toBeTruthy();
 });
 
-it("creator choice routes to billing after intent save + completion", async () => {
+it("creator choice selects then routes to billing after confirm", async () => {
   render(<OnboardingFlow resumeStep="creator-intent" categories={CATEGORIES} />);
   fireEvent.click(screen.getByRole("button", { name: /Create & earn/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue as Creator →" }));
   await waitFor(() => {
     expect(actions.saveOnboardingIntent).toHaveBeenCalledWith("CREATOR");
     expect(replaceMock).toHaveBeenCalledWith("/settings/billing?intent=creator");
@@ -1631,7 +1910,7 @@ it("creator choice routes to billing after intent save + completion", async () =
 });
 ```
 
-(The `Continue as a viewer|Skip` regex matches the flow's actual skip control label — the flow renders Skip via OnboardingShell on steps 1/2/4 with handler `skipFlow`; username step has none.)
+(The flow renders Skip via OnboardingShell on steps 1/2/4 with handler `skipFlow` — username step has none; on the intent screen the topbar Skip remains the instant viewer route, and the footer CTA is the select-then-confirm route.)
 - [ ] **Step 2: Run to fail.**
 - [ ] **Step 3: Implement** `OnboardingFlow.tsx`:
 
@@ -1677,6 +1956,7 @@ export default function OnboardingFlow({
   const [step, setStep] = useState(startIndex);
   const [selected, setSelected] = useState<string[]>(() => loadStoredIds());
   const [savedUsername, setSavedUsername] = useState<string | null>(null);
+  const [intentChoice, setIntentChoice] = useState<"user" | "creator" | "brand">("user");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -1789,14 +2069,33 @@ export default function OnboardingFlow({
         onBack={back}
         onSkip={skipFlow}
         footer={
-          error ? (
-            <p className="au-onbAlert" role="alert">
-              {error}
-              <button type="button" onClick={() => void finish("/feed")} disabled={saving}>
-                Retry
-              </button>
-            </p>
-          ) : null
+          <>
+            {error ? (
+              <p className="au-onbAlert" role="alert">
+                {error}
+                <button type="button" onClick={() => void finish("/feed")} disabled={saving}>
+                  Retry
+                </button>
+              </p>
+            ) : null}
+            {step === 3 ? (
+              <>
+                <button
+                  type="button"
+                  className="au-onbCta"
+                  disabled={saving}
+                  onClick={() => void choosePath(intentChoice)}
+                >
+                  {intentChoice === "creator"
+                    ? "Continue as Creator →"
+                    : intentChoice === "brand"
+                      ? "Book Brand Deal Slots →"
+                      : "Start exploring feed →"}
+                </button>
+                <p className="au-onbMicro">You can switch modes anytime in Settings.</p>
+              </>
+            ) : null}
+          </>
         }
       >
         <div className="au-onbScreenWrap" key={STEP_ORDER[step]}>
@@ -1808,10 +2107,7 @@ export default function OnboardingFlow({
             <UsernameScreen currentUsername={username ?? null} onComplete={(value) => setSavedUsername(value)} />
           ) : null}
           {step === 3 ? (
-            <UsernameScreen key="unused" currentUsername={null} onComplete={() => {}} />
-          ) : null}
-          {step === 3 ? (
-            <IntentScreen tunedFor={tunedFor} onChoose={(p) => void choosePath(p)} saving={saving} />
+            <IntentScreen tunedFor={tunedFor} selected={intentChoice} onSelect={setIntentChoice} />
           ) : null}
           {step === 2 ? (
             <button
@@ -1837,7 +2133,7 @@ Implementation corrections to make while writing this (the plan pins intent, not
    - step 0: `<WelcomeScreen onStart={...} />`
    - step 1: `<InterestsScreen ... />`
    - step 2: `<UsernameScreen currentUsername={username ?? null} onComplete={(value) => { setSavedUsername(value); setStep(3); }} />` — username Continue advances to intent.
-   - step 3: `<IntentScreen tunedFor={tunedFor} onChoose={(p) => void choosePath(p)} saving={saving} />`
+   - step 3: `<IntentScreen tunedFor={tunedFor} selected={intentChoice} onSelect={setIntentChoice} />` (the confirm CTA lives in the shell footer)
 2. The `.au-visuallyHidden` helper must exist (grep `au-visuallyHidden` in auth.css; if absent, add a standard clip pattern).
 3. When username screen advances with `setSavedUsername` + `setStep(3)`, `finish()` reads `savedUsername ?? username`.
 4. Remove the interim `au-onbScreenWrap` class if unused in CSS — wrap only when the animation remount key is needed (`key` on `<div className="au-onbScreen">` wrapper, animating `.au-onbScreen` per spec).
@@ -1930,9 +2226,9 @@ await expect(page.locator('[data-testid="ob-intent"]')).toBeVisible();
 ```
 
 - [ ] **Step 3: Port the 4 screens' tests:**
-1. Brand run: on the intent screen click `Sell on Getnayi` → `/brand/application` (replaces the old "Become a Brand … not present" — if the old file has no brand path test, add one to `walkToCreatorIntent`-based flow: replace final click with the brand CTA and await `/brand/application`).
-2. Creator: click `Create & earn` → `page.waitForURL(/\/settings\/billing\?intent=creator/)` (keeps the existing billing assertion `#become-creator .sub-applyTitle`).
-3. Viewer: click `Skip` at the intent screen → `/feed`.
+1. Brand run: on the intent screen click the `Feature brand` dock card, then the footer CTA `Book Brand Deal Slots →` → `page.waitForURL("/brand/application")`.
+2. Creator: click the `Create & earn` dock card, then `Continue as Creator →` → `page.waitForURL(/\/settings\/billing\?intent=creator/)` (keeps the existing billing assertion `#become-creator .sub-applyTitle`).
+3. Viewer: press `Start exploring feed →` (or topbar `Skip`) → `/feed`.
 4. Username validation test: same three expectations (reserved/short/invalid) — updated navigation (Get started → 3 tiles → Continue) instead of the 4× `.au-btn` clicks.
 5. Uniqueness test: same pattern.
 - [ ] **Step 4: Port `creator-onboarding.spec.ts`** using the same mapping; run it in the local environment if Supabase is reachable (e2e env instructions from the file's own header); assert identical final URLs as before.

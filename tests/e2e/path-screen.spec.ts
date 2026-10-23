@@ -59,37 +59,28 @@ async function dismissBootOverlay(page: import("@playwright/test").Page): Promis
 }
 
 /**
- * Walk the real onboarding UI from the welcome slides to the path screen:
- * 3 welcome Next clicks → content prefs (pick "Review") → username (unique
- * handle, wait availability) → Next → path screen. Mirrors the walk pattern
- * proven in onboarding-hashtags-oauth.spec.ts.
+ * Walk the REAL 4-screen onboarding UI (2026-10-23 redesign) to the intent
+ * screen: welcome (Get started) → interests (pick any 3) → username (unique
+ * handle, wait availability) → intent. The old 6-screen carousel walk is gone
+ * — the finder here mirrors the walk proven in onboarding-hashtags-oauth.spec.ts.
  */
 async function walkToPathScreen(page: import("@playwright/test").Page): Promise<void> {
-  await expect(page.locator(".au-onboardingMain")).toBeVisible({ timeout: 30_000 });
-  const nextBtn = page.locator('.au-btn[type="button"]');
-  // The welcome carousel re-renders on every click; clicking again while it is
-  // mid-transition drops the click and the walk silently lands one slide short.
-  // Wait for the dots' step label (role="status", `Step N of 6`) to advance
-  // before pressing Next again — observed once as a 5s miss on step 4.
-  const stepLabel = (n: number) => page.locator(`.au-dots[aria-label^="Step ${n} of"]`);
+  await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Get started" }).click();
 
-  await nextBtn.click(); // slide 1 → 2
-  await expect(stepLabel(2)).toBeVisible({ timeout: 15_000 });
-  await nextBtn.click(); // slide 2 → 3
-  await expect(stepLabel(3)).toBeVisible({ timeout: 15_000 });
-  await nextBtn.click(); // slide 3 → content prefs
+  await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await page.locator(".au-onbTile").nth(i).click();
+  }
+  await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByText(/What kind of content/i)).toBeVisible({ timeout: 15_000 });
-  await page.click('.au-chip:has-text("Review")');
-  await nextBtn.click(); // prefs → username
-
-  await expect(page.getByText(/Pick a username/i)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-testid="ob-username"]')).toBeVisible();
   await page.fill('input[aria-label="Username"]', `e2eu${Date.now().toString().slice(-9)}`);
   await page.waitForTimeout(1500);
   await expect(page.locator('text="Available!"')).toBeVisible({ timeout: 10_000 });
-  await nextBtn.click(); // username → path screen
+  await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.getByText(/How will you use Getnayi/i)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-testid="ob-intent"]')).toBeVisible();
 }
 
 test.describe("Onboarding path screen", () => {
@@ -106,7 +97,10 @@ test.describe("Onboarding path screen", () => {
     await dismissBootOverlay(page);
     await walkToPathScreen(page);
 
-    await page.click('button:has-text("Continue as User")');
+    // "user" is the default selected mode (data-testid ob-mode-0); the footer
+    // CTA completes straight into the feed without writing an intent.
+    await expect(page.locator('[data-testid="ob-mode-0"]')).toHaveAttribute("aria-pressed", "true");
+    await page.click('button:has-text("Launch Discovery Feed")');
     await page.waitForURL(/\/feed/, { timeout: 30_000 });
 
     const { data, error } = await service()
@@ -126,7 +120,8 @@ test.describe("Onboarding path screen", () => {
     await dismissBootOverlay(page);
     await walkToPathScreen(page);
 
-    await page.click('button:has-text("Become a Creator")');
+    await page.locator('[data-testid="ob-mode-1"]').click();
+    await page.click('button:has-text("Start as Creator")');
     await page.waitForURL(/\/settings\/billing\?intent=creator/, { timeout: 30_000 });
 
     const { data, error } = await service()
@@ -146,7 +141,8 @@ test.describe("Onboarding path screen", () => {
     await dismissBootOverlay(page);
     await walkToPathScreen(page);
 
-    await page.click('button:has-text("Become a Brand")');
+    await page.locator('[data-testid="ob-mode-2"]').click();
+    await page.click('button:has-text("Book Brand Deal Slots")');
     await page.waitForURL(/\/brand\/application/, { timeout: 30_000 });
 
     const { data, error } = await service()

@@ -380,6 +380,8 @@ export default function OnboardingShell({
   font-size: 12px;
   font-weight: 600;
   color: var(--au-ink-3);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 .au-onbBack,
@@ -429,7 +431,9 @@ export default function OnboardingShell({
 
 .au-onbBarFill {
   height: 100%;
-  background: var(--au-accent);
+  background: linear-gradient(90deg, var(--au-accent-press), var(--au-accent));
+  border-radius: var(--au-radius-pill);
+  box-shadow: 0 0 8px rgba(232, 73, 29, 0.45);
   transition: width 300ms ease;
 }
 
@@ -471,6 +475,7 @@ export default function OnboardingShell({
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--au-line);
   background: var(--au-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 @media (min-width: 768px) {
@@ -978,7 +983,22 @@ export default function InterestsScreen({
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
-  transition: background 150ms ease, opacity 150ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: background 150ms ease, opacity 150ms ease, transform 120ms ease;
+}
+
+.au-onbCta:hover:not(:disabled) {
+  background: var(--au-accent);
+}
+
+.au-onbCta:active:not(:disabled) {
+  transform: translateY(1px);
+  background: var(--au-accent-press);
+}
+
+.au-onbCta:focus-visible {
+  outline: 2px solid rgba(232, 73, 29, 0.6);
+  outline-offset: 3px;
 }
 
 .au-onbCta:disabled {
@@ -1534,18 +1554,25 @@ export default function IntentScreen({
 
 ```css
 .au-onbVip {
-  border: 1px solid rgba(232, 73, 29, 0.4);
+  border: 1px solid rgba(232, 73, 29, 0.5);
   border-radius: var(--au-radius-lg);
-  padding: 16px;
+  padding: 18px;
   margin-top: 16px;
-  background: radial-gradient(120% 120% at 0% 0%, var(--au-accent-soft) 0%, var(--au-surface) 70%);
+  background:
+    radial-gradient(130% 130% at 0% 0%, var(--au-accent-soft) 0%, rgba(255, 255, 255, 0) 60%),
+    radial-gradient(110% 110% at 100% 100%, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(160deg, var(--au-accent-soft) 0%, var(--au-surface) 55%, var(--au-bg) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 22px rgba(232, 73, 29, 0.06),
+    0 18px 40px -22px rgba(232, 73, 29, 0.35);
 }
 
 .au-onbVipTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .au-onbVipId {
@@ -1555,22 +1582,24 @@ export default function IntentScreen({
 }
 
 .au-onbVipAva {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--au-radius-pill);
   background: var(--au-accent);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  box-shadow: 0 0 0 2px var(--au-bg), 0 0 0 3.5px rgba(232, 73, 29, 0.4);
 }
 
 .au-onbVipHandle {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--au-ink);
 }
 
@@ -1582,6 +1611,7 @@ export default function IntentScreen({
   border-radius: var(--au-radius-pill);
   font-size: 10px;
   font-weight: 600;
+  letter-spacing: 0.01em;
   background: rgba(63, 174, 118, 0.16);
   color: rgba(110, 231, 183, 0.95);
   border: 1px solid rgba(63, 174, 118, 0.35);
@@ -1589,68 +1619,85 @@ export default function IntentScreen({
 }
 
 .au-onbVipLabel {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 11px;
-  color: var(--au-ink-2);
+  letter-spacing: 0.01em;
+  color: var(--au-ink);
 }
 
 .au-onbVipChips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .au-onbVipChip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
+  gap: 5px;
+  padding: 6px 12px;
   border-radius: var(--au-radius);
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.42);
   color: var(--au-ink);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   font-size: 11px;
   font-weight: 600;
 }
 
 .au-onbVipGlyph {
   font-size: 10px;
-  color: var(--au-ink-2);
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .au-onbModeHead {
-  margin: 16px 0 10px;
+  margin: 16px 0 12px;
   font-size: 18px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--au-ink);
 }
 
 .au-onbModes {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .au-onbMode {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 12px;
+  gap: 12px;
+  padding: 14px;
   border-radius: var(--au-radius);
   background: var(--au-surface);
-  border: 1px solid var(--au-line);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   color: var(--au-ink);
   text-align: left;
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 150ms ease, background 150ms ease;
+  transition: background 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.au-onbMode:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.au-onbMode:active {
+  transform: scale(0.985);
+}
+
+.au-onbMode:focus-visible {
+  outline: 2px solid rgba(232, 73, 29, 0.6);
+  outline-offset: 2px;
 }
 
 .au-onbMode--sel {
   border-color: var(--au-accent);
   background: linear-gradient(135deg, var(--au-accent-soft) 0%, var(--au-surface) 100%);
-  box-shadow: 0 0 0 1px rgba(232, 73, 29, 0.3);
+  box-shadow: 0 0 0 1px rgba(232, 73, 29, 0.35), inset 0 1px 0 rgba(232, 73, 29, 0.2), 0 12px 32px -18px rgba(232, 73, 29, 0.5);
 }
 
 .au-onbModeTx {
@@ -1661,20 +1708,21 @@ export default function IntentScreen({
   display: block;
   font-size: 14px;
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .au-onbModeBody {
   display: block;
   font-size: 11px;
   color: var(--au-ink-2);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .au-onbModeCheck {
   width: 20px;
   height: 20px;
   border-radius: var(--au-radius-pill);
-  border: 1px solid var(--au-line-strong);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: transparent;
   font-size: 12px;
   font-weight: 700;
@@ -1682,12 +1730,54 @@ export default function IntentScreen({
   align-items: center;
   justify-content: center;
   flex: none;
+  transition: all 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .au-onbMode--sel .au-onbModeCheck {
   background: var(--au-accent);
   border-color: var(--au-accent);
   color: #fff;
+  box-shadow: 0 0 0 3px rgba(232, 73, 29, 0.15);
+  animation: au-check-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes au-check-pop {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+.au-onbScreen > * {
+  animation: au-rise 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.au-onbScreen > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.au-onbScreen > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.au-onbScreen > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+@keyframes au-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au-onbScreen > * {
+    animation: none;
+  }
+
+  .au-onbMode--sel .au-onbModeCheck {
+    animation: none;
+  }
 }
 ```
 

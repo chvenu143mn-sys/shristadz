@@ -214,7 +214,7 @@ grant execute on function public.complete_my_onboarding(jsonb, text, jsonb, text
 - [ ] **Step 7: Verify + commit** — `npx vitest run src/lib/supabase/flow-actions.test.ts` PASS; then:
 
 ```bash
-- [ ] **Step 7: Asset copy (rides this task's commit)** — copy the supplied brand kit's `Getnayi-Brand-Assets-Copy2\brand\getnayi-mark.svg` (mark-only G glyph + dot, no wordmark) into `public/brand/getnayi-mark-v2.svg` as a NEW file — do NOT overwrite the existing `getnayi-mark.svg` master (different geometry, used app-wide). Include it in the git add below.
+- [ ] **Step 7: Asset copy (rides this task's commit)** — copy the supplied brand kit's `Getnayi-Brand-Assets-Copy2\brand\getnayi-mark.svg` (mark-only G glyph + dot, no wordmark) into `public/brand/getnayi-mark-v2.svg` as a NEW file — do NOT overwrite the existing `getnayi-mark.svg` master (different geometry, used app-wide). The welcome PRIMARY `public/brand/getnayi-wordmark-tight.svg` (ink-cropped derivative of `getnayi-wordmark.svg`, viewBox `4 -76 370 96.5`) is already committed with the design docs — never regenerate it. Include `getnayi-mark-v2.svg` in the git add below.
 
 git add supabase/migrations/202610230001_onboarding_categories.sql src/types/database.types.ts apps/admin/src/types/database.types.ts src/lib/supabase/flow-actions.ts src/lib/supabase/flow-actions.test.ts public/brand/getnayi-mark-v2.svg
 git commit -m "feat(onboarding): preferredCategories column + p_categories RPC param"
@@ -616,7 +616,7 @@ git commit -m "feat(onboarding): safe handle suggestions module"
 - CSS: appended in Task 5's CSS block (`au-onbStage`, `au-onbMark`, `au-onbMarkGlyph`, `au-onbLanes`, `au-onbLane`, `.au-onbLane--accent`) — Task 5 Step 6 adds them in the same auth.css section; Task 4 test only asserts behavior/classes.
 
 **Interfaces:**
-- Consumes: user-selected MARK-ONLY logo — the supplied brand kit's `brand\getnayi-mark.svg` (G glyph + dot, no wordmark) copied into `public/brand/getnayi-mark-v2.svg`, with a degradation chain `getnayi-mark-v2.svg` → `getnayi-mark.svg` (current app mark) → text "Getnayi" — never a browser broken-image icon. The kit master's dot ships legacy `#FF6A00` verbatim; snap to locked vermillion `#E8491D` only on explicit user ask.
+- Consumes: PRIMARY top logo = `public/brand/getnayi-wordmark-tight.svg` — a display derivative of the repo's existing pure-path master `getnayi-wordmark.svg` (font-independent letterform PATHS; viewBox cropped from the path data to hug the ink: `4 -76 370 96.5` — the ink is symmetric inside the master's square canvas, so the crop stays optically centered at any height). The brand-kit folder's `getnayi-wordmark.svg` is REJECTED for the build: its wordmark is a `<text>` element → renders in each machine's system font and sits uneven — the exact misalignment the user reported. Degradation chain: `getnayi-wordmark-tight.svg` → kit mark copied as `public/brand/getnayi-mark-v2.svg` (dot ships legacy `#FF6A00` verbatim; snap to locked vermillion `#E8491D` only on explicit user ask) → text "Getnayi" — never a browser broken-image icon.
 - Consumes: `creators: { handle: string; imageUrl: string | null }[]` — top 3 REAL creator entries fetched server-side from published videos (Task 8 passes them; no mock data, no fake handles in the build). Empty/new instance renders the decorative tiles instead.
 - Produces: props `{ onStart(): void; creators?: CreatorTile[] }`. Root element `.au-onbScreen` with `data-testid="ob-welcome"`.
 
@@ -683,8 +683,8 @@ export default function WelcomeScreen({
           <span className="au-onbBrandText">Getnayi</span>
         ) : markState === 1 ? (
           <img
-            className="au-onbBrandMark"
-            src="/brand/getnayi-mark.svg"
+            className="au-onbBrandMark au-onbBrandMark--glyph"
+            src="/brand/getnayi-mark-v2.svg"
             alt="Getnayi"
             width={36}
             height={36}
@@ -693,10 +693,10 @@ export default function WelcomeScreen({
         ) : (
           <img
             className="au-onbBrandMark"
-            src="/brand/getnayi-mark-v2.svg"
+            src="/brand/getnayi-wordmark-tight.svg"
             alt="Getnayi"
-            width={40}
-            height={40}
+            width={84}
+            height={22}
             onError={() => setMarkState(1)}
           />
         )}
@@ -758,7 +758,7 @@ export default function WelcomeScreen({
 }
 ```
 
-The top brand mark degrades `getnayi-mark-v2.svg` (the user-selected mark-only master copied from the supplied brand kit) → `getnayi-mark.svg` → text "Getnayi" through `markState`, so a missing or failing asset can never show the browser's broken-image icon. Creator tiles keep the play pill and sheen; a creator with `imageUrl: null` (or an image that fails at runtime) simply drops the avatar layer while the handle chip stays legible over the lane gradient.
+The top brand wordmark degrades `getnayi-wordmark-tight.svg` (ink-cropped derivative of the existing repo master — the master stays untouched) → `getnayi-mark-v2.svg` (kit mark, fallback 34px) → white "Getnayi" text through `markState`, so a missing or failing asset can never show the browser's broken-image icon. The tight canvas means the word always renders large and optically centered — no left/right drift at any height, on every device class. Creator tiles keep the play pill and sheen; a creator with `imageUrl: null` (or an image that fails at runtime) simply drops the avatar layer while the handle chip stays legible over the lane gradient.
 
 - [ ] **Step 4: Run to pass**, commit:
 
@@ -966,8 +966,13 @@ export default function InterestsScreen({
 }
 
 .au-onbBrandMark {
-  width: 40px;
-  height: 40px;
+  height: 22px;
+  width: auto;
+}
+
+.au-onbBrandMark--glyph {
+  height: 34px;
+  width: auto;
 }
 
 .au-onbBrandText {

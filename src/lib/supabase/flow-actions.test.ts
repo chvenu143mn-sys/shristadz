@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { completeOnboarding } from "./flow-actions";
 
 const { rpcMock, revalidateMock, stateMock } = vi.hoisted(() => ({
-  rpcMock: vi.fn(async () => ({ error: null })),
+  rpcMock: vi.fn(async (..._args: unknown[]) => ({ error: null })),
   revalidateMock: vi.fn(),
   stateMock: vi.fn(async () => ({ status: "ONBOARDING_COMPLETE" })),
 }));

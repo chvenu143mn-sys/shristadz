@@ -307,6 +307,7 @@ export async function ensureDealCategory(slug = "main", name = "Main"): Promise<
   if (existing) return;
 
   const { error } = await admin.from("DealCategory").insert({
+    // @ts-expect-error no Database generic on the service client, so the insert values resolve to never[]
     id: crypto.randomUUID(),
     name,
     slug,

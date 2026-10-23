@@ -85,62 +85,52 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
       await expect(overlay).toBeHidden({ timeout: 15_000 }).catch(() => {});
     }
 
-    // Welcome slide 1 → 2 → 3 → content prefs (Next button cycles through slides)
-    // The client root is <main class="au-onboardingMain"> (there is no bare .au-onboarding)
-    await expect(page.locator(".au-onboardingMain")).toBeVisible();
-    const nextBtn = page.locator('.au-btn[type="button"]');
-    await nextBtn.click(); // slide 1 → 2
-    await nextBtn.click(); // slide 2 → 3
-    await nextBtn.click(); // slide 3 → content prefs
+    // Welcome → Skip OFFERS the required-step contract; use Get started to walk all 4 screens.
+    await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible();
+    await page.getByRole("button", { name: "Get started" }).click();
 
-    // Content preferences step
-    await expect(page.locator(".au-onboardingMain")).toBeVisible();
-    await expect(page.getByText(/What kind of content/i)).toBeVisible();
+    // Interests: need any 3 tiles. First three tiles keep the test data order stable.
+    await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible();
+    for (let i = 0; i < 3; i++) {
+      await page.locator(".au-onbTile").nth(i).click();
+    }
+    await page.getByRole("button", { name: "Continue" }).click();
 
-    // Select a content preference (e.g., "Review")
-    await page.click('.au-chip:has-text("Review")');
-
-    // Click Next to go to username step
-    await nextBtn.click();
-
-    // Username step
-    await expect(page.getByText(/Pick a username/i)).toBeVisible();
-
+    // Username
+    await expect(page.locator('[data-testid="ob-username"]')).toBeVisible();
     // Fresh handle — the check must report it available before we can Continue
     await page.fill('input[aria-label="Username"]', `e2eu${Date.now().toString().slice(-9)}`);
-
     // Wait for availability check
     await page.waitForTimeout(1500);
     await expect(page.locator('text="Available!"')).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "Continue" }).click();
 
-    // Click Next to go to creator intent
-    await nextBtn.click();
-
-    // Path screen step (spec §8: three explicit paths, role never elevated)
-    await expect(page.getByText(/How will you use Getnayi/i)).toBeVisible();
+    // Intent screen (spec §8: three explicit paths, role never elevated)
+    await expect(page.locator('[data-testid="ob-intent"]')).toBeVisible();
     return true;
   }
 
-  test("Onboarding flow: welcome → content prefs → username → creator intent → plan selection", async ({ page }) => {
+  test("Onboarding flow: welcome → interests → username → intent → creator billing", async ({ page }) => {
     const email = `e2e-onboarding-${Date.now()}@getnayi.test`;
     const password = `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`;
     if (!(await walkToCreatorIntent(page, email, password))) return;
 
-    // "Become a creator" calls finish("/become-creator") — the legacy forwarder
-    // (src/app/(main)/become-creator/page.tsx) that lands on the unified creator
-    // billing surface, where plan selection lives. It does NOT go to /feed.
-    await page.click('button:has-text("Become a creator")');
+    // Creator path: select the mode pill, then confirm via the sticky footer CTA —
+    // it routes to the unified creator billing surface (the legacy /become-creator
+    // forwarder), where plan selection lives. It does NOT go to /feed.
+    await page.getByRole("button", { name: /Create & earn/ }).click();
+    await page.getByRole("button", { name: "Start as Creator →" }).click();
     await page.waitForURL(/\/settings\/billing\?intent=creator/, { timeout: 30_000 });
     await expect(page.locator("#become-creator .sub-applyTitle")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("Onboarding flow: 'Continue as User' completes to the feed", async ({ page }) => {
+  test("Onboarding flow: 'Launch Discovery Feed' completes to the feed", async ({ page }) => {
     const email = `e2e-watch-${Date.now()}@getnayi.test`;
     const password = `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`;
     if (!(await walkToCreatorIntent(page, email, password))) return;
 
-    // The viewer branch of the path screen: completes onboarding to /feed.
-    await page.click('button:has-text("Continue as User")');
+    // The viewer branch of the path screen: footer CTA completes onboarding to /feed.
+    await page.getByRole("button", { name: "Launch Discovery Feed →" }).click();
     await page.waitForURL(/\/feed/, { timeout: 30_000 });
   });
 
@@ -159,12 +149,15 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     await page.click('button[type="submit"]');
     await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
 
-    // Navigate to username step (slide1 → 2 → 3 → prefs → username)
-    const nextBtn = page.locator('.au-btn[type="button"]');
-    await nextBtn.click();
-    await nextBtn.click();
-    await nextBtn.click();
-    await nextBtn.click();
+    // Navigate to username step: Get started → 3 interest tiles → Continue
+    await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible();
+    await page.getByRole("button", { name: "Get started" }).click();
+    await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible();
+    for (let i = 0; i < 3; i++) {
+      await page.locator(".au-onbTile").nth(i).click();
+    }
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.locator('[data-testid="ob-username"]')).toBeVisible();
 
     // Test reserved username — client-side check, no DB needed
     // (hint copy comes from the server: "That username is reserved." with a period,
@@ -199,12 +192,15 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     await page.click('button[type="submit"]');
     await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
 
-    // Navigate to username step
-    const nextBtn = page.locator('.au-btn[type="button"]');
-    await nextBtn.click();
-    await nextBtn.click();
-    await nextBtn.click();
-    await nextBtn.click();
+    // Navigate to username step: Get started → 3 interest tiles → Continue
+    await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible();
+    await page.getByRole("button", { name: "Get started" }).click();
+    await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible();
+    for (let i = 0; i < 3; i++) {
+      await page.locator(".au-onbTile").nth(i).click();
+    }
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.locator('[data-testid="ob-username"]')).toBeVisible();
 
     // Try "testcreator01" which was used in the previous test
     await page.fill('input[aria-label="Username"]', "testcreator01");

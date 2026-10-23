@@ -988,24 +988,41 @@
 
 .au-onb {
   position: relative;
-  flex: 1;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
   background: var(--au-bg);
   color: var(--au-ink);
   font-family: var(--au-font);
+  overflow: hidden;
+}
+
+.au-onbCard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.au-onbStep {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .au-onbTop {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 46px;
-  padding-left: calc(14px + env(safe-area-inset-left));
-  padding-right: calc(14px + env(safe-area-inset-right));
-  padding-top: calc(12px + env(safe-area-inset-top));
+  min-height: 44px;
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
 }
 
 .au-onbSpacer {
@@ -1055,10 +1072,14 @@
 }
 
 .au-onbProgressRow {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px calc(16px + env(safe-area-inset-left)) 0 calc(16px + env(safe-area-inset-right));
+  min-height: 24px;
+  padding-top: 8px;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
 }
 
 .au-onbBar {
@@ -1085,17 +1106,16 @@
 }
 
 .au-onbBody {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
-  padding: 0 20px;
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
 }
 
 .au-onbBody::-webkit-scrollbar {
@@ -1108,22 +1128,185 @@
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
-  padding-left: 20px;
-  padding-right: 20px;
-  padding-top: 14px;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  padding-top: 12px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
   border-top: 1px solid var(--au-line);
   background: var(--au-bg);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 @media (min-width: 768px) {
-  .au-onbBody,
-  .au-onbFoot {
+  .au-onb {
+    height: auto;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 16px;
+    overflow: visible;
+  }
+  .au-onbCard {
+    flex: none;
+    width: 100%;
+    max-width: 480px;
+    min-height: 640px;
+    max-height: 88dvh;
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--au-surface);
+    box-shadow:
+      0 40px 90px -40px rgba(0, 0, 0, 0.85),
+      0 24px 48px -28px rgba(0, 0, 0, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+  }
+
+  .au-onbTop {
+    min-height: 48px;
+    padding: 20px 28px 0;
+  }
+
+  .au-onbProgressRow {
+    padding: 8px 28px 0;
+  }
+
+  .au-onbBody {
     padding-left: 28px;
     padding-right: 28px;
+  }
+
+  .au-onbFoot {
+    padding: 16px 28px 24px;
+  }
+
+  .au-onbHead,
+  .au-onbStage {
+    padding-top: 20px;
+  }
+
+  .au-onbTitle {
+    font-size: 28px;
+  }
+
+  .au-onbSub {
+    font-size: 15px;
+  }
+
+  .au-onbBrandMark {
+    height: 26px;
+  }
+
+  .au-onbBrandMark--glyph {
+    height: 38px;
+  }
+
+  .au-onbBrandText {
+    font-size: 20px;
+  }
+
+  .au-onbLanes {
+    gap: 8px;
+    margin-top: 24px;
+  }
+
+  .au-onbLane {
+    width: 64px;
+    height: 96px;
+    border-radius: 12px;
+  }
+
+  .au-onbLanePlay {
+    top: 10px;
+    left: 10px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .au-onbLaneHandle {
+    font-size: 10px;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+  }
+
+  .au-onbGrid {
+    gap: 14px;
+  }
+
+  .au-onbTile {
+    height: 112px;
+  }
+
+  .au-onbTileLabel {
+    font-size: 14px;
+  }
+
+  .au-onbVip {
+    padding: 18px;
+  }
+
+  .au-onbModeHead {
+    margin: 20px 0 12px;
+    font-size: 20px;
+  }
+
+  .au-onbModes {
+    gap: 10px;
+  }
+
+  .au-onbMode {
+    padding: 14px;
+  }
+
+  .au-onbModeTitle {
+    font-size: 15px;
+  }
+
+  .au-onbModeBody {
+    font-size: 12px;
+  }
+
+  .au-onbCta {
+    min-height: 52px;
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .au-onb {
+    padding: 40px 16px;
+  }
+
+  .au-onbCard {
+    max-width: 500px;
+    min-height: 660px;
+    max-height: 85vh;
+  }
+
+  .au-onbTop {
+    padding: 24px 32px 0;
+  }
+
+  .au-onbProgressRow {
+    padding: 8px 32px 0;
+  }
+
+  .au-onbBody {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .au-onbFoot {
+    padding: 18px 32px 26px;
+  }
+
+  .au-onbGrid {
+    gap: 16px;
+  }
+
+  .au-onbTile {
+    height: 116px;
   }
 }
 
@@ -1142,6 +1325,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   animation: au-onb-in 250ms ease both;
 }
 
@@ -1178,7 +1362,7 @@
 }
 
 .au-onbStage {
-  flex: 1;
+  flex: none;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1370,12 +1554,12 @@
 .au-onbGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 12px;
   padding: 14px 0 4px;
 }
 
 .au-onbTile {
-  height: 64px;
+  height: 96px;
   border: 1.5px solid transparent;
   border-radius: var(--au-radius);
   background: linear-gradient(135deg, var(--au-surface-2), var(--au-surface-3));
@@ -1396,6 +1580,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.au-onbTile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(130% 100% at 12% 0%, rgba(255, 255, 255, 0.12), transparent 56%);
+  pointer-events: none;
 }
 
 .au-onbTileScrim {

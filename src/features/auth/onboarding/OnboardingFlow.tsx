@@ -180,7 +180,7 @@ export default function OnboardingFlow({
           </>
         }
       >
-        <div key={STEP_ORDER[step]}>
+        <div className="au-onbStep" key={STEP_ORDER[step]}>
           {step === 0 ? <WelcomeScreen onStart={nextFromWelcome} creators={creators} /> : null}
           {step === 1 ? (
             <InterestsScreen categories={categories} selected={selected} onToggle={toggle} onContinue={nextFromInterests} />

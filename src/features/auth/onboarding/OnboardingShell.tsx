@@ -22,6 +22,7 @@ export default function OnboardingShell({
   const skipVisible = showSkip ?? Boolean(onSkip);
   return (
     <main className="au-onb">
+      <div className="au-onbCard">
       <div className="au-onbTop">
         {showBack ? (
           <button type="button" onClick={onBack} className="au-onbBack" aria-label="Back">
@@ -48,6 +49,7 @@ export default function OnboardingShell({
       </div>
       <div className="au-onbBody">{children}</div>
       <div className="au-onbFoot">{footer}</div>
+      </div>
     </main>
   );
 }

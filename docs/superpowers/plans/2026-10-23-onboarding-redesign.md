@@ -962,7 +962,7 @@ export default function InterestsScreen({
 .au-onbBrandRow {
   display: flex;
   justify-content: center;
-  padding-top: 2px;
+  padding: 14px 0 12px;
 }
 
 .au-onbBrandMark {

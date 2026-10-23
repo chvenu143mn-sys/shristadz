@@ -456,6 +456,7 @@ export default function OnboardingShell({
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
+  ms-overflow-style: none;
 }
 
 .au-onbBody::-webkit-scrollbar {
@@ -613,26 +614,46 @@ git commit -m "feat(onboarding): safe handle suggestions module"
 - CSS: appended in Task 5's CSS block (`au-onbStage`, `au-onbMark`, `au-onbMarkGlyph`, `au-onbLanes`, `au-onbLane`, `.au-onbLane--accent`) — Task 5 Step 6 adds them in the same auth.css section; Task 4 test only asserts behavior/classes.
 
 **Interfaces:**
-- Consumes: brand mark asset `public/brand/getnayi-mark.svg` (existing).
-- Produces: props `{ onStart(): void }`. Root element `.au-onbScreen` with `data-testid="ob-welcome"`.
+- Consumes: brand lockup `public/brand/getnayi-logo.svg` (existing master) with a degradation chain `getnayi-logo.svg` → `getnayi-mark.svg` → text "Getnayi" — never a browser broken-image icon.
+- Consumes: `creators: { handle: string; imageUrl: string | null }[]` — top 3 REAL creator entries fetched server-side from published videos (Task 8 passes them; no mock data, no fake handles in the build). Empty/new instance renders the decorative tiles instead.
+- Produces: props `{ onStart(): void; creators?: CreatorTile[] }`. Root element `.au-onbScreen` with `data-testid="ob-welcome"`.
 
 - [ ] **Step 1: Failing test** in `src/features/auth/onboarding/WelcomeScreen.test.tsx`:
 
 ```tsx
-import { render, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import WelcomeScreen from "./WelcomeScreen";
 
-it("renders value copy, brand mark and starts on CTA", () => {
+const creators = [
+  { handle: "skinwithsara", imageUrl: "https://cdn/img1.png" },
+  { handle: "makeupbymira", imageUrl: null },
+  { handle: "hairbyarjun", imageUrl: "https://cdn/img3.png" },
+];
+
+it("renders the real brand lockup at top, value copy, and starts on CTA", () => {
   const onStart = vi.fn();
-  render(<WelcomeScreen onStart={onStart} />);
-  expect(document.querySelector(".au-onbMark")).toBeTruthy();
+  render(<WelcomeScreen onStart={onStart} creators={creators} />);
+  expect(document.querySelector(".au-onbBrandRow")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Get started" }));
   expect(onStart).toHaveBeenCalledOnce();
 });
-```
 
-plus `import { screen } from "@testing-library/react";` in the import line (single statement `render, screen, fireEvent`).
+it("renders real creator tiles with handles when creators are provided", () => {
+  render(<WelcomeScreen onStart={vi.fn()} creators={creators} />);
+  expect(document.querySelectorAll(".au-onbLane--cre").length).toBe(3);
+  expect(screen.getByText("@skinwithsara")).toBeTruthy();
+  expect(screen.getByText("@makeupbymira")).toBeTruthy();
+  expect(screen.getByText("@hairbyarjun")).toBeTruthy();
+  expect(document.querySelectorAll(".au-onbLaneAva").length).toBe(2);
+});
+
+it("falls back to decorative tiles when no creators exist", () => {
+  render(<WelcomeScreen onStart={vi.fn()} />);
+  expect(document.querySelectorAll(".au-onbLane--cre").length).toBe(0);
+  expect(document.querySelectorAll(".au-onbLane:not(.au-onbLane--cre)").length).toBe(3);
+});
+```
 - [ ] **Step 2: Run to fail.**
 - [ ] **Step 3: Implement** `WelcomeScreen.tsx`:
 
@@ -642,49 +663,87 @@ plus `import { screen } from "@testing-library/react";` in the import line (sing
 import { useState } from "react";
 import { Play } from "lucide-react";
 
-export default function WelcomeScreen({ onStart }: { onStart: () => void }) {
-  const [markBroken, setMarkBroken] = useState(false);
+export type CreatorTile = { handle: string; imageUrl: string | null };
+
+export default function WelcomeScreen({
+  onStart,
+  creators = [],
+}: {
+  onStart: () => void;
+  creators?: CreatorTile[];
+}) {
+  const [markState, setMarkState] = useState<0 | 1 | 2>(0);
 
   return (
     <section className="au-onbScreen" data-testid="ob-welcome">
-      <div className="au-onbStage">
-        {markBroken ? (
-          <span className="au-onbMark au-onbMark--mono" aria-hidden="true">
-            G
-          </span>
-        ) : (
+      <div className="au-onbBrandRow">
+        {markState === 2 ? (
+          <span className="au-onbBrandText">Getnayi</span>
+        ) : markState === 1 ? (
           <img
-            className="au-onbMark"
+            className="au-onbBrandMark"
             src="/brand/getnayi-mark.svg"
             alt="Getnayi"
-            width={40}
-            height={40}
-            onError={() => setMarkBroken(true)}
+            width={36}
+            height={36}
+            onError={() => setMarkState(2)}
+          />
+        ) : (
+          <img
+            className="au-onbBrand"
+            src="/brand/getnayi-logo.svg"
+            alt="Getnayi"
+            height={20}
+            onError={() => setMarkState(1)}
           />
         )}
+      </div>
+      <div className="au-onbStage">
         <h1 className="au-onbTitle">From video to product, one tap away.</h1>
         <p className="au-onbSub">
           Watch creators you trust and discover the products &amp; deals they love. No carts, no pressure.
         </p>
-        <div className="au-onbLanes" aria-hidden="true">
-          <span className="au-onbLane">
-            <span className="au-onbLanePlay">
-              <Play size={9} strokeWidth={2.5} />
+        <div className="au-onbLanes" aria-hidden={creators.length < 1 ? true : undefined}>
+          {creators.slice(0, 3).map((c) => (
+            <span key={c.handle} className="au-onbLane au-onbLane--cre">
+              <span className="au-onbLanePlay">
+                <Play size={9} strokeWidth={2.5} />
+              </span>
+              {c.imageUrl ? (
+                <img
+                  className="au-onbLaneAva"
+                  src={c.imageUrl}
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+              ) : null}
+              <span className="au-onbLaneHandle">@{c.handle}</span>
             </span>
-            <span className="au-onbLaneTag" style={{ width: 26 }} />
-          </span>
-          <span className="au-onbLane au-onbLane--accent">
-            <span className="au-onbLanePlay">
-              <Play size={9} strokeWidth={2.5} />
-            </span>
-            <span className="au-onbLaneTag" style={{ width: 18 }} />
-          </span>
-          <span className="au-onbLane">
-            <span className="au-onbLanePlay">
-              <Play size={9} strokeWidth={2.5} />
-            </span>
-            <span className="au-onbLaneTag" style={{ width: 34 }} />
-          </span>
+          ))}
+          {creators.length < 1 ? (
+            <>
+              <span className="au-onbLane">
+                <span className="au-onbLanePlay">
+                  <Play size={9} strokeWidth={2.5} />
+                </span>
+                <span className="au-onbLaneTag" style={{ width: 26 }} />
+              </span>
+              <span className="au-onbLane au-onbLane--accent">
+                <span className="au-onbLanePlay">
+                  <Play size={9} strokeWidth={2.5} />
+                </span>
+                <span className="au-onbLaneTag" style={{ width: 18 }} />
+              </span>
+              <span className="au-onbLane">
+                <span className="au-onbLanePlay">
+                  <Play size={9} strokeWidth={2.5} />
+                </span>
+                <span className="au-onbLaneTag" style={{ width: 34 }} />
+              </span>
+            </>
+          ) : null}
         </div>
       </div>
       <button type="button" className="au-onbCta" onClick={onStart}>
@@ -696,7 +755,7 @@ export default function WelcomeScreen({ onStart }: { onStart: () => void }) {
 }
 ```
 
-(`.au-onbMark--mono` renders the same geometry as the mark with an inline "G" glyph — the fallback exists so a broken or missing `/brand/getnayi-mark.svg` can never show the browser's broken-image icon. CSS for both appended with the Task 5 batch.)
+The top brand lockup degrades `getnayi-logo.svg` → `getnayi-mark.svg` → text "Getnayi" through `markState`, so a missing or failing asset can never show the browser's broken-image icon. Creator tiles keep the play pill and sheen; a creator with `imageUrl: null` (or an image that fails at runtime) simply drops the avatar layer while the handle chip stays legible over the lane gradient.
 
 - [ ] **Step 4: Run to pass**, commit:
 
@@ -897,15 +956,27 @@ export default function InterestsScreen({
   text-align: center;
 }
 
-.au-onbMark {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--au-surface-2);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 8px;
-  box-sizing: border-box;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 4px rgba(232, 73, 29, 0.12), 0 14px 30px -14px rgba(232, 73, 29, 0.35);
+.au-onbBrandRow {
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.au-onbBrand {
+  height: 20px;
+  width: auto;
+}
+
+.au-onbBrandMark {
+  width: 36px;
+  height: 36px;
+}
+
+.au-onbBrandText {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--au-ink);
 }
 
 .au-onbLanes {
@@ -971,6 +1042,32 @@ export default function InterestsScreen({
 
 .au-onbLane--accent .au-onbLaneTag {
   background: rgba(232, 73, 29, 0.75);
+}
+
+.au-onbLaneAva {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.au-onbLaneHandle {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  right: 6px;
+  z-index: 2;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--au-ink);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.au-onbLane--cre::after {
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.12), transparent 45%);
 }
 
 .au-onbCta {
@@ -1104,8 +1201,35 @@ export default function InterestsScreen({
   box-shadow: 0 0 0 2.5px rgba(232, 73, 29, 0.3);
 }
 
+.au-onbScreen > * {
+  animation: au-rise 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.au-onbScreen > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.au-onbScreen > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.au-onbScreen > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+@keyframes au-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .au-onbScreen {
+    animation: none;
+  }
+
+  .au-onbScreen > * {
     animation: none;
   }
 }
@@ -1172,6 +1296,7 @@ it("shows taken copy and suggestion chips, suggests never reserved", async () =>
   await act(() => new Promise((r) => setTimeout(r, 310)));
   await waitFor(() => expect(screen.getByText("Already taken")).toBeTruthy());
   expect(document.querySelectorAll(".au-onbSugChip").length).toBeGreaterThan(0);
+  expect(document.querySelector(".au-onbFieldX")).toBeTruthy();
   expect(Array.from(document.querySelectorAll(".au-onbSugChip")).every((el) => (el.textContent ?? "").trim() !== "admin")).toBe(true);
 });
 
@@ -1199,7 +1324,7 @@ it("ignores stale availability responses (seq guard)", async () => {
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, USERNAME_PATTERN } from "@/lib/validate";
 import { useDebouncedValue } from "@/hooks";
 import { suggestUsernames } from "./suggestions";
@@ -1308,6 +1433,10 @@ export default function UsernameScreen({
             <span className="au-onbFieldOk" aria-hidden="true">
               <Check size={11} strokeWidth={3} />
             </span>
+          ) : danger ? (
+            <span className="au-onbFieldX" aria-hidden="true">
+              <X size={11} strokeWidth={3} />
+            </span>
           ) : null}
         </div>
         <div className={danger ? "au-onbHint au-onbHint--danger" : "au-onbHint"} role={danger || (!ok && status.available === false && status.message) ? "alert" : undefined}>
@@ -1365,12 +1494,13 @@ const [status, setStatus] = useState<UsernameStatus>(IDLE);
 }
 
 .au-onbFieldRow--ok {
-  border-color: rgba(63, 174, 118, 0.65);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 3px rgba(46, 125, 84, 0.16), 0 10px 24px -16px rgba(46, 125, 84, 0.4);
+  border-color: var(--au-success);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 3px rgba(48, 164, 108, 0.16), 0 10px 24px -16px rgba(48, 164, 108, 0.4);
 }
 
 .au-onbFieldRow--danger {
   border-color: var(--au-danger);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 3px rgba(229, 72, 77, 0.16), 0 10px 24px -16px rgba(229, 72, 77, 0.4);
 }
 
 .au-onbFieldAt {
@@ -1393,13 +1523,26 @@ const [status, setStatus] = useState<UsernameStatus>(IDLE);
   width: 16px;
   height: 16px;
   border-radius: var(--au-radius-pill);
-  background: #2E7D54;
+  background: var(--au-success);
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  box-shadow: 0 0 0 2.5px rgba(46, 125, 84, 0.3);
+  box-shadow: 0 0 0 2.5px rgba(48, 164, 108, 0.3);
+}
+
+.au-onbFieldX {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--au-radius-pill);
+  background: var(--au-danger);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-shadow: 0 0 0 2.5px rgba(229, 72, 77, 0.3);
 }
 
 .au-onbHint {
@@ -1580,25 +1723,18 @@ export default function IntentScreen({
 
 ```css
 .au-onbVip {
-  border: 1px solid rgba(232, 73, 29, 0.5);
+  border: 1px solid rgba(232, 73, 29, 0.4);
   border-radius: var(--au-radius-lg);
-  padding: 18px;
+  padding: 16px;
   margin-top: 16px;
-  background:
-    radial-gradient(130% 130% at 0% 0%, var(--au-accent-soft) 0%, rgba(255, 255, 255, 0) 60%),
-    radial-gradient(110% 110% at 100% 100%, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 55%),
-    linear-gradient(160deg, var(--au-accent-soft) 0%, var(--au-surface) 55%, var(--au-bg) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 0 22px rgba(232, 73, 29, 0.06),
-    0 18px 40px -22px rgba(232, 73, 29, 0.35);
+  background: radial-gradient(120% 120% at 0% 0%, var(--au-accent-soft) 0%, var(--au-surface) 70%);
 }
 
 .au-onbVipTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .au-onbVipId {
@@ -1608,24 +1744,22 @@ export default function IntentScreen({
 }
 
 .au-onbVipAva {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--au-radius-pill);
   background: var(--au-accent);
   color: #fff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  box-shadow: 0 0 0 2px var(--au-bg), 0 0 0 3.5px rgba(232, 73, 29, 0.4);
 }
 
 .au-onbVipHandle {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: -0.01em;
   color: var(--au-ink);
 }
 
@@ -1637,7 +1771,6 @@ export default function IntentScreen({
   border-radius: var(--au-radius-pill);
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.01em;
   background: rgba(63, 174, 118, 0.16);
   color: rgba(110, 231, 183, 0.95);
   border: 1px solid rgba(63, 174, 118, 0.35);
@@ -1645,85 +1778,68 @@ export default function IntentScreen({
 }
 
 .au-onbVipLabel {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   font-size: 11px;
-  letter-spacing: 0.01em;
-  color: var(--au-ink);
+  color: var(--au-ink-2);
 }
 
 .au-onbVipChips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .au-onbVipChip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
+  gap: 4px;
+  padding: 4px 10px;
   border-radius: var(--au-radius);
-  background: rgba(0, 0, 0, 0.42);
+  background: rgba(0, 0, 0, 0.5);
   color: var(--au-ink);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 11px;
   font-weight: 600;
 }
 
 .au-onbVipGlyph {
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--au-ink-2);
 }
 
 .au-onbModeHead {
-  margin: 16px 0 12px;
+  margin: 16px 0 10px;
   font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.02em;
   color: var(--au-ink);
 }
 
 .au-onbModes {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .au-onbMode {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px;
+  gap: 10px;
+  padding: 12px;
   border-radius: var(--au-radius);
   background: var(--au-surface);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--au-line);
   color: var(--au-ink);
   text-align: left;
   cursor: pointer;
   font-family: inherit;
-  transition: background 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.au-onbMode:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-}
-
-.au-onbMode:active {
-  transform: scale(0.985);
-}
-
-.au-onbMode:focus-visible {
-  outline: 2px solid rgba(232, 73, 29, 0.6);
-  outline-offset: 2px;
+  transition: border-color 150ms ease, background 150ms ease;
 }
 
 .au-onbMode--sel {
   border-color: var(--au-accent);
   background: linear-gradient(135deg, var(--au-accent-soft) 0%, var(--au-surface) 100%);
-  box-shadow: 0 0 0 1px rgba(232, 73, 29, 0.35), inset 0 1px 0 rgba(232, 73, 29, 0.2), 0 12px 32px -18px rgba(232, 73, 29, 0.5);
+  box-shadow: 0 0 0 1px rgba(232, 73, 29, 0.3);
 }
 
 .au-onbModeTx {
@@ -1734,21 +1850,20 @@ export default function IntentScreen({
   display: block;
   font-size: 14px;
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 .au-onbModeBody {
   display: block;
   font-size: 11px;
   color: var(--au-ink-2);
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
 .au-onbModeCheck {
   width: 20px;
   height: 20px;
   border-radius: var(--au-radius-pill);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--au-line-strong);
   color: transparent;
   font-size: 12px;
   font-weight: 700;
@@ -1756,54 +1871,12 @@ export default function IntentScreen({
   align-items: center;
   justify-content: center;
   flex: none;
-  transition: all 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .au-onbMode--sel .au-onbModeCheck {
   background: var(--au-accent);
   border-color: var(--au-accent);
   color: #fff;
-  box-shadow: 0 0 0 3px rgba(232, 73, 29, 0.15);
-  animation: au-check-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes au-check-pop {
-  from {
-    transform: scale(0.8);
-  }
-}
-
-.au-onbScreen > * {
-  animation: au-rise 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.au-onbScreen > *:nth-child(2) {
-  animation-delay: 40ms;
-}
-
-.au-onbScreen > *:nth-child(3) {
-  animation-delay: 80ms;
-}
-
-.au-onbScreen > *:nth-child(4) {
-  animation-delay: 120ms;
-}
-
-@keyframes au-rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .au-onbScreen > * {
-    animation: none;
-  }
-
-  .au-onbMode--sel .au-onbModeCheck {
-    animation: none;
-  }
 }
 ```
 
@@ -1827,7 +1900,7 @@ git commit -m "feat(onboarding): intent feed-summary screen with mode selection"
 
 **Interfaces:**
 - Consumes: `completeOnboarding(undefined, username|undefined, undefined, slugs|undefined)`, `saveOnboardingStep`, `saveOnboardingIntent` (Task 1 contract), `OnboardingShell`, all four screens.
-- Produces: default export `OnboardingFlow({ resumeStep, username, categories })`. sessionStorage key `getnayi:ob-selections` storing `{"ids": string[]}`. Screen-4 selection is flow state (`intentChoice`, default `"user"`); the step-3 footer CTA label maps `user → "Launch Discovery Feed →"` / `creator → "Start as Creator →"` / `brand → "Book Brand Deal Slots →"` and its press runs `choosePath(intentChoice)`.
+- Produces: default export `OnboardingFlow({ resumeStep, username, categories, creators })` — `creators: CreatorTile[]` passes straight through to `WelcomeScreen` (server-fetched real creators; empty on a fresh instance). sessionStorage key `getnayi:ob-selections` storing `{"ids": string[]}`. Screen-4 selection is flow state (`intentChoice`, default `"user"`); the step-3 footer CTA label maps `user → "Launch Discovery Feed →"` / `creator → "Start as Creator →"` / `brand → "Book Brand Deal Slots →"` and its press runs `choosePath(intentChoice)`.
 
 - [ ] **Step 1: Failing tests** `OnboardingFlow.test.tsx` (mock children-callable screens through real components; mocks of `flow-actions` + navigation as in the current client test):
 
@@ -1937,7 +2010,7 @@ import type { OnboardingStep } from "@/lib/flow/state";
 import { completeOnboarding, saveOnboardingStep, saveOnboardingIntent } from "@/lib/supabase/flow-actions";
 import { trackEvent } from "@/services/analytics";
 import OnboardingShell from "./OnboardingShell";
-import WelcomeScreen from "./WelcomeScreen";
+import WelcomeScreen, { type CreatorTile } from "./WelcomeScreen";
 import InterestsScreen, { type CategoryOption } from "./InterestsScreen";
 import UsernameScreen from "./UsernameScreen";
 import IntentScreen from "./IntentScreen";
@@ -1961,10 +2034,12 @@ export default function OnboardingFlow({
   resumeStep,
   username,
   categories,
+  creators = [],
 }: {
   resumeStep: OnboardingStep;
   username?: string | null;
   categories: CategoryOption[];
+  creators?: CreatorTile[];
 }) {
   const startIndex = Math.max(0, STEP_ORDER.indexOf(resumeStep));
   const [step, setStep] = useState(startIndex);
@@ -2112,7 +2187,7 @@ export default function OnboardingFlow({
         }
       >
         <div className="au-onbScreenWrap" key={STEP_ORDER[step]}>
-          {step === 0 ? <WelcomeScreen onStart={nextFromWelcome} /> : null}
+          {step === 0 ? <WelcomeScreen onStart={nextFromWelcome} creators={creators} /> : null}
           {step === 1 ? (
             <InterestsScreen categories={categories} selected={selected} onToggle={toggle} onContinue={nextFromInterests} />
           ) : null}
@@ -2148,7 +2223,7 @@ export default function OnboardingFlow({
 
 Implementation corrections to make while writing this (the plan pins intent, not bytes):
 1. The `step === 2 ? <UsernameScreen key="unused" ...>` and hidden duplicate CTA blocks above are DRIFT — the final component keeps exactly ONE child per step:
-   - step 0: `<WelcomeScreen onStart={...} />`
+   - step 0: `<WelcomeScreen onStart={...} creators={creators} />`
    - step 1: `<InterestsScreen ... />`
    - step 2: `<UsernameScreen currentUsername={username ?? null} onComplete={(value) => { setSavedUsername(value); setStep(3); }} />` — username Continue advances to intent.
    - step 3: `<IntentScreen tunedFor={tunedFor} handle={savedUsername ?? username ?? undefined} selected={intentChoice} onSelect={setIntentChoice} />` (the confirm CTA lives in the shell footer)
@@ -2186,11 +2261,30 @@ export default async function OnboardingPage() {
     imageUrl: c.imageUrl ?? null,
   }));
 
+  const { data: creatorVideoRows } = await supabase
+    .from("Video")
+    .select("User(handle, imageUrl)")
+    .eq("status", "PUBLISHED")
+    .order("createdAt", { ascending: false })
+    .limit(6);
+
+  const seenHandles = new Set<string>();
+  const creators: CreatorTile[] = [];
+  for (const row of creatorVideoRows ?? []) {
+    const creator = (row as { User: { handle: string; imageUrl: string | null } | null }).User;
+    if (creator?.handle && !seenHandles.has(creator.handle)) {
+      seenHandles.add(creator.handle);
+      creators.push({ handle: creator.handle, imageUrl: creator.imageUrl ?? null });
+    }
+    if (creators.length === 3) break;
+  }
+
   return (
     <OnboardingFlow
       resumeStep={state.nextOnboardingStep ?? "welcome"}
       username={state.username}
       categories={categories}
+      creators={creators}
     />
   );
 }

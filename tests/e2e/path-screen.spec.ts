@@ -66,21 +66,42 @@ async function dismissBootOverlay(page: import("@playwright/test").Page): Promis
  */
 async function walkToPathScreen(page: import("@playwright/test").Page): Promise<void> {
   await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Get started" }).click();
-
-  await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible();
+  // A click landing before React hydration binds is a silent no-op — the button
+  // is already in the SSR DOM. Retry until the interests screen mounts instead
+  // of betting on hydration timing (observed twice: full-suite runs at position
+  // 74+, fresh server, while the sibling walker test passed minutes earlier).
+  const cta = page.getByRole("button", { name: "Get started" });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await cta.click().catch(() => {});
+    try {
+      await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible({ timeout: 4_000 });
+      break;
+    } catch {
+      if (attempt === 4) throw new Error("Get started never advanced past welcome (hydration race)");
+    }
+  }
   for (let i = 0; i < 3; i++) {
     await page.locator(".au-onbTile").nth(i).click();
   }
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.locator('[data-testid="ob-username"]')).toBeVisible();
-  await page.fill('input[aria-label="Username"]', `e2eu${Date.now().toString().slice(-9)}`);
-  await page.waitForTimeout(1500);
-  await expect(page.locator('text="Available!"')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('[data-testid="ob-username"]')).toBeVisible({ timeout: 20_000 });
+  const input = page.locator('input[aria-label="Username"]');
+  await input.fill(`e2eu${Date.now().toString().slice(-9)}`);
+  // The availability probe can miss its window under a busy dev server; refilling
+  // retriggers the debounced fetch instead of racing one response for 10s.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      await expect(page.locator('text="Available!"')).toBeVisible({ timeout: 6_000 });
+      break;
+    } catch {
+      if (attempt === 3) throw new Error("Username never reported Available!");
+      await input.fill(`e2eu${Date.now().toString().slice(-9)}`);
+    }
+  }
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.locator('[data-testid="ob-intent"]')).toBeVisible();
+  await expect(page.locator('[data-testid="ob-intent"]')).toBeVisible({ timeout: 20_000 });
 }
 
 test.describe("Onboarding path screen", () => {

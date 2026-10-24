@@ -70,12 +70,24 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     // Pre-compile the boot endpoint: on a cold dev server its first authenticated
     // hit can outlast AppBoot's budget and raise the full-screen error overlay.
     await page.request.get("/api/flow/state?path=%2Fonboarding").catch(() => undefined);
-    await page.fill('input[type="email"]', email);
-    await page.fill('input[type="password"]', password);
-    await page.click('button[type="submit"]');
-
-    // Should land on /onboarding
-    await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
+    // The 2s settle is not always enough on a busy dev server: a pre-hydration
+    // submit performs a native GET with the credentials in the query string
+    // (observed once, full-suite). Refill + resubmit on a bounded loop instead
+    // of trusting a single click.
+    const emailInput = page.locator('input[type="email"]');
+    const passInput = page.locator('input[type="password"]');
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await emailInput.fill(email);
+      await passInput.fill(password);
+      await page.click('button[type="submit"]');
+      try {
+        await page.waitForURL(/\/onboarding/, { timeout: 10_000, waitUntil: "domcontentloaded" });
+        break;
+      } catch {
+        if (attempt === 3) throw new Error("Sign-in never reached /onboarding (pre-hydration GET submit race)");
+        await page.waitForTimeout(1_500);
+      }
+    }
 
     // If the boot overlay still raced up (cold server), dismiss it via its own
     // Try again — a warm endpoint resolves on the retry.
@@ -86,27 +98,46 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     }
 
     // Welcome → Skip OFFERS the required-step contract; use Get started to walk all 4 screens.
-    await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible();
-    await page.getByRole("button", { name: "Get started" }).click();
+    await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible({ timeout: 20_000 });
+    // Hydration race: a click before React binds is a silent no-op — retry until
+    // the interests screen mounts (mirrors the hardening in path-screen.spec.ts).
+    const started = page.getByRole("button", { name: "Get started" });
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await started.click().catch(() => {});
+      try {
+        await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible({ timeout: 4_000 });
+        break;
+      } catch {
+        if (attempt === 4) throw new Error("Get started never advanced past welcome (hydration race)");
+      }
+    }
 
     // Interests: need any 3 tiles. First three tiles keep the test data order stable.
-    await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible();
     for (let i = 0; i < 3; i++) {
       await page.locator(".au-onbTile").nth(i).click();
     }
     await page.getByRole("button", { name: "Continue" }).click();
 
     // Username
-    await expect(page.locator('[data-testid="ob-username"]')).toBeVisible();
-    // Fresh handle — the check must report it available before we can Continue
-    await page.fill('input[aria-label="Username"]', `e2eu${Date.now().toString().slice(-9)}`);
-    // Wait for availability check
-    await page.waitForTimeout(1500);
-    await expect(page.locator('text="Available!"')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('[data-testid="ob-username"]')).toBeVisible({ timeout: 20_000 });
+    // Fresh handle — the check must report it available before we can Continue.
+    const input = page.locator('input[aria-label="Username"]');
+    await input.fill(`e2eu${Date.now().toString().slice(-9)}`);
+    // The availability probe can miss its window under a busy dev server; refill
+    // to retrigger the debounced fetch rather than racing one response for 10s.
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        await expect(page.locator('text="Available!"')).toBeVisible({ timeout: 6_000 });
+        break;
+      } catch {
+        if (attempt === 3) throw new Error("Username never reported Available!");
+        await input.fill(`e2eu${Date.now().toString().slice(-9)}`);
+      }
+    }
     await page.getByRole("button", { name: "Continue" }).click();
 
     // Intent screen (spec §8: three explicit paths, role never elevated)
-    await expect(page.locator('[data-testid="ob-intent"]')).toBeVisible();
+    await expect(page.locator('[data-testid="ob-intent"]')).toBeVisible({ timeout: 20_000 });
     return true;
   }
 
@@ -147,34 +178,34 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', password);
     await page.click('button[type="submit"]');
-    await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
+    await page.waitForURL(/\/onboarding/, { timeout: 45_000, waitUntil: "domcontentloaded" });
 
     // Navigate to username step: Get started → 3 interest tiles → Continue
-    await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible();
+    await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible({ timeout: 20_000 });
     await page.getByRole("button", { name: "Get started" }).click();
-    await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible();
+    await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible({ timeout: 20_000 });
     for (let i = 0; i < 3; i++) {
       await page.locator(".au-onbTile").nth(i).click();
     }
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.locator('[data-testid="ob-username"]')).toBeVisible();
+    await expect(page.locator('[data-testid="ob-username"]')).toBeVisible({ timeout: 20_000 });
 
     // Test reserved username — client-side check, no DB needed
     // (hint copy comes from the server: "That username is reserved." with a period,
     //  so match by substring rather than exact text)
     await page.fill('input[aria-label="Username"]', "admin");
     await page.waitForTimeout(1500);
-    await expect(page.getByText("That username is reserved")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText("That username is reserved")).toBeVisible({ timeout: 15_000 });
 
     // Test short username — client-side check
     await page.fill('input[aria-label="Username"]', "ab");
     await page.waitForTimeout(1500);
-    await expect(page.getByText("At least 3 characters")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText("At least 3 characters")).toBeVisible({ timeout: 15_000 });
 
     // Test invalid characters — client-side check
     await page.fill('input[aria-label="Username"]', "Test User!");
     await page.waitForTimeout(1500);
-    await expect(page.getByText("Lowercase, numbers, underscores only")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText("Lowercase, numbers, underscores only")).toBeVisible({ timeout: 15_000 });
   });
 
   test("Username uniqueness: duplicate username rejected", async ({ page }) => {
@@ -190,17 +221,17 @@ test.describe("Onboarding + OAuth + Hashtags e2e", () => {
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', password);
     await page.click('button[type="submit"]');
-    await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
+    await page.waitForURL(/\/onboarding/, { timeout: 45_000, waitUntil: "domcontentloaded" });
 
     // Navigate to username step: Get started → 3 interest tiles → Continue
-    await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible();
+    await expect(page.locator('[data-testid="ob-welcome"]')).toBeVisible({ timeout: 20_000 });
     await page.getByRole("button", { name: "Get started" }).click();
-    await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible();
+    await expect(page.locator('[data-testid="ob-interests"]')).toBeVisible({ timeout: 20_000 });
     for (let i = 0; i < 3; i++) {
       await page.locator(".au-onbTile").nth(i).click();
     }
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.locator('[data-testid="ob-username"]')).toBeVisible();
+    await expect(page.locator('[data-testid="ob-username"]')).toBeVisible({ timeout: 20_000 });
 
     // Try "testcreator01" which was used in the previous test
     await page.fill('input[aria-label="Username"]', "testcreator01");

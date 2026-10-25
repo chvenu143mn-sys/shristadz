@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  *  - surfaces render LIVE data or nothing: categories come from the Category
  *    table (no hardcoded list) and welcome tiles come from real published-video
  *    creators, deduped and reordered by a UTC-date-seeded shuffle (no random
- *    module import — the same day shows the same trio on every server).
+ *    module import - the same day shows the same trio on every server).
  */
 export default async function OnboardingPage() {
   const pathname = (await headers()).get("x-pathname") ?? "/onboarding";

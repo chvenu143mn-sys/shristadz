@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   // Resolved FIRST, and deliberately. The App Router renders this page and the
   // (main) layout concurrently, so without this ordering the page reaches
-  // auth.getUser() before the flow gate has a row to hand over — which is how
+  // auth.getUser() before the flow gate has a row to hand over  -  which is how
   // both ends used to verify the same session against GoTrue. Awaiting the
   // already-in-flight state costs no wall-clock: the layout gates this render
   // on it either way, and this is a cache hit, not a second computation (the
@@ -35,7 +35,7 @@ export default async function SettingsPage() {
 
   // The plan row and the usage counter are NOT re-read here. The flow gate
   // resolved both for this same request, off the same User row, and its `quota`
-  // is exactly what getRemainingVideoQuota() would have returned — the two
+  // is exactly what getRemainingVideoQuota() would have returned  -  the two
   // calls were reading the same two rows twice. Only a degraded entitlement
   // read leaves it unresolved, and then we pay for the authoritative read
   // rather than render a made-up number.
@@ -50,7 +50,7 @@ export default async function SettingsPage() {
   // time this page returns, so a response-borne timeline can never be complete.
   // The log line is written here, when the render actually ends, and carries
   // the same x-gn-rid the response is tagged with. Phase names and elapsed
-  // milliseconds only — no ids, emails, cookies, URLs or body content.
+  // milliseconds only  -  no ids, emails, cookies, URLs or body content.
   reportRenderTiming(timing);
 
   const accountSection = {

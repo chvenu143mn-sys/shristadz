@@ -13,7 +13,7 @@ interface CurrentPlanHeroProps {
   /**
    * The offer for the plan on this subscription, so the price on screen is the
    * same price checkout charges. This was hardcoded to ₹399/₹799, which drifts
-   * from the server catalog the moment an admin overrides a display price — the
+   * from the server catalog the moment an admin overrides a display price  -  the
    * customer would be quoted one number and charged another. Null falls back to
    * the historical literals so a missing offer never blanks the line.
    */

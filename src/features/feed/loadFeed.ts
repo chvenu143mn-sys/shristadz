@@ -95,7 +95,7 @@ export async function loadFeed(
 
   // Resolve the viewer for every request that carries a session. get_feed_videos
   // personalizes output (isLiked/isSaved/isFollowing) via auth.uid() internally,
-  // so a logged-in viewer must NEVER read or write the shared anonymous cache —
+  // so a logged-in viewer must NEVER read or write the shared anonymous cache  - 
   // otherwise their personalized feed poisons it for every anon visitor.
   let user: { id: string } | null = null;
   if (!skipAuth) {
@@ -136,7 +136,7 @@ export async function loadFeed(
     // RPC failure must THROW, never resolve empty: a resolved-empty result
     // would (a) render the "no videos yet" empty state instead of the retry
     // state, and (b) for anonymous visitors get written into the shared
-    // feed:anon cache for 60s — one Supabase blip would blank the feed for
+    // feed:anon cache for 60s  -  one Supabase blip would blank the feed for
     // every anon user. Callers catch and surface their error states.
     const { data, error } = await withTimeout(
       supabase.rpc("get_feed_videos", {

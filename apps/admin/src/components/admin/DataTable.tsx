@@ -124,7 +124,7 @@ export function DataTable<T>({
                 key={rowKey(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 // Rows are the only path to a record, so they must be reachable
-                // without a pointer. The implicit row role is kept on purpose —
+                // without a pointer. The implicit row role is kept on purpose  - 
                 // overriding it with role="link" would break table navigation.
                 tabIndex={onRowClick ? 0 : undefined}
                 onKeyDown={

@@ -19,7 +19,7 @@ export default function MaintenancePage() {
         </span>
         <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.02em" }}>Getnayi is under maintenance</h1>
         <p style={{ margin: 0, maxWidth: 320, fontSize: 15, lineHeight: 1.6, color: "rgba(255,255,255,.72)" }}>
-          We are making improvements. Please try again in a little while — your videos and saves are safe.
+          We are making improvements. Please try again in a little while  -  your videos and saves are safe.
         </p>
       </div>
       <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 448 }}>

@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
     const guard = legalGuardResponse(error);
     if (guard) {
       // A stale client view is the expected cause, so drop the cached status
-      // read too — the next one rebuilds from what is actually in effect.
+      // read too  -  the next one rebuilds from what is actually in effect.
       invalidateStatusCache(request);
       const { status, ...body } = guard;
       return NextResponse.json(body, { status });

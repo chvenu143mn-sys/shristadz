@@ -56,7 +56,7 @@ export default async function BillingPage({
 
   // Both reads below are INFORMATIVE, not load-bearing: usage counters and the
   // pending-checkout flag exist only to decorate this page. A missing column or
-  // an unreadable counter must degrade to "none recorded" — it must never 500
+  // an unreadable counter must degrade to "none recorded"  -  it must never 500
   // the one page whose job is to sell the plan.
   let quota = { used: 0, limit: entitlements.videoLimit, remaining: entitlements.videoLimit };
   try {
@@ -111,7 +111,7 @@ export default async function BillingPage({
     };
   }).filter((p) => p.visible !== false);
 
-  // Purchase gating comes from the server catalog — links no longer decide
+  // Purchase gating comes from the server catalog  -  links no longer decide
   // what is sellable. ELITE is invite-only: never self-serve.
   const purchasable = {
     FREE: { monthly: false, annual: false },
@@ -133,7 +133,7 @@ export default async function BillingPage({
     ELITE: null,
   } satisfies Record<PlanId, { firstPaise: number; thenPaise: number } | null>;
 
-  // Kept only for the dunning retry fallback below — never passed to the
+  // Kept only for the dunning retry fallback below  -  never passed to the
   // client, which resolves sellability from the server catalog instead.
   const links = {
     PRO: process.env.RAZORPAY_LINK_PRO ?? null,
@@ -152,8 +152,8 @@ export default async function BillingPage({
 
   // Purchasing access. `paths` and `isCreator` come from the same account
   // contract the settings page uses, so the nav entry and this route agree on
-  // who is allowed in. Unapproved visitors are NOT redirected away — the route
-  // is also the creator-application landing page (?intent=creator) — they get
+  // who is allowed in. Unapproved visitors are NOT redirected away  -  the route
+  // is also the creator-application landing page (?intent=creator)  -  they get
   // the checklist and read-only plan detail instead of a checkout.
   const isCreator = await hasCreatorCapability(user!.id, paths.role);
   const approved = canSeeBilling({

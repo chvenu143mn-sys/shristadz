@@ -4,8 +4,8 @@ import { isSafeRedirectPath } from "./redirect";
 
 // `isSafeRedirectPath` is the single boundary every `?redirect=` consumer trusts:
 // LoginForm, the MFA page, the auth callback, mfa-actions and postAuthDestination
-// all fall back to "/feed" when it returns false. It had no test of its own —
-// only indirect coverage through flow/state.test.ts — so a future edit could
+// all fall back to "/feed" when it returns false. It had no test of its own  - 
+// only indirect coverage through flow/state.test.ts  -  so a future edit could
 // have loosened it without any suite turning red.
 //
 // Each hostile case below is a real browser-normalisation trick, not a

@@ -88,7 +88,7 @@ export function NotificationsSettingsClient({
         await ensureVapidKeyLoaded();
         await registerServiceWorker();
       } catch {
-        // non-fatal — subscribeToPush re-registers if needed
+        // non-fatal  -  subscribeToPush re-registers if needed
       }
       if (!cancelled) {
         const next = getPermissionState();

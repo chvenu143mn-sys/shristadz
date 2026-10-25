@@ -24,7 +24,7 @@ export function useToast() {
   return ctx;
 }
 
-/** Context may be absent in isolated hook unit tests — never throws. */
+/** Context may be absent in isolated hook unit tests  -  never throws. */
 export function useOptionalToast() {
   return useContext(ToastContext);
 }

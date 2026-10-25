@@ -207,7 +207,7 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
           <div className="ac-empty">
                         <Bell size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
             <p className="ac-empty-title">See what&rsquo;s happening</p>
-            <p className="ac-empty-sub">Likes, comments, new followers, and price drops on things you saved — all in one place.</p>
+            <p className="ac-empty-sub">Likes, comments, new followers, and price drops on things you saved  -  all in one place.</p>
             <Link href="/login?redirect=%2Factivity" className="ac-cta">
               Sign in
             </Link>

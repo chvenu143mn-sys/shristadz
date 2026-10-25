@@ -202,7 +202,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
         {
           label: "Product CTR",
           icon: <Percent size={14} aria-hidden />,
-          value: totals.productImpressions >= 10 ? `${totals.productCtr}%` : "—",
+          value: totals.productImpressions >= 10 ? `${totals.productCtr}%` : " - ",
           delta: totals.productImpressions >= 10 ? data?.deltas.productCtr : undefined,
           hint: totals.productImpressions > 0 && totals.productImpressions < 10 ? "needs 10 impressions" : undefined,
         },
@@ -297,7 +297,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
         <div className="wk-panel wk-state" role="alert">
           <RefreshCw size={22} className="wk-stateIcon" aria-hidden />
           <p className="wk-stateTitle">Couldn&apos;t load analytics</p>
-          <p className="wk-stateText">Check your connection and try again — your numbers are safe.</p>
+          <p className="wk-stateText">Check your connection and try again  -  your numbers are safe.</p>
           <button type="button" onClick={load} className="wk-btn">
             <RefreshCw size={15} aria-hidden />
             Try again
@@ -518,7 +518,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
                       <span className="wk-td wk-tdNum" role="cell">{fmt(p.storeClicks)}</span>
                       <span className="wk-td wk-tdNum" role="cell">{fmt(p.couponCopies ?? 0)}</span>
                       <span className="wk-td wk-tdNum" role="cell">
-                        {p.impressions >= 10 ? `${pctOf(p.storeClicks, p.impressions)}%` : "—"}
+                        {p.impressions >= 10 ? `${pctOf(p.storeClicks, p.impressions)}%` : " - "}
                       </span>
                     </div>
                   ))}
@@ -728,7 +728,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
               </div>
               {quota.remaining === 0 && (
                 <p className="wk-healthNote">
-                  You&apos;ve used every upload on your plan this month — the counter resets on
+                  You&apos;ve used every upload on your plan this month  -  the counter resets on
                   your renewal date.
                 </p>
               )}
@@ -747,7 +747,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
             <summary className="wk-defsSum">Metric definitions</summary>
             <dl className="wk-defsList">
               <dt>View</dt>
-              <dd>One per signed-in viewer session per video — a feed slide watched past the visible threshold, or a video page load. Anonymous views count toward totals but not unique viewers.</dd>
+              <dd>One per signed-in viewer session per video  -  a feed slide watched past the visible threshold, or a video page load. Anonymous views count toward totals but not unique viewers.</dd>
               <dt>Unique viewers</dt>
               <dd>Distinct signed-in accounts that watched. Anonymous viewers are excluded.</dd>
               <dt>Watch time</dt>
@@ -767,13 +767,13 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
               <dt>Product CTR</dt>
               <dd>Store clicks divided by product impressions. Shown once a product has at least 10 impressions, so tiny samples never produce misleading percentages.</dd>
               <dt>Store clicks</dt>
-              <dd>Outbound taps that open the store or website — the money-relevant click. The same number appears on every product card.</dd>
+              <dd>Outbound taps that open the store or website  -  the money-relevant click. The same number appears on every product card.</dd>
               <dt>Coupon copies</dt>
               <dd>Shoppers who copied your coupon code, counted wherever the code appears (feed, product sheet, product page).</dd>
               <dt>Profile visit</dt>
               <dd>Someone opened your profile page. Your own visits never count.</dd>
               <dt>Data range</dt>
-              <dd>Analytics begin 28 Sep 2026 — earlier history was not tracked. New metrics (watch time, impressions, profile visits, follows) fill in from that date forward.</dd>
+              <dd>Analytics begin 28 Sep 2026  -  earlier history was not tracked. New metrics (watch time, impressions, profile visits, follows) fill in from that date forward.</dd>
             </dl>
           </details>
         </>

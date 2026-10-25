@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
       .order("createdAt", { ascending: false })
       .range(from, to);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
-    // The WHOLE predicate runs in the query — caption AND creator — so `count`
+    // The WHOLE predicate runs in the query  -  caption AND creator  -  so `count`
     // and the returned page describe the same set. PostgREST cannot filter on
     // an embedded table without `!inner`, which would drop every video whose
     // creator row is missing, so matching creators are resolved to ids first

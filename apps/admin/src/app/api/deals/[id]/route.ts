@@ -119,7 +119,7 @@ export async function DELETE(request: NextRequest, { params }: Ctx) {
     const { data: before } = await admin.from("Deal").select("id, status, title").eq("id", id).maybeSingle();
     if (!before) return adminError(request, "Deal not found", 404);
     if (before.status !== "DRAFT") {
-      return adminError(request, "Only draft deals can be deleted — archive instead", 400);
+      return adminError(request, "Only draft deals can be deleted  -  archive instead", 400);
     }
 
     const { error } = await admin.from("Deal").delete().eq("id", id);

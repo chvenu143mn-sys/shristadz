@@ -92,7 +92,7 @@ export async function GET(request: NextRequest) {
 
   // Any other sign-in path (Google OAuth, magic link used as a first factor)
   // must still be challenged when a second factor is active. The flow guard
-  // funnels them to /login/mfa, but that page needs a PENDING ticket — without
+  // funnels them to /login/mfa, but that page needs a PENDING ticket  -  without
   // one it would terminate the session. Mint it here, where the provider has
   // just proven the first factor.
   try {

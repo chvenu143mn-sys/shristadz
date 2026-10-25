@@ -9,7 +9,7 @@ import { postAuthDestination, resolveDestination, type FlowState, type Onboardin
 /**
  * Flow-state mutations. Each one goes through an auth-scoped, security-definer
  * RPC that is pinned to auth.uid(), so a client can never write onboarding or
- * creator state for another user, and can never forge entitlement — plan and
+ * creator state for another user, and can never forge entitlement  -  plan and
  * quota remain server-owned and read-only from here.
  */
 

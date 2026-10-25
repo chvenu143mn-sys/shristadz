@@ -13,7 +13,7 @@ export type PurgeResult = {
 // Deletions are enqueued with bounded retries (max 5, exponential backoff).
 // purgeAccount consults the queue: if any rows for the user are still
 // pending/failed, the account is marked DELETED with cleanupPending=true
-// — never a false "fully deleted".
+//  -  never a false "fully deleted".
 
 async function enqueueMediaCleanup(
   admin: ReturnType<typeof createAdminClient>,

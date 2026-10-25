@@ -75,7 +75,7 @@ const CREATOR_ROWS = [
   },
 ];
 
-describe("GET /api/applications — dual-kind queue merge (Task 11)", () => {
+describe("GET /api/applications  -  dual-kind queue merge (Task 11)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
@@ -190,7 +190,7 @@ const ELITE_ROWS = [
   },
 ];
 
-describe("GET /api/applications — the Elite queue joins the merge", () => {
+describe("GET /api/applications  -  the Elite queue joins the merge", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
@@ -204,7 +204,7 @@ describe("GET /api/applications — the Elite queue joins the merge", () => {
     const requested = body.applications.find((a: any) => a.id === "e1");
     expect(requested.kind).toBe("elite");
     expect(requested.status).toBe("REQUESTED");
-    // `feedback` doubles as the admin's approval note — showing it under a
+    // `feedback` doubles as the admin's approval note  -  showing it under a
     // "Rejection reason" heading on an approved row would be a lie.
     expect(requested.rejectionReason).toBeNull();
     expect(requested.payload).toMatchObject({

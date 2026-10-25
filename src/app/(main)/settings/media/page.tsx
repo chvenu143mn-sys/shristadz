@@ -12,7 +12,7 @@ export default async function MediaSettingsPage() {
   if (!user) redirect("/login");
 
   // Creator surface. The Settings row is hidden for everyone else, so this is
-  // the direct-URL guard — the same canonical predicate /upload enforces
+  // the direct-URL guard  -  the same canonical predicate /upload enforces
   // (CREATOR/ADMIN, or a BRAND with an APPROVED creator application; plan is
   // irrelevant). Request-cached: the (main) layout already resolved it.
   const flow = await getFlowState();

@@ -34,7 +34,7 @@ function makeFetch(routes: Route[]) {
 }
 
 const FAILED_COPY = "We couldn't save your acceptance. Your changes weren't recorded.";
-const OFFLINE_COPY = "You're offline — connect to the internet to accept and continue.";
+const OFFLINE_COPY = "You're offline  -  connect to the internet to accept and continue.";
 
 const statusRoute = (): Route => ({
   match: (u) => u.includes("/api/legal/status"),

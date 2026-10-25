@@ -93,7 +93,7 @@ function renderBilling(overrides: Overrides = {}) {
     },
     intent: "creator" as const,
     isCreator: false,
-    // An applicant who has not been approved yet — the default for this suite,
+    // An applicant who has not been approved yet  -  the default for this suite,
     // which is all about the creator funnel. Tests that stand in for an already
     // approved account pass `approved: true` alongside `isCreator: true`.
     approved: false,
@@ -156,7 +156,7 @@ describe("creator application gating", () => {
     ).toHaveLength(1);
   });
 
-  // D2 — suppressing PlanGrid alone left ComparisonTable reprinting the same
+  // D2  -  suppressing PlanGrid alone left ComparisonTable reprinting the same
   // three plans directly above the creator cards.
   it("renders exactly one plan list under the creator intent", async () => {
     renderBilling();
@@ -184,11 +184,11 @@ describe("creator application gating", () => {
     expect(await screen.findByText("Getting started")).toBeInTheDocument();
     expect(document.querySelector(".st-priceGrid")).toBeNull();
     // "Continue" is this suite's ctaLabel, so none can appear while checkout
-    // is locked — the unapproved visitor only gets application links.
+    // is locked  -  the unapproved visitor only gets application links.
     expect(screen.queryAllByRole("button", { name: /continue/i })).toHaveLength(0);
   });
 
-  // D4 — the owned card drops, but FREE stays: it is the button that opens
+  // D4  -  the owned card drops, but FREE stays: it is the button that opens
   // the application form, and the e2e selects it by this exact text.
   it("keeps FREE and filters a plan the visitor already holds", async () => {
     renderBilling({
@@ -210,7 +210,7 @@ describe("creator application gating", () => {
     expect(cards).toHaveTextContent("Creator Gold");
   });
 
-  // D5 — router.push("/settings/billing") from a component mounted ON that
+  // D5  -  router.push("/settings/billing") from a component mounted ON that
   // route stripped ?intent=creator and dumped the visitor into PlanGrid.
   it("runs checkout in place instead of navigating away on a paid card", async () => {
     renderBilling();

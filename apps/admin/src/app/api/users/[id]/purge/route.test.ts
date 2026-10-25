@@ -56,7 +56,7 @@ function req() {
   }) as any;
 }
 
-describe("POST /api/users/[id]/purge — interaction_events and watch_progress columns", () => {
+describe("POST /api/users/[id]/purge  -  interaction_events and watch_progress columns", () => {
   beforeEach(() => {
     h.calls.length = 0;
   });

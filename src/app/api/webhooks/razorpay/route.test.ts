@@ -138,7 +138,7 @@ afterEach(() => {
   delete process.env.RAZORPAY_WEBHOOK_SECRET;
 });
 
-describe("POST /api/webhooks/razorpay — authenticity", () => {
+describe("POST /api/webhooks/razorpay  -  authenticity", () => {
   it("503s when no webhook secret is configured (fails closed)", async () => {
     delete process.env.RAZORPAY_WEBHOOK_SECRET;
     const res = await post(chargedPayload(), "anything");
@@ -169,7 +169,7 @@ describe("POST /api/webhooks/razorpay — authenticity", () => {
   });
 });
 
-describe("POST /api/webhooks/razorpay — replay and idempotency", () => {
+describe("POST /api/webhooks/razorpay  -  replay and idempotency", () => {
   it("acknowledges a duplicate without repeating the business effect", async () => {
     mocks.claim = false;
     const body = chargedPayload();
@@ -193,7 +193,7 @@ describe("POST /api/webhooks/razorpay — replay and idempotency", () => {
   });
 });
 
-describe("POST /api/webhooks/razorpay — payment validation", () => {
+describe("POST /api/webhooks/razorpay  -  payment validation", () => {
   it("rejects an amount that does not match the configured plan price", async () => {
     const body = chargedPayload({ amount: 1 });
     const res = await post(body, sign(body));
@@ -267,7 +267,7 @@ describe("POST /api/webhooks/razorpay — payment validation", () => {
   });
 });
 
-describe("POST /api/webhooks/razorpay — lifecycle events", () => {
+describe("POST /api/webhooks/razorpay  -  lifecycle events", () => {
   it("maps subscription.halted to PAST_DUE", async () => {
     const body = JSON.stringify({
       event: "subscription.halted",
@@ -287,7 +287,7 @@ describe("POST /api/webhooks/razorpay — lifecycle events", () => {
   });
 });
 
-describe("POST /api/webhooks/razorpay — switching plans while active (F-UPGRADE)", () => {
+describe("POST /api/webhooks/razorpay  -  switching plans while active (F-UPGRADE)", () => {
   it("cancels the previous active subscription at cycle end when a new one activates", async () => {
     mocks.dbStatus = { planStatus: "ACTIVE", planRef: "sub_old_plan", plan: "PRO" };
     mocks.planConfig = { plan: "GOLD", amountPaise: 79900, currency: "INR" };
@@ -327,7 +327,7 @@ describe("POST /api/webhooks/razorpay — switching plans while active (F-UPGRAD
 // Razorpay fires subscription.cancelled the moment the customer REQUESTS a
 // cancel-at-cycle-end, carrying cancel_at in the future. Revoking access there
 // cut off a customer who had already paid for the rest of the period.
-describe("POST /api/webhooks/razorpay — cancel at cycle end (F2)", () => {
+describe("POST /api/webhooks/razorpay  -  cancel at cycle end (F2)", () => {
   const FUTURE = Math.floor(Date.now() / 1000) + 20 * 86_400;
 
   it("keeps a scheduled cancellation ACTIVE instead of revoking access", async () => {
@@ -394,12 +394,12 @@ describe("POST /api/webhooks/razorpay — cancel at cycle end (F2)", () => {
 
 // ROOT CAUSE (live, 2026-10-14): 8 unresolved webhooks, all
 // "no user for subscription sub_…", and planEventsLast24h = 0. Resolution read
-// ONLY User."planRef" — but on a first activation planRef is still NULL,
+// ONLY User."planRef"  -  but on a first activation planRef is still NULL,
 // because apply_plan_event() is what writes it. Our checkout writes
 // "pendingSubscriptionId" instead, so the binding the webhook demanded could
 // never exist yet and every new customer's activation was dropped, answered
 // 200, never retried.
-describe("POST /api/webhooks/razorpay — first activation has no planRef yet (F12)", () => {
+describe("POST /api/webhooks/razorpay  -  first activation has no planRef yet (F12)", () => {
   function activatedPayload(subId = "sub_FiXtUrE000000AA") {
     return JSON.stringify({
       event: "subscription.activated",
@@ -413,7 +413,7 @@ describe("POST /api/webhooks/razorpay — first activation has no planRef yet (F
   }
 
   it("activates via the pending checkout row when no planRef exists yet", async () => {
-    mocks.userByRef = null; // planRef lookup finds nothing — first activation
+    mocks.userByRef = null; // planRef lookup finds nothing  -  first activation
     mocks.pendingOwner = { userId: "u1" };
     const body = activatedPayload();
     const res = await post(body, sign(body));
@@ -438,7 +438,7 @@ describe("POST /api/webhooks/razorpay — first activation has no planRef yet (F
 
   it("leaves a genuinely unknown subscription unresolved", async () => {
     // Abandoned checkout: neither planRef nor a pending row. Must NOT activate
-    // anyone — this is the case an operator has to triage by hand.
+    // anyone  -  this is the case an operator has to triage by hand.
     mocks.userByRef = null;
     mocks.pendingOwner = null;
     const body = activatedPayload("sub_nobodyOwnsThis1");
@@ -473,9 +473,9 @@ describe("POST /api/webhooks/razorpay — first activation has no planRef yet (F
 
 // Razorpay refund payloads carry `refund` + `payment`, NOT a top-level
 // `subscription` entity. Resolution read only the subscription entity, so every
-// refund resolved to no user, was settled as an error, and returned 200 — the
+// refund resolved to no user, was settled as an error, and returned 200  -  the
 // customer kept paid entitlements and nobody was paged.
-describe("POST /api/webhooks/razorpay — refund resolution (F4)", () => {
+describe("POST /api/webhooks/razorpay  -  refund resolution (F4)", () => {
   function refundPayload(subscriptionIdOnPayment?: string) {
     return JSON.stringify({
       event: "refund.processed",
@@ -536,7 +536,7 @@ describe("POST /api/webhooks/razorpay — refund resolution (F4)", () => {
 
 // The intro price is a first-cycle-only amount. Accepting it on every renewal
 // meant a mispriced renewal silently renewed the paid period.
-describe("POST /api/webhooks/razorpay — intro price is first-cycle only (F8)", () => {
+describe("POST /api/webhooks/razorpay  -  intro price is first-cycle only (F8)", () => {
   it("rejects the intro amount on a renewal for an already-active subscriber", async () => {
     mocks.planConfig = {
       plan: "PRO",
@@ -570,8 +570,8 @@ describe("POST /api/webhooks/razorpay — intro price is first-cycle only (F8)",
 
 // subscription.activated carries no payment entity, so amount validation could
 // not run. The plan is still derived from OUR catalog by OUR plan id, so the
-// entitlement invariant holds — but the exemption must be explicit, not silent.
-describe("POST /api/webhooks/razorpay — activation without a payment entity (F5)", () => {
+// entitlement invariant holds  -  but the exemption must be explicit, not silent.
+describe("POST /api/webhooks/razorpay  -  activation without a payment entity (F5)", () => {
   it("activates on the catalog plan when the payload carries no payment", async () => {
     const body = JSON.stringify({
       event: "subscription.activated",

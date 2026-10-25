@@ -6,7 +6,7 @@
  * function init, render and every Supabase round-trip. This records where the
  * time actually goes so a request can be decomposed after the fact.
  *
- * HOW SCOPING WORKS — the important part
+ * HOW SCOPING WORKS  -  the important part
  * Every scope is keyed by the per-request id the middleware already mints
  * (`x-gn-rid`, a UUID) and stored in a registry. There is no module-level
  * "current request" and no shared start time.
@@ -25,17 +25,17 @@
  *     reported, and the registry is size-capped as a backstop, so a request that
  *     never reports cannot pin memory or leak into a later one.
  *  2. THE EDGE AND RENDER RUNTIMES NEVER MEET. Middleware runs in the Edge
- *     runtime and the render runs in the Node function — separate processes,
+ *     runtime and the render runs in the Node function  -  separate processes,
  *     separate module instances, separate registries. An id can therefore never
  *     be interpreted by the wrong runtime.
  *
- * TIME SEMANTICS — unambiguous, and checked by tests
+ * TIME SEMANTICS  -  unambiguous, and checked by tests
  * `performance.now()` is monotonic, so every offset is an elapsed offset from
  * this scope's start and never moves backwards. Two distinct quantities are
  * reported and named so they cannot be confused:
  *
  *   at   ABSOLUTE OFFSET from the start of this request, in milliseconds.
- *   dur  ELAPSED DURATION since the previous phase — which is what the
+ *   dur  ELAPSED DURATION since the previous phase  -  which is what the
  *        Server-Timing `dur` grammar means. It is NOT an offset.
  *
  * `desc` carries the offset in plain text (`… (at +123.4ms)`) so a header read
@@ -84,7 +84,7 @@ export type TimingReport = {
    *  - It is NOT evidence of a new instance. A warm instance that has been
    *    serving ordinary untimed traffic for hours reports TRUE the moment its
    *    first timed request arrives.
-   *  - It is NOT evidence against one either — an instance that has genuinely
+   *  - It is NOT evidence against one either  -  an instance that has genuinely
    *    just booted reports TRUE.
    *
    * So it identifies *process freshness of the instrumentation*, and nothing
@@ -212,12 +212,12 @@ export function edgeTimingRequested(scope: TimingScope | null): scope is TimingS
  * Rewrite the forwarded request headers so a caller cannot drive the render
  * pass directly.
  *
- * `x-gn-timing` is the caller's opt-in and is consumed here — it must not reach
+ * `x-gn-timing` is the caller's opt-in and is consumed here  -  it must not reach
  * the function. `x-gn-timing-on` is INTERNAL: it is what `beginRenderTiming()`
  * actually trusts, and its only legitimate writer is this function.
  *
  * Both are deleted unconditionally, then `x-gn-timing-on` is re-set ONLY when
- * `enabled` is true — which requires the env opt-in AND the caller's own
+ * `enabled` is true  -  which requires the env opt-in AND the caller's own
  * header. Deleting just the first would let anyone who guessed the flag name
  * switch on the render pass without either condition being met.
  */
@@ -230,7 +230,7 @@ export function sanitizeTimingHeaders(forwarded: Headers, enabled: boolean): voi
 /**
  * Render side. Keyed by the same request id middleware minted and forwarded as
  * `x-gn-rid`, so every module that marks during one request resolves to the SAME
- * scope — and a different request always resolves to a different one. Reading the
+ * scope  -  and a different request always resolves to a different one. Reading the
  * id is this helper's job, because the Edge runtime cannot import
  * `next/headers`; see `server-timing-render.ts`.
  */

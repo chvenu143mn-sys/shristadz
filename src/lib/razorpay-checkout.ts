@@ -3,7 +3,7 @@
  *
  * `src/lib/razorpay.ts` is `server-only` (it signs with the API key), so the
  * script loader that runs in the billing surface cannot live there. Same
- * surface, opposite runtime — kept apart deliberately rather than loosening the
+ * surface, opposite runtime  -  kept apart deliberately rather than loosening the
  * `server-only` marker on the signed module.
  *
  * The loaded promise is a module-level singleton: a second call while the first

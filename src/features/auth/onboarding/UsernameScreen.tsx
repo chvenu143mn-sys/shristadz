@@ -85,7 +85,7 @@ export default function UsernameScreen({
       <div className="au-onbHead">
         <h1 className="au-onbTitle">Claim your handle</h1>
         <p className="au-onbSub">
-          How creators and brands tag you. Your profile lives at getnayi.com/u/username — you can
+          How creators and brands tag you. Your profile lives at getnayi.com/u/username - you can
           change it later in Settings.
         </p>
       </div>
@@ -134,7 +134,7 @@ export default function UsernameScreen({
       <button type="button" className="au-onbCta" onClick={submit} disabled={!canSubmit}>
         Continue
       </button>
-      <p className="au-onbMicro">Required — profiles need a handle</p>
+      <p className="au-onbMicro">Required - profiles need a handle</p>
     </section>
   );
 }

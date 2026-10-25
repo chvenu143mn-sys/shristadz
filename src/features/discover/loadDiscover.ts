@@ -33,7 +33,7 @@ export async function loadDiscover(): Promise<DiscoverResult> {
       return Array.isArray(feedVideos) ? feedVideos : [];
     })().catch(() => [] as any[]);
 
-    // Trending failure must PROPAGATE — resolving empty turns an outage
+    // Trending failure must PROPAGATE  -  resolving empty turns an outage
     // into a cached "Discover is empty" for every anonymous visitor
     // (QA-1, audit 2026-09-13).
     const [trending, categoriesResult, newestRaw] = await Promise.all([

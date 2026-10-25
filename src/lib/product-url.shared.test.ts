@@ -5,7 +5,7 @@ import { describe, it, expect } from "vitest";
 // PERF-022 guard. `product-url.shared.ts` is the only half of the product-link
 // helper set that a `"use client"` module may import, because it must stay free
 // of `tldts` (123.5 KB minified) and of any import back into `product-url.ts`
-// — either would put the public-suffix trie back in the client bundle.
+//  -  either would put the public-suffix trie back in the client bundle.
 const LIB = path.resolve(process.cwd(), "src", "lib");
 const SHARED = path.join(LIB, "product-url.shared.ts");
 const SERVER = path.join(LIB, "product-url.ts");

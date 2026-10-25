@@ -54,7 +54,7 @@ function patchReq(body: unknown): NextRequest {
   }) as NextRequest;
 }
 
-describe("PATCH /api/deals/[id] — marketplace url allowlist (review finding I2)", () => {
+describe("PATCH /api/deals/[id]  -  marketplace url allowlist (review finding I2)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};

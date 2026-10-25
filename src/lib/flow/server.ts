@@ -146,7 +146,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   let authFailed = false;
   try {
     // Shared with getCurrentUser (PERF-004): one verification per request, not
-    // one per caller — the App Router renders the (main) layout and the route's
+    // one per caller  -  the App Router renders the (main) layout and the route's
     // page concurrently, so both used to reach GoTrue independently.
     const authResult = await withTimeout(verifyAuthUser(supabase), AUTH_TIMEOUT_MS, "auth.getUser");
     timing?.mark("flow_auth_verified", "GoTrue verification resolved");
@@ -212,12 +212,12 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   }
 
   // Authenticated but the profile row is genuinely missing (RPC succeeded, no row).
-  // This IS a real problem — the user exists in auth but has no profile row yet
+  // This IS a real problem  -  the user exists in auth but has no profile row yet
   // (e.g. handle_new_user trigger hasn't run). Return a degraded state that
   // lets the app render without crashing downstream.
   if (!row) {
     if (rpcError) {
-      // RPC failed (network/schema error) — degrade to a safe browsing state.
+      // RPC failed (network/schema error)  -  degrade to a safe browsing state.
       // Preserve the authenticated userId but assume the minimal "onboarded user"
       // state so the app doesn't 500 or loop to /login.
       console.error("[flow] using degraded flow state, RPC failed:", rpcError);
@@ -258,7 +258,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // both (!row && rpcError) and (!row && !rpcError) cases.
   //
   // The plan is NOT read again. get_my_flow_state is SECURITY DEFINER and hands
-  // back the true `User.plan` / `User.planStatus` — the very two columns
+  // back the true `User.plan` / `User.planStatus`  -  the very two columns
   // getSubscription() was re-fetching through the service role for the same
   // row, a round-trip later. Because the upload limit is derived from those
   // columns, that read also serialised the counter read behind it, adding a
@@ -287,7 +287,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   const subscriptionEntitled = plan !== "FREE" && planStatus === "ACTIVE";
 
   // This read already paid for the profile columns get_my_auth_profile() would
-  // otherwise re-fetch later in the same render — same row, same auth.uid()
+  // otherwise re-fetch later in the same render  -  same row, same auth.uid()
   // scope. Handing them over lets getCurrentUser() skip that RPC entirely
   // (see src/lib/supabase/auth-user-cache.ts).
   //
@@ -321,7 +321,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // ---- 2b. Second factor -----------------------------------------------------
   // A password-verified session is not a signed-in session when a second factor
   // is active: the user must also hold the short-lived verified-MFA cookie. This
-  // is the only non-authoritative input in this function, so it fails CLOSED — a
+  // is the only non-authoritative input in this function, so it fails CLOSED  -  a
   // missing or unreadable cookie means "not verified", which routes to the
   // challenge rather than silently admitting the user.
   let mfa: MfaRow | null = null;
@@ -371,8 +371,8 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   if (onboardingRequired) {
     status = "ONBOARDING_REQUIRED";
   } else {
-    // The role hint is row!.role — the same column hasCreatorCapability would
-    // re-read — so non-BRAND roles cost zero queries and BRAND costs one
+    // The role hint is row!.role  -  the same column hasCreatorCapability would
+    // re-read  -  so non-BRAND roles cost zero queries and BRAND costs one
     // (PERF-008). The fire-and-forget variant above this point also used to
     // burn a query for users who never reach this branch.
     let hasCapability = false;

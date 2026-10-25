@@ -27,8 +27,8 @@ export async function issuePendingMfaSession(userId: string): Promise<void> {
 
 /**
  * Reads never throw: a missing MFA_SIGNING_SECRET (SEC-016 removed the
- * service-role fallback that used to cover for it) must fail CLOSED — "no
- * ticket" — rather than 500 every server component that consults the gate.
+ * service-role fallback that used to cover for it) must fail CLOSED  -  "no
+ * ticket"  -  rather than 500 every server component that consults the gate.
  * Minting still throws, so a caller can never believe a ticket was issued.
  */
 

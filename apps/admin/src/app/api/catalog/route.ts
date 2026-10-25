@@ -86,10 +86,10 @@ export async function GET(request: NextRequest) {
               : `₹${Number(p.priceMin).toFixed(0)} – ₹${Number(p.priceMax).toFixed(0)}`
             : p.priceMin != null
               ? `₹${Number(p.priceMin).toFixed(0)}`
-              : "—",
-        storeName: p.storeName ?? "—",
+              : " - ",
+        storeName: p.storeName ?? " - ",
         categoryId: p.categoryId ?? null,
-        category: p.categoryId ? categoryMap[p.categoryId] ?? p.categoryId.slice(0, 8) : "—",
+        category: p.categoryId ? categoryMap[p.categoryId] ?? p.categoryId.slice(0, 8) : " - ",
         videoCount: p.videoCount ?? 0,
         clickCount: p.clickCount ?? 0,
         linkCount: dup?.total ?? p.videoCount ?? 0,

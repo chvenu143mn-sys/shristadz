@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     }
 
     const user = authData.user;
-    if (user.role !== "BRAND") {
+    if (user.role !== "BRAND" && user.role !== "USER" && user.role !== "CREATOR") {
       return NextResponse.json({ error: "Only brand accounts can complete their profile" }, { status: 403 });
     }
 
@@ -75,6 +75,23 @@ export async function POST(request: NextRequest) {
 
     if (description && description.length > MAX_DESCRIPTION_LENGTH) {
       return NextResponse.json({ error: `Description must be ${MAX_DESCRIPTION_LENGTH} characters or less` }, { status: 400 });
+    }
+
+    // Check for duplicate brand name (case-insensitive, excluding self)
+    const { data: existing, error: dupCheckError } = await supabase
+      .from("BrandProfile")
+      .select("userId")
+      .neq("userId", user.id)
+      .ilike("brandName", brandName)
+      .maybeSingle();
+
+    if (dupCheckError) {
+      console.error("[brand/profile] duplicate check error:", dupCheckError);
+      return NextResponse.json({ error: "Failed to save brand profile" }, { status: 500 });
+    }
+
+    if (existing) {
+      return NextResponse.json({ error: "A brand with that name already exists. Please choose a different one." }, { status: 409 });
     }
 
     const { error } = await upsertBrandProfile(supabase, user.id, brandName, category.id, website, description);

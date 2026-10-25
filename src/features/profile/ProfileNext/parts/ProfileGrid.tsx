@@ -19,7 +19,7 @@ const EMPTY_COPY: Record<ProfileGridProps["tab"], { Icon: typeof Video; title: s
   saved: { Icon: Bookmark, title: "Nothing saved", sub: "Save videos to find them here later.", cta: "Discover videos", href: "/discover" },
 };
 
-// A viewer who cannot upload has no "Create a review" action to take — the
+// A viewer who cannot upload has no "Create a review" action to take  -  the
 // upload route would redirect them to /become-creator. Point them at content
 // instead of at a dead end.
 const NO_UPLOAD_POSTS_COPY = {

@@ -12,7 +12,6 @@ const items = [
   { href: "/feed", label: "Home", icon: Home },
   { href: "/discover", label: "Discover", icon: Search },
   { href: "/deals", label: "Deals", icon: Tag, primary: true },
-  { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/activity", label: "Activity", icon: Bell },
   { href: "/profile", label: "Profile", icon: User },
 ];

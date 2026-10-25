@@ -74,7 +74,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
         }
       }
       // The server deliberately hides whether this email already has an
-      // account (no enumeration), so the copy here — pulled from the result —
+      // account (no enumeration), so the copy here  -  pulled from the result  - 
       // stays true in both cases instead of implying a new account was made.
       toast(result.error || "Check your inbox to continue.");
       router.replace("/auth/verify-email");
@@ -92,7 +92,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       toast("Welcome to Getnayi");
       // First run: frame the product (video → product taps) and collect
       // interests before dropping a brand-new user into a full-bleed feed.
-      // The server owns whether onboarding is owed — never a local flag.
+      // The server owns whether onboarding is owed  -  never a local flag.
       const destination = await resolvePostAuthDestination(null);
       router.replace(destination);
       router.refresh();
@@ -107,7 +107,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
         try {
           localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
         } catch {
-          // Same best-effort referral stash on the Google path — the account already exists by this point.
+          // Same best-effort referral stash on the Google path  -  the account already exists by this point.
         }
       }
       await signInWithGoogle();

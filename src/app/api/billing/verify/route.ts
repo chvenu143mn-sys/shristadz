@@ -26,7 +26,7 @@ function safeEqualHex(a: string, b: string): boolean {
  * SECURITY: the client sends only what checkout.js returned
  * (`payment_id|subscription_id` HMAC proves Razorpay produced it for this
  * pair), then we re-fetch the subscription server-side and re-derive plan,
- * amounts and ownership from OUR catalog and session — never from the body.
+ * amounts and ownership from OUR catalog and session  -  never from the body.
  * The webhook remains the primary path; both funnel through
  * apply_plan_event(), so applying twice is a no-op (and we skip the apply
  * entirely when the webhook already bound this subscription, because
@@ -170,7 +170,7 @@ export async function POST(request: Request) {
   }
 
   // The customer was already on a different active plan. We must NOT cancel the
-  // old subscription before the new one is safely applied — otherwise a failed
+  // old subscription before the new one is safely applied  -  otherwise a failed
   // activation could leave the customer without the expected entitlement.
   // Instead: apply the new plan first, then if it succeeded and there's a
   // different active plan, schedule the old one to end at its cycle end
@@ -182,7 +182,7 @@ export async function POST(request: Request) {
 
   let activated = false;
   if (!byRef) {
-    // Webhook has not bound this subscription yet — apply the same audited
+    // Webhook has not bound this subscription yet  -  apply the same audited
     // transition it would. If it races and fails, the webhook (primary path)
     // still activates; we report `activated: false` honestly.
     try {
@@ -196,7 +196,7 @@ export async function POST(request: Request) {
         providerRef: subscriptionId,
         meta: { razorpayPaymentId: paymentId },
       });
-      // Do NOT notify here — the webhook is the primary notification path.
+      // Do NOT notify here  -  the webhook is the primary notification path.
       // The verify endpoint is a fallback for the in-app checkout modal; sending
       // a notification here would duplicate the one the webhook fires.
       activated = true;
@@ -210,7 +210,7 @@ export async function POST(request: Request) {
       }).catch(() => {});
     }
   } else {
-    // Webhook already bound this subscription — it is active. Treat as activated
+    // Webhook already bound this subscription  -  it is active. Treat as activated
     // so we proceed to clear the pending row.
     activated = true;
   }

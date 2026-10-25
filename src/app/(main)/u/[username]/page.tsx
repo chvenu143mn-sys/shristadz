@@ -65,7 +65,7 @@ export default async function UserProfilePage({
   const creator = profile ? apiCreator(profile as unknown as RawCreator) : null;
 
   // The grid is the page's only real content, and /api/feed runs the exact same
-  // helper — resolving it here paints it in the SSR HTML instead of one round
+  // helper  -  resolving it here paints it in the SSR HTML instead of one round
   // trip after hydration. null (RPC failure) falls back to the client fetch.
   const initialVideos = creator
     ? await loadFeed(new URLSearchParams({ creatorId: creator.id }))

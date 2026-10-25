@@ -46,7 +46,7 @@ export interface BillingClientProps {
    * Whether this account is an approved creator or brand. Server-computed by
    * `canSeeBilling`, the same predicate the settings nav uses to decide whether
    * to link here at all. When false the page becomes a funnel: checklist, then
-   * application, then read-only plan detail — and no checkout anywhere.
+   * application, then read-only plan detail  -  and no checkout anywhere.
    */
   approved: boolean;
   /** The applicant's real, per-path application state for the checklist. */
@@ -164,7 +164,7 @@ export default function BillingClient(props: BillingClientProps) {
         key: keyId,
         subscription_id: subscriptionId,
         name: "Getnayi",
-        description: `${card?.nameOverride ?? card?.name ?? targetPlanId} — ${card?.price ?? ""}`.trim(),
+        description: `${card?.nameOverride ?? card?.name ?? targetPlanId}  -  ${card?.price ?? ""}`.trim(),
         theme: { color: "#C93E17" },
         prefill: { name: props.prefill.name ?? "", email: props.prefill.email },
         handler: async (response: Record<string, string | undefined>) => {
@@ -187,21 +187,21 @@ export default function BillingClient(props: BillingClientProps) {
                 plan: targetPlanId,
                 status: vj.subscriptionStatus === "authenticated" ? "mandate" : "confirmed",
               });
-              toast(vj.subscriptionStatus === "authenticated" ? "Payment received. Your plan activates once the UPI mandate is approved." : "Payment received — your plan is activating");
+              toast(vj.subscriptionStatus === "authenticated" ? "Payment received. Your plan activates once the UPI mandate is approved." : "Payment received  -  your plan is activating");
               setTimeout(() => router.refresh(), 1500);
             } else {
               setPurchaseState({ kind: "payment_failed" });
-              toast("Payment received — confirmation is delayed; your plan activates automatically.");
+              toast("Payment received  -  confirmation is delayed; your plan activates automatically.");
             }
           } catch {
             setPurchaseState({ kind: "payment_failed" });
-            toast("Payment received — confirmation is delayed; your plan activates automatically.");
+            toast("Payment received  -  confirmation is delayed; your plan activates automatically.");
           }
         },
         modal: {
           ondismiss: () => {
             setPurchaseState({ kind: "idle" });
-            toast("Checkout closed — you have not been charged.");
+            toast("Checkout closed  -  you have not been charged.");
           },
         },
       } as any);
@@ -245,7 +245,7 @@ export default function BillingClient(props: BillingClientProps) {
                 {props.pendingCheckout.planId
                   ? ` for ${planDisplayName(props.pendingCheckout.planId as PlanId)}`
                   : ""}
-                . Finish it in the payment window, or start again once it expires — an abandoned
+                . Finish it in the payment window, or start again once it expires  -  an abandoned
                 checkout clears itself after 30 minutes.
               </p>
             </div>
@@ -277,7 +277,7 @@ export default function BillingClient(props: BillingClientProps) {
 
         {/* Failed-renewal recovery. Rendered above the plan grid so the way back
             is the first thing a PAST_DUE customer sees, not a scroll away.
-            Suppressed while a checkout is in flight — that customer has not
+            Suppressed while a checkout is in flight  -  that customer has not
             failed a payment, and telling them so would be wrong. */}
         {dunning && dunningHref && !props.pendingCheckout && (
           <section className="st-dun" role="status">
@@ -288,7 +288,7 @@ export default function BillingClient(props: BillingClientProps) {
               <h2 className="st-dunTitle">We couldn&apos;t take your payment</h2>
               <p className="st-dunText">
                 Your plan is paused, not cancelled. Retry the payment or update your mandate and
-                your analytics, priority review and upload allowance come straight back — nothing
+                your analytics, priority review and upload allowance come straight back  -  nothing
                 was deleted. Stuck? Email{" "}
                 <a href={`mailto:${dunning.supportEmail}`}>{dunning.supportEmail}</a>.
               </p>
@@ -331,7 +331,7 @@ export default function BillingClient(props: BillingClientProps) {
         )}
 
         {/* Cycle switcher for non-entitled users browsing upgrades. Approved
-            only — there is no cycle to pick while checkout is still locked. */}
+            only  -  there is no cycle to pick while checkout is still locked. */}
         {!purchaseInFlight && props.approved && !isEntitled && annualSellable && (
           <div className="st-cycleWrap">
             <div className="st-cycle">
@@ -363,7 +363,7 @@ export default function BillingClient(props: BillingClientProps) {
         )}
 
         {/* Plan grid, Elite strip and comparison table are all plan surfaces.
-            Hidden only while the creator block below will render — otherwise an
+            Hidden only while the creator block below will render  -  otherwise an
             approved creator following an ?intent=creator link gets no plans at
             all. Gated on `approved` first: this is the one block that carries
             Buy buttons, so it is where an unqualified visitor must stop. */}
@@ -412,7 +412,7 @@ export default function BillingClient(props: BillingClientProps) {
           ))}
         </div>
 
-        {/* Creator application — only on the creator funnel, and only until approved. */}
+        {/* Creator application  -  only on the creator funnel, and only until approved. */}
         {!purchaseInFlight && props.intent === "creator" && !props.isCreator && (
           <CreatorApplication
             subscriptionPlan={plan}

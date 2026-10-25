@@ -5,13 +5,13 @@ import type { LinkCheckResult } from "../types";
 import { discountPercent, parsePriceInput } from "../hooks/pricing";
 
 const CATEGORY_EXAMPLES: Record<string, { name: string; goodFor: string; skipIf: string; variant: string; quantity: string }> = {
-  beauty: { name: "Foaming face wash — 150ml", goodFor: "oily skin, daily use", skipIf: "very dry skin, fragrance allergy", variant: "Shade 205, Matte finish", quantity: "50ml, 100g" },
-  fashion: { name: "Oversized cotton shirt — M", goodFor: "summer wear, relaxed fit", skipIf: "formal occasions, slim fit preference", variant: "Black, Size M", quantity: "1 piece, Pack of 2" },
-  fitness: { name: "Resistance band set — level 2", goodFor: "home workouts, beginners", skipIf: "heavy lifting, advanced lifters", variant: "Green, Medium resistance", quantity: "5 bands, 1.5kg" },
-  food: { name: "Cold-pressed groundnut oil — 1L", goodFor: "daily cooking, high-heat frying", skipIf: "nut allergies", variant: "500ml, Glass bottle", quantity: "1L, 5L can" },
-  home: { name: "Storage organizer — 3 tier", goodFor: "small kitchens, closets", skipIf: "large appliances", variant: "White, Metal frame", quantity: "3 tier, 60cm" },
-  tech: { name: "USB-C fast charging cable — 1m", goodFor: "fast charging, travel", skipIf: "older micro-USB devices", variant: "Braided, 100W", quantity: "1m, 2m" },
-  travel: { name: "Cabin-size hard trolley — 55cm", goodFor: "short trips, airline cabin size", skipIf: "long trips needing 30kg+", variant: "Teal, Hard shell", quantity: "55cm, 36L" },
+  beauty: { name: "Foaming face wash  -  150ml", goodFor: "oily skin, daily use", skipIf: "very dry skin, fragrance allergy", variant: "Shade 205, Matte finish", quantity: "50ml, 100g" },
+  fashion: { name: "Oversized cotton shirt  -  M", goodFor: "summer wear, relaxed fit", skipIf: "formal occasions, slim fit preference", variant: "Black, Size M", quantity: "1 piece, Pack of 2" },
+  fitness: { name: "Resistance band set  -  level 2", goodFor: "home workouts, beginners", skipIf: "heavy lifting, advanced lifters", variant: "Green, Medium resistance", quantity: "5 bands, 1.5kg" },
+  food: { name: "Cold-pressed groundnut oil  -  1L", goodFor: "daily cooking, high-heat frying", skipIf: "nut allergies", variant: "500ml, Glass bottle", quantity: "1L, 5L can" },
+  home: { name: "Storage organizer  -  3 tier", goodFor: "small kitchens, closets", skipIf: "large appliances", variant: "White, Metal frame", quantity: "3 tier, 60cm" },
+  tech: { name: "USB-C fast charging cable  -  1m", goodFor: "fast charging, travel", skipIf: "older micro-USB devices", variant: "Braided, 100W", quantity: "1m, 2m" },
+  travel: { name: "Cabin-size hard trolley  -  55cm", goodFor: "short trips, airline cabin size", skipIf: "long trips needing 30kg+", variant: "Teal, Hard shell", quantity: "55cm, 36L" },
 };
 const NEUTRAL_EXAMPLE = { name: "Product name as shown on the store listing", goodFor: "who this works well for", skipIf: "who should skip this", variant: "color, size, finish, pack", quantity: "size, count, weight" };
 function guidanceFor(categorySlug: string | null) {
@@ -48,7 +48,7 @@ export function ProductFormFields({
           {check.ok ? (
             <>
               <p className="up-checkTitle">{check.store?.name ?? "Approved store"}{check.store ? ` · ${check.store.domain}` : ""}</p>
-              <p className="up-checkSub">Link checked{check.checkedAt ? new Date(check.checkedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""} — this store is on the approved list.</p>
+              <p className="up-checkSub">Link checked{check.checkedAt ? new Date(check.checkedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""}  -  this store is on the approved list.</p>
             </>
           ) : (
             <p className="up-checkTitle" style={{ color: "#E5484D" }}>{check.message}</p>
@@ -58,7 +58,7 @@ export function ProductFormFields({
       {!check && (
         <p className="up-section-hint" style={{ margin: 0 }}>
           {destinationDomain(url.trim())
-            ? `Store: ${destinationDomain(url.trim())} — tap Check link to approve.`
+            ? `Store: ${destinationDomain(url.trim())}  -  tap Check link to approve.`
             : "Approved stores only."}
         </p>
       )}
@@ -86,7 +86,7 @@ export function ProductFormFields({
           {priceError && <p className="up-error" style={{ textAlign: "left", marginTop: 6 }}>{priceError}</p>}
         </div>
       </div>
-      <p className="up-section-hint" style={{ margin: 0 }} aria-live="polite">{discount != null ? `${discount}% OFF — shown automatically` : "Discount calculated automatically."}</p>
+      <p className="up-section-hint" style={{ margin: 0 }} aria-live="polite">{discount != null ? `${discount}% OFF  -  shown automatically` : "Discount calculated automatically."}</p>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <div className="up-field">

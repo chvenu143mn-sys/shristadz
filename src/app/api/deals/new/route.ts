@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     }
 
     // SP1 §14: deals are a paid-plan feature. The per-plan ceiling is 0 on FREE,
-    // so a free brand is rejected BEFORE any slot is reserved — the category slot
+    // so a free brand is rejected BEFORE any slot is reserved  -  the category slot
     // pool must never be consumed by an account that cannot post at all.
     const admin = createAdminClient();
     const { data: planRow, error: planError } = await admin

@@ -32,7 +32,7 @@ function safeEqual(a: string, b: string): boolean {
  * Public liveness: a single boolean (SEC-015).
  *
  * The per-integration `{supabase, redis, bunnyStream, bunnyStorage}` breakdown
- * told an unauthenticated caller exactly which mitigations were live — e.g.
+ * told an unauthenticated caller exactly which mitigations were live  -  e.g.
  * "redis: unconfigured" means every rate limit in the app is per-instance
  * memory rather than a shared store. The detail is still available to the
  * operator behind CRON_SECRET, and the admin panel has its own

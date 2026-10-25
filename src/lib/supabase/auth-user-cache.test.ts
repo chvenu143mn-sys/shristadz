@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 /**
  * React's `cache()` is a request-scoped memo: inside a render it memoises per
- * call-site + arguments, and OUTSIDE a render (no dispatcher — e.g. a route
+ * call-site + arguments, and OUTSIDE a render (no dispatcher  -  e.g. a route
  * handler) it is a plain pass-through that memoises nothing. Both halves are
  * load-bearing for the auth store, so the mock reproduces both exactly.
  *
@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("verifyAuthUser — one GoTrue verification per request", () => {
+describe("verifyAuthUser  -  one GoTrue verification per request", () => {
   it("concurrent callers (Server Component + layout) share ONE in-flight getUser()", async () => {
     let calls = 0;
     let release!: () => void;
@@ -67,7 +67,7 @@ describe("verifyAuthUser — one GoTrue verification per request", () => {
     expect(ra).toBe(rb); // literally the same promise/result
   });
 
-  it("a later caller in the SAME request reuses the settled answer — still one call", async () => {
+  it("a later caller in the SAME request reuses the settled answer  -  still one call", async () => {
     let calls = 0;
     const client = fakeClient(async () => {
       calls++;
@@ -102,7 +102,7 @@ describe("verifyAuthUser — one GoTrue verification per request", () => {
     expect((rb as { data: { user: { id: string } } }).data.user.id).toBe("bob");
   });
 
-  it("a REJECTED verification is not cached — the next caller re-verifies", async () => {
+  it("a REJECTED verification is not cached  -  the next caller re-verifies", async () => {
     let calls = 0;
     const client = fakeClient(async () => {
       calls++;
@@ -130,7 +130,7 @@ describe("verifyAuthUser — one GoTrue verification per request", () => {
     expect((good as { data: { user: { id: string } } }).data.user.id).toBe("u1");
   });
 
-  it("outside a render (route handler) cache() does not memoise — no sharing, no leak", async () => {
+  it("outside a render (route handler) cache() does not memoise  -  no sharing, no leak", async () => {
     g.__REQ__ = null;
     let calls = 0;
     const client = fakeClient(async () => {
@@ -142,7 +142,7 @@ describe("verifyAuthUser — one GoTrue verification per request", () => {
     expect(calls).toBe(2); // each call is independent, exactly as before the change
   });
 
-  it("rememberAuthUser short-circuits the next verify — the refreshSession recovery path", async () => {
+  it("rememberAuthUser short-circuits the next verify  -  the refreshSession recovery path", async () => {
     let calls = 0;
     const client = fakeClient(async () => {
       calls++;
@@ -171,7 +171,7 @@ describe("verifyAuthUser — one GoTrue verification per request", () => {
   });
 });
 
-describe("flow-profile hand-off — scoped exactly like the auth store", () => {
+describe("flow-profile hand-off  -  scoped exactly like the auth store", () => {
   const profile = {
     id: "u1",
     email: "u1@x.test",

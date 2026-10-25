@@ -85,7 +85,7 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
         });
         privacyRef.current = rebased;
         setPrivacy(rebased);
-        setError("Couldn't save — try again.");
+        setError("Couldn't save  -  try again.");
       })
       .finally(() => {
         setSaving(false);

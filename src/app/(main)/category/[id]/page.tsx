@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   return {
     title: "Product Videos",
-    description: "Discover videos for products in this category on Getnay — authentic reviews, tutorials, and demos from real creators.",
+    description: "Discover videos for products in this category on Getnay  -  authentic reviews, tutorials, and demos from real creators.",
     alternates: { canonical: `/category/${id}` },
     openGraph: {
       title: "Product Videos | Getnayi",

@@ -7,12 +7,12 @@ export async function GET(request: Request) {
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
   // Real DB sizes via pg_database_size and table sizes
-  let dbSize = "—";
+  let dbSize = " - ";
   let tables: Array<{ label: string; bytes: number }> = [];
   try {
     const { data } = await admin.rpc("get_storage_stats" as any);
     if (data) {
-      dbSize = (data as any).dbSize ?? "—";
+      dbSize = (data as any).dbSize ?? " - ";
       tables = (data as any).tables ?? [];
     }
   } catch {

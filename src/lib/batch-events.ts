@@ -36,7 +36,7 @@ function isClient(): boolean {
 
 function scheduleTimer(delayMs = TIME_TRIGGER, pushOut = false) {
   if (!isClient()) return;
-  // pushOut=true replaces a pending timer — used by the retry path so the
+  // pushOut=true replaces a pending timer  -  used by the retry path so the
   // backoff actually delays the next attempt instead of leaving the 5s flush
   // (already armed by the previous enqueue) to fire first.
   if (timer !== null) {
@@ -102,7 +102,7 @@ async function flush(useBeacon = false): Promise<void> {
   try {
     if (await postBatch(batch, useBeacon)) return;
     // At-least-once: re-queue only when BOTH attempts failed. A delivered batch
-    // must never be put back — the scheduled flush would re-POST it and every
+    // must never be put back  -  the scheduled flush would re-POST it and every
     // view/store_click/progress in it would count twice.
     if (await postBatch(batch, false)) return;
     const pending: InteractionEvent[] = [];

@@ -34,7 +34,7 @@ export default function CmsPagesPage() {
 
   return (
     <>
-      <PageHeader title="CMS Pages" description="Real CmsPage table — no mock data">
+      <PageHeader title="CMS Pages" description="Real CmsPage table  -  no mock data">
         <Button size="sm" onClick={() => setCreating(true)}>Create page</Button>
       </PageHeader>
 
@@ -42,13 +42,13 @@ export default function CmsPagesPage() {
         {loading ? (
           <p className="p-8 text-center text-micro text-ink-3">Loading pages…</p>
         ) : pages.length === 0 ? (
-          <p className="p-8 text-center text-micro text-ink-3">No pages — create one via API</p>
+          <p className="p-8 text-center text-micro text-ink-3">No pages  -  create one via API</p>
         ) : (
           pages.map((page) => (
             <div key={page.id} className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3.5 last:border-0">
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-ink">{page.title}</p>
-                <p className="text-micro text-ink-3">/{page.slug} · {page.updatedAt ? new Date(page.updatedAt).toLocaleDateString("en-IN") : "—"}</p>
+                <p className="text-micro text-ink-3">/{page.slug} · {page.updatedAt ? new Date(page.updatedAt).toLocaleDateString("en-IN") : " - "}</p>
               </div>
               <span className={page.isPublished ? "text-micro text-success" : "text-micro text-ink-3"}>
                 {page.isPublished ? "Published" : "Draft"}
@@ -148,7 +148,7 @@ function CmsCreateForm({ onCreated }: { onCreated: (p: CmsPage) => void }) {
   return (
     <div className="flex flex-col gap-4 px-5 pb-8">
       <h2 className="text-body font-semibold text-ink">Create page</h2>
-      <p className="text-micro text-ink-3">Creates real row in CmsPage table — visible at /legal/[slug] when published.</p>
+      <p className="text-micro text-ink-3">Creates real row in CmsPage table  -  visible at /legal/[slug] when published.</p>
       <Field label="Title">
         <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="About Getnayi" className={inputClass} />
       </Field>

@@ -88,7 +88,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       .eq("categoryId", id);
     if (countErr) throw countErr;
     if (count && count > 0) {
-      return adminError(request, `${existing.name} is used by ${count} video${count === 1 ? "" : "s"} — reassign or delete them first`, 400);
+      return adminError(request, `${existing.name} is used by ${count} video${count === 1 ? "" : "s"}  -  reassign or delete them first`, 400);
     }
 
     const { error: deleteErr } = await admin.from("Category").delete().eq("id", id);

@@ -114,7 +114,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (profile.totpEnabled) {
-      // Already enabled — this is for recovery code generation
+      // Already enabled  -  this is for recovery code generation
       return NextResponse.json({ requiresExistingCode: true });
     }
 

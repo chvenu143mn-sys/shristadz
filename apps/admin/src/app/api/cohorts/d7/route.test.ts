@@ -31,7 +31,7 @@ vi.mock("@/lib/api-error", () => ({
 
 import { GET } from "./route";
 
-describe("GET /api/cohorts/d7 — interaction_events column names", () => {
+describe("GET /api/cohorts/d7  -  interaction_events column names", () => {
   beforeEach(() => {
     h.calls.length = 0;
   });

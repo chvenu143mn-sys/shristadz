@@ -122,7 +122,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("POST /api/billing/verify — subscription id format (F11)", () => {
+describe("POST /api/billing/verify  -  subscription id format (F11)", () => {
   // Every real Razorpay subscription id is `sub_` + 12 alphanumerics, so it
   // always contains an underscore. The path-injection guard used the class
   // [a-zA-Z0-9-], which excludes "_", so it rejected every genuine id with
@@ -209,7 +209,7 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
 
   it("403s even when this session's pending row AND notes match a bound subscription", async () => {
     // Confused-deputy guard: the subscription is already bound to another user.
-    // Neither a matching pending row nor matching notes may override that —
+    // Neither a matching pending row nor matching notes may override that  - 
     // pendingSubscriptionId and notes are server-written only (no UPDATE policy
     // on "User" for authenticated, and checkout writes notes), but the
     // authoritative planRef binding must still win.

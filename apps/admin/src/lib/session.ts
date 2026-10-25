@@ -38,7 +38,7 @@ export async function rateLimitGuard(request?: Request): Promise<Response | null
   const pathname = new URL(request.url).pathname;
   if (AUTH_BOOTSTRAP_PREFIXES.some((p) => pathname.startsWith(p))) return null;
   // Same helper proxy.ts uses, so the route guard and the edge backstop cannot
-  // disagree about who the caller is — the leftmost XFF hop is client-controlled.
+  // disagree about who the caller is  -  the leftmost XFF hop is client-controlled.
   // Unresolvable headers coalesce into one "unknown" bucket rather than no limit.
   const ip = ipKey(request);
   const res = await rateLimitStore.consume(`admin-api:${ip}`, RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_MS);
@@ -63,9 +63,9 @@ export type CurrentUser = {
 };
 
 export type CurrentUserWithAuth = CurrentUser & {
-  // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: role is read from DB
+  // react-doctor-disable-next-line supabase-client-owned-authz-field  -  server-only: role is read from DB
   role: string;
-  // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: isAdmin is read from DB
+  // react-doctor-disable-next-line supabase-client-owned-authz-field  -  server-only: isAdmin is read from DB
   isAdmin: boolean;
   totpEnabled: boolean;
   totpSecret: string | null;
@@ -83,8 +83,8 @@ export const getCurrentUser = cache(async function getCurrentUser(): Promise<Cur
     // One service-role read serves both the profile row (get_my_auth_profile
     // is exactly `WHERE id = auth.uid()`, no extra filtering) and the two TOTP
     // columns that RPC does not return. The panel used to read the same User
-    // row twice — once through the RPC in parallel with getUser, once for the
-    // TOTP columns — in two serial phases (PERF-015).
+    // row twice  -  once through the RPC in parallel with getUser, once for the
+    // TOTP columns  -  in two serial phases (PERF-015).
     const { data: row, error } = await createAdminClient()
       .from("User")
       .select("id, email, username, name, image, role, isAdmin, isVerified, totpEnabled, totpSecret")
@@ -129,7 +129,7 @@ export async function requireAdmin(): Promise<CurrentUserWithAuth> {
   const lastActive = lastActiveCookie ? Number(lastActiveCookie) : 0;
   const now = Date.now();
   if (lastActive && now - lastActive > idleMsTotal) {
-    // Session expired from inactivity — clear auth state.
+    // Session expired from inactivity  -  clear auth state.
     const store = await cookies();
     for (const c of await store.getAll()) {
       if (c.name.startsWith("sb-") || c.name.includes("gn_admin")) store.delete(c.name);
@@ -143,7 +143,7 @@ export async function requireAdmin(): Promise<CurrentUserWithAuth> {
 
 // Server-side admin guard for API routes.
 // The page-side equivalent lives in `lib/routes.ts` (requireAdmin). Both read
-// role/isAdmin from the database (single source of truth) — keep them in sync
+// role/isAdmin from the database (single source of truth)  -  keep them in sync
 // if you change the authorization model.
 export async function requireAdminOrResponse(request?: Request): Promise<
   { user: CurrentUserWithAuth } | { error: Response }

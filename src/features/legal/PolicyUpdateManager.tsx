@@ -116,7 +116,7 @@ export function PolicyUpdateManager() {
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         if ((res.status === 409 || res.status === 403) && typeof body?.code === "string") {
-          // The server has ruled this version unacceptable for good — the item
+          // The server has ruled this version unacceptable for good  -  the item
           // is stale, not broken, so drop it rather than offering a Retry that
           // can never succeed. The filtered status read rebuilds a correct queue.
           setDropped((prev) => new Set(prev).add(current.versionId));
@@ -193,7 +193,7 @@ export function PolicyUpdateManager() {
             <>
               <p role="alert" className="text-center text-caption text-error">
                 {acceptError === "offline"
-                  ? "You're offline — connect to the internet to accept and continue."
+                  ? "You're offline  -  connect to the internet to accept and continue."
                   : "We couldn't save your acceptance. Your changes weren't recorded."}
               </p>
               <Button

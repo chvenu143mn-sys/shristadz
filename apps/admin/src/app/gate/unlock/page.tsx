@@ -6,7 +6,7 @@ import { Button } from "@/lib/ui/Button";
 import { Field, inputClass } from "@/components/admin/form";
 
 /**
- * Browser unlock form for the admin gate. Paste the ADMIN_ACCESS_KEY once —
+ * Browser unlock form for the admin gate. Paste the ADMIN_ACCESS_KEY once  - 
  * it is sent as a query parameter and the gate cookie is set. Valid for 24h.
  */
 export default function GateUnlockPage() {

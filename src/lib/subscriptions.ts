@@ -27,7 +27,7 @@ export type RazorpayPlanConfig = {
   /**
    * Optional first-cycle price in paise, for plans sold at an introductory
    * price (the ₹99 launch) that renew at `amountPaise` (₹399). The webhook
-   * accepts ONLY these two configured amounts — never a client-chosen value.
+   * accepts ONLY these two configured amounts  -  never a client-chosen value.
    */
   introAmountPaise?: number;
   currency: string;
@@ -39,7 +39,7 @@ export type RazorpayPlanConfig = {
  * Server-side allowlist of purchasable plans.
  *
  * Plan ids are read from env because they are created in the Razorpay
- * dashboard. If an env var is unset the plan is simply not purchasable —
+ * dashboard. If an env var is unset the plan is simply not purchasable  - 
  * we never fall back to a guess.
  */
 export function razorpayPlanCatalog(): Record<string, RazorpayPlanConfig> {
@@ -212,7 +212,7 @@ export async function findUserByPlanRef(
 }
 
 /**
- * Resolve the local user for a provider subscription id that is not bound yet —
+ * Resolve the local user for a provider subscription id that is not bound yet  - 
  * i.e. the FIRST activation.
  *
  * findUserByPlanRef() cannot resolve a first activation: `planRef` is written by

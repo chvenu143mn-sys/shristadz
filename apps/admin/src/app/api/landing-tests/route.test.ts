@@ -34,7 +34,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.admin }));
 
 import { GET } from "./route";
 
-describe("GET /api/landing-tests — real column names", () => {
+describe("GET /api/landing-tests  -  real column names", () => {
   beforeEach(() => {
     h.calls.length = 0;
   });

@@ -2,8 +2,8 @@ import { parse } from "tldts";
 
 // The dependency-free half of this module lives in `product-url.shared.ts` so
 // `"use client"` code can import it without pulling `tldts` into the client
-// bundle (PERF-022). Re-exported here so every server call site — and the test
-// suite — keeps one import path.
+// bundle (PERF-022). Re-exported here so every server call site  -  and the test
+// suite  -  keeps one import path.
 export {
   asCommerceDisclosure,
   checkedLabel,
@@ -73,7 +73,7 @@ export function isKnownMarketplace(value: string): boolean {
     const { domain, hostname } = parse(value);
     if (!domain) return false;
     if (MARKETPLACE_DOMAINS.has(domain)) return true;
-    // Suffix match on the parsed HOSTNAME only — never on the raw string, so
+    // Suffix match on the parsed HOSTNAME only  -  never on the raw string, so
     // query/fragment smuggling like https://evil.com/?x=.myshopify.com fails.
     const host = (hostname ?? "").toLowerCase();
     return host === "myshopify.com" || host.endsWith(".myshopify.com");

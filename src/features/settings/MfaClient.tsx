@@ -137,7 +137,7 @@ export function MfaClient() {
       });
       if (res.ok) {
         setRecoveryCodes(res.json.codes as string[]);
-        toast("Recovery codes generated — save them now");
+        toast("Recovery codes generated  -  save them now");
       }
     } finally {
       setGenerateBusy(false);
@@ -180,7 +180,7 @@ export function MfaClient() {
         if (!res.ok) return;
         if (action === "email-enable-start") {
           setEmailSent(true);
-          toast("Code sent — check your inbox");
+          toast("Code sent  -  check your inbox");
           return;
         }
         setState((s) => (s ? { ...s, emailOtpEnabled: res.json.emailOtpEnabled } : s));
@@ -298,7 +298,7 @@ export function MfaClient() {
             {recoveryCodes && (
               <div className="mt-4 rounded-rsm border border-line bg-surface-2 p-3">
                 <p className="text-micro text-ink-2">
-                  Save these now — they let you sign in if you lose your phone:
+                  Save these now  -  they let you sign in if you lose your phone:
                 </p>
                 <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-micro text-ink">
                   {recoveryCodes.map((c, i) => (
@@ -386,7 +386,7 @@ export function MfaClient() {
           </span>
         </div>
         <p className="st-help pt-2">
-          Get a 6-digit code by email at sign-in. Works everywhere, nothing to install — a good
+          Get a 6-digit code by email at sign-in. Works everywhere, nothing to install  -  a good
           backup for your authenticator app.
         </p>
 

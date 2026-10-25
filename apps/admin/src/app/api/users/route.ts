@@ -12,7 +12,7 @@ import type { Database } from "@/types/database.types";
 /**
  * SEC-025: admin_role is the column the platform always meant to carry
  * finer-grained panel authority (202608150001_legal_schema.sql), and until this
- * change exactly one route honoured it — so any admin could suspend, demote or
+ * change exactly one route honoured it  -  so any admin could suspend, demote or
  * un-verify a PEER admin. Acting on another ADMIN now requires SUPER_ADMIN;
  * every action against an ordinary account is unchanged.
  *
@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
     else if (suspended === "false") query = query.neq("role", "SUSPENDED");
     // Server-side name/username/email search so matches beyond the first
     // page are found. Email uses exact-domain-safe ilike on the column.
-    // This .or() is the WHOLE predicate — there is deliberately no post-fetch
+    // This .or() is the WHOLE predicate  -  there is deliberately no post-fetch
     // filter. Filtering after .range() shrinks the page below pageSize while
     // `count` (and therefore `total`/`hasMore`) still describes the unfiltered
     // match set, and matches outside the fetched window are never shown.
@@ -152,7 +152,7 @@ export async function PATCH(request: NextRequest) {
       }
       const normalized = role.toUpperCase();
       if (normalized === "ADMIN") {
-        return adminError(request, "Promotions require two-admin approval — use the /promotions workflow", 400);
+        return adminError(request, "Promotions require two-admin approval  -  use the /promotions workflow", 400);
       }
       patch.role = normalized;
     }
@@ -218,7 +218,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 /**
- * POST — manual subscription grant/revoke (first-100-Pros workflow).
+ * POST  -  manual subscription grant/revoke (first-100-Pros workflow).
  *
  * Goes through apply_plan_event() so the change is validated against the
  * subscription state machine and always writes a PlanEvent audit row. A reason

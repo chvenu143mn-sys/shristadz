@@ -221,11 +221,11 @@ describe("PreferencesDialog", () => {
     expect(screen.queryByRole("region", { name: "Privacy choices" })).toBeNull();
   });
 
-  it("treats unrecorded purposes as declined once a consent record exists — no dialog spam for decided users", async () => {
+  it("treats unrecorded purposes as declined once a consent record exists  -  no dialog spam for decided users", async () => {
     // The withdraw path stores absence on the server (rows are deleted), so a
     // user who explicitly chose "analytics yes / replay no" reads back as one
     // GRANTED row + no OPTIONAL_TRACKING row. A consent record existing at all
-    // means the user has been through the decision — unrecorded purposes are
+    // means the user has been through the decision  -  unrecorded purposes are
     // the opt-out default, not "never asked".
     vi.stubGlobal(
       "fetch",

@@ -116,7 +116,7 @@ async function continueMainSignIn(
   void Promise.resolve(mfaPromise).catch(() => undefined);
 
   // Lifecycle gate: DELETION_PENDING users go to the restore screen; expired
-  // windows are purged right here (lazy purge — no cron required).
+  // windows are purged right here (lazy purge  -  no cron required).
   let status: string | undefined;
   try {
     const lifecycle = await lifecyclePromise;
@@ -145,7 +145,7 @@ async function continueMainSignIn(
   // Fail CLOSED when the factor state is unreadable: admitting the user without
   // checking would silently skip a configured second factor. The just-created
   // session is revoked so no half-signed-in state lingers; the user retries
-  // from the login form (no redirect loop — this is a terminal form error).
+  // from the login form (no redirect loop  -  this is a terminal form error).
   let mfa: { totpEnabled: boolean; emailOtpEnabled: boolean } | null = null;
   let mfaUnknown = false;
   try {
@@ -163,7 +163,7 @@ async function continueMainSignIn(
   if (mfa && (mfa.totpEnabled || mfa.emailOtpEnabled) && userId) {
     await clearVerifiedMfaSession();
     // The account DOES have a factor, so any cached "no factor needed" proof is
-    // stale the moment we learn this — dropping it keeps the Edge gate on the
+    // stale the moment we learn this  -  dropping it keeps the Edge gate on the
     // live read instead of admitting the session from a pre-enrolment cache.
     await clearNotRequiredMfaSession();
     await issuePendingMfaSession(userId);
@@ -185,7 +185,7 @@ function loginOtpKey(userId: string): string {
 
 /**
  * Email-code fallback for the human check. Called only after the password is
- * proven and the Turnstile token is missing/invalid — networks that block the
+ * proven and the Turnstile token is missing/invalid  -  networks that block the
  * challenge CDN must never become a permanent lockout. Requires Redis (OTP
  * store) + mail; otherwise returns a terminal error and today's behavior stands.
  */
@@ -220,12 +220,12 @@ async function issueLoginOtp(email: string): Promise<AuthResult> {
   const sent = await sendEmail({
     to: target.email ?? email,
     subject: "Your Getnayi sign-in code",
-    html: `<!doctype html><html><body style="margin:0;padding:0;background:#000000;font-family:ui-sans-serif,system-ui,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000000;padding:24px 12px;"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#111318;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:24px;"><tr><td style="color:#FFFFFF;font-size:18px;font-weight:600;padding-bottom:14px;">Your sign-in code</td></tr><tr><td style="color:rgba(255,255,255,.72);font-size:15px;line-height:1.5;padding-bottom:12px;">The human check couldn&apos;t load in your browser, so here&apos;s a one-time code instead. It expires in 5 minutes.</td></tr><tr><td style="color:#FFFFFF;font-size:32px;font-weight:700;letter-spacing:8px;padding-bottom:12px;">${code.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c] as string)}</td></tr><tr><td style="color:rgba(255,255,255,.48);font-size:12px;line-height:1.5;">If you didn&apos;t try to sign in, change your password — someone knows it.</td></tr></table></td></tr></table></body></html>`,
+    html: `<!doctype html><html><body style="margin:0;padding:0;background:#000000;font-family:ui-sans-serif,system-ui,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000000;padding:24px 12px;"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#111318;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:24px;"><tr><td style="color:#FFFFFF;font-size:18px;font-weight:600;padding-bottom:14px;">Your sign-in code</td></tr><tr><td style="color:rgba(255,255,255,.72);font-size:15px;line-height:1.5;padding-bottom:12px;">The human check couldn&apos;t load in your browser, so here&apos;s a one-time code instead. It expires in 5 minutes.</td></tr><tr><td style="color:#FFFFFF;font-size:32px;font-weight:700;letter-spacing:8px;padding-bottom:12px;">${code.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c] as string)}</td></tr><tr><td style="color:rgba(255,255,255,.48);font-size:12px;line-height:1.5;">If you didn&apos;t try to sign in, change your password  -  someone knows it.</td></tr></table></td></tr></table></body></html>`,
   });
   if (!sent.ok) {
     return {
       error: sent.skipped
-        ? "Email codes aren't set up. Complete the human check instead — or contact support."
+        ? "Email codes aren't set up. Complete the human check instead  -  or contact support."
         : "Couldn't send the code. Try again in a minute.",
     };
   }
@@ -362,7 +362,7 @@ export async function signUpWithPassword(
     ) {
       return {
         requiresEmailConfirmation: true,
-        error: "If this email is new, check your inbox to confirm it — otherwise, sign in to your existing account.",
+        error: "If this email is new, check your inbox to confirm it  -  otherwise, sign in to your existing account.",
       };
     }
     return { error: "We couldn't create your account. Please try again." };
@@ -373,7 +373,7 @@ export async function signUpWithPassword(
     return { success: true }; // client will redirect to /feed
   }
 
-  // Supabase requires email confirmation — tell the client
+  // Supabase requires email confirmation  -  tell the client
   return { requiresEmailConfirmation: true, error: "Check your email to confirm your account, then sign in." };
 }
 
@@ -390,7 +390,7 @@ export async function resetPassword(_prev: AuthResult, formData: FormData): Prom
   await supabase.auth.resetPasswordForEmail(email, {
     // Dedicated path (not a query param): Supabase drops custom query params on
     // the recovery redirect. Origin is derived from the request so the redirect
-    // matches the host the user is actually on (www vs apex) — a mismatch makes
+    // matches the host the user is actually on (www vs apex)  -  a mismatch makes
     // Supabase silently fall back to its Site URL, which used to send users to /feed.
     redirectTo: `${await requestOrigin()}/auth/callback/recovery`,
   }).catch(() => null);

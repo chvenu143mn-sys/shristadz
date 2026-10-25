@@ -28,7 +28,7 @@ import { PlanEntitlements } from "@/lib/entitlements/types";
  * the `intent !== "creator" || isCreator` guard was trivially true, so a plain
  * USER with no application on file met Buy buttons for a plan approval would
  * then refuse. `canSeeBilling()` now decides, and this file is where that
- * decision is proven — both halves, and the order the funnel runs in.
+ * decision is proven  -  both halves, and the order the funnel runs in.
  */
 
 function makePlans(): PlanOffer[] {
@@ -123,14 +123,14 @@ describe("unapproved visitors cannot buy", () => {
     renderBilling();
     const paidHeadings = screen.getAllByRole("heading", { level: 3 });
     expect(paidHeadings.length).toBeGreaterThanOrEqual(2);
-    // Prices stay visible as reference material — the point is that nothing
+    // Prices stay visible as reference material  -  the point is that nothing
     // under them can be acted on.
     expect(screen.getByText(/₹399/)).toBeInTheDocument();
     expect(screen.getByText(/₹799/)).toBeInTheDocument();
     expect(screen.queryAllByRole("button", { name: /buy plan/i })).toHaveLength(0);
   });
 
-  it("runs checklist, then application, then plan detail — in that order", () => {
+  it("runs checklist, then application, then plan detail  -  in that order", () => {
     const { container } = renderBilling({ intent: "creator" });
     const checklist = screen.getByText("Getting started").closest("section")!;
     const form = screen.getByRole("heading", { name: "Become a creator" }).closest("section")!;

@@ -51,10 +51,10 @@ export type BrandPathState = "NOT_STARTED" | "PENDING" | "NEEDS_CHANGES" | "APPR
 
 const FALLBACK_CATEGORIES = CATEGORIES_FALLBACK.map((category) => category.label);
 
-const TIMING_LINE = "We review every application — you'll get an email within a few days.";
+const TIMING_LINE = "We review every application  -  you'll get an email within a few days.";
 const PROMISE_LINE =
   "Brand profile & Studio arriving next; our team can list deals on your behalf meanwhile.";
-const RATE_LIMIT_LINE = "You've reached the limit — try again after the date shown";
+const RATE_LIMIT_LINE = "You've reached the limit  -  try again after the date shown";
 const GENERIC_RETRY_LINE = "Please try again a little later.";
 const MODERATION_LINE = "Every application is checked by our team before your brand goes live.";
 const COLLECTED_LINE =
@@ -217,7 +217,7 @@ export function BrandApplicationClient({
             : "";
       if (res.status === 429) {
         const retryAt = readRetryAt(res);
-        setFormError(retryAt ? `${RATE_LIMIT_LINE} — ${retryAt}` : message || GENERIC_RETRY_LINE);
+        setFormError(retryAt ? `${RATE_LIMIT_LINE}  -  ${retryAt}` : message || GENERIC_RETRY_LINE);
       } else {
         setFormError(mapSubmitError(message));
       }
@@ -266,7 +266,7 @@ export function BrandApplicationClient({
             : "";
       if (res.status === 429) {
         const retryAt = readRetryAt(res);
-        setProfileError(retryAt ? `${RATE_LIMIT_LINE} — ${retryAt}` : message || GENERIC_RETRY_LINE);
+        setProfileError(retryAt ? `${RATE_LIMIT_LINE}  -  ${retryAt}` : message || GENERIC_RETRY_LINE);
       } else {
         setProfileError(mapSubmitError(message));
       }
@@ -354,7 +354,7 @@ export function BrandApplicationClient({
                 <p className="au-sub">
                   {view === "needs-changes"
                     ? "Update your details and send the application back to us."
-                    : "Five quick fields — we only use them to review your brand."}
+                    : "Five quick fields  -  we only use them to review your brand."}
                 </p>
               </div>
 

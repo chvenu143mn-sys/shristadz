@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Help Center - Product Support",
   description:
-    "Find answers to Getnay questions — uploading videos, two-factor auth, account email changes, product linking, and more. Get help with your Getnay account and product discovery.",
+    "Find answers to Getnay questions  -  uploading videos, two-factor auth, account email changes, product linking, and more. Get help with your Getnay account and product discovery.",
   keywords: [
     "product support",
     "FAQ",
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 const FAQ_ITEMS = [
   {
     q: "What is Getnayi?",
-    a: "Getnayi is a video-first social commerce platform for India. Creators publish short product reviews, tutorials, and demos — viewers discover products through real footage instead of photos.",
+    a: "Getnayi is a video-first social commerce platform for India. Creators publish short product reviews, tutorials, and demos  -  viewers discover products through real footage instead of photos.",
   },
   {
     q: "How do I upload a video?",
@@ -44,7 +44,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Can I change the email on my account?",
-    a: "Yes — go to Settings → Account. If you signed up with email+password, you can update it there. A confirmation will be sent to the new address.",
+    a: "Yes  -  go to Settings → Account. If you signed up with email+password, you can update it there. A confirmation will be sent to the new address.",
   },
   {
     q: "What happens when I delete my account?",
@@ -56,7 +56,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "My video isn't showing up. Why?",
-    a: "New videos go through review — usually under 2 hours. If yours disappeared, it may have been removed for violating our Community Guidelines.",
+    a: "New videos go through review  -  usually under 2 hours. If yours disappeared, it may have been removed for violating our Community Guidelines.",
   },
 ];
 
@@ -98,7 +98,7 @@ export default function HelpPage() {
                   </span>
                   <span className="st-row-body">
                     <span className="st-row-title">Email support</span>
-                    <span className="st-row-sub">support@getnayi.com — response within 24h</span>
+                    <span className="st-row-sub">support@getnayi.com  -  response within 24h</span>
                   </span>
                 </span>
               </a>

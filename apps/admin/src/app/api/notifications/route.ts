@@ -170,7 +170,7 @@ export async function POST(request: NextRequest) {
         // Chunked inserts cannot roll back earlier chunks without a server
         // transaction. Report the partial state honestly so the operator can
         // decide (retry with the same idempotencyKey is safe for the missing
-        // tail only if earlier rows are excluded — see response.batchId).
+        // tail only if earlier rows are excluded  -  see response.batchId).
         console.error("[admin/notifications] chunk insert failed", { batchId, sent, error: error.message });
         await logAdminAction({
           action: "notification.broadcast_partial",

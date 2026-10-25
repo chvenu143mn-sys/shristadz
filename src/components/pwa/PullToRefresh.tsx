@@ -19,6 +19,16 @@ const BLOCKED_ROUTES = [
   /^\/auth\//,
   /^\/admin/,
   /^\/offline/,
+  /^\/settings/,
+  /^\/deals/,
+  /^\/activity/,
+  /^\/alerts/,
+  /^\/profile/,
+  /^\/help/,
+  /^\/contact/,
+  /^\/about/,
+  /^\/legal/,
+  /^\/saved/,
 ];
 
 export function PullToRefresh() {

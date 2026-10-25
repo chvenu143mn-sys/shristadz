@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
       return {
         id: d.id,
         title: d.title,
-        brand: brand?.name || brand?.username || "—",
+        brand: brand?.name || brand?.username || " - ",
         brandId: d.brandId,
         discount: d.discountPercent ?? null,
         status: d.status,

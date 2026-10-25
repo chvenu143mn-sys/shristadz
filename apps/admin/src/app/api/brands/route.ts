@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
           id: u.id,
           name,
           handle: `@${u.username}`,
-          website: profile?.website ?? "—",
+          website: profile?.website ?? " - ",
           products: u.videoCount ?? 0,
           status: u.role === "SUSPENDED" ? "suspended" : "active",
           joined: u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",

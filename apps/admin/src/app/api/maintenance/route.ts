@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     // A silently-dropped upsert reports { ok: true } to the operator while the
-    // window never changes — the maintenance page then reads back the old
+    // window never changes  -  the maintenance page then reads back the old
     // state with no explanation. Surface the failure instead.
     console.error("Admin maintenance update API error:", error);
     return adminError(request, "Failed to update maintenance state", 500);

@@ -196,7 +196,7 @@ export async function GET(request: NextRequest) {
         follows: r.follows,
         totalEvents: r.totalEvents,
         ctr: r.ctr,
-        ctrLabel: r.impressions >= 10 ? `${r.ctr}%` : "—",
+        ctrLabel: r.impressions >= 10 ? `${r.ctr}%` : " - ",
         openRate: r.openRate,
         openRateLabel: `${r.openRate}%`,
         watchAvgPct: watch?.avgPct ?? 0,

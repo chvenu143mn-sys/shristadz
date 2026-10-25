@@ -32,7 +32,7 @@ function fallbackApplicant(
       ? String(row.displayName ?? "")
       : kind === "brand"
         ? String(row.brandName ?? "")
-        : // EliteGrant carries no display field of its own — the join supplies
+        : // EliteGrant carries no display field of its own  -  the join supplies
           // the name. Fall back to the id so the cell is never blank.
           String(row.userId ?? "");
   return {

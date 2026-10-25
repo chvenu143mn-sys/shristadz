@@ -24,18 +24,18 @@ export function brandState(role: string, latest: ApplicationBrief, profileComple
   if (role === "BRAND") {
     if (latest?.status === "APPROVED") {
       return profileComplete
-        ? { state: "ACTIVE", label: "Active — Manage your deals", href: undefined }
-        : { state: "APPROVED_HOLDING", label: "Approved — Complete your brand profile", href: "/brand/application" };
+        ? { state: "ACTIVE", label: "Active  -  Manage your deals", href: undefined }
+        : { state: "APPROVED_HOLDING", label: "Approved  -  Complete your brand profile", href: "/brand/application" };
     }
-    // spec §10: role=BRAND with no application is legacy/admin-created — never
+    // spec §10: role=BRAND with no application is legacy/admin-created  -  never
     // "Application Approved", never a fabricated row.
     return profileComplete
-      ? { state: "ACTIVE", label: "Active — Manage your deals", href: undefined }
-      : { state: "LEGACY_HOLDING", label: "Brand account active — complete your brand profile", href: "/brand/application" };
+      ? { state: "ACTIVE", label: "Active  -  Manage your deals", href: undefined }
+      : { state: "LEGACY_HOLDING", label: "Brand account active  -  complete your brand profile", href: "/brand/application" };
   }
-  if (!latest) return { state: "NOT_STARTED", label: "Not started — Become a Brand →", href: "/brand/application" };
-  if (latest.status === "PENDING") return { state: "PENDING", label: "Application submitted — Pending review", href: "/brand/application" };
-  return { state: "NEEDS_CHANGES", label: "Application needs changes — Review application →", href: "/brand/application" };
+  if (!latest) return { state: "NOT_STARTED", label: "Not started  -  Become a Brand →", href: "/brand/application" };
+  if (latest.status === "PENDING") return { state: "PENDING", label: "Application submitted  -  Pending review", href: "/brand/application" };
+  return { state: "NEEDS_CHANGES", label: "Application needs changes  -  Review application →", href: "/brand/application" };
 }
 
 export function creatorPathState(input: {
@@ -65,7 +65,7 @@ export async function getAccountPaths(userId: string): Promise<AccountPaths> {
 /**
  * The single answer to "may this account see the purchasing surface?"
  *
- * Plan & billing is not a public page — it sells a plan the buyer has to be
+ * Plan & billing is not a public page  -  it sells a plan the buyer has to be
  * approved to use, so an unqualified visitor would otherwise be shown Buy
  * buttons for something they cannot activate. Two audiences qualify:
  *

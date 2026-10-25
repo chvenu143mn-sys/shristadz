@@ -116,7 +116,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           const vidRow = videoRowsById.get(vidId);
           if (!vidRow) return null;
           // The candidate rows carry exactly the Video fields the function reads
-          // (status, deletedAt, creatorId, audience — verified against the live
+          // (status, deletedAt, creatorId, audience  -  verified against the live
           // function body), so they behave identically to full rows here.
           // `audience` is selected deliberately: omitting it would null it, and
           // coalesce(null, 'everyone') would treat followers-only videos as

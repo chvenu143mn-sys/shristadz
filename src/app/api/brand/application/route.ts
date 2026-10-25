@@ -6,7 +6,7 @@ import { sendEmail } from "@/lib/email";
 import { mapSubmitError, validateBrandApplication } from "@/lib/applications";
 import { siteUrl } from "@/lib/site";
 
-const FRIENDLY_RPC_ERROR = /already in progress|limit reached|not eligible/;
+const FRIENDLY_RPC_ERROR = /already in progress|limit reached|not eligible|already exists/i;
 
 function escapeHtml(value: string): string {
   return value.replace(

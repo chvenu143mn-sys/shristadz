@@ -59,7 +59,7 @@ function reviewReq(body: unknown): NextRequest {
 
 const ctx = (kind: string, id: string) => ({ params: Promise.resolve({ kind, id }) });
 
-describe("POST /api/applications/[kind]/[id] — session-derived review dispatch (Task 11)", () => {
+describe("POST /api/applications/[kind]/[id]  -  session-derived review dispatch (Task 11)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
@@ -212,7 +212,7 @@ describe("POST /api/applications/[kind]/[id] — session-derived review dispatch
   });
 });
 
-describe("POST /api/applications/elite/[id] — Elite grants are decided with a chosen duration", () => {
+describe("POST /api/applications/elite/[id]  -  Elite grants are decided with a chosen duration", () => {
   const eliteReq = (body: unknown): NextRequest =>
     new Request("http://localhost/api/applications/elite/e1", {
       method: "POST",
@@ -326,7 +326,7 @@ describe("POST /api/applications/elite/[id] — Elite grants are decided with a 
     );
 
     vi.mocked(sendEmail).mockClear();
-    // The mock queue is drained by the call above — re-arm it before the next.
+    // The mock queue is drained by the call above  -  re-arm it before the next.
     h.state.results["User"] = [{ data: { email: "e@x.test" }, error: null }];
     await POST(eliteReq({ decision: "APPROVE", durationDays: 30 }), ctx("elite", "e1"));
     const active = vi.mocked(sendEmail).mock.calls[0][0] as { html: string };

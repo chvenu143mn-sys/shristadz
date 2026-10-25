@@ -7,7 +7,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 export type VerifiedAuthUser = { data: { user: User | null }; error: null };
 
 /**
- * The profile columns `get_my_auth_profile()` returns — a selection of what
+ * The profile columns `get_my_auth_profile()` returns  -  a selection of what
  * `get_my_flow_state()` already returned from the same row.
  */
 export type VerifiedFlowProfile = {
@@ -25,21 +25,21 @@ type AuthUserLike = { data: { user: User | null }; error?: unknown };
 
 // PERF-004: on an authenticated `(main)` render, getFlowState (root layout via
 // enforceFlow) and getCurrentUser (per-section layout guards) each called
-// supabase.auth.getUser() — two GoTrue round-trips for one verified answer.
+// supabase.auth.getUser()  -  two GoTrue round-trips for one verified answer.
 // This hands the FIRST verified result to the second caller within a single
 // request render.
 //
 // Three invariants make this safe:
 //   1. The store is React-cache() scoped, keyed on the Supabase client
 //      instance. Outside a render there is no dispatcher and cache() returns a
-//      fresh object every call — so this degrades to a no-op (never a
+//      fresh object every call  -  so this degrades to a no-op (never a
 //      cross-request leak) in route handlers.
 //   2. Only SUCCESSFUL results are remembered. getFlowState's expired-token
-//      path (refreshSession) must stay able to replace a failed getUser — a
+//      path (refreshSession) must stay able to replace a failed getUser  -  a
 //      failure is never cached, so getCurrentUser still re-verifies itself.
 //   3. `inFlight` is what makes it order-INDEPENDENT. The App Router renders a
 //      route's layouts and its page concurrently, so on this route the page's
-//      getCurrentUser() reaches auth.getUser() FIRST — long before the layout's
+//      getCurrentUser() reaches auth.getUser() FIRST  -  long before the layout's
 //      getFlowState() has an answer to hand over. Remembering only the settled
 //      result left that ordering paying two GoTrue round-trips. Sharing the
 //      pending promise collapses them into one whichever caller gets there first.
@@ -88,7 +88,7 @@ export function verifyAuthUser(sb: SupabaseClient): Promise<AuthUserLike> {
 }
 
 // PERF-004 sibling: `get_my_flow_state()` is SECURITY DEFINER and returns every
-// column `get_my_auth_profile()` returns — the same User row, the same
+// column `get_my_auth_profile()` returns  -  the same User row, the same
 // auth.uid() scope, one round-trip apart in the same render. When the flow gate
 // resolved first, its row answers getCurrentUser()'s read outright.
 //

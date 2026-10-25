@@ -49,7 +49,7 @@ describe("Settings Deals entry", () => {
 const accountSection = {
   personal: { state: "ACTIVE", label: "Active" },
   creator: { state: "NOT_STARTED", label: "Not started", href: "/settings/billing?intent=creator" },
-  brand: { state: "NOT_STARTED", label: "Not started — Become a Brand →", href: "/brand/application" },
+  brand: { state: "NOT_STARTED", label: "Not started  -  Become a Brand →", href: "/brand/application" },
 };
 
 describe("Your Getnayi Account", () => {

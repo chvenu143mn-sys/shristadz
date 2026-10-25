@@ -13,7 +13,7 @@ interface EliteSwitchDialogProps {
 
 /**
  * The one irreversible action in the funnel. A Silver/Gold holder keeps that
- * plan — and its limits — until they press "Switch", so this dialog states the
+ * plan  -  and its limits  -  until they press "Switch", so this dialog states the
  * cost plainly: the old plan does not come back, and nothing is refunded or
  * carried over.
  */

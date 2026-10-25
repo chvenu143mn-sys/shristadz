@@ -13,7 +13,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if ("error" in auth) return auth.error;
 
     if (!storageConfigured()) {
-      return adminError(request, "Image CDN is not configured — add BUNNY_STORAGE_ZONE, BUNNY_STORAGE_API_KEY, BUNNY_STORAGE_CDN_HOSTNAME", 503);
+      return adminError(request, "Image CDN is not configured  -  add BUNNY_STORAGE_ZONE, BUNNY_STORAGE_API_KEY, BUNNY_STORAGE_CDN_HOSTNAME", 503);
     }
 
     const { id } = await params;
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       console.error("Category image upload error:", err);
       const reason = err instanceof Error ? err.message : "unknown error";
       if (reason === "Unsupported image type") {
-        return adminError(request, "That photo format isn't supported — use JPG, PNG, WebP or GIF", 400);
+        return adminError(request, "That photo format isn't supported  -  use JPG, PNG, WebP or GIF", 400);
       }
       return adminError(request, `Image upload failed (${reason}). Use the Storage Zone PASSWORD (Storage → FTP & API Access), not the account/Stream API key, and set BUNNY_STORAGE_ENDPOINT to the regional hostname if the zone is outside DE.`, 502);
     }

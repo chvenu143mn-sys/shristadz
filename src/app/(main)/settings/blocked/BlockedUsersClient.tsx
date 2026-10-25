@@ -60,10 +60,10 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
       if (!res.ok) throw new Error("failed");
       setBlocked((prev) => prev.filter((u) => u.id !== pending.id));
       // Settings renders blockedCount from the server, so drop the client
-      // router cache — otherwise going back shows the pre-unblock count.
+      // router cache  -  otherwise going back shows the pre-unblock count.
       router.refresh();
     } catch {
-      toast("Could not unblock — try again", "error");
+      toast("Could not unblock  -  try again", "error");
     } finally {
       setPending(null);
     }

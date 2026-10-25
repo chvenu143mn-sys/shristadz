@@ -63,7 +63,7 @@ type Props = {
   accountSection?: AccountSection;
   /**
    * Approved brands and creators only. The Account rows above always render,
-   * so an unqualified user still has a route into both application flows — they
+   * so an unqualified user still has a route into both application flows  -  they
    * are simply never offered a plan they could not activate.
    */
   canSeeBilling: boolean;
@@ -132,7 +132,7 @@ export function SettingsClient({
     // action when empty). An account without creator capability can never
     // fill it, so the row is hidden rather than shown as a permanent empty
     // page. ACTIVE is creatorPathState's capability state, mappable 1:1 onto
-    // hasCreatorCapability — the same predicate /upload enforces.
+    // hasCreatorCapability  -  the same predicate /upload enforces.
     ...(accountSection?.creator.state === "ACTIVE"
       ? [
           {

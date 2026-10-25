@@ -198,9 +198,9 @@ describe("hasCreatorCapability", () => {
   });
 });
 
-describe("gateVideoUpload — publish pin for converted BRAND (spec §17 test 7)", () => {
+describe("gateVideoUpload  -  publish pin for converted BRAND (spec §17 test 7)", () => {
   // DB-layer pin (ratified deviation): the brief's literal "mock isApprovedCreator"
-  // is impossible — it is a same-module internal call that vitest cannot intercept.
+  // is impossible  -  it is a same-module internal call that vitest cannot intercept.
   // The honest equivalent mocks the supabase client query that isApprovedCreator
   // reads (role + approved CreatorApplication) and asserts gateVideoUpload's
   // full publish path resolves ok for an approved creator.
@@ -209,7 +209,7 @@ describe("gateVideoUpload — publish pin for converted BRAND (spec §17 test 7)
     //  1. AppSetting read (creator_approval_required)
     //  2. User.role read (hasCreatorCapability)
     //  3. CreatorApplication approved-rows limit(1)  [capability = true]
-    //  4. getSubscription (plan) — the single plan read for the whole gate
+    //  4. getSubscription (plan)  -  the single plan read for the whole gate
     //  5. reserve_video_upload RPC
     //  6. UsageCounter read (post-reservation remaining)
     maybeSingleMock

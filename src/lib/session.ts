@@ -16,9 +16,9 @@ export type CurrentUser = {
 };
 
 export type CurrentUserWithAuth = CurrentUser & {
-  // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: role is read from DB
+  // react-doctor-disable-next-line supabase-client-owned-authz-field  -  server-only: role is read from DB
   role: string;
-  // react-doctor-disable-next-line supabase-client-owned-authz-field — server-only: isAdmin is read from DB
+  // react-doctor-disable-next-line supabase-client-owned-authz-field  -  server-only: isAdmin is read from DB
   isAdmin: boolean;
   auth?: CurrentUserAuth;
 };
@@ -43,8 +43,8 @@ export const getCurrentUser = cache(
       // The profile read is served by get_my_flow_state's row when the flow gate
       // resolved first: that RPC is SECURITY DEFINER, returns every column
       // get_my_auth_profile returns, and read the same User row under the same
-      // auth.uid() scope. Any miss — API route, unauthenticated, degraded flow,
-      // or the page having simply run first — still issues the RPC.
+      // auth.uid() scope. Any miss  -  API route, unauthenticated, degraded flow,
+      // or the page having simply run first  -  still issues the RPC.
       const handedOverProfile = recallFlowProfile(sb);
       const [{ data: authData, error: authErr }, { data, error }] = await Promise.all([
         verifyAuthUser(sb),
@@ -68,7 +68,7 @@ export const getCurrentUser = cache(
         appProvider: authUser.app_metadata?.provider ?? null,
       };
 
-      // ponytail: RLS/permission errors must NOT look like logout — propagate.
+      // ponytail: RLS/permission errors must NOT look like logout  -  propagate.
       if (error) throw error;
       if (data && data.length > 0) return { ...(data[0] as CurrentUserWithAuth), auth };
 

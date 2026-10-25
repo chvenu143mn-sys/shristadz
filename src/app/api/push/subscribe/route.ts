@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
   // The endpoint must be a well-formed https URL. Web Push only ever delivers
   // to an https push service, so a non-https or unparseable value is never a
-  // real subscription — reject it rather than storing junk that fails later.
+  // real subscription  -  reject it rather than storing junk that fails later.
   let parsedEndpoint: URL;
   try {
     parsedEndpoint = new URL(endpoint);

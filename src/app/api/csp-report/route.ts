@@ -33,7 +33,7 @@ function asReport(body: unknown): RawReport | null {
   return null;
 }
 
-// CSP-1 mitigation — mirrors the token minted by src/middleware.ts buildCspReportUri:
+// CSP-1 mitigation  -  mirrors the token minted by src/middleware.ts buildCspReportUri:
 // the csp-report endpoint folds a short-lived HMAC token (carried in the report-uri
 // querystring by the browser's CSP reporter) into the rate-limit bucket key. A client
 // that can only forge request headers (e.g. XFF rightmost) cannot rotate its bucket
@@ -42,7 +42,7 @@ function asReport(body: unknown): RawReport | null {
 // CSP_REPORT_HMAC_KEY is the ONLY key (SEC-016): the SUPABASE_SERVICE_ROLE_KEY
 // fallback that used to sit under it is what pulled a RLS-bypassing credential
 // into this Edge bundle. With no key every report is unkeyed, so the token cannot
-// be forged — and storage is refused rather than accepted off a spoofable
+// be forged  -  and storage is refused rather than accepted off a spoofable
 // ipKey-only bucket.
 
 function cspTokenKey(): string {
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   // Bucket key = ipKey + (valid token ? token : "open"). When a valid token is
   // present it is the dominant (non-spoofable) component; ipKey still adds
   // per-subscriber entropy. Without a token (forged/spoof-only request) the
-  // bucket is ipKey-only — identical to the current behavior.
+  // bucket is ipKey-only  -  identical to the current behavior.
   const ip = ipKey(request);
   const ipBucket = `csp:${ip}`;
   const rl = tokenValid
@@ -97,10 +97,10 @@ export async function POST(request: Request) {
 
   // Fail closed on an unkeyed collector: without CSP_REPORT_HMAC_KEY the rate
   // limit is keyed on ipKey alone, and since the anon INSERT grant was revoked
-  // (SEC-013) the only writer is this service-role call — so refusing to store
+  // (SEC-013) the only writer is this service-role call  -  so refusing to store
   // is safe, and it makes the missing-secret condition loud instead of silent.
   if (!cspTokenKey()) {
-    console.warn("[csp-report] CSP_REPORT_HMAC_KEY not configured — report discarded");
+    console.warn("[csp-report] CSP_REPORT_HMAC_KEY not configured  -  report discarded");
     return NextResponse.json({ ok: true });
   }
 

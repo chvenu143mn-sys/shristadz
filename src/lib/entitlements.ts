@@ -49,8 +49,8 @@ export function entitlementsFor(sub: Subscription): Entitlements {
  * Build the subscription from an ALREADY-READ `User` row, without a query.
  *
  * Same normalisation getSubscription() applies, so a caller already holding the
- * plan columns — get_my_flow_state is SECURITY DEFINER and returns the true
- * `User.plan` / `User.planStatus` — gets identical entitlements without paying a
+ * plan columns  -  get_my_flow_state is SECURITY DEFINER and returns the true
+ * `User.plan` / `User.planStatus`  -  gets identical entitlements without paying a
  * second round-trip for a row it is literally holding.
  *
  * The three provider fields are not part of the plan decision surface and are
@@ -107,12 +107,12 @@ export async function getRemainingVideoQuota(
 
 /**
  * Atomically reserve one upload slot. Returns false when the plan limit is
- * already reached — callers must not proceed.
+ * already reached  -  callers must not proceed.
  *
  * The limit is passed from here (the single config source) into the SQL
  * function, which performs the check-and-increment under a row lock so
  * concurrent requests cannot both consume the last slot. The limit derives
- * from the plan row alone — the usage counter is not an input, so it is not
+ * from the plan row alone  -  the usage counter is not an input, so it is not
  * read here.
  */
 export async function reserveVideoUpload(userId: string, subscription?: Subscription): Promise<boolean> {
@@ -320,7 +320,7 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
     if (!(await isApprovedCreator(userId))) {
       // Honest blocked-copy: distinguish never-applied from awaiting-review
       // from approved-but-not-yet-activated. Previously every state got
-      // "Apply to become a creator" — including users whose application was
+      // "Apply to become a creator"  -  including users whose application was
       // already approved on paper but whose role had not flipped yet.
       try {
         const admin = createAdminClient();
@@ -345,7 +345,7 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
             ok: false,
             code: "ACCOUNT_ACTIVATION_PENDING",
             message:
-              "Your application was approved — creator access is being activated. Try again shortly.",
+              "Your application was approved  -  creator access is being activated. Try again shortly.",
           };
         }
       } catch {
@@ -360,7 +360,7 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
   }
 
   // One plan read serves the reservation (limit), the denial message and the
-  // post-reservation usage read — the chain used to re-read the plan row twice.
+  // post-reservation usage read  -  the chain used to re-read the plan row twice.
   const subscription = await getSubscription(userId);
   const limit = entitlementsFor(subscription).videoLimit;
 

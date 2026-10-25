@@ -1211,8 +1211,9 @@
   }
 
   .au-onbLane {
-    width: 64px;
-    height: 96px;
+    width: 110px;
+    aspect-ratio: 9 / 16;
+    height: auto;
     border-radius: 12px;
   }
 
@@ -1400,8 +1401,9 @@
 }
 
 .au-onbLane {
-  width: 52px;
-  height: 76px;
+  width: clamp(74px, 22vw, 92px);
+  aspect-ratio: 9 / 16;
+  height: auto;
   border-radius: 10px;
   background: linear-gradient(155deg, var(--au-surface-2) 0%, var(--au-bg) 55%, var(--au-surface) 100%);
   border: 1px solid var(--au-line);
@@ -1594,6 +1596,25 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.72));
+}
+
+.au-onbTileIconBadge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  z-index: 2;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 .au-onbTile--sel {

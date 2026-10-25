@@ -22,11 +22,11 @@ export default function LandingTestsPage() {
       {!rows ? (
         <p className="py-10 text-center text-micro text-ink-3">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="rounded-rmd border border-line bg-surface p-6 text-center text-caption text-ink-3">No A/B data — the landing page that produced landing_view events has been removed.</p>
+        <p className="rounded-rmd border border-line bg-surface p-6 text-center text-caption text-ink-3">No A/B data  -  the landing page that produced landing_view events has been removed.</p>
       ) : (
         <div className="grid grid-cols-2 gap-3">
           {rows.map((r) => (
-            <StatCard key={r.variant} label={`Variant ${r.variant} — conv`} value={`${r.conv}%`} />
+            <StatCard key={r.variant} label={`Variant ${r.variant}  -  conv`} value={`${r.conv}%`} />
           ))}
         </div>
       )}

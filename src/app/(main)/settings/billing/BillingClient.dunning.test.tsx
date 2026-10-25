@@ -92,7 +92,7 @@ function renderBilling(overrides: Partial<React.ComponentProps<typeof BillingCli
 describe("BillingClient in-flight checkout notice (F1)", () => {
   // /api/billing/checkout answers 409 CHECKOUT_IN_PROGRESS whenever a pending
   // row is live. Nothing on this page explained that, so the customer saw the
-  // error only after clicking Buy — with no idea a checkout was already open.
+  // error only after clicking Buy  -  with no idea a checkout was already open.
   it("tells a customer with a live pending checkout that one is already running", () => {
     renderBilling({
       pendingCheckout: { planId: "GOLD", since: "2026-10-14T09:00:00.000Z" },

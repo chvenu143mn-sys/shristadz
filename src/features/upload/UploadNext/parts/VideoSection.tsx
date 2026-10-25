@@ -48,7 +48,7 @@ export function VideoSection({
         <div
           role="button"
           tabIndex={0}
-          aria-label="Choose your video — or drag and drop a video file"
+          aria-label="Choose your video  -  or drag and drop a video file"
           onClick={onPickVideo}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {

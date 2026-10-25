@@ -94,13 +94,13 @@ export function CreatorApplication({
             ) {
               // Under review: stay visible with a status banner instead of
               // falling through to the plan list (which hid the pending state
-              // on every reload). Do NOT call onSubmitted — the parent hides
+              // on every reload). Do NOT call onSubmitted  -  the parent hides
               // this component once submitted is signalled.
               setPhase("review");
             }
           }
         } else if (res.status === 404) {
-          // No existing application — that's expected for new users
+          // No existing application  -  that's expected for new users
           setExistingApplication(null);
         } else {
           setFetchError("Could not load your application. Please try again.");
@@ -207,7 +207,7 @@ export function CreatorApplication({
   }
 
   if (loadingApplication) {
-    // Keep the section shell — id, heading and copy — during the fetch. The
+    // Keep the section shell  -  id, heading and copy  -  during the fetch. The
     // #become-creator anchor is what settings links target, and a slow
     // /api/creator/application would otherwise leave the page with no
     // identifiable creator surface at all.
@@ -427,7 +427,7 @@ export function CreatorApplication({
     );
   }
 
-  // Plan selection phase — shown when the user is not yet a creator
+  // Plan selection phase  -  shown when the user is not yet a creator
   const planState = (id: PlanId) => ({
     applied: subscriptionPlan === id,
     active: subscriptionPlan === id && subscriptionStatus === "ACTIVE",

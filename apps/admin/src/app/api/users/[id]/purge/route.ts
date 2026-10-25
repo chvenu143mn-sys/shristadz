@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminOrResponse } from "@/lib/session";
 
 // Emergency completion of an account purge. Only valid when the user's own
-// grace window has ALREADY expired — admins cannot bypass the 30-day window,
+// grace window has ALREADY expired  -  admins cannot bypass the 30-day window,
 // cannot purge active/deactivated accounts, and every call is audited.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdminOrResponse(request);
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return adminError(request, "Only accounts pending deletion can be purged", 400);
     }
     if (!user.purgeAt || new Date(user.purgeAt).getTime() > Date.now()) {
-      return adminError(request, "Grace window has not expired yet — the user can still cancel", 400);
+      return adminError(request, "Grace window has not expired yet  -  the user can still cancel", 400);
     }
 
     // Inline purge (same logic as the main app's lib, kept local to the admin

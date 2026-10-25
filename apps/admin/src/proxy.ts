@@ -14,7 +14,7 @@ const IDLE_TIMEOUT_MS =
 
 // Secret-link gate: the admin panel only renders for a browser holding a
 // short-lived, device-bound ticket issued by /gate?key=... . The ticket is
-// `exp.<uaHash>.<sig>` — HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`) — so
+// `exp.<uaHash>.<sig>`  -  HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`)  -  so
 // the raw key never leaves the server. Anyone without a valid ticket sees a
 // 404; nothing about the app leaks.
 const GATE_COOKIE = "gn_admin_gate";
@@ -116,7 +116,7 @@ export async function proxy(request: NextRequest) {
 
   // Per-request CSP nonce (SEC-023). Next.js stamps `nonce` onto the <script>
   // tags it injects, but only when the policy is present on the forwarded
-  // REQUEST headers — so the nonce is minted once here and used on both sides.
+  // REQUEST headers  -  so the nonce is minted once here and used on both sides.
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce);
   const requestHeaders = new Headers(request.headers);
@@ -218,7 +218,7 @@ export async function proxy(request: NextRequest) {
   let response = next();
   // Cookies this proxy sets itself. A Supabase `setAll` (a token refresh during
   // the User role query below) rebuilds `response` from scratch, so anything
-  // written straight onto the current object is discarded — and an idle stamp
+  // written straight onto the current object is discarded  -  and an idle stamp
   // that never reaches the browser silently disarms the 8h timeout. Replaying
   // this list on every rebuild makes the stamp survive reassignment.
   const proxyCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];

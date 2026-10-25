@@ -55,7 +55,7 @@ export default async function FeedPage({
       const { data: { user } } = await sessionSupabase.auth.getUser();
       if (user) viewerId = user.id;
     } catch {
-      // Anonymous referral visit — viewerId stays null.
+      // Anonymous referral visit  -  viewerId stays null.
     }
     Promise.resolve(
       adminSupabase.rpc("record_events_batch_trusted", {

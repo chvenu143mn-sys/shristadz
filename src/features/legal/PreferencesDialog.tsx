@@ -80,7 +80,7 @@ export function PreferencesDialog() {
     trackingDecided,
     blockingCount: blocking.length,
     policyUpdatePending,
-    // Only ever consider showing AFTER the status payload has been fetched —
+    // Only ever consider showing AFTER the status payload has been fetched  - 
     // an undecided-looking gate before that is just "not loaded yet".
     stateResolved: legalStatus !== undefined,
   });
@@ -155,7 +155,7 @@ export function PreferencesDialog() {
       </div>
       <p className="lg-dialogIntro">
         We use cookies and similar tools to run Getnayi and understand how it is used. Choose
-        what you allow — you can change this any time in Settings.
+        what you allow  -  you can change this any time in Settings.
       </p>
 
       <div className="lg-dialogBody">
@@ -169,7 +169,7 @@ export function PreferencesDialog() {
               </li>
             ))}
           </ul>
-          <p className="lg-dialogLocked">Strictly necessary — always on</p>
+          <p className="lg-dialogLocked">Strictly necessary  -  always on</p>
 
           <div className="lg-prefRow">
             <span className="lg-prefLabel" id="lg-pref-analytics">

@@ -45,7 +45,7 @@ export function FeedEmptyState({
   // brand saw "Upload a video", clicked it, and was redirected to
   // /become-creator by the upload route. Show it only to a viewer the route
   // would actually admit (CREATOR/ADMIN, or a BRAND with an APPROVED creator
-  // application — plan is irrelevant), and give everyone else honest copy
+  // application  -  plan is irrelevant), and give everyone else honest copy
   // instead of a dead end.
   const showUpload = tab === "for-you" && canUpload;
   return (
@@ -59,7 +59,7 @@ export function FeedEmptyState({
           ? "Follow some creators to see their videos here."
           : showUpload
             ? "Be the first to upload a product video."
-            : "Check back soon — new product reviews are on the way."}
+            : "Check back soon  -  new product reviews are on the way."}
       </p>
       {showUpload ? (
         <Link href="/upload" className="fn-state-btn fn-state-btn--primary">

@@ -28,7 +28,7 @@ export interface UserSubscriptionStatus {
 
 /**
  * Resolve the user's current subscription row directly from the database.
- * Server-only — never trusts client state.
+ * Server-only  -  never trusts client state.
  */
 export async function getUserSubscriptionStatus(userId: string): Promise<UserSubscriptionStatus> {
   const admin = createAdminClient();
@@ -82,7 +82,7 @@ export async function hasActiveOrPendingSubscription(userId: string): Promise<bo
     // live checkout and keep the duplicate guard. Falling through here would
     // let a partially-written row bypass the guard entirely.
     if (!status.pendingSinceAt) return true;
-    // Pending older than 24 hours is stale — treat as no pending.
+    // Pending older than 24 hours is stale  -  treat as no pending.
     const pendingAge = Date.now() - new Date(status.pendingSinceAt).getTime();
     return pendingAge < 24 * 60 * 60 * 1000;
   }
@@ -125,7 +125,7 @@ export async function isPendingSubscriptionUnpayable(subscriptionId: string): Pr
 /**
  * Stop a subscription at the end of its already-paid billing period. Used when
  * the customer switches to a different plan: the old plan keeps running until
- * its period ends, then stops — never a second ongoing charge.
+ * its period ends, then stops  -  never a second ongoing charge.
  *
  * Best-effort by design: returns false when credentials are missing, Razorpay
  * rejects the call (already cancelled, expired, …) or the network fails, so
@@ -158,7 +158,7 @@ export async function cancelSubscriptionAtCycleEnd(
 
 /**
  * Resolve the plan id the client requested to the actual Razorpay plan config
- * AND plan_id. The client sends `planId: "PRO"` — we look up the Razorpay
+ * AND plan_id. The client sends `planId: "PRO"`  -  we look up the Razorpay
  * plan_id from the server-side catalog. This prevents the client from choosing
  * a different Razorpay plan or amount.
  *

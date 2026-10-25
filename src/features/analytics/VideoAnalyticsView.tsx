@@ -90,7 +90,7 @@ const CH_LABELS: Record<string, string> = {
 };
 
 function pct(n: number, d: number): string {
-  if (!d) return "—";
+  if (!d) return " - ";
   return `${((n / d) * 100).toFixed(1)}%`;
 }
 
@@ -217,14 +217,14 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
             { label: "Watch time", value: fmtSec(analytics.watchSec ?? 0), sub: "from play heartbeats" },
             {
               label: "Avg watch time",
-              value: analytics.uniqueViewers > 0 ? fmtSec(Math.round((analytics.watchSec ?? 0) / analytics.uniqueViewers)) : "—",
+              value: analytics.uniqueViewers > 0 ? fmtSec(Math.round((analytics.watchSec ?? 0) / analytics.uniqueViewers)) : " - ",
               sub: "per viewer",
             },
             { label: "Store clicks", value: compact.format(analytics.storeClicks), sub: "outbound to store" },
             { label: "Coupon copies", value: compact.format(analytics.couponCopies ?? 0), sub: "codes copied" },
             {
               label: "Product CTR",
-              value: (analytics.impressions ?? 0) >= 10 ? pct(analytics.storeClicks, analytics.impressions) : "—",
+              value: (analytics.impressions ?? 0) >= 10 ? pct(analytics.storeClicks, analytics.impressions) : " - ",
               sub: "store clicks ÷ impressions",
             },
             { label: "Hook rate (3s)", value: pct(retention.hookCount, analytics.uniqueViewers || analytics.views), sub: "past 15% mark" },

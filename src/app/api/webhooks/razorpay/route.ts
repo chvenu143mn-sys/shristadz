@@ -55,7 +55,7 @@ type TransitionResult =
  * Map a Razorpay event to our internal transition.
  *
  * The plan is ALWAYS derived from the configured Razorpay plan id via the
- * server-side catalog — never from metadata supplied in the payload. A
+ * server-side catalog  -  never from metadata supplied in the payload. A
  * plan-bearing event whose plan id we did not configure is REJECTED (recorded
  * for reconciliation), not silently ignored.
  */
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Missing signature" }, { status: 401 });
   }
 
-  // Signature is over the RAW body — parse only after verifying.
+  // Signature is over the RAW body  -  parse only after verifying.
   const raw = await request.text();
   const expected = createHmac("sha256", secret).update(raw, "utf8").digest("hex");
   if (!safeEqualHex(signature, expected)) {
@@ -176,7 +176,7 @@ export async function POST(request: Request) {
     // own: the payload shape differs from subscription events and auto-revoking
     // on it risks bricking paid users over provider noise. Instead the event
     // is journaled (idempotent, like everything else here), paged to the
-    // billing channel, and left for manual review — the reviewer revokes via
+    // billing channel, and left for manual review  -  the reviewer revokes via
     // the admin panel, which writes the audited apply_plan_event transition.
     if (event.startsWith("dispute.")) {
       await settleProviderEvent(SOURCE, providerEventId, `dispute logged for manual review: ${event}`);
@@ -212,7 +212,7 @@ export async function POST(request: Request) {
     // `subscription` entity, so the payment's own provider-assigned
     // subscription_id is the fallback identifier. It is assigned by Razorpay,
     // not supplied by the customer, so it carries the same trust as the
-    // subscription entity id — and resolution still goes through planRef only.
+    // subscription entity id  -  and resolution still goes through planRef only.
     const subscriptionId =
       str(subscription?.id) ?? str(payment?.subscription_id);
 
@@ -224,13 +224,13 @@ export async function POST(request: Request) {
     }
 
     // FIRST ACTIVATION. planRef is written by apply_plan_event(), so on the very
-    // first event it is still NULL — the binding the lookup above wants cannot
+    // first event it is still NULL  -  the binding the lookup above wants cannot
     // exist yet. Without this fallback every new customer's subscription.activated
     // resolved to nobody, was settled as "no user for subscription ...", answered
     // 200 and never retried: the payment was taken and the plan never turned on.
     // (Observed live 2026-10-14: 8 such dropped events, planEventsLast24h = 0.)
     // The pending checkout row is the binding that DOES exist at that moment, and
-    // only our own service-role routes ever write it — see
+    // only our own service-role routes ever write it  -  see
     // findUserByPendingSubscriptionId() for why that is safe to trust.
     if (!userId && subscriptionId) {
       const pendingOwner = await findUserByPendingSubscriptionId(subscriptionId);
@@ -246,7 +246,7 @@ export async function POST(request: Request) {
     // Amount + currency validation against OUR catalog. Only enforced when we
     // can see a payment. `subscription.activated` arrives WITHOUT a payment
     // entity, so there is no amount to compare and the check is a deliberate
-    // no-op there — the entitlement it would protect still holds, because the
+    // no-op there  -  the entitlement it would protect still holds, because the
     // plan is derived from OUR catalog keyed on OUR plan id, never from the
     // payload. Unconfigured plan ids are still rejected upstream in
     // transitionFor(). The first cycle is re-validated on the matching
@@ -265,7 +265,7 @@ export async function POST(request: Request) {
       // The intro price is a FIRST-CYCLE amount: accepting it on a renewal of an
       // already-ACTIVE subscription let a mispriced renewal silently extend the
       // paid period. byRef is non-null here (userId resolved above implies it), but
-      // is typed nullable, so read it defensively — a null simply means "not an
+      // is typed nullable, so read it defensively  -  a null simply means "not an
       // active renewal", which keeps the intro price eligible.
       const isActiveRenewal = byRef?.status === "ACTIVE";
       const acceptedAmounts = [
@@ -292,7 +292,7 @@ export async function POST(request: Request) {
 
     // First activation of a NEW subscription while another plan is still
     // active: stop the old subscription at its cycle end so two plans never
-    // charge in parallel. Only on ACTIVATED — a RENEWED arriving from a stale
+    // charge in parallel. Only on ACTIVATED  -  a RENEWED arriving from a stale
     // old subscription must never cancel the plan the customer is on now.
     if (transition.event === "ACTIVATED" && subscriptionId) {
       const current = await getUserSubscriptionStatus(userId);

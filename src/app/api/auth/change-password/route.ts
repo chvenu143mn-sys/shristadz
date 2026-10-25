@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
   });
 
   // High-severity event: kill every session signed in with the old password,
-  // including this one — mirrors the reset-password flow.
+  // including this one  -  mirrors the reset-password flow.
   await supabase.auth.signOut({ scope: "global" }).catch(() => null);
 
   return NextResponse.json({ success: true, signedOut: true });

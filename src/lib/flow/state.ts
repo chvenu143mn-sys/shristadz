@@ -33,7 +33,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = ["welcome", "interest
 /**
  * Required onboarding steps: interests (content-type preferences for feed algo)
  * and username (unique handle needed for profile URLs, @mentions, etc.).
- * The intro slides are marketing and the creator prompt is optional — neither
+ * The intro slides are marketing and the creator prompt is optional  -  neither
  * blocks a user. "Skip for now" on interests counts as completion.
  */
 export const REQUIRED_ONBOARDING_STEPS: readonly OnboardingStep[] = ["interests", "username"];
@@ -50,7 +50,7 @@ export type FlowState = {
   quota: { used: number; limit: number; remaining: number } | null;
   creatorSetupComplete: boolean;
   /**
-   * Creator capability for THIS viewer — the exact predicate the /upload route
+   * Creator capability for THIS viewer  -  the exact predicate the /upload route
    * and the upload API enforce: role in {CREATOR, ADMIN}, or a BRAND with an
    * APPROVED CreatorApplication. Plan is deliberately absent: an approved
    * creator on FREE can upload, the plan only sets the quota.
@@ -90,13 +90,13 @@ export const INITIAL_FLOW_STATE: FlowState = {
  * `/login`, so 10 of the 25 sitemap URLs were redirects.
  *
  * `/security` is here because the page self-declares `canonical: "/security"`
- * — metadata that only makes sense for a page a crawler can actually reach.
+ *  -  metadata that only makes sense for a page a crawler can actually reach.
  *
  * NOTE: `/h/[tag]` is deliberately NOT public; tests/e2e/onboarding-hashtags-
  * oauth.spec.ts asserts that policy. `/help`, `/categories` and `/hashtags` were
  * originally left gated because they were unlinked and absent from the sitemap,
  * but they are static browse content with no session-only data, so gating them
- * only 307-redirected guests for no benefit — they are public now (see
+ * only 307-redirected guests for no benefit  -  they are public now (see
  * docs/seo/indexing-fix-2026-10-03.md).
  */
 const PUBLIC_EXACT = new Set([
@@ -123,6 +123,8 @@ const PUBLIC_EXACT = new Set([
   "/verify-email",
   "/waitlist",
   "/onboarding",
+  "/temp-onboarding",
+  "/temp-splash",
   "/become-creator",
   "/login/mfa",
 ]);
@@ -147,6 +149,7 @@ const PUBLIC_PREFIXES = [
  */
 const ONBOARDING_ALLOWED_EXACT = new Set([
   "/onboarding",
+  "/temp-onboarding",
   "/login",
   "/signup",
   "/forgot-password",
@@ -175,7 +178,7 @@ export function normalizePath(pathname: string): string {
 /**
  * Query keys allowed to survive a login hop. `?redirect=` is an open-redirect
  * boundary (src/lib/redirect.ts), so anything unrecognised is dropped rather
- * than passed through — `intent` only preselects a tab, it is never a
+ * than passed through  -  `intent` only preselects a tab, it is never a
  * destination, and letting arbitrary keys ride along would re-open the hole
  * normalizePath deliberately closes.
  */
@@ -221,6 +224,11 @@ export function loginPathFor(pathname: string): string {
  */
 export function resolveDestination(state: FlowState, pathname: string): string | null {
   const path = normalizePath(pathname);
+
+  // Preview routes: never redirect away from preview routes regardless of auth state
+  if (path === "/temp-onboarding" || path === "/temp-splash") {
+    return null;
+  }
 
   // While auth is unresolved we must NOT redirect to /login. Treating "not
   // loaded yet" as "logged out" was a direct cause of the duplicate-login bug.
@@ -286,7 +294,7 @@ export function resolveDestination(state: FlowState, pathname: string): string |
     return null;
   }
 
-  // ONBOARDING_COMPLETE — a normal, fully onboarded user with nothing pending.
+  // ONBOARDING_COMPLETE  -  a normal, fully onboarded user with nothing pending.
   return null;
 }
 
@@ -320,7 +328,7 @@ export function postAuthDestination(state: FlowState, requested?: string | null)
   const home = authenticatedHome(state);
   if (!requested) return home;
   const requestedPath = normalizePath(requested);
-  // A requested path only wins when it is legal for this state — so an explicit
+  // A requested path only wins when it is legal for this state  -  so an explicit
   // ?redirect= can never fight the resolver into a loop. Pending flow steps
   // (onboarding, billing, creator setup) always outrank it.
   if (home !== "/feed") return home;

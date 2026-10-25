@@ -52,7 +52,7 @@ function postReq(body: unknown): NextRequest {
   }) as NextRequest;
 }
 
-describe("POST /api/deals — marketplace url allowlist (review finding I2)", () => {
+describe("POST /api/deals  -  marketplace url allowlist (review finding I2)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
@@ -85,7 +85,7 @@ describe("POST /api/deals — marketplace url allowlist (review finding I2)", ()
   });
 });
 
-describe("GET /api/deals — server-side search with exact total (review finding I3)", () => {
+describe("GET /api/deals  -  server-side search with exact total (review finding I3)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};

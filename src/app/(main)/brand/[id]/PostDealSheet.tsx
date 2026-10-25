@@ -181,7 +181,7 @@ export function PostDealSheet() {
                 className="br-deal-input"
                 value={form.title}
                 onChange={field("title")}
-                placeholder="Weekend sale — up to 40% off"
+                placeholder="Weekend sale  -  up to 40% off"
                 maxLength={80}
                 autoComplete="off"
               />

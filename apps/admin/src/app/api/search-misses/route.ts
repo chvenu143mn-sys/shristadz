@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
         user: u ?? null,
         userLabel: u ? u.name || u.username || u.email || "Unknown" : null,
         displayName: u ? u.name || u.username || "Unknown" : "Anonymous",
-        handle: u ? `@${u.username}` : "—",
+        handle: u ? `@${u.username}` : " - ",
         resolved: r.resolved_at !== null,
         resolved_at: r.resolved_at,
         resolvedAt: r.resolved_at,

@@ -152,7 +152,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
       </header>
       <div className="stc-shell">
         <div className="stc-pagePad">
-          <h1 className="stc-h1">Best {lowerLabel} under {priceLabel} — real videos</h1>
+          <h1 className="stc-h1">Best {lowerLabel} under {priceLabel}  -  real videos</h1>
           <p className="stc-lead">{intro}</p>
           <p className="stc-meta">
             {videos.length} video{videos.length !== 1 ? "s" : ""} · {products.length} product{products.length !== 1 ? "s" : ""} · Updated from real creator posts
@@ -161,7 +161,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
 
         {videos.length > 0 && (
           <section className="stc-section">
-            <h2 className="stc-sectionHead">Videos — {categoryLabel} under {priceLabel}</h2>
+            <h2 className="stc-sectionHead">Videos  -  {categoryLabel} under {priceLabel}</h2>
             <div className="stc-videoGrid">
               {videos.map((v) => (
                 <Link key={v.id} href={`/video/${v.id}`} className="stc-videoCard">
@@ -199,7 +199,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
         {products.length > 0 && (
           <section className="stc-section">
             <h2 className="stc-sectionHead">Products under {priceLabel}</h2>
-            <p className="stc-sectionHint">Same vibe, kam daam — tap to see the video that vouched for it.</p>
+            <p className="stc-sectionHint">Same vibe, kam daam  -  tap to see the video that vouched for it.</p>
             <div className="stc-productGrid">
               {products.map((p) => (
                 <Link key={p.id} href={`/product/${p.id}`} className="stc-productCard">
@@ -228,7 +228,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
             <ShoppingBag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
             <p className="stc-emptyTitle">No results yet for {lowerLabel} under {priceLabel}</p>
           <p className="stc-emptySub">
-            We&apos;re still collecting creator videos for this budget. Try a broader search or check back — new dupes land as soon as a creator posts them.
+            We&apos;re still collecting creator videos for this budget. Try a broader search or check back  -  new dupes land as soon as a creator posts them.
           </p>
           <Link href="/discover" className="stc-btn" style={{ marginTop: 16 }}>
             Explore discover
@@ -239,7 +239,7 @@ export default async function BestPage({ params }: { params: Promise<{ slug: str
         <div className="stc-howBox">
           <p className="stc-howTitle">How we pick “best” under {priceLabel}</p>
           <p className="stc-howText">
-            No paid ranking. We pull PUBLISHED videos that mention “{lowerLabel}” and linked products that actually cost under {priceLabel}. Prices are creator-reported and may have changed at the store — check the “Price as shown” note on the product page. Questions? Tag us in a video and we’ll surface it.
+            No paid ranking. We pull PUBLISHED videos that mention “{lowerLabel}” and linked products that actually cost under {priceLabel}. Prices are creator-reported and may have changed at the store  -  check the “Price as shown” note on the product page. Questions? Tag us in a video and we’ll surface it.
           </p>
         </div>
       </div>

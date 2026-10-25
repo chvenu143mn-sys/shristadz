@@ -23,7 +23,7 @@ function discountPercent(original: number, discounted: number): number | null {
 }
 
 export default async function PricingPage() {
-  // Public pricing needs no auth — anyone browsing can decide.
+  // Public pricing needs no auth  -  anyone browsing can decide.
   // What is actually purchasable comes from the Razorpay plan catalog.
   const config = await getPricingConfig();
 
@@ -101,7 +101,7 @@ export default async function PricingPage() {
         <h1 className="text-3xl font-bold text-white mb-2">Choose your plan</h1>
         <p className="text-gray-400">
           Publish daily videos, get analytics, and access priority review.
-          No hidden fees — cancel anytime from Settings.</p>
+          No hidden fees  -  cancel anytime from Settings.</p>
       </header>
 
       <div className="grid gap-6 mb-12">
@@ -137,7 +137,7 @@ export default async function PricingPage() {
               )}
               {plan.hasAnnual && plan.annualSavePercent && (
                 <div className="text-xs text-gray-500 mt-1">
-                  {plan.annualSavePercent}% off when you pay yearly —{' '}
+                  {plan.annualSavePercent}% off when you pay yearly  - {' '}
                   {plan.annualPriceDisplay}
                 </div>
               )}

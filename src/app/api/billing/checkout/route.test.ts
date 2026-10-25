@@ -147,7 +147,7 @@ describe("POST /api/billing/checkout (subscriptions v2)", () => {
 
 // Razorpay's payments/create endpoint rejects any subscription whose implied
 // end_time is past 4765046400 (2121-01-01) with
-// "end_time must be between 946684800 and 4765046400" — subscription creation
+// "end_time must be between 946684800 and 4765046400"  -  subscription creation
 // accepts the count, then every payment 400s. 10-year horizon for both cycles.
 const RAZORPAY_PAYMENT_END_CAP = 4765046400;
 
@@ -258,7 +258,7 @@ describe("checkout idempotency key", () => {
   // double-click into one subscription. It used a per-second stamp; the
   // pendingSubscriptionId guard that was meant to catch a second attempt is
   // written only AFTER the call returns, so two rapid clicks both cleared it
-  // and each reached Razorpay under a different key — two subscriptions.
+  // and each reached Razorpay under a different key  -  two subscriptions.
   const key = (i: number) => mocks.fetchCalls[i].headers["X-Razorpay-Idempotency-Key"];
 
   /** Freeze Date.now so the assertions are about the scheme, not test speed. */
@@ -294,7 +294,7 @@ describe("checkout idempotency key", () => {
     expect(key(0)).not.toBe(key(1));
   });
 
-  it("keeps plans and cycles apart — one key per intent", async () => {
+  it("keeps plans and cycles apart  -  one key per intent", async () => {
     await withClock(1_770_000_000_000, async () => {
       await post({ planId: "PRO", cycle: "monthly" });
       await post({ planId: "GOLD", cycle: "monthly" });

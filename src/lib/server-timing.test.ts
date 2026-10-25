@@ -12,7 +12,7 @@ const ON = () => { process.env.SERVER_TIMING_ALLOWED = "1"; return hdr("1"); };
  * Parse `name;dur=…;desc="…"` back into { name: dur }.
  *
  * The separator is `", "` (comma + space), so the lookahead must tolerate
- * leading whitespace — a tight `/,(?=[A-Za-z0-9_-]+;dur=)/` never matches and
+ * leading whitespace  -  a tight `/,(?=[A-Za-z0-9_-]+;dur=)/` never matches and
  * silently returns the first phase only, which reads as "the header is empty".
  */
 function durs(header: string | null): Record<string, number> {
@@ -120,7 +120,7 @@ describe("instance isolation is structural", () => {
     ON();
     const a = renderTiming("rid-A");
     a.mark("A_only", "A");
-    // A different id must not be able to see A's store — there is no API that
+    // A different id must not be able to see A's store  -  there is no API that
     // takes an id and returns another id's scope.
     const b = renderTiming("rid-B");
     expect(b.report().phases).toEqual([]);
@@ -170,7 +170,7 @@ describe("no user-visible data can cross requests", () => {
     const r = s.report();
     const keys = Object.keys(r).sort();
     expect(keys).toEqual(["firstTimedRequestInProcess", "kind", "phases", "processAgeMs", "rid", "startedAtIso", "totalMs"]);
-    // the phase record shape is name/desc/at — nothing that could hold an id
+    // the phase record shape is name/desc/at  -  nothing that could hold an id
     expect(Object.keys(r.phases[0]).sort()).toEqual(["at", "desc", "name"]);
   });
 });
@@ -220,7 +220,7 @@ describe("timestamps: monotonic, request-scoped, explicitly defined", () => {
     expect(sum).toBeLessThanOrEqual(d.render_total + 1);
   });
 
-  it("every phase name is unique — a re-entrant mark cannot rewrite a settled phase", () => {
+  it("every phase name is unique  -  a re-entrant mark cannot rewrite a settled phase", () => {
     ON();
     const s = renderTiming("rid");
     s.mark("p", "first");
@@ -241,7 +241,7 @@ describe("timestamps: monotonic, request-scoped, explicitly defined", () => {
     expect(s2.processAgeMs).toBeGreaterThanOrEqual(r1.processAgeMs);
   });
 
-  it("the freshness flag counts TIMED requests only — it must not be mistaken for cold", () => {
+  it("the freshness flag counts TIMED requests only  -  it must not be mistaken for cold", () => {
     // This test exists to pin the limitation the field's doc comment warns
     // about. Because the counter only advances when a request is timed, a
     // process that served many ordinary untimed requests still reports TRUE for
@@ -279,7 +279,7 @@ describe("off by default", () => {
 });
 
 // ---------------------------------------------------------------------------
-// THE TRUST BOUNDARY — a caller must not be able to turn the render pass on
+// THE TRUST BOUNDARY  -  a caller must not be able to turn the render pass on
 // ---------------------------------------------------------------------------
 describe("a caller cannot forge the internal flag", () => {
   it("strips both timing headers and re-sets the internal one only when enabled", () => {

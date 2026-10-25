@@ -113,7 +113,7 @@ function signedQueryUrl(path: string, ttlSeconds: number): string {
 }
 
 // Bunny Stream embed view token auth (bunny.net/docs/stream/token-authentication):
-// HEX SHA256(token_security_key + video_id + expiration). Optional — only needed
+// HEX SHA256(token_security_key + video_id + expiration). Optional  -  only needed
 // if "Embed View Token Authentication" is enabled on the stream library.
 export function signedEmbedUrl(guid: string, opts?: { ttlSeconds?: number }): string {
   const { libraryId, apiKey } = streamConfig();
@@ -139,7 +139,7 @@ export function signedStreamUrl(url: string, ttlSeconds?: number): string {
   if (!url.startsWith(`${base}/`)) return url;
   const path = url.slice(base.length).split("?")[0];
   const ttl = ttlSeconds ?? PLAYBACK_TOKEN_TTL_SECONDS;
-  // This project's Stream pull zone uses referer protection, not token auth —
+  // This project's Stream pull zone uses referer protection, not token auth  - 
   // tokens are inert and ignored. Keep the uniform query-token format for every
   // asset (playlists, segments inherit the referer gate; no token needed per-segment).
   return signedQueryUrl(path, ttl);

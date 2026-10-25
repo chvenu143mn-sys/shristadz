@@ -90,7 +90,7 @@ afterEach(() => {
 // resolveRazorpayPlan(planId) with no cycle returned the FIRST catalog match,
 // which is monthly. An annual subscriber was silently moved onto the monthly
 // plan id on every change.
-describe("POST /api/billing/plan-change — billing cycle (F6)", () => {
+describe("POST /api/billing/plan-change  -  billing cycle (F6)", () => {
   it("resolves the target plan on the subscriber's annual cycle", async () => {
     const res = await post({ toPlanId: "GOLD" });
     expect(res.status).toBe(200);
@@ -131,12 +131,12 @@ describe("POST /api/billing/plan-change — billing cycle (F6)", () => {
 
 // Upgrades and downgrades used to take an identical path. Razorpay applies a
 // plan_id change immediately by default, so a "downgrade" silently stripped a
-// paying customer's entitlements mid-period — the same class of bug as
+// paying customer's entitlements mid-period  -  the same class of bug as
 // revoking access on a cancel-at-cycle-end. Scheduling it for cycle end would
 // need `change_at_cycle_end`, whose semantics could not be confirmed from
-// source, so refuse instead — consistent with /api/billing/checkout, which
+// source, so refuse instead  -  consistent with /api/billing/checkout, which
 // already refuses a downgrade while ACTIVE.
-describe("POST /api/billing/plan-change — downgrade is refused (F6)", () => {
+describe("POST /api/billing/plan-change  -  downgrade is refused (F6)", () => {
   it("refuses to downgrade an active subscriber and never calls Razorpay", async () => {
     mocks.subscription = {
       ...mocks.subscription,

@@ -8,7 +8,7 @@ import { AlertCircle, LogIn, RotateCw } from "lucide-react";
  * BOOT / RECOVERY LAYER
  *
  * The splash used to be purely cosmetic with no relationship to whether auth,
- * the profile, or route resolution had actually finished — so a slow or failed
+ * the profile, or route resolution had actually finished  -  so a slow or failed
  * read left the user staring at branding with no way forward.
  *
  * This layer gives the boot sequence a REAL state machine with an outcome on
@@ -68,7 +68,7 @@ export function AppBoot() {
 
     const hardStop = setTimeout(() => {
       if (cancelled) return;
-      console.error("[boot] hard timeout — resolution did not complete in", HARD_TIMEOUT_MS, "ms");
+      console.error("[boot] hard timeout  -  resolution did not complete in", HARD_TIMEOUT_MS, "ms");
       setPhase("failed");
       setDetail("This is taking longer than expected.");
     }, HARD_TIMEOUT_MS);

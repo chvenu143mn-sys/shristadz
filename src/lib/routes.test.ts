@@ -3,8 +3,8 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 /**
  * requireAuthOrRedirect() is the guard for four section layouts (settings,
  * saved, profile, upload). upload/layout USES its return value, so these tests
- * pin that the guard still returns the full CurrentUserWithAuth — not a flow
- * row — and that the added `await getFlowState()` is strictly a performance
+ * pin that the guard still returns the full CurrentUserWithAuth  -  not a flow
+ * row  -  and that the added `await getFlowState()` is strictly a performance
  * hint: it can never weaken the authentication check or introduce a throw.
  */
 
@@ -42,14 +42,14 @@ beforeEach(() => {
   h.headersGet.mockReturnValue("/settings");
   h.getFlowState.mockResolvedValue({ status: "ONBOARDING_COMPLETE" });
   h.getCurrentUser.mockResolvedValue(USER);
-  // next/navigation redirect() never returns — it throws. Mirror that so a
+  // next/navigation redirect() never returns  -  it throws. Mirror that so a
   // "successful" return is never faked.
   h.redirect.mockImplementation((to: string) => {
     throw new Error(`NEXT_REDIRECT:${to}`);
   });
 });
 
-describe("return value — upload/layout depends on this exact shape", () => {
+describe("return value  -  upload/layout depends on this exact shape", () => {
   it("returns the full CurrentUserWithAuth, not a flow row", async () => {
     const user = await requireAuthOrRedirect();
     expect(user).toEqual(USER);
@@ -108,7 +108,7 @@ describe("authentication guarantee is untouched", () => {
 });
 
 describe("the added getFlowState() await is a hint, never a gate", () => {
-  it("is awaited BEFORE getCurrentUser — that ordering is the whole point", async () => {
+  it("is awaited BEFORE getCurrentUser  -  that ordering is the whole point", async () => {
     const order: string[] = [];
     h.getFlowState.mockImplementation(async () => {
       order.push("flow");

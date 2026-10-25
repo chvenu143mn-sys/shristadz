@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Product Categories - Video Discovery",
   description:
-    "Browse products by category on Getnay — discover videos for tech, fashion, beauty, home appliances, and more. Find authentic product reviews from real users.",
+    "Browse products by category on Getnay  -  discover videos for tech, fashion, beauty, home appliances, and more. Find authentic product reviews from real users.",
   keywords: [
     "product categories",
     "product discovery",
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Product Categories - Video Discovery | Getnayi",
     description:
-      "Browse products by category on Getnay — discover authentic reviews for tech, fashion, beauty, home, and more.",
+      "Browse products by category on Getnay  -  discover authentic reviews for tech, fashion, beauty, home, and more.",
     type: "website",
     siteName: "Getnayi",
   },

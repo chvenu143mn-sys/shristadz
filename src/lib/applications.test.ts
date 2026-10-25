@@ -73,7 +73,7 @@ describe("validateCreatorDisplayName", () => {
 describe("mapSubmitError", () => {
   it("passes the RPC's friendly messages through", () => {
     expect(mapSubmitError("A review is already in progress for your application.")).toMatch(/already in progress/);
-    expect(mapSubmitError("Application limit reached — you can apply again after 2026-11-01.")).toMatch(/2026-11-01/);
+    expect(mapSubmitError("Application limit reached  -  you can apply again after 2026-11-01.")).toMatch(/2026-11-01/);
     expect(mapSubmitError("Your account is not eligible to apply.")).toMatch(/not eligible/);
   });
   it("hides unknown internals", () => {

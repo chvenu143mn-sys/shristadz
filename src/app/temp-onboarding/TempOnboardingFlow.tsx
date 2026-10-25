@@ -1,0 +1,831 @@
+"use client";
+
+import React, { useState, useCallback, useMemo, useRef } from "react";
+import {
+  ChevronLeft,
+  Check,
+  ArrowRight,
+  Flame,
+  Star,
+  CheckCircle2,
+  Camera,
+  Play,
+  X,
+  Compass,
+  Video,
+  Store,
+} from "lucide-react";
+import type {
+  CategoryItem,
+  CreatorHighlight,
+  StepKey,
+  TempOnboardingData,
+  OnboardingRole,
+} from "./types";
+import "./temp-onboarding.css";
+
+const STEP_ORDER: StepKey[] = ["welcome", "interests", "identity", "intent", "ready"];
+
+const AVATAR_PALETTES = [
+  { id: "flame", name: "Solar Flame", gradient: "linear-gradient(135deg, #ff5722 0%, #ff8a50 100%)", glow: "rgba(255, 87, 34, 0.45)" },
+  { id: "violet", name: "Cyber Violet", gradient: "linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)", glow: "rgba(139, 92, 246, 0.45)" },
+  { id: "cyan", name: "Hyper Cyan", gradient: "linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)", glow: "rgba(6, 182, 212, 0.45)" },
+  { id: "emerald", name: "Emerald Mint", gradient: "linear-gradient(135deg, #10b981 0%, #059669 100%)", glow: "rgba(16, 185, 129, 0.45)" },
+  { id: "amber", name: "Atomic Amber", gradient: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)", glow: "rgba(245, 158, 11, 0.45)" },
+  { id: "obsidian", name: "Obsidian Onyx", gradient: "linear-gradient(135deg, #374151 0%, #111827 100%)", glow: "rgba(107, 114, 128, 0.35)" },
+];
+
+const INITIAL_DATA: TempOnboardingData = {
+  username: "alex",
+  displayName: "Alex",
+  bio: "",
+  avatarColor: "flame",
+  avatarUrl: null,
+  selectedCategories: [], // Strictly 0 preselected
+  intent: "user",
+};
+
+export default function TempOnboardingFlow({
+  categories = [],
+  creators = [],
+  initialUsername = "",
+}: {
+  categories?: CategoryItem[];
+  creators?: CreatorHighlight[];
+  initialUsername?: string;
+}) {
+  const [step, setStep] = useState<StepKey>("welcome");
+  const [activeCreatorIdx, setActiveCreatorIdx] = useState(0);
+  const [avatarFit, setAvatarFit] = useState<"cover" | "contain">("cover");
+  const [data, setData] = useState<TempOnboardingData>(() => ({
+    ...INITIAL_DATA,
+    username: initialUsername ? initialUsername.toLowerCase() : INITIAL_DATA.username,
+    displayName: initialUsername || INITIAL_DATA.displayName,
+  }));
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const categoryNameMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    categories.forEach((c) => {
+      map[c.slug] = c.name;
+    });
+    return map;
+  }, [categories]);
+
+  const currentIndex = STEP_ORDER.indexOf(step);
+  const progressPct = Math.min(100, Math.max(8, (currentIndex / (STEP_ORDER.length - 1)) * 100));
+
+  const goNext = useCallback(() => {
+    setStep((curr) => {
+      const idx = STEP_ORDER.indexOf(curr);
+      if (idx < STEP_ORDER.length - 1) {
+        return STEP_ORDER[idx + 1];
+      }
+      return curr;
+    });
+  }, []);
+
+  const goBack = useCallback(() => {
+    setStep((curr) => {
+      const idx = STEP_ORDER.indexOf(curr);
+      if (idx > 0) {
+        return STEP_ORDER[idx - 1];
+      }
+      return curr;
+    });
+  }, []);
+
+  const handleSkip = useCallback(() => {
+    setStep("ready");
+  }, []);
+
+  const toggleCategory = useCallback((slug: string) => {
+    setData((prev) => {
+      const exists = prev.selectedCategories.includes(slug);
+      const updated = exists
+        ? prev.selectedCategories.filter((s) => s !== slug)
+        : [...prev.selectedCategories, slug];
+      return { ...prev, selectedCategories: updated };
+    });
+  }, []);
+
+  const handleAvatarUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setData((prev) => ({ ...prev, avatarUrl: reader.result as string }));
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  }, []);
+
+  const handleRemoveAvatar = useCallback(() => {
+    setData((prev) => ({ ...prev, avatarUrl: null }));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }, []);
+
+  const handleReset = useCallback(() => {
+    setData(INITIAL_DATA);
+    setStep("welcome");
+    setActiveCreatorIdx(0);
+  }, []);
+
+  const activePalette = AVATAR_PALETTES.find((p) => p.id === data.avatarColor) || AVATAR_PALETTES[0];
+  const initialLetter = (data.displayName || data.username || "G").charAt(0).toUpperCase();
+  const isInterestsReady = data.selectedCategories.length >= 3;
+  const isHandleReady = data.username.trim().length >= 3;
+
+  const currentCreator = creators[activeCreatorIdx] || creators[0] || {
+    handle: "creator",
+    name: "Verified Creator",
+    avatarUrl: null,
+    specialty: "Authentic Reviews",
+    videoTitle: "Trending Product Review",
+    videoThumbnail: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&auto=format&fit=crop&q=80",
+  };
+
+  return (
+    <div className="gn-phone-screen">
+      <div className="gn-ambient-glow" />
+
+      {/* Hidden File Input for Custom Avatar Upload */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        accept="image/*"
+        onChange={handleAvatarUpload}
+        style={{ display: "none" }}
+      />
+
+      {/* ==================== TOP NAVIGATION ==================== */}
+      <header className="gn-nav-bar">
+        {currentIndex > 0 ? (
+          <button
+            type="button"
+            className="gn-nav-btn"
+            onClick={goBack}
+            aria-label="Back"
+          >
+            <ChevronLeft size={20} strokeWidth={2.6} />
+          </button>
+        ) : (
+          <div className="gn-nav-spacer" />
+        )}
+
+        <div
+          className="gn-progress-capsule"
+          role="progressbar"
+          aria-valuenow={currentIndex + 1}
+          aria-valuemin={1}
+          aria-valuemax={STEP_ORDER.length}
+        >
+          <div
+            className="gn-progress-fill"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        {step === "interests" || step === "intent" ? (
+          <button type="button" className="gn-skip-btn" onClick={handleSkip}>
+            Skip
+          </button>
+        ) : (
+          <div className="gn-nav-spacer" />
+        )}
+      </header>
+
+      {/* ==================== SCREEN BODY ==================== */}
+      <main className="gn-scroll-body">
+        {/* STEP 1: WELCOME SCREEN (TRUE VERTICAL 9:16 VIDEO STAGE) */}
+        {step === "welcome" && (
+          <div className="gn-welcome-container">
+            <div className="gn-welcome-top-bar">
+              <img
+                src="/brand/getnayi-wordmark-tight.svg"
+                alt="Getnayi"
+                width={112}
+                height={24}
+                className="gn-welcome-logo"
+              />
+              <div className="gn-live-badge">
+                <span className="gn-live-dot" />
+                <span>Video Discovery</span>
+              </div>
+            </div>
+
+            <div>
+              <h1 className="gn-title" style={{ fontSize: 24, margin: "2px 0 2px" }}>
+                Real Creator Video Reviews.
+              </h1>
+              <p className="gn-subtitle" style={{ fontSize: 13 }}>
+                Watch verified recommendations linking directly to top stores.
+              </p>
+            </div>
+
+            {/* True Vertical 9:16 Video Reel Stage */}
+            <div
+              className="gn-reel-stage"
+              style={{
+                backgroundImage: `url(${
+                  currentCreator.videoThumbnail ||
+                  "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=600&auto=format&fit=crop&q=80"
+                })`,
+              }}
+            >
+              <div className="gn-reel-scrim" />
+
+              {/* Reel Top Bar: Creator Info */}
+              <div className="gn-reel-top-row">
+                <div className="gn-reel-creator-chip">
+                  <div className="gn-reel-creator-avatar">
+                    {currentCreator.avatarUrl ? (
+                      <img src={currentCreator.avatarUrl} alt={currentCreator.name} />
+                    ) : (
+                      <div
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          background: activePalette.gradient,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontWeight: 800,
+                          color: "#fff",
+                        }}
+                      >
+                        {currentCreator.name.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+                  <div className="gn-reel-creator-meta">
+                    <div className="gn-reel-creator-name">
+                      <span>{currentCreator.name}</span>
+                      <CheckCircle2 size={13} strokeWidth={3} style={{ color: "#ff7e54" }} />
+                    </div>
+                    <span className="gn-reel-creator-handle">@{currentCreator.handle}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pulsing Center Play Glyph */}
+              <div className="gn-reel-play-center" aria-hidden="true">
+                <Play size={24} fill="#ffffff" strokeWidth={0} style={{ marginLeft: 3 }} />
+              </div>
+
+              {/* Reel Bottom: Video Title & Specialty */}
+              <div className="gn-reel-bottom-row">
+                <div className="gn-reel-title-badge">
+                  {currentCreator.videoTitle || "Authentic Product Review"}
+                </div>
+                <div className="gn-reel-footer-chips">
+                  <span className="gn-reel-tag">
+                    {currentCreator.specialty || "Verified Creator"}
+                  </span>
+                  <span style={{ fontSize: 11, color: "rgba(255,255,255,0.7)", fontWeight: 600 }}>
+                    ↗ Store link in video
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Creator Quick Selector Pills (Switch Reels) */}
+            {creators.length > 1 && (
+              <div className="gn-reel-switcher" role="tablist" aria-label="Select creator reel">
+                {creators.map((c, i) => (
+                  <button
+                    key={c.handle}
+                    type="button"
+                    className={`gn-reel-switch-btn ${
+                      activeCreatorIdx === i ? "gn-reel-switch-btn--active" : ""
+                    }`}
+                    onClick={() => setActiveCreatorIdx(i)}
+                    role="tab"
+                    aria-selected={activeCreatorIdx === i}
+                  >
+                    <div className="gn-switch-avatar">
+                      {c.avatarUrl ? (
+                        <img src={c.avatarUrl} alt={c.name} />
+                      ) : (
+                        <div style={{ width: "100%", height: "100%", background: "#ff5722" }} />
+                      )}
+                    </div>
+                    <span className="gn-switch-name">{c.name.split(" ")[0]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* STEP 2: CATEGORY SELECTION (REAL CATEGORY IMAGES) */}
+        {step === "interests" && (
+          <div>
+            <div className="gn-title-group">
+              <div className="gn-step-tag">Step 2 of 5</div>
+              <h1 className="gn-title">What are you into?</h1>
+              <p className="gn-subtitle">Pick 3 or more topics to build your video discovery feed.</p>
+            </div>
+
+            <div className="gn-category-counter-bar">
+              <div className={`gn-counter-pill ${isInterestsReady ? "gn-counter-pill--ready" : ""}`}>
+                {isInterestsReady ? <Check size={13} strokeWidth={3} /> : null}
+                <span>
+                  {data.selectedCategories.length} of 3 picked
+                  {isInterestsReady ? " · Feed Ready! ✨" : ""}
+                </span>
+              </div>
+              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.45)", fontWeight: 600 }}>
+                Tap to select
+              </span>
+            </div>
+
+            {/* Photo Card Category Grid using Real Admin Images */}
+            <div className="gn-cat-photo-grid" role="group" aria-label="Select categories">
+              {categories.map((cat) => {
+                const isSelected = data.selectedCategories.includes(cat.slug);
+                return (
+                  <button
+                    key={cat.slug}
+                    type="button"
+                    className={`gn-cat-photo-tile ${isSelected ? "gn-cat-photo-tile--selected" : ""}`}
+                    onClick={() => toggleCategory(cat.slug)}
+                    aria-pressed={isSelected}
+                  >
+                    {cat.imageUrl ? (
+                      <img
+                        src={cat.imageUrl}
+                        alt={cat.name}
+                        className="gn-cat-photo-bg"
+                        loading="lazy"
+                      />
+                    ) : null}
+                    <div className="gn-cat-photo-scrim" />
+
+                    <div className="gn-cat-photo-top">
+                      <div className="gn-cat-photo-check">
+                        {isSelected ? <Check size={12} strokeWidth={3.5} /> : null}
+                      </div>
+                    </div>
+
+                    <div className="gn-cat-photo-bottom">
+                      <div className="gn-cat-photo-name">{cat.name}</div>
+                      <div className="gn-cat-photo-desc">{cat.desc || "Curated feed"}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: IDENTITY & CUSTOM AVATAR UPLOAD */}
+        {step === "identity" && (
+          <div className="gn-id-studio">
+            <div className="gn-title-group">
+              <div className="gn-step-tag">Step 3 of 5</div>
+              <h1 className="gn-title">Claim your identity</h1>
+              <p className="gn-subtitle">Upload your photo or pick a theme, then choose your handle.</p>
+            </div>
+
+            {/* Dedicated Hero Avatar Showcase */}
+            <div className="gn-avatar-hero-container">
+              <div
+                className="gn-avatar-hero-ring"
+                style={{
+                  background: data.avatarUrl ? "linear-gradient(135deg, #ff5722, #ff9800)" : activePalette.gradient,
+                  boxShadow: `0 0 32px ${data.avatarUrl ? "rgba(255,87,34,0.4)" : activePalette.glow}`,
+                }}
+              >
+                <div className="gn-avatar-hero-inner">
+                  {data.avatarUrl ? (
+                    <img
+                      src={data.avatarUrl}
+                      alt="Uploaded Avatar"
+                      className={`gn-avatar-hero-img ${avatarFit === "contain" ? "gn-avatar-hero-img--contain" : ""}`}
+                    />
+                  ) : (
+                    <span className="gn-avatar-hero-initial">{initialLetter}</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Action buttons under hero avatar */}
+              <div className="gn-avatar-hero-actions">
+                <button
+                  type="button"
+                  className="gn-avatar-upload-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Camera size={15} strokeWidth={2.4} />
+                  <span>{data.avatarUrl ? "Change Photo" : "Upload Custom Avatar"}</span>
+                </button>
+
+                {data.avatarUrl && (
+                  <button
+                    type="button"
+                    className="gn-avatar-fit-toggle"
+                    onClick={() => setAvatarFit(avatarFit === "cover" ? "contain" : "cover")}
+                  >
+                    {avatarFit === "cover" ? "🔍 Zoom: Fill" : "🖼️ Fit Whole Image"}
+                  </button>
+                )}
+
+                {data.avatarUrl && (
+                  <button
+                    type="button"
+                    className="gn-avatar-remove-btn"
+                    onClick={handleRemoveAvatar}
+                  >
+                    <X size={13} style={{ display: "inline", verticalAlign: "middle", marginRight: 2 }} />
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Live VIP Pass Card */}
+            <div className="gn-vip-preview-card">
+              <div
+                className="gn-vip-avatar"
+                style={{
+                  background: data.avatarUrl ? "transparent" : activePalette.gradient,
+                  boxShadow: `0 0 20px ${activePalette.glow}`,
+                }}
+              >
+                {data.avatarUrl ? (
+                  <img
+                    src={data.avatarUrl}
+                    alt="Avatar"
+                    className={avatarFit === "contain" ? "gn-avatar-hero-img--contain" : ""}
+                  />
+                ) : (
+                  initialLetter
+                )}
+              </div>
+              <div className="gn-vip-meta">
+                <div className="gn-vip-tag">Founding Member 2026</div>
+                <div className="gn-vip-name">{data.displayName || data.username || "Member"}</div>
+                <div className="gn-vip-handle">@{data.username || "handle"}</div>
+              </div>
+              <CheckCircle2 size={20} strokeWidth={2.4} style={{ color: "#ff7e54" }} />
+            </div>
+
+            {/* Palette Swatches (for users who prefer initials/gradients) */}
+            <div className="gn-palette-row">
+              <span className="gn-palette-label">Theme Color</span>
+              <div className="gn-swatches" role="radiogroup" aria-label="Avatar theme colors">
+                {AVATAR_PALETTES.map((p) => {
+                  const isCurrent = data.avatarColor === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`gn-swatch-circle ${isCurrent ? "gn-swatch-circle--active" : ""}`}
+                      style={{ background: p.gradient }}
+                      onClick={() => setData((prev) => ({ ...prev, avatarColor: p.id }))}
+                      aria-label={p.name}
+                      aria-checked={isCurrent}
+                      role="radio"
+                    />
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Handle Input */}
+            <div className="gn-input-wrapper">
+              <label htmlFor="gn-handle" className="gn-input-label">
+                Your Unique Handle
+              </label>
+              <div className="gn-input-bar">
+                <span className="gn-input-at-symbol">@</span>
+                <input
+                  id="gn-handle"
+                  type="text"
+                  className="gn-input-core"
+                  placeholder="your_handle"
+                  value={data.username}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  onChange={(e) => {
+                    const clean = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
+                    setData((prev) => ({
+                      ...prev,
+                      username: clean,
+                      displayName: clean.charAt(0).toUpperCase() + clean.slice(1),
+                    }));
+                  }}
+                />
+              </div>
+
+              <div
+                className={`gn-input-feedback ${
+                  isHandleReady ? "gn-input-feedback--valid" : "gn-input-feedback--muted"
+                }`}
+              >
+                {isHandleReady ? (
+                  <>
+                    <Check size={14} strokeWidth={3} />
+                    <span>@{data.username} is available!</span>
+                  </>
+                ) : (
+                  <span>Minimum 3 characters (letters, numbers, underscores)</span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4: INTENT / ROLE (CUSTOM HANDCRAFTED ICON MARKS) */}
+        {step === "intent" && (
+          <div>
+            <div className="gn-title-group">
+              <div className="gn-step-tag">Step 4 of 5</div>
+              <h1 className="gn-title">What brings you here?</h1>
+              <p className="gn-subtitle">Pick how you want to start. You can change this anytime.</p>
+            </div>
+
+            <div className="gn-role-container" role="radiogroup" aria-label="Select your role">
+              <button
+                type="button"
+                className={`gn-minimal-role-card ${
+                  data.intent === "user" ? "gn-minimal-role-card--active" : ""
+                }`}
+                onClick={() => setData((prev) => ({ ...prev, intent: "user" }))}
+                role="radio"
+                aria-checked={data.intent === "user"}
+              >
+                <div className="gn-role-custom-icon gn-role-custom-icon--shop">
+                  <Compass size={22} strokeWidth={2.4} />
+                </div>
+                <div className="gn-minimal-text">
+                  <div className="gn-minimal-title">Watch &amp; Discover</div>
+                  <div className="gn-minimal-sub">Browse video reviews &amp; deal links</div>
+                </div>
+                <div className="gn-minimal-check">
+                  {data.intent === "user" ? <Check size={12} strokeWidth={3.5} /> : null}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className={`gn-minimal-role-card ${
+                  data.intent === "creator" ? "gn-minimal-role-card--active" : ""
+                }`}
+                onClick={() => setData((prev) => ({ ...prev, intent: "creator" }))}
+                role="radio"
+                aria-checked={data.intent === "creator"}
+              >
+                <div className="gn-role-custom-icon gn-role-custom-icon--creator">
+                  <Video size={22} strokeWidth={2.4} />
+                </div>
+                <div className="gn-minimal-text">
+                  <div className="gn-minimal-title">Creator Showcase</div>
+                  <div className="gn-minimal-sub">
+                    <span>Post reviews with affiliate links</span>
+                    <span className="gn-minimal-badge">Application needed</span>
+                  </div>
+                </div>
+                <div className="gn-minimal-check">
+                  {data.intent === "creator" ? <Check size={12} strokeWidth={3.5} /> : null}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className={`gn-minimal-role-card ${
+                  data.intent === "brand" ? "gn-minimal-role-card--active" : ""
+                }`}
+                onClick={() => setData((prev) => ({ ...prev, intent: "brand" }))}
+                role="radio"
+                aria-checked={data.intent === "brand"}
+              >
+                <div className="gn-role-custom-icon gn-role-custom-icon--brand">
+                  <Store size={22} strokeWidth={2.4} />
+                </div>
+                <div className="gn-minimal-text">
+                  <div className="gn-minimal-title">Brand Deals</div>
+                  <div className="gn-minimal-sub">
+                    <span>Book display slots on Deals page</span>
+                    <span className="gn-minimal-badge">Application needed</span>
+                  </div>
+                </div>
+                <div className="gn-minimal-check">
+                  {data.intent === "brand" ? <Check size={12} strokeWidth={3.5} /> : null}
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 5: READY / CELEBRATION (DIGITAL MEMBER PASS) */}
+        {step === "ready" && (
+          <div className="gn-pass-container">
+            <div className="gn-celebrate-header">
+              <div className="gn-celebrate-badge">
+                <Star size={24} strokeWidth={2.6} />
+              </div>
+              <div>
+                <h1 className="gn-title" style={{ fontSize: 22, margin: 0 }}>
+                  You&apos;re All Set, @{data.username}!
+                </h1>
+                <p className="gn-subtitle" style={{ fontSize: 13 }}>
+                  Your discovery member pass is issued.
+                </p>
+              </div>
+            </div>
+
+            {/* Apple Wallet Style Pass */}
+            <div className="gn-digital-pass">
+              <div className="gn-pass-top">
+                <span className="gn-pass-brand-label">Getnayi Member Pass</span>
+                <span className="gn-pass-id-chip">#GN-2026</span>
+              </div>
+
+              <div className="gn-pass-user-strip">
+                <div
+                  className="gn-pass-avatar"
+                  style={{
+                    background: data.avatarUrl ? "transparent" : activePalette.gradient,
+                    boxShadow: `0 0 16px ${activePalette.glow}`,
+                  }}
+                >
+                  {data.avatarUrl ? (
+                    <img src={data.avatarUrl} alt="Avatar" />
+                  ) : (
+                    initialLetter
+                  )}
+                </div>
+                <div className="gn-pass-user-info">
+                  <div className="gn-pass-fullname">{data.displayName || data.username}</div>
+                  <div className="gn-pass-handle">@{data.username}</div>
+                </div>
+              </div>
+
+              <div className="gn-pass-separator" />
+
+              <div className="gn-pass-data-grid">
+                <div>
+                  <div className="gn-pass-field-title">Selected Mode</div>
+                  <div className="gn-pass-field-val">
+                    {data.intent === "user" && "🛍️ Discovery Member"}
+                    {data.intent === "creator" && "🎬 Creator (Applicant)"}
+                    {data.intent === "brand" && "🏷️ Brand (Applicant)"}
+                  </div>
+                </div>
+                <div>
+                  <div className="gn-pass-field-title">Platform Access</div>
+                  <div
+                    className="gn-pass-field-val"
+                    style={{ color: data.intent === "user" ? "#34d399" : "#f59e0b" }}
+                  >
+                    {data.intent === "user" ? "● Ready to Explore" : "⏳ Application Required"}
+                  </div>
+                </div>
+              </div>
+
+              {/* Informational notice based on discovery platform rules */}
+              {data.intent === "user" ? (
+                <div className="gn-pass-notice">
+                  <div className="gn-pass-notice-title">✦ Video Discovery Feed</div>
+                  <div className="gn-pass-notice-body">
+                    Watch creator reviews &amp; recommendations. Tapping deals will open the official seller store or app.
+                  </div>
+                </div>
+              ) : data.intent === "creator" ? (
+                <div className="gn-pass-notice gn-pass-notice--amber">
+                  <div className="gn-pass-notice-title">⏳ Creator Application Required</div>
+                  <div className="gn-pass-notice-body">
+                    Creators showcase videos with external affiliate links. Complete onboarding to submit your Creator Application for approval.
+                  </div>
+                </div>
+              ) : (
+                <div className="gn-pass-notice gn-pass-notice--amber">
+                  <div className="gn-pass-notice-title">⏳ Brand Verification Required</div>
+                  <div className="gn-pass-notice-body">
+                    Brands purchase display slots on our Deals page. Complete onboarding to submit your Brand Application for review.
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="gn-pass-field-title">
+                  Subscribed Topics ({data.selectedCategories.length})
+                </div>
+                <div className="gn-pass-interests-wrap">
+                  {data.selectedCategories.length > 0 ? (
+                    data.selectedCategories.map((slug) => (
+                      <span key={slug} className="gn-pass-interest-tag">
+                        {categoryNameMap[slug] || slug}
+                      </span>
+                    ))
+                  ) : (
+                    <span style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>
+                      General Feed (None Selected)
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* ==================== STICKY BOTTOM ACTION BAR ==================== */}
+      <footer className="gn-bottom-bar">
+        {step === "welcome" && (
+          <button type="button" className="gn-btn-primary" onClick={goNext}>
+            <span>Get Started</span>
+            <ArrowRight size={18} strokeWidth={2.8} />
+          </button>
+        )}
+
+        {step === "interests" && (
+          <button
+            type="button"
+            className="gn-btn-primary"
+            onClick={goNext}
+            disabled={!isInterestsReady}
+          >
+            <span>
+              {isInterestsReady
+                ? `Continue (${data.selectedCategories.length} selected)`
+                : `Select at least 3 (${data.selectedCategories.length}/3)`}
+            </span>
+            <ArrowRight size={18} strokeWidth={2.8} />
+          </button>
+        )}
+
+        {step === "identity" && (
+          <button
+            type="button"
+            className="gn-btn-primary"
+            onClick={goNext}
+            disabled={!isHandleReady}
+          >
+            <span>Looks Great</span>
+            <ArrowRight size={18} strokeWidth={2.8} />
+          </button>
+        )}
+
+        {step === "intent" && (
+          <button type="button" className="gn-btn-primary" onClick={goNext}>
+            <span>Continue</span>
+            <ArrowRight size={18} strokeWidth={2.8} />
+          </button>
+        )}
+
+        {step === "ready" && (
+          <>
+            <button
+              type="button"
+              className="gn-btn-primary"
+              onClick={() => {
+                const target =
+                  data.intent === "creator"
+                    ? "/settings/billing?intent=creator"
+                    : data.intent === "brand"
+                      ? "/brand/application"
+                      : "/feed";
+                alert(
+                  `🚀 Onboarding Complete!\n\nPayload:\nUsername: @${data.username}\nRole: ${data.intent}\nCategories: ${data.selectedCategories.join(", ")}\nCustom Avatar: ${data.avatarUrl ? "Yes" : "No"}\n\nNext Destination: ${target}`
+                );
+              }}
+            >
+              {data.intent === "creator" ? (
+                <>
+                  <span>Continue to Creator Application</span>
+                  <ArrowRight size={18} strokeWidth={2.8} />
+                </>
+              ) : data.intent === "brand" ? (
+                <>
+                  <span>Continue to Brand Application</span>
+                  <ArrowRight size={18} strokeWidth={2.8} />
+                </>
+              ) : (
+                <>
+                  <Flame size={19} strokeWidth={2.6} />
+                  <span>Launch Discovery Feed</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              className="gn-btn-secondary"
+              onClick={handleReset}
+            >
+              ↺ Reset &amp; Test Flow Again
+            </button>
+          </>
+        )}
+      </footer>
+    </div>
+  );
+}

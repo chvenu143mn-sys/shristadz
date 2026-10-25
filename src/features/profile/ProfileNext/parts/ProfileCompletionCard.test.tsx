@@ -19,7 +19,7 @@ describe("ProfileCompletionCard step list", () => {
 
   it("drops the first-post step for a viewer who cannot upload", () => {
     render(<ProfileCompletionCard hasAvatar hasName hasBio hasPost={false} canUpload={false} />);
-    // The three profile steps are all satisfied, so the card is simply absent —
+    // The three profile steps are all satisfied, so the card is simply absent  - 
     // never a permanent, uncompletable "Post first review" step.
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText(/Post first review/)).toBeNull();

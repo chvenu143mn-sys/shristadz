@@ -102,11 +102,11 @@ export function reportStatusAlert(status: "RESOLVED" | "DISMISSED"): {
   return status === "RESOLVED"
     ? {
         title: "Report reviewed",
-        body: "Thanks for the report — we reviewed it and took action.",
+        body: "Thanks for the report  -  we reviewed it and took action.",
       }
     : {
         title: "Report reviewed",
-        body: "Thanks for the report — we reviewed it and no action was needed.",
+        body: "Thanks for the report  -  we reviewed it and no action was needed.",
       };
 }
 
@@ -144,7 +144,7 @@ export function dealStatusAlert(
     case "DRAFT":
       return {
         title: "Deal saved as draft",
-        body: `"${t}" is back in draft — edit and resubmit when ready.`,
+        body: `"${t}" is back in draft  -  edit and resubmit when ready.`,
       };
     default:
       return null;

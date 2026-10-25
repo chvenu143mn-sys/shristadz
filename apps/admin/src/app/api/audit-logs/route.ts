@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
           ? profile.name || profile.email || `@${profile.username}`
           : null,
         action: e.action,
-        target: e.resource_type ? `${e.resource_type}${e.resource_id ? ` · ${String(e.resource_id).slice(0, 8)}` : ""}` : "—",
+        target: e.resource_type ? `${e.resource_type}${e.resource_id ? ` · ${String(e.resource_id).slice(0, 8)}` : ""}` : " - ",
         details: e.after ?? beforeById[e.id] ?? null,
         ip: e.ip ?? null,
       };

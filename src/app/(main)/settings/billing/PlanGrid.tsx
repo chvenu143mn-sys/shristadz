@@ -136,7 +136,7 @@ export function PlanGrid({
             )}
             {showAnnual && card.annualSavePercent !== null && !isCurrent && (
               <span className="st-priceSave st-priceSave--annual">
-                {card.annualSavePercent}% off — two months free
+                {card.annualSavePercent}% off  -  two months free
               </span>
             )}
 

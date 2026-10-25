@@ -119,7 +119,7 @@ export function ReportSheet({ open, onOpenChange, target }: ReportSheetProps) {
         return;
       }
       if (res.status === 409) {
-        // Already reported for this reason — treat as done, not a failure.
+        // Already reported for this reason  -  treat as done, not a failure.
         setStep(3);
         return;
       }

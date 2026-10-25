@@ -49,7 +49,7 @@ function req() {
   } as unknown as NextRequest;
 }
 
-describe("POST /api/events/batch — RPC failures are logged, never silent", () => {
+describe("POST /api/events/batch  -  RPC failures are logged, never silent", () => {
   let consoleSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {

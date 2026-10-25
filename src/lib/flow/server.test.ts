@@ -114,7 +114,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-describe("speculative RPCs — a guest sends nothing", () => {
+describe("speculative RPCs  -  a guest sends nothing", () => {
   it("no session cookie + failed verification -> UNAUTHENTICATED and ZERO rpc calls", async () => {
     h.getUser.mockResolvedValue(authErr);
     h.refreshSession.mockResolvedValue(authErr);
@@ -141,7 +141,7 @@ describe("speculative RPCs — a guest sends nothing", () => {
   });
 });
 
-describe("speculative RPCs — results are unreachable without verification", () => {
+describe("speculative RPCs  -  results are unreachable without verification", () => {
   it("session cookie present but token invalid, refresh fails -> UNAUTHENTICATED despite an ADMIN row arriving", async () => {
     h.cookiesGetAll.mockReturnValue([{ name: "sb-ref-auth-token.0", value: "x" }]);
     h.getUser.mockResolvedValue(authErr);

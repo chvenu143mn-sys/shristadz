@@ -29,11 +29,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!parsed || !(BEST_QUERIES as readonly string[]).includes(slug)) return { title: "Not found" };
   const label = formatCategoryLabel(parsed.category);
   const priceLabel = `₹${parsed.price.toLocaleString("en-IN")}`;
-  const title = `Best ${label.toLowerCase()} under ${priceLabel} — real videos | Getnayi`;
-  const description = bestQueryIntro(label, priceLabel).slice(0, 160);
+  const categoryLower = label.toLowerCase();
+  const title = `${categoryLower} under ₹${priceLabel} | Authentic Video Reviews – Getnay`;
+  const description = bestQueryIntro(label, priceLabel).slice(0, 155);
+  const slugCategory = parsed.category;
   return {
     title,
     description,
+    keywords: [
+      `best ${slugCategory}`,
+      `${slugCategory} under ${priceLabel}`,
+      `affordable ${slugCategory}`,
+      `Indian ${slugCategory} brands`,
+      `product recommendations`,
+      `creator reviews`,
+      `authentic product demos`,
+      `Getnayi ${slugCategory}`,
+    ],
     alternates: { canonical: `/best/${slug}` },
     openGraph: {
       title,
@@ -41,6 +53,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       type: "website",
       url: `/best/${slug}`,
       siteName: "Getnayi",
+      locale: "en_IN",
     },
     twitter: { card: "summary_large_image", title, description },
   };

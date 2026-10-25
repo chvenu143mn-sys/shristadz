@@ -7,10 +7,26 @@ import "@/features/settings/settings.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Help center",
+  title: "Help Center | Getnay Product Support",
   description:
-    "Answers to common Getnayi questions — uploading videos, two-factor auth, changing your account email, and product linking.",
+    "Find answers to Getnay questions — uploading videos, two-factor auth, account email changes, product linking, and more. Get help with your Getnay account and product discovery.",
+  keywords: [
+    "product support",
+    "FAQ",
+    "upload video",
+    "two-factor auth",
+    "account help",
+    "product linking",
+    "Getnay support",
+  ],
   alternates: { canonical: "/help" },
+  openGraph: {
+    title: "Help Center | Getnay Product Support",
+    description:
+      "Find answers to questions about uploading videos, account settings, product linking, and more on Getnay.",
+    type: "website",
+    siteName: "Getnayi",
+  },
 };
 
 const FAQ_ITEMS = [

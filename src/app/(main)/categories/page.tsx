@@ -6,10 +6,26 @@ import CategoriesClient from "./CategoriesClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Categories",
+  title: "Product Categories | Getnay Video Discovery",
   description:
-    "Browse Getnayi videos by category — tech, fashion, beauty, home, and more.",
+    "Browse products by category on Getnay — discover videos for tech, fashion, beauty, home appliances, and more. Find authentic product reviews from real users.",
+  keywords: [
+    "product categories",
+    "product discovery",
+    "tech products",
+    "fashion videos",
+    "beauty tutorials",
+    "home appliances",
+    "Indian products",
+  ],
   alternates: { canonical: "/categories" },
+  openGraph: {
+    title: "Product Categories | Getnay Video Discovery",
+    description:
+      "Browse products by category on Getnay — discover authentic reviews for tech, fashion, beauty, home, and more.",
+    type: "website",
+    siteName: "Getnayi",
+  },
 };
 
 export default async function CategoriesPage() {

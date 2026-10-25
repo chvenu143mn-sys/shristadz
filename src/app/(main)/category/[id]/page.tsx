@@ -10,7 +10,18 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  return { alternates: { canonical: `/category/${id}` } };
+  return {
+    title: "Product Videos | Getnay",
+    description: "Discover videos for products in this category on Getnay — authentic reviews, tutorials, and demos from real creators.",
+    alternates: { canonical: `/category/${id}` },
+    openGraph: {
+      title: "Product Videos | Getnay",
+      description: "Discover videos for products in this category on Getnay.",
+      type: "website",
+      siteName: "Getnayi",
+      locale: "en_IN",
+    },
+  };
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ id: string }> }) {

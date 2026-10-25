@@ -7,8 +7,28 @@ import "@/features/trending/trending.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Trending",
+  title: "Trending Products | Viral Product Videos – Getnay Trending",
+  description:
+    "Check out what's trending on Getnay — India's video-first social commerce platform. Discover viral product reviews, popular tutorials, and trending Indian brands. Find products that are getting lots of views and likes right now.",
+  keywords: [
+    "trending products India",
+    "viral products",
+    "popular product reviews",
+    "Indian trending",
+    "product discovery",
+    "short-form videos",
+    "creator recommendations",
+    "shopping trends",
+  ],
   alternates: { canonical: "/trending" },
+  openGraph: {
+    title: "Trending Products | Viral Product Videos – Getnay Trending",
+    description:
+      "Discover what's trending on India's video-first social commerce platform — viral product reviews and popular Indian brands.",
+    type: "website",
+    siteName: "Getnayi",
+    locale: "en_IN",
+  },
 };
 
 export default async function TrendingPage() {

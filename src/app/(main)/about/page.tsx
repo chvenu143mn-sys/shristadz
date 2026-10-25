@@ -4,10 +4,25 @@ import { ChevronLeft } from "lucide-react";
 import "@/features/static/static.css";
 
 export const metadata: Metadata = {
-  title: "About",
+  title: "About Getnayi | Video-First Product Discovery Platform",
   description:
-    "Getnayi is a video-first social commerce platform. Discover products through real reviews, tutorials, and demos from creators and brands.",
+    "Learn about Getnayi, India's video-first social commerce platform. Discover products through authentic reviews, tutorials, and demos from real creators. Built for Indian shoppers.",
+  keywords: [
+    "about getnayi",
+    "product discovery platform",
+    "video commerce",
+    "social commerce",
+    "Indian shoppers",
+    "product reviews",
+  ],
   alternates: { canonical: "/about" },
+  openGraph: {
+    title: "About Getnayi | Video-First Product Discovery Platform",
+    description:
+      "Learn about Getnayi, India's video-first social commerce platform built for Indian shoppers.",
+    type: "website",
+    siteName: "Getnayi",
+  },
 };
 
 const FACTS: { label: string; body: string }[] = [

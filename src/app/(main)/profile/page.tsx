@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
@@ -6,6 +7,10 @@ import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { ProfileNext } from "@/features/profile/ProfileNext";
 import { getFlowState } from "@/lib/flow/server";
 import "@/features/profile/profile.css";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 type Me = {
   id: string;

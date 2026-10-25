@@ -51,12 +51,36 @@ export default function WelcomeHeroStep({
           </span>
         </div>
 
-        <img
-          src="/brand/getnayi-wordmark-tight.svg"
-          alt="Getnayi"
-          height={28}
-          style={{ height: 28, width: "auto", marginBottom: 16 }}
-        />
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 12,
+            margin: "4px auto 16px",
+          }}
+        >
+          <div
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 11,
+              background: "linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.04) 100%)",
+              border: "1px solid rgba(255, 255, 255, 0.16)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxShadow: "0 4px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2)",
+            }}
+          >
+            <img src="/brand/getnayi-mark.svg" alt="" width={24} height={24} />
+          </div>
+          <img
+            src="/brand/getnayi-wordmark-tight.svg"
+            alt="Getnayi"
+            height={26}
+            style={{ height: 26, width: "auto" }}
+          />
+        </div>
 
         <h1 id="tob-welcome-heading" className="tob-title" style={{ maxWidth: 540, margin: "0 auto" }}>
           Watch real creator reviews.<br />

@@ -1,5 +1,15 @@
 "use client";
 
+/**
+ * Getnayi Adaptive Onboarding Flow (Mobile PWA & Desktop)
+ * Features:
+ * - 4-step progressive onboarding: Welcome → Interests → Username → Intent
+ * - True 9:16 vertical creator cards on Welcome
+ * - Custom Lucide vector badges on Interests tiles
+ * - Verified handle availability & unique profile claiming
+ * - Dynamic mode selection (Viewer / Creator / Brand) with server-persisted intent
+ */
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { OnboardingStep } from "@/lib/flow/state";

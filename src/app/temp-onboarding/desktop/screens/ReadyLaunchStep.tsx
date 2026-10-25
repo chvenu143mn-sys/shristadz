@@ -51,7 +51,11 @@ export default function ReadyLaunchStep({
           <Check size={36} strokeWidth={3} />
         </div>
 
-        <h1 id="tob-ready-heading" className="tob-title">
+        <h1
+          id="tob-ready-heading"
+          className="tob-title"
+          style={{ wordBreak: "break-word", overflowWrap: "anywhere" }}
+        >
           You&apos;re all set, {data.displayName || `@${data.username}`}!
         </h1>
 
@@ -85,11 +89,29 @@ export default function ReadyLaunchStep({
                 <span>{initial}</span>
               )}
             </div>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#ffffff" }}>
+            <div style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+              <div
+                style={{
+                  fontSize: 15,
+                  fontWeight: 800,
+                  color: "#ffffff",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
                 {data.displayName || "Alex Doe"}
               </div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.6)" }}>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: "rgba(255,255,255,0.6)",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
                 @{data.username || "alex"}
               </div>
             </div>
@@ -132,14 +154,35 @@ export default function ReadyLaunchStep({
         <div className="tob-summary-card">
           <div className="tob-summary-row">
             <span className="tob-summary-label">Handle</span>
-            <span className="tob-summary-val" style={{ color: "#ff7e54" }}>
+            <span
+              className="tob-summary-val"
+              style={{
+                color: "#ff7e54",
+                maxWidth: "60%",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                textAlign: "right",
+              }}
+            >
               @{data.username || "anonymous"}
             </span>
           </div>
 
           <div className="tob-summary-row">
             <span className="tob-summary-label">Display Name</span>
-            <span className="tob-summary-val">{data.displayName || "Not specified"}</span>
+            <span
+              className="tob-summary-val"
+              style={{
+                maxWidth: "60%",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                textAlign: "right",
+              }}
+            >
+              {data.displayName || "Not specified"}
+            </span>
           </div>
 
           <div className="tob-summary-row">

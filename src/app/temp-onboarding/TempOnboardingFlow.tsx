@@ -195,9 +195,9 @@ export default function TempOnboardingFlow({
             type="button"
             className="gn-nav-btn"
             onClick={goBack}
-            aria-label="Back"
+            aria-label="Go back"
           >
-            <ChevronLeft size={20} strokeWidth={2.6} />
+            <ChevronLeft size={22} strokeWidth={2.4} />
           </button>
         ) : (
           <div className="gn-nav-spacer" />
@@ -493,12 +493,32 @@ export default function TempOnboardingFlow({
                   initialLetter
                 )}
               </div>
-              <div className="gn-vip-meta">
+              <div className="gn-vip-meta" style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
                 <div className="gn-vip-tag">Founding Member 2026</div>
-                <div className="gn-vip-name">{data.displayName || data.username || "Member"}</div>
-                <div className="gn-vip-handle">@{data.username || "handle"}</div>
+                <div
+                  className="gn-vip-name"
+                  style={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    maxWidth: "100%",
+                  }}
+                >
+                  {data.displayName || data.username || "Member"}
+                </div>
+                <div
+                  className="gn-vip-handle"
+                  style={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    maxWidth: "100%",
+                  }}
+                >
+                  @{data.username || "handle"}
+                </div>
               </div>
-              <CheckCircle2 size={20} strokeWidth={2.4} style={{ color: "#ff7e54" }} />
+              <CheckCircle2 size={20} strokeWidth={2.4} style={{ color: "#ff7e54", flexShrink: 0 }} />
             </div>
 
             {/* Palette Swatches (for users who prefer initials/gradients) */}
@@ -523,6 +543,29 @@ export default function TempOnboardingFlow({
               </div>
             </div>
 
+            {/* Display Name Input */}
+            <div className="gn-input-wrapper">
+              <label htmlFor="gn-name" className="gn-input-label">
+                Display Name
+              </label>
+              <div className="gn-input-bar">
+                <input
+                  id="gn-name"
+                  type="text"
+                  className="gn-input-core"
+                  placeholder="e.g. Alex Doe"
+                  value={data.displayName}
+                  maxLength={40}
+                  onChange={(e) => {
+                    setData((prev) => ({
+                      ...prev,
+                      displayName: e.target.value,
+                    }));
+                  }}
+                />
+              </div>
+            </div>
+
             {/* Handle Input */}
             <div className="gn-input-wrapper">
               <label htmlFor="gn-handle" className="gn-input-label">
@@ -536,6 +579,7 @@ export default function TempOnboardingFlow({
                   className="gn-input-core"
                   placeholder="your_handle"
                   value={data.username}
+                  maxLength={30}
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
@@ -544,7 +588,7 @@ export default function TempOnboardingFlow({
                     setData((prev) => ({
                       ...prev,
                       username: clean,
-                      displayName: clean.charAt(0).toUpperCase() + clean.slice(1),
+                      displayName: prev.displayName || (clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : ""),
                     }));
                   }}
                 />
@@ -554,6 +598,7 @@ export default function TempOnboardingFlow({
                 className={`gn-input-feedback ${
                   isHandleReady ? "gn-input-feedback--valid" : "gn-input-feedback--muted"
                 }`}
+                style={{ overflow: "hidden", textOverflow: "ellipsis", wordBreak: "break-all" }}
               >
                 {isHandleReady ? (
                   <>
@@ -657,8 +702,16 @@ export default function TempOnboardingFlow({
               <div className="gn-celebrate-badge">
                 <Star size={24} strokeWidth={2.6} />
               </div>
-              <div>
-                <h1 className="gn-title" style={{ fontSize: 22, margin: 0 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h1
+                  className="gn-title"
+                  style={{
+                    fontSize: 22,
+                    margin: 0,
+                    wordBreak: "break-word",
+                    overflowWrap: "anywhere",
+                  }}
+                >
                   You&apos;re All Set, @{data.username}!
                 </h1>
                 <p className="gn-subtitle" style={{ fontSize: 13 }}>
@@ -674,12 +727,13 @@ export default function TempOnboardingFlow({
                 <span className="gn-pass-id-chip">#GN-2026</span>
               </div>
 
-              <div className="gn-pass-user-strip">
+              <div className="gn-pass-user-strip" style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
                 <div
                   className="gn-pass-avatar"
                   style={{
                     background: data.avatarUrl ? "transparent" : activePalette.gradient,
                     boxShadow: `0 0 16px ${activePalette.glow}`,
+                    flexShrink: 0,
                   }}
                 >
                   {data.avatarUrl ? (
@@ -688,9 +742,29 @@ export default function TempOnboardingFlow({
                     initialLetter
                   )}
                 </div>
-                <div className="gn-pass-user-info">
-                  <div className="gn-pass-fullname">{data.displayName || data.username}</div>
-                  <div className="gn-pass-handle">@{data.username}</div>
+                <div className="gn-pass-user-info" style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+                  <div
+                    className="gn-pass-fullname"
+                    style={{
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      maxWidth: "100%",
+                    }}
+                  >
+                    {data.displayName || data.username}
+                  </div>
+                  <div
+                    className="gn-pass-handle"
+                    style={{
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      maxWidth: "100%",
+                    }}
+                  >
+                    @{data.username}
+                  </div>
                 </div>
               </div>
 

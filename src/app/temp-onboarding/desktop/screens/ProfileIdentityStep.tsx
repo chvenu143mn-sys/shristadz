@@ -364,9 +364,31 @@ export default function ProfileIdentityStep({
                   initials
                 )}
               </div>
-              <div className="tob-preview-info">
-                <span className="tob-preview-name">{displayName || "Your Name"}</span>
-                <span className="tob-preview-handle">@{username || "yourhandle"}</span>
+              <div className="tob-preview-info" style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+                <span
+                  className="tob-preview-name"
+                  style={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    maxWidth: "100%",
+                    display: "block",
+                  }}
+                >
+                  {displayName || "Your Name"}
+                </span>
+                <span
+                  className="tob-preview-handle"
+                  style={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    maxWidth: "100%",
+                    display: "block",
+                  }}
+                >
+                  @{username || "yourhandle"}
+                </span>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 2 }}>
                   <UserCheck size={11} style={{ color: "#4ade80" }} />
                   <span style={{ fontSize: 10, color: "rgba(255,255,255,0.5)", fontWeight: 600 }}>

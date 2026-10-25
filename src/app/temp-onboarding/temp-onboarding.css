@@ -67,19 +67,24 @@
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: max(12px, env(safe-area-inset-top)) 18px 8px;
+  gap: 14px;
+  padding-top: max(16px, calc(env(safe-area-inset-top, 0px) + 12px));
+  padding-bottom: 12px;
+  padding-left: 20px;
+  padding-right: 20px;
   flex-shrink: 0;
-  height: 52px;
+  min-height: 58px;
   box-sizing: border-box;
 }
 
 .gn-nav-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 9999px;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -88,6 +93,7 @@
   padding: 0;
   transition: transform 90ms ease, background 90ms ease;
   touch-action: manipulation;
+  flex-shrink: 0;
 }
 
 .gn-nav-btn:active {
@@ -96,8 +102,8 @@
 }
 
 .gn-nav-spacer {
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
 }
 
@@ -122,14 +128,15 @@
 .gn-skip-btn {
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  padding: 6px 8px;
+  padding: 8px 10px;
   border-radius: 8px;
   transition: color 90ms ease;
   touch-action: manipulation;
+  flex-shrink: 0;
 }
 
 .gn-skip-btn:active {
@@ -145,7 +152,7 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 4px 18px 20px;
+  padding: 14px 20px max(24px, env(safe-area-inset-bottom, 24px));
   display: flex;
   flex-direction: column;
   -webkit-overflow-scrolling: touch;
@@ -269,15 +276,17 @@
 .gn-welcome-container {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   flex: 1;
+  padding-top: max(16px, env(safe-area-inset-top, 0px));
 }
 
 .gn-welcome-top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 2px;
+  margin-top: 10px;
+  margin-bottom: 2px;
 }
 
 .gn-welcome-logo {
@@ -675,6 +684,8 @@
 
 .gn-vip-meta {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .gn-vip-tag {
@@ -691,12 +702,20 @@
   font-weight: 800;
   color: #ffffff;
   margin-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .gn-vip-handle {
   font-size: 13px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 /* Dedicated Hero Avatar Showcase in Step 3 */
@@ -1164,18 +1183,28 @@
 
 .gn-pass-user-info {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .gn-pass-fullname {
   font-size: 16px;
   font-weight: 800;
   color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .gn-pass-handle {
   font-size: 13px;
   font-weight: 600;
   color: #ff7e54;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .gn-pass-separator {

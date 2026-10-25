@@ -23,26 +23,26 @@ export default function OnboardingHeader({
   return (
     <header className="tob-header">
       <div className="tob-header-row">
-        {showBack ? (
-          <button type="button" className="tob-back-btn" onClick={onBack} aria-label="Go back">
-            <ChevronLeft size={16} strokeWidth={2.2} />
-            <span>Back</span>
-          </button>
-        ) : (
-          <div style={{ width: 72 }} aria-hidden="true" />
-        )}
+        <div style={{ minWidth: 80, display: "flex", justifyContent: "flex-start" }}>
+          {showBack && (
+            <button type="button" className="tob-back-btn" onClick={onBack} aria-label="Go back">
+              <ChevronLeft size={16} strokeWidth={2.4} />
+              <span>Back</span>
+            </button>
+          )}
+        </div>
 
         <span className="tob-step-label">
           Step {stepNumber} of {totalSteps} · {title}
         </span>
 
-        {showSkip ? (
-          <button type="button" className="tob-skip-btn" onClick={onSkip}>
-            Skip
-          </button>
-        ) : (
-          <div style={{ width: 48 }} aria-hidden="true" />
-        )}
+        <div style={{ minWidth: 80, display: "flex", justifyContent: "flex-end" }}>
+          {showSkip && (
+            <button type="button" className="tob-skip-btn" onClick={onSkip}>
+              Skip
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="tob-progress-track" aria-hidden="true">

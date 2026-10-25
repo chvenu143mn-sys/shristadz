@@ -5,7 +5,7 @@ import { Wrench } from "lucide-react";
 import "@/features/static/static.css";
 
 export const metadata: Metadata = {
-  title: "Under maintenance — Getnayi",
+  title: "Under maintenance",
   description: "Getnayi is temporarily unavailable for maintenance. Please try again shortly.",
   robots: { index: false, follow: false },
 };

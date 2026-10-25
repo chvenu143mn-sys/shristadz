@@ -10,7 +10,7 @@ import { STANDARD_PRICE_PAISE } from "@/lib/plan-presentation";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pricing — Getnayi",
+  title: "Pricing",
   description: "Choose your creator plan. Creator Silver or Gold for upload limits and analytics. No hidden fees.",
 };
 

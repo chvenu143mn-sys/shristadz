@@ -7,7 +7,7 @@ import "@/features/settings/settings.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Help Center | Getnay Product Support",
+  title: "Help Center - Product Support",
   description:
     "Find answers to Getnay questions — uploading videos, two-factor auth, account email changes, product linking, and more. Get help with your Getnay account and product discovery.",
   keywords: [
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/help" },
   openGraph: {
-    title: "Help Center | Getnay Product Support",
+    title: "Help Center - Product Support | Getnayi",
     description:
       "Find answers to questions about uploading videos, account settings, product linking, and more on Getnay.",
     type: "website",

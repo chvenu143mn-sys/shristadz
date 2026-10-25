@@ -6,7 +6,7 @@ import CategoriesClient from "./CategoriesClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Product Categories | Getnay Video Discovery",
+  title: "Product Categories - Video Discovery",
   description:
     "Browse products by category on Getnay — discover videos for tech, fashion, beauty, home appliances, and more. Find authentic product reviews from real users.",
   keywords: [
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/categories" },
   openGraph: {
-    title: "Product Categories | Getnay Video Discovery",
+    title: "Product Categories - Video Discovery | Getnayi",
     description:
       "Browse products by category on Getnay — discover authentic reviews for tech, fashion, beauty, home, and more.",
     type: "website",

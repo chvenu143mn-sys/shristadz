@@ -5,7 +5,7 @@ import { HashtagExploreNext } from "@/features/hashtags/HashtagExploreNext";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Trending Hashtags | Getnay Product Discovery",
+  title: "Trending Hashtags - Product Discovery",
   description:
     "Explore trending hashtags on Getnay and discover videos tagged with popular themes. Find products through community-recommended hashtags.",
   keywords: [
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/hashtags" },
   openGraph: {
-    title: "Trending Hashtags | Getnay Product Discovery",
+    title: "Trending Hashtags - Product Discovery | Getnayi",
     description:
       "Explore trending hashtags on Getnay and discover videos tagged with popular themes.",
     type: "website",

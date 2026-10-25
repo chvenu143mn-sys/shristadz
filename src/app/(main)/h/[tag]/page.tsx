@@ -47,7 +47,7 @@ export async function generateMetadata({
   const { tag } = await params;
   const safeTag = tag.replace(/^#/, "");
   return {
-    title: `#${safeTag} · Videos on Getnayi`,
+    title: `#${safeTag} · Videos`,
     description: `Discover product reviews, demos, and tutorials tagged #${safeTag} on Getnayi.`,
   };
 }

@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import "@/features/discover/discover.css";
 
 export const metadata: Metadata = {
-  title: "Trending Reviews & Tutorials | Product Discovery – Getnay Discover",
+  title: "Trending Reviews & Tutorials - Product Discovery",
   description:
     "Discover trending products, creators, and brands on Getnay — India's video-first social commerce platform. Find authentic product reviews, tutorials, and demos from real creators. Save time with video-first product discovery.",
   keywords: [
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/discover" },
   openGraph: {
-    title: "Trending Reviews & Tutorials | Product Discovery – Getnay Discover",
+    title: "Trending Reviews & Tutorials - Product Discovery | Getnayi",
     description:
       "Explore trending products, creators, and brands on India's video-first social commerce platform.",
     type: "website",

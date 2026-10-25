@@ -7,7 +7,7 @@ import "@/features/trending/trending.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Trending Products | Viral Product Videos – Getnay Trending",
+  title: "Trending Products - Viral Product Videos",
   description:
     "Check out what's trending on Getnay — India's video-first social commerce platform. Discover viral product reviews, popular tutorials, and trending Indian brands. Find products that are getting lots of views and likes right now.",
   keywords: [
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/trending" },
   openGraph: {
-    title: "Trending Products | Viral Product Videos – Getnay Trending",
+    title: "Trending Products - Viral Product Videos | Getnayi",
     description:
       "Discover what's trending on India's video-first social commerce platform — viral product reviews and popular Indian brands.",
     type: "website",

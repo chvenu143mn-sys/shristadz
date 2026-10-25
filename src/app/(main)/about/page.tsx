@@ -4,7 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import "@/features/static/static.css";
 
 export const metadata: Metadata = {
-  title: "About Getnayi | Video-First Product Discovery Platform",
+  title: "About Us - Video-First Product Discovery Platform",
   description:
     "Learn about Getnayi, India's video-first social commerce platform. Discover products through authentic reviews, tutorials, and demos from real creators. Built for Indian shoppers.",
   keywords: [
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/about" },
   openGraph: {
-    title: "About Getnayi | Video-First Product Discovery Platform",
+    title: "About Us - Video-First Product Discovery Platform | Getnayi",
     description:
       "Learn about Getnayi, India's video-first social commerce platform built for Indian shoppers.",
     type: "website",

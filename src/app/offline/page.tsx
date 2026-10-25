@@ -6,7 +6,7 @@ import { OnlineRetry } from "@/lib/ui/OnlineRetry";
 import "@/features/static/static.css";
 
 export const metadata: Metadata = {
-  title: "Offline — Getnayi",
+  title: "Offline",
   description: "You are offline. Content will return when you reconnect.",
 };
 

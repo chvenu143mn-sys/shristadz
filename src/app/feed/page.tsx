@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 // declares the root as canonical instead of competing with it as a duplicate
 // of identical content.
 export const metadata: Metadata = {
-  title: "Getnay Feed - Product Discovery Videos & Reviews",
+  title: "Feed - Product Discovery Videos & Reviews",
   description:
     "Getnay feed: discover authentic product reviews, tutorials, and demos from real Indian creators. Short-form videos showing real products in use. Find what others are watching and buying.",
   keywords: [
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Getnay Feed - Product Discovery Videos",
+    title: "Feed - Product Discovery Videos & Reviews | Getnayi",
     description:
       "Discover products through authentic short-form reviews, tutorials, and demos from real creators on Getnay.",
     type: "website",

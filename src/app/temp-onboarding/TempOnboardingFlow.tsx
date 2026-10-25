@@ -15,8 +15,6 @@ import {
   Video,
   Store,
   Loader2,
-  Sparkles,
-  ShieldCheck,
 } from "lucide-react";
 import { saveOnboardingStep } from "@/lib/supabase/flow-actions";
 import type {
@@ -271,53 +269,30 @@ export default function TempOnboardingFlow({
 
       {/* ==================== SCREEN BODY ==================== */}
       <main className="gn-scroll-body">
-        {/* STEP 1: WELCOME SCREEN (LUXURY DISCOVERY STAGE) */}
+        {/* STEP 1: WELCOME SCREEN (MINIMAL NATIVE MOBILE HERO) */}
         {step === "welcome" && (
-          <div className="gn-welcome-hero-wrap">
-            {/* Top Brand Identity Row */}
-            <div className="gn-welcome-brand-row">
-              <div className="gn-welcome-brand-left">
-                <div className="gn-welcome-mark-badge" aria-hidden="true">
-                  <img
-                    src="/brand/getnayi-mark.svg"
-                    alt=""
-                    width={22}
-                    height={22}
-                    className="gn-welcome-mark-img"
-                  />
-                </div>
+          <div className="gn-welcome-minimal">
+            {/* Minimal Brand Identity */}
+            <div className="gn-welcome-brand">
+              <div className="gn-welcome-mark">
                 <img
-                  src="/brand/getnayi-wordmark-tight.svg"
-                  alt="Getnayi"
-                  width={104}
+                  src="/brand/getnayi-mark.svg"
+                  alt=""
+                  width={22}
                   height={22}
-                  className="gn-welcome-wordmark"
                 />
               </div>
-              <div className="gn-welcome-live-pill">
-                <span className="gn-welcome-live-dot" />
-                <span>Live Discovery</span>
-              </div>
+              <img
+                src="/brand/getnayi-wordmark-tight.svg"
+                alt="Getnayi"
+                width={92}
+                height={20}
+              />
             </div>
 
-            {/* High-Impact Headline */}
-            <div className="gn-welcome-hero-header">
-              <div className="gn-welcome-kicker">
-                <Sparkles size={12} className="gn-welcome-sparkle" />
-                <span>Creator-First Commerce</span>
-              </div>
-              <h1 className="gn-welcome-hero-title">
-                Real Creator Reviews.
-                <span className="gn-welcome-hero-gradient"> Discover What&apos;s Worth It.</span>
-              </h1>
-              <p className="gn-welcome-hero-subtitle">
-                Watch authentic recommendations with direct 1-tap store links. Zero ad clutter.
-              </p>
-            </div>
-
-            {/* Immersive Vertical Video Reel Stage */}
+            {/* Clean, Focused Video Card */}
             <div
-              className="gn-welcome-stage"
+              className="gn-welcome-card"
               style={{
                 backgroundImage: `url(${
                   currentCreator.videoThumbnail ||
@@ -325,104 +300,42 @@ export default function TempOnboardingFlow({
                 })`,
               }}
             >
-              <div className="gn-welcome-stage-scrim" />
+              <div className="gn-welcome-card-scrim" />
 
-              {/* Stage Top Bar: Creator Info & Deal tag */}
-              <div className="gn-welcome-stage-top">
-                <div className="gn-welcome-creator-chip">
-                  <div className="gn-welcome-creator-avatar">
+              {/* Minimal Center Play Indicator */}
+              <div className="gn-welcome-play-ring" aria-hidden="true">
+                <Play size={20} fill="#ffffff" strokeWidth={0} style={{ marginLeft: 2 }} />
+              </div>
+
+              {/* Clean 1-Line Creator Badge at Bottom */}
+              <div className="gn-welcome-card-footer">
+                <div className="gn-welcome-card-author">
+                  <div className="gn-welcome-author-avatar">
                     {currentCreator.avatarUrl ? (
                       <img src={currentCreator.avatarUrl} alt={currentCreator.name} />
                     ) : (
-                      <div className="gn-welcome-avatar-fallback">
-                        {currentCreator.name.charAt(0).toUpperCase()}
+                      <div className="gn-welcome-author-fallback">
+                        {currentCreator.name.charAt(0)}
                       </div>
                     )}
                   </div>
-                  <div className="gn-welcome-creator-meta">
-                    <div className="gn-welcome-creator-name-row">
-                      <span>{currentCreator.name}</span>
-                      <CheckCircle2 size={13} strokeWidth={3} className="gn-welcome-verified-icon" />
-                    </div>
-                    <span className="gn-welcome-creator-handle">@{currentCreator.handle}</span>
+                  <div className="gn-welcome-author-info">
+                    <span className="gn-welcome-author-name">{currentCreator.name}</span>
+                    <span className="gn-welcome-author-handle">@{currentCreator.handle}</span>
                   </div>
-                </div>
-
-                <div className="gn-welcome-stage-pill">
-                  <span>Reel Deal</span>
-                </div>
-              </div>
-
-              {/* Pulsing Center Play Glyph */}
-              <div className="gn-welcome-play-center" aria-hidden="true">
-                <div className="gn-welcome-play-glow" />
-                <div className="gn-welcome-play-btn">
-                  <Play size={24} fill="#ffffff" strokeWidth={0} style={{ marginLeft: 3 }} />
-                </div>
-              </div>
-
-              {/* Stage Bottom: Product & In-Video Store Link */}
-              <div className="gn-welcome-stage-bottom">
-                <div className="gn-welcome-deal-chip">
-                  <span className="gn-welcome-deal-tag">Verified Drop</span>
-                  <span className="gn-welcome-deal-title">
-                    {currentCreator.videoTitle || "Authentic Product Review"}
-                  </span>
-                </div>
-                <div className="gn-welcome-store-pill">
-                  <span>↗ Store deal tagged in video</span>
                 </div>
               </div>
             </div>
 
-            {/* Interactive Creator Quick-Switcher */}
-            {effectiveCreators.length > 1 && (
-              <div className="gn-welcome-switcher" role="tablist" aria-label="Select preview reel">
-                {effectiveCreators.map((c, i) => (
-                  <button
-                    key={c.handle}
-                    type="button"
-                    className={`gn-welcome-switch-item ${
-                      activeCreatorIdx === i ? "gn-welcome-switch-item--active" : ""
-                    }`}
-                    onClick={() => setActiveCreatorIdx(i)}
-                    role="tab"
-                    aria-selected={activeCreatorIdx === i}
-                  >
-                    <div className="gn-welcome-switch-avatar">
-                      {c.avatarUrl ? (
-                        <img src={c.avatarUrl} alt={c.name} />
-                      ) : (
-                        <div className="gn-welcome-switch-avatar-fallback">
-                          {c.name.charAt(0)}
-                        </div>
-                      )}
-                    </div>
-                    <div className="gn-welcome-switch-text">
-                      <span className="gn-welcome-switch-name">{c.name.split(" ")[0]}</span>
-                      <span className="gn-welcome-switch-topic">
-                        {c.specialty?.split("&")[0]?.trim() || "Review"}
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* 3 Core Value Prop Pillars */}
-            <div className="gn-welcome-pillars">
-              <div className="gn-welcome-pillar-chip">
-                <ShieldCheck size={13} className="gn-pillar-icon" />
-                <span>Verified Creators</span>
-              </div>
-              <div className="gn-welcome-pillar-chip">
-                <Store size={13} className="gn-pillar-icon" />
-                <span>Direct Store Deals</span>
-              </div>
-              <div className="gn-welcome-pillar-chip">
-                <Flame size={13} className="gn-pillar-icon" />
-                <span>Zero Ad Clutter</span>
-              </div>
+            {/* Confident, Minimal Copy */}
+            <div className="gn-welcome-copy">
+              <h1 className="gn-welcome-title">
+                Real creator reviews.<br />
+                <span className="gn-welcome-accent">Direct store deals.</span>
+              </h1>
+              <p className="gn-welcome-desc">
+                Curate your personalized video feed and discover what&apos;s worth it.
+              </p>
             </div>
           </div>
         )}
@@ -919,15 +832,10 @@ export default function TempOnboardingFlow({
       {/* ==================== STICKY BOTTOM ACTION BAR ==================== */}
       <footer className="gn-bottom-bar">
         {step === "welcome" && (
-          <div className="gn-welcome-footer-action">
-            <button type="button" className="gn-btn-primary" onClick={goNext}>
-              <span>Start Curating Your Feed</span>
-              <ArrowRight size={18} strokeWidth={2.8} />
-            </button>
-            <p className="gn-welcome-footer-note">
-              Takes 30 seconds · No credit card required
-            </p>
-          </div>
+          <button type="button" className="gn-btn-primary" onClick={goNext}>
+            <span>Get Started</span>
+            <ArrowRight size={18} strokeWidth={2.8} />
+          </button>
         )}
 
         {step === "interests" && (

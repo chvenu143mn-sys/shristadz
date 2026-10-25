@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Sparkles, ArrowRight, RotateCcw, ExternalLink, CheckCircle2 } from "lucide-react";
+import { Check, Sparkles, ArrowRight, RotateCcw, Loader2 } from "lucide-react";
 import type { TempOnboardingData } from "../../types";
 
 export default function ReadyLaunchStep({
@@ -9,11 +9,17 @@ export default function ReadyLaunchStep({
   categoryNames = {},
   onRestart,
   onLaunch,
+  isSubmitting = false,
+  submitError = null,
+  showPreviewBar = false,
 }: {
   data: TempOnboardingData;
   categoryNames?: Record<string, string>;
   onRestart: () => void;
   onLaunch: () => void;
+  isSubmitting?: boolean;
+  submitError?: string | null;
+  showPreviewBar?: boolean;
 }) {
   const [simulatedLaunch, setSimulatedLaunch] = useState(false);
 
@@ -152,7 +158,25 @@ export default function ReadyLaunchStep({
           </div>
         </div>
 
-        {simulatedLaunch && (
+        {submitError && (
+          <div
+            style={{
+              padding: "10px 16px",
+              borderRadius: 12,
+              background: "rgba(239, 68, 68, 0.15)",
+              border: "1px solid rgba(239, 68, 68, 0.35)",
+              color: "#fca5a5",
+              fontSize: 12.5,
+              fontWeight: 600,
+              marginBottom: 16,
+              textAlign: "center",
+            }}
+          >
+            {submitError}
+          </div>
+        )}
+
+        {showPreviewBar && simulatedLaunch && !isSubmitting && (
           <div
             style={{
               padding: "10px 16px",
@@ -174,18 +198,40 @@ export default function ReadyLaunchStep({
         )}
       </div>
 
-      <button type="button" className="tob-cta" onClick={handleLaunchClick}>
-        <span>Launch Experience</span>
-        <ArrowRight size={16} strokeWidth={2.5} />
+      <button
+        type="button"
+        className="tob-cta"
+        onClick={handleLaunchClick}
+        disabled={isSubmitting}
+        style={isSubmitting ? { opacity: 0.8, cursor: "wait" } : undefined}
+      >
+        {isSubmitting ? (
+          <>
+            <Loader2 size={16} className="animate-spin" />
+            <span>Launching Getnayi…</span>
+          </>
+        ) : (
+          <>
+            <span>
+              {data.intent === "creator"
+                ? "Continue to Creator Application"
+                : data.intent === "brand"
+                  ? "Continue to Brand Application"
+                  : "Launch Discovery Feed"}
+            </span>
+            <ArrowRight size={16} strokeWidth={2.5} />
+          </>
+        )}
       </button>
 
       <button
         type="button"
         className="tob-secondary-btn"
         onClick={onRestart}
+        disabled={isSubmitting}
       >
         <RotateCcw size={14} />
-        <span>Restart Sandbox Flow</span>
+        <span>{showPreviewBar ? "Restart Sandbox Flow" : "Edit Selections"}</span>
       </button>
     </section>
   );

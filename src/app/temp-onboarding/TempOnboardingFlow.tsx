@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useMemo, useRef } from "react";
+import React, { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import {
   ChevronLeft,
   Check,
@@ -14,7 +14,9 @@ import {
   Compass,
   Video,
   Store,
+  Loader2,
 } from "lucide-react";
+import { saveOnboardingStep } from "@/lib/supabase/flow-actions";
 import type {
   CategoryItem,
   CreatorHighlight,
@@ -49,10 +51,18 @@ export default function TempOnboardingFlow({
   categories = [],
   creators = [],
   initialUsername = "",
+  onComplete,
+  isSubmitting = false,
+  submitError = null,
+  showPreviewBar = false,
 }: {
   categories?: CategoryItem[];
   creators?: CreatorHighlight[];
   initialUsername?: string;
+  onComplete?: (data: TempOnboardingData) => void;
+  isSubmitting?: boolean;
+  submitError?: string | null;
+  showPreviewBar?: boolean;
 }) {
   const [step, setStep] = useState<StepKey>("welcome");
   const [activeCreatorIdx, setActiveCreatorIdx] = useState(0);
@@ -62,6 +72,21 @@ export default function TempOnboardingFlow({
     username: initialUsername ? initialUsername.toLowerCase() : INITIAL_DATA.username,
     displayName: initialUsername || INITIAL_DATA.displayName,
   }));
+
+  // Checkpoint step progress in Supabase
+  useEffect(() => {
+    const stepMap: Record<StepKey, "welcome" | "interests" | "username" | "creator-intent"> = {
+      welcome: "welcome",
+      interests: "interests",
+      identity: "username",
+      intent: "creator-intent",
+      ready: "creator-intent",
+    };
+    const s = stepMap[step];
+    if (s) {
+      void saveOnboardingStep(s);
+    }
+  }, [step]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -784,22 +809,51 @@ export default function TempOnboardingFlow({
 
         {step === "ready" && (
           <>
+            {submitError && (
+              <div
+                style={{
+                  padding: "10px 14px",
+                  borderRadius: 10,
+                  background: "rgba(239, 68, 68, 0.15)",
+                  border: "1px solid rgba(239, 68, 68, 0.35)",
+                  color: "#fca5a5",
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  marginBottom: 10,
+                  textAlign: "center",
+                }}
+              >
+                {submitError}
+              </div>
+            )}
+
             <button
               type="button"
               className="gn-btn-primary"
+              disabled={isSubmitting}
+              style={isSubmitting ? { opacity: 0.8, cursor: "wait" } : undefined}
               onClick={() => {
-                const target =
-                  data.intent === "creator"
-                    ? "/settings/billing?intent=creator"
-                    : data.intent === "brand"
-                      ? "/brand/application"
-                      : "/feed";
-                alert(
-                  `🚀 Onboarding Complete!\n\nPayload:\nUsername: @${data.username}\nRole: ${data.intent}\nCategories: ${data.selectedCategories.join(", ")}\nCustom Avatar: ${data.avatarUrl ? "Yes" : "No"}\n\nNext Destination: ${target}`
-                );
+                if (onComplete) {
+                  onComplete(data);
+                } else {
+                  const target =
+                    data.intent === "creator"
+                      ? "/settings/billing?intent=creator"
+                      : data.intent === "brand"
+                        ? "/brand/application"
+                        : "/feed";
+                  alert(
+                    `🚀 Onboarding Complete!\n\nPayload:\nUsername: @${data.username}\nRole: ${data.intent}\nCategories: ${data.selectedCategories.join(", ")}\nCustom Avatar: ${data.avatarUrl ? "Yes" : "No"}\n\nNext Destination: ${target}`
+                  );
+                }
               }}
             >
-              {data.intent === "creator" ? (
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={19} className="animate-spin" />
+                  <span>Launching Getnayi…</span>
+                </>
+              ) : data.intent === "creator" ? (
                 <>
                   <span>Continue to Creator Application</span>
                   <ArrowRight size={18} strokeWidth={2.8} />
@@ -819,9 +873,10 @@ export default function TempOnboardingFlow({
             <button
               type="button"
               className="gn-btn-secondary"
-              onClick={handleReset}
+              onClick={showPreviewBar ? handleReset : () => setStep("interests")}
+              disabled={isSubmitting}
             >
-              ↺ Reset &amp; Test Flow Again
+              {showPreviewBar ? "↺ Reset & Test Flow Again" : "↺ Review Selections"}
             </button>
           </>
         )}

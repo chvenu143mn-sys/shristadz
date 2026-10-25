@@ -189,6 +189,7 @@ export default async function TempOnboardingPage({
       categories={categories}
       creators={creators}
       initialDevice={initialDevice}
+      showPreviewBar={true}
     />
   );
 }

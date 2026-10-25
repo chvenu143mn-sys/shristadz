@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
+import { saveOnboardingStep } from "@/lib/supabase/flow-actions";
 import InteractivePreviewBar from "./components/InteractivePreviewBar";
 import OnboardingHeader from "./components/OnboardingHeader";
 import WelcomeHeroStep from "./screens/WelcomeHeroStep";
@@ -40,10 +41,18 @@ export default function PraisedDesktopFlow({
   categories = [],
   creators = [],
   initialUsername = "",
+  showPreviewBar = true,
+  onComplete,
+  isSubmitting = false,
+  submitError = null,
 }: {
   categories: CategoryItem[];
   creators: CreatorHighlight[];
   initialUsername?: string;
+  showPreviewBar?: boolean;
+  onComplete?: (data: TempOnboardingData) => void;
+  isSubmitting?: boolean;
+  submitError?: string | null;
 }) {
   const [step, setStep] = useState<StepKey>("welcome");
   const [data, setData] = useState<TempOnboardingData>(() => ({
@@ -51,6 +60,21 @@ export default function PraisedDesktopFlow({
     username: initialUsername || "",
   }));
   const [isLiveApi, setIsLiveApi] = useState(true);
+
+  // Checkpoint step progress in Supabase
+  useEffect(() => {
+    const stepMap: Record<StepKey, "welcome" | "interests" | "username" | "creator-intent"> = {
+      welcome: "welcome",
+      interests: "interests",
+      identity: "username",
+      intent: "creator-intent",
+      ready: "creator-intent",
+    };
+    const s = stepMap[step];
+    if (s) {
+      void saveOnboardingStep(s);
+    }
+  }, [step]);
 
   const categoryMap = useMemo(() => {
     const map: Record<string, string> = {};
@@ -130,15 +154,17 @@ export default function PraisedDesktopFlow({
       <div className="tob-glow-top" aria-hidden="true" />
       <div className="tob-glow-bottom" aria-hidden="true" />
 
-      {/* Reviewer top toolbar */}
-      <InteractivePreviewBar
-        currentStep={step}
-        onSelectStep={setStep}
-        onReset={handleReset}
-        onAutofill={handleAutofill}
-        isLiveApi={isLiveApi}
-        onToggleLiveApi={() => setIsLiveApi((v) => !v)}
-      />
+      {/* Reviewer top toolbar (sandbox mode only) */}
+      {showPreviewBar && (
+        <InteractivePreviewBar
+          currentStep={step}
+          onSelectStep={setStep}
+          onReset={handleReset}
+          onAutofill={handleAutofill}
+          isLiveApi={isLiveApi}
+          onToggleLiveApi={() => setIsLiveApi((v) => !v)}
+        />
+      )}
 
       {/* Main card stage */}
       <main className="tob-main">
@@ -200,8 +226,15 @@ export default function PraisedDesktopFlow({
               categoryNames={categoryMap}
               onRestart={handleReset}
               onLaunch={() => {
-                console.log("[TempOnboarding] Ready to launch with payload:", data);
+                if (onComplete) {
+                  onComplete(data);
+                } else {
+                  console.log("[PraisedDesktopFlow] Ready to launch with payload:", data);
+                }
               }}
+              isSubmitting={isSubmitting}
+              submitError={submitError}
+              showPreviewBar={showPreviewBar}
             />
           )}
         </div>

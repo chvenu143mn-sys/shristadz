@@ -1,10 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Smartphone, Monitor } from "lucide-react";
+import { completeOnboarding, saveOnboardingIntent } from "@/lib/supabase/flow-actions";
+import { trackEvent } from "@/services/analytics";
 import TempOnboardingFlow from "./TempOnboardingFlow";
 import PraisedDesktopFlow from "./desktop/PraisedDesktopFlow";
-import type { CategoryItem, CreatorHighlight } from "./types";
+import type { CategoryItem, CreatorHighlight, TempOnboardingData } from "./types";
 import "./temp-onboarding.css";
 
 type ActiveDevice = "desktop" | "mobile";
@@ -13,12 +16,21 @@ export default function ComparisonWorkbench({
   categories = [],
   creators = [],
   initialDevice = "desktop",
+  initialUsername = "",
+  showPreviewBar = false,
+  onComplete,
 }: {
   categories: CategoryItem[];
   creators: CreatorHighlight[];
   initialDevice?: "desktop" | "mobile";
+  initialUsername?: string;
+  showPreviewBar?: boolean;
+  onComplete?: (data: TempOnboardingData) => Promise<void> | void;
 }) {
+  const router = useRouter();
   const [device, setDevice] = useState<ActiveDevice>(initialDevice);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     // Check URL query param first (?view=mobile or ?view=desktop)
@@ -43,6 +55,69 @@ export default function ComparisonWorkbench({
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+
+  const handleLaunch = async (data: TempOnboardingData) => {
+    if (onComplete) {
+      await onComplete(data);
+      return;
+    }
+
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    const intent =
+      data.intent === "creator"
+        ? "CREATOR"
+        : data.intent === "brand"
+          ? "BRAND"
+          : null;
+
+    const target =
+      data.intent === "creator"
+        ? "/settings/billing?intent=creator"
+        : data.intent === "brand"
+          ? "/brand/application"
+          : "/feed";
+
+    try {
+      if (intent) {
+        await saveOnboardingIntent(intent);
+      }
+    } catch (err) {
+      console.error("[onboarding] saveOnboardingIntent failed:", err);
+    }
+
+    try {
+      const result = await completeOnboarding(
+        data.avatarUrl ? { avatarUrl: data.avatarUrl } : undefined,
+        data.username?.trim() || undefined,
+        undefined,
+        data.selectedCategories.length > 0 ? data.selectedCategories : undefined,
+      );
+
+      if (!result.ok) {
+        setSubmitError(result.error || "Failed to save profile. Please try again.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      trackEvent({
+        name: "onboarding_completed",
+        properties: {
+          choseUsername: Boolean(data.username),
+          choseInterests: data.selectedCategories.length > 0,
+          intent: data.intent,
+        },
+      });
+
+      router.replace(target);
+      router.refresh();
+    } catch (err) {
+      console.error("[onboarding] complete failed:", err);
+      router.replace(target);
+    }
+  };
 
   // During SSR or initial mount before measurement, default to desktop
   const activeMode = device ?? "desktop";
@@ -89,6 +164,11 @@ export default function ComparisonWorkbench({
           <PraisedDesktopFlow
             categories={categories}
             creators={creators}
+            initialUsername={initialUsername}
+            showPreviewBar={showPreviewBar}
+            onComplete={handleLaunch}
+            isSubmitting={isSubmitting}
+            submitError={submitError}
           />
         </main>
       ) : (
@@ -96,6 +176,11 @@ export default function ComparisonWorkbench({
           <TempOnboardingFlow
             categories={categories}
             creators={creators}
+            initialUsername={initialUsername}
+            showPreviewBar={showPreviewBar}
+            onComplete={handleLaunch}
+            isSubmitting={isSubmitting}
+            submitError={submitError}
           />
         </main>
       )}

@@ -278,9 +278,9 @@ export default function ProfileIdentityStep({
             </div>
           </div>
 
-          {/* Avatar Photo Upload & Color Swatches */}
+          {/* Avatar Photo Upload */}
           <div className="tob-field-group">
-            <span className="tob-field-label">Avatar Photo &amp; Glow</span>
+            <span className="tob-field-label">Avatar Photo</span>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 6 }}>
               <button
                 type="button"
@@ -395,7 +395,7 @@ export default function ProfileIdentityStep({
                 <div className="tob-preview-tags">
                   {selectedCategories.slice(0, 4).map((slug) => (
                     <span key={slug} className="tob-preview-tag">
-                      ✦ {categoryNames[slug] || slug}
+                      {categoryNames[slug] || slug}
                     </span>
                   ))}
                   {selectedCategories.length > 4 && (

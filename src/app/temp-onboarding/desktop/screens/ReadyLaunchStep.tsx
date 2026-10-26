@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Sparkles, ArrowRight, RotateCcw, Loader2 } from "lucide-react";
+import { Check, Compass, Video, Store, ArrowRight, RotateCcw, Loader2 } from "lucide-react";
 import type { TempOnboardingData } from "../../types";
 
 export default function ReadyLaunchStep({
@@ -188,7 +188,13 @@ export default function ReadyLaunchStep({
           <div className="tob-summary-row">
             <span className="tob-summary-label">Selected Mode</span>
             <span className="tob-summary-val" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Sparkles size={12} style={{ color: "#f5c518" }} />
+              {data.intent === "creator" ? (
+                <Video size={13} style={{ color: "#e8491d" }} />
+              ) : data.intent === "brand" ? (
+                <Store size={13} style={{ color: "#e8491d" }} />
+              ) : (
+                <Compass size={13} style={{ color: "#e8491d" }} />
+              )}
               <span>{roleTitle}</span>
             </span>
           </div>
@@ -235,7 +241,7 @@ export default function ReadyLaunchStep({
               gap: 8,
             }}
           >
-            <Sparkles size={14} />
+            <Check size={14} />
             <span>Success! In production, this completes onboarding and routes to {destination}</span>
           </div>
         )}

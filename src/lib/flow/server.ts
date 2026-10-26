@@ -105,7 +105,7 @@ function nextOnboardingStep(row: FlowRow): OnboardingStep | null {
   const step = row["onboardingStep"];
   if (step === "DONE") return null;
   if (step && ONBOARDING_STEP_IDS.has(step)) return step as OnboardingStep;
-  return "welcome";
+  return "interests";
 }
 
 export const getFlowState = cache(async function getFlowState(): Promise<FlowState> {
@@ -245,7 +245,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
       role: "USER",
       username: null,
       onboardingStep: null,
-      nextOnboardingStep: "welcome",
+      nextOnboardingStep: "interests",
       plan: "FREE",
       planStatus: "NONE",
       quota: null,

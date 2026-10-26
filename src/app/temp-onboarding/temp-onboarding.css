@@ -959,10 +959,12 @@
   transform: scale(0.98);
 }
 
-.gn-minimal-role-card--active {
-  background: rgba(255, 87, 34, 0.1);
-  border-color: #ff5722;
-  box-shadow: 0 0 18px rgba(255, 87, 34, 0.2);
+.gn-minimal-role-card--active,
+.gn-minimal-role-card.gn-minimal-role-card--active,
+.gn-minimal-role-card.gn-minimal-role-card--active:hover {
+  background: rgba(255, 87, 34, 0.12) !important;
+  border-color: #ff5722 !important;
+  box-shadow: 0 0 18px rgba(255, 87, 34, 0.25) !important;
 }
 
 /* Custom Handcrafted Icon Discs */

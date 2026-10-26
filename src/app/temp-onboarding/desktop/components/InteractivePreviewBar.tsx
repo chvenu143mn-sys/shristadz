@@ -5,11 +5,10 @@ import { Sparkles, RotateCcw, Wand2, ShieldCheck, CheckCircle } from "lucide-rea
 import type { StepKey } from "../../types";
 
 const STEPS: { key: StepKey; num: number; label: string }[] = [
-  { key: "welcome", num: 1, label: "Welcome" },
-  { key: "interests", num: 2, label: "Interests" },
-  { key: "identity", num: 3, label: "Identity" },
-  { key: "intent", num: 4, label: "Mode" },
-  { key: "ready", num: 5, label: "Launch" },
+  { key: "interests", num: 1, label: "Interests" },
+  { key: "identity", num: 2, label: "Identity" },
+  { key: "intent", num: 3, label: "Mode" },
+  { key: "ready", num: 4, label: "Launch" },
 ];
 
 export default function InteractivePreviewBar({
@@ -62,7 +61,6 @@ export default function InteractivePreviewBar({
           onClick={onAutofill}
           title="Autofill realistic sample data"
         >
-          <Wand2 size={12} />
           <span>Quick Fill</span>
         </button>
         <button

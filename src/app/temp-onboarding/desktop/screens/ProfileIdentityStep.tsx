@@ -297,7 +297,7 @@ export default function ProfileIdentityStep({
                   className="tob-avatar-fit-toggle"
                   onClick={() => setAvatarFit(avatarFit === "cover" ? "contain" : "cover")}
                 >
-                  {avatarFit === "cover" ? "🔍 Fill Mode" : "🖼️ Fit Whole Image"}
+                  {avatarFit === "cover" ? "Fill Mode" : "Fit Image"}
                 </button>
               )}
 

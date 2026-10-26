@@ -926,10 +926,12 @@
   transform: translateY(-1px);
 }
 
-.tob-mode-card--active {
-  background: linear-gradient(145deg, rgba(232, 73, 29, 0.16) 0%, rgba(22, 24, 30, 0.9) 100%);
-  border-color: #e8491d;
-  box-shadow: 0 0 20px rgba(232, 73, 29, 0.2);
+.tob-mode-card--active,
+.tob-mode-card.tob-mode-card--active,
+.tob-mode-card.tob-mode-card--active:hover {
+  background: linear-gradient(145deg, rgba(232, 73, 29, 0.18) 0%, rgba(22, 24, 30, 0.95) 100%) !important;
+  border-color: #e8491d !important;
+  box-shadow: 0 0 24px rgba(232, 73, 29, 0.28) !important;
 }
 
 .tob-mode-icon-box {

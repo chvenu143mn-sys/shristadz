@@ -26,7 +26,7 @@ import type {
 } from "./types";
 import "./temp-onboarding.css";
 
-const STEP_ORDER: StepKey[] = ["interests", "identity"];
+const STEP_ORDER: StepKey[] = ["interests", "identity", "intent", "ready"];
 
 export default function TempOnboardingFlow({
   categories = [],
@@ -119,26 +119,42 @@ export default function TempOnboardingFlow({
 
   // Checkpoint step progress in Supabase
   useEffect(() => {
-    const s = step === "interests" ? "interests" : "username";
+    const s =
+      step === "interests"
+        ? "interests"
+        : step === "identity"
+          ? "username"
+          : "creator-intent";
     void saveOnboardingStep(s);
   }, [step]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const currentIndex = STEP_ORDER.indexOf(step);
+  const stepNumber = currentIndex >= 0 ? currentIndex + 1 : 1;
+
   const goNext = useCallback(() => {
-    if (step === "interests") {
-      setStep("identity");
-    }
-  }, [step]);
+    setStep((curr) => {
+      const idx = STEP_ORDER.indexOf(curr);
+      if (idx < STEP_ORDER.length - 1) {
+        return STEP_ORDER[idx + 1];
+      }
+      return curr;
+    });
+  }, []);
 
   const goBack = useCallback(() => {
-    if (step === "identity") {
-      setStep("interests");
-    }
-  }, [step]);
+    setStep((curr) => {
+      const idx = STEP_ORDER.indexOf(curr);
+      if (idx > 0) {
+        return STEP_ORDER[idx - 1];
+      }
+      return curr;
+    });
+  }, []);
 
   const handleSkip = useCallback(() => {
-    setStep("identity");
+    setStep("ready");
   }, []);
 
   const toggleCategory = useCallback((slug: string) => {
@@ -175,11 +191,15 @@ export default function TempOnboardingFlow({
   const isInterestsReady = data.selectedCategories.length >= 1;
   const isHandleValid = availability.status === "available" && data.username.trim().length >= USERNAME_MIN_LENGTH;
 
+  const roleTitle =
+    data.intent === "creator"
+      ? "Creator Showcase"
+      : data.intent === "brand"
+        ? "Brand Deals"
+        : "Watch & Discover";
+
   const handleLaunch = () => {
     if (isSubmitting) return;
-    if (availability.status === "checking" || availability.status === "taken" || availability.status === "invalid") {
-      return;
-    }
     if (onComplete) {
       onComplete(data);
     }
@@ -200,12 +220,12 @@ export default function TempOnboardingFlow({
 
       {/* ==================== TOP NAVIGATION BAR ==================== */}
       <header className="gn-nav-bar">
-        {step === "identity" ? (
+        {currentIndex > 0 ? (
           <button
             type="button"
             className="gn-nav-btn"
             onClick={goBack}
-            aria-label="Go back to interests"
+            aria-label="Go back"
           >
             <ChevronLeft size={22} strokeWidth={2.4} />
           </button>
@@ -213,24 +233,22 @@ export default function TempOnboardingFlow({
           <div className="gn-nav-spacer" />
         )}
 
-        {/* 2-Segment Progress Indicator */}
+        {/* 4-Segment Progress Indicator */}
         <div
           className="gn-segmented-progress"
           role="progressbar"
-          aria-label={step === "interests" ? "Step 1 of 2: Curate Feed" : "Step 2 of 2: Profile & Handle"}
-          aria-valuenow={step === "interests" ? 1 : 2}
+          aria-label={`Step ${stepNumber} of 4`}
+          aria-valuenow={stepNumber}
           aria-valuemin={1}
-          aria-valuemax={2}
+          aria-valuemax={4}
         >
-          <div className="gn-progress-segment gn-progress-segment--active" />
-          <div
-            className={`gn-progress-segment ${
-              step === "identity" ? "gn-progress-segment--active" : ""
-            }`}
-          />
+          <div className={`gn-progress-segment ${stepNumber >= 1 ? "gn-progress-segment--active" : ""}`} />
+          <div className={`gn-progress-segment ${stepNumber >= 2 ? "gn-progress-segment--active" : ""}`} />
+          <div className={`gn-progress-segment ${stepNumber >= 3 ? "gn-progress-segment--active" : ""}`} />
+          <div className={`gn-progress-segment ${stepNumber >= 4 ? "gn-progress-segment--active" : ""}`} />
         </div>
 
-        {step === "interests" ? (
+        {step === "interests" || step === "intent" ? (
           <button type="button" className="gn-skip-btn" onClick={handleSkip}>
             Skip
           </button>
@@ -245,7 +263,7 @@ export default function TempOnboardingFlow({
         {step === "interests" && (
           <div>
             <div className="gn-title-group">
-              <div className="gn-step-tag">Step 1 of 2 · Curate Feed</div>
+              <div className="gn-step-tag">Step 1 of 4 · Curate Feed</div>
               <h1 className="gn-title">What do you love?</h1>
               <p className="gn-subtitle">Pick 3 or more topics to personalize your video discovery feed.</p>
             </div>
@@ -292,7 +310,7 @@ export default function TempOnboardingFlow({
         {step === "identity" && (
           <div className="gn-id-studio">
             <div className="gn-title-group">
-              <div className="gn-step-tag">Step 2 of 2 · Claim Profile</div>
+              <div className="gn-step-tag">Step 2 of 4 · Claim Profile</div>
               <h1 className="gn-title">Set your handle</h1>
               <p className="gn-subtitle">Choose your unique @username for comments and your profile link.</p>
             </div>
@@ -347,7 +365,7 @@ export default function TempOnboardingFlow({
               </div>
             </div>
 
-            {/* Clean Avatar Showcase with Photo Upload (No multi-color rainbow swatches) */}
+            {/* Clean Avatar Showcase with Photo Upload (No emojis, no rainbow swatches) */}
             <div className="gn-avatar-hero-container">
               <div
                 className="gn-avatar-hero-ring"
@@ -371,7 +389,7 @@ export default function TempOnboardingFlow({
                 </div>
               </div>
 
-              {/* Avatar Photo Controls */}
+              {/* Avatar Photo Controls without emojis */}
               <div className="gn-avatar-hero-actions">
                 <button
                   type="button"
@@ -389,7 +407,7 @@ export default function TempOnboardingFlow({
                       className="gn-avatar-fit-toggle"
                       onClick={() => setAvatarFit(avatarFit === "cover" ? "contain" : "cover")}
                     >
-                      {avatarFit === "cover" ? "Zoom: Fill" : "Fit Image"}
+                      {avatarFit === "cover" ? "Fill Mode" : "Fit Image"}
                     </button>
                     <button
                       type="button"
@@ -459,58 +477,191 @@ export default function TempOnboardingFlow({
                 <span>{availability.message || "Letters, numbers, underscores (3–30 characters)"}</span>
               </div>
             </div>
+          </div>
+        )}
 
-            {/* Experience Mode Selector (Compact Pills) */}
-            <div style={{ marginTop: 6 }}>
-              <div className="gn-input-label" style={{ marginBottom: 8 }}>
-                Experience Mode
+        {/* STEP 3: EXPERIENCE MODE (ROLE / INTENT) */}
+        {step === "intent" && (
+          <div>
+            <div className="gn-title-group">
+              <div className="gn-step-tag">Step 3 of 4 · Experience Mode</div>
+              <h1 className="gn-title">How do you want to start?</h1>
+              <p className="gn-subtitle">Pick your primary mode. You can unlock creator features anytime in Settings.</p>
+            </div>
+
+            <div className="gn-role-container" role="radiogroup" aria-label="Select your mode">
+              <button
+                type="button"
+                className={`gn-minimal-role-card ${
+                  data.intent === "user" ? "gn-minimal-role-card--active" : ""
+                }`}
+                onClick={() => setData((prev) => ({ ...prev, intent: "user" }))}
+                role="radio"
+                aria-checked={data.intent === "user"}
+              >
+                <div className="gn-role-custom-icon gn-role-custom-icon--shop">
+                  <Compass size={22} strokeWidth={2.4} />
+                </div>
+                <div className="gn-minimal-text">
+                  <div className="gn-minimal-title">Watch &amp; Discover</div>
+                  <div className="gn-minimal-sub">Browse video reviews &amp; deal links</div>
+                </div>
+                <div className="gn-minimal-check">
+                  {data.intent === "user" ? <Check size={12} strokeWidth={3.5} /> : null}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className={`gn-minimal-role-card ${
+                  data.intent === "creator" ? "gn-minimal-role-card--active" : ""
+                }`}
+                onClick={() => setData((prev) => ({ ...prev, intent: "creator" }))}
+                role="radio"
+                aria-checked={data.intent === "creator"}
+              >
+                <div className="gn-role-custom-icon gn-role-custom-icon--creator">
+                  <Video size={22} strokeWidth={2.4} />
+                </div>
+                <div className="gn-minimal-text">
+                  <div className="gn-minimal-title">Creator Showcase</div>
+                  <div className="gn-minimal-sub">Post reviews with affiliate links</div>
+                </div>
+                <div className="gn-minimal-check">
+                  {data.intent === "creator" ? <Check size={12} strokeWidth={3.5} /> : null}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className={`gn-minimal-role-card ${
+                  data.intent === "brand" ? "gn-minimal-role-card--active" : ""
+                }`}
+                onClick={() => setData((prev) => ({ ...prev, intent: "brand" }))}
+                role="radio"
+                aria-checked={data.intent === "brand"}
+              >
+                <div className="gn-role-custom-icon gn-role-custom-icon--brand">
+                  <Store size={22} strokeWidth={2.4} />
+                </div>
+                <div className="gn-minimal-text">
+                  <div className="gn-minimal-title">Brand Deals</div>
+                  <div className="gn-minimal-sub">Book display slots on Deals page</div>
+                </div>
+                <div className="gn-minimal-check">
+                  {data.intent === "brand" ? <Check size={12} strokeWidth={3.5} /> : null}
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 4: READY / SUMMARY & LAUNCH */}
+        {step === "ready" && (
+          <div className="gn-pass-container">
+            <div className="gn-celebrate-header">
+              <div
+                className="gn-celebrate-badge"
+                style={{
+                  background: "rgba(232, 73, 29, 0.16)",
+                  border: "1.5px solid rgba(232, 73, 29, 0.4)",
+                  color: "#e8491d",
+                }}
+              >
+                <Check size={26} strokeWidth={3} />
               </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h1
+                  className="gn-title"
+                  style={{
+                    fontSize: 22,
+                    margin: 0,
+                    wordBreak: "break-word",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  You&apos;re All Set, @{data.username}!
+                </h1>
+                <p className="gn-subtitle" style={{ fontSize: 13 }}>
+                  Your profile is configured and ready to explore.
+                </p>
+              </div>
+            </div>
+
+            {/* Apple Wallet Style Discovery Pass */}
+            <div className="gn-digital-pass">
+              <div className="gn-pass-top">
+                <span className="gn-pass-brand-label">Getnayi Member Pass</span>
+                <span className="gn-pass-id-chip">#GN-2026</span>
+              </div>
+
+              <div className="gn-pass-user-strip" style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                <div
+                  className="gn-pass-avatar"
+                  style={{
+                    background: data.avatarUrl ? "transparent" : "linear-gradient(135deg, #e8491d 0%, #c93e17 100%)",
+                    boxShadow: "0 0 16px rgba(232, 73, 29, 0.35)",
+                    flexShrink: 0,
+                  }}
+                >
+                  {data.avatarUrl ? (
+                    <img src={data.avatarUrl} alt="Avatar" />
+                  ) : (
+                    initialLetter
+                  )}
+                </div>
+                <div className="gn-pass-user-info" style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
+                  <div
+                    className="gn-pass-fullname"
+                    style={{
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      maxWidth: "100%",
+                    }}
+                  >
+                    {data.displayName || data.username}
+                  </div>
+                  <div
+                    className="gn-pass-handle"
+                    style={{
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      maxWidth: "100%",
+                    }}
+                  >
+                    @{data.username}
+                  </div>
+                </div>
+              </div>
+
+              {/* Dynamic Selected Mode Summary Row with matching Icon (No Star icon!) */}
               <div
                 style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 10,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "10px 14px",
+                  borderRadius: 12,
+                  background: "rgba(255, 255, 255, 0.04)",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  marginTop: 10,
                 }}
-                role="radiogroup"
-                aria-label="Select your mode"
               >
-                <button
-                  type="button"
-                  className={`gn-minimal-role-card ${
-                    data.intent === "user" ? "gn-minimal-role-card--active" : ""
-                  }`}
-                  style={{ padding: "12px 14px" }}
-                  onClick={() => setData((prev) => ({ ...prev, intent: "user" }))}
-                  role="radio"
-                  aria-checked={data.intent === "user"}
-                >
-                  <div className="gn-role-custom-icon gn-role-custom-icon--shop" style={{ width: 34, height: 34 }}>
-                    <Compass size={18} strokeWidth={2.4} />
-                  </div>
-                  <div className="gn-minimal-text">
-                    <div className="gn-minimal-title" style={{ fontSize: 13 }}>Watch &amp; Shop</div>
-                    <div className="gn-minimal-sub" style={{ fontSize: 11 }}>Browse feeds</div>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  className={`gn-minimal-role-card ${
-                    data.intent === "creator" ? "gn-minimal-role-card--active" : ""
-                  }`}
-                  style={{ padding: "12px 14px" }}
-                  onClick={() => setData((prev) => ({ ...prev, intent: "creator" }))}
-                  role="radio"
-                  aria-checked={data.intent === "creator"}
-                >
-                  <div className="gn-role-custom-icon gn-role-custom-icon--creator" style={{ width: 34, height: 34 }}>
-                    <Video size={18} strokeWidth={2.4} />
-                  </div>
-                  <div className="gn-minimal-text">
-                    <div className="gn-minimal-title" style={{ fontSize: 13 }}>Creator</div>
-                    <div className="gn-minimal-sub" style={{ fontSize: 11 }}>Post reviews</div>
-                  </div>
-                </button>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.5)" }}>
+                  Selected Mode
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700, color: "#ffffff" }}>
+                  {data.intent === "creator" ? (
+                    <Video size={15} style={{ color: "#e8491d" }} />
+                  ) : data.intent === "brand" ? (
+                    <Store size={15} style={{ color: "#e8491d" }} />
+                  ) : (
+                    <Compass size={15} style={{ color: "#e8491d" }} />
+                  )}
+                  <span>{roleTitle}</span>
+                </span>
               </div>
             </div>
           </div>
@@ -535,6 +686,30 @@ export default function TempOnboardingFlow({
         )}
 
         {step === "identity" && (
+          <button
+            type="button"
+            className="gn-btn-primary"
+            disabled={!isHandleValid}
+            style={!isHandleValid ? { opacity: 0.65, cursor: "not-allowed" } : undefined}
+            onClick={goNext}
+          >
+            <span>Continue to Mode</span>
+            <ArrowRight size={18} strokeWidth={2.8} />
+          </button>
+        )}
+
+        {step === "intent" && (
+          <button
+            type="button"
+            className="gn-btn-primary"
+            onClick={goNext}
+          >
+            <span>Continue to Summary</span>
+            <ArrowRight size={18} strokeWidth={2.8} />
+          </button>
+        )}
+
+        {step === "ready" && (
           <>
             {submitError && (
               <div
@@ -557,12 +732,8 @@ export default function TempOnboardingFlow({
             <button
               type="button"
               className="gn-btn-primary"
-              disabled={isSubmitting || !isHandleValid}
-              style={
-                isSubmitting || !isHandleValid
-                  ? { opacity: 0.65, cursor: isSubmitting ? "wait" : "not-allowed" }
-                  : undefined
-              }
+              disabled={isSubmitting}
+              style={isSubmitting ? { opacity: 0.8, cursor: "wait" } : undefined}
               onClick={handleLaunch}
             >
               {isSubmitting ? (
@@ -574,6 +745,12 @@ export default function TempOnboardingFlow({
                 <>
                   <Video size={18} strokeWidth={2.4} />
                   <span>Continue to Creator Application</span>
+                  <ArrowRight size={18} strokeWidth={2.8} />
+                </>
+              ) : data.intent === "brand" ? (
+                <>
+                  <Store size={18} strokeWidth={2.4} />
+                  <span>Continue to Brand Application</span>
                   <ArrowRight size={18} strokeWidth={2.8} />
                 </>
               ) : (

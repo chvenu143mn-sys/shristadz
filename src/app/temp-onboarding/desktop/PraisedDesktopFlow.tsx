@@ -4,7 +4,6 @@ import React, { useState, useCallback, useMemo, useEffect } from "react";
 import { saveOnboardingStep } from "@/lib/supabase/flow-actions";
 import InteractivePreviewBar from "./components/InteractivePreviewBar";
 import OnboardingHeader from "./components/OnboardingHeader";
-import WelcomeHeroStep from "./screens/WelcomeHeroStep";
 import InterestsStep from "./screens/InterestsStep";
 import ProfileIdentityStep from "./screens/ProfileIdentityStep";
 import IntentStep from "./screens/IntentStep";
@@ -18,10 +17,10 @@ import type {
 } from "../types";
 import "./praised-desktop.css";
 
-const STEP_ORDER: StepKey[] = ["welcome", "interests", "identity", "intent", "ready"];
+const STEP_ORDER: StepKey[] = ["interests", "identity", "intent", "ready"];
 
 const STEP_TITLES: Record<StepKey, string> = {
-  welcome: "Discover Getnayi",
+  welcome: "Curate Topics",
   interests: "Curate Topics",
   identity: "Claim Identity",
   intent: "Choose Mode",
@@ -102,7 +101,7 @@ export default function PraisedDesktopFlow({
   }, [categories]);
 
   const currentIndex = STEP_ORDER.indexOf(step);
-  const stepNumber = Math.min(4, Math.max(1, currentIndex)); // Steps 1 to 4 for header progress
+  const stepNumber = currentIndex >= 0 ? currentIndex + 1 : 1;
 
   // Step transitions
   const goNext = useCallback(() => {
@@ -162,7 +161,7 @@ export default function PraisedDesktopFlow({
   // Sandbox helper: Reset
   const handleReset = useCallback(() => {
     setData(INITIAL_DATA);
-    setStep("welcome");
+    setStep("interests");
   }, []);
 
   return (
@@ -186,7 +185,7 @@ export default function PraisedDesktopFlow({
       {/* Main card stage */}
       <main className="tob-main">
         <div className={`tob-card ${step === "identity" ? "tob-card--wide" : ""}`}>
-          {step !== "welcome" && step !== "ready" && (
+          {step !== "ready" && (
             <OnboardingHeader
               stepNumber={stepNumber}
               totalSteps={4}
@@ -195,13 +194,6 @@ export default function PraisedDesktopFlow({
               showSkip={step === "interests" || step === "intent"}
               onBack={goBack}
               onSkip={handleSkip}
-            />
-          )}
-
-          {step === "welcome" && (
-            <WelcomeHeroStep
-              creators={creators}
-              onStart={goNext}
             />
           )}
 

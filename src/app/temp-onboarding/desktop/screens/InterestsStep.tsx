@@ -214,9 +214,8 @@ export default function InterestsStep({
           type="button"
           className="tob-btn-ghost"
           onClick={handleQuickPick}
-          style={{ height: 40, padding: "0 12px" }}
+          style={{ height: 40, padding: "0 14px" }}
         >
-          <Sparkles size={13} style={{ color: "#ff7e54" }} />
           <span>Quick Pick Top 3</span>
         </button>
       </div>
@@ -242,10 +241,7 @@ export default function InterestsStep({
                 </>
               )}
               <div className="tob-interest-content-wrap">
-                <div className="tob-interest-icon-row">
-                  <div className="tob-interest-icon">
-                    <CategoryIcon name={cat.iconName} />
-                  </div>
+                <div className="tob-interest-icon-row" style={{ justifyContent: "flex-end" }}>
                   <div className="tob-interest-check-ring">
                     {isSelected && <Check size={11} strokeWidth={3} />}
                   </div>

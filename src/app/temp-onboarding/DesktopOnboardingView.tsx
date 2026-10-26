@@ -53,7 +53,7 @@ export default function DesktopOnboardingView({
             className="au-onbCta"
             onClick={() => {
               alert(
-                `💻 Earlier Desktop Flow Completed!\n\nPayload:\nHandle: @${username}\nCategories: ${selectedCategories.join(", ") || "None"}\nRole Intent: ${intent}`
+                `Earlier Desktop Flow Completed!\n\nPayload:\nHandle: @${username}\nCategories: ${selectedCategories.join(", ") || "None"}\nRole Intent: ${intent}`
               );
             }}
           >

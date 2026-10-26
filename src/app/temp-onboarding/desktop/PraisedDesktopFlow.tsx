@@ -41,6 +41,8 @@ export default function PraisedDesktopFlow({
   categories = [],
   creators = [],
   initialUsername = "",
+  initialName = "",
+  initialAvatarUrl = null,
   showPreviewBar = true,
   onComplete,
   isSubmitting = false,
@@ -49,15 +51,30 @@ export default function PraisedDesktopFlow({
   categories: CategoryItem[];
   creators: CreatorHighlight[];
   initialUsername?: string;
+  initialName?: string;
+  initialAvatarUrl?: string | null;
   showPreviewBar?: boolean;
   onComplete?: (data: TempOnboardingData) => void;
   isSubmitting?: boolean;
   submitError?: string | null;
 }) {
-  const [step, setStep] = useState<StepKey>("welcome");
+  const suggestedHandle = useMemo(() => {
+    if (initialUsername && initialUsername !== "alex" && !initialUsername.startsWith("user")) {
+      return initialUsername.toLowerCase().replace(/[^a-z0-9_]/g, "");
+    }
+    if (initialName) {
+      const cleanName = initialName.toLowerCase().trim().replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").slice(0, 20);
+      if (cleanName.length >= 3) return cleanName;
+    }
+    return (initialUsername || "").toLowerCase().replace(/[^a-z0-9_]/g, "");
+  }, [initialName, initialUsername]);
+
+  const [step, setStep] = useState<StepKey>("interests");
   const [data, setData] = useState<TempOnboardingData>(() => ({
     ...INITIAL_DATA,
-    username: initialUsername || "",
+    username: suggestedHandle,
+    displayName: initialName || initialUsername || "Member",
+    avatarUrl: initialAvatarUrl || null,
   }));
   const [isLiveApi, setIsLiveApi] = useState(true);
 

@@ -197,7 +197,10 @@ export default async function OnboardingPage({
       creators={creators}
       initialDevice={initialDevice}
       initialUsername={state.username ?? ""}
-      showPreviewBar={isPreview}
+      initialName={state.name ?? ""}
+      initialAvatarUrl={state.image ?? null}
+      showPreviewBar={false}
+      showSwitcher={false}
     />
   );
 }

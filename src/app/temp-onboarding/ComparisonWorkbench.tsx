@@ -17,6 +17,8 @@ export default function ComparisonWorkbench({
   creators = [],
   initialDevice = "desktop",
   initialUsername = "",
+  initialName = "",
+  initialAvatarUrl = null,
   showPreviewBar = false,
   showSwitcher = false,
   onComplete,
@@ -25,6 +27,8 @@ export default function ComparisonWorkbench({
   creators: CreatorHighlight[];
   initialDevice?: "desktop" | "mobile";
   initialUsername?: string;
+  initialName?: string;
+  initialAvatarUrl?: string | null;
   showPreviewBar?: boolean;
   showSwitcher?: boolean;
   onComplete?: (data: TempOnboardingData) => Promise<void> | void;
@@ -42,7 +46,7 @@ export default function ComparisonWorkbench({
     if (viewParam === "mobile" || viewParam === "desktop") {
       setDevice(viewParam);
     }
-    if (params.get("switcher") === "true" || params.get("preview") === "true") {
+    if (showSwitcher && (params.get("switcher") === "true" || params.get("preview") === "true")) {
       setShowPill(true);
     }
 
@@ -132,7 +136,7 @@ export default function ComparisonWorkbench({
   return (
     <div className="gn-adaptive-root">
       {/* Floating Device Preview Switcher Pill (Hidden in production) */}
-      {showPill && (
+      {showSwitcher && showPill && (
         <div className="gn-adaptive-switcher-pill">
           {activeMode === "desktop" ? (
             <button
@@ -174,6 +178,8 @@ export default function ComparisonWorkbench({
             categories={categories}
             creators={creators}
             initialUsername={initialUsername}
+            initialName={initialName}
+            initialAvatarUrl={initialAvatarUrl}
             showPreviewBar={showPreviewBar}
             onComplete={handleLaunch}
             isSubmitting={isSubmitting}
@@ -186,6 +192,8 @@ export default function ComparisonWorkbench({
             categories={categories}
             creators={creators}
             initialUsername={initialUsername}
+            initialName={initialName}
+            initialAvatarUrl={initialAvatarUrl}
             showPreviewBar={showPreviewBar}
             onComplete={handleLaunch}
             isSubmitting={isSubmitting}

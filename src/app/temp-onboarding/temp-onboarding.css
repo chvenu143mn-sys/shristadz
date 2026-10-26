@@ -921,6 +921,10 @@
   color: #34d399;
 }
 
+.gn-input-feedback--error {
+  color: #ef4444;
+}
+
 .gn-input-feedback--muted {
   color: rgba(255, 255, 255, 0.4);
 }

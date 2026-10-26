@@ -6,11 +6,7 @@ import { USERNAME_MIN_LENGTH, USERNAME_MAX_LENGTH, USERNAME_PATTERN } from "@/li
 import { suggestUsernames } from "@/features/auth/onboarding/suggestions";
 
 const AVATAR_GRADIENTS = [
-  { id: "fire", bg: "linear-gradient(135deg, #e8491d, #f5c518)", label: "Fiery Orange" },
-  { id: "violet", bg: "linear-gradient(135deg, #8b5cf6, #ec4899)", label: "Cyber Pink" },
-  { id: "ocean", bg: "linear-gradient(135deg, #06b6d4, #3b82f6)", label: "Electric Blue" },
-  { id: "emerald", bg: "linear-gradient(135deg, #10b981, #06b6d4)", label: "Mint Green" },
-  { id: "gold", bg: "linear-gradient(135deg, #f59e0b, #d97706)", label: "Solar Gold" },
+  { id: "brand", bg: "linear-gradient(135deg, #e8491d, #c93e17)", label: "Getnayi Coral" },
 ];
 
 export default function ProfileIdentityStep({
@@ -320,18 +316,7 @@ export default function ProfileIdentityStep({
               )}
             </div>
 
-            <div className="tob-avatar-row" style={{ marginTop: 10 }}>
-              {AVATAR_GRADIENTS.map((grad) => (
-                <button
-                  key={grad.id}
-                  type="button"
-                  className={`tob-avatar-swatch ${avatarColor === grad.id && !avatarUrl ? "tob-avatar-swatch--active" : ""}`}
-                  style={{ background: grad.bg }}
-                  onClick={() => onChange({ avatarColor: grad.id, avatarUrl: null })}
-                  title={grad.label}
-                />
-              ))}
-            </div>
+
           </div>
         </div>
 

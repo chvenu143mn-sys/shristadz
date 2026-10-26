@@ -43,6 +43,8 @@ export type FlowState = {
   userId: string | null;
   role: string | null;
   username: string | null;
+  name?: string | null;
+  image?: string | null;
   onboardingStep: OnboardingStep | null;
   nextOnboardingStep: OnboardingStep | null;
   plan: string;
@@ -71,6 +73,8 @@ export const INITIAL_FLOW_STATE: FlowState = {
   userId: null,
   role: null,
   username: null,
+  name: null,
+  image: null,
   onboardingStep: null,
   nextOnboardingStep: null,
   plan: "FREE",

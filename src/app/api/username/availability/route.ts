@@ -42,10 +42,13 @@ export async function GET(request: Request) {
       {
         cookies: {
           getAll() {
-            return request.headers.get("cookie")?.split(";").map((c) => {
-              const [name, value] = c.trim().split("=");
+            const cookieHeader = request.headers.get("cookie");
+            if (!cookieHeader) return [];
+            return cookieHeader.split(";").map((c) => {
+              const [name, ...valueParts] = c.trim().split("=");
+              const value = valueParts.join("=");
               return { name, value };
-            }) ?? [];
+            });
           },
           setAll() {
             // No need to set cookies in this read-only API
@@ -56,8 +59,7 @@ export async function GET(request: Request) {
     
     const { data: authUser, error: authError } = await supabase.auth.getUser();
     
-    // For unauthenticated users, check if username exists without user exclusion
-    // (they can claim any username that isn't taken by someone else)
+    // For unauthenticated users, check if username exists directly
     if (!authUser?.user?.id || authError) {
       const { data: existing, error: checkError } = await supabase
         .from("User")
@@ -71,7 +73,7 @@ export async function GET(request: Request) {
           return NextResponse.json({ available: true, username });
         }
         // Other error
-        console.error("[username] check failed:", checkError.message, checkError.code);
+        console.error("[username] unauthenticated check failed:", checkError.message, checkError.code);
         return NextResponse.json({ available: false, reason: `Unable to check username: ${checkError.message}` });
       }
       
@@ -79,14 +81,41 @@ export async function GET(request: Request) {
       return NextResponse.json({ available: false, reason: "Username already taken" });
     }
     
-    const { data, error } = await supabase.rpc("check_username_available", { p_username: username });
-
-    if (error) {
-      console.error("[username] RPC check failed:", error.message, error.code);
+    // For authenticated users, check if username is taken by another user
+    // Exclude the current user's existing username from the check
+    const userId = authUser.user.id;
+    
+    // First, check if this user already has this username
+    const { data: ownProfile } = await supabase
+      .from("User")
+      .select("username")
+      .eq("id", userId)
+      .single();
+    
+    // If user already has this username, it's available to them
+    if (ownProfile?.username?.toLowerCase() === username) {
+      return NextResponse.json({ available: true, username });
+    }
+    
+    // Check if another user has taken this username
+    const { data: existing, error: checkError } = await supabase
+      .from("User")
+      .select("username")
+      .eq("username", username)
+      .neq("id", userId)
+      .single();
+    
+    if (checkError) {
+      // PGRST116: No row found = username is available
+      if (checkError.code === "PGRST116") {
+        return NextResponse.json({ available: true, username });
+      }
+      console.error("[username] authenticated check failed:", checkError.message, checkError.code);
       return NextResponse.json({ available: false, reason: "Unable to check username." });
     }
-
-    return NextResponse.json({ available: !!data, username });
+    
+    // Row found = username is taken by someone else
+    return NextResponse.json({ available: false, reason: "Username already taken" });
   } catch (e) {
     console.error("[username] unexpected error:", e);
     return NextResponse.json({ available: false, reason: "Check timed out. Try again." });

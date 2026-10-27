@@ -84,8 +84,17 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getUser();
     const rawUsername = typeof user?.user_metadata?.username === "string" ? user.user_metadata.username : null;
     const username = rawUsername ? rawUsername.trim().toLowerCase() : null;
+    // Pass auth metadata via p_auth_meta so the RPC can INSERT the User row
+    // if the handle_new_user trigger hasn't run yet (Google OAuth edge case).
+    // p_profile is left null — it's for beauty profile data, not metadata.
+    const authMeta = {
+      email: user?.email ?? null,
+      name: user?.user_metadata?.name ?? user?.user_metadata?.full_name ?? null,
+      avatar_url: user?.user_metadata?.avatar_url ?? null,
+    };
     const { error: onboardingError } = await supabase.rpc("complete_my_onboarding", {
       p_username: username ?? null,
+      p_auth_meta: authMeta,
     });
     if (onboardingError) {
       console.error("[auth-callback] complete_my_onboarding failed:", onboardingError.message);

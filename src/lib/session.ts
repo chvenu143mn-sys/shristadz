@@ -2,7 +2,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { recallFlowProfile, verifyAuthUser } from "@/lib/supabase/auth-user-cache";
-import { isReservedUsername } from "@/lib/validate";
 import { cache } from "react";
 import { beginRenderTiming } from "@/lib/server-timing-render";
 
@@ -72,33 +71,23 @@ export const getCurrentUser = cache(
       if (error) throw error;
       if (data && data.length > 0) return { ...(data[0] as CurrentUserWithAuth), auth };
 
-      // ponytail: profiles are created by the on_auth_user_created trigger (handle_new_user).
-      // This insert fallback is best-effort only: client roles have no INSERT grant on User
-      // and the table requires NOT NULL columns we don't set, so permission/constraint errors
-      // are expected and must not surface as a 500.
-      const base = authUser.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "") || "user";
-      const start = isReservedUsername(base) ? 1 : 0;
-      let claimed = false;
-      for (let i = start; i < start + 12; i++) {
-        const username = i === 0 ? base : `${base}${i}`;
-        if (isReservedUsername(username)) continue;
-        const { error: insErr } = await sb.from("User").insert({
-          id: authUser.id,
-          email: authUser.email,
-          username,
-          name: authUser.user_metadata?.name ?? authUser.user_metadata?.full_name ?? username,
-          image: authUser.user_metadata?.avatar_url ?? null,
-          updatedAt: new Date().toISOString(),
-        });
-        if (!insErr) {
-          claimed = true;
-          break;
-        }
-        const msg = insErr.message;
-        if (msg.includes("permission denied") || msg.includes("null value") || msg.includes("username") || msg.includes("duplicate") || msg.includes("already exists")) continue;
-        throw insErr;
+      // ponytail: profiles are normally created by the on_auth_user_created trigger.
+      // If the trigger didn't fire (or failed), the user is authenticated in GoTrue
+      // but has no User row. The complete_my_onboarding RPC is SECURITY DEFINER and
+      // will INSERT the row when missing, using auth metadata passed via p_auth_meta.
+      // This is the only path that can create a row the client role can't INSERT.
+      const authMeta = {
+        email: authUser.email,
+        name: authUser.user_metadata?.name ?? authUser.user_metadata?.full_name ?? null,
+        avatar_url: authUser.user_metadata?.avatar_url ?? null,
+      };
+      const { error: onboardingErr } = await sb.rpc("complete_my_onboarding", {
+        p_auth_meta: authMeta,
+      });
+      if (onboardingErr) {
+        console.error("[getCurrentUser] complete_my_onboarding fallback failed:", onboardingErr.message);
+        return null;
       }
-      if (!claimed) return null;
 
       const { data: created } = await sb.rpc("get_my_auth_profile");
       const row = created && created.length > 0 ? (created[0] as CurrentUserWithAuth) : null;

@@ -373,8 +373,12 @@ export async function signUpWithPassword(
 
   if (data.session) {
     // Set the username and mark onboarding complete atomically during signup.
+    // Pass auth metadata so the RPC can INSERT the User row if the
+    // handle_new_user trigger hasn't run yet.
+    const authMeta = { email, name, avatar_url: null };
     const { error: onboardingError } = await supabase.rpc("complete_my_onboarding", {
       p_username: username,
+      p_auth_meta: authMeta,
     });
     if (onboardingError) {
       console.error("[signUp] complete_my_onboarding failed:", onboardingError.message);

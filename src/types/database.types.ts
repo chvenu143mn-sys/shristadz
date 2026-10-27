@@ -1537,7 +1537,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "complete_my_onboarding":
-{ Args: { "p_categories"?: string[],"p_content_preferences"?: Json,"p_profile"?: Json,"p_username"?: string }; Returns: string
+{ Args: { "p_auth_meta"?: Json,"p_categories"?: string[],"p_content_preferences"?: Json,"p_profile"?: Json,"p_username"?: string }; Returns: string
                            },
 "consume_mfa_recovery_code":
 { Args: { "p_code_hash": string,"p_user_id": string }; Returns: Json

@@ -160,10 +160,10 @@ export default async function OnboardingPage({
           id: c.id,
           name: c.name,
           slug: c.slug,
-          desc: fallback?.desc ?? "Curated discovery",
+          desc: "Curated discovery",
           imageUrl: c.imageUrl || fallback?.imageUrl || null,
           iconName: c.icon || fallback?.iconName || "Sparkles",
-        };
+        } as CategoryItem;
       });
     }
 

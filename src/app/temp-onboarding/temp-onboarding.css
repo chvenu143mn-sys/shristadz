@@ -1,5 +1,5 @@
 /* ===========================================================================
-   Getnayi — Mobile-Native Onboarding Flow (Refined Craft & UI/UX Standards)
+   Getnayi Onboarding Flow — App Color System (Charcoal Canvas, Vermillion Accent)
    =========================================================================== */
 
 /* Ensure the app's persistent global bottom navigation NEVER appears on onboarding */
@@ -12,51 +12,30 @@
   display: none !important;
 }
 
-/* Desktop backdrop: clean ambient container */
-.gn-onboarding-root {
-  min-height: 100dvh;
-  width: 100%;
-  background: #06070a;
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  margin: 0;
-  padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  color: #ffffff;
-  overflow-x: hidden;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Authentic Mobile Phone Viewport (max 420px, fills 100% on phones) */
+/* Mobile viewport: black canvas, full bleed */
 .gn-phone-screen {
   position: relative;
   width: 100%;
-  max-width: 420px;
   min-height: 100dvh;
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background-color: #0c0d12;
+  background: #000000;
   overflow: hidden;
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-/* Luminous ambient top glow */
+/* Ambient vermillion glow (matches app accent) */
 .gn-ambient-glow {
   position: absolute;
-  top: -80px;
+  bottom: -120px;
   left: 50%;
   transform: translateX(-50%);
-  width: 340px;
-  height: 220px;
-  background: radial-gradient(circle, rgba(255, 87, 34, 0.22) 0%, rgba(255, 87, 34, 0.03) 60%, transparent 80%);
+  width: 400px;
+  height: 180px;
+  background: radial-gradient(circle, rgba(232, 73, 45, 0.18) 0%, rgba(232, 73, 45, 0.02) 45%, transparent 70%);
   pointer-events: none;
   z-index: 0;
-  filter: blur(52px);
+  filter: blur(48px);
 }
 
 /* ===========================================================================
@@ -99,6 +78,12 @@
 .gn-nav-btn:active {
   transform: scale(0.92);
   background: rgba(255, 255, 255, 0.16);
+}
+
+/* Progress segments (matching app's vermillion accent) */
+.gn-progress-segment--active {
+  background: linear-gradient(90deg, #C93E17 0%, #E8491D 100%);
+  box-shadow: 0 0 8px rgba(232, 73, 29, 0.45);
 }
 
 .gn-nav-spacer {
@@ -245,11 +230,11 @@
 /* Professional Apple-grade primary button */
 .gn-btn-primary {
   width: 100%;
-  height: 52px;
-  background: linear-gradient(135deg, #ff5722 0%, #e64a19 100%);
+  min-height: 52px;
+  background: #C93E17;
   color: #ffffff;
   border: none;
-  border-radius: 15px;
+  border-radius: 12px;
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -258,14 +243,19 @@
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(255, 87, 34, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 16px rgba(232, 73, 29, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   transition: transform 80ms ease, box-shadow 80ms ease, opacity 100ms ease;
   touch-action: manipulation;
 }
 
 .gn-btn-primary:active:not(:disabled) {
   transform: scale(0.98);
-  box-shadow: 0 2px 8px rgba(255, 87, 34, 0.25);
+  background: #E8491D;
+  box-shadow: 0 2px 8px rgba(232, 73, 29, 0.25);
+}
+
+.gn-btn-primary:hover:not(:disabled) {
+  background: #E8491D;
 }
 
 .gn-btn-primary:disabled {
@@ -528,8 +518,8 @@
 }
 
 .gn-cat-photo-tile--selected {
-  border-color: #ff5722;
-  box-shadow: 0 0 18px rgba(255, 87, 34, 0.35);
+  border-color: #E8491D;
+  box-shadow: 0 0 18px rgba(232, 73, 29, 0.45);
 }
 
 .gn-cat-photo-bg {
@@ -553,7 +543,7 @@
 }
 
 .gn-cat-photo-tile--selected .gn-cat-photo-scrim {
-  background: linear-gradient(180deg, rgba(255, 87, 34, 0.15) 0%, rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(232, 73, 29, 0.15) 0%, rgba(0, 0, 0, 0.5) 45%, rgba(0, 0, 0, 0.92) 100%);
 }
 
 .gn-cat-photo-top {
@@ -580,8 +570,8 @@
 }
 
 .gn-cat-photo-tile--selected .gn-cat-photo-check {
-  background: #ff5722;
-  border-color: #ff5722;
+  background: #E8491D;
+  border-color: #E8491D;
 }
 
 .gn-cat-photo-bottom {
@@ -640,7 +630,7 @@
   color: #ffffff;
   flex-shrink: 0;
   overflow: hidden;
-  box-shadow: 0 0 20px rgba(255, 87, 34, 0.35);
+  box-shadow: 0 0 20px rgba(232, 73, 29, 0.35);
   transition: all 140ms ease;
   background-size: cover;
   background-position: center;
@@ -663,7 +653,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #ff7e54;
+  color: #D7D9DE;
   margin-bottom: 2px;
 }
 
@@ -963,9 +953,9 @@
 .gn-minimal-role-card--active,
 .gn-minimal-role-card.gn-minimal-role-card--active,
 .gn-minimal-role-card.gn-minimal-role-card--active:hover {
-  background: rgba(255, 87, 34, 0.12) !important;
-  border-color: #ff5722 !important;
-  box-shadow: 0 0 18px rgba(255, 87, 34, 0.25) !important;
+  background: rgba(232, 73, 29, 0.12) !important;
+  border-color: #E8491D !important;
+  box-shadow: 0 0 18px rgba(232, 73, 29, 0.25) !important;
 }
 
 /* Custom Handcrafted Icon Discs */
@@ -982,25 +972,25 @@
 }
 
 .gn-role-custom-icon--shop {
-  background: linear-gradient(135deg, rgba(255, 87, 34, 0.2) 0%, rgba(255, 138, 80, 0.08) 100%);
-  color: #ff8a50;
-  border-color: rgba(255, 87, 34, 0.3);
+  background: linear-gradient(135deg, rgba(255, 138, 80, 0.2) 0%, rgba(232, 73, 29, 0.08) 100%);
+  color: #FF8A50;
+  border-color: rgba(232, 73, 29, 0.3);
 }
 
 .gn-role-custom-icon--creator {
-  background: linear-gradient(135deg, rgba(236, 72, 153, 0.2) 0%, rgba(139, 92, 246, 0.08) 100%);
-  color: #f472b6;
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.2) 0%, rgba(236, 72, 153, 0.08) 100%);
+  color: #F472B6;
   border-color: rgba(236, 72, 153, 0.3);
 }
 
 .gn-role-custom-icon--brand {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.08) 100%);
-  color: #fbbf24;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(245, 158, 11, 0.08) 100%);
+  color: #FBD54A;
   border-color: rgba(245, 158, 11, 0.3);
 }
 
 .gn-minimal-role-card--active .gn-role-custom-icon {
-  box-shadow: 0 0 16px rgba(255, 87, 34, 0.3);
+  box-shadow: 0 0 16px rgba(232, 73, 29, 0.35);
 }
 
 .gn-minimal-text {
@@ -1049,8 +1039,8 @@
 }
 
 .gn-minimal-role-card--active .gn-minimal-check {
-  background: #ff5722;
-  border-color: #ff5722;
+  background: #E8491D;
+  border-color: #E8491D;
   color: #ffffff;
 }
 
@@ -2051,6 +2041,61 @@
   .gn-adaptive-switcher-pill {
     top: max(10px, env(safe-area-inset-top, 10px));
     right: 12px;
+  }
+}
+
+/* ===========================================================================
+   MOBILE BOTTOM ACTION DOCK (Sticky footer for buttons)
+   =========================================================================== */
+.gn-bottom-dock {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  padding: 12px 20px max(16px, env(safe-area-inset-bottom, 16px));
+  background: linear-gradient(180deg, rgba(12, 13, 18, 0.95) 0%, rgba(12, 13, 18, 0.98) 85%, #0c0d12 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Submit error display in bottom dock */
+.gn-bottom-dock .gn-submit-error {
+  margin: 0;
+  padding: 8px 14px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 10px;
+  color: #fca5a5;
+  font-size: 12px;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* IsSubmitting loading state */
+.gn-bottom-dock .gn-btn-primary:disabled {
+  opacity: 0.95;
+  cursor: not-allowed;
+}
+
+.gn-bottom-dock .gn-btn-primary[aria-busy="true"] {
+  opacity: 0.8;
+}
+
+.gn-bottom-dock .gn-btn-primary:disabled .gn-btn-icon,
+.gn-bottom-dock .gn-btn-primary:disabled span {
+  cursor: not-allowed;
+}
+
+/* Responsive adjustments for sticky dock */
+@media (prefers-reduced-motion: reduce) {
+  .gn-bottom-dock {
+    transition: none;
   }
 }
 

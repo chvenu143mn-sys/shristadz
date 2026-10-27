@@ -104,11 +104,11 @@
 
 .gn-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #ff5722 0%, #ff8a50 100%);
+  background: linear-gradient(90deg, #C93E17 0%, #E8491D 100%);
   border-radius: 9999px;
   transition: transform 260ms var(--ease-spring);
   transform-origin: left center;
-  box-shadow: 0 0 10px rgba(255, 87, 34, 0.6);
+  box-shadow: 0 0 10px rgba(232, 73, 29, 0.6);
 }
 
 /* Sleek segmented 3-step progress bar */
@@ -129,8 +129,8 @@
 }
 
 .gn-progress-segment--active {
-  background: linear-gradient(90deg, #ff5722 0%, #ff8a50 100%);
-  box-shadow: 0 0 8px rgba(255, 87, 34, 0.45);
+  background: linear-gradient(90deg, #C93E17 0%, #E8491D 100%);
+  box-shadow: 0 0 8px rgba(232, 73, 29, 0.45);
 }
 
 .gn-skip-btn {
@@ -187,7 +187,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #ff7e54;
+  color: #D7D9DE;
   margin-bottom: 3px;
 }
 

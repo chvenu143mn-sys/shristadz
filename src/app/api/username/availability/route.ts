@@ -72,7 +72,8 @@ export async function GET(request: Request) {
         if (checkError.code === "PGRST116") {
           return NextResponse.json({ available: true, username });
         }
-        console.error("[username] check failed:", checkError.message, checkError.code);
+        // Other error
+        console.error("[username] unauthenticated check failed:", checkError.message, checkError.code);
         return NextResponse.json({ available: false, reason: `Unable to check username: ${checkError.message}` });
       }
 

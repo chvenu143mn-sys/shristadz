@@ -37,6 +37,31 @@ export async function GET(request: Request) {
 
   try {
     const supabase = await createClient();
+    const { data: user, error: userError } = await supabase.auth.getUser();
+    
+    // For unauthenticated users, check if username exists without user exclusion
+    // (they can claim any username that isn't taken by someone else)
+    if (!user?.user?.id) {
+      const { data: existing, error: checkError } = await withTimeout(
+        supabase
+          .from("User")
+          .select("username")
+          .eq("username", username.toLowerCase())
+          .single(),
+        3_000,
+        "username check",
+      );
+      
+      if (checkError && checkError.code === "PGRST116") {
+        return NextResponse.json({ available: true, username });
+      }
+      if (checkError) {
+        console.error("[username] check failed:", checkError.message);
+        return NextResponse.json({ available: false, reason: "Unable to check username." });
+      }
+      return NextResponse.json({ available: false, reason: "Username already taken" });
+    }
+    
     const { data, error } = await withTimeout(
       supabase.rpc("check_username_available", { p_username: username }),
       3_000,

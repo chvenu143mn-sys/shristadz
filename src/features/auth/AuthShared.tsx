@@ -36,6 +36,8 @@ export function Field({
   onChange,
   error,
   trailing,
+  helper,
+  maxLength,
 }: {
   icon: React.ReactNode;
   type: string;
@@ -46,6 +48,8 @@ export function Field({
   onChange: (v: string) => void;
   error?: string;
   trailing?: React.ReactNode;
+  helper?: string;
+  maxLength?: number;
 }) {
   const errorId = error ? `au-field-error-${placeholder}` : undefined;
   return (
@@ -62,6 +66,7 @@ export function Field({
           aria-invalid={!!error}
           aria-describedby={errorId}
           spellCheck={false}
+          maxLength={maxLength}
           onChange={(e) => onChange(e.target.value)}
           className="au-input"
         />
@@ -71,6 +76,9 @@ export function Field({
         <p id={errorId} className="au-fieldError" role="alert">
           {error}
         </p>
+      )}
+      {helper && !error && (
+        <p className="au-fieldHelper">{helper}</p>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
 import { isSafeRedirectPath } from "@/lib/redirect";
 import {
@@ -69,6 +70,27 @@ export async function GET(request: NextRequest) {
   } catch (err) {
     console.error("[auth-callback] crash:", err);
     return NextResponse.redirect(`${origin}/login?error=callback_error`);
+  }
+
+  // For signup confirmation or OAuth sign-in: after the session is established,
+  // mark onboarding complete. Username comes from auth metadata (set during
+  // signUp) — for OAuth it will be null and the user can set it later in Settings.
+  // Either way, the user goes straight to /feed.
+  // Skip for recovery (type=recovery) and MFA challenges — those don't establish
+  // a fresh onboarding state.
+  if (type === "signup" || (!isMfaChallenge && type !== "recovery" && type !== "invite")) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const rawUsername = typeof user?.user_metadata?.username === "string" ? user.user_metadata.username : null;
+    const username = rawUsername ? rawUsername.trim().toLowerCase() : null;
+    const { error: onboardingError } = await supabase.rpc("complete_my_onboarding", {
+      p_username: username ?? null,
+    });
+    if (onboardingError) {
+      console.error("[auth-callback] complete_my_onboarding failed:", onboardingError.message);
+    }
+    void revalidatePath("/", "layout");
   }
 
   // Email second-factor via magic link: the link itself proves inbox control.

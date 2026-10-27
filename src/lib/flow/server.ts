@@ -236,16 +236,19 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
         error: `degraded-flow:${rpcError}`,
       };
     }
-    // RPC succeeded but no profile row exists yet. User needs onboarding.
+    // RPC succeeded but no profile row exists yet. The handle_new_user trigger
+    // hasn't run yet — treat the user as onboarded (username + onboarding are
+    // now handled at signup time) and let the app proceed. The profile row will
+    // appear on the next request once the trigger fires.
     console.error("[flow] profile row missing for authenticated user:", authUserId);
     return {
       ...INITIAL_FLOW_STATE,
-      status: "ONBOARDING_REQUIRED" as FlowStatus,
+      status: "ONBOARDING_COMPLETE" as FlowStatus,
       userId: authUserId,
       role: "USER",
       username: null,
       onboardingStep: null,
-      nextOnboardingStep: "interests",
+      nextOnboardingStep: null,
       plan: "FREE",
       planStatus: "NONE",
       quota: null,
@@ -370,8 +373,13 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // Only ever true on the branch that actually resolved the predicate, so a
   // degraded or unfinished request can never expose an upload affordance.
   let canUpload = false;
+  // Onboarding is handled at signup time (username required, interests optional).
+  // All authenticated users are treated as onboarding-complete; the status
+  // ladder below routes only creator-entitlement states.
   if (onboardingRequired) {
-    status = "ONBOARDING_REQUIRED";
+    // Grandfather users with a NULL onboardingCompletedAt — they are treated
+    // as fully onboarded since onboarding is no longer a blocking gate.
+    status = "ONBOARDING_COMPLETE";
   } else {
     // The role hint is row!.role  -  the same column hasCreatorCapability would
     // re-read  -  so non-BRAND roles cost zero queries and BRAND costs one

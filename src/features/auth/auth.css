@@ -281,6 +281,13 @@
   color: var(--au-danger);
 }
 
+.au-fieldHelper {
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--au-muted, #9e9e9e);
+}
+
 .au-btn {
   display: inline-flex;
   align-items: center;

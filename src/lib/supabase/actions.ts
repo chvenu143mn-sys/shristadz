@@ -10,6 +10,7 @@ import { isSafeRedirectPath } from "@/lib/redirect";
 import { verifyTurnstileToken, turnstileBlockedReason } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
 import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
+import { USERNAME_PATTERN } from "@/lib/validate";
 import {
   clearNotRequiredMfaSession,
   clearPendingMfaSession,
@@ -306,10 +307,12 @@ export async function signUpWithPassword(
   formData: FormData
 ): Promise<AuthResult> {
   const name = String(formData.get("name") ?? "").trim();
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  if (!name || !email || !password) return { error: "Fill in all fields." };
+  if (!name || !username || !email || !password) return { error: "Fill in all fields." };
+  if (!USERNAME_PATTERN.test(username)) return { error: "Username must be 3–30 lowercase letters, numbers, or underscores." };
   const unmetSignup = firstUnmetRule(password);
   if (unmetSignup) return { error: unmetSignup };
   if (isCommonPassword(password)) return { error: COMMON_PASSWORD_ERROR };
@@ -336,7 +339,7 @@ export async function signUpWithPassword(
     email,
     password,
     options: {
-      data: { name },
+      data: { name, username },
       emailRedirectTo: `${origin}/auth/callback?type=signup`,
     },
   });
@@ -369,6 +372,13 @@ export async function signUpWithPassword(
   }
 
   if (data.session) {
+    // Set the username and mark onboarding complete atomically during signup.
+    const { error: onboardingError } = await supabase.rpc("complete_my_onboarding", {
+      p_username: username,
+    });
+    if (onboardingError) {
+      console.error("[signUp] complete_my_onboarding failed:", onboardingError.message);
+    }
     revalidatePath("/", "layout");
     return { success: true }; // client will redirect to /feed
   }

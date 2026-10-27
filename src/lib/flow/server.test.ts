@@ -189,7 +189,7 @@ describe("fails closed", () => {
     expect(state.userId).toBeNull();
   });
 
-  it("an unreadable profile row is ONBOARDING_REQUIRED, not an admin session", async () => {
+  it("an unreadable profile row is treated as ONBOARDING_COMPLETE, not an admin session", async () => {
     h.cookiesGetAll.mockReturnValue([{ name: "sb-ref-auth-token.0", value: "x" }]);
     h.getUser.mockResolvedValue(authOk);
     h.rpc.mockImplementation(async (fn: string) => {
@@ -198,7 +198,11 @@ describe("fails closed", () => {
       throw new Error(`unexpected rpc ${fn}`);
     });
     const state = await getFlowState();
-    expect(state.status).toBe("ONBOARDING_REQUIRED");
+    // Onboarding is no longer a blocking gate — username is collected at signup
+    // time, so a missing profile row degrades to ONBOARDING_COMPLETE rather than
+    // trapping the user in a flow that no longer exists.
+    expect(state.status).toBe("ONBOARDING_COMPLETE");
+    expect(state.userId).toBe("u1");
     expect(state.role).not.toBe("ADMIN");
   });
 

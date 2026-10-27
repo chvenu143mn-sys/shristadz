@@ -3,7 +3,7 @@
  *
  * ONE decision process answers "where should this user go right now?".
  * Before this module the answer was computed independently in four places
- * (middleware `/` -> /feed, /auth/callback -> /feed, LoginForm -> /onboarding,
+ * (middleware `/` -> /feed, /auth/callback -> /feed, LoginForm -> /feed,
  * each page's own redirect), which is what produced the login duplication,
  * the onboarding bypass and the /creator <-> /billing style loops.
  *
@@ -126,9 +126,6 @@ const PUBLIC_EXACT = new Set([
   "/reset-password",
   "/verify-email",
   "/waitlist",
-  "/onboarding",
-  "/temp-onboarding",
-  "/temp-splash",
   "/become-creator",
   "/login/mfa",
 ]);
@@ -152,8 +149,6 @@ const PUBLIC_PREFIXES = [
  * the user in a flow they cannot leave.
  */
 const ONBOARDING_ALLOWED_EXACT = new Set([
-  "/onboarding",
-  "/temp-onboarding",
   "/login",
   "/signup",
   "/forgot-password",
@@ -229,11 +224,6 @@ export function loginPathFor(pathname: string): string {
 export function resolveDestination(state: FlowState, pathname: string): string | null {
   const path = normalizePath(pathname);
 
-  // Preview routes: never redirect away from preview routes regardless of auth state
-  if (path === "/temp-onboarding" || path === "/temp-splash") {
-    return null;
-  }
-
   // While auth is unresolved we must NOT redirect to /login. Treating "not
   // loaded yet" as "logged out" was a direct cause of the duplicate-login bug.
   if (state.status === "AUTH_UNKNOWN" || state.status === "AUTH_LOADING" || state.status === "AUTH_ERROR") {
@@ -264,14 +254,15 @@ export function resolveDestination(state: FlowState, pathname: string): string |
   // ---- Authenticated from here on ----------------------------------------
   const home = authenticatedHome(state);
 
-  // The auth forms and the onboarding flow are never re-shown to a user who has
-  // already moved past them. This is what makes "open /login while signed in"
-  // land on the real destination instead of asking for credentials twice.
+  // The auth forms are never re-shown to a user who has already moved past them.
+  // This is what makes "open /login while signed in" land on the real destination
+  // instead of asking for credentials twice.
   if (path === "/login" || path === "/signup") return home;
-  if (path === "/onboarding") return state.status === "ONBOARDING_REQUIRED" ? null : home;
 
-  if (state.status === "ONBOARDING_REQUIRED") {
-    return isOnboardingAllowedPath(path) ? null : "/onboarding";
+  // Onboarding has been removed entirely — username is collected at signup and
+  // content preferences are optional. Redirect any legacy /onboarding access to /feed.
+  if (path === "/onboarding" || path === "/temp-onboarding" || path === "/temp-splash") {
+    return "/feed";
   }
 
   // A pending creator step is a nudge, never a cage. Only the creator-journey
@@ -314,8 +305,6 @@ export function authenticatedHome(state: FlowState): string {
   switch (state.status) {
     case "MFA_REQUIRED":
       return "/login/mfa";
-    case "ONBOARDING_REQUIRED":
-      return "/onboarding";
     case "CREATOR_SUBSCRIPTION_REQUIRED":
       return CREATOR_BILLING_PATH;
     case "CREATOR_SETUP_REQUIRED":

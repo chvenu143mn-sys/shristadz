@@ -2,13 +2,15 @@
 
 import type { Dispatch, SetStateAction } from "react";
 import Link from "next/link";
-import { User, Mail, Lock, Eye, EyeOff, Check } from "lucide-react";
+import { User, Mail, Lock, Eye, EyeOff, Check, AtSign } from "lucide-react";
 import { Turnstile } from "@/lib/ui/Turnstile";
 import { Field } from "@/features/auth/AuthShared";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
+import { USERNAME_PATTERN } from "@/lib/validate";
 
 export type SignupFormErrors = {
   name?: string;
+  username?: string;
   email?: string;
   password?: string;
   confirm?: string;
@@ -18,6 +20,7 @@ export type SignupFormErrors = {
 
 export function SignupFormFields({
   name,
+  username,
   email,
   password,
   confirm,
@@ -28,6 +31,7 @@ export function SignupFormFields({
   loading,
   googleLoading,
   setName,
+  setUsername,
   setEmail,
   setPassword,
   setConfirm,
@@ -39,6 +43,7 @@ export function SignupFormFields({
   setTurnstileToken,
 }: {
   name: string;
+  username: string;
   email: string;
   password: string;
   confirm: string;
@@ -49,6 +54,7 @@ export function SignupFormFields({
   loading: boolean;
   googleLoading: boolean;
   setName: Dispatch<SetStateAction<string>>;
+  setUsername: Dispatch<SetStateAction<string>>;
   setEmail: Dispatch<SetStateAction<string>>;
   setPassword: Dispatch<SetStateAction<string>>;
   setConfirm: Dispatch<SetStateAction<string>>;
@@ -73,6 +79,26 @@ export function SignupFormFields({
           clearError("name");
         }}
         error={errors.name}
+      />
+      <Field
+        icon={<AtSign size={20} strokeWidth={1.75} />}
+        type="text"
+        placeholder="Username"
+        autoComplete="username"
+        name="username"
+        value={username}
+        onChange={(v) => {
+          const normalized = v.toLowerCase();
+          setUsername(normalized);
+          clearError("username");
+        }}
+        error={errors.username}
+        maxLength={30}
+        helper={
+          username && USERNAME_PATTERN.test(username)
+            ? "Available"
+            : "Unique handle for your profile"
+        }
       />
       <Field
         icon={<Mail size={20} strokeWidth={1.75} />}

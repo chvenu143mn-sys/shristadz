@@ -123,7 +123,7 @@ export function CurrentPlanHero({
         >
           <div
             className={`st-planQuotaFill${exhausted ? " st-planQuotaFill--full" : ""}`}
-            style={{ width: `${usedPct}%` }}
+            style={{ transform: `scaleX(${usedPct / 100})`, width: "100%" }}
           />
         </div>
         <p className="st-planQuotaHint">

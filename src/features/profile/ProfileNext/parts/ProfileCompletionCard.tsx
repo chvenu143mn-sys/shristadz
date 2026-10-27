@@ -65,7 +65,7 @@ export function ProfileCompletionCard({
         </button>
       </div>
       <div className="pf-complete-bar" aria-hidden>
-        <div className="pf-complete-fill" style={{ width: `${pct}%` }} />
+        <div className="pf-complete-fill" style={{ transform: `scaleX(${pct / 100})`, width: "100%" }} />
       </div>
       <p className="pf-complete-sub">
         {remaining.length === 1 ? `1 step left: ${remaining[0].label}.` : `${remaining.length} steps left: ${remaining.map((s) => s.label).join(", ")}.`}

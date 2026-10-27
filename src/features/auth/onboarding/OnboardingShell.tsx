@@ -43,7 +43,7 @@ export default function OnboardingShell({
       </div>
       <div className="au-onbProgressRow">
         <div className="au-onbBar" aria-hidden="true">
-          <div className="au-onbBarFill" style={{ width: `${(step / 4) * 100}%` }} />
+          <div className="au-onbBarFill" style={{ transform: `scaleX(${step / 4})`, width: "100%" }} />
         </div>
         <span className="au-onbStepCount">{step}/4</span>
       </div>

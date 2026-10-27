@@ -703,15 +703,18 @@
   min-height: 12px;
 }
 .fn-dock-dot {
-  width: 5px;
+  width: 16px;
   height: 5px;
   border-radius: 999px;
   background: rgba(255,255,255,.35);
-  transition: width 180ms ease, background 180ms ease;
+  transform: scaleX(0.3125);
+  transform-origin: left center;
+  transition: transform 180ms var(--ease-calm), background 180ms ease;
 }
 .fn-dock-dot--active {
   width: 16px;
   background: var(--color-ink);
+  transform: none;
 }
 
 /* coupon chip must never squeeze in the pricing row */

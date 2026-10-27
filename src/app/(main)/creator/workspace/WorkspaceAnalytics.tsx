@@ -474,7 +474,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
                     <div key={s.label} className="wk-funnelStep">
                       <span className="wk-funnelLabel">{s.label}</span>
                       <span className="wk-funnelTrack">
-                        <span className="wk-funnelFill" style={{ width: `${w}%` }} />
+                        <span className="wk-funnelFill" style={{ transform: `scaleX(${w / 100})`, width: "100%" }} />
                       </span>
                       <span className="wk-funnelVal">{fmt(s.value)}</span>
                       <span className="wk-funnelRate">
@@ -549,7 +549,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
                         </span>
                       </div>
                       <div className="wk-srcTrack">
-                        <div className="wk-srcFill" style={{ width: `${pct}%` }} />
+                        <div className="wk-srcFill" style={{ transform: `scaleX(${pct / 100})`, width: "100%" }} />
                       </div>
                     </div>
                   );
@@ -573,7 +573,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
                         </span>
                       </div>
                       <div className="wk-srcTrack">
-                        <div className="wk-srcFill" style={{ width: `${pct}%` }} />
+                        <div className="wk-srcFill" style={{ transform: `scaleX(${pct / 100})`, width: "100%" }} />
                       </div>
                     </div>
                   );
@@ -664,7 +664,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
                       </span>
                     </div>
                     <div className="wk-srcTrack">
-                      <div className="wk-srcFill" style={{ width: `${pct}%` }} />
+                      <div className="wk-srcFill" style={{ transform: `scaleX(${pct / 100})`, width: "100%" }} />
                     </div>
                   </div>
                 );

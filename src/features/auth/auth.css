@@ -1095,7 +1095,8 @@
   background: linear-gradient(90deg, var(--au-accent-press), var(--au-accent));
   border-radius: var(--au-radius-pill);
   box-shadow: 0 0 8px rgba(232, 73, 29, 0.45);
-  transition: width 300ms ease;
+  transition: transform 300ms var(--ease-calm);
+  transform-origin: left center;
 }
 
 .au-onbStepCount {

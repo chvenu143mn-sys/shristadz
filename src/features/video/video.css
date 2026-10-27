@@ -135,10 +135,17 @@
 .vp-socialproof strong { color: var(--vp-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .vp-creator-panel {
-  margin-top: 10px; overflow: hidden; transition: max-height 260ms ease, opacity 200ms ease;
+  margin-top: 10px;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 260ms var(--ease-calm), opacity 200ms ease;
 }
-.vp-creator-panel--collapsed { max-height: 0; opacity: 0; }
-.vp-creator-panel--open { max-height: 260px; opacity: 1; }
+.vp-creator-panel--collapsed {
+  /* collapsed state is the base .vp-creator-panel via grid-template-rows: 0fr */
+}
+.vp-creator-panel--open { grid-template-rows: 1fr; opacity: 1; }
 .vp-creator-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .vp-creator-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .vp-creator-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: rgba(255,255,255,.12); flex: none; display: block; }

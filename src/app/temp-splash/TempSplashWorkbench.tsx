@@ -497,7 +497,7 @@ function PremiumSplashSurface({
       {/* ================= BOTTOM FILAMENT PROGRESS BAR ================= */}
       <div className="gn-splash-bottom-filament">
         <div className="gn-filament-track">
-          <div className="gn-filament-progress" style={{ width: `${progress}%` }} />
+          <div className="gn-filament-progress" style={{ transform: `scaleX(${progress / 100})`, width: "100%" }} />
         </div>
         <div className="gn-filament-status">
           {progress < 35 && "Loading"}

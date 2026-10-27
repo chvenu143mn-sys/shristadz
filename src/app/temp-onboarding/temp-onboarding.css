@@ -121,7 +121,8 @@
   height: 100%;
   background: linear-gradient(90deg, #ff5722 0%, #ff8a50 100%);
   border-radius: 9999px;
-  transition: width 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 260ms var(--ease-spring);
+  transform-origin: left center;
   box-shadow: 0 0 10px rgba(255, 87, 34, 0.6);
 }
 
@@ -1621,7 +1622,8 @@
   background: #07080b;
   display: flex;
   flex-direction: column;
-  transition: width 200ms ease;
+  transition: transform 200ms var(--ease-spring);
+  transform-origin: left center;
 }
 
 .gn-pane-col--desktop-solo .gn-desktop-pane-frame {
@@ -1847,7 +1849,7 @@
     position: fixed;
     top: max(10px, env(safe-area-inset-top));
     right: 12px;
-    z-index: 1000;
+    z-index: var(--z-critical);
   }
 
   .gn-mobile-toggle-btn {
@@ -1976,7 +1978,7 @@
   position: fixed;
   top: max(12px, env(safe-area-inset-top, 12px));
   right: 16px;
-  z-index: 9999;
+  z-index: var(--z-critical);
 }
 
 .gn-adaptive-switch-btn {

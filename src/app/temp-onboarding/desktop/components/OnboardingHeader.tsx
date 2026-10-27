@@ -57,7 +57,8 @@ export default function OnboardingHeader({
               <div
                 className="tob-progress-fill"
                 style={{
-                  width: isDone ? "100%" : isCurrent ? "100%" : "0%",
+                  transform: `scaleX(${isDone || isCurrent ? 1 : 0})`,
+                  width: "100%",
                   opacity: isDone ? 0.6 : isCurrent ? 1 : 0,
                 }}
               />

@@ -31,7 +31,7 @@
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 10000;
+  z-index: var(--z-critical);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -124,7 +124,7 @@
   height: 29px;
   background: #000000;
   border-radius: 999px;
-  z-index: 1000;
+  z-index: var(--z-critical);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
@@ -389,7 +389,8 @@
   background: linear-gradient(90deg, #B23511, #E8491D, #ff7043);
   border-radius: 999px;
   box-shadow: 0 0 10px rgba(232, 73, 29, 0.9);
-  transition: width 100ms linear;
+  transition: transform 100ms var(--ease-calm);
+  transform-origin: left center;
 }
 
 .gn-filament-status {

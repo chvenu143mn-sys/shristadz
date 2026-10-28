@@ -104,6 +104,12 @@ export async function PATCH(request: Request) {
       .select("id, username, name, image, isVerified")
       .maybeSingle();
     if (error) {
+      // 23505 = unique_violation (User_username_key / User_username_unique):
+      // the availability check narrows this to a race, but the DB is the
+      // authority — surface it as a clear 409, not a generic 500.
+      if (error.code === "23505") {
+        return NextResponse.json({ error: "Username already taken" }, { status: 409 });
+      }
       console.error("Profile update error:", error);
       return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
     }

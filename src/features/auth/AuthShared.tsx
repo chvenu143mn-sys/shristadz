@@ -37,6 +37,7 @@ export function Field({
   error,
   trailing,
   helper,
+  helperTone,
   maxLength,
 }: {
   icon: React.ReactNode;
@@ -49,6 +50,7 @@ export function Field({
   error?: string;
   trailing?: React.ReactNode;
   helper?: string;
+  helperTone?: "ok" | "danger";
   maxLength?: number;
 }) {
   const errorId = error ? `au-field-error-${placeholder}` : undefined;
@@ -78,7 +80,17 @@ export function Field({
         </p>
       )}
       {helper && !error && (
-        <p className="au-fieldHelper">{helper}</p>
+        <p
+          className={
+            helperTone === "ok"
+              ? "au-fieldHelper au-fieldHelper--ok"
+              : helperTone === "danger"
+                ? "au-fieldHelper au-fieldHelper--danger"
+                : "au-fieldHelper"
+          }
+        >
+          {helper}
+        </p>
       )}
     </div>
   );

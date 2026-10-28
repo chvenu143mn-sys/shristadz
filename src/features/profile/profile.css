@@ -74,6 +74,12 @@
 .pf-edit-textarea:focus{border-color:var(--pf-line-strong)}
 .pf-edit-counter{margin-top:4px;text-align:right;font-size:11px;font-variant-numeric:tabular-nums;color:var(--pf-ink3)}
 .pf-edit-counter--warn{color:var(--color-error)}
+.pf-edit-hint{margin-top:4px;font-size:11px;line-height:1.4;color:var(--pf-ink3)}
+.pf-edit-hint--ok{color:var(--color-success)}
+.pf-edit-hint--danger{color:var(--color-error)}
+.pf-edit-sugRow{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.pf-edit-sugChip{border:1px solid var(--pf-line);background:var(--pf-surface);color:var(--pf-ink2);border-radius:999px;padding:5px 10px;font-size:12px;line-height:1.2;cursor:pointer;transition:color 150ms ease,border-color 150ms ease}
+.pf-edit-sugChip:hover{color:var(--pf-ink);border-color:var(--pf-line-strong)}
 .pf-edit-saveBtn{height:44px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--pf-accent-cta);color:var(--color-ink);font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:opacity 150ms ease,transform 120ms ease}
 .pf-edit-saveBtn:hover{opacity:.92}
 .pf-edit-saveBtn:active{transform:scale(0.97);background:var(--pf-accent-press)}

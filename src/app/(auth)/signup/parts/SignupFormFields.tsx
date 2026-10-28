@@ -6,6 +6,8 @@ import { User, Mail, Lock, Eye, EyeOff, Check, AtSign } from "lucide-react";
 import { Turnstile } from "@/lib/ui/Turnstile";
 import { Field } from "@/features/auth/AuthShared";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
+import { suggestUsernames } from "@/features/auth/onboarding/suggestions";
+import type { UsernameAvailability } from "@/hooks/useUsernameAvailability";
 import { USERNAME_PATTERN } from "@/lib/validate";
 
 export type SignupFormErrors = {
@@ -30,6 +32,7 @@ export function SignupFormFields({
   errors,
   loading,
   googleLoading,
+  availability,
   setName,
   setUsername,
   setEmail,
@@ -53,6 +56,7 @@ export function SignupFormFields({
   errors: SignupFormErrors;
   loading: boolean;
   googleLoading: boolean;
+  availability: UsernameAvailability;
   setName: Dispatch<SetStateAction<string>>;
   setUsername: Dispatch<SetStateAction<string>>;
   setEmail: Dispatch<SetStateAction<string>>;
@@ -65,6 +69,9 @@ export function SignupFormFields({
   submit: (e: React.FormEvent) => void;
   setTurnstileToken: (token: string | null) => void;
 }) {
+  const suggestions =
+    !errors.username && availability.taken ? suggestUsernames(username) : [];
+
   return (
     <form onSubmit={submit} noValidate className="au-form">
       <Field
@@ -95,11 +102,38 @@ export function SignupFormFields({
         error={errors.username}
         maxLength={30}
         helper={
-          username && USERNAME_PATTERN.test(username)
-            ? "Available"
-            : "Unique handle for your profile"
+          availability.checking
+            ? "Checking availability…"
+            : availability.message ||
+              (username && USERNAME_PATTERN.test(username) ? "Checking availability…" : "Unique handle for your profile")
+        }
+        helperTone={
+          !errors.username && !availability.checking
+            ? availability.taken
+              ? "danger"
+              : availability.available === true && username.trim() !== ""
+                ? "ok"
+                : undefined
+            : undefined
         }
       />
+      {suggestions.length > 0 && (
+        <div className="au-sugRow">
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              className="au-sugChip"
+              onClick={() => {
+                setUsername(s);
+                clearError("username");
+              }}
+            >
+              @{s}
+            </button>
+          ))}
+        </div>
+      )}
       <Field
         icon={<Mail size={20} strokeWidth={1.75} />}
         type="email"

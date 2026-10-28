@@ -13,6 +13,7 @@ import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
 import { SignupFormFields } from "./SignupFormFields";
 import { claimReferral, EMAIL_RE, GoogleIcon } from "@/features/auth/AuthShared";
+import { useUsernameAvailability } from "@/hooks/useUsernameAvailability";
 import { recordSignupAcceptances } from "@/features/legal/signup-acceptances";
 import { trackEvent } from "@/services/analytics";
 
@@ -42,6 +43,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const router = useRouter();
   const { signIn } = useApp();
   const { toast } = useToast();
+  const availability = useUsernameAvailability(username);
 
   const clearError = (key: keyof typeof errors) =>
     setErrors((p) => (p[key] ? { ...p, [key]: undefined } : p));
@@ -52,6 +54,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     if (!name.trim()) next.name = "Enter your name.";
     if (!username.trim()) next.username = "Choose a username.";
     else if (!USERNAME_PATTERN.test(username.trim().toLowerCase())) next.username = "Lowercase, numbers, underscores only (3-30 chars).";
+    else if (availability.taken) next.username = availability.message || "That username is already taken.";
     if (!email.trim()) next.email = "Enter your email address.";
     else if (!EMAIL_RE.test(email.trim())) next.email = "That doesn't look like a valid email address.";
     const unmetPw = firstUnmetRule(password);
@@ -154,6 +157,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
             errors={errors}
             loading={loading}
             googleLoading={googleLoading}
+            availability={availability}
             setName={setName}
             setUsername={setUsername}
             setEmail={setEmail}

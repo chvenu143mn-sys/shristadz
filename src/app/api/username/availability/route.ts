@@ -35,7 +35,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    // Create supabase client with request cookies for proper auth context
+    // Cookie-attached client so the JWT rides along: check_username_available
+    // is SECURITY DEFINER (RLS would hide other users' rows from a plain
+    // "User" scan, making every taken name look available) and excludes the
+    // caller's own handle via auth.uid().
     const supabase = createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -57,65 +60,21 @@ export async function GET(request: Request) {
       }
     );
 
-    const { data: authUser, error: authError } = await supabase.auth.getUser();
+    const { data: available, error: rpcError } = await supabase.rpc(
+      "check_username_available",
+      { p_username: username }
+    );
 
-    // For unauthenticated users, check if username exists directly
-    if (!authUser?.user?.id || authError) {
-      const { data: existing, error: checkError } = await supabase
-        .from("User")
-        .select("username")
-        .eq("username", username)
-        .single();
-
-      if (checkError) {
-        // PGRST116: No row found = username is available
-        if (checkError.code === "PGRST116") {
-          return NextResponse.json({ available: true, username });
-        }
-        // Other error
-        console.error("[username] unauthenticated check failed:", checkError.message, checkError.code);
-        return NextResponse.json({ available: false, reason: `Unable to check username: ${checkError.message}` });
-      }
-
-      // Row found = username is taken
-      return NextResponse.json({ available: false, reason: "Username already taken" });
-    }
-
-    // For authenticated users, check if username is taken by another user
-    // Exclude the current user's existing username from the check
-    const userId = authUser.user.id;
-
-    // First, check if this user already has this username
-    const { data: ownProfile } = await supabase
-      .from("User")
-      .select("username")
-      .eq("id", userId)
-      .single();
-
-    // If user already has this username, it's available to them
-    if (ownProfile?.username?.toLowerCase() === username) {
-      return NextResponse.json({ available: true, username });
-    }
-
-    // Check if another user has taken this username
-    const { data: existing, error: checkError } = await supabase
-      .from("User")
-      .select("username")
-      .eq("username", username)
-      .neq("id", userId)
-      .single();
-
-    if (checkError) {
-      // PGRST116: No row found = username is available
-      if (checkError.code === "PGRST116") {
-        return NextResponse.json({ available: true, username });
-      }
-      console.error("[username] authenticated check failed:", checkError.message, checkError.code);
+    if (rpcError) {
+      console.error("[username] availability rpc failed:", rpcError.message, rpcError.code);
       return NextResponse.json({ available: false, reason: "Unable to check username." });
     }
 
-    // Row found = username is taken by someone else
-    return NextResponse.json({ available: false, reason: "Username already taken" });
+    if (available === false) {
+      return NextResponse.json({ available: false, reason: "Username already taken" });
+    }
+
+    return NextResponse.json({ available: true, username });
   } catch (e) {
     console.error("[username] unexpected error:", e);
     return NextResponse.json({ available: false, reason: "Check timed out. Try again." });

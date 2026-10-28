@@ -288,6 +288,38 @@
   color: var(--au-muted, #9e9e9e);
 }
 
+.au-fieldHelper--ok {
+  color: var(--au-success);
+}
+
+.au-fieldHelper--danger {
+  color: var(--au-danger);
+}
+
+.au-sugRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 4px 0;
+}
+
+.au-sugChip {
+  border: 1px solid var(--au-line);
+  background: var(--au-surface-2);
+  color: var(--au-ink-2);
+  border-radius: var(--au-radius-pill);
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.au-sugChip:hover {
+  color: var(--au-ink);
+  border-color: var(--au-line-strong);
+}
+
 .au-btn {
   display: inline-flex;
   align-items: center;

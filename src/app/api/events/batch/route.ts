@@ -48,8 +48,6 @@ type InteractionEvent = {
     | "progress"
     | "product_open"
     | "store_click"
-    | "weekly_click"
-    | "landing_view"
     | "profile_visit"
     | "product_impression"
     | "coupon_copy";

@@ -1,5 +1,5 @@
 export type InteractionEvent = {
-  type: "view" | "like" | "save" | "share" | "comment" | "follow" | "progress" | "weekly_click" | "landing_view" | "product_open" | "store_click" | "profile_visit" | "product_impression" | "coupon_copy";
+  type: "view" | "like" | "save" | "share" | "comment" | "follow" | "progress" | "product_open" | "store_click" | "profile_visit" | "product_impression" | "coupon_copy";
   targetId: string;
   meta?: Record<string, unknown>;
   at: number;

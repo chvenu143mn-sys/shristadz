@@ -1,4 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
+import { getCircuitBreaker } from "./circuit-breaker";
+import { retry } from "./retry";
 
 const STREAM_BASE = "https://video.bunnycdn.com/library";
 const STORAGE_BASE = "https://storage.bunnycdn.com";
@@ -50,15 +52,23 @@ export function isStorageConfigured() {
 
 export async function createStreamVideo(title: string) {
   const { libraryId, apiKey } = streamConfig();
-  const res = await fetch(`${STREAM_BASE}/${libraryId}/videos`, {
-    method: "POST",
-    headers: { AccessKey: apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ title }),
-    signal: AbortSignal.timeout(15_000),
+  const breaker = getCircuitBreaker("bunny_stream");
+  
+  return breaker.execute(async () => {
+    const { result } = await retry(() => 
+      fetch(`${STREAM_BASE}/${libraryId}/videos`, {
+        method: "POST",
+        headers: { AccessKey: apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+        signal: AbortSignal.timeout(15_000),
+      }),
+      { maxRetries: 2, initialDelayMs: 500 }
+    );
+    
+    if (!result.ok) throw new Error(`Bunny create video failed: ${result.status}`);
+    const data = await result.json() as { guid: string };
+    return data.guid;
   });
-  if (!res.ok) throw new Error(`Bunny create video failed: ${res.status}`);
-  const data = (await res.json()) as { guid: string };
-  return data.guid;
 }
 
 export async function getStreamVideo(guid: string) {
@@ -66,18 +76,17 @@ export async function getStreamVideo(guid: string) {
   if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
     throw new Error("Invalid video guid");
   }
-  const res = await fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
-    headers: { AccessKey: apiKey },
-    signal: AbortSignal.timeout(15_000),
+  const breaker = getCircuitBreaker("bunny_stream");
+  
+  return breaker.execute(async () => {
+    const { result } = await retry(() => fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
+      headers: { AccessKey: apiKey },
+      signal: AbortSignal.timeout(15_000),
+    }), { maxRetries: 2, initialDelayMs: 500 });
+    
+    if (!result.ok) throw new Error(`Bunny get video failed: ${result.status}`);
+    return result.json();
   });
-  if (!res.ok) throw new Error(`Bunny get video failed: ${res.status}`);
-  return res.json() as Promise<{
-    guid: string;
-    title: string;
-    status: number;
-    length: number;
-    thumbnailFileName?: string;
-  }>;
 }
 
 export function streamUrls(guid: string) {
@@ -150,13 +159,18 @@ export async function deleteStreamVideo(guid: string) {
   if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
     throw new Error("Invalid video guid");
   }
-  const res = await fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
-    method: "DELETE",
-    headers: { AccessKey: apiKey },
-    signal: AbortSignal.timeout(15_000),
+  const breaker = getCircuitBreaker("bunny_stream");
+  
+  return breaker.execute(async () => {
+    const { result } = await retry(() => fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
+      method: "DELETE",
+      headers: { AccessKey: apiKey },
+      signal: AbortSignal.timeout(15_000),
+    }), { maxRetries: 2, initialDelayMs: 500 });
+    
+    if (!result.ok) throw new Error(`Bunny delete failed: ${result.status}`);
+    return true;
   });
-  if (!res.ok) throw new Error(`Bunny delete failed: ${res.status}`);
-  return true;
 }
 
 export async function uploadStorageFile(

@@ -11,8 +11,6 @@ export type BatchEventType =
   | "progress"
   | "product_open"
   | "store_click"
-  | "weekly_click"
-  | "landing_view"
   | "profile_visit"
   | "product_impression"
   | "coupon_copy";
@@ -27,8 +25,6 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
   "progress",
   "product_open",
   "store_click",
-  "weekly_click",
-  "landing_view",
   "profile_visit",
   "product_impression",
   "coupon_copy",

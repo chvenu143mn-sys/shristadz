@@ -28,7 +28,7 @@ interface TokenBucket {
 /**
  * Sliding window rate limiter with burst capacity
  */
-class RateLimiter {
+export class RateLimiter {
   private buckets = new Map<string, TokenBucket>();
   private globalLimits = new Map<string, { count: number; resetAt: number }>();
 
@@ -89,7 +89,7 @@ class RateLimiter {
 /**
  * Leaky bucket rate limiter for smoothing traffic
  */
-class LeakyBucket {
+export class LeakyBucket {
   private queues = new Map<string, number[]>();
   
   constructor(private readonly ratePerSecond: number = 10) {}
@@ -139,109 +139,9 @@ export function calculateBackoff(
 }
 
 /**
- * Circuit breaker states
- */
-export type CircuitState = "CLOSED" | "OPEN" | "HALF_OPEN";
-
-export interface CircuitBreakerMetrics {
-  failures: number;
-  successes: number;
-  lastFailure: number;
-  state: CircuitState;
-  halfOpenCalls: number;
-}
-
-class CircuitBreaker {
-  private state: CircuitState = "CLOSED";
-  private failures = 0;
-  private successes = 0;
-  private lastFailure = 0;
-  private halfOpenCalls = 0;
-  private nextAttempt = 0;
-
-  constructor(
-    private readonly config: {
-      name: string;
-      failureThreshold: number;
-      timeoutMs: number;
-      resetTimeoutMs: number;
-      halfOpenMaxCalls: number;
-    }
-  ) {}
-
-  get metrics(): CircuitBreakerMetrics {
-    return {
-      failures: this.failures,
-      successes: this.successes,
-      lastFailure: this.lastFailure,
-      state: this.state,
-      halfOpenCalls: this.halfOpenCalls,
-    };
-  }
-
-  async execute<T>(operation: () => Promise<T>): Promise<T> {
-    if (this.state === "OPEN") {
-      if (Date.now() < this.nextAttempt) {
-        throw new Error(`${this.config.name}: Circuit breaker is OPEN`);
-      }
-      this.state = "HALF_OPEN";
-      this.halfOpenCalls = 0;
-    }
-
-    try {
-      const result = await operation();
-      this.onSuccess();
-      return result;
-    } catch (error) {
-      this.onFailure();
-      throw error;
-    }
-  }
-
-  isAvailable(): boolean {
-    return this.state !== "OPEN" || Date.now() >= this.nextAttempt;
-  }
-
-  private onSuccess(): void {
-    this.successes++;
-    if (this.state === "HALF_OPEN") {
-      this.halfOpenCalls++;
-      if (this.halfOpenCalls >= this.config.halfOpenMaxCalls) {
-        this.state = "CLOSED";
-        this.failures = 0;
-        this.halfOpenCalls = 0;
-      }
-    } else {
-      this.failures = 0;
-    }
-  }
-
-  private onFailure(): void {
-    const now = Date.now();
-    this.failures++;
-    this.lastFailure = now;
-    this.successes = 0;
-
-    if (this.state === "HALF_OPEN" || this.failures >= this.config.failureThreshold) {
-      this.state = "OPEN";
-      this.nextAttempt = now + this.config.resetTimeoutMs;
-      this.halfOpenCalls = 0;
-    }
-  }
-
-  reset(): void {
-    this.state = "CLOSED";
-    this.failures = 0;
-    this.successes = 0;
-    this.halfOpenCalls = 0;
-    this.nextAttempt = 0;
-  }
-}
-
-/**
  * Bulkhead pattern - resource isolation
  */
-class Bulkhead {
+export class ResourceBulkhead {
   private concurrent = 0;
   private waiting: (() => void)[] = [];
 
@@ -295,7 +195,7 @@ class Bulkhead {
 // Export singletons for use
 export const rateLimiter = new RateLimiter();
 export const leakyBucket = new LeakyBucket();
-export const bulkhead = new Bulkhead(10, 5000);
+export const bulkhead = new ResourceBulkhead(10, 5000);
 
 // Cache with write-through option
 export class WriteThroughCache<T> {

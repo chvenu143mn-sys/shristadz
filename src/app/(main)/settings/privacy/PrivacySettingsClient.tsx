@@ -168,7 +168,7 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
         </section>
 
         {error && (
-          <p className="st-error" style={{ textAlign: "center", padding: "16px 16px 0" }} role="status">
+          <p className="st-error" style={{ textAlign: "center", padding: "16px 16px 0" }} role="alert">
             {error}
           </p>
         )}

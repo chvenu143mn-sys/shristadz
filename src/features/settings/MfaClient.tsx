@@ -21,6 +21,22 @@ type MfaState = {
   secret?: string;
 };
 
+function legacyCopy(text: string): boolean {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export function MfaClient() {
   const { toast } = useToast();
   const [state, setState] = useState<MfaState | null>(null);
@@ -151,20 +167,33 @@ export function MfaClient() {
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
-      // manual copy fallback
+      const ok = legacyCopy(state.secret);
+      if (ok) {
+        setCopying(true);
+        setTimeout(() => setCopying(false), 1500);
+      } else {
+        toast("Copy failed  -  select the code manually");
+      }
     }
-  }, [state?.secret]);
+  }, [state?.secret, toast]);
 
   const copyCodes = useCallback(async () => {
     if (!recoveryCodes) return;
+    const text = recoveryCodes.join("\n");
     try {
-      await navigator.clipboard.writeText(recoveryCodes.join("\n"));
+      await navigator.clipboard.writeText(text);
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
-      // manual copy fallback
+      const ok = legacyCopy(text);
+      if (ok) {
+        setCopying(true);
+        setTimeout(() => setCopying(false), 1500);
+      } else {
+        toast("Copy failed  -  select the codes manually");
+      }
     }
-  }, [recoveryCodes]);
+  }, [recoveryCodes, toast]);
 
   const emailCall = useCallback(
     async (action: EmailAction, code?: string) => {

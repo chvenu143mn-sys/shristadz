@@ -768,7 +768,7 @@
 }
 .st-cyclePill[data-annual="true"]{transform:translateX(100%)}
 .st-cycleBtn{
-  position:relative;z-index:1;
+  position:relative;z-index:var(--z-base);
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   height:40px;border:0;border-radius:999px;background:transparent;
   color:var(--st-ink-3);font-size:13.5px;font-weight:600;font-family:inherit;
@@ -958,7 +958,7 @@
 .st-appCheckBtn--primary{
   border-color:transparent;
   background:var(--st-accent-cta);
-  color:#fff;
+  color:var(--color-ink);
 }
 .st-appCheckBtn--primary:hover{background:var(--st-accent-press)}
 

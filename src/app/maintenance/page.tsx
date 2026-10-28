@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Wrench } from "lucide-react";
 
 import "@/features/static/static.css";
+import { colors } from "@/design-system";
 
 export const metadata: Metadata = {
   title: "Under maintenance",
@@ -14,10 +15,10 @@ export default function MaintenancePage() {
   return (
     <div className="stc-root" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100dvh", padding: "64px 24px calc(64px + env(safe-area-inset-bottom))", textAlign: "center" }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-        <span style={{ display: "flex", width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 999, background: "#111318", border: "1px solid rgba(255,255,255,.08)", color: "rgba(255,255,255,.48)" }}>
+        <span style={{ display: "flex", width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 999, background: colors.surface, border: "1px solid rgba(255,255,255,.08)", color: "rgba(255,255,255,.48)" }}>
           <Wrench size={20} strokeWidth={1.75} aria-hidden="true" />
         </span>
-        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.02em" }}>Getnayi is under maintenance</h1>
+        <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: colors.ink, letterSpacing: "-0.02em" }}>Getnayi is under maintenance</h1>
         <p style={{ margin: 0, maxWidth: 320, fontSize: 15, lineHeight: 1.6, color: "rgba(255,255,255,.72)" }}>
           We are making improvements. Please try again in a little while  -  your videos and saves are safe.
         </p>
@@ -26,7 +27,7 @@ export default function MaintenancePage() {
         <Link href="/feed" className="stc-btn stc-btn--accent" style={{ width: "100%" }}>
           Try again
         </Link>
-        <Link href="/" className="stc-btn" style={{ width: "100%", background: "#111318", color: "#FFFFFF", border: "1px solid rgba(255,255,255,.08)" }}>
+        <Link href="/" className="stc-btn" style={{ width: "100%", background: colors.surface, color: colors.ink, border: "1px solid rgba(255,255,255,.08)" }}>
           Go home
         </Link>
       </div>

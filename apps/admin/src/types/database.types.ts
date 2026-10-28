@@ -1444,13 +1444,7 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "__tmp_probe":
-{ Args: { "p_limit"?: number }; Returns: Json
-                           },
-"_test_agg":
-{ Args: { "p_limit": number }; Returns: Json
-                           },
-"accept_elite_offer":
+            "accept_elite_offer":
 { Args: { "p_id": string }; Returns: Json
                            },
 "accept_legal_version":

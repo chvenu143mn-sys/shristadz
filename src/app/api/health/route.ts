@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { isStorageConfigured, isStreamConfigured } from "@/lib/bunny";
 import { redis } from "@/lib/redis";
+import { getCircuitBreakerMetrics, getAllCircuitBreakers } from "@/lib/circuit-breaker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,6 +63,13 @@ export async function GET(request: Request): Promise<Response> {
         bunnyStream: isStreamConfigured() ? ("ok" as const) : ("unconfigured" as const),
         bunnyStorage: isStorageConfigured() ? ("ok" as const) : ("unconfigured" as const),
       },
+      circuitBreakers: getCircuitBreakerMetrics(),
+      circuitBreakerStates: Object.fromEntries(
+        Array.from(getAllCircuitBreakers().entries()).map(([name, cb]) => [
+          name,
+          cb.metrics.state,
+        ])
+      ),
     },
     { status: ok ? 200 : 503, headers: noStore }
   );

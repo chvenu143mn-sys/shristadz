@@ -3,6 +3,7 @@ import { ImagePlus, Loader2, Ticket } from "lucide-react";
 import { destinationDomain } from "@/lib/product-url";
 import type { LinkCheckResult } from "../types";
 import { discountPercent, parsePriceInput } from "../hooks/pricing";
+import { colors } from "@/design-system";
 
 const CATEGORY_EXAMPLES: Record<string, { name: string; goodFor: string; skipIf: string; variant: string; quantity: string }> = {
   beauty: { name: "Foaming face wash  -  150ml", goodFor: "oily skin, daily use", skipIf: "very dry skin, fragrance allergy", variant: "Shade 205, Matte finish", quantity: "50ml, 100g" },
@@ -51,7 +52,7 @@ export function ProductFormFields({
               <p className="up-checkSub">Link checked{check.checkedAt ? new Date(check.checkedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""}  -  this store is on the approved list.</p>
             </>
           ) : (
-            <p className="up-checkTitle" style={{ color: "#E5484D" }}>{check.message}</p>
+            <p className="up-checkTitle" style={{ color: colors.error }}>{check.message}</p>
           )}
         </div>
       )}
@@ -115,7 +116,7 @@ export function ProductFormFields({
               )}
               {imageUploading && photoTarget === "store" && (
                 <span className="up-photoOverlay" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Loader2 size={18} strokeWidth={1.75} className="animate-spin" style={{ color: "#fff", animation: "spin 0.9s linear infinite" }} />
+                  <Loader2 size={18} strokeWidth={1.75} className="animate-spin" style={{ color: colors.ink, animation: "spin 0.9s linear infinite" }} />
                 </span>
               )}
             </button>
@@ -138,7 +139,7 @@ export function ProductFormFields({
               )}
               {imageUploading && photoTarget === "real" && (
                 <span className="up-photoOverlay" style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Loader2 size={18} strokeWidth={1.75} className="animate-spin" style={{ color: "#fff", animation: "spin 0.9s linear infinite" }} />
+                  <Loader2 size={18} strokeWidth={1.75} className="animate-spin" style={{ color: colors.ink, animation: "spin 0.9s linear infinite" }} />
                 </span>
               )}
             </button>

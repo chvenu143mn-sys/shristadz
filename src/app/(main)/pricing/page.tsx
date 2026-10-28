@@ -131,7 +131,7 @@ export default async function PricingPage() {
                 <div className="flex items-center gap-2 text-sm text-gray-500">
                   <span className="line-through">{plan.wasPriceDisplay}</span>
                   {plan.savePercent && (
-                    <span className="text-green-400 font-medium">Save {plan.savePercent}%</span>
+                    <span className="text-success font-medium">Save {plan.savePercent}%</span>
                   )}
                 </div>
               )}
@@ -146,7 +146,7 @@ export default async function PricingPage() {
             <ul className="text-sm text-gray-300 mb-6 space-y-2">
               {plan.features.map((f, i) => (
                 <li key={i} className="flex items-center">
-                  <Check size={14} className="text-green-400 mr-2 flex-shrink-0" />
+                  <Check size={14} className="text-success mr-2 flex-shrink-0" />
                   {f}
                 </li>
               ))}

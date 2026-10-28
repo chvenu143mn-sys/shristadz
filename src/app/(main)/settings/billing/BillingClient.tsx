@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
 import { useBack } from "@/hooks/useBack";
 import type { Entitlements, PlanId, Subscription } from "@/lib/entitlements/types";
-import { PLAN_ORDER, PlanRank } from "@/lib/entitlements/types";
+import { PLAN_ORDER, PlanRank, isPlanId } from "@/lib/entitlements/types";
 import { STATUS_LABELS, planDisplayName, type PlanOffer } from "@/lib/plan-presentation";
 import type { BillingCycle } from "@/lib/pricing-types";
+import { colors } from "@/design-system";
 import { RazorpayWindow, loadCheckoutJs } from "@/lib/razorpay-checkout";
 import { PurchaseStateBanner } from "./PurchaseStateBanner";
 import { ApplicationChecklist } from "./ApplicationChecklist";
@@ -82,6 +83,12 @@ const TRUST_ITEMS: { icon: React.ReactNode; label: string }[] = [
   { icon: <CalendarX size={14} strokeWidth={2} />, label: "Cancel anytime" },
 ];
 
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export default function BillingClient(props: BillingClientProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -100,6 +107,11 @@ export default function BillingClient(props: BillingClientProps) {
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(props.config.targetPlan);
   const [purchaseState, setPurchaseState] = useState<PurchaseState>({ kind: "idle" });
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [planChangePlan, setPlanChangePlan] = useState<PlanId | null>(null);
+  const [pendingPlanChange, setPendingPlanChange] = useState<{
+    toPlan: string;
+    since: string;
+  } | null>(null);
 
   function sellable(cardId: PlanId, c: BillingCycle): boolean {
     if (cardId === "FREE" || cardId === "ELITE") return false;
@@ -165,7 +177,7 @@ export default function BillingClient(props: BillingClientProps) {
         subscription_id: subscriptionId,
         name: "Getnayi",
         description: `${card?.nameOverride ?? card?.name ?? targetPlanId}  -  ${card?.price ?? ""}`.trim(),
-        theme: { color: "#C93E17" },
+        theme: { color: colors.accentCta },
         prefill: { name: props.prefill.name ?? "", email: props.prefill.email },
         handler: async (response: Record<string, string | undefined>) => {
           const { razorpay_payment_id, razorpay_subscription_id, razorpay_signature } = response;
@@ -216,6 +228,62 @@ export default function BillingClient(props: BillingClientProps) {
   const isCheckingOutCard = (cardId: PlanId): boolean =>
     purchaseState.kind === "checkout_starting" && purchaseState.plan === cardId;
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/billing/status", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = await res.json();
+        if (!cancelled && body?.pendingPlanChange) {
+          setPendingPlanChange(body.pendingPlanChange);
+        }
+      } catch {
+        if (!cancelled) setPendingPlanChange(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handlePlanChange(targetPlanId: PlanId) {
+    setPlanChangePlan(targetPlanId);
+    setCheckoutError(null);
+    try {
+      const res = await fetch("/api/billing/plan-change", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toPlanId: targetPlanId }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body?.ok) {
+        setPendingPlanChange({ toPlan: targetPlanId, since: new Date().toISOString() });
+        toast(`Plan change to ${planDisplayName(targetPlanId)} scheduled.`);
+        router.refresh();
+        return;
+      }
+      const code = typeof body?.error?.code === "string" ? body.error.code : null;
+      if (code === "NO_ACTIVE_SUBSCRIPTION" || code === "NO_SUBSCRIPTION_REF") {
+        handleCheckout(targetPlanId);
+        return;
+      }
+      const message = body?.error?.message ?? "Could not change plan";
+      setCheckoutError(message);
+      toast(message);
+    } catch {
+      setCheckoutError("Network error. Please try again.");
+      toast("Network error. Please try again.");
+    } finally {
+      setPlanChangePlan(null);
+    }
+  }
+
+  const handlePlanCardAction = (targetPlanId: PlanId) => {
+    if (isEntitled) void handlePlanChange(targetPlanId);
+    else handleCheckout(targetPlanId);
+  };
+
   return (
     <div className="st-root">
       <header className="st-topbar">
@@ -247,6 +315,28 @@ export default function BillingClient(props: BillingClientProps) {
                   : ""}
                 . Finish it in the payment window, or start again once it expires  -  an abandoned
                 checkout clears itself after 30 minutes.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* A scheduled plan change (POST /api/billing/plan-change) is persisted
+            server-side and reported by /api/billing/status. Say so until the
+            webhook lands the new plan, so the CTA can't be mistaken for a no-op. */}
+        {pendingPlanChange && isEntitled && !purchaseInFlight && (
+          <section className="st-processing" role="status" aria-live="polite">
+            <div className="st-processingIcon">
+              <Clock size={18} strokeWidth={2} aria-hidden />
+            </div>
+            <div className="st-processingBody">
+              <h2 className="st-processingTitle">Plan change scheduled</h2>
+              <p className="st-processingText">
+                Switching to{" "}
+                {isPlanId(pendingPlanChange.toPlan)
+                  ? planDisplayName(pendingPlanChange.toPlan)
+                  : pendingPlanChange.toPlan}
+                {renewsAt ? ` -  effective ${formatDate(renewsAt)}.` : "."} Your current plan
+                stays active until then.
               </p>
             </div>
           </section>
@@ -381,7 +471,8 @@ export default function BillingClient(props: BillingClientProps) {
               isEntitled={isEntitled}
               isHighest={isHighest}
               purchaseInFlight={purchaseInFlight}
-              onCheckout={handleCheckout}
+              planChangePlan={planChangePlan}
+              onCheckout={handlePlanCardAction}
               isCheckingOutCard={isCheckingOutCard}
               checkoutError={checkoutError}
               config={props.config}

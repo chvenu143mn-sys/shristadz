@@ -80,7 +80,7 @@ refutes the supplied audit's "dead code" claim.
 
 | Test | Status |
 |---|---|
-| Gate-ticket step (`ADMIN_ACCESS_KEY` set) | Not run locally — key is unset in `apps/admin/.env.local` (dev intentionally skips the gate). Set the key and visit `/gate?key=...` to exercise. |
+| Gate-ticket step (`ADMIN_ACCESS_KEY` set) | Not run locally — key is unset in `apps/admin/.env.local` (dev intentionally skips the gate). Set the key and `POST /gate` with an `Authorization: Bearer` header (then follow the `/gate?token=…` redirect) to exercise. |
 | TOTP MFA challenge | Not run — the test admin has `totpEnabled=false`. Enroll TOTP on an admin to exercise `/login/mfa`. |
 | Idle timeout expiry | Not run — requires waiting `ADMIN_IDLE_TIMEOUT_SECONDS`. Logic is in `proxy.ts` (verified by reading). |
 | Razorpay webhook integration | Requires live provider signature; unit coverage exists (`src/app/api/webhooks/razorpay/route.test.ts`, 13 tests PASS). |

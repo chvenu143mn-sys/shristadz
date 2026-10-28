@@ -13,7 +13,7 @@ Ordered checks the app enforces before any panel page renders:
 | 2 | **TOTP step-up** | `gn_admin_mfa_pending` (5 min) → `gn_admin_mfa` (30 d) | Password OK + `totpEnabled` → held at `/login/mfa` until the pending cookie **and** a valid 6-digit code/recovery code arrive; success sets the 30-day HMAC verified cookie. |
 | 3 | **Idle timeout** | `gn_admin_last_active` | Inactivity > `ADMIN_IDLE_TIMEOUT_SECONDS` (default 28800 = 8 h) → proxy clears `sb-*`, MFA and idle cookies → `/login`. |
 
-Gate unlock, verified in code: **the gate route is GET-only** — `GET /gate?key=<ADMIN_ACCESS_KEY>` aligns the key in constant time, is rate-limited 10 attempts / 10 min per IP, then sets a 24-hour, device-bound ticket (`exp`.`uaHash_SHA256`.`HMAC-SHA256(key)`), 303-redirects to `/dashboard`, and writes an `admin_audit_log` `gate_unlock` row (`src/app/gate/route.ts:39`; the UA-hash binding is what makes the ticket non-transferable). Note: via the browser form the key necessarily appears in the URL query — see Doc drift notes.
+Gate unlock, verified in code: **two-step POST → GET** — `POST /gate` with `Authorization: Bearer <ADMIN_ACCESS_KEY>` (key read from the header only, never from a URL) aligns the key in constant time under a 10 attempts / 10 min per-IP limit, mints a single-use, UA-bound 120 s token (`kvSet`, atomic `kvGetDel` claim), and 303-redirects to `/gate?token=…`; that GET consumes the token, sets a 24-hour, device-bound ticket (`exp`.`uaHash_SHA256`.`HMAC-SHA256(key)`), 303-redirects to `/dashboard`, and writes an `admin_audit_log` `gate_unlock` row (`src/app/gate/route.ts`; the UA-hash binding is what makes the ticket non-transferable). A bare `GET /gate` without a token redirects to `/gate/unlock`.
 
 Sign-out (`signOutAdmin` server action) clears gate + MFA + idle cookies and redirects to the main site. Every mutating API route re-checks the session (`requireAdminOrResponse`) and writes `admin_audit_log` + security events, optionally firing `ALERT_WEBHOOK_URL` (`src/lib/security-log.ts`). CSP is set by the proxy on every response.
 
@@ -55,9 +55,9 @@ Purpose: paste the secret `ADMIN_ACCESS_KEY` once per browser to mint the 24 h g
 Layout: centered max-w-sm card (G tile, "Unlock admin", explainer "Paste your access key. It sets a cookie valid for 24h."), password-typed key input (`autoComplete="off"`), submit button, small print "Unlock lasts 24 hours on this browser."
 | Element | Where | Type | Action | Destination | Confirmation? |
 |---|---|---|---|---|---|
-| Access key input | card | input | client `fetch` GET `/gate?key=…` | — | — |
-| Unlock | card | button | on 200 follows the redirect; sets `gn_admin_gate`; on 401 → "That key isn't valid."; on 429 → "Too many attempts. Wait 10 minutes…"; network fail → retry note | `/dashboard` | — |
-Direct `GET /gate?key=…` links work identically (same handler; rate limit 10/10 min per IP).
+| Access key input | card | input | client `fetch` POST `/gate` with `Authorization: Bearer` header | — | — |
+| Unlock | card | button | on 200 follows the redirect chain; sets `gn_admin_gate`; on 401 → "That key isn't valid."; on 429 → "Too many attempts. Wait 10 minutes…"; network fail → retry note | `/dashboard` | — |
+Unlock via curl/HTTP works identically: `POST /gate` with the Bearer header (rate limit 10/10 min per IP) → follow the 303 to `/gate?token=…` (single-use, 120 s, UA-bound).
 
 ## Overview
 
@@ -512,8 +512,8 @@ Purpose: no ticket store exists in Phase 1 — static empty state (LifeBuoy icon
 getnayi.com (main app)
 └── admin.getnayi.com — apps/admin
     ├── 404-for-crawlers-without-gate-cookie (proxy)
-    ├── /gate?key=<ADMIN_ACCESS_KEY>  API: mint + set 24h ticket → /dashboard   [10 attempts / 10 min / IP]
-    ├── /gate/unlock            Paste-key form (same handler)
+    ├── POST /gate (Authorization: Bearer key) → 303 /gate?token=<single-use> → GET: set 24h ticket → /dashboard   [10 attempts / 10 min / IP]
+    ├── /gate/unlock            Paste-key form (POSTs /gate with the Bearer header)
     ├── /login ─► password + Turnstile ─┬─► /dashboard        (plain admin)
     │    └─ TOTP admins ─► /login/mfa ─► /dashboard          (pending cookie 5 min → verified 30 d)
     └── / (panel root) ─redirect─► /dashboard
@@ -658,11 +658,11 @@ Mobile behavior (verified against shell/page CSS):
 
 ## Doc drift notes (docs vs. code — code wins; fix AGENTS.md next pass)
 
-1. **Gate flow mismatch**: `AGENTS.md` (admin env section) says `POST /gate` + `Authorization: Bearer <ADMIN_ACCESS_KEY>` → 303 `/gate?token=<one-time>` → GET sets cookie. Code implements **GET-only** `GET /gate?key=…` (constant-time compare, 10/10-min per-IP limit, UA-bound 24h ticket, direct `/dashboard` redirect) — there is **no POST handler and no one-time intermediate token** (`src/app/gate/route.ts`). Via the `/gate/unlock` form, the key *does* ride in the URL query (fetch GET), so the "key never appears in a URL" claim is only true for manual link pasting, not the built-in unlock screen.
+1. ~~**Gate flow mismatch**~~ — RESOLVED 2026-10-28: the code now implements the `AGENTS.md` contract exactly — `POST /gate` + `Authorization: Bearer <ADMIN_ACCESS_KEY>` → 303 `/gate?token=<one-time>` (single-use, UA-bound, 120 s, atomic `kvGetDel` claim) → GET sets the cookie and redirects to `/dashboard`; the key never appears in a URL, and the `/gate/unlock` form posts it as a header.
 2. **Deal Slots is half-dead**: "Brand allocations" fetches `GET /api/deal-categories/[id]/slots` (no such route — only list/create + `[id]` CRUD), so the allocations Sheet never opens, and its "Release" row button has no click handler. Either ship the route or remove both controls (`src/app/(panel)/deal-categories/page.tsx:129`).
 3. **Legal create Sheet toggles are decorative**: `Required`, `Requires acceptance`, `Notify users on publish` render as checked switches but hidden inputs hard-set `isRequired/requiresAcceptance/requiresNotification=true` and `requiresReacceptance=""` — an operator "turning them off" changes nothing. Same pattern applies only on `/legal` (not CMS).
 4. **Intentional empty states**: `/api-keys` (no key store) and `/support` (no ticket store) are static placeholders by design; `/backup`'s "Back up now" is permanently disabled (free-tier manual export). Do not "fix" these into feature parity claims.
-5. **Historical-only consoles**: `/landing-tests`, `/waitlist`, `/intent` still render and expose data but their producer flows were removed from the main app (TODO-010/011/012) — nothing new lands in them; the相关政策 in AGENTS.md about not treating admin consoles as live is correct.
+5. **Historical-only consoles**: `/landing-tests`, `/waitlist`, `/intent` still render and expose data but their producer flows were removed from the main app (TODO-010/011/012) — nothing new lands in them; the policy in AGENTS.md about not treating admin consoles as live is correct.
 6. **Reports status writes route through the collection**: `/api/reports/[id]` is **GET-only**; every resolve/dismiss/escalate/reopen PATCH (list or detail page) targets `PATCH /api/reports`. Allocator building against a per-ID PATCH will 405 — mirror `/api/moderation` instead.
 7. **Feature-flags + settings + maintenance + pricing persist via POST, not PATCH**: misc small route-shape mismatch for anyone generating clients from the map above.
 

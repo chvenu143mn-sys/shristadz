@@ -33,7 +33,7 @@ export {
 export {
   RateLimiter,
   LeakyBucket,
-  CircuitBreaker as DistributedCircuitBreaker,
+  ResourceBulkhead,
   WriteThroughCache,
   WriteBackCache,
   calculateBackoff,

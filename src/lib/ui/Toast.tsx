@@ -138,7 +138,7 @@ function SwipeableToast({
       }}
     >
       <Icon size={16} strokeWidth={2} style={{ color: VARIANT_COLOR[variant], flex: "none" } as React.CSSProperties} />
-      <span style={{ fontSize: 13, color: "#FFFFFF" }}>{message}</span>
+      <span style={{ fontSize: 13, color: colors.ink }}>{message}</span>
     </div>
   );
 }

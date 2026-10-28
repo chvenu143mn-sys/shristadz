@@ -33,6 +33,7 @@ export {
 export {
   RateLimiter,
   LeakyBucket,
+  ResourceBulkhead,
   WriteThroughCache,
   WriteBackCache,
   calculateBackoff,

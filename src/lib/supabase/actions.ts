@@ -10,6 +10,7 @@ import { isSafeRedirectPath } from "@/lib/redirect";
 import { verifyTurnstileToken, turnstileBlockedReason } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
 import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
+import { isBreachedPassword, BREACHED_PASSWORD_ERROR } from "@/lib/password-breach";
 import { USERNAME_PATTERN } from "@/lib/validate";
 import {
   clearNotRequiredMfaSession,
@@ -333,6 +334,8 @@ export async function signUpWithPassword(
     return { error: "Too many accounts created from this network. Try again later." };
   }
 
+  if (await isBreachedPassword(password)) return { error: BREACHED_PASSWORD_ERROR };
+
   const supabase = await createClient();
   const origin = await requestOrigin();
   const { data, error } = await supabase.auth.signUp({
@@ -423,6 +426,8 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   if (await isRateLimited("password-change", [PASSWORD_CHANGE])) {
     return { error: "Too many attempts. Try again later." };
   }
+
+  if (await isBreachedPassword(password)) return { error: BREACHED_PASSWORD_ERROR };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });

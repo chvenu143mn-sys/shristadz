@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, LOGIN, LOGIN_HOUR } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
+import { isBreachedPassword, BREACHED_PASSWORD_ERROR } from "@/lib/password-breach";
 
 export async function POST(request: NextRequest) {
   const user = await requireAuth().catch(() => null);
@@ -43,6 +44,10 @@ export async function POST(request: NextRequest) {
       { error: "New password must be different from your current password." },
       { status: 400 }
     );
+  }
+
+  if (await isBreachedPassword(newPassword)) {
+    return NextResponse.json({ error: BREACHED_PASSWORD_ERROR }, { status: 400 });
   }
 
   const supabase = await createClient();

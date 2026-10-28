@@ -1421,6 +1421,21 @@ isOneToOne: false
                 }
           }
           Views: {
+            "product_questions_public": {
+                  Row: {
+                    "answer": string | null,"createdAt": string | null,"id": string | null,"productId": string | null,"question": string | null,"username": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                             "answer"?: string | null,"createdAt"?: string | null,"id"?: string | null,"productId"?: string | null,"question"?: string | null,"username"?: string | null
+                           }
+                        Update: {
+                           "answer"?: string | null,"createdAt"?: string | null,"id"?: string | null,"productId"?: string | null,"question"?: string | null,"username"?: string | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                },
             "videos_pending_bunny_delete": {
                   Row: {
                     "bunny_guid": string | null,"creatorId": string | null,"deletedAt": string | null,"id": string | null,"videoUrl": string | null

@@ -1,9 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ipKey, rateLimit } from "@/lib/rate-limit";
+import { kvGetDel, kvSet } from "@/lib/kv";
 
 const GATE_COOKIE = "gn_admin_gate";
 const TICKET_TTL_SECONDS = 24 * 60 * 60; // 24h
+const TOKEN_TTL_SECONDS = 120;
+const TOKEN_PREFIX = "gate:unlock:";
 
 const GATE_ATTEMPT_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 } as const;
 
@@ -36,22 +39,8 @@ async function isRateLimited(ip: string): Promise<boolean> {
   return !rl.ok;
 }
 
-// Direct gate access: GET /gate?key=<ADMIN_ACCESS_KEY>
-// Sets the gate cookie and redirects to dashboard
-export async function GET(request: NextRequest) {
-  const ip = ipKey(request);
-  if (await isRateLimited(ip)) {
-    return new NextResponse("Too many attempts", { status: 429 });
-  }
-
+async function issueCookie(request: NextRequest, ip: string): Promise<NextResponse> {
   const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
-  const providedKey = request.nextUrl.searchParams.get("key") ?? "";
-
-  if (!gateKey || !providedKey || !constantTimeEqual(providedKey, gateKey)) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
-
-  // Generate the gate ticket
   const ua = request.headers.get("user-agent") ?? "";
   const exp = Math.floor(Date.now() / 1000) + TICKET_TTL_SECONDS;
   const uaHash = await sha256Hex(ua);
@@ -80,4 +69,55 @@ export async function GET(request: NextRequest) {
   }
 
   return res;
+}
+
+// Step 1 of the unlock: POST /gate with `Authorization: Bearer <ADMIN_ACCESS_KEY>`.
+// The key is read from the header only  -  it never appears in a URL (AGENTS.md).
+// Verifying it mints a single-use, UA-bound, 120s token and 303s to
+// /gate?token=<token>, whose GET consumes the token and sets the gate cookie.
+export async function POST(request: NextRequest) {
+  const ip = ipKey(request);
+  if (await isRateLimited(ip)) {
+    return new NextResponse("Too many attempts", { status: 429 });
+  }
+
+  const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
+  const auth = request.headers.get("authorization") ?? "";
+  const providedKey = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+
+  if (!gateKey || !providedKey || !constantTimeEqual(providedKey, gateKey)) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const token = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const uaHash = await sha256Hex(request.headers.get("user-agent") ?? "");
+  await kvSet(`${TOKEN_PREFIX}${token}`, uaHash, TOKEN_TTL_SECONDS);
+
+  return NextResponse.redirect(new URL(`/gate?token=${token}`, request.nextUrl.origin), 303);
+}
+
+// Step 2: GET /gate?token=<single-use> claims the token (atomic GETDEL), verifies
+// the UA binding, sets the 24h gate cookie and redirects to the dashboard.
+export async function GET(request: NextRequest) {
+  const ip = ipKey(request);
+  const token = request.nextUrl.searchParams.get("token");
+
+  if (!token) {
+    return NextResponse.redirect(new URL("/gate/unlock", request.nextUrl.origin));
+  }
+
+  if (await isRateLimited(ip)) {
+    return new NextResponse("Too many attempts", { status: 429 });
+  }
+
+  const claimed = await kvGetDel(`${TOKEN_PREFIX}${token}`);
+  const uaHash = await sha256Hex(request.headers.get("user-agent") ?? "");
+
+  if (!claimed || !constantTimeEqual(claimed, uaHash)) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
+  return issueCookie(request, ip);
 }

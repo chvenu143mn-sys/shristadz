@@ -7,7 +7,8 @@ import { Field, inputClass } from "@/components/admin/form";
 
 /**
  * Browser unlock form for the admin gate. Paste the ADMIN_ACCESS_KEY once  - 
- * it is sent as a query parameter and the gate cookie is set. Valid for 24h.
+ * it is sent in the Authorization header (never in a URL); the gate then hands
+ * back a single-use token that sets the 24h cookie.
  */
 export default function GateUnlockPage() {
   const router = useRouter();
@@ -25,8 +26,9 @@ export default function GateUnlockPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/gate?key=${encodeURIComponent(trimmed)}`, {
-        method: "GET",
+      const res = await fetch("/gate", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${trimmed}` },
       });
       if (res.status === 429) {
         setError("Too many attempts. Wait 10 minutes and try again.");

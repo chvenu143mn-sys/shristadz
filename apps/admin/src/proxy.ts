@@ -13,7 +13,7 @@ const IDLE_TIMEOUT_MS =
   (Number.parseInt(process.env.ADMIN_IDLE_TIMEOUT_SECONDS ?? "28800", 10) || 28800) * 1000;
 
 // Secret-link gate: the admin panel only renders for a browser holding a
-// short-lived, device-bound ticket issued by /gate?key=... . The ticket is
+// short-lived, device-bound ticket issued by POST /gate (Authorization header) -> /gate?token=... . The ticket is
 // `exp.<uaHash>.<sig>`  -  HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`)  -  so
 // the raw key never leaves the server. Anyone without a valid ticket sees a
 // 404; nothing about the app leaks.

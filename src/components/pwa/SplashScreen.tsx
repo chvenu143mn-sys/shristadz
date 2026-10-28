@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { colors, zIndex } from "@/design-system";
 
 export function SplashScreen() {
   const [mounted, setMounted] = useState(false);
@@ -92,12 +93,12 @@ export function SplashScreen() {
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 9999,
+        zIndex: zIndex.critical,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        background: "#000000",
+        background: colors.bg,
         overflow: "hidden",
         opacity: fading ? 0 : 1,
         transition: fading ? "opacity 420ms cubic-bezier(0.16, 1, 0.3, 1)" : undefined,
@@ -171,17 +172,17 @@ export function SplashScreen() {
             <g>
               {/* The continuous curved 'g' ribbon */}
               <path
-                fill="#FFFFFF"
+                fill={colors.ink}
                 fillRule="evenodd"
                 d="M220 226A132 132 0 1 0 484 226A132 132 0 1 0 220 226ZM276 226A76 76 0 1 1 428 226A76 76 0 1 1 276 226Z"
               />
-              <path fill="#FFFFFF" d="M428 226H484V400H428Z" />
+              <path fill={colors.ink} d="M428 226H484V400H428Z" />
               <path
-                fill="#FFFFFF"
+                fill={colors.ink}
                 d="M484 400A90 90 0 0 1 319.39 450.33L365.81 419.01A34 34 0 0 0 428 400Z"
               />
               {/* Signature luminous vermillion dot with bloom */}
-              <circle cx="500.12" cy="471.58" r="28" fill="#E8491D" filter="url(#gnDotGlowProd)" />
+              <circle cx="500.12" cy="471.58" r="28" fill={colors.accent} filter="url(#gnDotGlowProd)" />
             </g>
           </svg>
         </div>
@@ -202,7 +203,7 @@ export function SplashScreen() {
               fontSize: "36px",
               fontWeight: 800,
               letterSpacing: "-0.04em",
-              color: "#ffffff",
+              color: colors.ink,
               lineHeight: 1,
             }}
           >
@@ -252,7 +253,7 @@ export function SplashScreen() {
             style={{
               height: "100%",
               width: `${progress}%`,
-              background: "linear-gradient(90deg, #E8491D, #ff7a50)",
+              background: `linear-gradient(90deg, ${colors.accent}, #ff7a50)`,
               borderRadius: "999px",
               transition: "width 80ms linear",
               boxShadow: "0 0 8px rgba(232, 73, 29, 0.6)",

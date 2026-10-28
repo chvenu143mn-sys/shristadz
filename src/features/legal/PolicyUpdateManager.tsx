@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/lib/ui/Button";
 import { useLegalStatus, type StatusPayload } from "@/providers/consent-provider";
@@ -80,6 +80,20 @@ export function PolicyUpdateManager() {
 
   const current = queue[0] ?? null;
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (loading || closed || !current) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    rootRef.current?.querySelector<HTMLButtonElement>("[data-legal-primary]")?.focus();
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      previous?.focus?.();
+    };
+  }, [loading, closed, current]);
+
   useEffect(() => {
     if (legalStatus === undefined) return;
     if (legalStatus.status) {
@@ -150,9 +164,11 @@ export function PolicyUpdateManager() {
 
   return (
     <div
+      ref={rootRef}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="legal-popup-title"
+      aria-describedby="legal-popup-desc"
       className="fixed inset-0 z-critical flex items-end justify-center sm:items-center"
     >
       <div
@@ -165,7 +181,7 @@ export function PolicyUpdateManager() {
         <h2 id="legal-popup-title" className="mt-1 text-title font-bold tracking-tight text-ink">
           {current.title}
         </h2>
-        <p className="mt-1 text-caption text-ink-2">
+        <p id="legal-popup-desc" className="mt-1 text-caption text-ink-2">
           {current.kind === "reacceptance"
             ? `We updated our ${current.title}. Review the changes to keep using Getnayi.`
             : `We updated our ${current.title}.`}
@@ -207,7 +223,7 @@ export function PolicyUpdateManager() {
               </Button>
             </>
           )}
-          <Button variant="primary" size="lg" fullWidth loading={accepting} onClick={handleAccept}>
+          <Button variant="primary" size="lg" fullWidth loading={accepting} onClick={handleAccept} data-legal-primary>
             {current.kind === "reacceptance" ? "I understand and accept" : "Got it"}
           </Button>
         </div>

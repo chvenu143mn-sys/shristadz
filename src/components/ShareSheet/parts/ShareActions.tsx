@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, Bookmark, EyeOff, Flag } from "lucide-react";
+import { colors } from "@/design-system";
 
 type ShareActionsProps = {
   videoId?: string | null;
@@ -32,12 +33,12 @@ export function ShareActions({ videoId, playbackUrl, downloading, onWatermarkDow
           Not Interested
         </button>
         <button type="button" onClick={onReportAction} className="ui-share-btn">
-          <Flag size={18} strokeWidth={1.75} style={{ color: "#FE2C55" }} />
-          <span style={{ color: "#FE2C55" }}>Report</span>
+          <Flag size={18} strokeWidth={1.75} style={{ color: colors.like }} />
+          <span style={{ color: colors.like }}>Report</span>
         </button>
       </div>
 
-      <button type="button" onClick={onCancel} style={{ marginTop: 16, width: "100%", height: 44, borderRadius: 999, border: 0, background: "#18191F", color: "#FFFFFF", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+      <button type="button" onClick={onCancel} style={{ marginTop: 16, width: "100%", height: 44, borderRadius: 999, border: 0, background: colors.surface2, color: colors.ink, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
         Cancel
       </button>
     </>

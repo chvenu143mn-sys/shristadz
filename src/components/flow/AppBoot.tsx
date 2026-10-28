@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AlertCircle, LogIn, RotateCw } from "lucide-react";
+import { colors, zIndex } from "@/design-system";
 
 /**
  * BOOT / RECOVERY LAYER
@@ -44,6 +45,7 @@ export function AppBoot() {
   const [detail, setDetail] = useState<string | null>(null);
   const [status, setStatus] = useState<string>("AUTH_UNKNOWN");
   const ran = useRef(false);
+  const retryRef = useRef<HTMLButtonElement | null>(null);
 
   const retry = useCallback(() => {
     setDetail(null);
@@ -51,6 +53,13 @@ export function AppBoot() {
     ran.current = false;
     setAttempt((n) => n + 1);
   }, []);
+
+  useEffect(() => {
+    if (phase !== "failed") return;
+    const previous = document.activeElement as HTMLElement | null;
+    retryRef.current?.focus();
+    return () => previous?.focus?.();
+  }, [phase]);
 
   useEffect(() => {
     // Cold start only: once boot has resolved, later navigations are governed
@@ -130,11 +139,13 @@ export function AppBoot() {
   return (
     <div
       role="alertdialog"
+      aria-modal="true"
       aria-labelledby="gn-boot-title"
+      aria-describedby="gn-boot-detail"
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 10000,
+        zIndex: zIndex.critical,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -142,19 +153,20 @@ export function AppBoot() {
         gap: 16,
         padding: 24,
         textAlign: "center",
-        background: "#000000",
+        background: colors.bg,
       }}
     >
-      <AlertCircle size={32} strokeWidth={1.75} color="#D7D9DE" aria-hidden />
-      <h1 id="gn-boot-title" style={{ fontSize: 20, fontWeight: 600, color: "#FFFFFF", margin: 0 }}>
+      <AlertCircle size={32} strokeWidth={1.75} color={colors.verified} aria-hidden />
+      <h1 id="gn-boot-title" style={{ fontSize: 20, fontWeight: 600, color: colors.ink, margin: 0 }}>
         We couldn&apos;t load your account
       </h1>
-      <p style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", margin: 0, maxWidth: 320 }}>
+      <p id="gn-boot-detail" style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", margin: 0, maxWidth: 320 }}>
         {detail ?? "Something went wrong while checking your session."} Your data is safe.
       </p>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", marginTop: 4 }}>
         <button
           type="button"
+          ref={retryRef}
           onClick={retry}
           style={{
             display: "inline-flex",
@@ -163,8 +175,8 @@ export function AppBoot() {
             padding: "10px 18px",
             borderRadius: 12,
             border: "none",
-            background: "#C93E17",
-            color: "#FFFFFF",
+            background: colors.accentCta,
+            color: colors.ink,
             fontSize: 14,
             fontWeight: 600,
             cursor: "pointer",
@@ -182,7 +194,7 @@ export function AppBoot() {
             padding: "10px 18px",
             borderRadius: 12,
             border: "1px solid rgba(255,255,255,0.18)",
-            color: "#FFFFFF",
+            color: colors.ink,
             fontSize: 14,
             fontWeight: 600,
             textDecoration: "none",
@@ -200,7 +212,7 @@ export function AppBoot() {
               padding: "10px 18px",
               borderRadius: 12,
               border: "1px solid rgba(255,255,255,0.18)",
-              color: "#FFFFFF",
+              color: colors.ink,
               fontSize: 14,
               fontWeight: 600,
               textDecoration: "none",

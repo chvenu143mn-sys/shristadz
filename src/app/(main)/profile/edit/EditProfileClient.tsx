@@ -81,7 +81,7 @@ export function EditProfileClient() {
   const save = async () => {
     if (saving) return;
     if (availability.taken) {
-      toast(availability.message || "Username already taken — pick another", "error");
+      toast(availability.message || "Username already taken, pick another", "error");
       return;
     }
     setSaving(true);

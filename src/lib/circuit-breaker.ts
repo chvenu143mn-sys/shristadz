@@ -149,3 +149,17 @@ export function getCircuitBreaker(name: string): CircuitBreaker {
 export function getAllCircuitBreakers(): Map<string, CircuitBreaker> {
   return breakers;
 }
+
+export function getCircuitBreakerMetrics(): Record<string, CircuitBreakerMetrics> {
+  const result: Record<string, CircuitBreakerMetrics> = {};
+  for (const [name, breaker] of breakers.entries()) {
+    result[name] = breaker.metrics;
+  }
+  return result;
+}
+
+export function resetAllCircuitBreakers(): void {
+  for (const breaker of breakers.values()) {
+    breaker.reset();
+  }
+}

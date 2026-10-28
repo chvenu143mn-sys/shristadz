@@ -1,3 +1,5 @@
+import { colors } from "@/design-system";
+
 export type VideoAnalytics = {
   video: {
     id: string;
@@ -125,7 +127,7 @@ function RetentionCurve({ curve, duration }: { curve: number[]; duration: number
         <polyline
           points={pts.join(" ")}
           fill="none"
-          stroke="#E8491D"
+          stroke={colors.accent}
           strokeWidth={2.5}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -164,7 +166,7 @@ function FunnelRow({ label, value, total, accent }: { label: string; value: numb
             height: "100%",
             width: `${width}%`,
             borderRadius: 999,
-            background: accent ? "#E8491D" : "rgba(255,255,255,.55)",
+            background: accent ? colors.accent : "rgba(255,255,255,.55)",
           }}
         />
       </div>
@@ -251,7 +253,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
             <RetentionCurve curve={retention.curve} duration={video.duration} />
             <p style={{ margin: 0, fontSize: 13, color: "rgba(255,255,255,.72)" }}>
               Avg watch{" "}
-              <strong style={{ color: "#fff" }}>
+              <strong style={{ color: colors.ink }}>
                 {avgSeconds != null ? `${avgSeconds}s (${retention.avgPercent}%)` : `${retention.avgPercent}%`}
               </strong>
               {" · "}
@@ -313,7 +315,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
               analytics.shareChannels.map((c) => (
                 <span key={c.channel} style={{ color: "rgba(255,255,255,.72)" }}>
                   {CH_LABELS[c.channel] ?? c.channel}:{" "}
-                  <strong style={{ color: "#fff", fontVariantNumeric: "tabular-nums" }}>
+                  <strong style={{ color: colors.ink, fontVariantNumeric: "tabular-nums" }}>
                     {compact.format(c.shares)}
                   </strong>
                 </span>
@@ -369,7 +371,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
                         height: "100%",
                         width: `${Math.max(2, Math.round((row.mine / max) * 100))}%`,
                         borderRadius: 999,
-                        background: "#E8491D",
+                        background: colors.accent,
                       }}
                     />
                   </div>
@@ -421,7 +423,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
                       overflow: "hidden",
                     }}
                   >
-                    <div style={{ height: "100%", width: `${Math.round((p.clicks / topClicks) * 100)}%`, background: "#E8491D", borderRadius: 999 }} />
+                    <div style={{ height: "100%", width: `${Math.round((p.clicks / topClicks) * 100)}%`, background: colors.accent, borderRadius: 999 }} />
                   </div>
                 </div>
                 <span
@@ -466,7 +468,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
             ].map(([label, value]) => (
               <span key={label as string} style={{ color: "rgba(255,255,255,.72)" }}>
                 {label}:{" "}
-                <strong style={{ color: "#fff", fontVariantNumeric: "tabular-nums" }}>
+                <strong style={{ color: colors.ink, fontVariantNumeric: "tabular-nums" }}>
                   {compact.format(value as number)}
                 </strong>{" "}
                 <span style={{ color: "rgba(255,255,255,.48)" }}>({pct(value as number, analytics.views)})</span>

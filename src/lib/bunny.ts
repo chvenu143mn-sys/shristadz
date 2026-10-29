@@ -179,39 +179,47 @@ export async function uploadStorageFile(
   contentType = "application/octet-stream"
 ) {
   const { zone, apiKey, cdnHost } = storageConfig();
-  const body = file instanceof Blob
-    ? Buffer.from(await file.arrayBuffer())
-    : file instanceof ArrayBuffer
-      ? Buffer.from(file)
-      : Buffer.from(file);
-  const cleanPath = path.replace(/^\/+/, "");
-  if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
-    throw new Error("Unsafe storage path");
-  }
-  const res = await fetch(`${storageEndpoint()}/${zone}/${cleanPath}`, {
-    method: "PUT",
-    headers: { AccessKey: apiKey, "Content-Type": contentType },
-    body,
-    signal: AbortSignal.timeout(60_000),
+  const breaker = getCircuitBreaker("bunny_storage");
+  
+  return breaker.execute(async () => {
+    const body = file instanceof Blob
+      ? Buffer.from(await file.arrayBuffer())
+      : file instanceof ArrayBuffer
+        ? Buffer.from(file)
+        : Buffer.from(file);
+    const cleanPath = path.replace(/^\/+/, "");
+    if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
+      throw new Error("Unsafe storage path");
+    }
+    const res = await fetch(`${storageEndpoint()}/${zone}/${cleanPath}`, {
+      method: "PUT",
+      headers: { AccessKey: apiKey, "Content-Type": contentType },
+      body,
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(`Bunny storage upload failed: ${res.status} ${txt.slice(0, 200)}`);
+    }
+    return `https://${cdnHost.toLowerCase()}/${cleanPath}`;
   });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    throw new Error(`Bunny storage upload failed: ${res.status} ${txt.slice(0, 200)}`);
-  }
-  return `https://${cdnHost.toLowerCase()}/${cleanPath}`;
 }
 
 export async function deleteStorageFile(path: string) {
   const { zone, apiKey } = storageConfig();
-  const cleanPath = path.replace(/^\/+/, "");
-  if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
-    throw new Error("Unsafe storage path");
-  }
-  const res = await fetch(`${storageEndpoint()}/${zone}/${cleanPath}`, {
-    method: "DELETE",
-    headers: { AccessKey: apiKey },
-    signal: AbortSignal.timeout(15_000),
+  const breaker = getCircuitBreaker("bunny_storage");
+  
+  return breaker.execute(async () => {
+    const cleanPath = path.replace(/^\/+/, "");
+    if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
+      throw new Error("Unsafe storage path");
+    }
+    const res = await fetch(`${storageEndpoint()}/${zone}/${cleanPath}`, {
+      method: "DELETE",
+      headers: { AccessKey: apiKey },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) throw new Error(`Bunny storage delete failed: ${res.status}`);
+    return true;
   });
-  if (!res.ok) throw new Error(`Bunny storage delete failed: ${res.status}`);
-  return true;
 }

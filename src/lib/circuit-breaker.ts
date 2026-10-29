@@ -103,6 +103,13 @@ export const circuitBreakerConfigs: Record<string, CircuitBreakerConfig> = {
     resetTimeoutMs: 60000,
     halfOpenMaxCalls: 2,
   },
+  bunny_storage: {
+    name: "bunny_storage",
+    failureThreshold: 5,
+    timeoutMs: 5000,
+    resetTimeoutMs: 60000,
+    halfOpenMaxCalls: 3,
+  },
   razorpay: {
     name: "razorpay",
     failureThreshold: 3,

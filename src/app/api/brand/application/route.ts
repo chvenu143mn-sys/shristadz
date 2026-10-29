@@ -6,7 +6,8 @@ import { sendEmail } from "@/lib/email";
 import { mapSubmitError, validateBrandApplication } from "@/lib/applications";
 import { siteUrl } from "@/lib/site";
 
-const FRIENDLY_RPC_ERROR = /already in progress|limit reached|not eligible|already exists/i;
+const FRIENDLY_RPC_ERROR =
+  /already in progress|limit reached|not eligible|already exists|Unauthorized|Brand name must|Enter a valid (website|contact email)|Choose a category|Pitch must/i;
 
 function escapeHtml(value: string): string {
   return value.replace(
@@ -83,6 +84,12 @@ export async function POST(request: Request) {
     if (error) {
       console.error("[brand/application] submit error:", error);
       const message = error.message;
+      if (/^Unauthorized$/i.test(message)) {
+        return NextResponse.json(
+          { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
+          { status: 401 }
+        );
+      }
       if (FRIENDLY_RPC_ERROR.test(message)) {
         return NextResponse.json({ error: message }, { status: 409 });
       }

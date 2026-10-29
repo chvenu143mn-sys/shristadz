@@ -112,10 +112,19 @@ export function validateBrandApplication(raw: unknown): ValidationResult {
   };
 }
 
-const FRIENDLY_PATTERNS = [/already in progress/i, /limit reached/i, /not eligible/i, /Unauthorized/i];
+const FRIENDLY_PATTERNS = [
+  /already in progress/i,
+  /limit reached/i,
+  /not eligible/i,
+  /Unauthorized/i,
+  /already exists/i,
+  /Brand name must/i,
+  /Enter a valid (website|contact email)/i,
+  /Choose a category/i,
+  /Pitch must/i,
+];
 
 export function mapSubmitError(message: string | null | undefined): string {
   if (message && FRIENDLY_PATTERNS.some((re) => re.test(message))) return message;
-  if (message && /already exists/i.test(message)) return message;
   return SUBMIT_FALLBACK;
 }

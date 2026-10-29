@@ -75,7 +75,18 @@ describe("mapSubmitError", () => {
     expect(mapSubmitError("A review is already in progress for your application.")).toMatch(/already in progress/);
     expect(mapSubmitError("Application limit reached  -  you can apply again after 2026-11-01.")).toMatch(/2026-11-01/);
     expect(mapSubmitError("Your account is not eligible to apply.")).toMatch(/not eligible/);
+    expect(mapSubmitError("A brand with that name already exists. Please choose a different one.")).toMatch(/already exists/);
+    expect(mapSubmitError("Unauthorized")).toBe("Unauthorized");
   });
+
+  it("passes through server-side validation messages that match client validation", () => {
+    expect(mapSubmitError("Brand name must be 3–80 characters.")).toMatch(/Brand name must/);
+    expect(mapSubmitError("Enter a valid website (e.g. yourbrand.com).")).toMatch(/Enter a valid website/);
+    expect(mapSubmitError("Choose a category.")).toBe("Choose a category.");
+    expect(mapSubmitError("Enter a valid contact email.")).toMatch(/Enter a valid contact email/);
+    expect(mapSubmitError("Pitch must be 10–240 characters.")).toMatch(/Pitch must/);
+  });
+
   it("hides unknown internals", () => {
     expect(mapSubmitError('constraint "BrandApplication_pending_uniq"')).toBe(
       "We couldn't submit your application. Please try again.");

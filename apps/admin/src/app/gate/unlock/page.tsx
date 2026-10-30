@@ -26,59 +26,29 @@ export default function GateUnlockPage() {
     setBusy(true);
     setError(null);
     try {
-      // First request: POST /gate to get token
-      const res1 = await fetch("/gate", {
+      const res = await fetch("/gate", {
         method: "POST",
         headers: { Authorization: `Bearer ${trimmed}` },
+        redirect: "follow",
       });
 
-      if (res1.status === 429) {
+      if (res.status === 429) {
         setError("Too many attempts. Wait 10 minutes and try again.");
         return;
       }
-      if (res1.status === 401) {
+      if (res.status === 401) {
         setError("That key isn't valid. Check it and try again.");
         return;
       }
-      if (!res1.ok) {
-        setError(`Failed (${res1.status}). Try again.`);
+      if (!res.ok) {
+        setError(`Failed (${res.status}). Try again.`);
         return;
       }
 
-      // Get the redirect location for the token
-      const redirect1 = res1.headers.get("location");
-      if (!redirect1) {
-        setError("No redirect received. Try again.");
-        return;
-      }
-
-      // Follow to GET /gate?token=xxx
-      const res2 = await fetch(redirect1, {
-        method: "GET",
-      });
-
-      if (res2.status === 429) {
-        setError("Too many attempts. Wait 10 minutes and try again.");
-        return;
-      }
-      if (res2.status === 401) {
-        setError("Token invalid or expired. Try again.");
-        return;
-      }
-      if (!res2.ok) {
-        setError(`Failed (${res2.status}). Try again.`);
-        return;
-      }
-
-      // Got cookie, now follow to dashboard
-      const redirect2 = res2.headers.get("location");
-      if (redirect2 && redirect2.includes("/dashboard")) {
-        window.location.href = redirect2;
-        return;
-      }
-
-      router.push("/dashboard");
-      router.refresh();
+      // Successfully got through - we're now "at" /dashboard in the fetch
+      // but browser location is still /gate/unlock
+      // Navigate to dashboard to complete the flow
+      window.location.href = "/dashboard";
     } catch (err) {
       console.error("Gate unlock error:", err);
       setError("Network error. Check your connection and try again.");

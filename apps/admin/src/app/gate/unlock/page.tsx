@@ -29,6 +29,7 @@ export default function GateUnlockPage() {
       const res = await fetch("/gate", {
         method: "POST",
         headers: { Authorization: `Bearer ${trimmed}` },
+        redirect: "follow",
       });
       if (res.status === 429) {
         setError("Too many attempts. Wait 10 minutes and try again.");
@@ -42,7 +43,6 @@ export default function GateUnlockPage() {
         setError(`Failed (${res.status}). Try again.`);
         return;
       }
-      // fetch follows the redirect to /dashboard. Landing there means the cookie is set.
       router.push("/dashboard");
       router.refresh();
     } catch {

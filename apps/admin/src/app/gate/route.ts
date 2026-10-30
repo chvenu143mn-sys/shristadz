@@ -40,7 +40,7 @@ async function isRateLimited(ip: string): Promise<boolean> {
 }
 
 async function issueCookie(request: NextRequest, ip: string): Promise<NextResponse> {
-  const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   const ua = request.headers.get("user-agent") ?? "";
   const exp = Math.floor(Date.now() / 1000) + TICKET_TTL_SECONDS;
   const uaHash = await sha256Hex(ua);
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     return new NextResponse("Too many attempts", { status: 429 });
   }
 
-  const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   const auth = request.headers.get("authorization") ?? "";
   const providedKey = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
 

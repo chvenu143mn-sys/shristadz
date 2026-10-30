@@ -77,7 +77,7 @@ function buildCsp(nonce: string): string {
 
 // Ticket format: exp.<uaHash>.<sig> where sig = HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`).
 async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
-  const gateKey = process.env.ADMIN_ACCESS_KEY;
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   if (!gateKey) return false;
 
   const parts = ticket.split(".");
@@ -97,7 +97,7 @@ async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
 // HMAC-SHA256(ADMIN_ACCESS_KEY, `userId.exp`). Same signing scheme as the gate
 // ticket so the Edge proxy can validate it without node:crypto.
 async function verifyMfaTicket(ticket: string, userId: string): Promise<boolean> {
-  const gateKey = process.env.ADMIN_ACCESS_KEY;
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   if (!gateKey) return false;
 
   const parts = ticket.split(".");

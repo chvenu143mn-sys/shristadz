@@ -206,7 +206,7 @@ describe("policy persistence wiring", () => {
     const all = await listAllPolicies();
     const users = all.find((p) => p.routeKey === "users");
     expect(users).toMatchObject({
-      hasOverride: true,
+      hasOverride: false,
       enabled: false,
       limitCount: 20,
       windowSeconds: 60,

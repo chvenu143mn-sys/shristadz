@@ -77,8 +77,7 @@ export default function RateLimitsPage() {
 
   const stats = {
     total: policies.length,
-    overridden: policies.filter((p) => p.hasOverride && p.enabled).length,
-    disabledOverride: policies.filter((p) => p.hasOverride && !p.enabled).length,
+    overridden: policies.filter((p) => p.hasOverride).length,
     usingDefault: policies.filter((p) => !p.hasOverride).length,
   };
 
@@ -126,7 +125,7 @@ export default function RateLimitsPage() {
     { key: "method", header: "Method", render: (r) => <span className="text-micro uppercase">{r.method}</span> },
     { key: "category", header: "Category", render: (r) => <span className="text-micro">{CATEGORY_LABELS[r.category] || r.category}</span> },
     { key: "limit", header: "Limit", render: (r) => <span className="text-label">{r.limitCount} req / {r.windowSeconds}s</span> },
-    { key: "source", header: "Source", className: "w-40", render: (r) => r.hasOverride ? (r.enabled ? <span className="inline-flex items-center gap-1.5 text-micro text-success"><span className="w-2 h-2 rounded-full bg-success" />DB Override</span> : <span className="inline-flex items-center gap-1.5 text-micro text-ink-3"><span className="w-2 h-2 rounded-full bg-ink-3" />Disabled</span>) : <span className="inline-flex items-center gap-1.5 text-micro text-ink-3"><span className="w-2 h-2 rounded-full bg-ink-4" />Default</span> },
+    { key: "source", header: "Source", className: "w-40", render: (r) => r.hasOverride ? <span className="inline-flex items-center gap-1.5 text-micro text-success"><span className="w-2 h-2 rounded-full bg-success" />DB Override</span> : <span className="inline-flex items-center gap-1.5 text-micro text-ink-3"><span className="w-2 h-2 rounded-full bg-ink-4" />Default</span> },
     { key: "actions", header: "Actions", className: "w-44 text-right", render: (r) => (<div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => { setEditing(r); setSheetOpen(true); }}><Edit2 size={14} /></Button>{r.hasOverride && (<Button size="sm" variant="ghost" onClick={() => handleDelete(r.routeKey, r.method)}><Trash2 size={14} /></Button>)}</div>) },
   ];
 
@@ -134,10 +133,9 @@ export default function RateLimitsPage() {
     <div className="space-y-6">
       <PageHeader title="Rate Limits" description="Per-route rate limit policies for the admin panel" />
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <StatCard title="Total Routes" value={stats.total} />
         <StatCard title="DB Override (Active)" value={stats.overridden} color="text-success" />
-        <StatCard title="Override (Disabled)" value={stats.disabledOverride} color="text-ink-3" />
         <StatCard title="Using Default" value={stats.usingDefault} color="text-ink-3" />
       </div>
 

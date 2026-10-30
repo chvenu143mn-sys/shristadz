@@ -187,7 +187,8 @@ export async function listAllPolicies(): Promise<RoutePolicyView[]> {
   const result: RoutePolicyView[] = [];
   const seenRoutes = new Set<string>();
 
-  // First, emit all DB rows that have overrides (including method-specific)
+  // First, emit every DB row (including method-specific ones). `hasOverride`
+  // below marks only the ones that are actually governing the route.
   for (const [key, row] of dbMap.entries()) {
     const routeKey = row.route_key;
     seenRoutes.add(routeKey);
@@ -216,7 +217,11 @@ export async function listAllPolicies(): Promise<RoutePolicyView[]> {
         ? (row.category as RoutePolicyView["category"])
         : (routeDef?.category ?? "read") as RoutePolicyView["category"]) as RoutePolicyView["category"],
       notes: row.enabled ? row.notes : routeDef?.notes ?? null,
-      hasOverride: true,
+      // A disabled row is an explicit "use the hardcoded default", not an
+      // active override. Reporting it as an override made every seeded row
+      // read "Disabled" in the panel even though all of them were running on
+      // defaults  -  and left the "Default Only" filter permanently empty.
+      hasOverride: row.enabled,
       updatedBy: row.updated_by,
       updatedAt: row.updated_at,
       defaultLimit: spec?.limit ?? row.limit_count,

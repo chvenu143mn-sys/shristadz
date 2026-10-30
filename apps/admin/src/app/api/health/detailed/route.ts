@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
 
 type Check = { name: string; status: "operational" | "degraded" | "down"; latency: string; uptime: string };
@@ -16,7 +16,7 @@ async function timed<T>(fn: () => Promise<T>): Promise<{ ok: boolean; ms: number
 }
 
 export async function GET(request: Request) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
 

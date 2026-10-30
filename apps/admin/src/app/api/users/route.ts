@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit, isInSet, USER_ROLES } from "@/lib/validate";
-import { ipKey, rateLimit, rateLimitedResponse, ADMIN_API } from "@/lib/rate-limit";
 import { notifyUser, planLabel } from "@/lib/notify";
 import { PLAN_IDS } from "@/lib/plans";
 import type { Database } from "@/types/database.types";
@@ -47,7 +46,7 @@ const PEER_ADMIN_DENIED = "Only a super admin can act on another admin's account
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -127,14 +126,8 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
-
-    // H5: subscription/role mutations are high-impact. Apply the dedicated
-    // ADMIN_API limit (previously defined but never used) on top of the
-    // proxy and session guards.
-    const rl = await rateLimit({ key: `admin-users-patch:${ipKey(request)}`, ...ADMIN_API });
-    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
     const admin = createAdminClient();
     const { id, role, isVerified, plan } = await request.json();
@@ -226,11 +219,8 @@ export async function PATCH(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
-
-    const rl = await rateLimit({ key: `admin-users-plan:${ipKey(request)}`, ...ADMIN_API });
-    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
     const body = await request.json();
     const id = typeof body?.id === "string" ? body.id : null;

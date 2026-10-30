@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 // Emergency completion of an account purge. Only valid when the user's own
 // grace window has ALREADY expired  -  admins cannot bypass the 30-day window,
 // cannot purge active/deactivated accounts, and every call is audited.
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
 
   try {

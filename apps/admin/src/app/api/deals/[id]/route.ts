@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { dealTransitionOk, isInSet, DEAL_STATUSES, isAllowedProductUrl, normalizeText } from "@/lib/validate";
 import { dealStatusAlert, notifyUser } from "@/lib/notify";
 import type { Database } from "@/types/database.types";
@@ -11,7 +11,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id } = await params;
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest, { params }: Ctx) {
 
 export async function PATCH(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id } = await params;
@@ -111,7 +111,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
 
 export async function DELETE(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id } = await params;

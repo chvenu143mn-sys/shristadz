@@ -116,6 +116,7 @@ const navGroups = [
       { href: "/legal-pending", label: "Legal Pending", icon: FileWarning },
       { href: "/api-keys", label: "API Keys", icon: KeyRound },
       { href: "/security", label: "Security", icon: ShieldCheck },
+      { href: "/security/rate-limits", label: "Rate Limits", icon: Activity },
       { href: "/backup", label: "Backup", icon: DatabaseBackup },
       { href: "/maintenance", label: "Maintenance", icon: Wrench },
     ],

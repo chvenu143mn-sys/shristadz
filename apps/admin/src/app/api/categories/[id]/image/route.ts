@@ -1,18 +1,21 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
-import { storageConfigured, uploadCategoryImage } from "@/lib/bunny";
+import { isStorageConfigured, uploadCategoryImage } from "@/lib/bunny";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
-    if (!storageConfigured()) {
+    if (!isStorageConfigured()) {
       return adminError(request, "Image CDN is not configured  -  add BUNNY_STORAGE_ZONE, BUNNY_STORAGE_API_KEY, BUNNY_STORAGE_CDN_HOSTNAME", 503);
     }
 

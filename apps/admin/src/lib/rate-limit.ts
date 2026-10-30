@@ -49,6 +49,14 @@ export function ipKeyFromHeaders(headers: Headers): string {
  */
 const store = createRateLimitStore();
 
+export type RateLimitSpec = { limit: number; windowMs: number };
+
+/**
+ * RateLimitSpec extended with the scope that determines which dimension
+ * the rate-limit bucket key uses (ip, user, admin, or global).
+ */
+export type RateLimitEnforcement = RateLimitSpec & { scope: "ip" | "user" | "admin" | "global" };
+
 export async function rateLimit(opts: { key: string; limit: number; windowMs: number }): Promise<{ ok: boolean; retryAfterMs?: number }> {
   return store.consume(opts.key, opts.limit, opts.windowMs);
 }
@@ -119,6 +127,12 @@ export const ADMIN_LOGIN_MINUTE = { limit: 3, windowMs: 60_000 } as const;
 export const ADMIN_LOGIN_HOUR = { limit: 10, windowMs: 3_600_000 } as const;
 
 export const ADMIN_API = { limit: 20, windowMs: 60_000 } as const;
+
+// Per-route admin API rate limit specs. Referenced by rate-limit-config.ts.
+// Read endpoints: generous — a dashboard view fires several GETs at once.
+// Write endpoints: tighter — mutations touch the DB and fire audit rows.
+export const ADMIN_READ: RateLimitSpec = { limit: 60, windowMs: 60_000 } as const;
+export const ADMIN_WRITE: RateLimitSpec = { limit: 20, windowMs: 60_000 } as const;
 
 export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();

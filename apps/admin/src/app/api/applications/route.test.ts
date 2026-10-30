@@ -38,12 +38,12 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/session", () => ({
-  requireAdminOrResponse: vi.fn(async () => ({ user: { id: "admin-1" } })),
+  requireAdminWithRateLimit: vi.fn(async () => ({ user: { id: "admin-1" } })),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.admin }));
 
 import { GET } from "./route";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 function requestWithQuery(qs: string): NextRequest {
   return new Request(`http://localhost/api/applications${qs ? `?${qs}` : ""}`) as NextRequest;
@@ -79,7 +79,7 @@ describe("GET /api/applications  -  dual-kind queue merge (Task 11)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
-    vi.mocked(requireAdminOrResponse).mockResolvedValue({ user: { id: "admin-1" } } as any);
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValue({ user: { id: "admin-1" } } as any);
   });
 
   it("merges both queues with applicant joins and keeps creator REVIEW raw", async () => {
@@ -159,7 +159,7 @@ describe("GET /api/applications  -  dual-kind queue merge (Task 11)", () => {
   });
 
   it("401s without an admin session", async () => {
-    vi.mocked(requireAdminOrResponse).mockResolvedValueOnce({
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValueOnce({
       error: new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 }),
     } as any);
     const res = await GET(requestWithQuery(""));
@@ -194,7 +194,7 @@ describe("GET /api/applications  -  the Elite queue joins the merge", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
-    vi.mocked(requireAdminOrResponse).mockResolvedValue({ user: { id: "admin-1" } } as any);
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValue({ user: { id: "admin-1" } } as any);
   });
 
   it("maps a grant row to status=state, and only surfaces feedback as a rejection reason when it WAS rejected", async () => {

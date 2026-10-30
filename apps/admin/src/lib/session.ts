@@ -7,6 +7,9 @@ import { NextResponse } from "next/server";
 import { ipKey } from "./rate-limit";
 import { createRateLimitStore } from "./rate-limit-store";
 import { readMfaCookie } from "./mfa-session";
+import { routeKeyFromPath } from "./rate-limit-config";
+import { resolvePolicy } from "./rate-limit-policy";
+import { logSecurityEvent } from "./security-log";
 
 const IDLE_COOKIE = "gn_admin_last_active";
 
@@ -44,6 +47,91 @@ export async function rateLimitGuard(request?: Request): Promise<Response | null
   const res = await rateLimitStore.consume(`admin-api:${ip}`, RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_MS);
   if (!res.ok) return rateLimitResponse(res.retryAfterMs ?? RATE_LIMIT_WINDOW_MS);
   return null;
+}
+
+/**
+ * Construct the rate-limit bucket key for an admin API request.
+ *
+ * This is a pure function extracted from requireAdminWithRateLimit so the
+ * scope→bucket-key mapping can be unit-tested without mocking auth, DB, or
+ * the rate-limit store.
+ *
+ * Scope semantics:
+ *   - "ip"    : trusted client IP  →  `rl:admin:{routeKey}:{ip}`
+ *   - "user"   : authenticated user id  →  `rl:admin:{routeKey}:{userId}`
+ *   - "admin"  : authenticated admin id  →  `rl:admin:{routeKey}:{adminId}`
+ *   - "global" : shared across all callers  →  `rl:admin:{routeKey}`
+ *
+ * The `trustedIp` parameter MUST be the result of ipKey(request) — never a
+ * raw client-supplied header — so that IP spoofing cannot choose a bucket.
+ */
+export function buildRateLimitBucket(
+  routeKey: string,
+  scope: "ip" | "user" | "admin" | "global",
+  userId: string,
+  trustedIp: string
+): string {
+  if (scope === "global") return `rl:admin:${routeKey}`;
+  if (scope === "user" || scope === "admin") return `rl:admin:${routeKey}:${userId}`;
+  return `rl:admin:${routeKey}:${trustedIp}`;
+}
+
+/**
+ * Centralized admin API guard: applies the route-specific rate limit from
+ * the DB-backed policy loader (resolvePolicy), which checks for a runtime
+ * override in `admin_rate_limit_policies` first, then falls back to the
+ * hardcoded ADMIN_RATE_LIMITS default.
+ *
+ * This is the single chokepoint called by every admin API route handler.
+ * The edge proxy (proxy.ts) already applies API_PROXY (120/min), and
+ * rateLimitGuard applies the broader 300/min ceiling — this function adds
+ * the ACTION-SPECIFIC ceiling so e.g. a write endpoint is capped at 20/min
+ * while a read endpoint can take 60/min.
+ *
+ * The bucket key respects the policy's `scope`, which lets an administrator
+ * choose how the counter is dimensioned:
+ *   - "ip"    : trusted client IP  →  `rl:admin:{routeKey}:{ip}`
+ *   - "user"   : authenticated user id  →  `rl:admin:{routeKey}:{userId}`
+ *   - "admin"  : authenticated admin id  →  `rl:admin:{routeKey}:{adminId}`
+ *   - "global" : shared across all callers  →  `rl:admin:{routeKey}`
+ * Default scope for routes without a DB override is "ip".
+ */
+export async function requireAdminWithRateLimit(
+  request: Request
+): Promise<{ user: CurrentUserWithAuth } | { error: Response }> {
+  const pathname = new URL(request.url).pathname;
+  const routeKey = routeKeyFromPath(pathname);
+  const ip = ipKey(request);
+  const method = request.method;
+
+  // Auth first: per-user/per-admin scope requires the session user id.
+  const authResult = await requireAdminOrResponse(request);
+  if ("error" in authResult) return authResult;
+  const { user } = authResult;
+
+  // Resolve the effective policy: DB override (if enabled) → hardcoded default.
+  let policy = null;
+  if (routeKey) {
+    policy = await resolvePolicy(routeKey, method);
+  }
+
+  // Apply the route-specific rate limit if we have a policy (DB or default).
+  if (routeKey && policy) {
+    const bucket = buildRateLimitBucket(routeKey, policy.scope, user.id, ip);
+    const result = await rateLimitStore.consume(bucket, policy.limit, policy.windowMs);
+    if (!result.ok) {
+      await logSecurityEvent(
+        "rate_limit_blocked",
+        "admin",
+        ip,
+        { path: pathname.slice(0, 120), routeKey, method, limit: policy.limit, windowMs: policy.windowMs, scope: policy.scope },
+        policy.windowMs
+      );
+      return { error: await rateLimitResponse(result.retryAfterMs ?? policy.windowMs) };
+    }
+  }
+
+  return { user };
 }
 
 // Secret-link gate cookie (value is an HMAC ticket, never the raw key).

@@ -52,6 +52,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"admin_rate_limit_policies": {
+                  Row: {
+                    "route_key": string,"method": string,"enabled": boolean,"limit_count": number,"window_seconds": number,"scope": string,"category": string,"notes": string | null,"updated_by": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "route_key": string,"method": string,"enabled"?: boolean,"limit_count": number,"window_seconds": number,"scope": string,"category": string,"notes"?: string | null,"updated_by"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "route_key"?: string,"method"?: string,"enabled"?: boolean,"limit_count"?: number,"window_seconds"?: number,"scope"?: string,"category"?: string,"notes"?: string | null,"updated_by"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"admin_elevation_token": {
                   Row: {
                     "created_at": string,"createdIp": string | null,"createdUserAgent": string | null,"expiresAt": string | null,"token_hash": string,"usedAt": string | null
@@ -222,14 +236,14 @@ isOneToOne: false
                   ]
                 },"BrandProfile": {
                   Row: {
-                    "brandName": string,"categoryId": string,"createdAt": string,"description": string | null,"id": string,"logo": string | null,"updatedAt": string,"userId": string,"website": string | null
+                    "brandName": string,"categoryId": string,"createdAt": string,"description": string | null,"id": string,"isBrandVerified": boolean | null,"logo": string | null,"updatedAt": string,"userId": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "brandName": string,"categoryId": string,"createdAt"?: string,"description"?: string | null,"id": string,"logo"?: string | null,"updatedAt": string,"userId": string,"website"?: string | null
+                    "brandName": string,"categoryId": string,"createdAt"?: string,"description"?: string | null,"id": string,"isBrandVerified"?: boolean | null,"logo"?: string | null,"updatedAt": string,"userId": string,"website"?: string | null
                   }
                   Update: {
-                    "brandName"?: string,"categoryId"?: string,"createdAt"?: string,"description"?: string | null,"id"?: string,"logo"?: string | null,"updatedAt"?: string,"userId"?: string,"website"?: string | null
+                    "brandName"?: string,"categoryId"?: string,"createdAt"?: string,"description"?: string | null,"id"?: string,"isBrandVerified"?: boolean | null,"logo"?: string | null,"updatedAt"?: string,"userId"?: string,"website"?: string | null
                   }
                   Relationships: [
                     {
@@ -1290,6 +1304,44 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"VerificationRequest": {
+                  Row: {
+                    "id": string,"userId": string,"type": string,"status": string,"brandProfileId": string | null,"evidenceRef": string,"documentType": string | null,"adminNote": string | null,"feedback": string | null,"reviewedById": string | null,"reviewedAt": string | null,"revokedAt": string | null,"revokedById": string | null,"createdAt": string,"updatedAt": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"userId": string,"type": string,"status"?: string,"brandProfileId"?: string | null,"evidenceRef": string,"documentType"?: string | null,"adminNote"?: string | null,"feedback"?: string | null,"reviewedById"?: string | null,"reviewedAt"?: string | null,"revokedAt"?: string | null,"revokedById"?: string | null,"createdAt"?: string,"updatedAt"?: string
+                  }
+                  Update: {
+                    "id"?: string,"userId"?: string,"type"?: string,"status"?: string,"brandProfileId"?: string | null,"evidenceRef"?: string,"documentType"?: string | null,"adminNote"?: string | null,"feedback"?: string | null,"reviewedById"?: string | null,"reviewedAt"?: string | null,"revokedAt"?: string | null,"revokedById"?: string | null,"createdAt"?: string,"updatedAt"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "VerificationRequest_userId_fkey"
+      columns: ["userId"]
+isOneToOne: false
+      referencedRelation: "User"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "VerificationRequest_brandProfileId_fkey"
+      columns: ["brandProfileId"]
+isOneToOne: false
+      referencedRelation: "BrandProfile"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "VerificationRequest_reviewedById_fkey"
+      columns: ["reviewedById"]
+isOneToOne: false
+      referencedRelation: "User"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "VerificationRequest_revokedById_fkey"
+      columns: ["revokedById"]
+isOneToOne: false
+      referencedRelation: "User"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"VerificationToken": {
                   Row: {
                     "expires": string,"identifier": string,"token": string
@@ -1949,6 +2001,12 @@ isOneToOne: false
                            },
 "review_brand_application":
 { Args: { "p_admin_user_id": string,"p_decision": string,"p_feedback": string,"p_id": string }; Returns: Json
+                           },
+"review_identity_verification":
+{ Args: { "p_admin_user_id": string,"p_decision": string,"p_feedback": string,"p_id": string }; Returns: Json
+                           },
+"submit_identity_verification":
+{ Args: { "p_brand_profile_id"?: string | null,"p_document_ref": string,"p_document_type": string,"p_type": string }; Returns: Json
                            },
 "revoke_push_subscription":
 { Args: { "p_endpoint": string }; Returns: undefined

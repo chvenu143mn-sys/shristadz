@@ -209,7 +209,7 @@ export function PolicyUpdateManager() {
             <>
               <p role="alert" className="text-center text-caption text-error">
                 {acceptError === "offline"
-                  ? "You're offline  -  connect to the internet to accept and continue."
+                  ? "You're offline - connect to the internet to accept and continue."
                   : "We couldn't save your acceptance. Your changes weren't recorded."}
               </p>
               <Button

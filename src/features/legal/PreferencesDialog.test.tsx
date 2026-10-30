@@ -76,7 +76,7 @@ async function renderDialog() {
       <div />
     </ConsentProvider>
   );
-  return screen.findByRole("region", { name: "Privacy choices" }, { timeout: 4000 });
+  return screen.findByRole("dialog", { name: "Your privacy choices" }, { timeout: 4000 });
 }
 
 describe("PreferencesDialog", () => {
@@ -150,7 +150,7 @@ describe("PreferencesDialog", () => {
       acceptanceMethod: "BUTTON",
     });
     await waitFor(() =>
-      expect(screen.queryByRole("region", { name: "Privacy choices" })).toBeNull()
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
     );
   });
 
@@ -178,11 +178,11 @@ describe("PreferencesDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    expect(screen.getByRole("region", { name: "Privacy choices" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Your privacy choices" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
     await waitFor(() =>
-      expect(screen.queryByRole("region", { name: "Privacy choices" })).toBeNull()
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
     );
     expect(attempt).toBe(2);
   });
@@ -218,7 +218,7 @@ describe("PreferencesDialog", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 1200));
     });
-    expect(screen.queryByRole("region", { name: "Privacy choices" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull();
   });
 
   it("treats unrecorded purposes as declined once a consent record exists  -  no dialog spam for decided users", async () => {
@@ -243,7 +243,7 @@ describe("PreferencesDialog", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 1400));
     });
-    expect(screen.queryByRole("region", { name: "Privacy choices" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull();
   });
 
   it("keeps the dialog for a logged-in user whose consent record is empty (never asked)", async () => {
@@ -260,7 +260,7 @@ describe("PreferencesDialog", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 1400));
     });
-    expect(screen.getByRole("region", { name: "Privacy choices" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Your privacy choices" })).toBeTruthy();
   });
 
   it("issues exactly one status request when the dialog and the update manager mount together", async () => {

@@ -304,7 +304,7 @@ describe("BrandApplicationClient approved holding", () => {
     render(<BrandApplicationClient {...approvedProps} />);
 
     expect(screen.getByText(/arriving next/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Approved  -  Complete your brand profile" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Approved - Complete your brand profile" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /studio/i })).toBeNull();
 
     const offRouteLinks = screen

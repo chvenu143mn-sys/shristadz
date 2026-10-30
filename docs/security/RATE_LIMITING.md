@@ -53,7 +53,7 @@ Getnayi implements a comprehensive, database-backed rate limiting system for bot
 
 ### Seed Data
 
-All 65 route keys are seeded with `enabled: false` to show effective defaults in the Admin UI but use the hardcoded limits for enforcement.
+All 65 route keys are seeded with `enabled: false`. Those rows are inert: the Admin UI reports them as `Default` (`hasOverride: false`) and enforcement uses the hardcoded limits.
 
 ## Scope Semantics
 
@@ -131,7 +131,7 @@ The main application has hardcoded rate limits for:
 └─────────────────────────────────────────────────────────────┘
 ```
 
-When `enabled=false` in the DB, the UI shows the stored override values (`hasOverride: true`) but enforcement uses the effective default values with scope `ip`.
+When `enabled=false` in the DB, the row is inert: `listAllPolicies()` reports the effective default values with `hasOverride: false` (the panel shows `Default`), and enforcement uses the hardcoded default with scope `ip`.
 
 ## Cache Behavior
 

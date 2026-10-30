@@ -1,17 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/lib/ui/Button";
 import { Field, inputClass } from "@/components/admin/form";
 
 /**
- * Browser unlock form for the admin gate. Paste the ADMIN_ACCESS_KEY once  - 
+ * Browser unlock form for the admin gate. Paste the ADMIN_ACCESS_KEY once  -
  * it is sent in the Authorization header (never in a URL); the gate then hands
  * back a single-use token that sets the 24h cookie.
  */
 export default function GateUnlockPage() {
-  const router = useRouter();
   const [key, setKey] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,10 +24,15 @@ export default function GateUnlockPage() {
     setBusy(true);
     setError(null);
     try {
+      // POST /gate answers 303 -> /gate?token=... which answers 303 -> /dashboard
+      // with the gate cookie. fetch resolves relative Location headers against
+      // this origin and stores the cookie on the way through, so the final
+      // response is /dashboard itself.
       const res = await fetch("/gate", {
         method: "POST",
         headers: { Authorization: `Bearer ${trimmed}` },
         redirect: "follow",
+        cache: "no-store",
       });
 
       if (res.status === 429) {
@@ -37,20 +40,16 @@ export default function GateUnlockPage() {
         return;
       }
       if (res.status === 401) {
-        setError("That key isn't valid. Check it and try again.");
+        setError("That key was rejected. Check it and try again.");
         return;
       }
       if (!res.ok) {
-        setError(`Failed (${res.status}). Try again.`);
+        setError(`Unlock failed (${res.status}). Try again.`);
         return;
       }
 
-      // Successfully got through - we're now "at" /dashboard in the fetch
-      // but browser location is still /gate/unlock
-      // Navigate to dashboard to complete the flow
-      window.location.href = "/dashboard";
-    } catch (err) {
-      console.error("Gate unlock error:", err);
+      window.location.replace("/dashboard");
+    } catch {
       setError("Network error. Check your connection and try again.");
     } finally {
       setBusy(false);

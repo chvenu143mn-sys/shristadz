@@ -75,6 +75,28 @@ function buildCsp(nonce: string): string {
   ].join("; ");
 }
 
+// CSP for /gate/*. Those routes are prerendered at build time, so the HTML can
+// never carry the per-request nonce minted below. A nonce policy makes browsers
+// ignore 'self', so every script tag was blocked and the unlock form never
+// hydrated  -  the page rendered but accepted no input. These routes expose no
+// user data and render no untrusted strings, so a nonce-less policy is safe here;
+// every authenticated route keeps the strict nonce CSP from buildCsp().
+const GATE_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+  "frame-src 'self' https://challenges.cloudflare.com",
+  "font-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+  "form-action 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
 // Ticket format: exp.<uaHash>.<sig> where sig = HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`).
 async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
   const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
@@ -168,7 +190,9 @@ export async function proxy(request: NextRequest) {
 
   // The unlock link itself must be reachable without the gate cookie.
   if (pathname.startsWith("/gate")) {
-    return withCsp(next());
+    const res = NextResponse.next();
+    res.headers.set("Content-Security-Policy", GATE_CSP);
+    return res;
   }
 
   if (process.env.ADMIN_ACCESS_KEY) {

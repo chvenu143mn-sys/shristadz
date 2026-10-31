@@ -361,7 +361,7 @@ Expected: PASS — no new `apps/admin/src/lib/notifications/` copy exists, so no
 
 ### Task 8: Migrations + read-only dry-run validation
 
-**Files:** Create the five migrations · Create `scripts/dry-run-migrations.mjs`
+**Files:** Create the six migrations · Create `scripts/dry-run-migrations.mjs`
 
 **Why a validator:** these migrations are hand-applied via the SQL editor, so a typo is discovered *during* a manual production edit. Nothing else in the toolchain parses SQL — tsc and eslint do not see it and there is no ORM.
 
@@ -374,7 +374,7 @@ false                        false          0                          0        
 
 **Cumulative, not per-file.** The first validator version checked each file in isolation and reported a false failure — `0003` references the table created by `0002`. Applying them in filename order (their real order) is the correct model.
 
-- [x] All five apply in order, and again a second time (idempotence proven), leaving the database unchanged.
+- [x] All six apply in order, and again a second time (idempotence proven), leaving the database unchanged.
 
 ---
 
@@ -501,7 +501,7 @@ That suspicion was **wrong, and checking is what showed it**: `GUID_PATTERN` is 
 | lib-fork gate | `npm run verify:lib-fork` | 36 modules, **0 drifted** |
 | Edge Function | `npx deno@2.9.6 check index.ts` | **exit 0** |
 | Service worker | `node --check public/sw.js` | **exit 0** |
-| Migration dry-run | `node scripts/dry-run-migrations.mjs <5 files>` | **all PASS**, applied twice, DB unchanged |
+| Migration dry-run | `node scripts/dry-run-migrations.mjs <6 files>` | **all PASS**, applied twice, DB unchanged |
 | Ledger behaviour | `node scripts/dry-run-ledger-behaviour.mjs` | **25/25 assertions held** against real Postgres, rolled back, DB unchanged - found defect 15 |
 | Fan-out + triggers | `node scripts/dry-run-fanout-behaviour.mjs` | **15/15 assertions held**; proves the `fcm_enabled` fail-closed gate and both touch triggers; 2 mutations caught |
 | Provider config + queue sweep | `node scripts/dry-run-provider-config.mjs` | **17/17 assertions held**; sentinel scan proves no key material leaks; 4 mutations caught |
@@ -555,7 +555,7 @@ No schema change persisted: `device_registrations` and `notification_deliveries`
 ## Follow-Ups Required Before This Ships
 
 1. **Rotate the production Discord `alert_webhook_url`.** It was surfaced in tool output during reconnaissance and must be treated as compromised regardless of how it was handled.
-2. **Apply the five migrations** in filename order (dry-run validated). They are additive and idempotent.
+2. **Apply the six migrations** in filename order (dry-run validated). They are additive and idempotent.
 3. **No Vercel cron.** If a notification sweep is ever scheduled, use pg_cron (as `process_push_queue` does) or move to Pro; `npm run verify:crons` will otherwise reject the deploy.
 4. **Device-level verification is still owed** before any claim that native push works. Configure Firebase, register a real device, and confirm a user-visible notification — provider acceptance (HTTP 200 from FCM) proves only that FCM accepted the message.
 5. **Reformulate the 10 pre-existing `permissive` deny policies as `restrictive`** (`interaction_events`, `watch_progress`, `waitlist`, `search_misses`, `landing_tests`, `referral_events`, `brand_pilots`, `brand_pilot_products`, `push_subscriptions`, `push_delivery_queue`; `creator_earnings` ships one but is not present in production). Found while fixing the same defect in the two new tables (ARCHITECTURE §7, Defect F, and `docs/security/NOTIFICATION_SECURITY.md`). **Not changed by this work** — they are outside the slice, each needs its own review, and they are currently protected only by Postgres default-denying when RLS is on with no permissive policy. Verify per table before touching it: a table that has *only* the deny policy behaves identically either way, so the change is safe but shows no visible effect until a permissive policy is added.

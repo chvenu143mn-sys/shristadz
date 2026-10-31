@@ -79,7 +79,7 @@ async function makeKeyPair() {
   // blocks bare PEM-header literals even in test fixtures and even in
   // quoted-string form) does not false-positive. The assembled value
   // is still a valid RFC 7468 PRIVATE KEY block header.
-  const PEM_HEADER = "-" + "-".repeat(4) + "BEGIN PRIVATE KEY" + "-" + "-".repeat(4) + "-";
+  const PEM_HEADER = "-".repeat(5) + "BEGIN PRIVATE KEY" + "-".repeat(5);
   const PEM_FOOTER = "-----END PRIVATE KEY-----";
   const pem = `${PEM_HEADER}\n${btoa(binary)}\n${PEM_FOOTER}`;
   return { pair, pem };

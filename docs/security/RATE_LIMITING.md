@@ -1,300 +1,312 @@
 # Rate Limiting Architecture
 
-## Overview
+Getnayi rate-limits **both** applications — the public app (`getnayi.com`) and the
+standalone admin panel (`admin.getnayi.com`) — from one shared route registry,
+with per-route, per-method policies that an administrator can change in the Admin
+Panel without a code change or a redeploy.
 
-Getnayi implements a comprehensive, database-backed rate limiting system for both the main application and the admin panel. Rate limits can be configured through the Admin Panel without requiring code changes or application redeployment.
+Last full audit: **2026-10-30**. Counts in this doc come from
+`npm run verify:rate-limits` and go stale when routes are added — the command is
+the source of truth, not this page.
 
-## System Architecture
+## TL;DR
 
-### Components
+| | Main app | Admin app |
+| --- | --- | --- |
+| Route files | 98 | 62 |
+| Method policies | 118 | 99 |
+| Counters | `rl:main:{key}:{METHOD}:…` | `rl:admin:{key}:{METHOD}:…` |
+| Override table | `main_rate_limit_policies` | `admin_rate_limit_policies` |
+| Enforcement point | `src/middleware.ts` | `apps/admin/src/lib/session.ts` (+ `proxy.ts` edge backstop) |
+| Policy loader | `src/lib/main-rate-limit-policy.ts` | `apps/admin/src/lib/rate-limit-policy.ts` |
 
-1. **Rate Limit Store** (`rate-limit-store.ts`)
-   - Shared counter backend using Upstash Redis (when configured)
-   - Falls back to in-process in-memory Map when Redis is unavailable
-   - Two window algorithms (verified 2026-10-30): **fixed window** on Redis — keys are `rl:{bucketStart}:{bucket}` aligned to the minute — and **sliding window** in the in-memory fallback
-   - Provides atomic consume operations that cannot be bypassed by race conditions
+Both apps read their route inventory and hardcoded defaults from the **same
+byte-identical module**: `src/lib/rate-limit-registry.ts` /
+`apps/admin/src/lib/rate-limit-registry.ts`. `npm run verify:lib-fork` fails if the
+two copies drift.
 
-2. **Policy Registry** (`rate-limit-config.ts`)
-   - Centralized definition of all admin API routes and their default limits
-   - 65 route keys defined in `ADMIN_RATE_LIMITS`
-   - Route patterns normalized for consistent identification
-   - Category classification: read, write, expensive, auth, sensitive, destructive, webhook
+## Components
 
-3. **Policy Loader** (`rate-limit-policy.ts`)
-   - Database-backed policy configuration via `admin_rate_limit_policies` table
-   - 30-second cache with automatic refresh
-   - Resolution order: DB override (enabled) → DB override (disabled) → hardcoded default → null
-   - Admin UI displays effective policies and allows modification
+1. **Route registry** — `rate-limit-registry.ts` (shared, byte-identical).
+   Declares every route pattern, the HTTP methods it exposes, an auth level, a
+   documentation category, and the hardcoded default policy per method. Route keys
+   are derived deterministically from the pattern by `routeKeyFromPattern()`
+   (`/api/users/[id]` → `users-id`). The only explicit `key` overrides are legacy
+   admin keys already stored in the DB — see *Route keys* below.
 
-4. **Enforcement** (`session.ts` in admin, `middleware.ts` in main)
-   - Admin API: `requireAdminWithRateLimit()` enforces per-route limits
-   - Proxy/Edge: `rateLimitGuard()` applies global 300/min ceiling
-   - IP extraction via trusted headers (x-real-ip, x-vercel-forwarded-for)
+2. **Policy loaders** — one per app, each with a 30-second in-process cache:
+   - Main: `src/lib/main-rate-limit-policy.ts` → `resolveMainPolicy(key, method)`
+   - Admin: `apps/admin/src/lib/rate-limit-policy.ts` → `resolvePolicy(key, method)`
 
-## Database Schema
+   Resolution order (both apps): dev-only override (main only) → enabled DB row for
+   `(key, METHOD)` → enabled DB row for `(key, "*")` → registry default.
 
-### `admin_rate_limit_policies` Table
+3. **Counter store** — `rate-limit-store.ts` (shared, byte-identical). Fixed-window
+   on Upstash Redis: key `rl:{bucketStart}:{bucket}`, aligned to the minute. Falls
+   back to an in-process sliding-window Map when Redis is unreachable.
 
-```sql
--- Migration: 202610290001
--- Columns:
--- route_key: text (matches AdminRateLimitKey)
--- method: text ('GET', 'POST', 'PATCH', 'DELETE', '*')
--- enabled: boolean (true = use these values, false = fall back to default)
--- limit_count: integer
--- window_seconds: integer
--- scope: text ('ip' | 'user' | 'admin' | 'global')
--- category: text (metadata, not enforced)
--- notes: text (optional explanation)
--- updated_by: text (admin user ID)
--- updated_at: timestamp
--- PRIMARY KEY: (route_key, method)
-```
+4. **Enforcement chokepoints**:
+   - Main: `src/middleware.ts` runs the global `PROXY` ceiling (300/min per IP) and
+     the route policy in parallel, and returns `429` + `Retry-After` +
+     `X-RateLimit-*`.
+   - Admin: `requireAdminWithRateLimit()` (`apps/admin/src/lib/session.ts`) applies
+     the route policy after auth; `proxy.ts` adds a 120/min per-IP edge backstop and
+     `rateLimitGuard()` a 300/min per-IP ceiling.
 
-### Seed Data
+5. **Admin console** — `apps/admin/src/app/(panel)/security/rate-limits/page.tsx`,
+   driven by `GET/POST/DELETE /api/admin-rate-limits`.
 
-All 65 route keys are seeded with `enabled: false`. Those rows are inert: the Admin UI reports them as `Default` (`hasOverride: false`) and enforcement uses the hardcoded limits.
+## Route keys
 
-## Scope Semantics
+Almost every key is derived from the route pattern. Two deliberate exceptions:
 
-The scope determines how rate-limit buckets are keyed:
+- **Explicit overrides** (legacy admin keys already in `admin_rate_limit_policies`):
+  `users-purge`, `categories-image`, `categories-transfer`, `applications-id`.
+  These live in `ADMIN_LEGACY_KEYS` and in the reviewed allowlist in
+  `scripts/rate-limit-coverage.mjs`. New routes must **not** add an override.
+- **One pattern, two keys by method**: `/api/users` resolves `GET`/`PATCH` → `users`
+  and `POST` (plan grant) → `users-plan-grant`. This is how a read at 60/min and a
+  sensitive mutation at 10/min coexist on one path.
 
-### `ip` Scope
-- **Key format**: `rl:admin:{routeKey}:{trustedClientIP}`
-- Shared by all authenticated users from the same IP address
-- Default scope for most admin routes
-- Prevents abuse from a single network location
+Duplicate mappings found in the pre-audit inventory and removed:
 
-### `user` Scope
-- **Key format**: `rl:admin:{routeKey}:{userId}`
-- Per-authenticated-user limit
-- Bypasses rate limit for other users
-- Admin-only routes cannot use `user` scope (no admin user distinction in main app)
+| Removed key | Resolution |
+| --- | --- |
+| `users-plan` | shadowed by `users`; the POST case is now `users-plan-grant` |
+| `legal-versions` | shadowed; `/api/legal/[id]/versions` → `legal-id-versions`, `/api/legal/versions/[id]` → `legal-versions-id` |
+| `deals` covering two paths | `/api/deals` keeps `deals`; `/api/deals/[id]` now derives `deals-id` |
+| `promotions-id` | orphan — no `/api/promotions/[id]` route file exists |
+| `auth`, `gate` | pages, not API routes — deleted |
 
-### `admin` Scope
-- **Key format**: `rl:admin:{routeKey}:{adminId}`
-- Same as `user` but semantically distinct
-- Used when the policy specifically targets admin users
+The last three were found by the console's **orphaned** filter, not by hand: a row
+exists for a key the registry cannot match. After reconciliation the admin table has
+one row per registry key (63), all disabled.
 
-### `global` Scope
-- **Key format**: `rl:admin:{routeKey}`
-- Shared across all callers (any IP, any user)
-- Useful for preventing any single user from overwhelming a route
-- Not an aggregate limit across all routes
+## Scope semantics
 
-## Trusted Client IP Extraction
+The scope decides how a counter is dimensioned. The method is **always** part of
+the key, so `GET` and `PATCH` on one path never share a budget.
 
-IP addresses are extracted using a trust chain (highest priority first):
+| Scope | Main-app key | Admin-app key | Meaning |
+| --- | --- | --- | --- |
+| `ip` | `rl:main:{key}:{M}:ip:{ip}` | `rl:admin:{key}:{M}:{ip}` | per trusted client IP |
+| `user` | `rl:main:{key}:{M}:user:{userId}` | `rl:admin:{key}:{M}:{userId}` | per authenticated account |
+| `admin` | `rl:main:{key}:{M}:admin:{userId}` | `rl:admin:{key}:{M}:{adminId}` | per admin account |
+| `global` | `rl:main:{key}:{M}` | `rl:admin:{key}:{M}` | shared by all callers |
 
-1. `x-real-ip` - Set by Vercel edge (client-supplied values are stripped)
-2. `x-vercel-forwarded-for` - Vercel's own forwarded chain (leftmost = client)
-3. `x-forwarded-for` (rightmost hop) - Trusted proxy convention
+A guest on a `user`-scoped route falls back to `anon:{ip}`, so a missing session can
+never escape the limit. Every admin route uses `admin` scope.
 
-Invalid IPs fall through to "unknown" bucket (fail-closed for rate limiting).
+The `rl:main:` / `rl:admin:` prefix is a **namespace**, not decoration: both apps
+share one Upstash database, and a route key like `me` exists in both. The prefix is
+what keeps an admin counter from consuming a main-app budget.
 
-## Route Coverage
+## Trusted client IP extraction
 
-### Admin Application Routes (65 total)
+`ipKey()` / `trustedIpFromHeaders()` resolve the caller in this order:
 
-All routes covered by `ADMIN_RATE_LIMITS` in `rate-limit-config.ts`:
+1. `x-real-ip` — set by Vercel's edge; client values are stripped.
+2. `x-vercel-forwarded-for` — Vercel's own chain; **leftmost** hop is the client.
+3. `x-forwarded-for` — **rightmost** hop (trusted-proxy convention).
 
-| Route Key | Pattern | Method | Default Limit | Category |
-|-----------|---------|--------|---------------|----------|
-| users | /api/users | * | 20/min | write |
-| videos | /api/videos | * | 60/min | read |
-| deals | /api/deals | * | 60/min | read |
-| ... | ... | ... | ... | ... |
+Invalid or missing values collapse into one `unknown` bucket. That is fail-closed:
+an unresolvable caller is limited as a group, never unlimited. The same helper is
+shared by the middleware, the proxy and the route guard so layers cannot disagree
+about who the caller is.
 
-Full list in `ROUTE_DEFINITIONS` array at the end of `rate-limit-config.ts`.
+## Route coverage
 
-### Main Application Routes
+`npm run verify:rate-limits` (`scripts/rate-limit-coverage.mjs`) walks
+`src/app/api/**/route.ts` and `apps/admin/src/app/api/**/route.ts`, extracts the
+exported HTTP methods, and fails on **seven** checks:
 
-The main application has hardcoded rate limits for:
-- Login: 5/min (60/min hourly cap)
-- Signup: 3/hour (5/day max)
-- Comments: 20/min
-- Likes: 60/min
-- Uploads: 5/hour
-- Search: 30/min (300/hour)
-- Billing operations: 3-5/min
+1. Unclassified route file (no registry spec) — the route would be unlimited.
+2. Exported method with no policy (neither exact nor `*`).
+3. Stale registry entry (spec with no route file on disk).
+4. Duplicate `(app, key, method)`.
+5. Main-app key override that is not exactly `routeKeyFromPattern(pattern)`.
+6. Admin category outside the DB enum.
+7. Admin key override not in the reviewed allowlist.
 
-## Policy Conflict Resolution
+Current result: **98 main + 62 admin route files fully classified (118 + 99 method
+policies)**. The report is written to `reports/rate-limits/coverage.{json,md}`
+(gitignored). The gate runs in CI (a step in `ci.yml`), in the pre-commit hook when a
+staged change touches an API route or the registry, and standalone.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Resolution Order for Rate Limit Policies                      │
-├─────────────────────────────────────────────────────────────┤
-│ 1. DB policy with enabled=true → Use its values             │
-│ 2. DB policy with enabled=false → Fall back to default      │
-│ 3. No DB policy → Use hardcoded default                     │
-│ 4. No default either → No rate limit (returns null)         │
-└─────────────────────────────────────────────────────────────┘
-```
+Categories (documentation, not enforcement): `read`, `write`, `search`, `analytics`,
+`auth`, `upload`, `comment`, `bulk`, `purge`, `health`, `webhook`, `expensive`,
+`sensitive`, `destructive`. The admin table stores the original 7-value enum; the
+main table stores text so a new category needs no migration.
 
-When `enabled=false` in the DB, the row is inert: `listAllPolicies()` reports the effective default values with `hasOverride: false` (the panel shows `Default`), and enforcement uses the hardcoded default with scope `ip`.
-
-## Cache Behavior
-
-- Policy cache TTL: 30 seconds
-- Cache is invalidated on:
-  - Policy upsert (admin UI save)
-  - Policy deletion (admin UI remove)
-  - Wildcard policy changes affect all method-specific lookups
-
-## Enforcement Flow
+## Policy resolution
 
 ```
-Request → Proxy (120/min edge) → rateLimitGuard (300/min global) 
-       → requireAdminWithRateLimit → resolvePolicy → rateLimitStore.consume
-       → Route Handler
+1. Dev override          RATE_LIMIT_DEV_OVERRIDES (main only, never in production)
+2. DB row (key, METHOD)  enabled=true
+3. DB row (key, "*")     enabled=true
+4. Registry default      always present for a matched route
 ```
 
-Multiple layers provide defense-in-depth:
-1. Edge proxy: 120/min per IP
-2. API guard: 300/min per IP (admin panel)
-3. Route-specific: Per-action limits from DB or defaults
+`enabled=false` means "use the hardcoded default". A row can only *override*
+protection; it can never remove it. There is no value of any row that yields
+"no limit" for a registered route.
 
-## Administrative Controls
+## Cache behaviour
 
-### Admin Panel Rate Limit Management
+- TTL: **30 s** per instance (both apps). Main uses a **5 s** failure-cache after a
+  DB read error so an outage does not hammer Supabase.
+- The admin API invalidates the **admin** instance cache immediately on write, so a
+  panel change is enforced on the next request on that instance.
+- Other instances converge within the 30 s TTL. The main app's cache is only
+  invalidated by TTL, so a main-app change is live within 30 s everywhere.
+- The main app caches the resolved policy only; the counter itself is always the
+  shared Redis counter, so enforcement is global even while policies lag.
 
-Located at `/admin/api/admin-rate-limits` - full CRUD operations:
+## Failure behaviour
 
-- **List**: GET `/api/admin-rate-limits` - Lists all 65 routes with effective policies
-- **Get**: GET `/api/admin-rate-limits/{routeKey}:{method}` - Single policy
-- **Update**: POST `/api/admin-rate-limits/{routeKey}:{method}` - Create/update override
-- **Delete**: DELETE `/api/admin-rate-limits/{routeKey}:{method}` - Remove override
+| Failure | Result |
+| --- | --- |
+| Redis unreachable | per-process in-memory fallback; limits hold per instance only (logged loudly) |
+| Policy read fails (main) | registry default; 5 s failure cache |
+| Policy read fails (admin) | registry default |
+| Policy row malformed | treated as absent → registry default |
+| Registry has no match | no route policy; the global ceiling still applies |
 
-### Safe Value Bounds
+No failure path returns "allow without any limit".
 
-```typescript
-MAX_LIMIT = 100,000       // Maximum requests per window
-MAX_WINDOW = 86,400       // 24 hours maximum window
-MIN_LIMIT = 1             // At least 1 request allowed
-MIN_WINDOW = 1            // Minimum 1 second window
-```
+## Response shape
 
-### Policy Disable Behavior
+A blocked request returns **429** with:
 
-Setting `enabled: false` removes the override and reverts to the hardcoded default. This is safe - the endpoint still has protection from:
-1. Edge proxy (120/min)
-2. API guard (300/min)
-3. Route-specific default
+- `Retry-After` — seconds until the fixed window rolls over (aligned to the minute).
+- `X-RateLimit-Limit` — the enforced limit.
+- `X-RateLimit-Window` — window in seconds.
+- `X-RateLimit-Scope` — `ip` | `user` | `admin` | `global`.
+- `X-RateLimit-Policy` — `{app}:{key}:{METHOD}` (e.g. `main:health:GET`).
 
-## Database Counter Store (Upstash Redis)
+Allowed responses carry the same `X-RateLimit-*` set so a client can observe its
+budget without waiting for a 429.
 
-When `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are configured:
+## Security posture
 
-- Counters are shared across all Vercel serverless instances
-- Rate limits hold across cold starts
-- Atomic Redis operations prevent race conditions
-- In-memory fallback when Redis is unavailable (limits per-instance)
-- **Window shape (observed live 2026-10-30)**: the Redis store is a **fixed
-  window** bucketed per minute (`rl:{bucketStart}:{bucket}`, `rate-limit-store.ts:100`).
-  `Retry-After` is therefore aligned to the minute boundary (observed values
-  29s and 7s during E2E), not to the first request of the burst.
+1. **Fail closed** — every error path falls back to a limit, never to no limit.
+2. **IP spoofing** — buckets are keyed off `ipKey()` only; raw client headers never
+   choose a bucket.
+3. **RLS deny-all** — both policy tables are `enable row level security` with a
+   `using (false)` policy; only the service role (server code) reads or writes.
+4. **Audited writes** — every upsert/disable/delete records the previous row via
+   `logAdminAction` (`rate-limit.policy.upsert` / `.disable` / `.delete`).
+5. **No key leakage** — the admin API never returns the service-role key; the main
+   policy loader runs server-side only.
+6. **Validated input** — `validatePolicyInput()` enforces app, known key, registered
+   method, scope enum, `1 ≤ limit ≤ 100000`, `1 ≤ window ≤ 86400`, admin category
+   enum — before any write.
 
-## Security Considerations
+## Known limitations
 
-1. **No Silent Disable**: Impossible to disable all rate limiting via policy override
-2. **IP Spoofing Prevention**: Trusted headers validated, client-supplied values rejected
-3. **RLS Protection**: Policy read/write restricted to `service_role` only
-4. **Audit Logging**: All policy changes logged via `logAdminAction`
-5. **Scope Validation**: Only `ip`, `user`, `admin`, `global` scopes accepted
+1. **Fixed window on Redis** — a burst spanning a minute boundary can admit up to 2×
+   the configured limit (e.g. 60 at `:59.9`, 60 at `:00.1`). The in-memory fallback
+   is sliding, so behaviour differs by backend. Accepted for current scale.
+2. **In-memory fallback is per-instance** — without Upstash, limits do not hold
+   across serverless instances. The store logs a CRITICAL line whenever it degrades.
+3. **Admin auth runs first** — `requireAdminWithRateLimit` authenticates before
+   consuming the route bucket, so unauthenticated requests never consume it. Flood
+   protection is still layered: proxy 120/min IP + `rateLimitGuard` 300/min IP.
+4. **Main-app cache is TTL-only** — no cross-instance invalidation; a main policy
+   change is live within 30 s, not instantly, on instances that did not serve the
+   write.
+5. **Multi-instance propagation is not locally exercisable** — local E2E runs on a
+   single dev server. Shared counters + the 30 s TTL are the mechanism; staging
+   Vercel instances are the right place to observe real propagation.
+6. **Route coverage is a registry-walk, not a runtime probe** — a route reached only
+   through a catch-all or a dynamic rewrite that is *not* a `route.ts` file would not
+   be discovered. All current API routes are `route.ts` files.
+7. **`OPTIONS` is not policy-checked** — CORS preflight returns at `src/middleware.ts`
+   before route matching, deliberately: a preflight carries no body and no credentials,
+   so limiting it only breaks legitimate cross-origin clients. The global `proxy:`
+   IP ceiling (300/min) still applies. Do not "fix" this by registering `OPTIONS`
+   policies; they would never execute.
+8. **`user`-scope subject is now signature-verified** — the bucket dimension comes
+   from `verifyAccessTokenSubject()` (`src/lib/jwt-verify.ts`), which verifies the
+   Supabase access token offline against the project JWKS (the project signs with
+   ES256, so only a public key is needed — no secret in the edge, preserving the
+   SEC-016 posture). This closed the gap where `sessionClaims()` — which decodes the
+   payload *without* checking the signature, deliberately, for the MFA ticket binding
+   — was used as a bucket dimension. A forged or edited token now yields `null` and
+   the request is counted in the **IP** bucket instead, never in an
+   attacker-chosen one and never without a limit. Failure is closed: an unreachable
+   JWKS, unknown `kid`, bad signature or expired token all fall back to IP. Cost is
+   one JWKS fetch per instance per 10 min (60 s on failure); the ECDSA check is
+   sub-millisecond Web Crypto. See DEBT-024 (now fixed) and
+   `src/lib/jwt-verify.test.ts`.
+9. **Enforcing the registry defaults: measured impact** — with
+   `main_rate_limit_policies` empty, every route enforces its registry default. The
+   relevant split is by whether the route already limited itself:
+   - **59 of 98** main route files already call the limiter with a named constant
+     (`UPLOAD`, `LOGIN`, `FEEDBACK`, …) that the registry mirrors, so the middleware
+     adds a *second* bucket keyed by route + method. When the numbers agree this is
+     behaviour-neutral (29 route/method pairs in that state today). It becomes a bug
+     only if the registry is ever made **tighter** than the route's own constant —
+     that silently overrides a number chosen for that endpoint, so
+     `scripts/rate-limit-coverage.mjs` now **fails the build** on it (`TIGHTER THAN
+     ROUTE`), with equal limits correctly treated as harmless.
+   - **17 newly-enforced route/method policies** sit on routes with no limiter of
+     their own; this is the genuinely new protection. All are ≥ the ceilings below.
 
-## Known Limitations
-
-1. **In-memory fallback**: Without Redis, limits are per-instance (not global)
-2. **Fixed window on Redis**: bursts spanning a minute boundary can admit up to
-   2× the configured limit within a short span (e.g. 20 allowed at :59.9s +
-   20 at :00.1s). The in-memory fallback is sliding, so behavior differs by
-   backend. Acceptable for admin-API protection; revisit if a strict-sliding
-   or token-bucket semantic becomes required.
-3. **Auth runs before the route-specific limit**: `requireAdminWithRateLimit`
-   (`session.ts:108`) authenticates first, so unauthenticated requests get
-   401/403/307 and never consume route-specific buckets. Unauthenticated flood
-   protection is still layered: proxy `API_PROXY` 120/min per IP and
-   `rateLimitGuard` 300/min per IP both run before/alongside auth. Verified
-   behavior, not an accidental gap — but it means route-policy limits apply
-   only to authenticated admins.
-4. **Cache lag for out-of-band DB writes**: policy changes through the admin
-   API invalidate the in-process cache immediately (E2E-proven: enforcement
-   changed on the very next request). Rows written directly via the SQL editor
-   take effect within the 30s cache TTL per instance.
-5. **Multi-instance propagation not exercised locally**: the E2E ran against a
-   single local dev server. Cross-instance propagation rests on the shared
-   Upstash counters (verified reachable, `PING` → `PONG`) plus the 30s policy
-   TTL per instance — re-run `scripts/verify-rl-e2e.mjs` against staging to
-   observe it on real Vercel instances.
-6. **Admin-only**: Main application uses a different, non-configurable system
-7. **Query string stripped**: Route keys derived from path, not including query params
-
-## End-to-End Verification (2026-10-30)
-
-`scripts/verify-rl-e2e.mjs` exercises the REAL running admin app — no
-simulations, no unit-test mocks. It unlocks the gate with `ADMIN_ACCESS_KEY`,
-mints a real admin session via a service-role magiclink OTP (no password
-change), then drives policy changes through the actual admin API while
-hammering `/api/users` and counting 429s.
-
-**Setup used**: local admin dev server (`next dev -p 3001`, Next.js 16.3.1),
-live Supabase (`admin_rate_limit_policies` = 65 rows), live Upstash Redis.
-
-**Result: 19 / 19 checks passed** (re-run twice, deterministic both times).
-
-| Step | What was proven | Observed |
-|------|-----------------|----------|
-| Auth probe | Session + gate reach admin API | `GET /api/admin-rate-limits` → 200, **65 policies listed** |
-| Baseline | Hardcoded default enforced with no override | 25 requests → **20 OK, 5×429** (ADMIN_WRITE 20/min) |
-| Override | DB policy changes live enforcement **without redeploy** | `POST /api/admin-rate-limits` 3/min global → next requests **3 OK, 5×429**, `Retry-After: 29` |
-| Cache | API write invalidates policy cache **immediately** | no 32s TTL wait needed — enforcement flipped on the next request |
-| Tighten | Tightening a live policy tightens enforcement | `POST` 1/min → **1 OK, 4×429** |
-| DB + audit | Write landed correctly and was audited | row `limit_count=1, enabled=true, scope=global, updated_by=<admin id>`; `admin_audit_log` row with `action=rate-limit.policy.upsert`, `admin_id` matches session user |
-| Restore | Removing the override restores the default | `DELETE` → override gone → disabled seed row restored → table back to **65 rows** → **5/5 OK** (default 20/min active again) |
-
-Auth ordering observed: unauthenticated requests are redirected (307) before
-the route policy is consulted — see Known Limitations #3.
-
-### Repro
-
-```bash
-# 1. admin dev server
-cd apps/admin && npm run dev        # :3001
-# 2. from repo root
-node scripts/verify-rl-e2e.mjs      # exits 0 iff all 19 checks pass
-```
-
-Helper scripts: `scripts/check-rl-table.mjs` (inspect seed state),
-`scripts/fix-rl-seed.mjs` (re-assert the 65 seed rows idempotently).
+   The tightest policies are therefore on routes that were *already* rate limited at
+   the same number: 3/h (`POST /api/billing/plan-change`, `GET /api/me/export`),
+   5/h (`POST /api/videos/create-upload`, creator/brand applications). Of the newly
+   enforced set the tightest real-user-facing default is `POST /api/brand/profile` at
+   10/hour (a brand onboards once, so it should not bind); cron routes are `global`
+   at 2/min, which is per-deployment and raised automatically if a cadence ever
+   changes. Every one of these is overridable live from the admin console. Do not
+   read this as "nothing changed" — read it as "the changed surface was measured,
+   and the tight numbers are pre-existing ones".
 
 ## Testing
 
-Run the rate-limit tests (admin suite must run from `apps/admin`):
 ```bash
-cd apps/admin
-npx vitest run                      # full admin suite (211 tests)
-npx vitest run src/lib/rate-limit-scope.test.ts    # scope semantics (20)
-npx vitest run src/lib/rate-limit-policy.test.ts   # policy resolution
-npx vitest run src/lib/rate-limit-config.test.ts   # route coverage audit
+# Root suite (registry, main policy loader, main enforce)
+npx vitest run src/lib/rate-limit-registry.test.ts src/lib/main-rate-limit-policy.test.ts
+
+# Admin suite
+cd apps/admin && npx vitest run --config vitest.config.ts
+
+# Route-coverage gate (fails on any unclassified route)
+npm run verify:rate-limits
 ```
 
-Gates: `npm run verify:lib-fork` (both lib trees byte-identical),
-`npm run verify:crons`, `npm run verify:css`.
+Live verification scripts and the full test plan are in
+`docs/testing/RATE_LIMIT_TEST_PLAN.md`. The two-app policy workflow is documented in
+`docs/security/ADMIN_RATE_LIMIT_MANAGEMENT.md`.
 
-## Related Files
+## Related files
 
-- `apps/admin/src/lib/rate-limit.ts` - Core rate limiting primitives
-- `apps/admin/src/lib/rate-limit-policy.ts` - DB policy loading
-- `apps/admin/src/lib/rate-limit-config.ts` - Route definitions
-- `apps/admin/src/lib/session.ts` - Enforcement in auth flow
-- `apps/admin/src/proxy.ts` - Edge-level rate limiting
-- `supabase/migrations/202610290001_admin_rate_limit_policies.sql` - Schema
-- `scripts/verify-rl-e2e.mjs` - Live end-to-end verification (19 checks)
-- `scripts/check-rl-table.mjs` / `scripts/fix-rl-seed.mjs` - DB inspection / seed repair
-- `docs/qa-full-app/RATE.md` - Previous rate limiting documentation
+- `src/lib/rate-limit-registry.ts` — shared route inventory + defaults
+- `src/lib/main-rate-limit-policy.ts` — main policy loader/cache + dev override
+- `src/lib/main-rate-limit-enforce.ts` — main bucket key + response headers
+- `src/middleware.ts` — main enforcement chokepoint
+- `apps/admin/src/lib/rate-limit-policy.ts` — admin loader + two-app CRUD
+- `apps/admin/src/lib/rate-limit-config.ts` — registry adapter for the panel
+- `apps/admin/src/lib/session.ts` — admin enforcement
+- `apps/admin/src/proxy.ts` — admin edge backstop
+- `apps/admin/src/app/api/admin-rate-limits/route.ts` — policy management API
+- `scripts/rate-limit-coverage.mjs` — coverage gate + report
+- `supabase/migrations/202610290001_admin_rate_limit_policies.sql` — admin table
+- `supabase/migrations/202610300001_main_rate_limit_policies.sql` — main table + reconciliation
 
-## Change History
+## Change history
 
-- 2026-10-29: Initial database-backed policy table with 65 seed rows
-- 2026-10-30: Verified scope behavior, policy resolution, and endpoint coverage
-- 2026-10-30: Live E2E verification 19/19 against real admin app (policy override → 429 → tighten → restore, audit row + seed parity confirmed); corrected window semantics to fixed-window-on-Redis
+- 2026-10-29: DB-backed admin policy table (65 seeded rows, single-app).
+- 2026-10-30: Verified scopes, resolution and endpoint coverage; corrected window
+  semantics to fixed-window-on-Redis; live E2E 19/19.
+- 2026-10-30: Two-app, method-aware rewrite — shared registry, main-app enforcement
+  in middleware, `main_rate_limit_policies`, duplicate keys removed, route-coverage
+  gate added.
+- 2026-10-31: Independent review pass. Fixed `.gitignore` reporting directory that,
+  unanchored, also ignored the app's own `reports` sources;
+  `apps/admin/src/lib/rate-limit-config.test.ts` no longer resolves its route tree
+  from `process.cwd()` (the root `npm test` runs it from the repo root, where it
+  silently walked the MAIN app's routes and failed — this is what had kept CI red).
+  Documented the `OPTIONS` exemption, the unverified `user`-scope subject, and the
+  registry defaults as a traffic-shaping decision.

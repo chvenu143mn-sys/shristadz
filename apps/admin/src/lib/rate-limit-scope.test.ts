@@ -6,7 +6,8 @@ import { ipKeyFromHeaders } from "./rate-limit";
  * Regression tests for rate-limit scope semantics in requireAdminWithRateLimit.
  *
  * The core guarantee: the bucket key must be dimensioned by the policy's `scope`
- * - not always by user.id, not always by ip, but whichever the scope dictates.
+ * AND by the HTTP method — a GET and a POST on the same path are different
+ * operations with different limits and must never share a counter.
  *
  * Coverage:
  *  1. Pure function tests (buildRateLimitBucket) — bucket key construction.
@@ -19,56 +20,79 @@ import { ipKeyFromHeaders } from "./rate-limit";
 
 describe("buildRateLimitBucket", () => {
   const ROUTE = "users";
+  const METHOD = "GET";
   const USER_ID = "admin-abc";
   const TRUSTED_IP = "203.0.113.42";
 
   it("ip scope: bucket includes trusted IP, not user id", () => {
-    expect(buildRateLimitBucket(ROUTE, "ip", USER_ID, TRUSTED_IP)).toBe(
-      `rl:admin:${ROUTE}:${TRUSTED_IP}`
+    expect(buildRateLimitBucket(ROUTE, METHOD, "ip", USER_ID, TRUSTED_IP)).toBe(
+      `rl:admin:${ROUTE}:${METHOD}:${TRUSTED_IP}`
     );
   });
 
   it("user scope: bucket includes user id", () => {
-    expect(buildRateLimitBucket(ROUTE, "user", USER_ID, TRUSTED_IP)).toBe(
-      `rl:admin:${ROUTE}:${USER_ID}`
+    expect(buildRateLimitBucket(ROUTE, METHOD, "user", USER_ID, TRUSTED_IP)).toBe(
+      `rl:admin:${ROUTE}:${METHOD}:${USER_ID}`
     );
   });
 
   it("admin scope: bucket includes admin id (same field, distinct scope)", () => {
-    expect(buildRateLimitBucket(ROUTE, "admin", USER_ID, TRUSTED_IP)).toBe(
-      `rl:admin:${ROUTE}:${USER_ID}`
+    expect(buildRateLimitBucket(ROUTE, METHOD, "admin", USER_ID, TRUSTED_IP)).toBe(
+      `rl:admin:${ROUTE}:${METHOD}:${USER_ID}`
     );
   });
 
   it("global scope: bucket excludes both user id and IP", () => {
-    expect(buildRateLimitBucket(ROUTE, "global", USER_ID, TRUSTED_IP)).toBe(
-      `rl:admin:${ROUTE}`
+    expect(buildRateLimitBucket(ROUTE, METHOD, "global", USER_ID, TRUSTED_IP)).toBe(
+      `rl:admin:${ROUTE}:${METHOD}`
+    );
+  });
+
+  it("GET and POST on the same route never share a bucket", () => {
+    expect(buildRateLimitBucket(ROUTE, "GET", "ip", USER_ID, TRUSTED_IP)).not.toBe(
+      buildRateLimitBucket(ROUTE, "POST", "ip", USER_ID, TRUSTED_IP)
+    );
+    expect(buildRateLimitBucket(ROUTE, "GET", "admin", USER_ID, TRUSTED_IP)).not.toBe(
+      buildRateLimitBucket(ROUTE, "POST", "admin", USER_ID, TRUSTED_IP)
+    );
+    expect(buildRateLimitBucket(ROUTE, "GET", "global", USER_ID, TRUSTED_IP)).not.toBe(
+      buildRateLimitBucket(ROUTE, "POST", "global", USER_ID, TRUSTED_IP)
+    );
+  });
+
+  it("normalizes the method to uppercase", () => {
+    expect(buildRateLimitBucket(ROUTE, "get", "ip", USER_ID, TRUSTED_IP)).toBe(
+      `rl:admin:${ROUTE}:GET:${TRUSTED_IP}`
     );
   });
 
   it("ip scope: different IPs produce different buckets", () => {
-    expect(buildRateLimitBucket(ROUTE, "ip", USER_ID, "1.1.1.1")).not.toBe(
-      buildRateLimitBucket(ROUTE, "ip", USER_ID, "2.2.2.2")
+    expect(buildRateLimitBucket(ROUTE, METHOD, "ip", USER_ID, "1.1.1.1")).not.toBe(
+      buildRateLimitBucket(ROUTE, METHOD, "ip", USER_ID, "2.2.2.2")
     );
   });
 
   it("ip scope: different users with same IP share a bucket", () => {
-    expect(buildRateLimitBucket(ROUTE, "ip", "admin-A", "1.1.1.1")).toBe(
-      buildRateLimitBucket(ROUTE, "ip", "admin-B", "1.1.1.1")
+    expect(buildRateLimitBucket(ROUTE, METHOD, "ip", "admin-A", "1.1.1.1")).toBe(
+      buildRateLimitBucket(ROUTE, METHOD, "ip", "admin-B", "1.1.1.1")
     );
   });
 
   it("global scope: identity and IP do not change the bucket", () => {
-    const a = buildRateLimitBucket(ROUTE, "global", "admin-A", "1.1.1.1");
-    const b = buildRateLimitBucket(ROUTE, "global", "admin-B", "2.2.2.2");
+    const a = buildRateLimitBucket(ROUTE, METHOD, "global", "admin-A", "1.1.1.1");
+    const b = buildRateLimitBucket(ROUTE, METHOD, "global", "admin-B", "2.2.2.2");
     expect(a).toBe(b);
-    expect(a).toBe(`rl:admin:${ROUTE}`);
+    expect(a).toBe(`rl:admin:${ROUTE}:${METHOD}`);
   });
 
   it("different routes produce different buckets for the same scope", () => {
-    const ipBucketUsers = buildRateLimitBucket("users", "ip", USER_ID, TRUSTED_IP);
-    const ipBucketVideos = buildRateLimitBucket("videos", "ip", USER_ID, TRUSTED_IP);
+    const ipBucketUsers = buildRateLimitBucket("users", METHOD, "ip", USER_ID, TRUSTED_IP);
+    const ipBucketVideos = buildRateLimitBucket("videos", METHOD, "ip", USER_ID, TRUSTED_IP);
     expect(ipBucketUsers).not.toBe(ipBucketVideos);
+  });
+
+  it("namespaces admin buckets away from main-app buckets", () => {
+    expect(buildRateLimitBucket(ROUTE, METHOD, "ip", USER_ID, TRUSTED_IP)).toMatch(/^rl:admin:/);
   });
 });
 
@@ -107,13 +131,9 @@ describe("ipKeyFromHeaders — IP spoofing prevention", () => {
   });
 
   it("cannot choose an arbitrary bucket via spoofed x-real-ip", () => {
-    // An attacker sets x-real-ip to their own chosen value, but on Vercel the
-    // edge strips and re-sets x-real-ip, so the client value never reaches the
-    // handler. We verify the validator rejects anything that isn't a valid IP.
     const h = new Headers();
     h.set("x-real-ip", "evil.attacker.com");
     h.set("x-forwarded-for", "10.0.0.1");
-    // Should NOT return the spoofed hostname — it falls through to x-forwarded-for
     expect(ipKeyFromHeaders(h)).toBe("10.0.0.1");
   });
 
@@ -124,13 +144,9 @@ describe("ipKeyFromHeaders — IP spoofing prevention", () => {
   });
 });
 
-// ─── 3. Enforcement: rate-limit scope + limit/window ───────────────────────────
-//
-// These tests verify that buildRateLimitBucket produces the right key AND that
-// the enforcement logic (limit, windowMs, ok flag) flows through correctly.
-// We test against a mock store that records what it receives.
+// ─── 3. Enforcement: scope + method → key/limit/window ────────────────────────
 
-describe("enforceRateLimit — scope to key/limit/window mapping", () => {
+describe("enforceRateLimit — scope/method to key/limit/window mapping", () => {
   const ROUTE = "users";
   const USER_ID = "admin-abc";
   const TRUSTED_IP = "203.0.113.42";
@@ -138,29 +154,22 @@ describe("enforceRateLimit — scope to key/limit/window mapping", () => {
   type Enforcement = { ok: boolean; retryAfterMs?: number };
   type Recorded = { key: string; limit: number; windowMs: number; result: Enforcement };
 
-  /**
-   * Simulates one request through requireAdminWithRateLimit's enforcement section:
-   *   const bucket = buildRateLimitBucket(routeKey, policy.scope, user.id, ip);
-   *   const result = await rateLimitStore.consume(bucket, policy.limit, policy.windowMs);
-   *
-   * This mirrors the exact logic in session.ts so the test stays faithful to
-   * what the real code does.
-   */
   async function enforceOne(
     scope: "ip" | "user" | "admin" | "global",
     storeConsume: (key: string, limit: number, windowMs: number) => Promise<Enforcement>,
     userId: string,
     ip: string,
     routeKey: string,
+    method: string,
     limit: number,
     windowMs: number
   ): Promise<Recorded> {
-    const bucket = buildRateLimitBucket(routeKey, scope, userId, ip);
+    const bucket = buildRateLimitBucket(routeKey, method, scope, userId, ip);
     const result = await storeConsume(bucket, limit, windowMs);
     return { key: bucket, limit, windowMs, result };
   }
 
-  it("ip scope: store receives rl:admin:{route}:{ip} with the policy's limit and window", async () => {
+  it("ip scope: store receives rl:admin:{route}:{METHOD}:{ip} with the policy's limit and window", async () => {
     const recorded: string[] = [];
     const store = async (key: string, limit: number, windowMs: number) => {
       recorded.push(key);
@@ -168,11 +177,11 @@ describe("enforceRateLimit — scope to key/limit/window mapping", () => {
       expect(windowMs).toBe(60000);
       return { ok: true };
     };
-    await enforceOne("ip", store, USER_ID, TRUSTED_IP, ROUTE, 60, 60000);
-    expect(recorded).toEqual([`rl:admin:${ROUTE}:${TRUSTED_IP}`]);
+    await enforceOne("ip", store, USER_ID, TRUSTED_IP, ROUTE, "GET", 60, 60000);
+    expect(recorded).toEqual([`rl:admin:${ROUTE}:GET:${TRUSTED_IP}`]);
   });
 
-  it("user scope: store receives rl:admin:{route}:{userId}", async () => {
+  it("user scope: store receives rl:admin:{route}:{METHOD}:{userId}", async () => {
     const recorded: string[] = [];
     const store = async (key: string, limit: number, windowMs: number) => {
       recorded.push(key);
@@ -180,23 +189,22 @@ describe("enforceRateLimit — scope to key/limit/window mapping", () => {
       expect(windowMs).toBe(30000);
       return { ok: true };
     };
-    await enforceOne("user", store, USER_ID, TRUSTED_IP, ROUTE, 30, 30000);
-    expect(recorded).toEqual([`rl:admin:${ROUTE}:${USER_ID}`]);
+    await enforceOne("user", store, USER_ID, TRUSTED_IP, ROUTE, "PATCH", 30, 30000);
+    expect(recorded).toEqual([`rl:admin:${ROUTE}:PATCH:${USER_ID}`]);
   });
 
-  it("admin scope: store receives rl:admin:{route}:{adminId} (distinct from ip)", async () => {
+  it("admin scope: store receives rl:admin:{route}:{METHOD}:{adminId} (distinct from ip)", async () => {
     const recorded: string[] = [];
     const store = async (key: string) => {
       recorded.push(key);
       return { ok: true };
     };
-    await enforceOne("admin", store, USER_ID, TRUSTED_IP, ROUTE, 20, 60000);
-    expect(recorded).toEqual([`rl:admin:${ROUTE}:${USER_ID}`]);
-    // Must NOT be the ip bucket
-    expect(recorded[0]).not.toBe(`rl:admin:${ROUTE}:${TRUSTED_IP}`);
+    await enforceOne("admin", store, USER_ID, TRUSTED_IP, ROUTE, "POST", 20, 60000);
+    expect(recorded).toEqual([`rl:admin:${ROUTE}:POST:${USER_ID}`]);
+    expect(recorded[0]).not.toBe(`rl:admin:${ROUTE}:POST:${TRUSTED_IP}`);
   });
 
-  it("global scope: store receives rl:admin:{route} with no suffix", async () => {
+  it("global scope: store receives rl:admin:{route}:{METHOD} with no identity suffix", async () => {
     const recorded: string[] = [];
     const store = async (key: string, limit: number, windowMs: number) => {
       recorded.push(key);
@@ -204,15 +212,15 @@ describe("enforceRateLimit — scope to key/limit/window mapping", () => {
       expect(windowMs).toBe(120000);
       return { ok: true };
     };
-    await enforceOne("global", store, USER_ID, TRUSTED_IP, "videos", 100, 120000);
-    expect(recorded).toEqual([`rl:admin:videos`]);
+    await enforceOne("global", store, USER_ID, TRUSTED_IP, "videos", "DELETE", 100, 120000);
+    expect(recorded).toEqual([`rl:admin:videos:DELETE`]);
   });
 
   it("rate-limited (ok:false) returns 429 contract via retryAfterMs", async () => {
     const store = async (_key: string, _limit: number, windowMs: number) => {
       return { ok: false, retryAfterMs: windowMs };
     };
-    const result = await enforceOne("ip", store, USER_ID, TRUSTED_IP, ROUTE, 60, 60000);
+    const result = await enforceOne("ip", store, USER_ID, TRUSTED_IP, ROUTE, "GET", 60, 60000);
     expect(result.result.ok).toBe(false);
     expect(result.result.retryAfterMs).toBe(60000);
   });

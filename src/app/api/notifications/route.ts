@@ -100,9 +100,12 @@ export async function PATCH(request: NextRequest) {
     if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 50) {
       return NextResponse.json({ error: "notificationIds required" }, { status: 400 });
     }
-    // Notification.id is a uuid column: PostgREST rejects a non-UUID element
-    // with a 400, which the throw below would turn into a 500. Filter with the
-    // same isValidGuid every sibling route uses.
+    // Notification.id is a text column, NOT a uuid: every live row happens to
+    // be uuid-shaped (140/140, all length 36) but the column itself is text, so
+    // nothing in the database enforces the format. Rejecting a value outside
+    // the [a-zA-Z0-9-] charset is therefore an application-level invariant, not
+    // a cast guard. Keep it: an out-of-charset id is a bug or a probe, never a
+    // value a legitimate caller sends.
     const notificationIds = rawIds.filter(
       (id): id is string => typeof id === "string" && id.length > 0 && id.length <= 64 && isValidGuid(id)
     );

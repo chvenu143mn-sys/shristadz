@@ -1,320 +1,449 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { RateLimitSpec, RateLimitEnforcement } from "./rate-limit";
-import { ADMIN_RATE_LIMITS, ROUTE_DEFINITIONS, type AdminRateLimitKey, type RouteCategory, type RouteAuth } from "./rate-limit-config";
+import type { RateLimitEnforcement, RateLimitSpec } from "./rate-limit";
+import {
+  ROUTE_DEFINITIONS,
+  definitionsForKey,
+  effectiveMethod,
+  findDefinition,
+  isAdminPolicyCategory,
+  methodsForPattern,
+  type RateLimitApp,
+  type RateLimitScope,
+  type RouteAuth,
+  type RouteCategory,
+} from "./rate-limit-registry";
 
 /**
- * Runtime-editable rate-limit policy loader.
+ * Runtime-editable rate-limit policy loader for BOTH applications.
  *
- * Each admin API route has a HARDCODED default in ADMIN_RATE_LIMITS (the
- * "baseline" protection). An optional row in the `admin_rate_limit_policies`
- * table can override that default with an administrator-chosen value, or be
- * DISABLED (enabled=false) to explicitly fall back to the hardcoded default.
+ * Admin enforcement (`resolvePolicy`) reads `admin_rate_limit_policies`.
+ * The admin console (`listAllPolicies`, `upsertPolicy`, `deletePolicy`) also
+ * manages `main_rate_limit_policies`, which the main app's middleware reads
+ * independently.
  *
- * The loader reads from the database first, falls back to the hardcoded
- * default, and caches results for a bounded TTL. If the database is
- * unreachable, the last cached value (or the hardcoded default) is used so
- * protection is never silently removed.
+ * Every route has a hardcoded default in the shared registry. A DB row can
+ * override it; a disabled row means "use the hardcoded default". The loader
+ * caches resolved admin policies for 30 seconds and always falls back to the
+ * registry default on a DB error — protection is never silently removed.
  */
 
-const CACHE_TTL_MS = 30_000; // 30 seconds
+const CACHE_TTL_MS = 30_000;
 
-type PolicyRow = {
+const TABLES: Record<RateLimitApp, string> = {
+  main: "main_rate_limit_policies",
+  admin: "admin_rate_limit_policies",
+};
+
+const missingTableWarned = new Set<string>();
+
+export type PolicyRow = {
+  app: RateLimitApp;
   route_key: string;
   method: string;
   enabled: boolean;
   limit_count: number;
   window_seconds: number;
-  scope: string;
-  category: string;
+  scope: RateLimitScope;
+  category: RouteCategory;
   notes: string | null;
   updated_by: string | null;
   updated_at: string | null;
 };
 
 type CacheEntry = {
-  spec: RateLimitSpec;
-  scope: string;
-  category: string;
-  enabled: boolean;
-  notes: string | null;
-  updatedBy: string | null;
-  updatedAt: string | null;
+  policy: RateLimitEnforcement | null;
   expiresAt: number;
 };
 
-// In-memory cache: route_key + method → cached policy
 const policyCache = new Map<string, CacheEntry>();
 
-/** Build a cache key from route key + method. */
 function cacheKey(routeKey: string, method: string): string {
-  return `${routeKey}:${method}`;
+  return `${routeKey}:${method.toUpperCase()}`;
 }
 
-/** Read the hardcoded default for a route key, or undefined if unknown. */
-function hardcodedDefault(routeKey: AdminRateLimitKey): RateLimitSpec | undefined {
-  return ADMIN_RATE_LIMITS[routeKey];
+function validScope(value: unknown): value is RateLimitScope {
+  return value === "ip" || value === "user" || value === "admin" || value === "global";
 }
 
-/**
- * Fetch the policy for a single route from the database.
- * Returns the raw row or null if no DB policy exists.
- */
-async function fetchPolicyFromDb(routeKey: string, method: string): Promise<PolicyRow | null> {
+function toPolicy(row: PolicyRow): RateLimitEnforcement | null {
+  if (!row.enabled) return null;
+  if (!Number.isFinite(row.limit_count) || row.limit_count <= 0) return null;
+  if (!Number.isFinite(row.window_seconds) || row.window_seconds <= 0) return null;
+  return {
+    limit: Math.floor(row.limit_count),
+    windowMs: Math.floor(row.window_seconds) * 1000,
+    scope: validScope(row.scope) ? row.scope : "ip",
+  };
+}
+
+function hardcodedDefault(
+  app: RateLimitApp,
+  routeKey: string,
+  method: string
+): RateLimitEnforcement | null {
+  const definition = findDefinition(app, routeKey, method);
+  if (!definition) return null;
+  return {
+    limit: definition.default.limit,
+    windowMs: definition.default.windowMs,
+    scope: definition.default.scope,
+  };
+}
+
+function normalizeRow(app: RateLimitApp, raw: Record<string, unknown>): PolicyRow {
+  return {
+    app,
+    route_key: String(raw.route_key ?? ""),
+    method: String(raw.method ?? "*"),
+    enabled: raw.enabled === true,
+    limit_count: Number(raw.limit_count ?? 0),
+    window_seconds: Number(raw.window_seconds ?? 0),
+    scope: validScope(raw.scope) ? raw.scope : "ip",
+    category: String(raw.category ?? "read") as RouteCategory,
+    notes: (raw.notes as string | null) ?? null,
+    updated_by: (raw.updated_by as string | null) ?? null,
+    updated_at: (raw.updated_at as string | null) ?? null,
+  };
+}
+
+async function fetchRows(app: RateLimitApp, routeKey?: string): Promise<PolicyRow[]> {
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("admin_rate_limit_policies")
-    .select("*")
-    .eq("route_key", routeKey)
-    .eq("method", method)
-    .maybeSingle();
-
+  let query = admin.from(TABLES[app] as never).select("*");
+  if (routeKey) query = query.eq("route_key", routeKey);
+  const { data, error } = await query;
   if (error) {
-    console.error("[rate-limit-policy] DB read error (falling back to default):", error.message);
-    return null;
-  }
-  return (data ?? null) as PolicyRow | null;
-}
-
-/**
- * Fetch ALL policies from the database in one query (for the admin UI).
- */
-async function fetchAllPoliciesFromDb(): Promise<PolicyRow[]> {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("admin_rate_limit_policies")
-    .select("*")
-    .order("route_key");
-
-  if (error) {
-    console.error("[rate-limit-policy] DB bulk read error:", error.message);
+    if (!missingTableWarned.has(app)) {
+      missingTableWarned.add(app);
+      console.error(`[rate-limit-policy] ${TABLES[app]} read error:`, error.message);
+    }
     return [];
   }
-  return (data ?? []) as PolicyRow[];
+  return (data ?? []).map((row) => normalizeRow(app, row as Record<string, unknown>));
 }
 
 /**
- * Resolve the effective rate-limit spec for a given route + method.
- *
- * Resolution order:
- * 1. DB policy with enabled=true → use its values.
- * 2. DB policy with enabled=false → explicitly fall back to hardcoded default.
- * 3. No DB policy → use hardcoded default.
- * 4. No hardcoded default either → return null (no route-specific limit).
- *
- * On DB read failure, returns the hardcoded default (or null) so protection
- * is never silently removed — fail-closed for limits, fail-open only to the
- * baseline ADMIN_API ceiling enforced by the broad guard.
+ * Resolve the effective admin policy for a route + method.
+ * Admin enforcement calls this from `requireAdminWithRateLimit`.
  */
 export async function resolvePolicy(
   routeKey: string,
   method: string
 ): Promise<RateLimitEnforcement | null> {
-  // Check cache first — cache always stores windowMs in milliseconds
-  const key = cacheKey(routeKey, method);
+  const upper = effectiveMethod(method);
+  const key = cacheKey(routeKey, upper);
   const cached = policyCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) {
-    // DB override enabled → return the DB values (already in ms)
-    // DB override disabled OR no DB policy → fall back to hardcoded default
-    if (cached.enabled) {
-      return { ...cached.spec, scope: cached.scope as RateLimitEnforcement["scope"] };
-    }
-    const defaultSpec = hardcodedDefault(routeKey as AdminRateLimitKey);
-    if (defaultSpec) {
-      return { ...defaultSpec, scope: "ip" };
-    }
-    return null;
-  }
+  if (cached && cached.expiresAt > Date.now()) return cached.policy;
 
-  // Try the "*" wildcard method first, then the specific method
-  const methodSpecific = await fetchPolicyFromDb(routeKey, method);
-  const wildcard = methodSpecific ? null : await fetchPolicyFromDb(routeKey, "*");
-  const row = methodSpecific ?? wildcard;
+  const fallback = hardcodedDefault("admin", routeKey, upper);
+  const rows = await fetchRows("admin", routeKey);
+  const exact = rows.find((r) => r.method.toUpperCase() === upper);
+  const wildcard = rows.find((r) => r.method === "*");
+  const row = exact ?? wildcard;
+  const policy = (row ? toPolicy(row) : null) ?? fallback;
 
-  // Cache the result (windowMs always stored in milliseconds)
-  if (row) {
-    const cacheEntry: CacheEntry = {
-      spec: { limit: row.limit_count, windowMs: row.window_seconds * 1000 },
-      scope: row.scope,
-      category: row.category,
-      enabled: row.enabled,
-      notes: row.notes,
-      updatedBy: row.updated_by,
-      updatedAt: row.updated_at,
-      expiresAt: Date.now() + CACHE_TTL_MS,
-    };
-    policyCache.set(key, cacheEntry);
+  policyCache.set(key, { policy, expiresAt: Date.now() + CACHE_TTL_MS });
+  return policy;
+}
 
-    // If the DB policy is enabled, use it (windowMs already in ms)
-    if (row.enabled) {
-      return { ...cacheEntry.spec, scope: cacheEntry.scope as RateLimitEnforcement["scope"] };
-    }
-    // DB policy exists but is disabled — fall through to hardcoded default
-  }
-
-  // Fall back to hardcoded default
-  const defaultSpec = hardcodedDefault(routeKey as AdminRateLimitKey);
-  if (defaultSpec) {
-    // Cache the fallback too, so we don't hit the DB on every request
-    const fallbackEntry: CacheEntry = {
-      spec: defaultSpec,
-      scope: "default",
-      category: "default",
-      enabled: false,
-      notes: null,
-      updatedBy: null,
-      updatedAt: null,
-      expiresAt: Date.now() + CACHE_TTL_MS,
-    };
-    policyCache.set(key, fallbackEntry);
-    return { ...defaultSpec, scope: "ip" };
-  }
-
-  return null;
+/** Read one DB row for audit/preview. Exact method wins over `*`. */
+export async function getPolicyRow(
+  app: RateLimitApp,
+  routeKey: string,
+  method: string
+): Promise<PolicyRow | null> {
+  const upper = method.toUpperCase();
+  const rows = await fetchRows(app, routeKey);
+  const exact = rows.find((r) => r.method.toUpperCase() === upper);
+  const wildcard = rows.find((r) => r.method === "*");
+  return exact ?? wildcard ?? null;
 }
 
 /**
- * Fetch all policies joined with route definitions for the admin UI.
- * Returns all DB-configured policies (each method row) and the effective defaults.
+ * Read the row for exactly (route_key, method) — no wildcard fallback.
+ * Used for audit "before" snapshots so editing GET does not record the `*`
+ * row as if it were being overwritten.
  */
-export async function listAllPolicies(): Promise<RoutePolicyView[]> {
-  const dbRows = await fetchAllPoliciesFromDb();
-  const dbMap = new Map<string, PolicyRow>();
-  for (const row of dbRows) {
-    dbMap.set(cacheKey(row.route_key, row.method), row);
-  }
+export async function getExactPolicyRow(
+  app: RateLimitApp,
+  routeKey: string,
+  method: string
+): Promise<PolicyRow | null> {
+  const upper = method.toUpperCase();
+  const rows = await fetchRows(app, routeKey);
+  return rows.find((r) => r.method.toUpperCase() === upper) ?? null;
+}
 
+/* -------------------------------------------------------------------------- */
+/* Console listing                                                            */
+/* -------------------------------------------------------------------------- */
+
+export type PolicyFilter = {
+  app?: RateLimitApp | "all";
+  method?: string | "all";
+  category?: string | "all";
+  q?: string;
+  status?: "all" | "override" | "default" | "orphaned";
+};
+
+export type RoutePolicyView = {
+  app: RateLimitApp;
+  routeKey: string;
+  pattern: string;
+  method: string;
+  methods: string[];
+  auth: RouteAuth | null;
+  enabled: boolean;
+  limitCount: number;
+  windowSeconds: number;
+  scope: RateLimitScope;
+  category: RouteCategory;
+  notes: string | null;
+  hasOverride: boolean;
+  overrideMethod: string | null;
+  source: "override" | "default" | "orphaned";
+  orphaned: boolean;
+  defaultLimit: number;
+  defaultWindowSeconds: number;
+  defaultScope: RateLimitScope;
+  updatedBy: string | null;
+  updatedAt: string | null;
+};
+
+function matchesFilter(view: RoutePolicyView, filter: PolicyFilter): boolean {
+  if (filter.method && filter.method !== "all" && view.method !== filter.method) return false;
+  if (filter.category && filter.category !== "all" && view.category !== filter.category) return false;
+  if (filter.status === "override" && !view.hasOverride) return false;
+  if (filter.status === "default" && view.hasOverride) return false;
+  if (filter.status === "orphaned" && !view.orphaned) return false;
+  if (filter.q) {
+    const q = filter.q.toLowerCase();
+    if (
+      !view.routeKey.toLowerCase().includes(q) &&
+      !view.pattern.toLowerCase().includes(q) &&
+      !(view.notes ?? "").toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Complete, method-aware view of every registered route for the selected
+ * app(s), plus orphaned DB rows whose key no longer exists in the registry.
+ */
+export async function listAllPolicies(filter: PolicyFilter = {}): Promise<RoutePolicyView[]> {
+  const apps: RateLimitApp[] =
+    filter.app && filter.app !== "all" ? [filter.app] : ["main", "admin"];
+
+  const rowsByApp = await Promise.all(apps.map((app) => fetchRows(app)));
   const result: RoutePolicyView[] = [];
-  const seenRoutes = new Set<string>();
 
-  // First, emit every DB row (including method-specific ones). `hasOverride`
-  // below marks only the ones that are actually governing the route.
-  for (const [key, row] of dbMap.entries()) {
-    const routeKey = row.route_key;
-    seenRoutes.add(routeKey);
-    const routeDef = ROUTE_DEFINITIONS.find((r) => r.key === routeKey);
-    const spec = ADMIN_RATE_LIMITS[routeKey as AdminRateLimitKey];
+  for (let i = 0; i < apps.length; i++) {
+    const app = apps[i]!;
+    const rows = rowsByApp[i] ?? [];
+    const byKey = new Map<string, PolicyRow[]>();
+    for (const row of rows) {
+      const list = byKey.get(row.route_key) ?? [];
+      list.push(row);
+      byKey.set(row.route_key, list);
+    }
 
-    // When enabled=false, show the EFFECTIVE values (hardcoded defaults), not the stored values.
-    // When enabled=true, show the stored values (what's actually enforced).
-    const effectiveLimitCount = spec
-      ? (row.enabled ? row.limit_count : spec.limit)
-      : row.limit_count;
-    const effectiveWindowSeconds = spec
-      ? (row.enabled ? row.window_seconds : spec.windowMs / 1000)
-      : row.window_seconds;
-    const effectiveScope = (row.enabled ? row.scope as RoutePolicyView["scope"] : "ip") as RoutePolicyView["scope"];
+    for (const definition of ROUTE_DEFINITIONS) {
+      if (definition.app !== app) continue;
+      const keyRows = byKey.get(definition.key) ?? [];
+      const exact = keyRows.find(
+        (r) => r.method.toUpperCase() === definition.method.toUpperCase()
+      );
+      const wildcard = keyRows.find((r) => r.method === "*");
+      const row = exact ?? wildcard;
+      const effective = (row ? toPolicy(row) : null) ?? definition.default;
+      const hasOverride = Boolean(row?.enabled);
 
-    result.push({
-      routeKey,
-      pattern: routeDef?.pattern ?? `/api/${routeKey}`,
-      method: row.method,
-      enabled: row.enabled,
-      limitCount: effectiveLimitCount,
-      windowSeconds: effectiveWindowSeconds,
-      scope: effectiveScope,
-      category: (row.enabled
-        ? (row.category as RoutePolicyView["category"])
-        : (routeDef?.category ?? "read") as RoutePolicyView["category"]) as RoutePolicyView["category"],
-      notes: row.enabled ? row.notes : routeDef?.notes ?? null,
-      // A disabled row is an explicit "use the hardcoded default", not an
-      // active override. Reporting it as an override made every seeded row
-      // read "Disabled" in the panel even though all of them were running on
-      // defaults  -  and left the "Default Only" filter permanently empty.
-      hasOverride: row.enabled,
-      updatedBy: row.updated_by,
-      updatedAt: row.updated_at,
-      defaultLimit: spec?.limit ?? row.limit_count,
-      defaultWindowSeconds: spec ? spec.windowMs / 1000 : row.window_seconds,
-    });
+      result.push({
+        app,
+        routeKey: definition.key,
+        pattern: definition.pattern,
+        method: definition.method,
+        methods: methodsForPattern(app, definition.pattern),
+        auth: definition.auth,
+        enabled: Boolean(row?.enabled),
+        limitCount: effective.limit,
+        windowSeconds: Math.round(effective.windowMs / 1000),
+        scope: effective.scope,
+        category: hasOverride ? row!.category : definition.category,
+        notes: hasOverride ? row!.notes : definition.notes,
+        hasOverride,
+        overrideMethod: row?.method ?? null,
+        source: hasOverride ? "override" : "default",
+        orphaned: false,
+        defaultLimit: definition.default.limit,
+        defaultWindowSeconds: Math.round(definition.default.windowMs / 1000),
+        defaultScope: definition.default.scope,
+        updatedBy: row?.updated_by ?? null,
+        updatedAt: row?.updated_at ?? null,
+      });
+    }
+
+    // Orphaned rows: a policy exists for a key/method the registry no longer
+    // defines. Surface them instead of silently hiding them. A wildcard row is
+    // valid for any registered key; a method the route does not expose is not.
+    const appDefinitions = ROUTE_DEFINITIONS.filter((d) => d.app === app);
+    const known = new Set(appDefinitions.map((d) => `${d.key}:${d.method}`));
+    const knownKeys = new Set(appDefinitions.map((d) => d.key));
+    for (const row of rows) {
+      const covered =
+        known.has(`${row.route_key}:${row.method}`) ||
+        (knownKeys.has(row.route_key) &&
+          (row.method === "*" || known.has(`${row.route_key}:*`)));
+      if (covered) continue;
+      const effective = toPolicy(row) ?? { limit: row.limit_count, windowMs: row.window_seconds * 1000, scope: row.scope };
+      result.push({
+        app,
+        routeKey: row.route_key,
+        pattern: `(unknown: ${row.route_key})`,
+        method: row.method,
+        methods: [],
+        auth: null,
+        enabled: row.enabled,
+        limitCount: effective.limit,
+        windowSeconds: Math.round(effective.windowMs / 1000),
+        scope: effective.scope,
+        category: row.category,
+        notes: row.notes,
+        hasOverride: row.enabled,
+        overrideMethod: row.method,
+        source: "orphaned",
+        orphaned: true,
+        defaultLimit: row.limit_count,
+        defaultWindowSeconds: row.window_seconds,
+        defaultScope: row.scope,
+        updatedBy: row.updated_by,
+        updatedAt: row.updated_at,
+      });
+    }
   }
 
-  // Then, emit defaults for routes without any DB override
-  for (const [routeKey, spec] of Object.entries(ADMIN_RATE_LIMITS)) {
-    if (seenRoutes.has(routeKey)) continue;
-    const routeDef = ROUTE_DEFINITIONS.find((r) => r.key === routeKey);
-    result.push({
-      routeKey,
-      pattern: routeDef?.pattern ?? `/api/${routeKey}`,
-      method: "*",
-      enabled: false,
-      limitCount: spec.limit,
-      windowSeconds: spec.windowMs / 1000,
-      scope: "ip",
-      category: (routeDef?.category ?? "read") as RoutePolicyView["category"],
-      notes: routeDef?.notes ?? null,
-      hasOverride: false,
-      updatedBy: null,
-      updatedAt: null,
-      defaultLimit: spec.limit,
-      defaultWindowSeconds: spec.windowMs / 1000,
+  return result
+    .filter((view) => matchesFilter(view, filter))
+    .sort((a, b) => {
+      if (a.app !== b.app) return a.app === "main" ? -1 : 1;
+      const byKey = a.routeKey.localeCompare(b.routeKey);
+      if (byKey !== 0) return byKey;
+      return a.method.localeCompare(b.method);
     });
-  }
-
-  return result.sort((a, b) => a.routeKey.localeCompare(b.routeKey));
 }
 
-/**
- * Save or update a policy override. Called by the admin management API.
- * Sets enabled=false to remove an override (falls back to hardcoded default).
- */
-export async function upsertPolicy(input: UpsertPolicyInput): Promise<{ ok: boolean; error?: string }> {
-  // Server-side validation of safety bounds
-  const MAX_LIMIT = 100_000;
-  const MAX_WINDOW = 86_400; // 24 hours
+/* -------------------------------------------------------------------------- */
+/* Writes                                                                     */
+/* -------------------------------------------------------------------------- */
 
-  if (input.limitCount <= 0 || input.limitCount > MAX_LIMIT) {
-    return { ok: false, error: `limit_count must be between 1 and ${MAX_LIMIT}` };
+export type UpsertPolicyInput = {
+  app: RateLimitApp;
+  routeKey: string;
+  method: string;
+  enabled: boolean;
+  limitCount: number;
+  windowSeconds: number;
+  scope: RateLimitScope;
+  category: RouteCategory;
+  notes?: string | null;
+  updatedBy: string;
+};
+
+export function validatePolicyInput(
+  input: UpsertPolicyInput
+): { ok: true } | { ok: false; error: string } {
+  if (input.app !== "main" && input.app !== "admin") {
+    return { ok: false, error: "app must be 'main' or 'admin'" };
   }
-  if (input.windowSeconds <= 0 || input.windowSeconds > MAX_WINDOW) {
-    return { ok: false, error: `window_seconds must be between 1 and ${MAX_WINDOW}` };
+  const definitions = definitionsForKey(input.app, input.routeKey);
+  if (definitions.length === 0) {
+    return { ok: false, error: `Unknown route key for ${input.app}: ${input.routeKey}` };
   }
-  // Prevent disabling ALL protection: enabled=false is fine (uses hardcoded default),
-  // but limit_count can never be 0 or negative.
-  if (!input.enabled) {
-    // Allow disabling — the hardcoded default still protects the route.
+  const method = input.method.toUpperCase();
+  if (method !== "*" && !definitions.some((d) => d.method === method)) {
+    return {
+      ok: false,
+      error: `Method ${input.method} is not registered for ${input.routeKey}`,
+    };
   }
+  if (!validScope(input.scope)) {
+    return { ok: false, error: `Invalid scope: ${input.scope}` };
+  }
+  if (!Number.isFinite(input.limitCount) || input.limitCount <= 0 || input.limitCount > 100_000) {
+    return { ok: false, error: "limitCount must be between 1 and 100000" };
+  }
+  if (
+    !Number.isFinite(input.windowSeconds) ||
+    input.windowSeconds <= 0 ||
+    input.windowSeconds > 86_400
+  ) {
+    return { ok: false, error: "windowSeconds must be between 1 and 86400" };
+  }
+  if (input.app === "admin" && !isAdminPolicyCategory(input.category)) {
+    return { ok: false, error: `Invalid admin category: ${input.category}` };
+  }
+  return { ok: true };
+}
+
+export async function upsertPolicy(input: UpsertPolicyInput): Promise<{ ok: boolean; error?: string }> {
+  const validation = validatePolicyInput(input);
+  if (!validation.ok) return validation;
 
   const admin = createAdminClient();
+  const payload = {
+    route_key: input.routeKey,
+    method: input.method.toUpperCase(),
+    enabled: input.enabled,
+    limit_count: Math.floor(input.limitCount),
+    window_seconds: Math.floor(input.windowSeconds),
+    scope: input.scope,
+    category: input.category,
+    notes: input.notes ?? null,
+    updated_by: input.updatedBy,
+    updated_at: new Date().toISOString(),
+  };
 
-  // Upsert the policy
-  const { error } = await admin
-    .from("admin_rate_limit_policies")
-    .upsert({
-      route_key: input.routeKey,
-      method: input.method,
-      enabled: input.enabled,
-      limit_count: input.limitCount,
-      window_seconds: input.windowSeconds,
-      scope: input.scope,
-      category: input.category,
-      notes: input.notes ?? null,
-      updated_by: input.updatedBy,
-      updated_at: new Date().toISOString(),
-    })
-    .select();
+  // Branch per table so each write is typed against its own schema. A shared
+  // `as never` table lookup erased the payload type and hid real mistakes.
+  const { error } =
+    input.app === "main"
+      ? await admin
+          .from("main_rate_limit_policies")
+          .upsert(payload, { onConflict: "route_key,method" })
+      : await admin
+          .from("admin_rate_limit_policies")
+          .upsert(payload, { onConflict: "route_key,method" });
 
   if (error) {
     console.error("[rate-limit-policy] DB write error:", error.message);
     return { ok: false, error: error.message };
   }
 
-  // Invalidate the cache for this route+method
   invalidatePolicyCache(input.routeKey, input.method);
-
   return { ok: true };
 }
 
-/**
- * Delete a policy override entirely (route falls back to hardcoded default).
- */
-export async function deletePolicy(routeKey: string, method: string): Promise<{ ok: boolean; error?: string }> {
+export async function deletePolicy(
+  app: RateLimitApp,
+  routeKey: string,
+  method: string
+): Promise<{ ok: boolean; error?: string }> {
   const admin = createAdminClient();
-  const { error } = await admin
-    .from("admin_rate_limit_policies")
-    .delete()
-    .eq("route_key", routeKey)
-    .eq("method", method);
+  const { error } =
+    app === "main"
+      ? await admin
+          .from("main_rate_limit_policies")
+          .delete()
+          .eq("route_key", routeKey)
+          .eq("method", method.toUpperCase())
+      : await admin
+          .from("admin_rate_limit_policies")
+          .delete()
+          .eq("route_key", routeKey)
+          .eq("method", method.toUpperCase());
 
   if (error) {
     console.error("[rate-limit-policy] DB delete error:", error.message);
@@ -325,108 +454,78 @@ export async function deletePolicy(routeKey: string, method: string): Promise<{ 
   return { ok: true };
 }
 
-/**
- * Invalidate the policy cache for a specific route+method (or all if no args).
- * Called after any admin policy change.
- */
+/** Invalidate the ADMIN enforcement cache (the main app has its own 30s TTL). */
 export function invalidatePolicyCache(routeKey?: string, method?: string): void {
-  if (routeKey && method) {
+  if (!routeKey) {
+    policyCache.clear();
+    return;
+  }
+  if (method) {
     policyCache.delete(cacheKey(routeKey, method));
-    // A "*" policy is the fallback for every method-specific lookup, so those
-    // entries were resolved THROUGH this row and are now stale too.
     if (method === "*") {
       for (const key of policyCache.keys()) {
-        if (key.startsWith(`${routeKey}:`)) {
-          policyCache.delete(key);
-        }
+        if (key.startsWith(`${routeKey}:`)) policyCache.delete(key);
       }
     }
-  } else if (routeKey) {
-    // Invalidate all methods for this route
-    for (const key of policyCache.keys()) {
-      if (key.startsWith(`${routeKey}:`)) {
-        policyCache.delete(key);
-      }
-    }
-  } else {
-    // Invalidate everything
-    policyCache.clear();
+    return;
+  }
+  for (const key of policyCache.keys()) {
+    if (key.startsWith(`${routeKey}:`)) policyCache.delete(key);
   }
 }
 
-/**
- * Read the effective policy for a route, for display purposes.
- * Returns both the cached/effective value and the source (db/default).
- */
-export async function getPolicyForRoute(routeKey: string, method: string): Promise<EffectivePolicy | null> {
-  const resolved = await resolvePolicy(routeKey, method);
-  if (!resolved) return null;
-
-  const { scope: resolvedScope, ...spec } = resolved;
-
-  const key = cacheKey(routeKey, method);
-  const cached = policyCache.get(key);
-  if (cached) {
-    return {
-      spec,
-      enabled: cached.enabled,
-      hasDbOverride: cached.enabled,
-      scope: cached.scope,
-      category: cached.category,
-      notes: cached.notes,
-      updatedBy: cached.updatedBy,
-      updatedAt: cached.updatedAt,
-    };
-  }
-
-  return {
-    spec,
-    enabled: true,
-    hasDbOverride: false,
-    scope: resolvedScope,
-    category: "default",
-    notes: null,
-    updatedBy: null,
-    updatedAt: null,
-  };
-}
-
-export type UpsertPolicyInput = {
-  routeKey: string;
-  method: string;
-  enabled: boolean;
-  limitCount: number;
-  windowSeconds: number;
-  scope: "ip" | "user" | "admin" | "global";
-  category: "read" | "write" | "expensive" | "auth" | "sensitive" | "destructive" | "webhook";
-  notes?: string | null;
-  updatedBy: string;
-};
+/* -------------------------------------------------------------------------- */
+/* Display helpers                                                            */
+/* -------------------------------------------------------------------------- */
 
 export type EffectivePolicy = {
   spec: RateLimitSpec;
   enabled: boolean;
   hasDbOverride: boolean;
-  scope: string;
-  category: string;
+  scope: RateLimitScope;
+  category: RouteCategory;
   notes: string | null;
   updatedBy: string | null;
   updatedAt: string | null;
 };
 
-export type RoutePolicyView = {
-  routeKey: string;
-  method: string;
-  enabled: boolean;
-  limitCount: number;
-  windowSeconds: number;
-  scope: "ip" | "user" | "admin" | "global";
-  category: "read" | "write" | "expensive" | "auth" | "sensitive" | "destructive" | "webhook";
-  notes: string | null;
-  hasOverride: boolean;
-  updatedBy: string | null;
-  updatedAt: string | null;
-  defaultLimit: number;
-  defaultWindowSeconds: number;
-  pattern: string;
-};
+/** Effective admin policy for one route, for the console's preview. */
+export async function getPolicyForRoute(
+  routeKey: string,
+  method: string
+): Promise<EffectivePolicy | null> {
+  const resolved = await resolvePolicy(routeKey, method);
+  if (!resolved) return null;
+  const row = await getPolicyRow("admin", routeKey, method);
+  const definition = findDefinition("admin", routeKey, method);
+
+  return {
+    spec: { limit: resolved.limit, windowMs: resolved.windowMs },
+    enabled: Boolean(row?.enabled),
+    hasDbOverride: Boolean(row?.enabled),
+    scope: resolved.scope,
+    category: (row?.enabled ? row.category : definition?.category ?? "read") as RouteCategory,
+    notes: row?.enabled ? row.notes : definition?.notes ?? null,
+    updatedBy: row?.updated_by ?? null,
+    updatedAt: row?.updated_at ?? null,
+  };
+}
+
+/** Summary for the console header. */
+export function policySummary(views: RoutePolicyView[]): {
+  total: number;
+  overridden: number;
+  usingDefault: number;
+  orphaned: number;
+  main: number;
+  admin: number;
+} {
+  return {
+    total: views.length,
+    overridden: views.filter((v) => v.hasOverride).length,
+    usingDefault: views.filter((v) => !v.hasOverride && !v.orphaned).length,
+    orphaned: views.filter((v) => v.orphaned).length,
+    main: views.filter((v) => v.app === "main").length,
+    admin: views.filter((v) => v.app === "admin").length,
+  };
+}

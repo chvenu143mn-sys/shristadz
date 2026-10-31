@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
+import ts from "typescript";
 
 const raw = readFileSync("apps/admin/.env.local", "utf8").replace(/^\uFEFF/, "");
 const get = (k) => {
@@ -44,9 +45,41 @@ if (error) {
 
 console.log("Upserted cms + cms-id rows.");
 
-// Verify final count
-const { count } = await supabase
+// The expected row count is the number of DISTINCT admin route keys in the
+// shared registry, NOT a hardcoded number. The table used to carry dead keys
+// (users-plan, legal-versions, auth, gate, promotions-id) and the old `=== 65`
+// assertion silently passed for a table that no longer matched the route tree.
+const registrySource = readFileSync("src/lib/rate-limit-registry.ts", "utf8");
+const registryJs = ts.transpileModule(registrySource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const registry = await import(
+  "data:text/javascript;base64," + Buffer.from(registryJs).toString("base64")
+);
+const expectedKeys = new Set(
+  registry.ROUTE_DEFINITIONS.filter((d) => d.app === "admin").map((d) => d.key)
+);
+
+const { data: rows, error: readErr } = await supabase
   .from("admin_rate_limit_policies")
-  .select("*", { count: "exact", head: true });
-console.log("Final row count:", count);
-process.exit(count === 65 ? 0 : 3);
+  .select("route_key");
+if (readErr) {
+  console.error("Read error:", readErr.message);
+  process.exit(1);
+}
+
+const actualKeys = new Set(rows.map((r) => r.route_key));
+const orphans = [...actualKeys].filter((k) => !expectedKeys.has(k));
+const missing = [...expectedKeys].filter((k) => !actualKeys.has(k));
+
+console.log(`Registry admin keys: ${expectedKeys.size}`);
+console.log(`DB row keys:         ${actualKeys.size}`);
+if (orphans.length) console.log(`Orphaned rows (delete): ${orphans.join(", ")}`);
+if (missing.length) console.log(`Missing rows (seed):    ${missing.join(", ")}`);
+
+if (orphans.length || missing.length) {
+  console.error("FAIL: admin_rate_limit_policies does not match the registry.");
+  process.exit(3);
+}
+console.log("OK: one row per registered admin route key.");
+process.exit(0);

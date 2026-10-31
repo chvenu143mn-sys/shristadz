@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { matchRoute } from "@/lib/rate-limit-registry";
+import { resolveMainPolicy } from "@/lib/main-rate-limit-policy";
+import { applyRateLimitHeaders, mainBucketKey } from "@/lib/main-rate-limit-enforce";
+import { verifyAccessTokenSubject } from "@/lib/jwt-verify";
 import { logSecurityEvent } from "@/lib/security-log";
 import { updateSession } from "@/lib/supabase/middleware";
 import {
@@ -645,6 +649,23 @@ export async function middleware(request: NextRequest) {
     return respond(ok, authCookies);
   }
 
+  // Route-specific policy. The global proxy limit above is a broad abuse
+  // ceiling; this is the action-aware limit for the exact route + method.
+  // Resolution starts here (cached for 30s) and the consume runs in parallel
+  // with the global limit below, so the common path pays no extra latency.
+  const routeMatch = pathname.startsWith("/api/")
+    ? matchRoute("main", pathname, request.method)
+    : null;
+  const routePolicyP = routeMatch
+    ? resolveMainPolicy(routeMatch.definition.key, request.method).catch((err) => {
+        console.error(
+          "[middleware] main rate-limit policy resolution failed:",
+          err instanceof Error ? err.message : String(err)
+        );
+        return null;
+      })
+    : Promise.resolve(null);
+
   // "/" renders the feed directly (src/app/page.tsx) instead of 308-redirecting
   // to /feed. Do NOT reintroduce that redirect: /feed still serves the same feed,
   // and pairing it with the 308 browsers already have cached for "/" would loop
@@ -738,7 +759,41 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  const result = await rateLimitP;
+  // Consume the route-specific bucket in parallel with the global one. A
+  // `user`/`admin` policy needs the session subject; it is taken from the
+  // verified access token via `verifyAccessTokenSubject()` - NOT from the
+  // unverified cookie decode that `sessionClaims()` returns - so a forged
+  // cookie cannot pick its own bucket. Verification is skipped entirely for
+  // `ip`/`global` policies, which never read the subject. A guest (or an
+  // unverifiable token) falls back to the trusted IP, so a missing subject can
+  // never escape the limit and can never widen it.
+  const routeLimitP = (async () => {
+    if (!routeMatch) return null;
+    const policy = await routePolicyP;
+    if (!policy) return null;
+    const needsSubject = policy.scope === "user" || policy.scope === "admin";
+    const claims = needsSubject ? sessionClaims(request) : null;
+    const userId =
+      claims?.accessToken ? await verifyAccessTokenSubject(claims.accessToken) : null;
+    const bucket = mainBucketKey(routeMatch.definition.key, request.method, policy.scope, {
+      ip: key,
+      userId,
+    });
+    const outcome = await rateLimit({
+      key: bucket,
+      limit: policy.limit,
+      windowMs: policy.windowMs,
+    });
+    return { policy, outcome };
+  })().catch((err) => {
+    console.error(
+      "[middleware] main rate-limit consume failed:",
+      err instanceof Error ? err.message : String(err)
+    );
+    return null;
+  });
+
+  const [result, routeLimit] = await Promise.all([rateLimitP, routeLimitP]);
   timing?.mark("mw_ratelimit_resolved", "rate limit verdict");
   if (!result.ok) {
     await logSecurityEvent(
@@ -753,6 +808,29 @@ export async function middleware(request: NextRequest) {
       PROXY.windowMs
     );
     const blocked = rateLimitedResponse(result.retryAfterMs ?? PROXY.windowMs);
+    blocked.headers.set("x-gn-rid", rid);
+    return respond(blocked, authCookies);
+  }
+
+  if (routeMatch && routeLimit && !routeLimit.outcome.ok) {
+    const { policy, outcome } = routeLimit;
+    await logSecurityEvent(
+      "rate_limit_blocked",
+      "main",
+      key,
+      {
+        path: pathname.slice(0, 120),
+        method: request.method,
+        routeKey: routeMatch.definition.key,
+        limit: policy.limit,
+        windowMs: policy.windowMs,
+        scope: policy.scope,
+        ua: (request.headers.get("user-agent") ?? "").slice(0, 200),
+      },
+      policy.windowMs
+    );
+    const blocked = rateLimitedResponse(outcome.retryAfterMs ?? policy.windowMs);
+    applyRateLimitHeaders(blocked, policy, "main", routeMatch.definition.key, request.method);
     blocked.headers.set("x-gn-rid", rid);
     return respond(blocked, authCookies);
   }
@@ -776,6 +854,9 @@ export async function middleware(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+  if (routeMatch && routeLimit) {
+    applyRateLimitHeaders(response, routeLimit.policy, "main", routeMatch.definition.key, request.method);
+  }
   const existingVary = response.headers.get("Vary");
   const varyParts = new Set(
     (existingVary ? existingVary.split(",") : [])

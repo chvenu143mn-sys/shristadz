@@ -76,6 +76,8 @@ describe("partitionLegalDocs", () => {
 describe("isHiddenConsentPage", () => {
   it("hides on credential, auth and onboarding routes", () => {
     expect(isHiddenConsentPage("/login")).toBe(true);
+    // Second factor of login: a blocking dialog here would cover the OTP form.
+    expect(isHiddenConsentPage("/login/mfa")).toBe(true);
     expect(isHiddenConsentPage("/signup")).toBe(true);
     expect(isHiddenConsentPage("/forgot-password")).toBe(true);
     expect(isHiddenConsentPage("/reset-password")).toBe(true);

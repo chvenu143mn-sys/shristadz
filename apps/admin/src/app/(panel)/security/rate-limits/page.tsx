@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Edit2, Trash2, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Edit2, RotateCcw, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Button } from "@/lib/ui/Button";
@@ -21,44 +21,97 @@ const SCOPE_OPTIONS: Array<{ value: string; label: string }> = [
 const CATEGORY_LABELS: Record<string, string> = {
   read: "Read",
   write: "Write",
-  expensive: "Expensive",
+  search: "Search",
+  analytics: "Analytics",
   auth: "Auth",
+  upload: "Upload",
+  comment: "Comment",
+  bulk: "Bulk",
+  purge: "Purge",
+  health: "Health",
+  webhook: "Webhook",
+  expensive: "Expensive",
   sensitive: "Sensitive",
   destructive: "Destructive",
-  webhook: "Webhook",
 };
+
+const METHOD_OPTIONS = ["GET", "POST", "PATCH", "DELETE", "PUT", "*"] as const;
 
 type PolicyRow = RoutePolicyView;
 
+type Summary = {
+  total: number;
+  overridden: number;
+  usingDefault: number;
+  orphaned: number;
+  main: number;
+  admin: number;
+};
+
+type RegistrySummary = {
+  main: { routes: number; methods: number; keys: number };
+  admin: { routes: number; methods: number; keys: number };
+};
+
+const EMPTY_SUMMARY: Summary = {
+  total: 0,
+  overridden: 0,
+  usingDefault: 0,
+  orphaned: 0,
+  main: 0,
+  admin: 0,
+};
+
+function formatLimit(limit: number, windowSeconds: number): string {
+  return `${limit} req / ${windowSeconds}s`;
+}
+
 export default function RateLimitsPage() {
   const [policies, setPolicies] = useState<PolicyRow[]>([]);
+  const [summary, setSummary] = useState<Summary>(EMPTY_SUMMARY);
+  const [registry, setRegistry] = useState<RegistrySummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<PolicyRow | null>(null);
   const [search, setSearch] = useState("");
+  const [appFilter, setAppFilter] = useState<string>("all");
+  const [methodFilter, setMethodFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<string>("all");
 
   const action = useAdminAction();
 
   const loadPolicies = useCallback(() => {
-    return fetch("/api/admin-rate-limits")
+    const params = new URLSearchParams();
+    if (appFilter !== "all") params.set("app", appFilter);
+    if (methodFilter !== "all") params.set("method", methodFilter);
+    if (categoryFilter !== "all") params.set("category", categoryFilter);
+    if (sourceFilter !== "all") params.set("status", sourceFilter);
+    const query = params.toString();
+
+    return fetch(`/api/admin-rate-limits${query ? `?${query}` : ""}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load policies");
-        return res.json() as Promise<{ policies: PolicyRow[] }>;
+        return res.json() as Promise<{
+          policies: PolicyRow[];
+          summary: Summary;
+          registry: RegistrySummary;
+        }>;
       })
       .then((data) => {
         setPolicies(data.policies);
+        setSummary(data.summary ?? EMPTY_SUMMARY);
+        setRegistry(data.registry ?? null);
         setError(null);
       })
-      .catch((e: any) => {
-        setError(e.message);
+      .catch((e: unknown) => {
+        setError(e instanceof Error ? e.message : "Failed to load policies");
       })
       .finally(() => {
         setLoading(false);
       });
-  }, []);
+  }, [appFilter, methodFilter, categoryFilter, sourceFilter]);
 
   const reloadPolicies = useCallback(() => {
     setLoading(true);
@@ -66,22 +119,19 @@ export default function RateLimitsPage() {
     void loadPolicies();
   }, [loadPolicies]);
 
-  const filtered = policies.filter((p) => {
-    if (search && !p.routeKey.toLowerCase().includes(search.toLowerCase()) &&
-        !(p.pattern || "").toLowerCase().includes(search.toLowerCase())) return false;
-    if (categoryFilter !== "all" && p.category !== categoryFilter) return false;
-    if (sourceFilter === "custom" && !p.hasOverride) return false;
-    if (sourceFilter === "default" && p.hasOverride) return false;
-    return true;
-  });
-
-  const stats = {
-    total: policies.length,
-    overridden: policies.filter((p) => p.hasOverride).length,
-    usingDefault: policies.filter((p) => !p.hasOverride).length,
-  };
+  const filtered = useMemo(() => {
+    if (!search) return policies;
+    const q = search.toLowerCase();
+    return policies.filter(
+      (p) =>
+        p.routeKey.toLowerCase().includes(q) ||
+        p.pattern.toLowerCase().includes(q) ||
+        (p.notes ?? "").toLowerCase().includes(q)
+    );
+  }, [policies, search]);
 
   const handleSave = async (input: {
+    app: string;
     routeKey: string;
     method: string;
     enabled: boolean;
@@ -91,6 +141,7 @@ export default function RateLimitsPage() {
     category: string;
     notes?: string;
   }) => {
+    const previousMethod = editing?.overrideMethod;
     const res = await action.run("rate-limit-save", {
       url: "/api/admin-rate-limits",
       init: { method: "POST", body: JSON.stringify(input) },
@@ -99,59 +150,268 @@ export default function RateLimitsPage() {
       onSuccess: () => {
         setEditing(null);
         setSheetOpen(false);
-        reloadPolicies();
       },
     });
+    if (!res) return res;
+
+    // Moving an existing override to a different method is one logical edit:
+    // remove the old row so the route does not end up with two overrides.
+    if (
+      previousMethod &&
+      previousMethod.toUpperCase() !== input.method.toUpperCase() &&
+      editing
+    ) {
+      await action.run("rate-limit-delete-old", {
+        url:
+          "/api/admin-rate-limits?app=" +
+          encodeURIComponent(editing.app) +
+          "&routeKey=" +
+          encodeURIComponent(editing.routeKey) +
+          "&method=" +
+          encodeURIComponent(previousMethod),
+        init: { method: "DELETE" },
+        errorKey: "rate-limit-delete-old",
+        fallbackError: "Saved, but could not remove the previous method override",
+      });
+    }
+
+    reloadPolicies();
     return res;
   };
 
-  const handleDelete = async (routeKey: string, method: string) => {
-    if (!confirm("Remove this custom rate-limit override? The route will fall back to its hardcoded default.")) return;
-    const res = await action.run("rate-limit-delete", {
-      url: "/api/admin-rate-limits?routeKey=" + encodeURIComponent(routeKey) + "&method=" + encodeURIComponent(method),
+  const handleReset = async (row: PolicyRow) => {
+    if (!row.hasOverride) return;
+    if (
+      !confirm(
+        `Reset ${row.app}/${row.routeKey} ${row.method} to its hardcoded default? The database override will be deleted.`
+      )
+    ) {
+      return;
+    }
+    await action.run("rate-limit-reset", {
+      url:
+        "/api/admin-rate-limits?app=" +
+        encodeURIComponent(row.app) +
+        "&routeKey=" +
+        encodeURIComponent(row.routeKey) +
+        "&method=" +
+        encodeURIComponent(row.overrideMethod ?? row.method),
       init: { method: "DELETE" },
-      errorKey: "rate-limit-delete",
+      errorKey: "rate-limit-reset",
       fallbackError: "Failed to remove policy override",
-      onSuccess: () => { setEditing(null); reloadPolicies(); },
+      onSuccess: () => {
+        setEditing(null);
+      },
     });
-    return res;
+    reloadPolicies();
   };
 
-  useEffect(() => { void loadPolicies(); }, [loadPolicies]);
+  useEffect(() => {
+    void loadPolicies();
+  }, [loadPolicies]);
 
   const columns: Column<PolicyRow>[] = [
-    { key: "routeKey", header: "Route", render: (r) => <div className="font-mono text-micro">{r.routeKey}</div> },
-    { key: "pattern", header: "Pattern", render: (r) => <span className="text-micro text-ink-3">{r.pattern}</span> },
-    { key: "method", header: "Method", render: (r) => <span className="text-micro uppercase">{r.method}</span> },
-    { key: "category", header: "Category", render: (r) => <span className="text-micro">{CATEGORY_LABELS[r.category] || r.category}</span> },
-    { key: "limit", header: "Limit", render: (r) => <span className="text-label">{r.limitCount} req / {r.windowSeconds}s</span> },
-    { key: "source", header: "Source", className: "w-40", render: (r) => r.hasOverride ? <span className="inline-flex items-center gap-1.5 text-micro text-success"><span className="w-2 h-2 rounded-full bg-success" />DB Override</span> : <span className="inline-flex items-center gap-1.5 text-micro text-ink-3"><span className="w-2 h-2 rounded-full bg-ink-4" />Default</span> },
-    { key: "actions", header: "Actions", className: "w-44 text-right", render: (r) => (<div className="flex justify-end gap-1"><Button size="sm" variant="ghost" onClick={() => { setEditing(r); setSheetOpen(true); }}><Edit2 size={14} /></Button>{r.hasOverride && (<Button size="sm" variant="ghost" onClick={() => handleDelete(r.routeKey, r.method)}><Trash2 size={14} /></Button>)}</div>) },
+    {
+      key: "app",
+      header: "App",
+      className: "w-20",
+      render: (r) => (
+        <span className="text-micro uppercase tracking-wide text-ink-3">{r.app}</span>
+      ),
+    },
+    {
+      key: "routeKey",
+      header: "Route",
+      render: (r) => (
+        <div>
+          <div className="font-mono text-micro">{r.routeKey}</div>
+          {r.orphaned && (
+            <div className="text-micro text-error">orphaned DB row</div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "pattern",
+      header: "Pattern",
+      render: (r) => <span className="text-micro text-ink-3">{r.pattern}</span>,
+    },
+    {
+      key: "method",
+      header: "Method",
+      className: "w-20",
+      render: (r) => <span className="text-micro uppercase">{r.method}</span>,
+    },
+    {
+      key: "category",
+      header: "Category",
+      render: (r) => (
+        <span className="text-micro">{CATEGORY_LABELS[r.category] ?? r.category}</span>
+      ),
+    },
+    {
+      key: "limit",
+      header: "Effective limit",
+      render: (r) => (
+        <div>
+          <div className="text-label">{formatLimit(r.limitCount, r.windowSeconds)}</div>
+          <div className="text-micro text-ink-3">
+            {r.hasOverride
+              ? `default ${formatLimit(r.defaultLimit, r.defaultWindowSeconds)}`
+              : "hardcoded default"}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "scope",
+      header: "Scope",
+      className: "w-24",
+      render: (r) => <span className="text-micro uppercase">{r.scope}</span>,
+    },
+    {
+      key: "source",
+      header: "Source",
+      className: "w-36",
+      render: (r) =>
+        r.orphaned ? (
+          <span className="inline-flex items-center gap-1.5 text-micro text-error">
+            <span className="h-2 w-2 rounded-full bg-error" />
+            Orphaned
+          </span>
+        ) : r.hasOverride ? (
+          <span className="inline-flex items-center gap-1.5 text-micro text-success">
+            <span className="h-2 w-2 rounded-full bg-success" />
+            DB Override
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-micro text-ink-3">
+            <span className="h-2 w-2 rounded-full bg-ink-4" />
+            Default
+          </span>
+        ),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      className: "w-44 text-right",
+      render: (r) => (
+        <div className="flex justify-end gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            title={r.orphaned ? "Edit orphaned row" : "Edit policy"}
+            onClick={() => {
+              setEditing(r);
+              setSheetOpen(true);
+            }}
+          >
+            <Edit2 size={14} />
+          </Button>
+          {r.hasOverride && (
+            <Button
+              size="sm"
+              variant="ghost"
+              title="Reset to hardcoded default"
+              onClick={() => handleReset(r)}
+            >
+              <RotateCcw size={14} />
+            </Button>
+          )}
+        </div>
+      ),
+    },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Rate Limits" description="Per-route rate limit policies for the admin panel" />
+      <PageHeader
+        title="Rate Limits"
+        description="Per-route rate limit policies for the main app and the admin panel. Changes are stored in the database and applied at runtime — no redeploy."
+      />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard title="Total Routes" value={stats.total} />
-        <StatCard title="DB Override (Active)" value={stats.overridden} color="text-success" />
-        <StatCard title="Using Default" value={stats.usingDefault} color="text-ink-3" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard title="Registered route methods" value={summary.total} />
+        <StatCard title="Active DB overrides" value={summary.overridden} color="text-success" />
+        <StatCard title="Using default" value={summary.usingDefault} color="text-ink-3" />
+        <StatCard
+          title="Orphaned rows"
+          value={summary.orphaned}
+          color={summary.orphaned > 0 ? "text-error" : "text-ink-3"}
+        />
       </div>
 
+      {registry && (
+        <div className="rounded-rsm border border-line bg-surface p-4 text-micro text-ink-3">
+          Registry coverage: <span className="text-ink">{registry.main.routes}</span> main-app
+          route patterns / <span className="text-ink">{registry.main.methods}</span> method policies
+          · <span className="text-ink">{registry.admin.routes}</span> admin route patterns /{" "}
+          <span className="text-ink">{registry.admin.methods}</span> method policies. Every API
+          route file must be classified in <span className="font-mono">rate-limit-registry.ts</span>;
+          {" "}
+          <span className="font-mono">npm run verify:rate-limits</span> fails the build otherwise.
+        </div>
+      )}
+
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <input type="text" placeholder="Search routes..." value={search} onChange={(e) => setSearch(e.target.value)} className={cn(inputClass, "w-full sm:w-64")} />
-        <div className="flex items-center gap-2">
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={cn("text-sm", selectClass)}>
-            <option value="all">All Categories</option>
-            {Object.entries(CATEGORY_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        <input
+          type="text"
+          placeholder="Search routes..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className={cn(inputClass, "w-full sm:w-64")}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={appFilter}
+            onChange={(e) => setAppFilter(e.target.value)}
+            className={cn("text-sm", selectClass)}
+            aria-label="Application filter"
+          >
+            <option value="all">All apps</option>
+            <option value="main">Main app</option>
+            <option value="admin">Admin app</option>
           </select>
-          <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} className={cn("text-sm", selectClass)}>
-            <option value="all">All Sources</option>
-            <option value="custom">DB Override</option>
-            <option value="default">Default Only</option>
+          <select
+            value={methodFilter}
+            onChange={(e) => setMethodFilter(e.target.value)}
+            className={cn("text-sm", selectClass)}
+            aria-label="Method filter"
+          >
+            <option value="all">All methods</option>
+            {METHOD_OPTIONS.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
           </select>
-          <Button size="sm" variant="ghost" onClick={reloadPolicies} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : undefined} /></Button>
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className={cn("text-sm", selectClass)}
+            aria-label="Category filter"
+          >
+            <option value="all">All categories</option>
+            {Object.entries(CATEGORY_LABELS).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <select
+            value={sourceFilter}
+            onChange={(e) => setSourceFilter(e.target.value)}
+            className={cn("text-sm", selectClass)}
+            aria-label="Source filter"
+          >
+            <option value="all">All sources</option>
+            <option value="override">DB Override</option>
+            <option value="default">Default only</option>
+            <option value="orphaned">Orphaned</option>
+          </select>
+          <Button size="sm" variant="ghost" onClick={reloadPolicies} disabled={loading}>
+            <RefreshCw size={14} className={loading ? "animate-spin" : undefined} />
+          </Button>
         </div>
       </div>
 
@@ -160,17 +420,20 @@ export default function RateLimitsPage() {
       <DataTable<PolicyRow>
         columns={columns}
         rows={filtered}
-        rowKey={(r) => r.routeKey + ":" + r.method}
+        rowKey={(r) => `${r.app}:${r.routeKey}:${r.method}`}
         empty="No rate limit policies found"
       />
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         {editing && (
           <PolicyEditor
-            key={`${editing.routeKey}:${editing.method}`}
+            key={`${editing.app}:${editing.routeKey}:${editing.method}`}
             editing={editing}
             onSave={handleSave}
-            onCancel={() => { setEditing(null); setSheetOpen(false); }}
+            onCancel={() => {
+              setEditing(null);
+              setSheetOpen(false);
+            }}
           />
         )}
       </Sheet>
@@ -178,7 +441,15 @@ export default function RateLimitsPage() {
   );
 }
 
-function StatCard({ title, value, color = "text-ink" }: { title: string; value: number; color?: string }) {
+function StatCard({
+  title,
+  value,
+  color = "text-ink",
+}: {
+  title: string;
+  value: number;
+  color?: string;
+}) {
   return (
     <div className="rounded-rsm border border-line bg-surface p-4">
       <div className="text-micro text-ink-3">{title}</div>
@@ -193,58 +464,188 @@ function PolicyEditor({
   onCancel,
 }: {
   editing: PolicyRow;
-  onSave: (input: { routeKey: string; method: string; enabled: boolean; limitCount: number; windowSeconds: number; scope: string; category: string; notes?: string }) => Promise<boolean>;
+  onSave: (input: {
+    app: string;
+    routeKey: string;
+    method: string;
+    enabled: boolean;
+    limitCount: number;
+    windowSeconds: number;
+    scope: string;
+    category: string;
+    notes?: string;
+  }) => Promise<boolean>;
   onCancel: () => void;
 }) {
   const [enabled, setEnabled] = useState(editing.hasOverride ? editing.enabled : true);
+  const [method, setMethod] = useState<string>(editing.overrideMethod ?? editing.method);
   const [limitCount, setLimitCount] = useState(editing.limitCount);
   const [windowSeconds, setWindowSeconds] = useState(editing.windowSeconds);
   const [scope, setScope] = useState<string>(editing.scope);
   const [category, setCategory] = useState<string>(editing.category);
   const [notes, setNotes] = useState(editing.notes ?? "");
 
+  const methodOptions = useMemo(() => {
+    const declared = editing.methods.length > 0 ? editing.methods : [editing.method];
+    return Array.from(new Set([...declared, editing.method, "*"]));
+  }, [editing.method, editing.methods]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    await onSave({ routeKey: editing.routeKey, method: editing.method, enabled, limitCount, windowSeconds, scope, category, notes });
+    await onSave({
+      app: editing.app,
+      routeKey: editing.routeKey,
+      method,
+      enabled,
+      limitCount,
+      windowSeconds,
+      scope,
+      category,
+      notes,
+    });
   };
+
+  const previewLimit = enabled ? limitCount : editing.defaultLimit;
+  const previewWindow = enabled ? windowSeconds : editing.defaultWindowSeconds;
+  const previewScope = enabled ? scope : editing.defaultScope;
 
   return (
     <div className="p-6">
       <h2 className="text-label font-bold text-ink">Edit: {editing.routeKey}</h2>
-      <p className="mt-1 text-micro text-ink-3">{editing.pattern} ({editing.method.toUpperCase()})</p>
+      <p className="mt-1 text-micro text-ink-3">
+        {editing.app} · {editing.pattern} ({method.toUpperCase()})
+        {editing.orphaned && " · orphaned row (key no longer in the registry)"}
+      </p>
+
+      <div className="mt-4 rounded-rsm border border-line bg-surface-2 p-3 text-micro">
+        <div className="font-semibold text-ink">Effective policy preview</div>
+        <div className="mt-1 text-ink-2">
+          {formatLimit(previewLimit, previewWindow)} · scope {previewScope} ·{" "}
+          {enabled ? "DB override" : "hardcoded default"}
+        </div>
+        <div className="mt-1 text-ink-3">
+          Hardcoded default: {formatLimit(editing.defaultLimit, editing.defaultWindowSeconds)} ·
+          scope {editing.defaultScope}
+        </div>
+        <div className="mt-1 text-ink-3">
+          Applies to {editing.app === "main" ? "the main app" : "the admin app"} within ~30s
+          (policy cache TTL). Admin-app changes are also picked up by that app&apos;s own cache.
+        </div>
+      </div>
+
       <form className="mt-4 space-y-4" onSubmit={handleSubmit}>
         <Field label="Enabled" hint="When off, the hardcoded default limit is used.">
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="h-4 w-4 rounded border-line" />
+          <label className="flex cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              checked={enabled}
+              onChange={(e) => setEnabled(e.target.checked)}
+              className="h-4 w-4 rounded border-line"
+            />
             <span className="text-sm text-ink">Enable custom override</span>
           </label>
         </Field>
+
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Request Limit" hint={editing.hasOverride ? undefined : "Current: " + editing.limitCount + " req / " + editing.windowSeconds + "s"}>
-            <input type="number" min={1} max={100000} value={limitCount} onChange={(e) => setLimitCount(Number(e.target.value))} className={inputClass} />
+          <Field
+            label="Method"
+            hint={
+              editing.overrideMethod && method !== editing.overrideMethod
+                ? "Saving moves the override; the old method row is removed."
+                : "The method this override applies to. * covers every method without its own row."
+            }
+          >
+            <select
+              value={method}
+              onChange={(e) => setMethod(e.target.value)}
+              className={selectClass}
+            >
+              {methodOptions.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
           </Field>
-          <Field label="Window (seconds)" hint="Sliding window length">
-            <input type="number" min={1} max={86400} value={windowSeconds} onChange={(e) => setWindowSeconds(Number(e.target.value))} className={inputClass} />
-          </Field>
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Scope" hint="Who shares the counter. Each route has its own buckets; Global is one counter for this route across all callers">
+          <Field label="Scope" hint="Who shares the counter. Global is one counter for this route across all callers.">
             <select value={scope} onChange={(e) => setScope(e.target.value)} className={selectClass}>
-              {SCOPE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </Field>
-          <Field label="Category" hint="Documentation only — does not change enforcement">
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className={selectClass}>
-              {Object.entries(CATEGORY_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {SCOPE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
             </select>
           </Field>
         </div>
-        <Field label="Notes (optional)">
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className={cn(textareaClass, "resize-y")} placeholder="Why this limit was chosen..." rows={3} />
+
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Request limit" hint={`Default: ${editing.defaultLimit}`}>
+            <input
+              type="number"
+              min={1}
+              max={100000}
+              value={limitCount}
+              onChange={(e) => setLimitCount(Number(e.target.value))}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Window (seconds)" hint={`Default: ${editing.defaultWindowSeconds}`}>
+            <input
+              type="number"
+              min={1}
+              max={86400}
+              value={windowSeconds}
+              onChange={(e) => setWindowSeconds(Number(e.target.value))}
+              className={inputClass}
+            />
+          </Field>
+        </div>
+
+        <Field label="Category" hint="Documentation only — does not change enforcement.">
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className={selectClass}
+          >
+            {Object.entries(CATEGORY_LABELS)
+              .filter(([value]) =>
+                editing.app === "main"
+                  ? true
+                  : [
+                      "read",
+                      "write",
+                      "expensive",
+                      "auth",
+                      "sensitive",
+                      "destructive",
+                      "webhook",
+                    ].includes(value)
+              )
+              .map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+          </select>
         </Field>
+
+        <Field label="Notes (optional)">
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className={cn(textareaClass, "resize-y")}
+            placeholder="Why this limit was chosen..."
+            rows={3}
+          />
+        </Field>
+
         <div className="flex justify-end gap-2 pt-2">
-          <Button size="sm" variant="ghost" type="button" onClick={onCancel}>Cancel</Button>
-          <Button size="sm" type="submit">Save</Button>
+          <Button size="sm" variant="ghost" type="button" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button size="sm" type="submit">
+            Save
+          </Button>
         </div>
       </form>
     </div>

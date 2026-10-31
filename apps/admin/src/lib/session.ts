@@ -9,6 +9,7 @@ import { createRateLimitStore } from "./rate-limit-store";
 import { readMfaCookie } from "./mfa-session";
 import { routeKeyFromPath } from "./rate-limit-config";
 import { resolvePolicy } from "./rate-limit-policy";
+import { effectiveMethod } from "./rate-limit-registry";
 import { logSecurityEvent } from "./security-log";
 
 const IDLE_COOKIE = "gn_admin_last_active";
@@ -23,11 +24,14 @@ const RATE_LIMIT_MAX_REQUESTS = 300;
 // hold across serverless instances and restarts instead of dying per-instance.
 const rateLimitStore = createRateLimitStore();
 
-export async function rateLimitResponse(retryAfterMs: number): Promise<Response> {
+export async function rateLimitResponse(
+  retryAfterMs: number,
+  headers: Record<string, string> = {}
+): Promise<Response> {
   const retryAfter = Math.max(1, Math.ceil(retryAfterMs / 1000));
   return NextResponse.json(
     { error: "Too many requests" },
-    { status: 429, headers: { "Retry-After": String(retryAfter) } }
+    { status: 429, headers: { "Retry-After": String(retryAfter), ...headers } }
   );
 }
 
@@ -56,24 +60,27 @@ export async function rateLimitGuard(request?: Request): Promise<Response | null
  * scope→bucket-key mapping can be unit-tested without mocking auth, DB, or
  * the rate-limit store.
  *
- * Scope semantics:
- *   - "ip"    : trusted client IP  →  `rl:admin:{routeKey}:{ip}`
- *   - "user"   : authenticated user id  →  `rl:admin:{routeKey}:{userId}`
- *   - "admin"  : authenticated admin id  →  `rl:admin:{routeKey}:{adminId}`
- *   - "global" : shared across all callers  →  `rl:admin:{routeKey}`
+ * Scope semantics (method is part of every key so GET and POST on the same
+ * path never share a counter):
+ *   - "ip"    : trusted client IP  →  `rl:admin:{routeKey}:{METHOD}:{ip}`
+ *   - "user"   : authenticated user id  →  `rl:admin:{routeKey}:{METHOD}:{userId}`
+ *   - "admin"  : authenticated admin id  →  `rl:admin:{routeKey}:{METHOD}:{adminId}`
+ *   - "global" : shared across all callers  →  `rl:admin:{routeKey}:{METHOD}`
  *
  * The `trustedIp` parameter MUST be the result of ipKey(request) — never a
  * raw client-supplied header — so that IP spoofing cannot choose a bucket.
  */
 export function buildRateLimitBucket(
   routeKey: string,
+  method: string,
   scope: "ip" | "user" | "admin" | "global",
   userId: string,
   trustedIp: string
 ): string {
-  if (scope === "global") return `rl:admin:${routeKey}`;
-  if (scope === "user" || scope === "admin") return `rl:admin:${routeKey}:${userId}`;
-  return `rl:admin:${routeKey}:${trustedIp}`;
+  const base = `rl:admin:${routeKey}:${effectiveMethod(method)}`;
+  if (scope === "global") return base;
+  if (scope === "user" || scope === "admin") return `${base}:${userId}`;
+  return `${base}:${trustedIp}`;
 }
 
 /**
@@ -90,19 +97,19 @@ export function buildRateLimitBucket(
  *
  * The bucket key respects the policy's `scope`, which lets an administrator
  * choose how the counter is dimensioned:
- *   - "ip"    : trusted client IP  →  `rl:admin:{routeKey}:{ip}`
- *   - "user"   : authenticated user id  →  `rl:admin:{routeKey}:{userId}`
- *   - "admin"  : authenticated admin id  →  `rl:admin:{routeKey}:{adminId}`
- *   - "global" : shared across all callers  →  `rl:admin:{routeKey}`
- * Default scope for routes without a DB override is "ip".
+ *   - "ip"    : trusted client IP  →  `rl:admin:{routeKey}:{METHOD}:{ip}`
+ *   - "user"   : authenticated user id  →  `rl:admin:{routeKey}:{METHOD}:{userId}`
+ *   - "admin"  : authenticated admin id  →  `rl:admin:{routeKey}:{METHOD}:{adminId}`
+ *   - "global" : shared across all callers  →  `rl:admin:{routeKey}:{METHOD}`
+ * Default scope for routes without a DB override comes from the shared registry.
  */
 export async function requireAdminWithRateLimit(
   request: Request
 ): Promise<{ user: CurrentUserWithAuth } | { error: Response }> {
   const pathname = new URL(request.url).pathname;
-  const routeKey = routeKeyFromPath(pathname);
-  const ip = ipKey(request);
   const method = request.method;
+  const routeKey = routeKeyFromPath(pathname, method);
+  const ip = ipKey(request);
 
   // Auth first: per-user/per-admin scope requires the session user id.
   const authResult = await requireAdminOrResponse(request);
@@ -117,7 +124,7 @@ export async function requireAdminWithRateLimit(
 
   // Apply the route-specific rate limit if we have a policy (DB or default).
   if (routeKey && policy) {
-    const bucket = buildRateLimitBucket(routeKey, policy.scope, user.id, ip);
+    const bucket = buildRateLimitBucket(routeKey, method, policy.scope, user.id, ip);
     const result = await rateLimitStore.consume(bucket, policy.limit, policy.windowMs);
     if (!result.ok) {
       await logSecurityEvent(
@@ -127,7 +134,14 @@ export async function requireAdminWithRateLimit(
         { path: pathname.slice(0, 120), routeKey, method, limit: policy.limit, windowMs: policy.windowMs, scope: policy.scope },
         policy.windowMs
       );
-      return { error: await rateLimitResponse(result.retryAfterMs ?? policy.windowMs) };
+      return {
+        error: await rateLimitResponse(result.retryAfterMs ?? policy.windowMs, {
+          "X-RateLimit-Limit": String(policy.limit),
+          "X-RateLimit-Window": String(Math.ceil(policy.windowMs / 1000)),
+          "X-RateLimit-Scope": policy.scope,
+          "X-RateLimit-Policy": `admin:${routeKey}:${method.toUpperCase()}`,
+        }),
+      };
     }
   }
 

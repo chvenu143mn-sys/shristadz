@@ -66,6 +66,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"main_rate_limit_policies": {
+                  Row: {
+                    "route_key": string,"method": string,"enabled": boolean,"limit_count": number,"window_seconds": number,"scope": string,"category": string,"notes": string | null,"updated_by": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "route_key": string,"method": string,"enabled"?: boolean,"limit_count": number,"window_seconds": number,"scope": string,"category": string,"notes"?: string | null,"updated_by"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "route_key"?: string,"method"?: string,"enabled"?: boolean,"limit_count"?: number,"window_seconds"?: number,"scope"?: string,"category"?: string,"notes"?: string | null,"updated_by"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"admin_elevation_token": {
                   Row: {
                     "created_at": string,"createdIp": string | null,"createdUserAgent": string | null,"expiresAt": string | null,"token_hash": string,"usedAt": string | null

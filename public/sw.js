@@ -19,7 +19,15 @@ const PRECACHE_URLS = [
 function isAllowedUrl(url) {
   try {
     const parsed = new URL(url, self.location.origin);
-    if (parsed.origin !== self.location.origin) return false;
+    // Same-host only, but BOTH the apex and www are the same site: both serve
+    // the app (verified — no redirect between them), so a push built on
+    // https://www.getnayi.com must still be navigable from an apex-registered
+    // worker. Comparing full origins rejected that and silently dropped the
+    // target route, sending every tap to /activity instead of the video.
+    // Compare hostnames with a leading "www." stripped.
+    const normalize = (h) => h.toLowerCase().replace(/^www\./, "");
+    if (normalize(parsed.hostname) !== normalize(self.location.hostname)) return false;
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
     if (!parsed.pathname.startsWith("/")) return false;
     return ALLOWED_ROUTES.some((r) =>
       r === "/" ? parsed.pathname === "/" : parsed.pathname.startsWith(r)
@@ -34,20 +42,26 @@ const ALLOWED_ROUTES = [
   "/feed",
   "/discover",
   "/activity",
+  "/alerts",
   "/profile",
   "/settings",
+  "/security",
   "/legal",
   "/u/",
   "/video/",
+  "/product/",
   "/brand/",
-  "/category/",
   "/creator/",
+  "/category/",
+  "/h/",
   "/search",
   "/trending",
-  "/notifications",
+  "/saved",
+  "/pricing",
+  "/hashtags",
+  "/deals",
   "/offline",
   "/upload",
-  "/saved",
   "/onboarding",
 ];
 

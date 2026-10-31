@@ -44,6 +44,10 @@ export function partitionLegalDocs(
 
 const HIDDEN_EXACT = [
   "/login",
+  // Second factor of the login flow. It is a credential step-up page, so the
+  // dialog must not cover the OTP form - and for a blocking policy it cannot
+  // even be dismissed. `/login` alone does not cover it (exact match).
+  "/login/mfa",
   "/signup",
   "/forgot-password",
   "/reset-password",

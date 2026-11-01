@@ -453,7 +453,7 @@ npm run verify:illustrations
 npm run verify:tokens      # tokens.css + no raw hex/brand colour drift
 npm run verify:crons       # cron plan matches the Vercel plan (hobby)
 npm run verify:lib-fork    # 0 drifted
-node scripts/dry-run-migrations.mjs <6 files 0001-0006>    # DDL applies twice (12 PASS), rolled back
+node scripts/dry-run-migrations.mjs <7 files 0001-0006 + 202611010002_quiet_hours>    # DDL applies twice (14 PASS), rolled back
 node scripts/dry-run-ledger-behaviour.mjs              # 25 assertions against real Postgres
 node scripts/dry-run-fanout-behaviour.mjs              # 15 assertions: the fan-out, its gates and triggers
 node scripts/dry-run-rls-behaviour.mjs                 # 8 checks: RLS deny-all + policy FORM

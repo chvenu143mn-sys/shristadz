@@ -204,6 +204,38 @@ serve(async (req: Request) => {
     }
   }
 
+  // Quiet hours gate (spec Part 10D): if the user is inside their quiet
+  // window for this type, DEFER rather than skip. The queue/ledger rows are
+  // left pending with next_attempt_at set to the next allowed instant, so
+  // process_push_queue delivers them after the window ends. Returns 200 so
+  // the immediate dispatch path treats this as a clean deferral.
+  const { data: quietRows } = await supabase
+    .rpc("notification_quiet_hours_next_allowed", {
+      p_user_id: payload.user_id,
+      p_type: payload.type ?? null,
+    })
+    .single();
+  const nextAllowed = (quietRows as { nextAllowedAt?: string | null } | null)?.nextAllowedAt ?? null;
+  if (nextAllowed) {
+    const reschedule = { next_attempt_at: nextAllowed, last_error: "quiet_hours" };
+    await supabase
+      .from("push_delivery_queue")
+      .update(reschedule)
+      .eq("notification_id", payload.notification_id ?? "")
+      .eq("user_id", payload.user_id)
+      .in("status", ["pending", "processing"]);
+    await supabase
+      .from("notification_deliveries")
+      .update(reschedule)
+      .eq("notification_id", payload.notification_id ?? "")
+      .eq("user_id", payload.user_id)
+      .in("state", ["PENDING", "RETRY_PENDING"]);
+    return new Response(JSON.stringify({ ok: true, deferred: true, nextAttemptAt: nextAllowed }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
   // Active web subscriptions AND active native devices. Both are consulted
   // before deciding there is nothing to deliver: previously only web
   // subscriptions were checked, so a user with a native device but no browser

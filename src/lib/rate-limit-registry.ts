@@ -1133,6 +1133,27 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(30) },
   },
   {
+    pattern: "/api/notifications/overview",
+    category: "read",
+    auth: "admin",
+    notes: "Notification ops overview dashboard.",
+    defaults: { GET: adminRead(30) },
+  },
+  {
+    pattern: "/api/notifications/devices",
+    category: "read",
+    auth: "admin",
+    notes: "Native FCM device registry.",
+    defaults: { GET: adminRead(60) },
+  },
+  {
+    pattern: "/api/notifications/queue",
+    category: "read",
+    auth: "admin",
+    notes: "Delivery queue / per-device ledger monitor.",
+    defaults: { GET: adminRead(60) },
+  },
+  {
     pattern: "/api/health/detailed",
     category: "read",
     auth: "admin",

@@ -594,6 +594,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"device_registrations": {
+                  Row: {
+                    "app_version": string | null,"created_at": string,"device_name": string | null,"id": string,"installation_id": string | null,"last_provider_error": string | null,"last_provider_ok_at": string | null,"last_seen_at": string | null,"last_token_refresh_at": string | null,"locale": string | null,"os_version": string | null,"permission_state": string,"platform": string,"provider": string,"revoked_at": string | null,"status": string,"time_zone": string | null,"token": string,"token_hash": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_version"?: string | null,"created_at"?: string,"device_name"?: string | null,"id"?: string,"installation_id"?: string | null,"last_provider_error"?: string | null,"last_provider_ok_at"?: string | null,"last_seen_at"?: string | null,"last_token_refresh_at"?: string | null,"locale"?: string | null,"os_version"?: string | null,"permission_state"?: string,"platform": string,"provider"?: string,"revoked_at"?: string | null,"status"?: string,"time_zone"?: string | null,"token": string,"token_hash": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "app_version"?: string | null,"created_at"?: string,"device_name"?: string | null,"id"?: string,"installation_id"?: string | null,"last_provider_error"?: string | null,"last_provider_ok_at"?: string | null,"last_seen_at"?: string | null,"last_token_refresh_at"?: string | null,"locale"?: string | null,"os_version"?: string | null,"permission_state"?: string,"platform"?: string,"provider"?: string,"revoked_at"?: string | null,"status"?: string,"time_zone"?: string | null,"token"?: string,"token_hash"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "device_registrations_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "User"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"interaction_events": {
                   Row: {
                     "created_at": string,"event_type": string,"id": number,"meta": NonNullable<Json>,"product_link_id": string | null,"ref_code": string | null,"target_id": string | null,"video_id": string | null,"viewer_id": string | null
@@ -851,6 +871,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"notification_deliveries": {
+                  Row: {
+                    "accepted_at": string | null,"attempts": number,"claim_token": string | null,"claimed_at": string | null,"clicked_at": string | null,"created_at": string,"final_failure_reason": string | null,"id": string,"idempotency_key": string,"kind": string,"last_error": string | null,"lease_expires_at": string | null,"next_attempt_at": string,"notification_id": string,"opened_at": string | null,"provider": string,"provider_message_id": string | null,"provider_status": number | null,"registration_id": string | null,"state": string,"subscription_id": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"attempts"?: number,"claim_token"?: string | null,"claimed_at"?: string | null,"clicked_at"?: string | null,"created_at"?: string,"final_failure_reason"?: string | null,"id"?: string,"idempotency_key": string,"kind": string,"last_error"?: string | null,"lease_expires_at"?: string | null,"next_attempt_at"?: string,"notification_id": string,"opened_at"?: string | null,"provider": string,"provider_message_id"?: string | null,"provider_status"?: number | null,"registration_id"?: string | null,"state"?: string,"subscription_id"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"attempts"?: number,"claim_token"?: string | null,"claimed_at"?: string | null,"clicked_at"?: string | null,"created_at"?: string,"final_failure_reason"?: string | null,"id"?: string,"idempotency_key"?: string,"kind"?: string,"last_error"?: string | null,"lease_expires_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string,"opened_at"?: string | null,"provider"?: string,"provider_message_id"?: string | null,"provider_status"?: number | null,"registration_id"?: string | null,"state"?: string,"subscription_id"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_deliveries_registration_id_fkey"
+      columns: ["registration_id"]
+isOneToOne: false
+      referencedRelation: "device_registrations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_deliveries_subscription_id_fkey"
+      columns: ["subscription_id"]
+isOneToOne: false
+      referencedRelation: "push_subscriptions"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"notification_events": {
                   Row: {
@@ -1942,6 +1988,9 @@ isOneToOne: false
 "mark_push_subscription_expired":
 { Args: { "p_endpoint": string }; Returns: undefined
                            },
+"notification_configuration_health":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                            },
 "plan_status_next":
 { Args: { "p_status": string }; Returns: (string)[]
                            },

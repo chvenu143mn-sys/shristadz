@@ -1,0 +1,34 @@
+{
+  "name": "getnayi-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "prebuild": "node ../../scripts/ensure-next-cache.mjs",
+    "test": "vitest run",
+    "build:android": "eas build --platform android",
+    "build:ios": "eas build --platform ios"
+  },
+  "dependencies": {
+    "@react-native-firebase/app": "^22.0.0",
+    "@react-native-firebase/messaging": "^22.0.0",
+    "@supabase/supabase-js": "^2.112.3",
+    "expo": "~56.0.0",
+    "expo-application": "~7.0.0",
+    "expo-constants": "~18.0.0",
+    "expo-dev-client": "~6.0.0",
+    "expo-notifications": "~0.32.0",
+    "react": "19.1.0",
+    "react-native": "0.81.4"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.10",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

@@ -1193,7 +1193,7 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(60) },
   },
 
-  /* inbox / intent / waitlist / landing tests */
+  /* inbox / intent / waitlist */
   {
     pattern: "/api/inbox",
     category: "read",
@@ -1214,13 +1214,6 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     auth: "admin",
     notes: "Waitlist reads (historical).",
     defaults: { GET: adminRead(30) },
-  },
-  {
-    pattern: "/api/landing-tests",
-    category: "read",
-    auth: "admin",
-    notes: "Landing A/B reads (historical).",
-    defaults: { GET: adminRead(60) },
   },
 
   /* settings / operations */
@@ -1464,7 +1457,6 @@ export type AdminRateLimitKey =
   | "inbox"
   | "intent"
   | "waitlist"
-  | "landing-tests"
   | "maintenance"
   | "feature-flags"
   | "settings"

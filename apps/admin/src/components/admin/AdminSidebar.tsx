@@ -42,7 +42,6 @@ import {
   CalendarClock,
   Gauge,
   Clock,
-  Split,
   BadgePercent,
   Menu,
   X,
@@ -91,7 +90,6 @@ const navGroups = [
     items: [
       { href: "/cohorts", label: "Retention · D7", icon: CalendarClock },
       { href: "/brand-dashboard", label: "Brand Dashboard", icon: LineChart },
-      { href: "/landing-tests", label: "Landing A/B", icon: Split },
       { href: "/referrals", label: "Referrals", icon: Share2 },
       { href: "/waitlist", label: "Waitlist", icon: Clock },
       { href: "/catalog", label: "Catalog Dedupe", icon: Package },

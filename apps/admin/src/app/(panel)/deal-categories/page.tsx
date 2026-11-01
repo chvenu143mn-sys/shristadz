@@ -126,7 +126,7 @@ export default function DealCategoriesPage() {
 
   async function viewBrandAllocations(cat: DealCategoryRow) {
     setSelectedCategory(cat);
-    const res = await fetch(`/api/deal-categories/${cat.id}/slots`);
+    const res = await fetch(`/api/deal-categories/${cat.id}`);
     if (res.ok) {
       const data = await res.json();
       setCategoryDetail(data.slots ?? []);

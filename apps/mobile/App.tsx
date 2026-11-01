@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, Button, StyleSheet } from "react-native";
+import { View, Text, Button, TextInput, StyleSheet } from "react-native";
 import * as Notifications from "expo-notifications";
 import { getSupabase } from "./src/lib/supabase";
 import {
@@ -32,6 +32,23 @@ export default function App() {
   const [registered, setRegistered] = useState(false);
   const [status, setStatus] = useState<string>("idle");
   const permissionInitialCheck = useRef(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const handleSignIn = async () => {
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      const { error } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw new Error(error.message);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Sign-in failed");
+    } finally {
+      setSigningIn(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -97,6 +114,29 @@ export default function App() {
       <Text style={styles.title}>Getnayi — push foundation</Text>
       <Text style={styles.body}>Device registration: {registered ? "registered" : "pending"}</Text>
       <Text style={styles.body}>Status: {status}</Text>
+      {!registered && (
+        <View style={styles.form}>
+          <TextInput
+            style={styles.input}
+            placeholder="Email"
+            placeholderTextColor="#7a7f8c"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Password"
+            placeholderTextColor="#7a7f8c"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+          />
+          <Button title={signingIn ? "Signing in…" : "Sign in"} disabled={signingIn || !email || !password} onPress={handleSignIn} />
+          {authError && <Text style={styles.error}>{authError}</Text>}
+        </View>
+      )}
       <Button title="Sign out (test revoke)" onPress={() => void getSupabase().auth.signOut()} />
     </View>
   );
@@ -106,4 +146,16 @@ const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: "#000" },
   title: { color: "#fff", fontSize: 18, fontWeight: "700", marginBottom: 12 },
   body: { color: "#D7D9DE", marginVertical: 4 },
+  form: { gap: 10, marginVertical: 16 },
+  input: {
+    backgroundColor: "#111318",
+    borderColor: "#2a2d36",
+    borderWidth: 1,
+    borderRadius: 12,
+    color: "#fff",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+  },
+  error: { color: "#FE2C55", fontSize: 13, marginTop: 4 },
 });

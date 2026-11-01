@@ -1,25 +1,28 @@
 import { AppRegistry } from "react-native";
 import { getMessaging, setBackgroundMessageHandler } from "@react-native-firebase/messaging";
 import { isFcmDataPayload } from "./src/features/notifications/types";
+import { showLocalNotification } from "./src/features/notifications/messaging";
 import App from "./App";
 
 /**
- * Background message handler — must be registered at the entry point,
- * outside React, before the app component mounts.
+ * Background message handler — registered at the entry point, outside React,
+ * before the app component mounts.
  *
- * The server sends data-only messages: the OS does not render anything, so
- * this handler must present the local notification. iOS background time is
- * limited: keep this fast and avoid storing state here.
+ * The server sends data-only messages (`schemaVersion: "1"`, no `notification`
+ * block), so the OS renders nothing on its own: this handler must present the
+ * local notification. This is what makes pushes visible while the app is in
+ * the background or fully terminated (Android headless JS).
+ *
+ * Keep it fast: iOS background time is limited; do not touch React state here.
  */
 setBackgroundMessageHandler(getMessaging(), async (remoteMessage) => {
   if (isFcmDataPayload(remoteMessage.data)) {
-    // React Native Firebase does not expose a local-notification presentation
-    // API on Android in the background handler; for data-only messages the
-    // recommended approach is a native notification via the Firebase SDK's
-    // local builder or a dedicated module. The foreground path (messaging.ts
-    // showLocalNotification) covers the visible case; foreground/background
-    // parity is verified during physical-device testing.
-    console.log("[push] background data message", remoteMessage.data?.notificationId);
+    await showLocalNotification({
+      notificationId: remoteMessage.data.notificationId,
+      title: remoteMessage.data.title,
+      body: remoteMessage.data.body,
+      route: remoteMessage.data.route,
+    });
   }
 });
 

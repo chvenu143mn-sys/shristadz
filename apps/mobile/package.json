@@ -17,18 +17,21 @@
   "dependencies": {
     "@react-native-firebase/app": "^22.0.0",
     "@react-native-firebase/messaging": "^22.0.0",
+    "@react-native/babel-preset": "^0.88.1",
+    "@react-native/metro-config": "^0.85.3",
     "@supabase/supabase-js": "^2.112.3",
+    "babel-preset-expo": "~56.0.0",
     "expo": "~56.0.0",
-    "expo-application": "~7.0.0",
-    "expo-constants": "~18.0.0",
-    "expo-dev-client": "~6.0.0",
-    "expo-notifications": "~0.32.0",
-    "react": "19.1.0",
-    "react-native": "0.81.4"
+    "expo-application": "~56.0.3",
+    "expo-constants": "~56.0.27",
+    "expo-dev-client": "~56.0.28",
+    "expo-notifications": "~56.0.26",
+    "react": "19.2.3",
+    "react-native": "0.85.3"
   },
   "devDependencies": {
-    "@types/react": "~19.1.10",
-    "typescript": "~5.9.3",
+    "@types/react": "~19.2.14",
+    "typescript": "~6.0.3",
     "vitest": "^3.2.7"
   }
 }

@@ -283,7 +283,10 @@ node scripts/dry-run-migrations.mjs \
   supabase/migrations/202610310003_delivery_ledger.sql \
   supabase/migrations/202610310004_provider_config.sql \
   supabase/migrations/202610310005_push_queue_lease.sql \
-  supabase/migrations/202610310006_rls_restrictive_and_sweep_scheduling.sql
+  supabase/migrations/202610310006_rls_restrictive_and_sweep_scheduling.sql \
+  supabase/migrations/202611010002_quiet_hours.sql \
+  supabase/migrations/202611020001_like_aggregation.sql \
+  supabase/migrations/202611020002_campaigns.sql
 ```
 
 | Property | How it is proven |
@@ -453,7 +456,7 @@ npm run verify:illustrations
 npm run verify:tokens      # tokens.css + no raw hex/brand colour drift
 npm run verify:crons       # cron plan matches the Vercel plan (hobby)
 npm run verify:lib-fork    # 0 drifted
-node scripts/dry-run-migrations.mjs <7 files 0001-0006 + 202611010002_quiet_hours>    # DDL applies twice (14 PASS), rolled back
+node scripts/dry-run-migrations.mjs <9 files 0001-0006 + quiet_hours + aggregation + campaigns>    # DDL applies twice (18 PASS), rolled back
 node scripts/dry-run-ledger-behaviour.mjs              # 25 assertions against real Postgres
 node scripts/dry-run-fanout-behaviour.mjs              # 15 assertions: the fan-out, its gates and triggers
 node scripts/dry-run-rls-behaviour.mjs                 # 8 checks: RLS deny-all + policy FORM
@@ -462,7 +465,7 @@ node scripts/dry-run-provider-config.mjs               # 17 assertions: config h
 ```
 
 All five behavioural scripts apply migrations `0001`–`0005` inside their own rolled-back
-transaction; only `dry-run-migrations.mjs` takes the full set including `0006`.
+transaction; only `dry-run-migrations.mjs` takes the full set including `0006` and the follow-ups.
 
 `npm run test:visual` is required only for rendering changes. This work changes no UI: the edits are to `src/lib`, `supabase/functions`, `src/app/api/push/subscribe/route.ts` (a server route), and `public/sw.js` (a service worker, not React). None of them affect a rendered route, so no snapshot should change — and if one does, that is a finding, not a baseline to update.
 

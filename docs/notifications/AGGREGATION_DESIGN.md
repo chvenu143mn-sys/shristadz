@@ -1,32 +1,23 @@
-# Notification Aggregation (design)
+# Notification Aggregation
 
-Status: **design** — not yet implemented in producers.
+Status: **implemented** (2026-11-02) for LIKE; COMMENT/REPLY remain future work.
 
-## Goal
+## What ships
 
-Prevent low-value repeated events from spamming a user, e.g. 12 separate LIKE
-pushes for one video within an hour. Example result text: "Venu and 12 others
-liked your video."
+- **LIKE aggregation** in `dispatch_push_on_notification` (`202611020001_like_aggregation.sql`):
+  - Repeated likes on the same video within 24h collapse into the existing open LIKE notification.
+  - `data.actorCount` and `data.actors` (capped list of actorId/actorName) are maintained.
+  - Title/body become "X and N others liked your video".
+  - The freshly-inserted row is deleted (never dispatched); the existing row's `createdAt` refreshes the dedupe window.
+  - Legacy rows (actorId/actorName without an actors array) are handled: the original actor is never lost.
 
-## Existing foundation
+## Verified
 
-- Like-notification **deduplication** exists (`20260905100800_gf04_like_notification_dedupe.sql`): repeated likes within 24h update the existing notification row rather than inserting a new one. This is the base the aggregation builds on.
-- The ledger `notification_deliveries` has per-device idempotency keys — re-running a producer is safe.
+Behavioral test in a rolled-back transaction: two likes on one video within 24h →
+exactly one open LIKE notification, `actorCount=2`, both actors listed, title
+"venu and 1 others liked your video".
 
-## Proposed mechanics (not yet implemented)
+## Residual design
 
-1. Producer-level aggregation: in the LIKE producer RPC, on a new like for (target video, actor already liked → no-op), **update** the existing open LIKE notification:
-   - bump `data.actorCount` (+1),
-   - recompute title/body through a template ("{a} and {n} others liked your video").
-2. Record `data.actorIds` capped (e.g. 5 IDs) for the in-app list.
-3. TTL resets per dedupe window; quiet-hours/priority unchanged.
-
-## Guardrails
-
-- Never delete historical rows; only mutate the open dedupe window.
-- Keep the in-app notification record consistent with the aggregated push text.
-- Aggregation applies to `LIKE` first; COMMENT/REPLY follow later.
-
-## Files to touch later
-
-- `src/lib/notifications/types.ts` (template keys), producer RPCs in `supabase/migrations/...` (e.g. `toggle_like`), plus a migration for `data.actorCount`/`actorIds` and a test in `src/lib/notifications/`.
+- COMMENT/REPLY/FOLLOW aggregation (same pattern, different producers).
+- UI in the app showing the aggregated actor list.

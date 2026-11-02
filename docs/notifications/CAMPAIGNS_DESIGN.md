@@ -1,26 +1,32 @@
-# Campaigns / Broadcasts (design)
+# Campaigns / Broadcasts
 
-Status: **partial** — broadcast compose exists; campaign workflow (scheduling, approval, segments) is design.
+Status: **implemented** (2026-11-02): draft → approval → schedule → delivery. Broadcast compose (direct send) remains as before.
 
-## What exists (2026-10-31 / 2026-11-01)
+## What ships
 
-- Admin `POST /api/notifications` sends a broadcast (all users / specific ids / test-user) with:
-  - validation (title ≤120, body ≤500, allowlisted destination),
-  - idempotency key per batch (no double-send on retry),
-  - chunked inserts (500/run), audit-logged, 100k recipient cap.
-- Broadcast stats via `get_notification_broadcast_stats` (audience, push sent/opened/clicked, in-app read).
-- Admin console page: `/notifications` (compose + history).
+### Direct broadcast (pre-existing)
+- Admin `POST /api/notifications` sends immediately (all/specific/test), idempotency key per batch, chunked inserts, audit-logged, 100k cap.
 
-## Design for full campaigns (not yet implemented)
+### Campaign workflow (new)
+- **DB** (`202611020002_campaigns.sql`):
+  - `notification_campaigns` table: title/body/destination, audience (all/specific/test), user_ids, segment (future), status machine (draft → pending_approval → approved → scheduled → sending → completed/cancelled/expired), batch_size, throttle_ms, schedule_at, timezone, expires_at, created_by/approved_by/approved_at, timestamps.
+  - RPCs (admin-only, `auth.uid()`-gated): `create_notification_campaign`, `submit_notification_campaign`, `approve_notification_campaign` (self-approval blocked), `schedule_notification_campaign`, `cancel_notification_campaign`, `list_notification_campaigns`.
+  - `process_notification_campaigns(p_batch)` — pg_cron every 5 minutes; selects due approved/scheduled campaigns, inserts one Notification per recipient (reuses the broadcast shape so the AFTER INSERT dispatch trigger fires), honors batch size + throttle (one batch per invocation when throttled), marks completed when the audience is fully processed.
+- **Admin UI** at `/campaigns`: create draft, submit, approve, schedule (ISO), cancel; stat cards; DataTable with per-status actions; audit logs via `logAdminAction`.
 
-1. **Campaign table** (`campaign`): draft → approval → scheduled → sending → done/expired; fields: title/body/destination, audience segment, schedule_at, timezone, batch size, throttle, status, created_by/approved_by (nullable).
-2. **Approval**: a second admin (separate role) must approve campaigns above a configurable recipient threshold; audit records both actions.
-3. **Segments**: platform (web/android/ios), consent opt-in (marketing), verified-subscription status, engagement rules — computed server-side from permitted data only.
-4. **Delivery**: reuse the existing broadcast RPC (same idempotency/chunking), but staged through the queue so scheduling is honored; per-recipient rate throttle.
-5. **Dry-run / preview**: estimate recipient count before send; dry-run mode inserts nothing.
-6. **UI**: extend `/notifications` with a campaigns tab (draft, approve, schedule, pause/resume/cancel, summary).
+## Verified
 
-## Safety
+Behavioral test in a rolled-back transaction: an approved campaign targeting 3 users →
+3 Notifications created (type broadcast, campaignId payload) → status completed with `completed_at`.
 
-- No raw user DB export to operators; recipient estimates only.
-- Emergency kill switch + audit on all privileged actions (matches `ADMIN_OPERATIONS.md`).
+## Guardrails
+
+- Approval is a distinct action from creation; a creator cannot approve their own campaign.
+- All privileged actions are audit-logged.
+- Rate-limit registry covers `/api/campaigns` and `/api/campaigns/[id]`.
+- Emergency cancel available while draft/pending/approved/scheduled/sending.
+
+## Residual
+
+- Audience segments beyond all/specific/test (segment column reserved).
+- Campaign outcome analytics page (push opened/clicked per campaign) — data already flows to `get_notification_broadcast_stats`.

@@ -22,9 +22,9 @@ Next.js 15.5 / React 19, Supabase (auth + Postgres + RPC, schema in `supabase/mi
 | `GET /api/cohorts/d7` (main + `apps/admin/src/app/api/cohorts/d7`) | cohort 7–8d ago vs `interaction_events` 24h | service-role in admin |
 | `apps/admin/(panel)/cohorts/page.tsx` | D7 % table | — |
 | `src/components/landing/ABGate.tsx` | `getnayi:ab-variant` + `?v=a/b` + `landing_view` | localStorage |
-| `GET /api/landing-tests` + `apps/admin/(panel)/landing-tests` | views/waitlists/conv from `interaction_events` | — |
+| `GET /api/landing-tests` + `apps/admin/(panel)/landing-tests` | REMOVED 2026-11-01 — historical-only console deleted in the duplicate-code audit (`landing_view` never reached `interaction_events`, BUG-011) | — |
 | `GET /api/brand-dashboard` + `apps/admin/(panel)/brand-dashboard` | views/clicks/CTR per ProductLink 30d | — |
-| `apps/admin/src/components/admin/AdminSidebar.tsx` | Groups Cohorts/Brand/Landing A/B under Growth | — |
+| `apps/admin/src/components/admin/AdminSidebar.tsx` | Groups Cohorts/Brand under Growth | — |
 
 ## Agentic
 `src/middleware.ts` rewrites `Accept: text/markdown` or agent UA to `/api/markdown` with `Vary: User-Agent, Accept` merged with Next `rsc` vary. `public/llms.txt`, `/opengraph-image`, `/not-found` markdown.

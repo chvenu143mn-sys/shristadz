@@ -281,14 +281,6 @@ Layout: **native table** (not `DataTable`) of brand records, `GET /api/brand-das
 |---|---|---|---|---|---|
 | Table rows | body | link | — | — | — |
 
-### Landing A/B (`/landing-tests`) ◆ (historical only)
-**Source:** `apps/admin/src/app/(panel)/landing-tests/page.tsx`
-Purpose: old landing split-A/B runbook — the landing page itself was deleted from the main app, so this console reads historical rows only (no inbound traffic).
-Layout: two-variant StatCard pair + a per-variant/day table.
-| Element | Where | Type | Action | Destination | Confirmation? |
-|---|---|---|---|---|---|
-| Variant cards + table | body | stat/table | read-only (`GET /api/landing-tests`) | — | — |
-
 ### Referrals (`/referrals`) ◆
 **Source:** `apps/admin/src/app/(panel)/referrals/page.tsx`
 Purpose: referral funnel funnel-state overview.
@@ -542,7 +534,6 @@ getnayi.com (main app)
  ├── Growth
  │    ├── /cohorts           Retention · D7
  │    ├── /brand-dashboard   Brand Dashboard
- │    ├── /landing-tests     Landing A/B      (historical)
  │    ├── /referrals         Referrals
  │    ├── /waitlist          Waitlist         (historical)
  │    ├── /catalog           Catalog Dedupe
@@ -605,7 +596,6 @@ Route order note: the "System" group order above matches `AdminSidebar.tsx` (Not
 | `/api/health/detailed` | GET | System Health |
 | `/api/inbox` | GET | Header bell (unread + 8 recent) |
 | `/api/intent` | GET | Intent Funnel |
-| `/api/landing-tests` | GET | Landing A/B |
 | `/api/legal` | GET, POST | Legal Documents |
 | `/api/legal/[id]` | GET, PATCH | Legal detail (publish) |
 | `/api/legal/[id]/versions` | GET | Legal detail (version list) |
@@ -659,10 +649,10 @@ Mobile behavior (verified against shell/page CSS):
 ## Doc drift notes (docs vs. code — code wins; fix AGENTS.md next pass)
 
 1. ~~**Gate flow mismatch**~~ — RESOLVED 2026-10-28: the code now implements the `AGENTS.md` contract exactly — `POST /gate` + `Authorization: Bearer <ADMIN_ACCESS_KEY>` → 303 `/gate?token=<one-time>` (single-use, UA-bound, 120 s, atomic `kvGetDel` claim) → GET sets the cookie and redirects to `/dashboard`; the key never appears in a URL, and the `/gate/unlock` form posts it as a header.
-2. **Deal Slots is half-dead**: "Brand allocations" fetches `GET /api/deal-categories/[id]/slots` (no such route — only list/create + `[id]` CRUD), so the allocations Sheet never opens, and its "Release" row button has no click handler. Either ship the route or remove both controls (`src/app/(panel)/deal-categories/page.tsx:129`).
+2. **Deal Slots brand allocations**: the Sheet reads `GET /api/deal-categories/[id]` (fixed 2026-11-01 — the old `/slots` suffix 404'd); its "Release" row button still has no click handler, so releasing a slot from this console is not wired up. Either wire it or remove the control (`src/app/(panel)/deal-categories/page.tsx`).
 3. **Legal create Sheet toggles are decorative**: `Required`, `Requires acceptance`, `Notify users on publish` render as checked switches but hidden inputs hard-set `isRequired/requiresAcceptance/requiresNotification=true` and `requiresReacceptance=""` — an operator "turning them off" changes nothing. Same pattern applies only on `/legal` (not CMS).
 4. **Intentional empty states**: `/api-keys` (no key store) and `/support` (no ticket store) are static placeholders by design; `/backup`'s "Back up now" is permanently disabled (free-tier manual export). Do not "fix" these into feature parity claims.
-5. **Historical-only consoles**: `/landing-tests`, `/waitlist`, `/intent` still render and expose data but their producer flows were removed from the main app (TODO-010/011/012) — nothing new lands in them; the policy in AGENTS.md about not treating admin consoles as live is correct.
+5. **Historical-only consoles**: `/waitlist`, `/intent` still render and expose data but their producer flows were removed from the main app (TODO-010/011/012) — nothing new lands in them; the policy in AGENTS.md about not treating admin consoles as live is correct. (`/landing-tests` was deleted outright on 2026-11-01.)
 6. **Reports status writes route through the collection**: `/api/reports/[id]` is **GET-only**; every resolve/dismiss/escalate/reopen PATCH (list or detail page) targets `PATCH /api/reports`. Allocator building against a per-ID PATCH will 405 — mirror `/api/moderation` instead.
 7. **Feature-flags + settings + maintenance + pricing persist via POST, not PATCH**: misc small route-shape mismatch for anyone generating clients from the map above.
 

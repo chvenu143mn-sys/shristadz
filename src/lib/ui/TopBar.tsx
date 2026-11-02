@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronLeft, Search, X, Loader2 } from "lucide-react";
 import { cn } from "@/utils/cn";
 import "@/features/ui/ui.css";
+import { colors } from "@/design-system";
 
 type TopBarProps = {
   title?: string;
@@ -93,7 +94,7 @@ export function TopBar({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={titleImage} alt="" style={{ marginLeft: 4, height: 28, width: 28, flexShrink: 0, borderRadius: 999, objectFit: "cover" } as React.CSSProperties} />
             )}
-            <h1 style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 8px", fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>{title}</h1>
+            <h1 style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", padding: "0 8px", fontSize: 17, fontWeight: 600, color: colors.ink }}>{title}</h1>
           </>
         )
       )}

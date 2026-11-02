@@ -77,7 +77,15 @@ begin
             v_sec := case when (ev->'meta'->>'sec') ~ '^[0-9]+$'
                           then (ev->'meta'->>'sec')::integer else 0 end;
             v_sec := greatest(0, least(15, v_sec));
-            if v_video is not null then
+            -- watch_progress.viewer_id is NOT NULL, so an anonymous beacon
+            -- (p_viewer_id IS NULL) cannot record watch progress. Without this
+            -- guard the insert raises a not-null violation which aborts the
+            -- WHOLE batch, discarding every other event in it. The predecessor
+            -- record_events_batch guarded the same case with
+            -- "v_uid is not null"; that guard was lost when identity moved from
+            -- auth.uid() to an explicit parameter. Anonymous progress still
+            -- lands in interaction_events (viewer_id is nullable there).
+            if v_video is not null and p_viewer_id is not null then
                 insert into public.watch_progress (video_id, viewer_id, pct, updated_at, seconds_watched)
                 values (v_video, p_viewer_id, v_pct, now(), v_sec)
                 on conflict (video_id, viewer_id)

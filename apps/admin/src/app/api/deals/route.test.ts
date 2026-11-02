@@ -37,7 +37,7 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/session", () => ({
-  requireAdminOrResponse: vi.fn(async () => ({ user: { id: "admin-1" } })),
+  requireAdminWithRateLimit: vi.fn(async () => ({ user: { id: "admin-1" } })),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.admin }));
 vi.mock("@/lib/audit", () => ({ logAdminAction: vi.fn(async () => undefined) }));
@@ -52,7 +52,7 @@ function postReq(body: unknown): NextRequest {
   }) as NextRequest;
 }
 
-describe("POST /api/deals — marketplace url allowlist (review finding I2)", () => {
+describe("POST /api/deals  -  marketplace url allowlist (review finding I2)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
@@ -85,7 +85,7 @@ describe("POST /api/deals — marketplace url allowlist (review finding I2)", ()
   });
 });
 
-describe("GET /api/deals — server-side search with exact total (review finding I3)", () => {
+describe("GET /api/deals  -  server-side search with exact total (review finding I3)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};

@@ -71,7 +71,7 @@ export default function SecurityPage() {
             <p className="stc-cardTitle">Scope</p>
             <p className="stc-cardBody">
               In scope: getnayi.com and admin.getnayi.com web applications. Out of scope: third-party services
-              (Supabase, Vercel, Bunny.net, Upstash) — report issues there to the respective vendor.
+              (Supabase, Vercel, Bunny.net, Upstash)  -  report issues there to the respective vendor.
             </p>
           </section>
         </div>

@@ -17,6 +17,8 @@ interface PlanGridProps {
   isEntitled: boolean;
   isHighest: boolean;
   purchaseInFlight: boolean;
+  /** Plan currently being changed via /api/billing/plan-change; shows "Updating…" on that card. */
+  planChangePlan: PlanId | null;
   checkoutError: string | null | null;
   onCheckout: (plan: PlanId) => void;
   isCheckingOutCard: (cardId: PlanId) => boolean;
@@ -42,6 +44,7 @@ export function PlanGrid({
   isEntitled,
   isHighest,
   purchaseInFlight,
+  planChangePlan,
   onCheckout,
   isCheckingOutCard,
   config,
@@ -136,7 +139,7 @@ export function PlanGrid({
             )}
             {showAnnual && card.annualSavePercent !== null && !isCurrent && (
               <span className="st-priceSave st-priceSave--annual">
-                {card.annualSavePercent}% off — two months free
+                {card.annualSavePercent}% off  -  two months free
               </span>
             )}
 
@@ -157,10 +160,16 @@ export function PlanGrid({
                     e.stopPropagation();
                     onCheckout(card.id);
                   }}
-                  disabled={purchaseInFlight}
+                  disabled={purchaseInFlight || planChangePlan === card.id}
                   className="st-btn st-btn--primary"
                 >
-                  {isCheckingOut ? "Starting…" : isEntitled ? `Switch to ${card.nameOverride ?? card.name}` : config.ctaLabel}
+                  {isCheckingOut
+                    ? "Starting…"
+                    : planChangePlan === card.id
+                      ? "Updating…"
+                      : isEntitled
+                        ? `Switch to ${card.nameOverride ?? card.name}`
+                        : config.ctaLabel}
                 </button>
                 {isTarget && (
                   <p className="st-priceTierHint" style={{ textAlign: "center" }}>

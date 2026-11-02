@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 // Dedicated recovery callback. The reset email redirects here because Supabase
-// drops custom query params on the recovery redirect — path segments always
+// drops custom query params on the recovery redirect  -  path segments always
 // survive, so anyone landing here with a valid code ALWAYS ends up on
 // /reset-password, never the feed.
 //

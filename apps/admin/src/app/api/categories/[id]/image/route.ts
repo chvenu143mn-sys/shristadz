@@ -1,19 +1,22 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
-import { storageConfigured, uploadCategoryImage } from "@/lib/bunny";
+import { isStorageConfigured, uploadCategoryImage } from "@/lib/bunny";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
-    if (!storageConfigured()) {
-      return adminError(request, "Image CDN is not configured — add BUNNY_STORAGE_ZONE, BUNNY_STORAGE_API_KEY, BUNNY_STORAGE_CDN_HOSTNAME", 503);
+    if (!isStorageConfigured()) {
+      return adminError(request, "Image CDN is not configured  -  add BUNNY_STORAGE_ZONE, BUNNY_STORAGE_API_KEY, BUNNY_STORAGE_CDN_HOSTNAME", 503);
     }
 
     const { id } = await params;
@@ -45,7 +48,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       console.error("Category image upload error:", err);
       const reason = err instanceof Error ? err.message : "unknown error";
       if (reason === "Unsupported image type") {
-        return adminError(request, "That photo format isn't supported — use JPG, PNG, WebP or GIF", 400);
+        return adminError(request, "That photo format isn't supported  -  use JPG, PNG, WebP or GIF", 400);
       }
       return adminError(request, `Image upload failed (${reason}). Use the Storage Zone PASSWORD (Storage → FTP & API Access), not the account/Stream API key, and set BUNNY_STORAGE_ENDPOINT to the regional hostname if the zone is outside DE.`, 502);
     }

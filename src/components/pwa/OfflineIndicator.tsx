@@ -57,7 +57,7 @@ export function OfflineIndicator() {
     >
       <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 shadow-sheet">
         <WifiOff size={14} strokeWidth={2} className="text-ink-3" aria-hidden="true" />
-        <span className="text-micro font-medium text-ink-2">Offline — some videos may be unavailable</span>
+        <span className="text-micro font-medium text-ink-2">Offline  -  some videos may be unavailable</span>
       </div>
     </div>
   );

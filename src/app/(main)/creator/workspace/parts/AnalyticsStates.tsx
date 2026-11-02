@@ -21,7 +21,7 @@ export function DeltaSpan({ d }: { d: Delta | undefined }) {
     >
       {d.dir === "up" && <ArrowUpRight size={13} strokeWidth={2.4} aria-hidden />}
       {d.dir === "down" && <ArrowDownRight size={13} strokeWidth={2.4} aria-hidden />}
-      {d.pct === null ? "—" : `${d.pct > 0 ? "+" : ""}${d.pct}%`}
+      {d.pct === null ? " - " : `${d.pct > 0 ? "+" : ""}${d.pct}%`}
       <span className="wk-dVs">vs prev</span>
     </span>
   );

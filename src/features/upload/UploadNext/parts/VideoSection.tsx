@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Video as VideoIcon, Upload } from "lucide-react";
+import { colors } from "@/design-system";
 
 export function VideoSection({
   videoFile,
@@ -27,7 +28,7 @@ export function VideoSection({
       <h2 className="up-section-label">Video</h2>
       {videoFile && videoPreview ? (
         <>
-          <div className="up-previewWrap" style={{ background: "#111318" }}>
+          <div className="up-previewWrap" style={{ background: colors.surface }}>
             {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <video src={videoPreview} controls playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             {videoDuration && <span className="up-durationBadge">{videoDuration}</span>}
@@ -40,7 +41,7 @@ export function VideoSection({
           </div>
           {phase === "uploading" && progress != null && (
             <div className="up-progress" aria-label={`Upload ${progress}%`}>
-              <div className="up-progressFill" style={{ width: `${progress}%` }} />
+              <div className="up-progressFill" style={{ transform: `scaleX(${progress / 100})`, width: "100%" }} />
             </div>
           )}
         </>
@@ -48,7 +49,7 @@ export function VideoSection({
         <div
           role="button"
           tabIndex={0}
-          aria-label="Choose your video — or drag and drop a video file"
+          aria-label="Choose your video  -  or drag and drop a video file"
           onClick={onPickVideo}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -71,7 +72,7 @@ export function VideoSection({
           }}
           className={dragging ? "up-dropzone up-dropzone--drag" : "up-dropzone"}
         >
-          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:'#111318',border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Upload size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
+          <div style={{width:60,height:60,borderRadius:12,display:'grid',placeItems:'center',background:colors.surface,border:'1px solid rgba(255,255,255,.08)'}} aria-hidden><Upload size={27} strokeWidth={1.75} style={{color:'rgba(255,255,255,0.56)'}} /></div>
           <span className="up-dropzone-title">Choose your video</span>
           <span className="up-dropzone-sub">MP4 or MOV · or drag and drop a file here</span>
         </div>

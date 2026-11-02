@@ -1,6 +1,7 @@
 import { cn } from "@/utils/cn";
-import { Check } from "lucide-react";
 import "@/features/ui/ui.css";
+import { colors } from "@/design-system";
+import { Check } from "lucide-react";
 
 type CheckboxProps = {
   checked: boolean;
@@ -15,7 +16,7 @@ export function Checkbox({ checked, onCheckedChange, label, className }: Checkbo
       <span className={cn("ui-checkbox", checked ? "ui-checkbox--on" : "ui-checkbox--off")}>
         <Check size={13} strokeWidth={3} />
       </span>
-      {label && <span style={{ fontSize: 15, color: "#FFFFFF" }}>{label}</span>}
+      {label && <span style={{ fontSize: 15, color: colors.ink }}>{label}</span>}
     </button>
   );
 }

@@ -22,9 +22,12 @@ const SORT_OPTIONS: { id: SortOption; label: string }[] = [
 export default function CategoryClient({
   category,
   videos,
+  canUpload = false,
 }: {
   category: Category | null;
   videos: VideoPost[];
+  /** Canonical creator capability of the viewer (flow state). */
+  canUpload?: boolean;
 }) {
   const router = useRouter();
   const goBack = useBack();
@@ -120,9 +123,11 @@ export default function CategoryClient({
           <p className="ct-empty-sub">
             {category.label} · {COPY.categoryEmptySub}
           </p>
-          <Button variant="primary" size="md" onClick={() => router.push("/upload")} style={{ marginTop: 8 }}>
-            {COPY.categoryEmptyCta}
-          </Button>
+          {canUpload ? (
+            <Button variant="primary" size="md" onClick={() => router.push("/upload")} style={{ marginTop: 8 }}>
+              {COPY.categoryEmptyCta}
+            </Button>
+          ) : null}
         </div>
       ) : (
         <div className="ct-grid">

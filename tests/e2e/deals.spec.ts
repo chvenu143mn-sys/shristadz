@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAsFreshUser, cleanupE2eUser, lastE2eUserId, setUserRole, seedBrandProfile, service, accessTokenFrom } from "./helpers";
+import { loginAsFreshUser, cleanupE2eUser, lastE2eUserId, setUserRole, seedBrandProfile, service, accessTokenFrom, ensureDealCategory } from "./helpers";
 
 // The POST /api/deals/new limiter is keyed by ipKey(request), which trusts
 // x-real-ip first. Every suite run in this shared tree (including parallel
@@ -94,6 +94,17 @@ test.describe("Deals", () => {
     expect(userId).toBeTruthy();
     await setUserRole(userId!, "BRAND");
     await seedBrandProfile(userId!);
+
+    // SP1 §14: deals are a paid-plan feature (planEntitlements("FREE").dealLimit
+    // is 0), so a FREE brand is answered 403 DEAL_PLAN_REQUIRED before any deal
+    // row is written — pinned by src/app/api/deals/new/route.test.ts. This fixture
+    // therefore has to be a *paying* brand, or the 201 below can never happen.
+    const { error: planErr } = await service()
+      .from("User")
+      .update({ plan: "PRO", planStatus: "ACTIVE", planRef: "sub_e2e_deals" })
+      .eq("id", userId!);
+    expect(planErr).toBeNull();
+    await ensureDealCategory();
 
     const cookies = await context.cookies();
     const authCookie = cookies.find((c) => c.name.includes("auth-token"));

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Handmade product discovery illustration</title>
+  <desc id="desc">Ink and vermillion marker illustration of a product being discovered on a phone.</desc>
+  <rect width="1200" height="700" rx="30" fill="#111318"/>
+  <path d="M40 588c190-57 303-34 452-55 189-27 381-98 671-5v132H40Z" fill="#1B1D24"/>
+  <path d="M93 139c154-75 322-77 475-6M122 169c129-55 278-57 413-4" fill="none" stroke="#F4F1E9" stroke-width="3" stroke-linecap="round" opacity=".72"/>
+  <path d="M105 194c112-63 261-76 396-25" fill="none" stroke="#E8491D" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+  <g transform="rotate(7 586 360)">
+    <path d="M429 79c17-14 278-11 303 5 20 14 25 538 1 556-26 18-278 17-303 1-24-16-26-541-1-562Z" fill="#0A0B0D" stroke="#F4F1E9" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M458 135c21-11 228-10 249 3 15 10 18 419 0 432-20 14-229 13-249 0-16-11-18-421 0-435Z" fill="#292C34" stroke="#F4F1E9" stroke-width="3"/>
+    <path d="M494 286c19-91 159-123 218-37 24 35 16 90-21 120-57 47-156 15-197-42Z" fill="#E8491D" opacity=".94"/>
+    <path d="M577 294l52 37-52 37Z" fill="#F4F1E9" stroke="#111318" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M502 470c63 8 127 8 186-1M504 501c36 5 77 5 115 0M503 540c31 4 67 4 101 0" fill="none" stroke="#F4F1E9" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+  </g>
+  <g transform="rotate(-9 902 485)">
+    <path d="M772 389c54-16 189-16 244 6 15 7 20 130 2 145-48 25-195 22-246-3-14-8-17-132 0-148Z" fill="#F4F1E9" stroke="#111318" stroke-width="5"/>
+    <path d="M800 423c14-14 47-15 66 1 13 12 11 48-4 59-19 12-55 7-68-9-8-12-7-39 6-51Z" fill="#E8491D" stroke="#111318" stroke-width="4"/>
+    <circle cx="834" cy="453" r="16" fill="#F4F1E9"/>
+    <path d="M892 431h83M892 456h58M892 508c34 5 66 5 102-1" fill="none" stroke="#111318" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <path d="M165 523c34-35 80-48 126-24 23 13 47 40 67 58" fill="none" stroke="#F4F1E9" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="222" cy="514" r="26" fill="#E8491D" stroke="#111318" stroke-width="4"/>
+  <path d="M211 514h22M222 503v22" stroke="#F4F1E9" stroke-width="3" stroke-linecap="round"/>
+</svg>

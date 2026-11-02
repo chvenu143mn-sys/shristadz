@@ -47,7 +47,7 @@ export function useFeedRuntime({
         setCachedVideos((cached as FeedVideo[]).filter((v) => v?.creator));
       }
     } catch {
-      // The cached feed is only a paint optimisation — the real fetch runs regardless.
+      // The cached feed is only a paint optimisation  -  the real fetch runs regardless.
     }
   }, [initialVideos, initialTab]);
 
@@ -65,7 +65,7 @@ export function useFeedRuntime({
   // The controller re-merges the raw sessionStorage snapshot on every load, so a
   // row cached before a creator purge can still land here. FeedVideo.creator is
   // non-nullable and every consumer (FeedSnap -> getCreatorState) dereferences it
-  // unguarded, which unmounts the whole feed — drop such rows instead.
+  // unguarded, which unmounts the whole feed  -  drop such rows instead.
   const videos = useMemo(() => controller.state.videos.filter((v) => v?.creator), [controller.state.videos]);
   const { loadInitialFeed, loadMore, retry, ensureDeepLinkVideo } = controller;
 
@@ -85,7 +85,7 @@ export function useFeedRuntime({
   // MEASURED persistent-nav height (chromeHeight). Slides fill the stage;
   // the video extends beneath the opaque nav (TikTok-style) and every
   // overlay (dock/creator/rail) is positioned above the real nav edge.
-  // No CSS insets, no snap-height substitutions — one source of truth.
+  // No CSS insets, no snap-height substitutions  -  one source of truth.
 
   const interactions = useFeedInteractions({
     authState,
@@ -323,7 +323,7 @@ export function useFeedRuntime({
         sessionStorage.setItem("getnayi:feed-cache", JSON.stringify(kept));
       }
     } catch {
-      // Trimming hidden videos from the cache is bookkeeping — a stale entry costs one extra render, not correctness.
+      // Trimming hidden videos from the cache is bookkeeping  -  a stale entry costs one extra render, not correctness.
     }
     restoreAfterRefresh.current = videosRef.current[liveIndexRef.current]?.id ?? null;
     toast("Feed updated");

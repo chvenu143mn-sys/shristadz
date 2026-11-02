@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (message.length < MESSAGE_MIN) {
     return NextResponse.json(
-      { error: `Tell us a little more — at least ${MESSAGE_MIN} characters.` },
+      { error: `Tell us a little more  -  at least ${MESSAGE_MIN} characters.` },
       { status: 400 }
     );
   }
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
   const who = user.username || user.email || user.id;
   const result = await sendEmail({
     to: process.env.FEEDBACK_EMAIL?.trim() || "support@getnayi.com",
-    subject: `Getnayi feedback — ${who}`.slice(0, 200),
+    subject: `Getnayi feedback  -  ${who}`.slice(0, 200),
     html: `<!doctype html><html><body style="margin:0;padding:16px;background:#000000;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;">
 <p style="color:rgba(255,255,255,.55);font-size:13px;margin:0 0 12px;">Feedback from ${escapeHtml(String(who))} (${escapeHtml(user.id)})</p>
 <div style="background:#111318;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;color:#FFFFFF;font-size:15px;line-height:1.55;white-space:pre-wrap;">${escapeHtml(message)}</div>

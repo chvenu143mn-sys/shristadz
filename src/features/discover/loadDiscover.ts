@@ -29,10 +29,11 @@ export async function loadDiscover(): Promise<DiscoverResult> {
     const newestPromise = (async (): Promise<any[]> => {
       const r = await withTimeout(supabase.rpc("get_feed_videos", { p_limit: 10 }), 8000);
       if (r.error) return [];
-      return (r.data?.videos as any[] | null) ?? [];
+      const feedVideos = (r.data as { videos?: unknown } | null)?.videos;
+      return Array.isArray(feedVideos) ? feedVideos : [];
     })().catch(() => [] as any[]);
 
-    // Trending failure must PROPAGATE — resolving empty turns an outage
+    // Trending failure must PROPAGATE  -  resolving empty turns an outage
     // into a cached "Discover is empty" for every anonymous visitor
     // (QA-1, audit 2026-09-13).
     const [trending, categoriesResult, newestRaw] = await Promise.all([

@@ -1,21 +1,27 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { ChevronLeft, Shield, Smartphone, CalendarX } from "lucide-react";
+import { ChevronLeft, Clock, CreditCard, Shield, Smartphone, CalendarX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
 import { useBack } from "@/hooks/useBack";
 import type { Entitlements, PlanId, Subscription } from "@/lib/entitlements/types";
-import { PLAN_ORDER, PlanRank } from "@/lib/entitlements/types";
+import { PLAN_ORDER, PlanRank, isPlanId } from "@/lib/entitlements/types";
 import { STATUS_LABELS, planDisplayName, type PlanOffer } from "@/lib/plan-presentation";
 import type { BillingCycle } from "@/lib/pricing-types";
+import { colors } from "@/design-system";
 import { RazorpayWindow, loadCheckoutJs } from "@/lib/razorpay-checkout";
 import { PurchaseStateBanner } from "./PurchaseStateBanner";
+import { ApplicationChecklist } from "./ApplicationChecklist";
+import { ReadOnlyPlans } from "./ReadOnlyPlans";
+import type { BrandPathRow, CreatorPathRow } from "@/lib/account-paths";
 import { CurrentPlanHero } from "./CurrentPlanHero";
 import { PlanGrid } from "./PlanGrid";
 import { ComparisonTable } from "./ComparisonTable";
 import { EliteStrip } from "./EliteStrip";
+import { CreatorApplication } from "@/features/settings/CreatorApplication";
 import "@/features/settings/settings.css";
+import "@/features/auth/auth.css";
 
 export interface BillingClientProps {
   subscription: Subscription;
@@ -37,8 +43,22 @@ export interface BillingClientProps {
   };
   intent: "creator" | null;
   isCreator: boolean;
-  creatorSetupComplete: boolean;
+  /**
+   * Whether this account is an approved creator or brand. Server-computed by
+   * `canSeeBilling`, the same predicate the settings nav uses to decide whether
+   * to link here at all. When false the page becomes a funnel: checklist, then
+   * application, then read-only plan detail  -  and no checkout anywhere.
+   */
+  approved: boolean;
+  /** The applicant's real, per-path application state for the checklist. */
+  application: { creator: CreatorPathRow; brand: BrandPathRow };
   pendingCheckout: { planId: string | null; since: string | null } | null;
+  /**
+   * Recovery affordance for a failed renewal. Null for everyone else. The page
+   * used to compute this and drop it on the floor, so a PAST_DUE subscriber was
+   * told to "Reactivate" with nothing to reactivate with.
+   */
+  dunning: { retryUrl: string | null; supportEmail: string } | null;
 }
 
 export type { PurchaseState };
@@ -63,10 +83,20 @@ const TRUST_ITEMS: { icon: React.ReactNode; label: string }[] = [
   { icon: <CalendarX size={14} strokeWidth={2} />, label: "Cancel anytime" },
 ];
 
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export default function BillingClient(props: BillingClientProps) {
   const router = useRouter();
   const { toast } = useToast();
   const goBack = useBack("/settings");
+
+  // Stable identity: CreatorApplication lists onSubmitted in a useEffect dep
+  // array, so an inline arrow would refetch on every cycle/purchaseState change.
+  const refresh = useCallback(() => router.refresh(), [router]);
 
   const { plan, status, renewsAt } = props.subscription;
   const isEntitled = status === "ACTIVE" && plan !== "FREE";
@@ -77,6 +107,11 @@ export default function BillingClient(props: BillingClientProps) {
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(props.config.targetPlan);
   const [purchaseState, setPurchaseState] = useState<PurchaseState>({ kind: "idle" });
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [planChangePlan, setPlanChangePlan] = useState<PlanId | null>(null);
+  const [pendingPlanChange, setPendingPlanChange] = useState<{
+    toPlan: string;
+    since: string;
+  } | null>(null);
 
   function sellable(cardId: PlanId, c: BillingCycle): boolean {
     if (cardId === "FREE" || cardId === "ELITE") return false;
@@ -95,6 +130,14 @@ export default function BillingClient(props: BillingClientProps) {
   const isHighest = isEntitled && PlanRank[plan] >= highestRank;
 
   const title = props.isCreator || props.intent === "creator" ? "Creator & billing" : "Plan & billing";
+
+  // A failed renewal must always leave a way forward. Prefer the hosted
+  // mandate-update page; fall back to email when it is not configured, so the
+  // customer is never told to reactivate with no way to do it.
+  const dunning = props.dunning;
+  const dunningHref = dunning
+    ? dunning.retryUrl ?? `mailto:${dunning.supportEmail}`
+    : null;
 
   const handleCheckout = (targetPlanId: PlanId) => {
     setPurchaseState({ kind: "checkout_starting", plan: targetPlanId });
@@ -133,8 +176,8 @@ export default function BillingClient(props: BillingClientProps) {
         key: keyId,
         subscription_id: subscriptionId,
         name: "Getnayi",
-        description: `${card?.nameOverride ?? card?.name ?? targetPlanId} — ${card?.price ?? ""}`.trim(),
-        theme: { color: "#C93E17" },
+        description: `${card?.nameOverride ?? card?.name ?? targetPlanId}  -  ${card?.price ?? ""}`.trim(),
+        theme: { color: colors.accentCta },
         prefill: { name: props.prefill.name ?? "", email: props.prefill.email },
         handler: async (response: Record<string, string | undefined>) => {
           const { razorpay_payment_id, razorpay_subscription_id, razorpay_signature } = response;
@@ -156,21 +199,31 @@ export default function BillingClient(props: BillingClientProps) {
                 plan: targetPlanId,
                 status: vj.subscriptionStatus === "authenticated" ? "mandate" : "confirmed",
               });
-              toast(vj.subscriptionStatus === "authenticated" ? "Payment received. Your plan activates once the UPI mandate is approved." : "Payment received — your plan is activating");
+              toast(vj.subscriptionStatus === "authenticated" ? "Payment received. Your plan activates once the UPI mandate is approved." : "Payment received  -  your plan is activating");
+              setTimeout(() => router.refresh(), 1500);
+            } else if (vr.status === 403 && vj?.error?.code === "CREATOR_APPROVAL_REQUIRED") {
+              // The approval gate held at activation (BUG-002). Saying
+              // "confirmation is delayed" here would be false: this plan will
+              // not activate until the application is approved, so say that.
+              setPurchaseState({ kind: "idle" });
+              setCheckoutError(
+                vj?.error?.message ?? "This plan activates once your application is approved."
+              );
+              toast("This plan activates once your creator application is approved.");
               setTimeout(() => router.refresh(), 1500);
             } else {
               setPurchaseState({ kind: "payment_failed" });
-              toast("Payment received — confirmation is delayed; your plan activates automatically.");
+              toast("Payment received  -  confirmation is delayed; your plan activates automatically.");
             }
           } catch {
             setPurchaseState({ kind: "payment_failed" });
-            toast("Payment received — confirmation is delayed; your plan activates automatically.");
+            toast("Payment received  -  confirmation is delayed; your plan activates automatically.");
           }
         },
         modal: {
           ondismiss: () => {
             setPurchaseState({ kind: "idle" });
-            toast("Checkout closed — you have not been charged.");
+            toast("Checkout closed  -  you have not been charged.");
           },
         },
       } as any);
@@ -184,6 +237,62 @@ export default function BillingClient(props: BillingClientProps) {
 
   const isCheckingOutCard = (cardId: PlanId): boolean =>
     purchaseState.kind === "checkout_starting" && purchaseState.plan === cardId;
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/billing/status", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = await res.json();
+        if (!cancelled && body?.pendingPlanChange) {
+          setPendingPlanChange(body.pendingPlanChange);
+        }
+      } catch {
+        if (!cancelled) setPendingPlanChange(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handlePlanChange(targetPlanId: PlanId) {
+    setPlanChangePlan(targetPlanId);
+    setCheckoutError(null);
+    try {
+      const res = await fetch("/api/billing/plan-change", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toPlanId: targetPlanId }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body?.ok) {
+        setPendingPlanChange({ toPlan: targetPlanId, since: new Date().toISOString() });
+        toast(`Plan change to ${planDisplayName(targetPlanId)} scheduled.`);
+        router.refresh();
+        return;
+      }
+      const code = typeof body?.error?.code === "string" ? body.error.code : null;
+      if (code === "NO_ACTIVE_SUBSCRIPTION" || code === "NO_SUBSCRIPTION_REF") {
+        handleCheckout(targetPlanId);
+        return;
+      }
+      const message = body?.error?.message ?? "Could not change plan";
+      setCheckoutError(message);
+      toast(message);
+    } catch {
+      setCheckoutError("Network error. Please try again.");
+      toast("Network error. Please try again.");
+    } finally {
+      setPlanChangePlan(null);
+    }
+  }
+
+  const handlePlanCardAction = (targetPlanId: PlanId) => {
+    if (isEntitled) void handlePlanChange(targetPlanId);
+    else handleCheckout(targetPlanId);
+  };
 
   return (
     <div className="st-root">
@@ -199,6 +308,50 @@ export default function BillingClient(props: BillingClientProps) {
       <div className="st-shell st-price">
         <PurchaseStateBanner purchaseState={purchaseState} effectiveCycle={effectiveCycle} />
 
+        {/* A live pending row makes /api/billing/checkout answer 409. Say so
+            here, before the customer clicks Buy and meets an unexplained
+            error. The checkout page itself expires in 30 minutes. */}
+        {props.pendingCheckout && !purchaseInFlight && (
+          <section className="st-processing" role="status" aria-live="polite">
+            <div className="st-processingIcon">
+              <Clock size={18} strokeWidth={2} aria-hidden />
+            </div>
+            <div className="st-processingBody">
+              <h2 className="st-processingTitle">Checkout already in progress</h2>
+              <p className="st-processingText">
+                You already have a checkout open
+                {props.pendingCheckout.planId
+                  ? ` for ${planDisplayName(props.pendingCheckout.planId as PlanId)}`
+                  : ""}
+                . Finish it in the payment window, or start again once it expires  -  an abandoned
+                checkout clears itself after 30 minutes.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* A scheduled plan change (POST /api/billing/plan-change) is persisted
+            server-side and reported by /api/billing/status. Say so until the
+            webhook lands the new plan, so the CTA can't be mistaken for a no-op. */}
+        {pendingPlanChange && isEntitled && !purchaseInFlight && (
+          <section className="st-processing" role="status" aria-live="polite">
+            <div className="st-processingIcon">
+              <Clock size={18} strokeWidth={2} aria-hidden />
+            </div>
+            <div className="st-processingBody">
+              <h2 className="st-processingTitle">Plan change scheduled</h2>
+              <p className="st-processingText">
+                Switching to{" "}
+                {isPlanId(pendingPlanChange.toPlan)
+                  ? planDisplayName(pendingPlanChange.toPlan)
+                  : pendingPlanChange.toPlan}
+                {renewsAt ? ` -  effective ${formatDate(renewsAt)}.` : "."} Your current plan
+                stays active until then.
+              </p>
+            </div>
+          </section>
+        )}
+
         {exhausted ? (
           <section className="st-priceHero">
             <span className="st-priceEyebrow">Out of uploads</span>
@@ -211,12 +364,46 @@ export default function BillingClient(props: BillingClientProps) {
             <h2 className="st-priceH1">Your paid features are paused.</h2>
             <p className="st-priceSub">Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.</p>
           </section>
-        ) : isEntitled ? null : (
+        ) : isEntitled ? (
+          null
+        ) : (
           <section className="st-priceHero">
             <span className="st-priceEyebrow">{props.config.eyebrow}</span>
             <h2 className="st-priceH1">{props.config.headline}</h2>
             <p className="st-priceSub">{props.config.subhead}</p>
             <div className="st-priceHeroRule" />
+          </section>
+        )}
+
+        {/* Failed-renewal recovery. Rendered above the plan grid so the way back
+            is the first thing a PAST_DUE customer sees, not a scroll away.
+            Suppressed while a checkout is in flight  -  that customer has not
+            failed a payment, and telling them so would be wrong. */}
+        {dunning && dunningHref && !props.pendingCheckout && (
+          <section className="st-dun" role="status">
+            <div className="st-dunIcon">
+              <CreditCard size={20} strokeWidth={2} aria-hidden />
+            </div>
+            <div className="st-dunBody">
+              <h2 className="st-dunTitle">We couldn&apos;t take your payment</h2>
+              <p className="st-dunText">
+                Your plan is paused, not cancelled. Retry the payment or update your mandate and
+                your analytics, priority review and upload allowance come straight back  -  nothing
+                was deleted. Stuck? Email{" "}
+                <a href={`mailto:${dunning.supportEmail}`}>{dunning.supportEmail}</a>.
+              </p>
+              <div className="st-dunActions">
+                <a
+                  href={dunningHref}
+                  className="st-btn st-btn--primary"
+                  {...(dunning.retryUrl
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                >
+                  {dunning.retryUrl ? "Retry payment" : "Email support"}
+                </a>
+              </div>
+            </div>
           </section>
         )}
 
@@ -226,11 +413,26 @@ export default function BillingClient(props: BillingClientProps) {
             subscription={props.subscription}
             entitlements={props.entitlements}
             quota={props.quota}
+            // Same offer the plan grid prices from, so the hero can never quote
+            // a number checkout would not charge.
+            planOffer={props.plans.find((p) => p.id === props.subscription.plan) ?? null}
           />
         )}
 
-        {/* Cycle switcher for non-entitled users browsing upgrades */}
-        {!purchaseInFlight && !isEntitled && annualSellable && (
+        {/* Unapproved visitor: check the application, then apply. Rendered
+            before every plan surface so status is never mistaken for a plan
+            they are already able to buy. */}
+        {!purchaseInFlight && !props.approved && (
+          <ApplicationChecklist
+            creator={props.application.creator}
+            brand={props.application.brand}
+            intent={props.intent}
+          />
+        )}
+
+        {/* Cycle switcher for non-entitled users browsing upgrades. Approved
+            only  -  there is no cycle to pick while checkout is still locked. */}
+        {!purchaseInFlight && props.approved && !isEntitled && annualSellable && (
           <div className="st-cycleWrap">
             <div className="st-cycle">
               <div className="st-cyclePill" data-annual={cycle === "annual"} />
@@ -260,39 +462,46 @@ export default function BillingClient(props: BillingClientProps) {
           </div>
         )}
 
-        {/* Plan grid for non-entitled users */}
-        {!isEntitled && !purchaseInFlight && (
-          <PlanGrid
-            plans={props.plans}
-            purchasable={props.purchasable}
-            introHints={props.introHints}
-            cycle={cycle}
-            effectiveCycle={effectiveCycle}
-            plan={plan}
-            isEntitled={isEntitled}
-            isHighest={isHighest}
-            purchaseInFlight={purchaseInFlight}
-            onCheckout={handleCheckout}
-            isCheckingOutCard={isCheckingOutCard}
-            checkoutError={checkoutError}
-            config={props.config}
-            selectedPlan={selectedPlan}
-            onSelectPlan={setSelectedPlan}
-          />
-        )}
+        {/* Plan grid, Elite strip and comparison table are all plan surfaces.
+            Hidden only while the creator block below will render  -  otherwise an
+            approved creator following an ?intent=creator link gets no plans at
+            all. Gated on `approved` first: this is the one block that carries
+            Buy buttons, so it is where an unqualified visitor must stop. */}
+        {!purchaseInFlight &&
+          props.approved &&
+          (props.intent !== "creator" || props.isCreator) && (
+          <>
+            <PlanGrid
+              plans={props.plans}
+              purchasable={props.purchasable}
+              introHints={props.introHints}
+              cycle={cycle}
+              effectiveCycle={effectiveCycle}
+              plan={plan}
+              isEntitled={isEntitled}
+              isHighest={isHighest}
+              purchaseInFlight={purchaseInFlight}
+              planChangePlan={planChangePlan}
+              onCheckout={handlePlanCardAction}
+              isCheckingOutCard={isCheckingOutCard}
+              checkoutError={checkoutError}
+              config={props.config}
+              selectedPlan={selectedPlan}
+              onSelectPlan={setSelectedPlan}
+            />
 
-        <div className="st-planNote" style={{ marginTop: 16 }}></div>
+            <div className="st-planNote" style={{ marginTop: 16 }}></div>
 
-        {/* Elite strip */}
-        {!purchaseInFlight && (
-          <div className="st-eliteWrap">
-            <EliteStrip plans={props.plans} />
-          </div>
-        )}
+            <div className="st-eliteWrap">
+              <EliteStrip
+                plans={props.plans}
+                currentPlanName={props.plans.find((p) => p.id === plan)?.name}
+                onSwitched={refresh}
+              />
+            </div>
 
-        {/* Comparison table - always expanded */}
-        {!purchaseInFlight && (
-          <ComparisonTable plans={props.plans} currentPlan={plan} />
+            <ComparisonTable plans={props.plans} currentPlan={plan} />
+          </>
         )}
 
         {/* Trust strip - highlighted box */}
@@ -303,6 +512,23 @@ export default function BillingClient(props: BillingClientProps) {
             </span>
           ))}
         </div>
+
+        {/* Creator application  -  only on the creator funnel, and only until approved. */}
+        {!purchaseInFlight && props.intent === "creator" && !props.isCreator && (
+          <CreatorApplication
+            subscriptionPlan={plan}
+            subscriptionStatus={status}
+            onSubmitted={refresh}
+            onCheckout={handleCheckout}
+            plans={props.plans}
+            approved={props.approved}
+          />
+        )}
+
+        {/* Read-only plan detail last: by now the visitor has seen their
+            application status and the form itself, so prices land as reference
+            material rather than an invitation to check out. */}
+        {!purchaseInFlight && !props.approved && <ReadOnlyPlans plans={props.plans} />}
 
         <p className="st-footnote">
           Access unlocks as soon as your payment is confirmed, and stays active until the end of the period you paid for. Razorpay processes the payment; card details never reach our servers.

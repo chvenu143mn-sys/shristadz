@@ -19,7 +19,7 @@ export default async function SavedPage() {
     const { data, error } = await supabase.rpc("get_saved_videos", {
       p_user_id: user.id,
       p_limit: clampLimit(null, 50),
-      p_cursor: null,
+      p_cursor: undefined,
     });
     if (error) throw error;
     const result = data as { items?: unknown[]; nextCursor?: string | null } | null;

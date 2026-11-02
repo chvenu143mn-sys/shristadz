@@ -12,7 +12,7 @@ export type Testimonial = {
   /** Stable id so the admin panel can reorder without collisions. */
   id: string;
   name: string;
-  /** e.g. "@maya.builds" — shown under the name. */
+  /** e.g. "@maya.builds"  -  shown under the name. */
   handle: string;
   /** Avatar image URL. Empty renders initials instead. */
   avatarUrl: string;

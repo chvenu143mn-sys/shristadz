@@ -39,7 +39,8 @@ export async function POST(
       throw error;
     }
 
-    const following = data?.following ?? false;
+    const followResult = data as { following?: unknown } | null;
+    const following = typeof followResult?.following === "boolean" ? followResult.following : false;
     let followerCount: number | null = null;
     try {
       const { data: row } = await supabase

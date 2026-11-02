@@ -50,7 +50,7 @@ const CATEGORIES: CookieCategory[] = [
   {
     id: "local",
     name: "Local storage",
-    description: "Stored in your browser only — never sent to a third party.",
+    description: "Stored in your browser only  -  never sent to a third party.",
     locked: true,
     purpose: null,
     cookies: [

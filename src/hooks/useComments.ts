@@ -28,7 +28,7 @@ function cursorOf(data: { nextCursor?: unknown }): string | null {
 }
 
 /**
- * Unified comment layer — the single posting path for BOTH the feed comments
+ * Unified comment layer  -  the single posting path for BOTH the feed comments
  * sheet and the /video/[id]/comments page. Server response is the only source
  * of truth: no fake optimistic inserts, no success toast on failure.
  */
@@ -90,7 +90,7 @@ export function useComments(videoId: string) {
 
   const throttledReload = useThrottledLive(reload, 15_000);
 
-  // Someone else commented while this sheet is open — pull it in live.
+  // Someone else commented while this sheet is open  -  pull it in live.
   // Skipped mid-post so the optimistic pending row never flickers.
   useLiveTable({
     table: "Comment",

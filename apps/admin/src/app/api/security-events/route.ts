@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 const LIMIT = 500;
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
     const admin = createAdminClient();
@@ -50,6 +51,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ entries: rows, stats, total: rows.length, limit: LIMIT });
   } catch (error) {
     console.error("Admin security events API error:", error);
-    return NextResponse.json({ error: "Failed to fetch security events" }, { status: 500 });
+    return adminError(request, "Failed to fetch security events", 500);
   }
 }

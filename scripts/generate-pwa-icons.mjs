@@ -3,6 +3,19 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
+// Refuses to run without --allow-master-rewrite (same fail-closed guard as
+// scripts/render-brand.mjs): the committed rasters in public/ are shipped
+// assets and must not be silently regenerated (DESIGN-003).
+if (!process.argv.includes("--allow-master-rewrite")) {
+  console.error(
+    "generate-pwa-icons.mjs writes shipped rasters in public/ (favicons, " +
+    "apple-touch-icon, PWA icons, PWABuilder screenshots). They are correct " +
+    "as committed; regenerate only as part of a deliberate re-authoring, " +
+    "with --allow-master-rewrite."
+  );
+  process.exit(1);
+}
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.join(__dirname, "../public");
 
@@ -15,7 +28,7 @@ function svgIcon(size, { maskable = false } = {}) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
   <rect width="${size}" height="${size}" rx="${bgRadius}" fill="#000000"/>
   <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="${fontSize}" fill="#FFFFFF" letter-spacing="-0.04em">G</text>
-  <circle cx="${dotX}" cy="${dotY}" r="${dotR}" fill="#FF6A00"/>
+  <circle cx="${dotX}" cy="${dotY}" r="${dotR}" fill="#E8491D"/>
 </svg>`;
 }
 
@@ -55,7 +68,7 @@ async function generate() {
         <text x="0" y="-20" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-weight="700" font-size="${w > 1000 ? 64 : 42}" fill="#FFFFFF" letter-spacing="-0.03em">Getnayi</text>
         <text x="0" y="${w > 1000 ? 40 : 30}" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-weight="400" font-size="${w > 1000 ? 22 : 16}" fill="rgba(255,255,255,0.70)">Discover. Learn. Shop Confidently.</text>
       </g>
-      <rect x="${w/2 - 120}" y="${h/2 + 60}" width="240" height="48" rx="12" fill="#FF6A00"/>
+      <rect x="${w/2 - 120}" y="${h/2 + 60}" width="240" height="48" rx="12" fill="#C93E17"/>
       <text x="${w/2}" y="${h/2 + 90}" text-anchor="middle" font-family="-apple-system, sans-serif" font-weight="600" font-size="15" fill="#FFFFFF">Explore Feed</text>
       <text x="${w/2}" y="${h - 40}" text-anchor="middle" font-family="-apple-system, sans-serif" font-weight="400" font-size="12" fill="rgba(255,255,255,0.32)">getnayi.com • Short-form video product discovery</text>
     </svg>`;

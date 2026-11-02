@@ -1,5 +1,5 @@
 import { Camera } from "lucide-react";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 
 type EditAvatarPickerProps = {
   photoInputRef: React.RefObject<HTMLInputElement | null>;

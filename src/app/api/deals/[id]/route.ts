@@ -46,6 +46,23 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   };
   const brand = Array.isArray(row.brand) ? row.brand[0] : row.brand;
 
+  // Business verification must be derived exclusively from BrandProfile.isBrandVerified.
+  // Fail-closed: a missing profile or failed query never grants a verified badge.
+  let brandVerified = false;
+  try {
+    const { data: bpData, error: bpError } = await supabase
+      .from("BrandProfile")
+      .select("isBrandVerified")
+      .eq("userId", deal.brandId as string)
+      .maybeSingle();
+    if (bpError) {
+      console.error("[deals] brand profile query failed:", bpError.message);
+    }
+    brandVerified = bpData?.isBrandVerified === true;
+  } catch (e) {
+    console.error("[deals] brand profile query threw:", e);
+  }
+
   return NextResponse.json(
     {
       deal: {
@@ -68,7 +85,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           name: (brand?.name as string) ?? "Brand",
           username: (brand?.username as string) ?? "",
           image: (brand?.image as string | null) ?? null,
-          verified: Boolean(brand?.isVerified),
+          verified: brandVerified,
         },
         products: (row.products ?? []).map((p) => ({
           id: p.id,

@@ -2,7 +2,7 @@
 
 import { TriangleAlert } from "lucide-react";
 import { cn } from "@/utils/cn";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 
 type ErrorStateProps = {
   title?: string;

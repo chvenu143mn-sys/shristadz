@@ -1,94 +1,86 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { ChevronLeft, Clock, CreditCard, Shield, Smartphone, CalendarX } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { useBack } from "@/hooks/useBack";
-import {
-  AlertTriangle,
-  CalendarX,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  Minus,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  TrendingUp,
-} from "lucide-react";
-import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
-import { PlanRank } from "@/lib/entitlements/types";
-import {
-  annualPerMonth,
-  planDisplayName,
-  rupees,
-  type PlanOffer,
-} from "@/lib/plan-presentation";
-import type { BillingCycle, PricingConfig } from "@/lib/pricing-types";
-import { validateCreatorDisplayName } from "@/lib/applications";
+import type { Entitlements, PlanId, Subscription } from "@/lib/entitlements/types";
+import { PLAN_ORDER, PlanRank, isPlanId } from "@/lib/entitlements/types";
+import { STATUS_LABELS, planDisplayName, type PlanOffer } from "@/lib/plan-presentation";
+import type { BillingCycle } from "@/lib/pricing-types";
+import { colors } from "@/design-system";
+import { RazorpayWindow, loadCheckoutJs } from "@/lib/razorpay-checkout";
+import { PurchaseStateBanner } from "./PurchaseStateBanner";
+import { ApplicationChecklist } from "./ApplicationChecklist";
+import { ReadOnlyPlans } from "./ReadOnlyPlans";
+import type { BrandPathRow, CreatorPathRow } from "@/lib/account-paths";
+import { CurrentPlanHero } from "./CurrentPlanHero";
+import { PlanGrid } from "./PlanGrid";
+import { ComparisonTable } from "./ComparisonTable";
+import { EliteStrip } from "./EliteStrip";
+import { CreatorApplication } from "@/features/settings/CreatorApplication";
 import "@/features/settings/settings.css";
-import "@/features/settings/billing.css";
 import "@/features/auth/auth.css";
 
-type CategoryOpt = { id: string; name: string };
-
-type BillingClientProps = {
-  plan: PlanId;
-  status: PlanStatus;
-  renewsAt: string | null;
+export interface BillingClientProps {
+  subscription: Subscription;
   entitlements: Entitlements;
   quota: { used: number; limit: number; remaining: number };
-  dunning: { retryUrl: string | null; supportEmail: string } | null;
   plans: PlanOffer[];
   purchasable: Record<PlanId, { monthly: boolean; annual: boolean }>;
   introHints: Record<PlanId, { firstPaise: number; thenPaise: number } | null>;
   prefill: { name: string | null; email: string };
-  config: PricingConfig;
+  config: {
+    eyebrow: string;
+    headline: string;
+    subhead: string;
+    ctaLabel: string;
+    targetPlan: PlanId;
+    ctaReassurance: string;
+    defaultCycle: BillingCycle;
+    annualNote: string;
+  };
   intent: "creator" | null;
   isCreator: boolean;
-  creatorSetupComplete: boolean;
+  /**
+   * Whether this account is an approved creator or brand. Server-computed by
+   * `canSeeBilling`, the same predicate the settings nav uses to decide whether
+   * to link here at all. When false the page becomes a funnel: checklist, then
+   * application, then read-only plan detail  -  and no checkout anywhere.
+   */
+  approved: boolean;
+  /** The applicant's real, per-path application state for the checklist. */
+  application: { creator: CreatorPathRow; brand: BrandPathRow };
   pendingCheckout: { planId: string | null; since: string | null } | null;
-};
+  /**
+   * Recovery affordance for a failed renewal. Null for everyone else. The page
+   * used to compute this and drop it on the floor, so a PAST_DUE subscriber was
+   * told to "Reactivate" with nothing to reactivate with.
+   */
+  dunning: { retryUrl: string | null; supportEmail: string } | null;
+}
 
-const STATUS_LABELS: Record<PlanStatus, string> = {
-  NONE: "No plan",
-  ACTIVE: "Active",
-  PAST_DUE: "Payment due",
-  CANCELLED: "Cancelled",
-  EXPIRED: "Expired",
-  REFUNDED: "Refunded",
-  CHARGEBACK: "Disputed",
-};
-
-/** Identity framing, not feature framing: who you get to be on this tier. */
-const TIER_FOR: Record<PlanId, string> = {
-  FREE: "For finding out whether people buy through your videos.",
-  PRO: "For creators who publish on a schedule and watch what converts.",
-  GOLD: "For creators who publish daily and decide from the numbers.",
-  ELITE: "For established creators working directly with brands.",
-};
+export type { PurchaseState };
+type PurchaseState =
+  | { kind: "idle" }
+  | { kind: "checkout_starting"; plan: PlanId }
+  | { kind: "confirming" }
+  | { kind: "success"; plan: PlanId; status: "confirmed" | "mandate" }
+  | { kind: "payment_failed" };
 
 const FAQ: { q: string; a: string }[] = [
-  {
-    q: "Can I cancel whenever I want?",
-    a: "Yes. No lock-in, no cancellation fee. Turn off auto-renew and your plan runs to the end of the period you already paid for.",
-  },
-  {
-    q: "How does the monthly payment work?",
-    a: "You approve a UPI AutoPay mandate once, and Razorpay charges the same amount each cycle. Your plan never lapses because you forgot to renew.",
-  },
-  {
-    q: "What happens when I use my monthly uploads?",
-    a: "Uploads pause until your allowance resets next month. Nothing is deleted and your existing videos keep working. You can upgrade any time to raise the limit immediately.",
-  },
-  {
-    q: "Do I need to pay to sell through my videos?",
-    a: "No. Product tags and store links work on every plan, including Free. Paying raises how much you can publish and unlocks the analytics that show which videos drive clicks.",
-  },
-  {
-    q: "Is my payment information safe?",
-    a: "Razorpay processes the payment and holds your card and UPI details. Card numbers never reach Getnayi's servers and are never stored in our database.",
-  },
+  { q: "Can I cancel whenever I want?", a: "Yes. No lock-in, no cancellation fee. Turn off auto-renew and your plan runs to the end of the period you already paid for." },
+  { q: "How does the monthly payment work?", a: "You approve a UPI AutoPay mandate once, and Razorpay charges the same amount each cycle. Your plan never lapses because you forgot to renew." },
+  { q: "What happens when I use my monthly uploads?", a: "Uploads pause until your allowance resets next month. Nothing is deleted. You can upgrade any time to raise the limit immediately." },
+  { q: "Do I need to pay to sell through your videos?", a: "No. Product tags and store links work on every plan, including Free. Paying raises how much you can publish and unlocks analytics." },
+  { q: "Is my payment information safe?", a: "Razorpay processes the payment and holds your card and UPI details. Card numbers never reach Getnayi's servers." },
+];
+
+const TRUST_ITEMS: { icon: React.ReactNode; label: string }[] = [
+  { icon: <Shield size={14} strokeWidth={2} />, label: "Payments secured by Razorpay" },
+  { icon: <Smartphone size={14} strokeWidth={2} />, label: "UPI AutoPay, cards, netbanking" },
+  { icon: <CalendarX size={14} strokeWidth={2} />, label: "Cancel anytime" },
 ];
 
 function formatDate(iso: string): string {
@@ -97,584 +89,103 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function Mark({ on }: { on: boolean }) {
-  return (
-    <span className={`sub-cmpMark${on ? " sub-cmpMark--on" : ""}`}>
-      {on ? (
-        <Check size={15} strokeWidth={2.5} aria-label="Included" />
-      ) : (
-        <Minus size={15} strokeWidth={2.5} aria-label="Not included" />
-      )}
-    </span>
-  );
-}
-
-function CreatorApplication({
-  subscriptionPlan,
-  subscriptionStatus,
-  onSubmitted,
-  plans,
-}: {
-  subscriptionPlan: string;
-  subscriptionStatus: string;
-  onSubmitted: () => void;
-  plans: PlanOffer[];
-}) {
+export default function BillingClient(props: BillingClientProps) {
   const router = useRouter();
   const { toast } = useToast();
-  type Phase = "plan" | "form" | "submitted" | "review";
-  const [phase, setPhase] = useState<Phase>("plan");
-  const [selectedPlan, setSelectedPlan] = useState<PlanId>(
-    subscriptionPlan === "FREE" ? "PRO" : (subscriptionPlan as PlanId)
-  );
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [categories, setCategories] = useState<CategoryOpt[]>([]);
-  const [existingApplication, setExistingApplication] = useState<any>(null);
-
-  const [displayName, setDisplayName] = useState("");
-  const [tagline, setTagline] = useState("");
-  const [bio, setBio] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [instagramHandle, setInstagramHandle] = useState("");
-  const [youtubeHandle, setYoutubeHandle] = useState("");
-  const [websiteUrl, setWebsiteUrl] = useState("");
-  const [contentSampleUrl, setContentSampleUrl] = useState("");
-  const [contentSampleType, setContentSampleType] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function loadApplication() {
-      try {
-        const res = await fetch("/api/creator/application", { cache: "no-store" });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.application) {
-            setExistingApplication(json.application);
-            if (json.application.status === "APPROVED") {
-              setPhase("submitted");
-              onSubmitted();
-            } else if (json.application.status === "REJECTED") {
-              setPhase("form");
-            } else if (
-              json.application.status === "PENDING" ||
-              json.application.status === "REVIEW"
-            ) {
-              // Under review: stay visible with a status banner instead of
-              // falling through to the plan list (which hid the pending state
-              // on every reload). Do NOT call onSubmitted — the parent hides
-              // this component once submitted is signalled.
-              setPhase("review");
-            }
-          }
-        }
-      } catch {
-        // silent
-      }
-    }
-
-    async function loadCategories() {
-      try {
-        const res = await fetch("/api/categories", { cache: "no-store" });
-        if (res.ok) {
-          const json = await res.json();
-          setCategories((prev) => {
-            const next = json.categories ?? [];
-            return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
-          });
-        }
-      } catch {
-        // silent
-      }
-    }
-
-    void loadApplication();
-    void loadCategories();
-  }, [onSubmitted]);
-
-  const handlePlanSelect = (plan: PlanId) => {
-    setSelectedPlan(plan);
-    setError(null);
-
-    if (plan === "FREE") {
-      setPhase("form");
-      return;
-    }
-
-    if (subscriptionPlan === plan && subscriptionStatus === "ACTIVE") {
-      setPhase("form");
-      return;
-    }
-
-    if (plan === "PRO" || plan === "GOLD") {
-      router.push("/settings/billing");
-      return;
-    }
-
-    setPhase("form");
-  };
-
-  const handleApply = async () => {
-    const nameCheck = validateCreatorDisplayName(displayName);
-    if (!nameCheck.ok) {
-      setError(nameCheck.error);
-      return;
-    }
-
-    setSubmitting(true);
-    setError(null);
-
-    try {
-      const res = await fetch("/api/creator/application", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          displayName: displayName.trim(),
-          tagline: tagline.trim() || null,
-          bio: bio.trim() || null,
-          categoryId: categoryId || null,
-          instagramHandle: instagramHandle.trim() || null,
-          youtubeHandle: youtubeHandle.trim() || null,
-          websiteUrl: websiteUrl.trim() || null,
-          contentSampleUrl: contentSampleUrl.trim() || null,
-          contentSampleType: contentSampleType,
-        }),
-      });
-
-      const json = await res.json();
-
-      if (!res.ok) {
-        setError(json?.error?.message || "Could not submit your application.");
-        setSubmitting(false);
-        return;
-      }
-
-      setPhase("review");
-      onSubmitted();
-      toast("Your creator application is under review.");
-    } catch {
-      setError("Network error. Please try again.");
-      setSubmitting(false);
-    }
-  };
-
-  if (phase === "submitted") {
-    return null;
-  }
-
-  if (phase === "review") {
-    return (
-      <section className="st-rise st-rise--3" role="status">
-        <h2 className="au-title" style={{ margin: 0, marginBottom: 4 }}>
-          Application under review
-        </h2>
-        <p className="au-sub" style={{ marginTop: 4, marginBottom: 0 }}>
-          We received your creator application and will notify you once it is
-          reviewed. You can upload as soon as it is approved.
-        </p>
-      </section>
-    );
-  }
-
-  if (phase === "form") {
-    return (
-      <section className="st-rise st-rise--3">
-        <h2 className="au-title" style={{ margin: 0, marginBottom: 4 }}>
-          {existingApplication?.status === "REJECTED"
-            ? "Update your application"
-            : "Apply to be a creator"}
-        </h2>
-        <p className="au-sub" style={{ marginTop: 4, marginBottom: 16 }}>
-          {existingApplication?.status === "REJECTED"
-            ? "Update your details so we can re-review your application."
-            : "Fill in your details so we can verify your account and get you publishing."}
-        </p>
-
-        <div className="au-form">
-          <div className="au-field">
-            <input
-              type="text"
-              className="au-fieldBox"
-              placeholder="Display name"
-              value={displayName || existingApplication?.displayName || ""}
-              onChange={(e) => setDisplayName(e.target.value)}
-              maxLength={50}
-            />
-            {error && <p className="au-fieldError" role="alert">{error}</p>}
-          </div>
-
-          <div className="au-field">
-            <input
-              type="text"
-              className="au-fieldBox"
-              placeholder="Tagline (e.g. Beauty reviews & hauls)"
-              value={tagline || existingApplication?.tagline || ""}
-              onChange={(e) => setTagline(e.target.value)}
-              maxLength={80}
-            />
-          </div>
-
-          <div className="au-field">
-            <textarea
-              className="au-fieldBox"
-              placeholder="Bio"
-              value={bio || existingApplication?.bio || ""}
-              onChange={(e) => setBio(e.target.value)}
-              rows={3}
-              maxLength={300}
-              style={{ resize: "vertical" }}
-            />
-          </div>
-
-          <div className="au-field">
-            <select
-              className="au-fieldBox"
-              value={categoryId || existingApplication?.categoryId || ""}
-              onChange={(e) => setCategoryId(e.target.value || null)}
-            >
-              <option value="">Select a content category</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="au-field">
-            <input
-              type="text"
-              className="au-fieldBox"
-              placeholder="Instagram handle"
-              value={instagramHandle || existingApplication?.instagramHandle || ""}
-              onChange={(e) => setInstagramHandle(e.target.value)}
-            />
-          </div>
-
-          <div className="au-field">
-            <input
-              type="text"
-              className="au-fieldBox"
-              placeholder="YouTube handle"
-              value={youtubeHandle || existingApplication?.youtubeHandle || ""}
-              onChange={(e) => setYoutubeHandle(e.target.value)}
-            />
-          </div>
-
-          <div className="au-field">
-            <input
-              type="url"
-              className="au-fieldBox"
-              placeholder="Website URL (optional)"
-              value={websiteUrl || existingApplication?.websiteUrl || ""}
-              onChange={(e) => setWebsiteUrl(e.target.value)}
-            />
-          </div>
-
-          <div className="au-field">
-            <input
-              type="url"
-              className="au-fieldBox"
-              placeholder="Content sample URL"
-              value={contentSampleUrl || existingApplication?.contentSampleUrl || ""}
-              onChange={(e) => setContentSampleUrl(e.target.value)}
-            />
-          </div>
-
-          <div className="au-field">
-            <select
-              className="au-fieldBox"
-              value={contentSampleType || ""}
-              onChange={(e) => setContentSampleType(e.target.value || null)}
-            >
-              <option value="">Content type</option>
-              <option value="video">Video review</option>
-              <option value="haul">Haul</option>
-              <option value="demo">Demo/tutorial</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="au-onboardingFooter">
-          <button
-            type="button"
-            onClick={handleApply}
-            disabled={submitting}
-            className="au-btn au-btn--primary"
-          >
-            {submitting
-              ? "Submitting…"
-              : existingApplication
-                ? "Update application"
-                : "Submit application"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setPhase("plan")}
-            className="au-btn au-btn--ghost"
-            style={{ marginTop: 8 }}
-          >
-            Back to plans
-          </button>
-        </div>
-      </section>
-    );
-  }
-
-  // Plan selection phase — shown when the user is not yet a creator
-  const planState = (id: PlanId) => ({
-    applied: subscriptionPlan === id,
-    active: subscriptionPlan === id && subscriptionStatus === "ACTIVE",
-  });
-  const planOffers = plans
-    .filter((p) => p.id !== "ELITE")
-    .map((p) => ({
-      id: p.id,
-      name: p.nameOverride ?? p.name,
-      tagline: p.summary ?? TIER_FOR[p.id],
-      price: planState(p.id).active ? "Active" : p.id === "FREE" ? "Free" : p.price,
-      features: p.features,
-      recommended: p.id === "PRO",
-      ...planState(p.id),
-    }));
-
-  return (
-    <section className="sub-apply" id="become-creator">
-      <div className="sub-applyHead">
-        <div>
-          <h2 className="sub-applyTitle">Become a creator</h2>
-          <p className="sub-applySub">
-            Choose a plan to unlock your creator workspace and start publishing product videos.
-          </p>
-        </div>
-        <p className="sub-applyCurrent">
-          Current: {planDisplayName(subscriptionPlan as PlanId)} ·{" "}
-          {STATUS_LABELS[subscriptionStatus as PlanStatus] ?? subscriptionStatus}
-        </p>
-      </div>
-
-      <div className="sub-applyList">
-        {planOffers.map((plan) => (
-          <button
-            key={plan.id}
-            type="button"
-            onClick={() => handlePlanSelect(plan.id)}
-            className="sub-applyCard"
-            data-sel={selectedPlan === plan.id}
-          >
-            <div className="sub-applyCardTop">
-              <div>
-                <div className="sub-applyPlan">
-                  {plan.name}
-                  {plan.recommended && <span className="sub-applyRec">Recommended</span>}
-                </div>
-                <p className="sub-applyTag">{plan.tagline}</p>
-              </div>
-              <div className="sub-applyPrice">{plan.price}</div>
-            </div>
-
-            <div className="sub-applyFeats">
-              {plan.features.map((f) => (
-                <div key={f} className="sub-applyFeat">
-                  <Check size={14} strokeWidth={2.5} aria-hidden />
-                  <span>{f}</span>
-                </div>
-              ))}
-            </div>
-
-            {plan.applied && plan.active ? (
-              <div className="sub-applyState sub-applyState--active">Active plan</div>
-            ) : plan.applied ? (
-              <div className="sub-applyState sub-applyState--applied">Applied</div>
-            ) : null}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-type RazorpayWindow = Window & {
-  Razorpay?: new (options: Record<string, unknown>) => { open: () => void };
-};
-
-let checkoutJsPromise: Promise<void> | null = null;
-function loadCheckoutJs(): Promise<void> {
-  if (!checkoutJsPromise) {
-    checkoutJsPromise = new Promise((resolve, reject) => {
-      const existing = document.querySelector<HTMLScriptElement>("script[data-rzp-checkout]");
-      if (existing) {
-        existing.addEventListener("load", () => resolve());
-        existing.addEventListener("error", () => reject(new Error("checkout.js failed")));
-        return;
-      }
-      const s = document.createElement("script");
-      s.src = "https://checkout.razorpay.com/v1/checkout.js";
-      s.async = true;
-      s.dataset.rzpCheckout = "";
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error("checkout.js failed"));
-      document.body.appendChild(s);
-    });
-  }
-  return checkoutJsPromise;
-}
-
-export default function BillingClient({
-  plan,
-  status,
-  renewsAt,
-  entitlements,
-  quota,
-  dunning,
-  plans,
-  purchasable,
-  introHints,
-  prefill,
-  config,
-  intent,
-  isCreator,
-  creatorSetupComplete,
-   pendingCheckout,
-}: BillingClientProps) {
-  const [applicationSubmitted, setApplicationSubmitted] = useState(false);
-  const handleApplicationSubmitted = useCallback(() => setApplicationSubmitted(true), []);
   const goBack = useBack("/settings");
-  const router = useRouter();
-  const { toast } = useToast();
+
+  // Stable identity: CreatorApplication lists onSubmitted in a useEffect dep
+  // array, so an inline arrow would refetch on every cycle/purchaseState change.
+  const refresh = useCallback(() => router.refresh(), [router]);
+
+  const { plan, status, renewsAt } = props.subscription;
   const isEntitled = status === "ACTIVE" && plan !== "FREE";
   const isPaidLapsed = plan !== "FREE" && !isEntitled;
-  const exhausted = quota.remaining === 0;
-  const usedPct =
-    quota.limit > 0 ? Math.min(100, Math.round((quota.used / quota.limit) * 100)) : 0;
+  const exhausted = props.quota.remaining === 0;
 
-  const target = plans.find((p) => p.id === config.targetPlan);
-  const free = plans.find((p) => p.id === "FREE");
-  const currentOffer = plans.find((p) => p.id === plan);
-
-  const multiple =
-    free && target && free.videoLimit > 0
-      ? Math.round(target.videoLimit / free.videoLimit)
-      : null;
-
-  const [cmpOpen, setCmpOpen] = useState(false);
-  const [cycle, setCycle] = useState<BillingCycle>(config.defaultCycle);
-  const [checkoutPlan, setCheckoutPlan] = useState<PlanId | null>(null);
+  const [cycle, setCycle] = useState<BillingCycle>(props.config.defaultCycle);
+  const [selectedPlan, setSelectedPlan] = useState<PlanId>(props.config.targetPlan);
+  const [purchaseState, setPurchaseState] = useState<PurchaseState>({ kind: "idle" });
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [checkoutErrorPlan, setCheckoutErrorPlan] = useState<PlanId | null>(null);
-  const [cancelState, setCancelState] = useState<"idle" | "confirming" | "processing" | "done">("idle");
-  const [cancelError, setCancelError] = useState<string | null>(null);
-  const [justUpgraded, setJustUpgraded] = useState<null | "confirmed" | "mandate" | "delayed">(
-    null
-  );
+  const [planChangePlan, setPlanChangePlan] = useState<PlanId | null>(null);
+  const [pendingPlanChange, setPendingPlanChange] = useState<{
+    toPlan: string;
+    since: string;
+  } | null>(null);
 
-  /** A cycle is sellable only when the SERVER catalog resolves it. */
   function sellable(cardId: PlanId, c: BillingCycle): boolean {
     if (cardId === "FREE" || cardId === "ELITE") return false;
-    return purchasable[cardId]?.[c === "annual" ? "annual" : "monthly"] ?? false;
+    return props.purchasable[cardId]?.[c === "annual" ? "annual" : "monthly"] ?? false;
   }
 
-  const annualSellable = plans.some((p) => p.hasAnnual && sellable(p.id, "annual"));
-  // If nothing can actually be bought yearly, never present the option.
+  const annualSellable = props.plans.some(
+    (p) => p.id !== "FREE" && p.id !== "ELITE" && sellable(p.id, "annual")
+  );
   const effectiveCycle: BillingCycle = annualSellable && cycle === "annual" ? "annual" : "monthly";
+  const purchaseInFlight = purchaseState.kind !== "idle";
 
-  const sellableRanks = (Object.keys(purchasable) as PlanId[])
-    .filter((id) => purchasable[id]?.monthly || purchasable[id]?.annual)
-    .map((id) => PlanRank[id]);
-  const highestSellableRank = sellableRanks.length ? Math.max(...sellableRanks) : -1;
-  const isHighest =
-    plan === "ELITE" || (highestSellableRank >= 0 && PlanRank[plan] >= highestSellableRank);
-  const mainPlans = plans.filter((p) => {
-    if (p.id === "ELITE") return false;
-    if (isEntitled) return PlanRank[p.id] >= PlanRank[plan];
-    return true;
-  });
-  const elitePlan = plans.find((p) => p.id === "ELITE") ?? null;
-  const showEliteStrip = Boolean(elitePlan) && (!isEntitled || plan !== "ELITE");
+  const highestRank = Math.max(
+    ...PLAN_ORDER.filter((p) => p !== "FREE" && p !== "ELITE").map((p) => PlanRank[p])
+  );
+  const isHighest = isEntitled && PlanRank[plan] >= highestRank;
 
-  const targetName = target?.nameOverride ?? target?.name ?? planDisplayName(config.targetPlan);
-  const hero = exhausted
-    ? {
-        eyebrow: "Out of uploads",
-        title: "You've used all your uploads this month.",
-        sub: `Free resets next month. ${targetName} gives you ${target?.videoLimit ?? 20} videos a month so a busy week never stops you publishing.`,
-      }
-    : status === "PAST_DUE"
-      ? {
-          eyebrow: "Payment incomplete",
-          title: "Your paid features are paused.",
-          sub: "Nothing was deleted. Fix the payment above and your analytics, priority review and upload allowance come straight back.",
-        }
-      : status === "CANCELLED" || status === "EXPIRED"
-        ? {
-            eyebrow: "Plan ended",
-            title: "Your subscription has ended.",
-            sub: "Nothing was deleted — your videos, links and profile are exactly as you left them. Subscribe again whenever you're ready.",
-          }
-        : status === "REFUNDED" || status === "CHARGEBACK"
-          ? {
-              eyebrow: "Subscription closed",
-              title: "This subscription was closed.",
-              sub: "Your content is untouched. Start a new subscription whenever you want to publish again.",
-            }
-          : isPaidLapsed
-            ? {
-                eyebrow: "Payment incomplete",
-                title: "Your paid features are paused.",
-                sub: "Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.",
-              }
-            : { eyebrow: config.eyebrow, title: config.headline, sub: config.subhead };
+  const title = props.isCreator || props.intent === "creator" ? "Creator & billing" : "Plan & billing";
 
-  const canBuyTarget = PlanRank[config.targetPlan] > PlanRank[plan];
+  // A failed renewal must always leave a way forward. Prefer the hosted
+  // mandate-update page; fall back to email when it is not configured, so the
+  // customer is never told to reactivate with no way to do it.
+  const dunning = props.dunning;
+  const dunningHref = dunning
+    ? dunning.retryUrl ?? `mailto:${dunning.supportEmail}`
+    : null;
 
-  async function handleCheckout(targetPlan: PlanId) {
-    setCheckoutPlan(targetPlan);
+  const handleCheckout = (targetPlanId: PlanId) => {
+    setPurchaseState({ kind: "checkout_starting", plan: targetPlanId });
     setCheckoutError(null);
-    setCheckoutErrorPlan(null);
+    void startCheckout(targetPlanId);
+  };
+
+  async function startCheckout(targetPlanId: PlanId) {
     try {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId: targetPlan, cycle: effectiveCycle }),
+        body: JSON.stringify({ planId: targetPlanId, cycle: effectiveCycle }),
       });
       const body = await res.json();
       if (!res.ok) {
         setCheckoutError(body?.error?.message ?? "Could not start checkout");
-        setCheckoutErrorPlan(targetPlan);
-        setCheckoutPlan(null);
+        setPurchaseState({ kind: "idle" });
         return;
       }
-
-      const subscriptionId = body.subscriptionId as string | undefined;
-      const keyId = body.keyId as string | undefined;
-      const checkoutUrl = body.checkoutUrl as string;
-      const openHostedFallback = () => {
-        // Hosted page remains the fallback (script blocked, no subscription
-        // id, ctor missing). "Starting…" stays lit until the redirect starts.
+      const subscriptionId = body.subscriptionId;
+      const keyId = body.keyId;
+      const checkoutUrl = body.checkoutUrl;
+      if (!subscriptionId || !keyId) {
         window.location.href = checkoutUrl;
-      };
-
-      if (!subscriptionId || !keyId) return openHostedFallback();
-      try {
-        await loadCheckoutJs();
-      } catch {
-        return openHostedFallback();
+        return;
       }
-      const RazorpayCtor = (window as RazorpayWindow).Razorpay;
-      if (!RazorpayCtor) return openHostedFallback();
-
-      const card = plans.find((p) => p.id === targetPlan);
+      await loadCheckoutJs();
+      const RazorpayCtor = (window as unknown as RazorpayWindow).Razorpay;
+      if (!RazorpayCtor) {
+        window.location.href = checkoutUrl;
+        return;
+      }
+      const card = props.plans.find((p) => p.id === targetPlanId);
       const rzp = new RazorpayCtor({
         key: keyId,
         subscription_id: subscriptionId,
         name: "Getnayi",
-        description: `${card?.name ?? targetPlan} — ${card?.price} ${card?.cadence ?? ""}`.trim(),
-        theme: { color: "#C93E17" },
-        prefill: { name: prefill.name ?? "", email: prefill.email },
+        description: `${card?.nameOverride ?? card?.name ?? targetPlanId}  -  ${card?.price ?? ""}`.trim(),
+        theme: { color: colors.accentCta },
+        prefill: { name: props.prefill.name ?? "", email: props.prefill.email },
         handler: async (response: Record<string, string | undefined>) => {
           const { razorpay_payment_id, razorpay_subscription_id, razorpay_signature } = response;
           if (!razorpay_payment_id || !razorpay_subscription_id || !razorpay_signature) {
-            return openHostedFallback();
+            window.location.href = checkoutUrl;
+            return;
           }
+          setPurchaseState({ kind: "confirming" });
           try {
             const vr = await fetch("/api/billing/verify", {
               method: "POST",
@@ -682,598 +193,357 @@ export default function BillingClient({
               body: JSON.stringify({ razorpay_payment_id, razorpay_subscription_id, razorpay_signature }),
             });
             const vj = await vr.json();
-            setCheckoutPlan(null);
             if (vr.ok && vj.ok) {
-              router.refresh();
-              setJustUpgraded(
-                vj.subscriptionStatus === "authenticated" ? "mandate" : "confirmed"
+              setPurchaseState({
+                kind: "success",
+                plan: targetPlanId,
+                status: vj.subscriptionStatus === "authenticated" ? "mandate" : "confirmed",
+              });
+              toast(vj.subscriptionStatus === "authenticated" ? "Payment received. Your plan activates once the UPI mandate is approved." : "Payment received  -  your plan is activating");
+              setTimeout(() => router.refresh(), 1500);
+            } else if (vr.status === 403 && vj?.error?.code === "CREATOR_APPROVAL_REQUIRED") {
+              // The approval gate held at activation (BUG-002). Saying
+              // "confirmation is delayed" here would be false: this plan will
+              // not activate until the application is approved, so say that.
+              setPurchaseState({ kind: "idle" });
+              setCheckoutError(
+                vj?.error?.message ?? "This plan activates once your application is approved."
               );
-              toast(
-                vj.subscriptionStatus === "authenticated"
-                  ? "Payment received. Your plan activates once the UPI mandate is approved."
-                  : "Payment received — your plan is activating"
-              );
+              toast("This plan activates once your creator application is approved.");
+              setTimeout(() => router.refresh(), 1500);
             } else {
-              // The webhook is still the primary path — never claim failure
-              // of money, only of this confirmation attempt.
-              setJustUpgraded("delayed");
-              toast("Payment received — confirmation is delayed; your plan activates automatically.");
+              setPurchaseState({ kind: "payment_failed" });
+              toast("Payment received  -  confirmation is delayed; your plan activates automatically.");
             }
           } catch {
-            setCheckoutPlan(null);
-            setJustUpgraded("delayed");
-            toast("Payment received — confirmation is delayed; your plan activates automatically.");
+            setPurchaseState({ kind: "payment_failed" });
+            toast("Payment received  -  confirmation is delayed; your plan activates automatically.");
           }
         },
         modal: {
           ondismiss: () => {
-            setCheckoutPlan(null);
-            toast("Checkout closed — you have not been charged.");
+            setPurchaseState({ kind: "idle" });
+            toast("Checkout closed  -  you have not been charged.");
           },
         },
-      });
+      } as any);
       rzp.open();
-      setCheckoutPlan(null);
+      setPurchaseState({ kind: "idle" });
     } catch {
+      setPurchaseState({ kind: "idle" });
       setCheckoutError("Network error. Please try again.");
-      setCheckoutErrorPlan(targetPlan);
-      setCheckoutPlan(null);
     }
   }
 
-  async function handleCancel() {
-    setCancelState("processing");
-    setCancelError(null);
+  const isCheckingOutCard = (cardId: PlanId): boolean =>
+    purchaseState.kind === "checkout_starting" && purchaseState.plan === cardId;
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/billing/status", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = await res.json();
+        if (!cancelled && body?.pendingPlanChange) {
+          setPendingPlanChange(body.pendingPlanChange);
+        }
+      } catch {
+        if (!cancelled) setPendingPlanChange(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handlePlanChange(targetPlanId: PlanId) {
+    setPlanChangePlan(targetPlanId);
+    setCheckoutError(null);
     try {
-      const res = await fetch("/api/billing/cancel", {
+      const res = await fetch("/api/billing/plan-change", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cancelAtPeriodEnd: true }),
+        body: JSON.stringify({ toPlanId: targetPlanId }),
       });
-      const body = await res.json();
-      if (!res.ok) {
-        setCancelError(body?.error?.message ?? "Could not cancel subscription");
-        setCancelState("confirming");
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body?.ok) {
+        setPendingPlanChange({ toPlan: targetPlanId, since: new Date().toISOString() });
+        toast(`Plan change to ${planDisplayName(targetPlanId)} scheduled.`);
+        router.refresh();
         return;
       }
-      setCancelState("done");
-      toast("Subscription will be cancelled at the end of the billing period.");
+      const code = typeof body?.error?.code === "string" ? body.error.code : null;
+      if (code === "NO_ACTIVE_SUBSCRIPTION" || code === "NO_SUBSCRIPTION_REF") {
+        handleCheckout(targetPlanId);
+        return;
+      }
+      const message = body?.error?.message ?? "Could not change plan";
+      setCheckoutError(message);
+      toast(message);
     } catch {
-      setCancelError("Network error. Please try again.");
-      setCancelState("confirming");
+      setCheckoutError("Network error. Please try again.");
+      toast("Network error. Please try again.");
+    } finally {
+      setPlanChangePlan(null);
     }
   }
 
-  // Show "Payment processing" state when a pending checkout exists
-  const isProcessing = Boolean(pendingCheckout);
+  const handlePlanCardAction = (targetPlanId: PlanId) => {
+    if (isEntitled) void handlePlanChange(targetPlanId);
+    else handleCheckout(targetPlanId);
+  };
 
   return (
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button
-            type="button"
-            onClick={goBack}
-            aria-label="Back to settings"
-            className="st-backbtn"
-          >
+          <button type="button" onClick={goBack} aria-label="Back to settings" className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <h1 className="st-topbar-title">
-            {isCreator || intent === "creator" ? "Creator & billing" : "Plan & billing"}
-          </h1>
+          <h1 className="st-topbar-title">{title}</h1>
         </div>
       </header>
 
       <div className="st-shell st-price">
-        {/* Dunning: a paused payment needs a way out, not just a label. */}
-        {status === "PAST_DUE" && (
-          <section className="sub-alert sub-alert--bad" role="alert">
-            <span className="sub-alertIcon">
-              <AlertTriangle size={17} strokeWidth={2.2} aria-hidden />
-            </span>
-            <div className="sub-alertBody">
-              <h2 className="sub-alertTitle">Your last payment didn&apos;t go through</h2>
-              <p className="sub-alertText">
-                Paid features are paused until it does. Your videos, analytics and uploads are all
-                still there — nothing was deleted.
+        <PurchaseStateBanner purchaseState={purchaseState} effectiveCycle={effectiveCycle} />
+
+        {/* A live pending row makes /api/billing/checkout answer 409. Say so
+            here, before the customer clicks Buy and meets an unexplained
+            error. The checkout page itself expires in 30 minutes. */}
+        {props.pendingCheckout && !purchaseInFlight && (
+          <section className="st-processing" role="status" aria-live="polite">
+            <div className="st-processingIcon">
+              <Clock size={18} strokeWidth={2} aria-hidden />
+            </div>
+            <div className="st-processingBody">
+              <h2 className="st-processingTitle">Checkout already in progress</h2>
+              <p className="st-processingText">
+                You already have a checkout open
+                {props.pendingCheckout.planId
+                  ? ` for ${planDisplayName(props.pendingCheckout.planId as PlanId)}`
+                  : ""}
+                . Finish it in the payment window, or start again once it expires  -  an abandoned
+                checkout clears itself after 30 minutes.
               </p>
-              <div className="sub-alertActions">
-                {dunning?.retryUrl ? (
-                  <a href={dunning.retryUrl} rel="noopener" className="sub-btn sub-btn--primary">
-                    Retry payment
-                  </a>
-                ) : (
-                  <a
-                    href={`mailto:${dunning?.supportEmail ?? "support@getnayi.com"}?subject=Payment%20issue`}
-                    className="sub-btn sub-btn--primary"
-                  >
-                    Contact support
-                  </a>
-                )}
+            </div>
+          </section>
+        )}
+
+        {/* A scheduled plan change (POST /api/billing/plan-change) is persisted
+            server-side and reported by /api/billing/status. Say so until the
+            webhook lands the new plan, so the CTA can't be mistaken for a no-op. */}
+        {pendingPlanChange && isEntitled && !purchaseInFlight && (
+          <section className="st-processing" role="status" aria-live="polite">
+            <div className="st-processingIcon">
+              <Clock size={18} strokeWidth={2} aria-hidden />
+            </div>
+            <div className="st-processingBody">
+              <h2 className="st-processingTitle">Plan change scheduled</h2>
+              <p className="st-processingText">
+                Switching to{" "}
+                {isPlanId(pendingPlanChange.toPlan)
+                  ? planDisplayName(pendingPlanChange.toPlan)
+                  : pendingPlanChange.toPlan}
+                {renewsAt ? ` -  effective ${formatDate(renewsAt)}.` : "."} Your current plan
+                stays active until then.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {exhausted ? (
+          <section className="st-priceHero">
+            <span className="st-priceEyebrow">Out of uploads</span>
+            <h2 className="st-priceH1">You&apos;ve used all your uploads this month.</h2>
+            <p className="st-priceSub">Free resets next month. {planDisplayName(props.config.targetPlan)} gives you {props.entitlements.videoLimit} videos a month.</p>
+          </section>
+        ) : isPaidLapsed ? (
+          <section className="st-priceHero">
+            <span className="st-priceEyebrow">Payment incomplete</span>
+            <h2 className="st-priceH1">Your paid features are paused.</h2>
+            <p className="st-priceSub">Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.</p>
+          </section>
+        ) : isEntitled ? (
+          null
+        ) : (
+          <section className="st-priceHero">
+            <span className="st-priceEyebrow">{props.config.eyebrow}</span>
+            <h2 className="st-priceH1">{props.config.headline}</h2>
+            <p className="st-priceSub">{props.config.subhead}</p>
+            <div className="st-priceHeroRule" />
+          </section>
+        )}
+
+        {/* Failed-renewal recovery. Rendered above the plan grid so the way back
+            is the first thing a PAST_DUE customer sees, not a scroll away.
+            Suppressed while a checkout is in flight  -  that customer has not
+            failed a payment, and telling them so would be wrong. */}
+        {dunning && dunningHref && !props.pendingCheckout && (
+          <section className="st-dun" role="status">
+            <div className="st-dunIcon">
+              <CreditCard size={20} strokeWidth={2} aria-hidden />
+            </div>
+            <div className="st-dunBody">
+              <h2 className="st-dunTitle">We couldn&apos;t take your payment</h2>
+              <p className="st-dunText">
+                Your plan is paused, not cancelled. Retry the payment or update your mandate and
+                your analytics, priority review and upload allowance come straight back  -  nothing
+                was deleted. Stuck? Email{" "}
+                <a href={`mailto:${dunning.supportEmail}`}>{dunning.supportEmail}</a>.
+              </p>
+              <div className="st-dunActions">
                 <a
-                  href={`mailto:${dunning?.supportEmail ?? "support@getnayi.com"}?subject=Payment%20issue`}
-                  className="sub-btn sub-btn--secondary"
+                  href={dunningHref}
+                  className="st-btn st-btn--primary"
+                  {...(dunning.retryUrl
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
                 >
-                  Get help
+                  {dunning.retryUrl ? "Retry payment" : "Email support"}
                 </a>
               </div>
             </div>
           </section>
         )}
 
-        {isProcessing && (
-          <section className="sub-alert sub-alert--soft" role="status" aria-live="polite">
-            <span className="sub-alertIcon">
-              <Sparkles size={17} strokeWidth={2.2} aria-hidden />
-            </span>
-            <div className="sub-alertBody">
-              <h2 className="sub-alertTitle">Payment in progress</h2>
-              <p className="sub-alertText">
-                Your subscription checkout is being set up. The page will update automatically once
-                payment is confirmed.
-              </p>
-            </div>
-          </section>
+        {/* Current plan card for entitled users */}
+        {isEntitled && !purchaseInFlight && (
+          <CurrentPlanHero
+            subscription={props.subscription}
+            entitlements={props.entitlements}
+            quota={props.quota}
+            // Same offer the plan grid prices from, so the hero can never quote
+            // a number checkout would not charge.
+            planOffer={props.plans.find((p) => p.id === props.subscription.plan) ?? null}
+          />
         )}
 
-        {justUpgraded && (
-          <section className="sub-paid sub-in" role="status">
-            <span className="sub-paidIcon">
-              <Check size={17} strokeWidth={2.5} aria-hidden />
-            </span>
-            <div className="sub-paidBody">
-              <h2 className="sub-paidTitle">
-                {justUpgraded === "confirmed"
-                  ? "Payment confirmed"
-                  : justUpgraded === "mandate"
-                    ? "Mandate submitted"
-                    : "Payment received"}
-              </h2>
-              <p className="sub-paidText">
-                {justUpgraded === "confirmed"
-                  ? "Your subscription is active — the plan card below is now your live plan."
-                  : justUpgraded === "mandate"
-                    ? "Approve the UPI mandate in your banking app and your plan activates automatically."
-                    : "Confirmation is delayed, but your plan activates automatically the moment it lands."}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="sub-paidDismiss"
-              onClick={() => setJustUpgraded(null)}
-            >
-              Dismiss
-            </button>
-          </section>
+        {/* Unapproved visitor: check the application, then apply. Rendered
+            before every plan surface so status is never mistaken for a plan
+            they are already able to buy. */}
+        {!purchaseInFlight && !props.approved && (
+          <ApplicationChecklist
+            creator={props.application.creator}
+            brand={props.application.brand}
+            intent={props.intent}
+          />
         )}
 
-        {isEntitled ? (
-          <section className="sub-hero sub-in" aria-labelledby="current-plan">
-            <div className="sub-heroTop">
-              <div>
-                <h2 id="current-plan" className="sub-heroName">
-                  {plans.find((p) => p.id === plan)?.nameOverride ?? planDisplayName(plan)}
-                </h2>
-                <p className="sub-heroMeta">
-                  {currentOffer && (
-                    <span className="sub-heroPrice">
-                      {currentOffer.price} {currentOffer.cadence}
-                    </span>
-                  )}
-                  <span>
-                    {renewsAt
-                      ? `Renews ${formatDate(renewsAt)}`
-                      : "Active, with no upcoming renewal date on file."}
-                  </span>
-                </p>
-              </div>
-              <span
-                className={`sub-status${status === "ACTIVE" ? "" : " sub-status--bad"}`}
+        {/* Cycle switcher for non-entitled users browsing upgrades. Approved
+            only  -  there is no cycle to pick while checkout is still locked. */}
+        {!purchaseInFlight && props.approved && !isEntitled && annualSellable && (
+          <div className="st-cycleWrap">
+            <div className="st-cycle">
+              <div className="st-cyclePill" data-annual={cycle === "annual"} />
+              <button
+                type="button"
+                className={`st-cycleBtn ${cycle === "monthly" ? "st-cycleBtn--on" : ""}`}
+                onClick={() => setCycle("monthly")}
               >
-                <span className="sub-statusDot" aria-hidden />
-                {STATUS_LABELS[status]}
-              </span>
-            </div>
-
-            <div className="sub-meter">
-              <div className="sub-meterTop">
-                <span>Videos this month · {entitlements.maxResolution}</span>
-                <span className="sub-meterValue">
-                  {quota.used} / {quota.limit}
-                </span>
-              </div>
-              <div
-                className="sub-meterTrack"
-                role="progressbar"
-                aria-valuenow={quota.used}
-                aria-valuemin={0}
-                aria-valuemax={quota.limit}
-                aria-label="Monthly upload allowance used"
+                Monthly
+              </button>
+              <button
+                type="button"
+                className={`st-cycleBtn ${cycle === "annual" ? "st-cycleBtn--on" : ""}`}
+                onClick={() => setCycle("annual")}
               >
-                <div
-                  className={`sub-meterFill${exhausted ? " sub-meterFill--full" : ""}`}
-                  style={{ width: `${usedPct}%` }}
-                />
-              </div>
-              <p className="sub-meterHint">
-                {exhausted
-                  ? "You have used your full allowance. It resets at the start of next month."
-                  : `${quota.remaining} ${quota.remaining === 1 ? "upload" : "uploads"} left this month.`}
-              </p>
-            </div>
-
-            {isEntitled && (cancelState === "idle" || cancelState === "confirming") && (
-              <div className="sub-heroActions">
-                <button
-                  type="button"
-                  onClick={() => setCancelState("confirming")}
-                  className="sub-btn sub-btn--secondary sub-btn--full"
-                >
-                  Cancel subscription
-                </button>
-              </div>
-            )}
-
-            {(cancelState === "confirming" || cancelState === "processing") && (
-              <div className="sub-confirm">
-                <p className="sub-confirmText">
-                  Your subscription will remain active until the end of the billing period.
-                  You will not be charged again.
-                </p>
-                <div className="sub-confirmActions">
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    disabled={cancelState === "processing"}
-                    className="sub-btn sub-btn--destructive"
-                  >
-                    {cancelState === "processing" ? "Cancelling…" : "Confirm cancellation"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCancelState("idle")}
-                    className="sub-btn sub-btn--secondary"
-                  >
-                    Keep subscription
-                  </button>
-                </div>
-                {cancelError && (
-                  <p className="sub-formError" role="alert">
-                    {cancelError}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {cancelState === "done" && (
-              <div className="sub-done">
-                <Check size={16} strokeWidth={2.5} aria-hidden />
-                <span>Subscription will be cancelled at the end of the billing period.</span>
-              </div>
-            )}
-          </section>
-        ) : (
-          <section className="sub-mkt">
-            <p className="sub-kicker">{hero.eyebrow}</p>
-            <h2 className="sub-h1">{hero.title}</h2>
-            <p className="sub-h1sub">{hero.sub}</p>
-          </section>
-        )}
-
-        {!isEntitled && annualSellable && (
-          <div className="sub-segRow">
-            <div className="sub-seg" role="tablist" aria-label="Billing period">
-              {(["monthly", "annual"] as BillingCycle[]).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  role="tab"
-                  aria-selected={effectiveCycle === c}
-                  className="sub-segBtn"
-                  onClick={() => setCycle(c)}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                      e.preventDefault();
-                      setCycle(c === "monthly" ? "annual" : "monthly");
-                    }
-                  }}
-                >
-                  {c === "monthly" ? "Monthly" : "Yearly"}
-                  {c === "annual" && target?.annualSavePercent ? (
-                    <span className="sub-segSave">−{target.annualSavePercent}%</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-            {effectiveCycle === "annual" && config.annualNote && (
-              <p className="sub-segNote">{config.annualNote}</p>
-            )}
-          </div>
-        )}
-
-        {isEntitled && isHighest && (
-          <p className="sub-highestNote" role="status">
-            You&apos;re on our highest plan — every paid feature is already unlocked.
-          </p>
-        )}
-
-        <div className="sub-grid">
-          {mainPlans.map((card) => {
-            const isCurrent = card.id === plan;
-            const isTarget = card.id === config.targetPlan;
-            const annualAvailable = sellable(card.id, "annual");
-            const useAnnual = effectiveCycle === "annual" && annualAvailable && card.hasAnnual;
-            const canAct =
-              !isHighest &&
-              card.id !== "FREE" &&
-              card.id !== "ELITE" &&
-              PlanRank[card.id] > PlanRank[plan] &&
-              sellable(card.id, effectiveCycle);
-            const features = [...card.features, ...(card.extraFeatures ?? [])];
-
-            const showAnnual = useAnnual && card.annualPricePaise !== null;
-            const amount = showAnnual ? rupees(card.annualPricePaise as number) : card.price;
-            const was = showAnnual
-              ? card.annualWasPricePaise
-                ? rupees(card.annualWasPricePaise)
-                : null
-              : card.wasPrice;
-            const per = showAnnual ? "per year" : card.cadence;
-            const perMonthHint =
-              showAnnual && card.annualPricePaise !== null
-                ? `≈ ${rupees(annualPerMonth(card.annualPricePaise))}/month`
-                : null;
-            // Never render a "Save null%" — a yearly price that is not actually
-            // cheaper than 12 monthly payments simply shows no saving claim.
-            const saveLabel =
-              showAnnual && card.annualSavePercent !== null
-                ? `Save ${card.annualSavePercent}% vs paying monthly`
-                : !showAnnual && card.savePercent !== null
-                  ? `Save ${card.savePercent}% at the launch price`
-                  : null;
-
-            return (
-              <article
-                key={card.id}
-                className={`sub-plan${isCurrent ? " sub-plan--current" : ""}${
-                  isTarget && !isCurrent ? " sub-plan--target" : ""
-                }${canAct ? " sub-plan--interactive" : ""}`}
-              >
-                {isTarget && !isCurrent && card.badge && (
-                  <span className="sub-planBadge">{card.badge}</span>
-                )}
-
-                <div className="sub-planHead">
-                  <h3 className="sub-planName">{card.nameOverride ?? card.name}</h3>
-                  {isCurrent && <span className="sub-planTag">Current plan</span>}
-                </div>
-                <p className="sub-planFor">{card.summary ?? TIER_FOR[card.id]}</p>
-
-                <div className="sub-amount">
-                  {was && <span className="sub-amountWas">{was}</span>}
-                  <span className="sub-amountNum">{amount}</span>
-                  <span className="sub-amountPer">{per}</span>
-                </div>
-                {perMonthHint && <p className="sub-perMonth">{perMonthHint}</p>}
-                {!showAnnual && !isCurrent && introHints[card.id] && (
-                  <p className="sub-introHint">
-                    First month {rupees(introHints[card.id]!.firstPaise)} via UPI AutoPay, then{" "}
-                    {rupees(introHints[card.id]!.thenPaise)}/month
-                  </p>
-                )}
-
-                {isTarget && !isCurrent && saveLabel && (
-                  <span className="sub-saveLine">
-                    <TrendingUp size={13} strokeWidth={2.4} aria-hidden />
-                    {saveLabel}
+                Yearly
+                {props.plans.find((p) => p.id === props.config.targetPlan)?.annualSavePercent && (
+                  <span className="st-cycleSave">
+                    −{props.plans.find((p) => p.id === props.config.targetPlan)?.annualSavePercent ?? 0}%
                   </span>
                 )}
-
-                <ul className="sub-feats">
-                  {features.map((f) => (
-                    <li key={f}>
-                      <Check size={15} strokeWidth={2.5} aria-hidden />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {canAct ? (
-                  <div className="sub-planCta">
-                    <button
-                      type="button"
-                      onClick={() => handleCheckout(card.id)}
-                      disabled={checkoutPlan === card.id}
-                      className={`sub-btn ${
-                        isTarget && status !== "PAST_DUE"
-                          ? "sub-btn--primary"
-                          : "sub-btn--secondary"
-                      }`}
-                    >
-                      {checkoutPlan === card.id
-                        ? "Starting…"
-                        : isTarget
-                          ? config.ctaLabel
-                          : `Start ${card.nameOverride ?? card.name}`}
-                    </button>
-                    {isTarget && <p className="sub-planHint">{config.ctaReassurance}</p>}
-                    {checkoutError && checkoutErrorPlan === card.id && (
-                      <p className="sub-planHint sub-planHint--error" role="alert">
-                        {checkoutError}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  !isCurrent && (
-                    <p className="sub-planNote">
-                      {card.id !== "FREE"
-                        ? "Included in your current plan."
-                        : "Included on every account."}
-                    </p>
-                  )
-                )}
-              </article>
-            );
-          })}
-        </div>
-
-        {showEliteStrip && elitePlan && (
-          <section className="sub-elite" aria-label="Elite plan">
-            <div className="sub-eliteBody">
-              <h3 className="sub-eliteName">{elitePlan.nameOverride ?? elitePlan.name}</h3>
-              <p className="sub-eliteSub">
-                {elitePlan.summary ?? TIER_FOR.ELITE} By invitation — keep earning to qualify.
-              </p>
+              </button>
             </div>
-            <a
-              href="mailto:support@getnayi.com?subject=Elite%20invite%20request"
-              className="sub-btn sub-btn--secondary"
-            >
-              Request an invite
-            </a>
-          </section>
+            {cycle === "annual" && props.config.annualNote && (
+              <p className="st-cycleNote">{props.config.annualNote}</p>
+            )}
+          </div>
         )}
 
-        <div className="sub-trust">
-          <span className="sub-trustItem">
-            <ShieldCheck size={14} strokeWidth={2} aria-hidden />
-            Payments secured by Razorpay
-          </span>
-          <span className="sub-trustItem">
-            <Smartphone size={14} strokeWidth={2} aria-hidden />
-            UPI AutoPay, cards, netbanking
-          </span>
-          <span className="sub-trustItem">
-            <CalendarX size={14} strokeWidth={2} aria-hidden />
-            Cancel anytime
-          </span>
+        {/* Plan grid, Elite strip and comparison table are all plan surfaces.
+            Hidden only while the creator block below will render  -  otherwise an
+            approved creator following an ?intent=creator link gets no plans at
+            all. Gated on `approved` first: this is the one block that carries
+            Buy buttons, so it is where an unqualified visitor must stop. */}
+        {!purchaseInFlight &&
+          props.approved &&
+          (props.intent !== "creator" || props.isCreator) && (
+          <>
+            <PlanGrid
+              plans={props.plans}
+              purchasable={props.purchasable}
+              introHints={props.introHints}
+              cycle={cycle}
+              effectiveCycle={effectiveCycle}
+              plan={plan}
+              isEntitled={isEntitled}
+              isHighest={isHighest}
+              purchaseInFlight={purchaseInFlight}
+              planChangePlan={planChangePlan}
+              onCheckout={handlePlanCardAction}
+              isCheckingOutCard={isCheckingOutCard}
+              checkoutError={checkoutError}
+              config={props.config}
+              selectedPlan={selectedPlan}
+              onSelectPlan={setSelectedPlan}
+            />
+
+            <div className="st-planNote" style={{ marginTop: 16 }}></div>
+
+            <div className="st-eliteWrap">
+              <EliteStrip
+                plans={props.plans}
+                currentPlanName={props.plans.find((p) => p.id === plan)?.name}
+                onSwitched={refresh}
+              />
+            </div>
+
+            <ComparisonTable plans={props.plans} currentPlan={plan} />
+          </>
+        )}
+
+        {/* Trust strip - highlighted box */}
+        <div className="st-offerTrust">
+          {TRUST_ITEMS.map((item) => (
+            <span key={item.label} className="st-offerTrustItem">
+              {item.icon} {item.label}
+            </span>
+          ))}
         </div>
 
-        <section className="sub-cmp" data-open={cmpOpen}>
-          <button
-            type="button"
-            className="sub-cmpHead"
-            aria-expanded={cmpOpen}
-            onClick={() => setCmpOpen((v) => !v)}
-          >
-            Compare plans in detail
-            <ChevronDown size={16} strokeWidth={2} className="sub-cmpChev" aria-hidden />
-          </button>
-          <div className="sub-cmpScroll" data-open={cmpOpen}>
-            <table className="sub-cmpTable">
-            <thead>
-              <tr>
-                <th scope="col">
-                  Feature
-                </th>
-                {plans.map((c) => (
-                  <th key={c.id} scope="col" className={c.id === plan ? "sub-cmpCurrent" : ""}>
-                    {c.nameOverride ?? c.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Videos per month</th>
-                {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
-                    {c.videoLimit.toLocaleString("en-IN")}
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <th scope="row">Max upload quality</th>
-                {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
-                    {c.maxResolution}
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <th scope="row">Priority review</th>
-                {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
-                    <Mark on={c.priorityModeration} />
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <th scope="row">Creator analytics</th>
-                {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
-                    <Mark on={c.analytics} />
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <th scope="row">Verified badge</th>
-                {plans.map((c) => (
-                  <td key={c.id} className={c.id === plan ? "sub-cmpCurrent" : ""}>
-                    <Mark on={c.verifiedBadge} />
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-          </div>
-        </section>
-
-        <section className="sub-faqSection">
-          <div className="sub-faq">
-            {FAQ.map((item) => (
-              <details key={item.q} className="sub-faqItem">
-                <summary className="sub-faqQ">{item.q}</summary>
-                <p className="sub-faqA">{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <p className="sub-foot">
-          Access unlocks as soon as your payment is confirmed, and stays active until the end of the
-          period you paid for. Razorpay processes the payment; card details never reach our servers.
-        </p>
-
-        {!isCreator && !applicationSubmitted && (
+        {/* Creator application  -  only on the creator funnel, and only until approved. */}
+        {!purchaseInFlight && props.intent === "creator" && !props.isCreator && (
           <CreatorApplication
             subscriptionPlan={plan}
             subscriptionStatus={status}
-            onSubmitted={handleApplicationSubmitted}
-            plans={plans}
+            onSubmitted={refresh}
+            onCheckout={handleCheckout}
+            plans={props.plans}
+            approved={props.approved}
           />
         )}
-      </div>
 
-      {canBuyTarget && target && (
-        <div className="sub-sticky">
-          <div className="sub-stickyBody">
-            <p className="sub-stickyPrice">
-              {effectiveCycle === "annual" && target.annualPricePaise !== null
-                ? rupees(target.annualPricePaise)
-                : target.price}
-              <span className="sub-stickyPer">
-                {effectiveCycle === "annual" ? "per year" : target.cadence}
-              </span>
-            </p>
-            <p className="sub-stickyMeta">{config.ctaReassurance}</p>
-            {checkoutError && checkoutErrorPlan === config.targetPlan && (
-              <p className="sub-stickyNote" role="alert">
-                {checkoutError}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => handleCheckout(config.targetPlan)}
-            disabled={checkoutPlan === config.targetPlan}
-            className="sub-btn sub-btn--primary"
-          >
-            {checkoutPlan === config.targetPlan ? "Starting…" : config.ctaLabel}
-          </button>
-        </div>
-      )}
+        {/* Read-only plan detail last: by now the visitor has seen their
+            application status and the form itself, so prices land as reference
+            material rather than an invitation to check out. */}
+        {!purchaseInFlight && !props.approved && <ReadOnlyPlans plans={props.plans} />}
+
+        <p className="st-footnote">
+          Access unlocks as soon as your payment is confirmed, and stays active until the end of the period you paid for. Razorpay processes the payment; card details never reach our servers.
+        </p>
+
+        {/* FAQ */}
+        <section className="st-faq">
+          {FAQ.map((item) => (
+            <details key={item.q} className="st-faqItem">
+              <summary className="st-faqQ">{item.q}</summary>
+              <p className="st-faqA">{item.a}</p>
+            </details>
+          ))}
+        </section>
+      </div>
     </div>
   );
 }

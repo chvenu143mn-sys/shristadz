@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { data } = await admin.from("AppSetting").select("key, value").in("key", ["maintenance_mode", "maintenance_message", "maintenance_windows"]);
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("Admin maintenance API error:", error);
-    return NextResponse.json({ error: "Failed to fetch maintenance state" }, { status: 500 });
+    return adminError(request, "Failed to fetch maintenance state", 500);
   }
 }
 
@@ -36,13 +37,13 @@ type SettingWrite = { key: string; value: string };
 async function upsertSetting(admin: ReturnType<typeof createAdminClient>, { key, value }: SettingWrite) {
   const { error } = await admin
     .from("AppSetting")
-    .upsert({ key, value }, { onConflict: "key" });
+    .upsert({ id: key, key, value }, { onConflict: "key" });
   if (error) throw new Error(`AppSetting upsert failed for ${key}: ${error.message}`);
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const body = await request.json().catch(() => null);
     const admin = createAdminClient();
@@ -69,9 +70,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     // A silently-dropped upsert reports { ok: true } to the operator while the
-    // window never changes — the maintenance page then reads back the old
+    // window never changes  -  the maintenance page then reads back the old
     // state with no explanation. Surface the failure instead.
     console.error("Admin maintenance update API error:", error);
-    return NextResponse.json({ error: "Failed to update maintenance state" }, { status: 500 });
+    return adminError(request, "Failed to update maintenance state", 500);
   }
 }

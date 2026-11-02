@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileQuestion } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import "@/features/legal/legal.css";
 
 export default function NotFound() {

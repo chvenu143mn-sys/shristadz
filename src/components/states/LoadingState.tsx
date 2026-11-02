@@ -3,13 +3,14 @@
 import { Video } from "lucide-react";
 
 import { cn } from "@/utils/cn";
+import { colors } from "@/design-system";
 
 import {
   Skeleton,
   FeedSkeleton,
   VideoGridSkeleton,
   ListRowSkeleton,
-} from "@/components/ui/Skeleton";
+} from "@/lib/ui/Skeleton";
 
 type LoadingStateProps = {
   variant?: "feed" | "grid" | "list" | "profile" | "default";
@@ -96,7 +97,7 @@ export function LoadingState({ variant = "default", className }: LoadingStatePro
           borderRadius: 12,
           display: "grid",
           placeItems: "center",
-          background: "#111318",
+          background: colors.surface,
           border: "1px solid rgba(255,255,255,.08)",
         }}
         aria-hidden

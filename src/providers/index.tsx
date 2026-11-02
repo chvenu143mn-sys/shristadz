@@ -1,7 +1,7 @@
 "use client";
 
 import { AppProvider } from "@/store";
-import { ToastProvider } from "@/components/ui/Toast";
+import { ToastProvider } from "@/lib/ui/Toast";
 import { RecoveryInterceptor } from "@/components/auth/RecoveryInterceptor";
 import { AppBoot } from "@/components/flow/AppBoot";
 import { ConsentProvider } from "@/providers/consent-provider";

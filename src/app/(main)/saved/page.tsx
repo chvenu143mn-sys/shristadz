@@ -1,141 +1,38 @@
-"use client";
-
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Bookmark, Heart, TriangleAlert } from "lucide-react";
+import { requireAuth } from "@/lib/session";
+import { createClient } from "@/lib/supabase/server";
+import { clampLimit } from "@/lib/validate";
+import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import type { VideoPost } from "@/types";
-import { formatCount } from "@/utils/format";
-import { apiVideo } from "@/features/feed/mappers";
-import { SavedGridSkeleton } from "@/components/ui/Skeleton";
-import "@/features/operate/operate.css";
+import { SavedClient } from "./SavedClient";
 
-export default function SavedPage() {
-  const router = useRouter();
-  const [saved, setSaved] = useState<VideoPost[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+// Same read GET /api/saved performs, run during the render so the grid ships in
+// the SSR HTML instead of behind a skeleton + one post-hydration round trip.
+// Limits/cursor defaults come from the same helpers the route uses, so the
+// first page is byte-for-byte the one the client used to fetch.
+export default async function SavedPage() {
+  let initialVideos: VideoPost[] | null = null;
+  let initialNextCursor: string | null = null;
 
-  const loadPage = useCallback(
-    async (cursor: string | null) => {
-      const url = cursor ? `/api/saved?cursor=${encodeURIComponent(cursor)}` : "/api/saved";
-      const r = await fetch(url, { cache: "no-store" });
-      if (r.status === 401) {
-        const current = window.location.pathname + window.location.search;
-        router.replace(`/login?redirect=${encodeURIComponent(current)}`);
-        return null;
-      }
-      if (!r.ok) {
-        const body = await r.json().catch(() => null);
-        throw new Error(body?.error || `Request failed (${r.status})`);
-      }
-      return r.json();
-    },
-    [router]
-  );
+  try {
+    const user = await requireAuth();
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("get_saved_videos", {
+      p_user_id: user.id,
+      p_limit: clampLimit(null, 50),
+      p_cursor: undefined,
+    });
+    if (error) throw error;
+    const result = data as { items?: unknown[]; nextCursor?: string | null } | null;
+    const items = (result?.items ?? []) as RawVideo[];
+    initialVideos = items.map(apiVideo);
+    initialNextCursor = typeof result?.nextCursor === "string" ? result.nextCursor : null;
+  } catch (err) {
+    // Never 500 the page: null hands control back to the client fetch, which
+    // keeps the login redirect (401) and the retry state working as before.
+    console.error("[saved/page] initial load failed:", err instanceof Error ? err.message : String(err));
+    initialVideos = null;
+    initialNextCursor = null;
+  }
 
-  useEffect(() => {
-    let cancelled = false;
-    setError(null);
-    loadPage(null)
-      .then((json) => {
-        if (cancelled || !json) return;
-        const items = (json?.videos ?? json?.items ?? []) as unknown[];
-        setSaved(items.map(apiVideo));
-        setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          console.error("[saved] failed to load:", err);
-          setError("Something went wrong. Try again.");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [router, loadPage]);
-
-  const loadMore = async () => {
-    if (!nextCursor || loadingMore) return;
-    setLoadingMore(true);
-    setError(null);
-    try {
-      const json = await loadPage(nextCursor);
-      if (!json) return;
-      const items = (json?.videos ?? json?.items ?? []) as unknown[];
-      setSaved((prev) => [...prev, ...items.map(apiVideo)]);
-      setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
-    } catch (err) {
-      console.error("[saved] failed to load more:", err);
-      setError("Couldn't load more. Try again.");
-    } finally {
-      setLoadingMore(false);
-    }
-  };
-
-  return (
-    <div className="op-root">
-      <header className="op-topbar">
-        <div className="op-topbar-left">
-          <h1 className="op-topbar-title">Saved</h1>
-        </div>
-        <div className="op-topbar-right">
-          <span className="op-topbar-count">{saved.length}</span>
-        </div>
-      </header>
-
-      {loading ? (
-        <SavedGridSkeleton />
-      ) : error ? (
-        <div className="op-empty">
-          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="op-empty-title">Something went wrong</p>
-          <p className="op-empty-sub">{error}</p>
-          <button type="button" onClick={() => window.location.reload()} className="op-btn-accent" style={{marginTop:16}}>
-            Retry
-          </button>
-        </div>
-      ) : saved.length === 0 ? (
-        <div className="op-empty">
-          <Bookmark size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="op-empty-title">No saved videos</p>
-          <p className="op-empty-sub">Tap Save on any video — it will appear here.</p>
-          <Link href="/discover" className="op-btn-accent" style={{ marginTop: 16 }}>
-            Find videos to save
-          </Link>
-        </div>
-      ) : (
-        <div className="op-saved-grid">
-          {saved.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              onClick={() => router.push(`/video/${v.id}`)}
-              className="op-saved-tile"
-              aria-label={`${v.product.title}, ${formatCount(v.likes)} likes`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={v.posterUrl} alt="" loading="lazy" />
-              <span className="op-saved-scrim">
-                <Heart size={10} strokeWidth={2} fill="currentColor" className="op-saved-like" />
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      {!loading && !error && nextCursor && (
-        <div style={{ display: "flex", justifyContent: "center", padding: "16px 0 32px" }}>
-          <button type="button" onClick={loadMore} disabled={loadingMore} className="op-btn-accent">
-            {loadingMore ? "Loading…" : "Load more"}
-          </button>
-        </div>
-      )}
-    </div>
-  );
+  return <SavedClient initialVideos={initialVideos} initialNextCursor={initialNextCursor} />;
 }

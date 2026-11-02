@@ -9,7 +9,7 @@ const analyticsEnabled = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
 
 // Manual pageviews + identity. Both flow through the consent gate inside
 // services/analytics, so nothing is captured before an explicit grant.
-// Pathname ONLY — query strings can carry verification tokens, never send them.
+// Pathname ONLY  -  query strings can carry verification tokens, never send them.
 export function AnalyticsTracker() {
   const { states } = useConsent();
   const pathname = usePathname();
@@ -40,7 +40,7 @@ export function AnalyticsTracker() {
         identified.current = true;
         identifyUser(me.id, me.username ? { username: me.username } : undefined);
       } catch {
-        // Offline / transient — next navigation retries (identified stays false).
+        // Offline / transient  -  next navigation retries (identified stays false).
       }
     })();
     return () => {

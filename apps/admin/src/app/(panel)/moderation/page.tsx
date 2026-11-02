@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { PriorityBadge } from "@/components/admin/PriorityBadge";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Play, Check, Trash2 } from "lucide-react";
 import { cn } from "@/utils/cn";

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, MousePointerClick, ShieldCheck, X } from "lucide-react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import {
   checkedLabel,
@@ -13,6 +13,7 @@ import {
   sanitizeProductUrl,
 } from "@/lib/product-url";
 import { formatCount, formatPrice } from "@/utils/format";
+import { optimizedImageUrl } from "@/lib/image";
 import { openStoreLink } from "@/lib/open-store";
 import { sendFeedEvents } from "../interactions";
 
@@ -42,7 +43,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   useFocusTrap(sheetRef, Boolean(product));
 
   // product_open drives creator CTR and per-product click counts, so it must
-  // fire for EVERY selection — not just the product resolved at mount.
+  // fire for EVERY selection  -  not just the product resolved at mount.
   useEffect(() => {
     setExtraOpens(0);
     setCopied(false);
@@ -95,7 +96,9 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand("copy"); } catch {}
+      try { document.execCommand("copy"); } catch {
+        // execCommand is the legacy fallback for the rejected clipboard promise above and throws where unsupported  -  setCopied below runs regardless.
+      }
       ta.remove();
     }
     setCopied(true);
@@ -131,7 +134,13 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
             <div className="fn-ps-head">
               {image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={image} alt="" className="fn-ps-img" width={104} height={104} />
+                <img
+                  src={optimizedImageUrl(image, { width: 208, height: 208, fit: "cover" })}
+                  alt=""
+                  className="fn-ps-img"
+                  width={104}
+                  height={104}
+                />
               ) : (
                 <span className="fn-ps-img" aria-hidden />
               )}

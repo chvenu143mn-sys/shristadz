@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/lib/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
 import { Search, RefreshCw, Copy } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -143,7 +143,9 @@ export default function UploadsPage() {
   const copyGuid = useCallback(async (guid: string) => {
     try {
       await navigator.clipboard.writeText(guid);
-    } catch {}
+    } catch {
+      // Clipboard writes are refused in insecure contexts and by permission policy; the GUID is still selectable in its row.
+    }
   }, []);
 
   const uploadColumns: Column<UploadRow>[] = [
@@ -218,14 +220,14 @@ export default function UploadsPage() {
       render: (w) => {
         const text = typeof w.payload === "string" ? w.payload : JSON.stringify(w.payload ?? "");
         const short = text.length > 120 ? `${text.slice(0, 117)}…` : text;
-        return <code className="block max-w-[260px] truncate font-mono text-micro text-ink-2" title={text}>{short || "—"}</code>;
+        return <code className="block max-w-[260px] truncate font-mono text-micro text-ink-2" title={text}>{short || " - "}</code>;
       },
     },
     {
       key: "error",
       header: "Error",
       width: 220,
-      render: (w) => <span className={cn("text-label", w.error_message ? "text-warning" : "text-ink-3")}>{w.error_message || "—"}</span>,
+      render: (w) => <span className={cn("text-label", w.error_message ? "text-warning" : "text-ink-3")}>{w.error_message || " - "}</span>,
     },
     {
       key: "resolved",

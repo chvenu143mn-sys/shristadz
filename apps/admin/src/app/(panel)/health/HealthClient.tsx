@@ -16,7 +16,9 @@ export function HealthClient() {
         setServices(j.services);
         setAt(j.generatedAt);
       }
-    } catch {}
+    } catch {
+      // Health poll is a live refresh: on failure the previous snapshot stays on screen rather than blanking the grid.
+    }
   }, []);
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { formatPrice } from "@/utils/format";
 
 export type ShareContext = {

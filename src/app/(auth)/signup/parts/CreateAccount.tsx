@@ -4,14 +4,16 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { signUpWithPassword, signInWithGoogle } from "@/lib/supabase/actions";
 import { firstUnmetRule, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
+import { USERNAME_PATTERN } from "@/lib/validate";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
 import { SignupFormFields } from "./SignupFormFields";
 import { claimReferral, EMAIL_RE, GoogleIcon } from "@/features/auth/AuthShared";
+import { useUsernameAvailability } from "@/hooks/useUsernameAvailability";
 import { recordSignupAcceptances } from "@/features/legal/signup-acceptances";
 import { trackEvent } from "@/services/analytics";
 
@@ -19,6 +21,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const params = useSearchParams();
   const refParam = params.get("ref");
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -27,6 +30,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState<{
     name?: string;
+    username?: string;
     email?: string;
     password?: string;
     confirm?: string;
@@ -39,6 +43,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const router = useRouter();
   const { signIn } = useApp();
   const { toast } = useToast();
+  const availability = useUsernameAvailability(username);
 
   const clearError = (key: keyof typeof errors) =>
     setErrors((p) => (p[key] ? { ...p, [key]: undefined } : p));
@@ -47,6 +52,9 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     e.preventDefault();
     const next: typeof errors = {};
     if (!name.trim()) next.name = "Enter your name.";
+    if (!username.trim()) next.username = "Choose a username.";
+    else if (!USERNAME_PATTERN.test(username.trim().toLowerCase())) next.username = "Lowercase, numbers, underscores only (3-30 chars).";
+    else if (availability.taken) next.username = availability.message || "That username is already taken.";
     if (!email.trim()) next.email = "Enter your email address.";
     else if (!EMAIL_RE.test(email.trim())) next.email = "That doesn't look like a valid email address.";
     const unmetPw = firstUnmetRule(password);
@@ -59,6 +67,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     setLoading(true);
     const fd = new FormData();
     fd.set("name", name.trim());
+    fd.set("username", username.trim().toLowerCase());
     fd.set("email", email.trim());
     fd.set("password", password);
     fd.set("turnstileToken", turnstileToken ?? "");
@@ -69,10 +78,12 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       if (refParam) {
         try {
           localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
-        } catch {}
+        } catch {
+          // Referral attribution is best-effort: private-mode or quota-blocked storage must not block email signup.
+        }
       }
       // The server deliberately hides whether this email already has an
-      // account (no enumeration), so the copy here — pulled from the result —
+      // account (no enumeration), so the copy here  -  pulled from the result  - 
       // stays true in both cases instead of implying a new account was made.
       toast(result.error || "Check your inbox to continue.");
       router.replace("/auth/verify-email");
@@ -88,9 +99,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       void claimReferral(refParam);
       trackEvent({ name: "signup_completed", properties: { method: "email" } });
       toast("Welcome to Getnayi");
-      // First run: frame the product (video → product taps) and collect
-      // interests before dropping a brand-new user into a full-bleed feed.
-      // The server owns whether onboarding is owed — never a local flag.
+      // Username was collected at signup, so the user goes straight to /feed.
       const destination = await resolvePostAuthDestination(null);
       router.replace(destination);
       router.refresh();
@@ -104,7 +113,9 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       if (refParam) {
         try {
           localStorage.setItem(REFERRAL_CODE_KEY, refParam.toUpperCase());
-        } catch {}
+        } catch {
+          // Same best-effort referral stash on the Google path  -  the account already exists by this point.
+        }
       }
       await signInWithGoogle();
     } finally {
@@ -136,6 +147,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
 
           <SignupFormFields
             name={name}
+            username={username}
             email={email}
             password={password}
             confirm={confirm}
@@ -145,7 +157,9 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
             errors={errors}
             loading={loading}
             googleLoading={googleLoading}
+            availability={availability}
             setName={setName}
+            setUsername={setUsername}
             setEmail={setEmail}
             setPassword={setPassword}
             setConfirm={setConfirm}

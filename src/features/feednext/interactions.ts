@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { recordLiked } from "@/lib/pwa/engagement";
 import {
   getFollow,
@@ -9,7 +9,7 @@ import {
   setFollowReverted,
   subscribeFollow,
 } from "@/lib/follow-store";
-import { useOptionalToast } from "@/components/ui/Toast";
+import { useOptionalToast } from "@/lib/ui/Toast";
 
 export type FeedAuthState = "LOADING" | "ANONYMOUS" | "AUTHENTICATED";
 

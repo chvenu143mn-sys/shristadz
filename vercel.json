@@ -12,5 +12,16 @@
       "path": "/api/cron/subscription-reminders",
       "schedule": "30 3 * * *"
     }
+  ],
+  "headers": [
+    {
+      "source": "/manifest.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
   ]
 }

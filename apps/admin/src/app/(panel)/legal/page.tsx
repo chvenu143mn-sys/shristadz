@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass, textareaClass, selectClass, Toggle } from "@/components/admin/form";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Plus, ChevronRight, EyeOff } from "lucide-react";
@@ -194,7 +194,7 @@ export default function LegalPage() {
           <h2 className="text-body font-semibold text-ink">New legal document</h2>
           <p className="-mt-3 text-micro text-ink-3">
             Creates the document plus a first v1.0 draft. The draft must be reviewed and approved
-            before it can be published — placeholder wording is never published.
+            before it can be published  -  placeholder wording is never published.
           </p>
 
           {error && (
@@ -252,7 +252,7 @@ export default function LegalPage() {
             <input type="text" name="changeSummary" className={inputClass} />
           </Field>
 
-          <Field label="Draft content" hint="Markdown. Must be a real policy — at least 200 characters.">
+          <Field label="Draft content" hint="Markdown. Must be a real policy  -  at least 200 characters.">
             <textarea name="content" required rows={8} className={textareaClass} />
           </Field>
 

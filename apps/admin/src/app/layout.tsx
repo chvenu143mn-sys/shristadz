@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Getnayi Admin",
-  description: "Getnayi admin panel — content, moderation, analytics.",
+  description: "Getnayi admin panel  -  content, moderation, analytics.",
   robots: { index: false, follow: false },
 };
 

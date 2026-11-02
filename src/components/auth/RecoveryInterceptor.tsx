@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 // Supabase dashboard-triggered password resets ignore the app's redirect URL
 // and always land on the Site URL (which is / or /feed). The supabase-js
 // client fires a PASSWORD_RECOVERY event in that exact moment, no matter
-// which URL Supabase chose — so we listen for it globally and steer the
+// which URL Supabase chose  -  so we listen for it globally and steer the
 // user to /reset-password before they see the feed.
 const SAFE_PATHS = ["/reset-password", "/forgot-password", "/login", "/signup"];
 

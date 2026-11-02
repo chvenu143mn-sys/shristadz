@@ -1,3 +1,23 @@
+/**
+ * Mirrors `src/lib/validate.ts` so both apps parse a query param identically:
+ * a non-numeric value yields the fallback instead of `NaN`, which serialises
+ * into the PostgREST query string as `limit=NaN` and 400s the request.
+ */
+export function clampInt(
+  value: string | null | undefined,
+  fallback: number,
+  min = 1,
+  max = Number.MAX_SAFE_INTEGER
+): number {
+  const n = Number.parseInt(value ?? "", 10);
+  if (Number.isNaN(n)) return fallback;
+  return Math.min(Math.max(n, min), max);
+}
+
+export function clampLimit(value: string | null | undefined, max = 100, fallback = Math.min(20, max)): number {
+  return clampInt(value, fallback, 1, max);
+}
+
 export const USER_ROLES = new Set(["USER", "CREATOR", "BRAND", "ADMIN", "SUSPENDED"]);
 export const VIDEO_STATUSES = new Set(["DRAFT", "PENDING", "PUBLISHED", "REJECTED", "REMOVED", "FLAGGED"]);
 export const REPORT_STATUSES = new Set(["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED", "ESCALATED"]);

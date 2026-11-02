@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { colors } from "@/design-system";
 
-export const alt = "Getnayi — Discover. Learn. Shop Confidently.";
+export const alt = "Getnayi  -  Discover. Learn. Shop Confidently.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

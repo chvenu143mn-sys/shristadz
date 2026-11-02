@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, MousePointerClick } from "lucide-react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { destinationDomain } from "@/lib/product-url";
+import { optimizedImageUrl } from "@/lib/image";
 import { formatCount, formatPrice } from "@/utils/format";
 import { sendFeedEvents } from "../interactions";
-import { CouponCopy } from "@/components/ui/CouponCopy";
+import { CouponCopy } from "@/lib/ui/CouponCopy";
 
 type ProductDockProps = {
   video: FeedVideo;
@@ -77,7 +78,9 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
       const key = `getnayi:pi:${video.id}:${p.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // Same impression de-duplication key as FeedDesktopSide  -  one extra impression is the acceptable failure.
+    }
     sendFeedEvents([{ type: "product_impression", targetId: video.id, meta: { productId: p.id } }]);
   }, [active, page, video.id, products]);
 
@@ -99,7 +102,14 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
       <div key={product.id} data-product-card className="fn-product-card">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="fn-product-img" width={48} height={48} loading="lazy" />
+          <img
+            src={optimizedImageUrl(image, { width: 96, height: 96, fit: "cover" })}
+            alt=""
+            className="fn-product-img"
+            width={48}
+            height={48}
+            loading="lazy"
+          />
         ) : (
           <span className="fn-product-img" aria-hidden />
         )}
@@ -156,7 +166,7 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
           onScroll={onScroll}
           role="region"
           aria-roledescription="carousel"
-          aria-label={`${total} products — swipe to browse`}
+          aria-label={`${total} products  -  swipe to browse`}
         >
           {products.map((_, i) => renderCard(i))}
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import type { FeedGeometry } from "../../geometry";
 import type { FeedAuthState, FeedInteractions } from "../../interactions";
 import { VideoSlide } from "../../components/VideoSlide";

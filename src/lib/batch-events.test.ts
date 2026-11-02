@@ -37,7 +37,7 @@ describe("batch-events retry bound", () => {
 
     await flushNow();
     expect(fetchMock).toHaveBeenCalledTimes(4);
-    // Second flush exhausted the attempt budget — no third round-trip.
+    // Second flush exhausted the attempt budget  -  no third round-trip.
     expect(getQueueSize()).toBe(0);
 
     await flushNow();

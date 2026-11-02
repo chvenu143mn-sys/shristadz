@@ -77,12 +77,12 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
       <p className="up-section-hint">What is the video about? The per-product Good for / Skip if is inside each product.</p>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="up-field">
-          <label className="up-label" htmlFor="up-caption">Caption — what is this video?</label>
+          <label className="up-label" htmlFor="up-caption">Caption  -  what is this video?</label>
           <textarea
             id="up-caption"
             value={caption}
             onChange={(e) => onCaptionChange(e.target.value)}
-            placeholder="Name it plainly — what did you test, and what should viewers know?"
+            placeholder="Name it plainly  -  what did you test, and what should viewers know?"
             maxLength={280}
             rows={3}
             aria-label="Caption"

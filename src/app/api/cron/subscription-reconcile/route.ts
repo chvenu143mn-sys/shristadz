@@ -24,7 +24,7 @@ function safeEqual(a: string, b: string): boolean {
  *
  * Deliberately one-directional: it only EXPIRES. It never grants access,
  * because granting from local state alone would be "activate without verified
- * payment" — the exact failure the audit warns about. Re-granting requires a
+ * payment"  -  the exact failure the audit warns about. Re-granting requires a
  * verified webhook or an explicit admin action.
  */
 export async function GET(request: Request) {
@@ -58,7 +58,19 @@ export async function GET(request: Request) {
       }).catch(() => {});
     }
 
-    // Surface remaining drift for an operator. These are counts only — no
+    // Abandoned checkouts swept out of the pending columns. Clearing them is
+    // what unblocks a customer whose checkout never confirmed  -  without it the
+    // pending row blocks every future checkout for that account forever.
+    const staleCleared = Number(
+      (result as { stalePendingCleared?: number } | null)?.stalePendingCleared ?? 0
+    );
+    if (staleCleared > 0) {
+      console.log(
+        `[subscription-reconcile] cleared ${staleCleared} stale pending checkout(s)`
+      );
+    }
+
+    // Surface remaining drift for an operator. These are counts only  -  no
     // billing or personal data leaves this response.
     const unresolved = Number(
       (after as { unresolvedWebhooks?: number } | null)?.unresolvedWebhooks ?? 0

@@ -118,8 +118,8 @@ async function main() {
   await admin.from("Save").delete().eq("userId", user.id);
   await Promise.allSettled([
     admin.from("push_subscriptions").delete().eq("user_id", user.id),
-    admin.from("watch_progress").delete().eq("user_id", user.id),
-    admin.from("interaction_events").update({ user_id: null }).eq("user_id", user.id),
+    admin.from("watch_progress").delete().eq("viewer_id", user.id),
+    admin.from("interaction_events").update({ viewer_id: null }).eq("viewer_id", user.id),
     admin.from("user_consents").delete().eq("user_id", user.id),
     admin.from("user_notification_preferences").delete().eq("user_id", user.id),
     admin.from("user_agreement_acceptances").delete().eq("user_id", user.id),

@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ProductDetail } from "@/features/products/productDetail";
-import { checkedLabel, disclosureLabel } from "@/lib/product-url";
+import { checkedLabel, disclosureLabel } from "@/lib/product-url.shared";
 import { useFollow } from "@/hooks/useFollow";
 import { useBack } from "@/hooks/useBack";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { ProductHero } from "./parts/ProductHero";
 import { ProductHead } from "./parts/ProductHead";
 import { ProductCta } from "./parts/ProductCta";
@@ -74,7 +74,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
             <div className="pd-photo-strip">
               <div className="pd-photo-strip-item">
                 <ProductHeroRealImage imageSrc={realImage} title={product.title} />
-                <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
+                <span className="pd-photo-strip-caption">Creator&rsquo;s photo  -  the product they actually reviewed</span>
               </div>
               <div className="pd-photo-strip-item">
                 <ProductHero product={product} imageSrc={heroImage} />
@@ -86,7 +86,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
             <div className="pd-photo-strip">
               <div className="pd-photo-strip-item">
                 <ProductHeroRealImage imageSrc={realImage} title={product.title} />
-                <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
+                <span className="pd-photo-strip-caption">Creator&rsquo;s photo  -  the product they actually reviewed</span>
               </div>
             </div>
           )}

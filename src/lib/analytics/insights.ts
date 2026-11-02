@@ -6,7 +6,7 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 /**
  * Deterministic, threshold-gated observations over the derived payload.
- * Returns [] when the data cannot honestly support a claim — this never
+ * Returns [] when the data cannot honestly support a claim  -  this never
  * invents filler copy, and every rule has a minimum-volume gate.
  */
 export function buildInsights(p: AnalyticsPayload): Insight[] {
@@ -26,7 +26,7 @@ export function buildInsights(p: AnalyticsPayload): Insight[] {
             ratio >= 1.3
               ? "Your latest video is saving better than usual"
               : "Your latest video is getting fewer saves than usual",
-          body: `"${newest.title}" has ${newest.saves} save${newest.saves === 1 ? "" : "s"} — ${round1(ratio)}× your average of ${round1(mean)} per video this period.`,
+          body: `"${newest.title}" has ${newest.saves} save${newest.saves === 1 ? "" : "s"}  -  ${round1(ratio)}× your average of ${round1(mean)} per video this period.`,
           tone: ratio >= 1.3 ? "up" : "down",
         });
       }
@@ -81,7 +81,7 @@ export function buildInsights(p: AnalyticsPayload): Insight[] {
       out.push({
         id: "best-category",
         title: `${best.label} content drives your store clicks`,
-        body: `${best.storeClicks} store clicks from ${best.label} videos this period — your strongest category.`,
+        body: `${best.storeClicks} store clicks from ${best.label} videos this period  -  your strongest category.`,
         tone: "up",
       });
     }

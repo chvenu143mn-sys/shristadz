@@ -1,9 +1,12 @@
 /**
  * Minimal distributed key-value over Upstash Redis REST (or KV aliases),
- * with an in-memory fallback when unconfigured — same posture as
+ * with an in-memory fallback when unconfigured  -  same posture as
  * rate-limit-store.ts. Used for single-use gate tokens, gate attempt
  * counting, and TOTP replay protection, which must all work across
  * serverless instances (per-instance Maps break claim + replay + throttle).
+ *
+ * This body is shared verbatim with apps/admin/src/lib/kv.ts (DEBT-003);
+ * `npm run verify:lib-fork` fails if the two copies drift.
  */
 
 type Entry = { value: string; expiresAt: number };
@@ -66,7 +69,7 @@ export async function kvSet(key: string, value: string, ttlSeconds: number): Pro
   }
 }
 
-/** SET key value EX ttl NX — true when this call won the key. */
+/** SET key value EX ttl NX  -  true when this call won the key (single-use claim). */
 export async function kvSetNX(key: string, value: string, ttlSeconds: number): Promise<boolean> {
   try {
     const result = await restCall(["SET", key, value, "EX", String(ttlSeconds), "NX"]);
@@ -94,12 +97,12 @@ export async function kvDel(key: string): Promise<void> {
 }
 
 /**
- * Atomic GET + DEL (SEC-022). Used to claim the single-use gate token: a
- * separate GET then DEL let two clients both read the value and both mint a gate
- * ticket, so the token's "one-time" property was advisory. GETDEL makes the
- * claim one round trip with no interleaving window.
+ * Atomic GET + DEL (SEC-022). Used to claim a single-use token: a separate GET
+ * then DEL let two clients both read the value and both act on it, so the
+ * token's "one-time" property was advisory. GETDEL makes the claim one round
+ * trip with no interleaving window.
  *
- * The memory fallback is equally atomic — JS is single-threaded, and there is no
+ * The memory fallback is equally atomic  -  JS is single-threaded, and there is no
  * await between the read and the delete.
  */
 export async function kvGetDel(key: string): Promise<string | null> {

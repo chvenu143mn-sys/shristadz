@@ -142,7 +142,15 @@ begin
   select 1 into v_dup from public."BrandApplication"
    where "userId" = p_user_id and status = 'PENDING';
   if found then raise exception 'A review is already in progress for your application.'; end if;
-  -- (f) insert, with the partial-unique race mapped to the same friendly message
+  -- (f) duplicate brand name against existing profiles
+  v_dup := (
+    select 1 from public."BrandProfile" bp
+    where lower(btrim(bp."brandName")) = lower(btrim(p_brand_name))
+    and bp."userId" <> p_user_id
+    limit 1
+  );
+  if v_dup is not null then raise exception 'A brand with that name already exists. Please choose a different one.'; end if;
+  -- (g) insert, with the partial-unique race mapped to the same friendly message
   begin
     insert into public."BrandApplication" ("userId","brandName",website,category,"contactEmail",pitch)
     values (p_user_id, btrim(p_brand_name), btrim(p_website), btrim(p_category),

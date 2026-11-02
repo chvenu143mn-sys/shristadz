@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ShieldCheck, ShieldOff, Copy, Check } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
 import { beginMfaSetup, confirmMfaSetup, disableMfa, generateMfaRecoveryCodes } from "@/lib/supabase/actions";
@@ -107,7 +107,7 @@ function eventColor(type: SecurityEvent["event_type"]): string {
 
 function summarize(detail: Record<string, unknown>): string {
   const keys = Object.keys(detail ?? {});
-  if (keys.length === 0) return "—";
+  if (keys.length === 0) return " - ";
   const json = JSON.stringify(detail);
   return json.length > 140 ? `${json.slice(0, 137)}…` : json;
 }
@@ -324,7 +324,7 @@ function MfaSection() {
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
-      // clipboard unavailable — manual copy still possible
+      // clipboard unavailable  -  manual copy still possible
     }
   }
 
@@ -348,7 +348,7 @@ function MfaSection() {
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
-      // clipboard unavailable — manual copy still possible
+      // clipboard unavailable  -  manual copy still possible
     }
   }
 
@@ -431,7 +431,7 @@ function MfaSection() {
           <p className="pb-2 text-label font-semibold text-ink">Recovery codes</p>
           <p className="pb-3 text-micro text-ink-3">
             Use a recovery code to sign in if you lose your authenticator. Each code is single-use. We show them to you
-            once — copy them somewhere safe (password manager, locked note).
+            once  -  copy them somewhere safe (password manager, locked note).
           </p>
           {recoveryError && <p className="pb-2 text-micro font-medium text-error">{recoveryError}</p>}
           {!recoveryCodes ? (
@@ -441,7 +441,7 @@ function MfaSection() {
           ) : (
             <div className="rounded-rsm border border-line bg-bg p-3">
               <p className="pb-2 text-micro text-warning">
-                Save these now — we will not show them again. The old set is now invalid.
+                Save these now  -  we will not show them again. The old set is now invalid.
               </p>
               <ul className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-micro text-ink sm:grid-cols-4">
                 {recoveryCodes.map((c) => (

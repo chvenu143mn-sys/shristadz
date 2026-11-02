@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
 
 const NAME_RE = /^[\s\S]{1,64}$/;
@@ -8,7 +9,7 @@ const SLUG_RE = /^[a-z0-9-]{1,64}$/;
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
     const { id } = await params;
@@ -16,10 +17,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const name = typeof body?.name === "string" ? body.name.trim() : null;
     const slug = typeof body?.slug === "string" ? body.slug.trim().toLowerCase() : null;
     if (name !== null && !NAME_RE.test(name)) {
-      return NextResponse.json({ error: "Name must be 1-64 characters" }, { status: 400 });
+      return adminError(request, "Name must be 1-64 characters", 400);
     }
     if (slug !== null && !SLUG_RE.test(slug)) {
-      return NextResponse.json({ error: "Slug must be lowercase letters, numbers, and hyphens (1-64 chars)" }, { status: 400 });
+      return adminError(request, "Slug must be lowercase letters, numbers, and hyphens (1-64 chars)", 400);
     }
 
     const admin = createAdminClient();
@@ -30,13 +31,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       .maybeSingle();
     if (fetchErr) throw fetchErr;
     if (!existing) {
-      return NextResponse.json({ error: "Category not found" }, { status: 404 });
+      return adminError(request, "Category not found", 404);
     }
 
     const nextName = name ?? existing.name;
     const nextSlug = slug ?? existing.slug;
     if (nextSlug !== existing.slug && (await slugTaken(admin, nextSlug, id))) {
-      return NextResponse.json({ error: `A category with slug "${nextSlug}" already exists` }, { status: 400 });
+      return adminError(request, `A category with slug "${nextSlug}" already exists`, 400);
     }
 
     const { data: updated, error: updateErr } = await admin
@@ -59,13 +60,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ ok: true, category: updated });
   } catch (error) {
     console.error("Admin category update error:", error);
-    return NextResponse.json({ error: "Failed to update category" }, { status: 500 });
+    return adminError(request, "Failed to update category", 500);
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
     const { id } = await params;
@@ -78,7 +79,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       .maybeSingle();
     if (fetchErr) throw fetchErr;
     if (!existing) {
-      return NextResponse.json({ error: "Category not found" }, { status: 404 });
+      return adminError(request, "Category not found", 404);
     }
 
     const { count, error: countErr } = await admin
@@ -87,10 +88,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       .eq("categoryId", id);
     if (countErr) throw countErr;
     if (count && count > 0) {
-      return NextResponse.json(
-        { error: `${existing.name} is used by ${count} video${count === 1 ? "" : "s"} — reassign or delete them first` },
-        { status: 400 }
-      );
+      return adminError(request, `${existing.name} is used by ${count} video${count === 1 ? "" : "s"}  -  reassign or delete them first`, 400);
     }
 
     const { error: deleteErr } = await admin.from("Category").delete().eq("id", id);
@@ -107,7 +105,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin category delete error:", error);
-    return NextResponse.json({ error: "Failed to delete category" }, { status: 500 });
+    return adminError(request, "Failed to delete category", 500);
   }
 }
 

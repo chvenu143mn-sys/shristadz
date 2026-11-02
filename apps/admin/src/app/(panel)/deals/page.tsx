@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { Search, Tag } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { useAdminList } from "@/lib/useAdminList";
+import { useAdminAction } from "@/lib/useAdminAction";
 
 const filters = ["all", "pending_review", "active", "draft", "expired", "archived"] as const;
 
@@ -71,124 +73,85 @@ type CreateForm = {
 const emptyForm: CreateForm = { title: "", url: "", brandId: "", mrp: "", salePrice: "", description: "", endsAt: "" };
 
 export default function DealsPage() {
-  const [rows, setRows] = useState<DealRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
-  const [bulkBusy, setBulkBusy] = useState(false);
-  const [bulkError, setBulkError] = useState<string | null>(null);
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<CreateForm>(emptyForm);
-  const [createBusy, setCreateBusy] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const params = new URLSearchParams();
-      if (filter !== "all") params.set("status", filter);
-      if (query) params.set("q", query);
-      const res = await fetch(`/api/deals?${params}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = await res.json();
-      setRows(data.deals ?? []);
-      setTotal(data.total ?? 0);
-    } catch (err) {
-      console.error(err);
-      setLoadError("Failed to load deals. Check your connection and try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [filter, query]);
+  const { rows, total, loading, error, refetch } = useAdminList<DealRow>({
+    path: "/api/deals",
+    params: {
+      ...(filter !== "all" ? { status: filter } : {}),
+      ...(query ? { q: query } : {}),
+    },
+    debounceMs: 250,
+    clearErrorOnRefetch: true,
+    fetchInit: { cache: "no-store" },
+    parse: (data) => ({ rows: data.deals ?? [], total: data.total ?? 0 }),
+  });
+  const action = useAdminAction();
 
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load]);
+  const loadError = error === null ? null : "Failed to load deals. Check your connection and try again.";
+  const actionError = action.errors.status ?? null;
+  const bulkError = action.errors.bulk ?? null;
+  const createError = action.errors.create ?? null;
+  const bulkBusy = action.isBusy("bulk");
+  const createBusy = action.isBusy("create");
 
   const selectedRowStatuses = useMemo(
     () => rows.filter((r) => selectedRows.has(r.id)).map((r) => r.status),
     [rows, selectedRows]
   );
 
-  const bulkAllowed = useCallback(
-    (status: string) =>
-      selectedRowStatuses.length > 0 &&
-      selectedRowStatuses.every((s) => s === status || (DEAL_TRANSITIONS[s] ?? []).includes(status)),
-    [selectedRowStatuses]
-  );
+  const bulkAllowed = (status: string) =>
+    selectedRowStatuses.length > 0 &&
+    selectedRowStatuses.every((s) => s === status || (DEAL_TRANSITIONS[s] ?? []).includes(status));
 
-  const updateStatus = useCallback(
-    async (id: string, status: string) => {
-      setBusyId(id);
-      setActionError(null);
-      try {
-        const res = await fetch(`/api/deals/${id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status }),
-        });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-          return;
-        }
+  const updateStatus = (id: string, status: string) =>
+    action.run(id, {
+      url: `/api/deals/${id}`,
+      init: {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      },
+      errorKey: "status",
+      fallbackError: (failure) => `Action failed (${failure.status}): ${failure.body?.error ?? "unknown error"}`,
+      networkError: "Action failed. Check your connection and try again.",
+      onSuccess: async () => {
         setSheetId(null);
-        await load();
-      } catch (err) {
-        console.error(err);
-        setActionError("Action failed. Check your connection and try again.");
-      } finally {
-        setBusyId(null);
-      }
-    },
-    [load]
-  );
+        await refetch();
+      },
+    });
 
-  const applyBulkAction = useCallback(
-    async (targetStatus: string) => {
-      if (bulkBusy || selectedRows.size === 0) return;
-      setBulkBusy(true);
-      setBulkError(null);
-      try {
-        if (!bulkAllowed(targetStatus)) {
-          setBulkError("That transition is not legal for every selected deal.");
-          return;
-        }
-        const res = await fetch("/api/deals/bulk", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids: Array.from(selectedRows), status: targetStatus }),
-        });
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          setBulkError(`Bulk action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-          return;
-        }
-        await load();
+  const applyBulkAction = (targetStatus: string) => {
+    if (selectedRows.size === 0) return;
+    if (!bulkAllowed(targetStatus)) {
+      action.setError("bulk", "That transition is not legal for every selected deal.");
+      return;
+    }
+    return action.run("bulk", {
+      url: "/api/deals/bulk",
+      init: {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: Array.from(selectedRows), status: targetStatus }),
+      },
+      fallbackError: (failure) => `Bulk action failed (${failure.status}): ${failure.body?.error ?? "unknown error"}`,
+      networkError: "Bulk action failed. Check your connection and try again.",
+      onSuccess: async () => {
+        await refetch();
         setSelectedRows(new Set());
-      } catch (err) {
-        console.error(err);
-        setBulkError("Bulk action failed. Check your connection and try again.");
-      } finally {
-        setBulkBusy(false);
-      }
-    },
-    [bulkBusy, selectedRows, bulkAllowed, load]
-  );
+      },
+    });
+  };
 
-  const createDeal = useCallback(async () => {
-    setCreateBusy(true);
-    setCreateError(null);
-    try {
-      const res = await fetch("/api/deals", {
+  const createDeal = () =>
+    action.run("create", {
+      url: "/api/deals",
+      init: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -200,22 +163,15 @@ export default function DealsPage() {
           description: form.description === "" ? null : form.description,
           endsAt: form.endsAt === "" ? null : form.endsAt,
         }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setCreateError(`Create failed (${res.status}): ${body?.error ?? "unknown error"}`);
-        return;
-      }
-      setCreateOpen(false);
-      setForm(emptyForm);
-      await load();
-    } catch (err) {
-      console.error(err);
-      setCreateError("Create failed. Check your connection and try again.");
-    } finally {
-      setCreateBusy(false);
-    }
-  }, [form, load]);
+      },
+      fallbackError: (failure) => `Create failed (${failure.status}): ${failure.body?.error ?? "unknown error"}`,
+      networkError: "Create failed. Check your connection and try again.",
+      onSuccess: async () => {
+        setCreateOpen(false);
+        setForm(emptyForm);
+        await refetch();
+      },
+    });
 
   const sheetDeal = useMemo(() => rows.find((r) => r.id === sheetId) ?? null, [rows, sheetId]);
 
@@ -239,7 +195,7 @@ export default function DealsPage() {
         d.discount !== null ? (
           <span className="font-medium text-accent">{d.discount}% off</span>
         ) : (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3"> - </span>
         ),
     },
     {
@@ -256,7 +212,7 @@ export default function DealsPage() {
         d.endsAt ? (
           <span className="text-ink-2">{new Date(d.endsAt).toLocaleDateString("en-IN")}</span>
         ) : (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3"> - </span>
         ),
     },
     {
@@ -277,13 +233,13 @@ export default function DealsPage() {
               variant={a.danger ? "ghost" : "secondary"}
               size="sm"
               className={a.danger ? "text-error hover:text-error" : undefined}
-              disabled={busyId === d.id}
+              disabled={action.isBusy(d.id)}
               onClick={() => updateStatus(d.id, a.status)}
             >
-              {busyId === d.id ? "Working..." : a.label}
+              {action.isBusy(d.id) ? "Working..." : a.label}
             </Button>
           ))}
-          {(STATUS_ACTIONS[d.status] ?? []).length === 0 && <span className="text-micro text-ink-3">—</span>}
+          {(STATUS_ACTIONS[d.status] ?? []).length === 0 && <span className="text-micro text-ink-3"> - </span>}
         </div>
       ),
     },
@@ -304,7 +260,7 @@ export default function DealsPage() {
       {loadError && (
         <div className="mb-3 rounded-rsm border border-like/30 bg-like/10 px-3 py-3 text-label text-error">
           <p>{loadError}</p>
-          <Button variant="secondary" size="sm" className="mt-2" onClick={() => void load()}>
+          <Button variant="secondary" size="sm" className="mt-2" onClick={() => void refetch()}>
             Retry
           </Button>
         </div>
@@ -404,12 +360,12 @@ export default function DealsPage() {
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Discount</dt>
-                <dd className="text-ink">{sheetDeal.discount !== null ? `${sheetDeal.discount}% off` : "—"}</dd>
+                <dd className="text-ink">{sheetDeal.discount !== null ? `${sheetDeal.discount}% off` : " - "}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Ends</dt>
                 <dd className="text-ink">
-                  {sheetDeal.endsAt ? new Date(sheetDeal.endsAt).toLocaleDateString("en-IN") : "—"}
+                  {sheetDeal.endsAt ? new Date(sheetDeal.endsAt).toLocaleDateString("en-IN") : " - "}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
@@ -424,10 +380,10 @@ export default function DealsPage() {
                   variant={a.danger ? "ghost" : "primary"}
                   size="sm"
                   className={a.danger ? "text-error hover:text-error" : undefined}
-                  disabled={busyId === sheetDeal.id}
+                  disabled={action.isBusy(sheetDeal.id)}
                   onClick={() => void updateStatus(sheetDeal.id, a.status)}
                 >
-                  {busyId === sheetDeal.id ? "Working..." : a.label}
+                  {action.isBusy(sheetDeal.id) ? "Working..." : a.label}
                 </Button>
               ))}
             </div>
@@ -435,7 +391,7 @@ export default function DealsPage() {
         )}
       </Sheet>
 
-      <Sheet open={createOpen} onOpenChange={(open) => { if (!open) { setCreateOpen(false); setCreateError(null); } }}>
+      <Sheet open={createOpen} onOpenChange={(open) => { if (!open) { setCreateOpen(false); action.setError("create", null); } }}>
         <div className="p-6">
           <h2 className="text-headline text-ink">Create deal</h2>
           {createError && (
@@ -511,7 +467,7 @@ export default function DealsPage() {
             </label>
           </div>
           <div className="mt-5 flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={() => { setCreateOpen(false); setCreateError(null); }}>
+            <Button variant="secondary" size="sm" onClick={() => { setCreateOpen(false); action.setError("create", null); }}>
               Cancel
             </Button>
             <Button

@@ -11,7 +11,7 @@ The admin app correctly uses `apps/admin/src/proxy.ts` with `export async functi
 
 ## Three-layer design (implemented)
 
-1. **Secret gate** — `/gate?key=<ADMIN_ACCESS_KEY>` issues an HMAC `gn_admin_gate` ticket cookie (24h, device-bound via UA hash).
+1. **Secret gate** — `POST /gate` with `Authorization: Bearer <ADMIN_ACCESS_KEY>` mints a single-use, UA-bound, 120s token and 303s to `/gate?token=…`; that GET consumes the token (atomic GETDEL), issues the HMAC `gn_admin_gate` ticket cookie (24h, device-bound via UA hash) and redirects to `/dashboard`. The key itself never appears in a URL.
 2. **Password login** — `/login` verifies Supabase auth + admin role.
 3. **MFA** — `/login/mfa` verifies TOTP (RFC 6238) and issues the `gn_admin_mfa` cookie (30-day, HMAC-signed).
 4. **Idle timeout** — `ADMIN_IDLE_TIMEOUT_SECONDS` (default 28800 = 8h); proxy clears `sb-` cookies on expiry.

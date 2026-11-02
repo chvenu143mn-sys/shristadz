@@ -16,7 +16,9 @@ function safeGet(key: string): string | null {
 function safeSet(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
-  } catch {}
+  } catch {
+    // safeSet exists precisely to absorb storage failures  -  engagement counting must never throw into a caller.
+  }
 }
 
 export function isEngagedForInstall(): boolean {

@@ -25,10 +25,10 @@ export default async function CreatorWorkspacePage() {
   // A normal account has no workspace; /become-creator is its single entry.
   if (!(await hasCreatorCapability(user.id, state.role))) redirect("/become-creator");
 
-  const [subscription, quota] = await Promise.all([
-    getSubscription(user.id),
-    getRemainingVideoQuota(user.id),
-  ]);
+  // The plan row feeds both the entitlements block and the quota read below,
+  // so resolve it once and pass it through (PERF-003).
+  const subscription = await getSubscription(user.id);
+  const quota = await getRemainingVideoQuota(user.id, subscription);
   const entitlements = entitlementsFor(subscription);
 
   return (

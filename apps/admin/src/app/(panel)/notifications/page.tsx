@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatCard } from "@/components/admin/StatCard";
@@ -196,7 +196,7 @@ export default function NotificationsPage() {
         {loading ? (
           <p className="py-8 text-center text-micro text-ink-3">Loading…</p>
         ) : loadError ? (
-          <p className="py-8 text-center text-micro text-error">Couldn&apos;t load broadcasts — try refreshing the page</p>
+          <p className="py-8 text-center text-micro text-error">Couldn&apos;t load broadcasts  -  try refreshing the page</p>
         ) : notifications.length === 0 ? (
           <p className="py-8 text-center text-micro text-ink-3">No broadcasts yet</p>
         ) : (

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { normalizeText } from "@/lib/validate";
 
 const MAX_BROADCAST_RECIPIENTS = 100000;
@@ -40,7 +41,7 @@ function isAllowedUrl(url: string): boolean {
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { data, error } = await admin.rpc("get_notification_broadcast_stats", { p_limit: 50 });
@@ -63,13 +64,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ notifications: rows });
   } catch (error) {
     console.error("Admin notifications API error:", error);
-    return NextResponse.json({ error: "Failed to fetch notifications" }, { status: 500 });
+    return adminError(request, "Failed to fetch notifications", 500);
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
@@ -81,17 +82,17 @@ export async function POST(request: NextRequest) {
     const cleanTitle = typeof title === "string" ? normalizeText(title) : "";
     const cleanBody = typeof bodyText === "string" ? normalizeText(bodyText) : "";
     if (!cleanTitle || cleanTitle.length > 120) {
-      return NextResponse.json({ error: "title is required (<=120 chars)" }, { status: 400 });
+      return adminError(request, "title is required (<=120 chars)", 400);
     }
     if (cleanBody.length > 500) {
-      return NextResponse.json({ error: "body must be <=500 chars" }, { status: 400 });
+      return adminError(request, "body must be <=500 chars", 400);
     }
 
     let dest: string | null = null;
     if (destination && typeof destination === "string") {
       const trimmed = destination.trim();
       if (trimmed && !isAllowedUrl(trimmed)) {
-        return NextResponse.json({ error: "destination must be an allowed Getnayi path" }, { status: 400 });
+        return adminError(request, "destination must be an allowed Getnayi path", 400);
       }
       dest = trimmed || null;
     }
@@ -100,18 +101,25 @@ export async function POST(request: NextRequest) {
     if (audience === "test") {
       const requested = typeof testUserId === "string" ? testUserId.trim() : "";
       if (requested && !UUID_RE.test(requested)) {
-        return NextResponse.json({ error: "Test user ID must be a valid UUID" }, { status: 400 });
+        return adminError(request, "Test user ID must be a valid UUID", 400);
       }
       ids = [requested || auth.user.id];
     } else if (audience === "specific" && Array.isArray(userIds)) {
       ids = [...new Set((userIds as string[]).filter((id): id is string => typeof id === "string"))].slice(0, MAX_BROADCAST_RECIPIENTS);
     } else {
       const pageSize = 1000;
+      const { count: totalUsers } = await admin
+        .from("User")
+        .select("id", { count: "exact", head: true });
+      if ((totalUsers ?? 0) > MAX_BROADCAST_RECIPIENTS) {
+        return adminError(request, `Broadcast limited to ${MAX_BROADCAST_RECIPIENTS} recipients per run`, 400);
+      }
       const allIds: string[] = [];
       for (let from = 0; ; from += pageSize) {
         const { data: page, error: pageError } = await admin
           .from("User")
           .select("id")
+          .order("id", { ascending: true })
           .range(from, from + pageSize - 1);
         if (pageError) throw pageError;
         allIds.push(...(page ?? []).map((u) => u.id));
@@ -122,10 +130,7 @@ export async function POST(request: NextRequest) {
 
     if (ids.length === 0) return NextResponse.json({ ok: true, sent: 0 });
     if (ids.length > MAX_BROADCAST_RECIPIENTS) {
-      return NextResponse.json(
-        { error: `Broadcast limited to ${MAX_BROADCAST_RECIPIENTS} recipients per run` },
-        { status: 400 }
-      );
+      return adminError(request, `Broadcast limited to ${MAX_BROADCAST_RECIPIENTS} recipients per run`, 400);
     }
 
     const batchId = idempotencyKey ?? crypto.randomUUID();
@@ -165,7 +170,7 @@ export async function POST(request: NextRequest) {
         // Chunked inserts cannot roll back earlier chunks without a server
         // transaction. Report the partial state honestly so the operator can
         // decide (retry with the same idempotencyKey is safe for the missing
-        // tail only if earlier rows are excluded — see response.batchId).
+        // tail only if earlier rows are excluded  -  see response.batchId).
         console.error("[admin/notifications] chunk insert failed", { batchId, sent, error: error.message });
         await logAdminAction({
           action: "notification.broadcast_partial",
@@ -191,6 +196,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, sent: ids.length, batchId });
   } catch (error) {
     console.error("Admin notification send error:", error);
-    return NextResponse.json({ error: "Failed to send notification" }, { status: 500 });
+    return adminError(request, "Failed to send notification", 500);
   }
 }

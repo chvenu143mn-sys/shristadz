@@ -75,6 +75,23 @@ export default [
       "prefer-const": "warn",
       "import/no-anonymous-default-export": "off",
       "@next/next/no-img-element": "warn",
+      // TODO-018: an empty `catch {}` is the only construct in this codebase
+      // that can discard an error with no trace at all — not even a log line.
+      // `allowEmptyCatch: false` (the default) is what makes catch blocks
+      // reportable; it is stated explicitly because flipping it to `true` would
+      // silently exempt every one of them.
+      //
+      // Deliberately `warn`, not `error`: ~70 pre-existing intentional swallows
+      // are legitimate (feature detection, best-effort analytics, PWA probes,
+      // `document.execCommand` fallbacks) and `npm run lint` runs plain
+      // `eslint .` with no `--max-warnings`, so this cannot fail the gate. The
+      // goal is that every NEW empty catch is visible, not that the backlog is
+      // cleared in one pass.
+      //
+      // Note: ESLint's `no-empty` ignores blocks that contain a comment, so the
+      // cheap way to retire one of the legacy sites is to put the reason inside
+      // the catch — which also documents it.
+      "no-empty": ["warn", { allowEmptyCatch: false }],
     },
   },
 ];

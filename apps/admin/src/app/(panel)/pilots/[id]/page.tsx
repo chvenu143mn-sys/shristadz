@@ -7,8 +7,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { ArrowLeft, Trash2 } from "lucide-react";
 
 type Pilot = { id: string; brand_user_id: string; brand_name: string; status: string; notes: string | null; createdAt: string };
@@ -132,7 +132,7 @@ export default function PilotDetailPage() {
       <div className="rounded-rmd border border-line bg-surface p-5">
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge status={pilot.status.toLowerCase()} />
-          <span className="text-micro text-ink-3">Created {pilot.createdAt ? new Date(pilot.createdAt).toLocaleString("en-IN") : "—"}</span>
+          <span className="text-micro text-ink-3">Created {pilot.createdAt ? new Date(pilot.createdAt).toLocaleString("en-IN") : " - "}</span>
           <span className="text-micro text-ink-3">Brand user {pilot.brand_user_id}</span>
         </div>
         {pilot.notes && <p className="pt-3 text-label text-ink-2">{pilot.notes}</p>}

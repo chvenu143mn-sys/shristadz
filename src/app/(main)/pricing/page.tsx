@@ -165,6 +165,19 @@ export default async function PricingPage() {
                     </Link>
                   </div>
                 </div>
+              ) : plan.id === "FREE" ? (
+                // BUG-005: FREE is never purchasable, so it fell through to
+                // the outage-style fallback ("Temporarily unavailable") on a
+                // page whose job is presenting the free tier as the entry
+                // point. It is not unavailable  -  it ships with every
+                // account  -  so say that and send the visitor to signup.
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center justify-center w-full py-2 rounded-lg font-medium
+                    text-white bg-[#C93E17] hover:bg-[#C93E17]/90 transition-colors"
+                >
+                  Included with every account
+                </Link>
               ) : plan.canBuyMonthly || plan.canBuyAnnual ? (
                 <Link
                   href="/settings"

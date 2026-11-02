@@ -11,6 +11,7 @@ import {
   type CheckoutResult,
 } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gateBillingPurchase } from "@/lib/billing-gate";
 import type { PlanId } from "@/lib/entitlements";
 import { isPlanId, planRank } from "@/lib/entitlements/types";
 import type { BillingCycle } from "@/lib/subscriptions";
@@ -223,6 +224,22 @@ export async function POST(request: Request) {
     ]);
     if (!userRateCheck.ok) {
       return rateLimitedResponse(userRateCheck.retryAfterMs ?? 60_000, "Too many checkout attempts");
+    }
+
+    // Creator approval gate (BUG-001). The billing page only renders a Buy
+    // button to accounts `canSeeBilling` admits, but this route is reachable
+    // directly - and Razorpay's hosted subscription links never pass through
+    // it at all - so the same predicate is asked here, before a subscription
+    // can be minted. `gateVideoUpload` refuses an unapproved account first and
+    // counts quota second, so without this check an unapproved buyer is charged
+    // for capacity they cannot use.
+    const gate = await gateBillingPurchase(user.id, user.role);
+    if (!gate.ok) {
+      await logSecurityEvent("subscription_denied", "main", user.id, {
+        reason: "checkout_blocked_creator_approval",
+        planId: typeof body === "object" && body ? (body.planId as string) : undefined,
+      }).catch(() => {});
+      return NextResponse.json({ error: { code: gate.code, message: gate.message } }, { status: 403 });
     }
 
     // Validate request body

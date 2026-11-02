@@ -15,6 +15,7 @@ import {
   explainPushError,
 } from "@/lib/push";
 import { ToggleGroup } from "./parts/ToggleGroup";
+import { QuietHoursSection } from "./parts/QuietHours";
 import type { NotificationPreferences } from "./parts/ToggleGroup";
 import "@/features/settings/settings.css";
 
@@ -223,6 +224,8 @@ export function NotificationsSettingsClient({
             saving={saving}
           />
         ))}
+
+        <QuietHoursSection />
 
         <div className="st-section" style={{ marginTop: 0 }}>
           <h2 className="st-section-head st-section-head--upper">Push Notifications</h2>

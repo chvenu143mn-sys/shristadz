@@ -3,6 +3,7 @@ import { POST } from "./route";
 
 const mocks = vi.hoisted(() => ({
   user: null as null | { id: string },
+  gate: { ok: true } as { ok: true } | { ok: false; code: string; message: string },
   resolved: null as null | { razorpayPlanId: string },
   status: {
     planStatus: "NONE",
@@ -22,6 +23,10 @@ const mocks = vi.hoisted(() => ({
 const REAL_SUB_ID = "sub_L5xQRjmOL2UZdK";
 
 vi.mock("@/lib/session", () => ({ getCurrentUser: async () => mocks.user }));
+
+vi.mock("@/lib/billing-gate", () => ({
+  gateBillingPurchase: async () => mocks.gate,
+}));
 
 vi.mock("@/lib/rate-limit", () => ({
   ipKey: () => "1.2.3.4",
@@ -67,6 +72,7 @@ function lastPayload(): Record<string, any> {
 
 beforeEach(() => {
   mocks.user = { id: "u1" };
+  mocks.gate = { ok: true };
   mocks.resolved = { razorpayPlanId: "plan_SILVER_M" };
   mocks.status = { planStatus: "NONE", plan: "FREE", pendingSubscriptionId: null };
   mocks.hasPending = false;
@@ -142,6 +148,37 @@ describe("POST /api/billing/checkout (subscriptions v2)", () => {
     const json = await res.json();
     expect(json.error.code).toBe("PLAN_UNAVAILABLE");
     expect(mocks.fetchCalls).toHaveLength(0);
+  });
+});
+
+// BUG-001 (2026-11-01 billing QA): the approval gate lived only in the UI, so an
+// account with no application and no approval could still start a real Razorpay
+// subscription here  -  and `gateVideoUpload` then refused every upload, leaving
+// it charged for capacity it could not use. The same predicate the billing page
+// renders Buy from (`canSeeBilling`, via gateBillingPurchase) must be asked
+// before any money can move.
+describe("POST /api/billing/checkout (creator approval gate)", () => {
+  it("refuses a checkout the approval gate does not admit, before calling Razorpay", async () => {
+    mocks.gate = {
+      ok: false,
+      code: "CREATOR_APPROVAL_REQUIRED",
+      message: "Only approved creators can buy a creator plan.",
+    };
+
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.error.code).toBe("CREATOR_APPROVAL_REQUIRED");
+    // No subscription may be minted, so no pending row is ever written.
+    expect(mocks.fetchCalls).toHaveLength(0);
+  });
+
+  it("lets an approved account through and mints the subscription as before", async () => {
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+
+    expect(res.status).toBe(200);
+    expect(mocks.fetchCalls).toHaveLength(1);
   });
 });
 

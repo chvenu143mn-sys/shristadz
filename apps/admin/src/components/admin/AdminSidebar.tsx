@@ -47,6 +47,9 @@ import {
   X,
   ChevronDown,
   FileCheck2,
+  Smartphone,
+  ListOrdered,
+  Megaphone,
 } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -101,6 +104,10 @@ const navGroups = [
     label: "System",
     items: [
       { href: "/notifications", label: "Notifications", icon: Bell },
+      { href: "/notifications/overview", label: "Notification Overview", icon: Activity },
+      { href: "/notifications/devices", label: "Native Devices", icon: Smartphone },
+      { href: "/notifications/queue", label: "Delivery Queue", icon: ListOrdered },
+      { href: "/campaigns", label: "Campaigns", icon: Megaphone },
       { href: "/cms", label: "CMS Pages", icon: FileText },
       { href: "/legal", label: "Legal Documents", icon: Scale },
           { href: "/settings", label: "Settings", icon: Settings },

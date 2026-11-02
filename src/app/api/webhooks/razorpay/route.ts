@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { claimProviderEvent, configForPlan, findUserByPlanRef, findUserByPendingSubscriptionId, settleProviderEvent, applySubscriptionEventWithPendingClear, type PlanEventInput } from "@/lib/subscriptions";
+import { gateBillingPurchase } from "@/lib/billing-gate";
 import { logSecurityEvent } from "@/lib/security-log";
 import { notifySubscriptionEvent } from "@/lib/subscription-alerts";
 import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
@@ -305,6 +306,33 @@ export async function POST(request: Request) {
             detail: current.planRef,
           }).catch(() => {});
         }
+      }
+    }
+
+    // Approval gate (BUG-002), first activation only.
+    //
+    // The webhook is the PRIMARY activation path, and Razorpay's hosted
+    // subscription links never pass through our checkout at all - so this is
+    // where an unapproved buyer would otherwise be handed a paid plan that
+    // `gateVideoUpload` still refuses to let them use. `byRef.status === "ACTIVE"`
+    // means this subscription already activated once: that is a renewal, and
+    // holding it up would revoke access from a customer who already paid for
+    // the period, which is worse than anything the gate protects against.
+    const isFirstActivation =
+      transition.toStatus === "ACTIVE" &&
+      transition.toPlan !== "FREE" &&
+      byRef?.status !== "ACTIVE";
+    if (isFirstActivation) {
+      const gate = await gateBillingPurchase(userId);
+      if (!gate.ok) {
+        await settleProviderEvent(SOURCE, providerEventId, gate.code);
+        await logSecurityEvent("plan_transition_rejected", "main", "razorpay", {
+          reason: gate.code,
+          event,
+          userId,
+          subscriptionId,
+        }).catch(() => {});
+        return NextResponse.json({ ok: true, rejected: "creator_approval_required" });
       }
     }
 

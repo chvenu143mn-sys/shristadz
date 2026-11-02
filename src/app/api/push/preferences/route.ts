@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
+import { noStoreHeaders } from "@/lib/http";
 
 const ALLOWED_KEYS = [
   "likes",
@@ -26,8 +27,11 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Per-user preferences: never cacheable. Every sibling private GET
+  // (/api/notifications, /api/notifications/unread, /api/push/vapid-public-key)
+  // sets no-store; this one did not.
   const { data } = await supabase.rpc("get_my_notification_preferences");
-  return NextResponse.json(data?.[0] ?? {});
+  return NextResponse.json(data?.[0] ?? {}, { headers: noStoreHeaders() });
 }
 
 export async function POST(request: Request) {

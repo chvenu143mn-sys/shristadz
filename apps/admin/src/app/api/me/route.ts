@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse, type CurrentUser } from "@/lib/session";
+import {  requireAdminWithRateLimit, type CurrentUser  } from "@/lib/session";
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const user = auth.user;
     const safeUser: CurrentUser = {
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const user = auth.user;
     const body = await request.json();

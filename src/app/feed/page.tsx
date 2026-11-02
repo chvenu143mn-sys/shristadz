@@ -7,16 +7,34 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requestHasSession } from "@/lib/cookies";
+import { getFlowState } from "@/lib/flow/server";
 import "@/features/feednext/feednext.css";
 
 export const dynamic = "force-dynamic";
 
 // "/" renders this same feed and is the primary indexable URL, so /feed
 // declares the root as canonical instead of competing with it as a duplicate
-// of identical content. Declared explicitly rather than inheriting a
-// root-layout default.
+// of identical content.
 export const metadata: Metadata = {
+  title: "Feed - Product Discovery Videos & Reviews",
+  description:
+    "Getnay feed: discover authentic product reviews, tutorials, and demos from real Indian creators. Short-form videos showing real products in use. Find what others are watching and buying.",
+  keywords: [
+    "Getnay",
+    "product discovery",
+    "review videos",
+    "tutorial videos",
+    "Indian products",
+  ],
   alternates: { canonical: "/" },
+  openGraph: {
+    title: "Feed - Product Discovery Videos & Reviews | Getnayi",
+    description:
+      "Discover products through authentic short-form reviews, tutorials, and demos from real creators on Getnay.",
+    type: "website",
+    siteName: "Getnayi",
+    locale: "en_IN",
+  },
 };
 
 export default async function FeedPage({
@@ -30,8 +48,6 @@ export default async function FeedPage({
 
   const shareSource = typeof params.src === "string" ? params.src.slice(0, 20) : undefined;
   if (shareSource) {
-    // Phase 1 security fix: record_events_batch is no longer directly callable
-    // by anon/authenticated. Use the trusted RPC with a server-validated viewer ID.
     const sessionSupabase = await createClient();
     const adminSupabase = createAdminClient();
     let viewerId: string | null = null;
@@ -39,9 +55,8 @@ export default async function FeedPage({
       const { data: { user } } = await sessionSupabase.auth.getUser();
       if (user) viewerId = user.id;
     } catch {
-      // Anonymous referral visit — viewerId stays null. Preserves existing behavior.
+      // Anonymous referral visit  -  viewerId stays null.
     }
-    // Fire-and-forget analytics: never block the feed render on this write.
     Promise.resolve(
       adminSupabase.rpc("record_events_batch_trusted", {
         p_events: [
@@ -52,13 +67,24 @@ export default async function FeedPage({
             meta: { channel: shareSource },
           },
         ],
-        p_viewer_id: viewerId,
+        p_viewer_id: viewerId as unknown as string,
       })
-    ).catch(() => {});
+    ).then(
+      (res) => {
+        const err = (res as { error?: unknown })?.error;
+        if (err) {
+          console.error(
+            "[feed/page] referral_visit RPC failed:",
+            err instanceof Error ? err.message : String((err as { message?: unknown })?.message ?? err)
+          );
+        }
+      },
+      (err) => {
+        console.error("[feed/page] referral_visit RPC failed:", err instanceof Error ? err.message : String(err));
+      }
+    );
   }
 
-  // Following tab is auth-gated: anonymous users are sent to the login/signup gate.
-  // Watching the feed itself never requires login.
   if (tab === "following") {
     const supabase = await createClient();
     const {
@@ -70,15 +96,11 @@ export default async function FeedPage({
   }
 
   const hasSession = await requestHasSession();
+  const flow = await getFlowState();
 
   const feedParams = new URLSearchParams();
   if (tab === "following") feedParams.set("tab", "following");
-  // skipAuth=true renders the feed without viewer personalization (isLiked/isSaved
-  // stay false). Only safe for anonymous users; authenticated users get a
-  // personalized server render so the client never needs a duplicate refetch.
-  //
-  // RPC failure must not 500 the feed — degrade to an empty list so the page
-  // renders (with a retry affordance on the client) instead of crashing.
+
   const fallback = { videos: [], viewerId: null, nextCursor: undefined };
   const { videos, viewerId, nextCursor } = (await loadFeed(feedParams, !hasSession).catch((err) => {
     console.error("[feed/page] loadFeed failed, rendering empty:", err instanceof Error ? err.message : String(err));
@@ -87,14 +109,14 @@ export default async function FeedPage({
 
   return (
     <>
-      <div className="fn-sr">
-        <h1>Getnayi — short-form video product discovery</h1>
-        <p>
-          Watch product reviews, tutorials, and demos from creators and brands. Find products through
-          video and shop confidently. Every linked product carries an honest disclosure label —
-          self-purchased, affiliate, or paid partnership.
+      <section className="fn-sr" aria-labelledby="feed-heading">
+        <h1 id="feed-heading">Getnayi - Video Product Discovery</h1>
+        <p className="sr-only">
+          Welcome to Getnayi - India&apos;s video-first social commerce platform. Watch authentic product reviews,
+          tutorials, and demos from real creators. Find products through short-form videos and shop with
+          confidence. Every product carries an honest disclosure label.
         </p>
-      </div>
+      </section>
       <FeedNextClient
         initialVideos={(videos as RawVideo[]).map(transformApiVideo) as FeedVideo[]}
         initialCursor={nextCursor}
@@ -102,6 +124,7 @@ export default async function FeedPage({
         targetVideoId={targetVideoId}
         initialTab={tab}
         productIntent={params.product}
+        canUpload={flow.canUpload}
       />
     </>
   );

@@ -10,6 +10,7 @@ import {
   type BeforeInstallPromptEvent,
 } from "./install-prompt-event";
 import "@/features/ui/ui.css";
+import { colors } from "@/design-system";
 
 function fireSheetEvent(name: string) {
   window.dispatchEvent(new Event(name));
@@ -169,7 +170,7 @@ export function InstallPrompt() {
                   <img src="/brand/getnayi-mark.svg" alt="" width={32} height={32} />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h2 style={{ fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>Install Getnayi</h2>
+                  <h2 style={{ fontSize: 17, fontWeight: 600, color: colors.ink }}>Install Getnayi</h2>
                   <p style={{ marginTop: 4, fontSize: 15, lineHeight: 1.4, color: "rgba(255,255,255,.72)" }}>
                     {isIOSFallback
                       ? "Add to Home Screen for full-screen video and faster access."

@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/types/database.types";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
 import { INTRO_OFFERS } from "@/lib/plan-presentation";
 
@@ -26,7 +27,7 @@ export type RazorpayPlanConfig = {
   /**
    * Optional first-cycle price in paise, for plans sold at an introductory
    * price (the ₹99 launch) that renew at `amountPaise` (₹399). The webhook
-   * accepts ONLY these two configured amounts — never a client-chosen value.
+   * accepts ONLY these two configured amounts  -  never a client-chosen value.
    */
   introAmountPaise?: number;
   currency: string;
@@ -38,7 +39,7 @@ export type RazorpayPlanConfig = {
  * Server-side allowlist of purchasable plans.
  *
  * Plan ids are read from env because they are created in the Razorpay
- * dashboard. If an env var is unset the plan is simply not purchasable —
+ * dashboard. If an env var is unset the plan is simply not purchasable  - 
  * we never fall back to a guess.
  */
 export function razorpayPlanCatalog(): Record<string, RazorpayPlanConfig> {
@@ -113,14 +114,41 @@ export async function applyPlanEvent(input: PlanEventInput): Promise<void> {
   const { error } = await admin.rpc("apply_plan_event", {
     p_user_id: input.userId,
     p_event: input.event,
-    p_to_plan: input.toPlan ?? null,
-    p_to_status: input.toStatus ?? null,
-    p_reason: input.reason ?? null,
-    p_actor: input.actor ?? null,
-    p_provider_ref: input.providerRef ?? null,
-    p_meta: input.meta ?? {},
+    p_to_plan: input.toPlan ?? undefined,
+    p_to_status: input.toStatus ?? undefined,
+    p_reason: input.reason ?? undefined,
+    p_actor: input.actor ?? undefined,
+    p_provider_ref: input.providerRef ?? undefined,
+    p_meta: (input.meta ?? {}) as Json,
   });
   if (error) throw error;
+}
+
+/**
+ * Apply a validated plan transition WITH atomic pending state clearing.
+ * 
+ * This is an atomic version of applyPlanEvent() that also clears pending
+ * subscription columns in the SAME transaction. Use this in webhook handlers
+ * where you need to ensure pending state is cleared if the subscription
+ * event succeeds.
+ * 
+ * SECURITY: This function MUST be called from server-side code only (via
+ * service_role). The SQL function is granted only to service_role.
+ */
+export async function applySubscriptionEventWithPendingClear(input: PlanEventInput): Promise<null> {
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("apply_subscription_event_with_pending_clear", {
+    p_user_id: input.userId,
+    p_event: input.event,
+    p_to_plan: input.toPlan ?? undefined,
+    p_to_status: input.toStatus ?? undefined,
+    p_reason: input.reason ?? undefined,
+    p_actor: input.actor ?? undefined,
+    p_provider_ref: input.providerRef ?? undefined,
+    p_meta: (input.meta ?? {}) as Json,
+  });
+  if (error) throw error;
+  return null;
 }
 
 /**
@@ -142,7 +170,7 @@ export async function claimProviderEvent(
     .insert({
       source,
       provider_event_id: providerEventId,
-      payload: payload as Record<string, unknown>,
+      payload: payload as NonNullable<Json>,
       resolved: false,
     })
     .select("id");
@@ -181,4 +209,34 @@ export async function findUserByPlanRef(
   const row = Array.isArray(data) ? data[0] : null;
   if (!row) return null;
   return { userId: row.user_id, plan: row.plan, status: row.status };
+}
+
+/**
+ * Resolve the local user for a provider subscription id that is not bound yet  - 
+ * i.e. the FIRST activation.
+ *
+ * findUserByPlanRef() cannot resolve a first activation: `planRef` is written by
+ * apply_plan_event(), so it is still NULL while the event that would create it is
+ * being processed. The binding that DOES exist at that moment is the pending
+ * checkout row written by /api/billing/checkout when it created the Razorpay
+ * subscription.
+ *
+ * Safe to trust as an ownership binding: pendingSubscriptionId is written only by
+ * our own service-role routes, and "User" has no UPDATE policy for the
+ * authenticated role, so a customer cannot point it at someone else's
+ * subscription. This is the same guarantee /api/billing/verify relies on, and it
+ * is why provider-side notes remain untrusted for resolution.
+ */
+export async function findUserByPendingSubscriptionId(
+  providerRef: string
+): Promise<{ userId: string } | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("User")
+    .select("id")
+    .eq("pendingSubscriptionId", providerRef)
+    .maybeSingle();
+  if (error) throw error;
+  const id = (data as { id?: unknown } | null)?.id;
+  return typeof id === "string" && id ? { userId: id } : null;
 }

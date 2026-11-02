@@ -4,7 +4,7 @@ import { cn } from "@/utils/cn";
 import "./password-checklist.css";
 
 /**
- * Live password requirements guide — mirrors src/lib/password-policy.ts (the
+ * Live password requirements guide  -  mirrors src/lib/password-policy.ts (the
  * rules the server and GoTrue actually enforce) so a wrong password always
  * shows which clean rule is unmet instead of a raw provider message.
  */

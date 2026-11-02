@@ -96,7 +96,7 @@ export function MfaChallengeClient({
       setSent(true);
       setCooldown(RESEND_COOLDOWN_SECONDS);
       recordLastSent();
-      toast("Code sent — check your email");
+      toast("Code sent - check your email");
     } catch {
       toast("Something went wrong. Try again.");
     } finally {

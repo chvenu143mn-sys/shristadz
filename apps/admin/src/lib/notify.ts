@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/types/database.types";
 
 export type AdminAlertType = "REPORT_UPDATE" | "MODERATION" | "ACCOUNT_UPDATE";
 
@@ -21,11 +22,15 @@ export type AlertInput = {
   data?: Record<string, unknown>;
 };
 
-type AlertRow = AlertInput & {
+type AlertRow = Omit<AlertInput, "data"> & {
   id: string;
   isRead: boolean;
-  data: Record<string, unknown>;
+  data: Json;
 };
+
+function toJsonObject(value: Record<string, unknown>): Json {
+  return JSON.parse(JSON.stringify(value) ?? "{}") as Json;
+}
 
 function toRow(input: AlertInput): AlertRow {
   return {
@@ -35,7 +40,7 @@ function toRow(input: AlertInput): AlertRow {
     title: input.title.slice(0, 120),
     body: input.body.slice(0, 500),
     isRead: false,
-    data: input.data ?? {},
+    data: toJsonObject(input.data ?? {}),
   };
 }
 
@@ -97,11 +102,11 @@ export function reportStatusAlert(status: "RESOLVED" | "DISMISSED"): {
   return status === "RESOLVED"
     ? {
         title: "Report reviewed",
-        body: "Thanks for the report — we reviewed it and took action.",
+        body: "Thanks for the report  -  we reviewed it and took action.",
       }
     : {
         title: "Report reviewed",
-        body: "Thanks for the report — we reviewed it and no action was needed.",
+        body: "Thanks for the report  -  we reviewed it and no action was needed.",
       };
 }
 
@@ -139,7 +144,7 @@ export function dealStatusAlert(
     case "DRAFT":
       return {
         title: "Deal saved as draft",
-        body: `"${t}" is back in draft — edit and resubmit when ready.`,
+        body: `"${t}" is back in draft  -  edit and resubmit when ready.`,
       };
     default:
       return null;

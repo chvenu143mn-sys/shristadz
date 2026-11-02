@@ -66,10 +66,10 @@ export default function DashboardPage() {
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total users" value={counts ? fmt(counts.totalUsers) : "—"} />
-        <StatCard label="Videos" value={counts ? fmt(counts.totalVideos) : "—"} />
-        <StatCard label="Creators" value={counts ? fmt(counts.totalCreators) : "—"} />
-        <StatCard label="Open reports" value={counts ? String(counts.openReports) : "—"} />
+        <StatCard label="Total users" value={counts ? fmt(counts.totalUsers) : " - "} />
+        <StatCard label="Videos" value={counts ? fmt(counts.totalVideos) : " - "} />
+        <StatCard label="Creators" value={counts ? fmt(counts.totalCreators) : " - "} />
+        <StatCard label="Open reports" value={counts ? String(counts.openReports) : " - "} />
       </div>
 
       <div className="grid gap-4 pt-4 lg:grid-cols-5">
@@ -77,7 +77,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between pb-4">
             <h2 className="text-body font-semibold text-ink">Uploads this week</h2>
             <span className="text-micro text-ink-3">
-              {weekly.length ? weekly.reduce((a, b) => a + b, 0) : "—"} total
+              {weekly.length ? weekly.reduce((a, b) => a + b, 0) : " - "} total
             </span>
           </div>
           <div className="flex h-40 items-end gap-2">

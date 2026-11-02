@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -86,10 +86,10 @@ export async function GET(request: NextRequest) {
               : `₹${Number(p.priceMin).toFixed(0)} – ₹${Number(p.priceMax).toFixed(0)}`
             : p.priceMin != null
               ? `₹${Number(p.priceMin).toFixed(0)}`
-              : "—",
-        storeName: p.storeName ?? "—",
+              : " - ",
+        storeName: p.storeName ?? " - ",
         categoryId: p.categoryId ?? null,
-        category: p.categoryId ? categoryMap[p.categoryId] ?? p.categoryId.slice(0, 8) : "—",
+        category: p.categoryId ? categoryMap[p.categoryId] ?? p.categoryId.slice(0, 8) : " - ",
         videoCount: p.videoCount ?? 0,
         clickCount: p.clickCount ?? 0,
         linkCount: dup?.total ?? p.videoCount ?? 0,

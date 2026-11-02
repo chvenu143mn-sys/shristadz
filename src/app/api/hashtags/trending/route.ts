@@ -42,13 +42,17 @@ export async function GET(request: NextRequest) {
         supabase.rpc("get_trending_hashtags", {
           p_limit: limit,
           p_offset: offset,
-          p_query: q || null,
+          p_query: q || undefined,
         }),
         8000,
         "get_trending_hashtags"
       );
       if (error) throw error;
-      return data ?? { hashtags: [], viewerId: null };
+      const shaped = data as Partial<TrendingHashtagsData> | null;
+      return {
+        hashtags: Array.isArray(shaped?.hashtags) ? shaped.hashtags : [],
+        viewerId: typeof shaped?.viewerId === "string" ? shaped.viewerId : null,
+      };
     });
 
     const hashtags = result?.hashtags ?? [];

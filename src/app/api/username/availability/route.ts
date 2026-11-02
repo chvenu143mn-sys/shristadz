@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServerClient } from "@supabase/ssr";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
-import { withTimeout } from "@/lib/with-timeout";
 import { isReservedUsername, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, USERNAME_PATTERN } from "@/lib/validate";
 
 export async function GET(request: Request) {
@@ -36,20 +35,48 @@ export async function GET(request: Request) {
   }
 
   try {
-    const supabase = await createClient();
-    const { data, error } = await withTimeout(
-      supabase.rpc("check_username_available", { p_username: username }),
-      3_000,
-      "check_username_available",
+    // Cookie-attached client so the JWT rides along: check_username_available
+    // is SECURITY DEFINER (RLS would hide other users' rows from a plain
+    // "User" scan, making every taken name look available) and excludes the
+    // caller's own handle via auth.uid().
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            const cookieHeader = request.headers.get("cookie");
+            if (!cookieHeader) return [];
+            return cookieHeader.split(";").map((c) => {
+              const [name, ...valueParts] = c.trim().split("=");
+              const value = valueParts.join("=");
+              return { name, value };
+            });
+          },
+          setAll() {
+            // No need to set cookies in this read-only API
+          },
+        },
+      }
     );
 
-    if (error) {
-      console.error("[username] check failed:", error.message);
+    const { data: available, error: rpcError } = await supabase.rpc(
+      "check_username_available",
+      { p_username: username }
+    );
+
+    if (rpcError) {
+      console.error("[username] availability rpc failed:", rpcError.message, rpcError.code);
       return NextResponse.json({ available: false, reason: "Unable to check username." });
     }
 
-    return NextResponse.json({ available: !!data, username });
-  } catch {
+    if (available === false) {
+      return NextResponse.json({ available: false, reason: "Username already taken" });
+    }
+
+    return NextResponse.json({ available: true, username });
+  } catch (e) {
+    console.error("[username] unexpected error:", e);
     return NextResponse.json({ available: false, reason: "Check timed out. Try again." });
   }
 }

@@ -83,7 +83,7 @@ export default function AlertsClient() {
         </div>
       </header>
       <div className="op-page-pad">
-        <p className="op-sub">We will notify you when a price drops · {alerts.length} active</p>
+        <p className="op-sub">We&apos;ll alert you the moment a price drops · {alerts.length} active</p>
       </div>
 
       {needsAuth ? (
@@ -103,7 +103,7 @@ export default function AlertsClient() {
         <div className="op-alert-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
                     <BellRing size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="op-alert-empty-title">No alerts yet</p>
-          <p className="op-alert-empty-sub">Tap &ldquo;Price drop alert&rdquo; on a product page — we will ping you when the price falls.</p>
+          <p className="op-alert-empty-sub">Tap &ldquo;Price drop alert&rdquo; on a product page  -  we will ping you when the price falls.</p>
           <Link href="/discover" className="op-btn-accent">
             Browse Discover
           </Link>
@@ -124,7 +124,7 @@ export default function AlertsClient() {
                 <div className="op-alert-meta">
                   <span className="op-alert-title">{p?.title ?? a.productId}</span>
                   <span className="op-alert-price">
-                    {p?.price ? formatPrice(p.price) : "—"} {a.targetPrice ? `· alert at ${formatPrice(a.targetPrice)}` : ""}
+                    {p?.price ? formatPrice(p.price) : " - "} {a.targetPrice ? `· alert at ${formatPrice(a.targetPrice)}` : ""}
                   </span>
                   <span className="op-alert-actions">
                     <Link href={`/product/${a.productId}`} className="op-link-accent">

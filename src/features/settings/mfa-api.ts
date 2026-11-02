@@ -3,7 +3,7 @@ import { apiErrorMessage } from "@/lib/api-error";
 /**
  * The one request path every MFA call goes through.
  *
- * MfaClient used to hand-roll this six times — one fetch per transition, each
+ * MfaClient used to hand-roll this six times  -  one fetch per transition, each
  * with its own `res.ok` check, its own `apiErrorMessage(json.error, fallback)`
  * and its own `catch`. The copies had already drifted: five surfaced a server
  * error, the sixth (`load`) swallowed it, and every failure that was NOT an
@@ -17,7 +17,7 @@ import { apiErrorMessage } from "@/lib/api-error";
  * Security note: this helper carries NO credential, no TOTP secret and no
  * recovery code. It only serialises what the caller already had in state and
  * hands the parsed response back. The server remains the sole authority on
- * whether a code is valid — nothing here can turn a rejected code into a
+ * whether a code is valid  -  nothing here can turn a rejected code into a
  * successful one.
  */
 
@@ -41,7 +41,7 @@ export type MfaRequestOptions<T> = {
   /** Omit for the calls that send no body (GET, POST start-setup). */
   body?: Record<string, unknown>;
   /**
-   * Where a failure writes its message. OMIT to fail silently — used by the
+   * Where a failure writes its message. OMIT to fail silently  -  used by the
    * state read, which must not paint an error over a section that has nothing
    * to show yet.
    */
@@ -114,7 +114,7 @@ export async function mfaRequest<T = Record<string, unknown>>(
     return { ok: true, json: json as T };
   } catch {
     // Offline, DNS failure, or a body that was not JSON at all. The code the
-    // user typed is still valid, so nothing is cleared — only the wording
+    // user typed is still valid, so nothing is cleared  -  only the wording
     // changes.
     errorSink?.(CONNECTION_ERROR);
     return { ok: false, json: null };

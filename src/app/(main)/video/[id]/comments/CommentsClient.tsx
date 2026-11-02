@@ -10,6 +10,7 @@ import { CommentsTopbar } from "./parts/CommentsTopbar";
 import { CommentsBody } from "./parts/CommentsBody";
 import { CommentsComposer } from "./parts/CommentsComposer";
 import "@/features/video/video.css";
+import { colors } from "@/design-system";
 
 export type Sort = "top" | "newest";
 
@@ -188,7 +189,7 @@ export function CommentsClient() {
       {postError && (
         <div className="vp-cm-composer-wrap" style={{ paddingTop: 0 }}>
           <div className="vp-cm-composer-inner">
-            <p style={{ margin: "0 0 8px", fontSize: 12.5, color: "#E5484D" }}>{postError}</p>
+            <p style={{ margin: "0 0 8px", fontSize: 12.5, color: colors.error }}>{postError}</p>
           </div>
         </div>
       )}

@@ -246,7 +246,7 @@ export default function ReportsPage() {
                               </Button>
                             </>
                           ) : (
-                            <span className="text-micro text-ink-3">—</span>
+                            <span className="text-micro text-ink-3"> - </span>
                           )}
                         </div>
                       </td>
@@ -259,7 +259,7 @@ export default function ReportsPage() {
                   {loadError ? (
                     <>
                       <p className="font-medium">Couldn&apos;t load reports</p>
-                      <p className="text-label text-ink-3 mt-1">Something went wrong — try refreshing the page</p>
+                      <p className="text-label text-ink-3 mt-1">Something went wrong  -  try refreshing the page</p>
                     </>
                   ) : (
                     <>

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
 
     // Distinct active users per day (any interaction counts as activity).
     // admin_dau_by_day returns only days that had activity, so the 14-slot axis
-    // is zero-filled here — the same default the previous Set-based loop had.
+    // is zero-filled here  -  the same default the previous Set-based loop had.
     const activeByDay = new Map<string, number>();
     for (const row of (dauRows ?? []) as Array<{ day: string | null; dau: number | null }>) {
       if (row?.day) activeByDay.set(String(row.day).slice(0, 10), Number(row.dau ?? 0));
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
 
     const topVideos = (videos ?? []).map((v: any) => ({
       caption: v.title || v.description || "Untitled",
-      creator: Array.isArray(v.category) ? v.category?.[0]?.name ?? "—" : v.category?.name ?? "—",
+      creator: Array.isArray(v.category) ? v.category?.[0]?.name ?? " - " : v.category?.name ?? " - ",
       views: v.viewCount ?? 0,
     }));
 

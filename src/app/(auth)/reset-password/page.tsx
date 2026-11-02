@@ -145,7 +145,7 @@ function ResetPasswordForm() {
                   {strength.label && (
                     <>
                       <strong>{strength.label}</strong>
-                        {strength.score < 4 && " — add letters, numbers, and symbols."}
+                        {strength.score < 4 && "  -  add letters, numbers, and symbols."}
                     </>
                   )}
                 </p>

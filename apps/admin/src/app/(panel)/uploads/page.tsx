@@ -220,14 +220,14 @@ export default function UploadsPage() {
       render: (w) => {
         const text = typeof w.payload === "string" ? w.payload : JSON.stringify(w.payload ?? "");
         const short = text.length > 120 ? `${text.slice(0, 117)}…` : text;
-        return <code className="block max-w-[260px] truncate font-mono text-micro text-ink-2" title={text}>{short || "—"}</code>;
+        return <code className="block max-w-[260px] truncate font-mono text-micro text-ink-2" title={text}>{short || " - "}</code>;
       },
     },
     {
       key: "error",
       header: "Error",
       width: 220,
-      render: (w) => <span className={cn("text-label", w.error_message ? "text-warning" : "text-ink-3")}>{w.error_message || "—"}</span>,
+      render: (w) => <span className={cn("text-label", w.error_message ? "text-warning" : "text-ink-3")}>{w.error_message || " - "}</span>,
     },
     {
       key: "resolved",

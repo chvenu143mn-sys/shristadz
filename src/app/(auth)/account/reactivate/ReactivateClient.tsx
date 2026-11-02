@@ -24,7 +24,7 @@ export default function ReactivateClient() {
       setError(res.error ?? "Couldn't reactivate. Try again.");
       return;
     }
-    toast("Welcome back — account reactivated");
+    toast("Welcome back  -  account reactivated");
     router.replace("/feed");
   }
 
@@ -44,7 +44,7 @@ export default function ReactivateClient() {
             </h1>
           </div>
           <p className="st-cardBody">
-            Your profile and videos are hidden. Reactivate to pick up right where you left off —
+            Your profile and videos are hidden. Reactivate to pick up right where you left off  - 
             nothing has been deleted.
           </p>
           {error && <p className="st-errorText">{error}</p>}

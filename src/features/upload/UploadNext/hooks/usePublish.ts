@@ -30,7 +30,7 @@ export function usePublish(args: UsePublishArgs) {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // A silent app update must never reload mid-upload — flag busy work so the
+  // A silent app update must never reload mid-upload  -  flag busy work so the
   // updater waits until the publish finishes (or the tab is long gone).
   useEffect(() => {
     if (phase === "idle" || phase === "done") return;
@@ -135,9 +135,9 @@ export function usePublish(args: UsePublishArgs) {
         sessionStorage.removeItem("getnayi:feed-cache");
         sessionStorage.removeItem("getnayi:feed-position");
       } catch {
-        // The publish already succeeded at this point — a stale feed cache is refreshed by the next fetch anyway.
+        // The publish already succeeded at this point  -  a stale feed cache is refreshed by the next fetch anyway.
       }
-      toast("Submitted for review — track its status in Settings → Media");
+      toast("Submitted for review  -  track its status in Settings → Media");
       setTimeout(() => router.push("/settings/media"), 1600);
     } catch (err) {
       setError("Upload failed - please try again later");

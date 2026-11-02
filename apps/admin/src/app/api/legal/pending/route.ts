@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
 
 const EMPTY = (page: number, limit: number) => ({
@@ -12,6 +12,33 @@ const EMPTY = (page: number, limit: number) => ({
   totalPages: 0,
   stats: { total: 0, block: 0, prompt: 0 },
 });
+
+const STATS_SAMPLE = 500;
+const SEARCH_ID_CAP = 100;
+const BEHAVIOR_ID_CAP = 200;
+
+type VersionRow = {
+  id: string;
+  document_id: string;
+  version: string | null;
+  major_version: number;
+  minor_version: number;
+  change_severity: string;
+  status: string;
+  effective_at: string | null;
+  published_at: string | null;
+};
+
+type DocRow = {
+  id: string;
+  slug: string;
+  title: string;
+  document_type: string;
+  audience: string;
+  default_reacceptance_behavior: string;
+  is_required: boolean;
+  is_active: boolean;
+};
 
 async function inChunks<T>(
   ids: string[],
@@ -28,7 +55,7 @@ async function inChunks<T>(
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -44,7 +71,7 @@ export async function GET(request: NextRequest) {
       .select("required_version_id", { count: "exact" })
       .eq("status", "PENDING")
       .order("created_at", { ascending: false })
-      .limit(5000);
+      .limit(STATS_SAMPLE);
 
     if (error) {
       const msg = String((error as any).message ?? "");
@@ -60,54 +87,41 @@ export async function GET(request: NextRequest) {
       ...new Set(statsRows.map((r) => r.required_version_id).filter(Boolean) as string[]),
     ];
 
-    const versionIds = allVersionIds;
-    const versions =
-      versionIds.length > 0
-        ? await inChunks<{
-            id: string;
-            document_id: string;
-            version: string;
-            major_version: number;
-            minor_version: number;
-            change_severity: string;
-            status: string;
-            effective_at: string;
-            published_at: string;
-          }>(versionIds, (chunk) =>
-            admin
-              .from("legal_document_versions")
-              .select(
-                "id, document_id, version, major_version, minor_version, change_severity, status, effective_at, published_at"
-              )
-              .in("id", chunk)
-          )
-        : [];
+    const versionMap: Record<string, VersionRow> = {};
+    const docMap: Record<string, DocRow> = {};
 
-    const versionMap: Record<string, any> = {};
-    for (const v of versions) versionMap[v.id] = v;
-
-    const docIds = [...new Set(versions.map((v) => v.document_id).filter(Boolean))];
-    let docMap: Record<string, any> = {};
-    if (docIds.length > 0) {
-      const docs = await inChunks<{
-        id: string;
-        slug: string;
-        title: string;
-        document_type: string;
-        audience: string;
-        default_reacceptance_behavior: string;
-        is_required: boolean;
-        is_active: boolean;
-      }>(docIds, (chunk) =>
+    const loadVersionMaps = async (ids: Array<string | null>) => {
+      const missing = [
+        ...new Set(ids.filter((id): id is string => Boolean(id) && !versionMap[id as string])),
+      ];
+      if (missing.length === 0) return;
+      const fetched = await inChunks<VersionRow>(missing, (chunk) =>
         admin
-          .from("legal_documents")
+          .from("legal_document_versions")
           .select(
-            "id, slug, title, document_type, audience, default_reacceptance_behavior, is_required, is_active"
+            "id, document_id, version, major_version, minor_version, change_severity, status, effective_at, published_at"
           )
           .in("id", chunk)
       );
-      for (const d of docs) docMap[d.id] = d;
-    }
+      const newDocIds: string[] = [];
+      for (const v of fetched) {
+        versionMap[v.id] = v;
+        if (v.document_id && !docMap[v.document_id]) newDocIds.push(v.document_id);
+      }
+      if (newDocIds.length > 0) {
+        const docs = await inChunks<DocRow>([...new Set(newDocIds)], (chunk) =>
+          admin
+            .from("legal_documents")
+            .select(
+              "id, slug, title, document_type, audience, default_reacceptance_behavior, is_required, is_active"
+            )
+            .in("id", chunk)
+        );
+        for (const d of docs) docMap[d.id] = d;
+      }
+    };
+
+    await loadVersionMaps(allVersionIds);
 
     const behaviorOfVersion = (versionId: string | null): "BLOCK" | "PROMPT" => {
       const version = versionId ? versionMap[versionId] : null;
@@ -134,22 +148,92 @@ export async function GET(request: NextRequest) {
 
     const dataQuery = admin
       .from("legal_reacceptance_requirements")
-      .select("id, user_id, required_version_id, status, created_at, completed_at")
-      .eq("status", "PENDING")
-      .order("created_at", { ascending: false });
+      .select("id, user_id, required_version_id, status, created_at, completed_at", {
+        count: "exact",
+      })
+      .eq("status", "PENDING");
 
-    const { data: requirements, error: dataErr } = needsFullSet
-      ? await dataQuery.limit(500)
-      : await dataQuery.range(offset, offset + limit - 1);
+    if (needsFullSet) {
+      const want =
+        behaviorFilter === "block" || behaviorFilter === "true" || behaviorFilter === "1"
+          ? "BLOCK"
+          : behaviorFilter === "prompt" || behaviorFilter === "false" || behaviorFilter === "0"
+            ? "PROMPT"
+            : null;
+
+      if (want) {
+        const { data: behaviorRows, error: behaviorErr } = await admin
+          .from("legal_document_versions")
+          .select("id, legal_documents!inner(default_reacceptance_behavior)")
+          .eq("legal_documents.default_reacceptance_behavior", want)
+          .limit(BEHAVIOR_ID_CAP);
+        if (behaviorErr) throw behaviorErr;
+        const behaviorVersionIds = ((behaviorRows ?? []) as Array<{ id: string }>)
+          .map((v) => v.id)
+          .filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+        if (behaviorVersionIds.length === 0) {
+          return NextResponse.json({ ...EMPTY(page, limit), stats });
+        }
+        dataQuery.in("required_version_id", behaviorVersionIds);
+      }
+
+      if (q) {
+        // Strip PostgREST syntax characters so the pattern can never break the
+        // or-clause (same escaper as /api/users). User and document fields live
+        // in different tables and cannot share one .or(), so each side resolves
+        // to an id set that the page query ORs in SQL.
+        const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
+        if (safe) {
+          const like = `%${safe}%`;
+          const [userMatches, versionMatches] = await Promise.all([
+            admin
+              .from("User")
+              .select("id")
+              .or(`name.ilike.${like},username.ilike.${like},email.ilike.${like}`)
+              .limit(SEARCH_ID_CAP),
+            admin
+              .from("legal_document_versions")
+              .select("id, legal_documents!inner(title, slug)")
+              .or(
+                `version.ilike.${like},legal_documents.title.ilike.${like},legal_documents.slug.ilike.${like}`
+              )
+              .limit(SEARCH_ID_CAP),
+          ]);
+          if (userMatches.error) throw userMatches.error;
+          if (versionMatches.error) throw versionMatches.error;
+          const matchedUserIds = ((userMatches.data ?? []) as Array<{ id: string }>)
+            .map((u) => u.id)
+            .filter((id) => /^[A-Za-z0-9_-]+$/.test(id));
+          const matchedVersionIds = ((versionMatches.data ?? []) as Array<{ id: string }>)
+            .map((v) => v.id)
+            .filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+          const clauses = [
+            matchedUserIds.length > 0 ? `user_id.in.(${matchedUserIds.join(",")})` : null,
+            matchedVersionIds.length > 0
+              ? `required_version_id.in.(${matchedVersionIds.join(",")})`
+              : null,
+          ].filter((c): c is string => Boolean(c));
+          if (clauses.length === 0) {
+            return NextResponse.json({ ...EMPTY(page, limit), stats });
+          }
+          dataQuery.or(clauses.join(","));
+        }
+      }
+    }
+
+    const { data: requirements, count: filteredCount, error: dataErr } = await dataQuery
+      .order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
 
     if (dataErr) throw dataErr;
 
     const rowsRaw = (requirements as any[]) ?? [];
+    await loadVersionMaps(rowsRaw.map((r) => r.required_version_id));
     const userIds = [...new Set(rowsRaw.map((r) => r.user_id).filter(Boolean))] as string[];
 
     const users =
       userIds.length > 0
-        ? await inChunks<{ id: string; name: string; username: string; email: string; image: string }>(
+        ? await inChunks<{ id: string; name: string | null; username: string; email: string; image: string | null }>(
             userIds,
             (chunk) =>
               admin.from("User").select("id, name, username, email, image").in("id", chunk)
@@ -159,7 +243,7 @@ export async function GET(request: NextRequest) {
     const userMap: Record<string, any> = {};
     for (const u of users) userMap[u.id] = u;
 
-    let enriched = rowsRaw.map((r) => {
+    const enriched = rowsRaw.map((r) => {
       const version = versionMap[r.required_version_id] ?? null;
       const doc = version ? docMap[version.document_id] ?? null : null;
       const user = userMap[r.user_id] ?? null;
@@ -174,19 +258,19 @@ export async function GET(request: NextRequest) {
         user_id: r.user_id,
         user,
         userLabel: user ? user.name ?? user.username ?? user.email ?? "Unknown" : r.user_id.slice(0, 8),
-        handle: user ? `@${user.username}` : "—",
+        handle: user ? `@${user.username}` : " - ",
         email: user?.email ?? null,
         requiredVersionId: r.required_version_id,
         versionId: r.required_version_id,
-        version: version?.version ?? "—",
+        version: version?.version ?? " - ",
         majorVersion: version?.major_version ?? null,
         minorVersion: version?.minor_version ?? null,
         changeSeverity: version?.change_severity ?? null,
         documentId: version?.document_id ?? null,
-        documentSlug: doc?.slug ?? "—",
-        documentTitle: doc?.title ?? "—",
-        documentType: doc?.document_type ?? "—",
-        audience: doc?.audience ?? "—",
+        documentSlug: doc?.slug ?? " - ",
+        documentTitle: doc?.title ?? " - ",
+        documentType: doc?.document_type ?? " - ",
+        audience: doc?.audience ?? " - ",
         behavior,
         isBlock: behavior === "BLOCK",
         isPrompt: behavior === "PROMPT",
@@ -208,39 +292,10 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    let filteredTotal = stats.total;
-    let paged = enriched;
-
-    if (needsFullSet) {
-      if (behaviorFilter !== "all") {
-        const want = behaviorFilter.toUpperCase();
-        if (want === "BLOCK" || want === "PROMPT") {
-          enriched = enriched.filter((r) => r.behavior === want);
-        } else if (want === "true" || want === "1") {
-          enriched = enriched.filter((r) => r.behavior === "BLOCK");
-        } else if (want === "false" || want === "0") {
-          enriched = enriched.filter((r) => r.behavior === "PROMPT");
-        }
-      }
-
-      if (q) {
-        enriched = enriched.filter(
-          (r) =>
-            r.userLabel.toLowerCase().includes(q) ||
-            (r.handle && r.handle.toLowerCase().includes(q)) ||
-            (r.email && r.email.toLowerCase().includes(q)) ||
-            r.documentSlug.toLowerCase().includes(q) ||
-            r.documentTitle.toLowerCase().includes(q) ||
-            r.version.toLowerCase().includes(q)
-        );
-      }
-
-      filteredTotal = enriched.length;
-      paged = enriched.slice(offset, offset + limit);
-    }
+    const filteredTotal = needsFullSet ? filteredCount ?? enriched.length : stats.total;
 
     return NextResponse.json({
-      pending: paged,
+      pending: enriched,
       total: filteredTotal,
       page,
       limit,

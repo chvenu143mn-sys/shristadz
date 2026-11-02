@@ -10,7 +10,7 @@ const CODE_LENGTH = 6;
  * on the first differing character, which is a deviation from the pattern the
  * rest of the auth code uses (src/lib/mfa-ticket.ts:64, the webhook signature
  * checks). Over a network the signal sits far below the noise floor, so this is
- * a consistency fix rather than a demonstrated break — but it costs nothing.
+ * a consistency fix rather than a demonstrated break  -  but it costs nothing.
  */
 function codesMatch(expected: string, provided: string): boolean {
   const a = Buffer.from(expected, "utf8");
@@ -87,7 +87,7 @@ export function verifyTotp(secret: string, code: string, window = 1): boolean {
  * `issuer` is a parameter (defaulting to the consumer brand) rather than a
  * hardcoded constant so the admin panel can label its authenticator entry
  * "Getnayi Admin" while sharing one implementation with the main app. Both
- * apps run identical RFC 6238 code — DEBT-003's drift guard
+ * apps run identical RFC 6238 code  -  DEBT-003's drift guard
  * (`npm run verify:lib-fork`) fails if these two copies diverge again.
  */
 export function otpauthUri(secret: string, email: string, issuer = "Getnayi"): string {

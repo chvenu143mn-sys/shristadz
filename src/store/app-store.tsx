@@ -10,7 +10,7 @@ import { storageService, STORAGE_KEYS } from "@/services/storage";
  * an `onboarded` flag in localStorage, which made required onboarding both
  * skippable (nothing server-side enforced it) and unreliable (a fresh browser
  * made an onboarded user redo it). Onboarding, creator status, plan and quota
- * are owned by the server — see src/lib/flow/state.ts and src/lib/flow/server.ts.
+ * are owned by the server  -  see src/lib/flow/state.ts and src/lib/flow/server.ts.
  */
 type AppState = {
   guest: boolean;

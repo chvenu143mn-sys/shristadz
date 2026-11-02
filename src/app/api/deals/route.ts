@@ -20,10 +20,10 @@ export async function GET(request: NextRequest) {
   const offset = clampOffset(searchParams.get("offset"), 0, 5000);
 
   const { data, error } = await supabase.rpc("get_deals", {
-    p_category: category && category.length <= 64 ? category : null,
+    p_category: category && category.length <= 64 ? category : undefined,
     p_limit: limit,
     p_offset: offset,
-    p_q: q && q.length <= 80 ? q : null,
+    p_q: q && q.length <= 80 ? q : undefined,
   });
 
   if (error) {

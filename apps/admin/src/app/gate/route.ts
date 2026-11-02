@@ -1,20 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { kvGetDel, kvSetNX } from "@/lib/kv";
 import { ipKey, rateLimit } from "@/lib/rate-limit";
+import { kvGetDel, kvSet } from "@/lib/kv";
 
 const GATE_COOKIE = "gn_admin_gate";
-const TICKET_TTL_SECONDS = 24 * 60 * 60; // 24h - the ticket is short-lived by design
+const TICKET_TTL_SECONDS = 24 * 60 * 60; // 24h
+const TOKEN_TTL_SECONDS = 120;
+const TOKEN_PREFIX = "gate:unlock:";
 
-// Gate attempt throttle (5 unlock attempts per 10 min per IP) via the shared
-// rate-limit store (Upstash when configured, memory fallback). A module-level
-// Map would be per-instance on serverless and trivially bypassed by fanning
-// requests across instances.
-const GATE_ATTEMPT_LIMIT = { limit: 5, windowMs: 10 * 60 * 1000 } as const;
-
-// One-time unlock tokens (5-minute TTL). Stored in shared KV so a token
-// minted on one serverless instance can be claimed on another. The value
-// holds the ticket path for audit symmetry with the previous Map shape.
+const GATE_ATTEMPT_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 } as const;
 
 async function sha256Hex(input: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
@@ -40,91 +34,47 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-// Same trust order session.ts / proxy.ts use (ee90b56): x-real-ip, then
-// x-vercel-forwarded-for, then the RIGHTMOST X-Forwarded-For hop. The leftmost
-// entry is client-controlled, so keying the ADMIN_ACCESS_KEY lockout on it gave
-// a fresh bucket per spoofed request. Unresolvable headers coalesce into one
-// "unknown" bucket, so the ceiling fails closed rather than lifting.
 async function isRateLimited(ip: string): Promise<boolean> {
   const rl = await rateLimit({ key: `gate:attempt:ip:${ip}`, ...GATE_ATTEMPT_LIMIT });
   return !rl.ok;
 }
 
-// Generate a secure one-time token ID
-async function generateTokenId(): Promise<string> {
-  const arr = new Uint8Array(32);
-  crypto.getRandomValues(arr);
-  return [...arr].map((b) => b.toString(16).padStart(2, "0")).join("");
+function kvConfigured(): boolean {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  return Boolean(url && token);
 }
 
-// Secret unlock endpoint: POST /gate with Authorization: Bearer <ADMIN_ACCESS_KEY>
-// This avoids putting the secret in URL query parameters which can be logged.
-// Returns a one-time token that must be exchanged for a gate cookie at /gate?token=<token>
-export async function POST(request: NextRequest) {
-  const ip = ipKey(request);
-  if (await isRateLimited(ip)) {
-    return new NextResponse("Too many attempts", { status: 429 });
-  }
-
-  const authHeader = request.headers.get("authorization") ?? "";
-  const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
-  const providedKey = bearerMatch ? bearerMatch[1] : "";
-  const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
-
-  if (!gateKey || !providedKey || !constantTimeEqual(providedKey, gateKey)) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
-
-  const tokenId = await generateTokenId();
-
-  // Single-use, 5 minutes. kvSetNX also guards double-mint collisions.
-  const claimed = await kvSetNX(`gate:token:${tokenId}`, `/gate?token=${tokenId}`, 300);
-  if (!claimed) {
-    return new NextResponse("Try again", { status: 500 });
-  }
-
-  // Audit log
-  try {
-    const adminClient = createAdminClient();
-    await adminClient.from("admin_audit_log").insert({
-      admin_id: null,
-      action: "gate_token_generated",
-      ip,
-      resource_type: "gate",
-    });
-  } catch (err) {
-    console.error("[gate] audit log insert failed", err);
-  }
-
-  // Return the token path - this can be followed via a browser redirect
-  // or programmatically via fetch with credentials: 'include'
-  const url = new URL("/gate?token=" + tokenId, request.nextUrl.origin);
-  return NextResponse.redirect(url, 303);
+function signUnlockToken(gateKey: string, exp: number, nonce: string, uaHash: string): Promise<string> {
+  return hmacHex(gateKey, `unlock.${exp}.${nonce}.${uaHash}`);
 }
 
-// Claim the gate cookie using a one-time token
-export async function GET(request: NextRequest) {
-  const ip = ipKey(request);
-  const token = request.nextUrl.searchParams.get("token") ?? "";
-  
-  if (!token) {
-    return new NextResponse("Missing token", { status: 400 });
-  }
+/**
+ * Relative 303. Building the redirect from `request.nextUrl.origin` breaks on
+ * Vercel whenever the request is served from the deployment host instead of
+ * the custom domain: the browser then lands on a different origin, so the gate
+ * cookie set on that hop is not sent to admin.getnayi.com and /dashboard 404s.
+ * A relative Location is resolved against the URL the browser actually used.
+ */
+function seeOther(path: string): NextResponse {
+  return new NextResponse(null, {
+    status: 303,
+    headers: {
+      Location: path,
+      "Cache-Control": "no-store, no-cache, must-revalidate",
+    },
+  });
+}
 
-  const pending = await kvGetDel(`gate:token:${token}`);
-  if (!pending) {
-    return new NextResponse("Invalid or expired token", { status: 404 });
-  }
-
-  // Generate the gate ticket
-  const gateKey = process.env.ADMIN_ACCESS_KEY ?? "";
+async function issueCookie(request: NextRequest, ip: string): Promise<NextResponse> {
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   const ua = request.headers.get("user-agent") ?? "";
   const exp = Math.floor(Date.now() / 1000) + TICKET_TTL_SECONDS;
   const uaHash = await sha256Hex(ua);
   const sig = await hmacHex(gateKey, `${exp}.${uaHash}`);
   const ticket = `${exp}.${uaHash}.${sig}`;
 
-  const res = NextResponse.redirect(new URL("/dashboard", request.nextUrl.origin));
+  const res = seeOther("/dashboard");
   res.cookies.set(GATE_COOKIE, ticket, {
     httpOnly: true,
     sameSite: "lax",
@@ -146,4 +96,93 @@ export async function GET(request: NextRequest) {
   }
 
   return res;
+}
+
+// Step 1 of the unlock: POST /gate with `Authorization: Bearer <ADMIN_ACCESS_KEY>`.
+// The key is read from the header only  -  it never appears in a URL (AGENTS.md).
+// Verifying it mints a short-lived, UA-bound token and 303s to
+// /gate?token=<token>, whose GET consumes the token and sets the gate cookie.
+export async function POST(request: NextRequest) {
+  const ip = ipKey(request);
+  if (await isRateLimited(ip)) {
+    return new NextResponse("Too many attempts", { status: 429 });
+  }
+
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
+  const auth = request.headers.get("authorization") ?? "";
+  const providedKey = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+
+  if (!gateKey || !providedKey || !constantTimeEqual(providedKey, gateKey)) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  const nonce = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const exp = Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
+  const uaHash = await sha256Hex(request.headers.get("user-agent") ?? "");
+  const sig = await signUnlockToken(gateKey, exp, nonce, uaHash);
+  const token = `${exp}.${nonce}.${uaHash}.${sig}`;
+
+  // Optional single-use enforcement. Only meaningful when a shared store exists:
+  // the memory fallback in kv.ts is per-instance, so on Vercel the GET that
+  // follows would hit a different lambda and never see this key.
+  if (kvConfigured()) {
+    await kvSet(`${TOKEN_PREFIX}${token}`, uaHash, TOKEN_TTL_SECONDS);
+  }
+
+  return seeOther(`/gate?token=${encodeURIComponent(token)}`);
+}
+
+// Step 2: GET /gate?token=<signed> verifies the signature, expiry and UA
+// binding, sets the 24h gate cookie and redirects to the dashboard. The token is
+// self-contained, so the unlock does not depend on both hops landing on the same
+// serverless instance.
+export async function GET(request: NextRequest) {
+  const ip = ipKey(request);
+  const token = request.nextUrl.searchParams.get("token");
+
+  if (!token) {
+    return seeOther("/gate/unlock");
+  }
+
+  if (await isRateLimited(ip)) {
+    return new NextResponse("Too many attempts", { status: 429 });
+  }
+
+  const parts = token.split(".");
+  if (parts.length !== 4) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+  const [exp, nonce, uaHash, sig] = parts;
+  if (!/^\d+$/.test(exp) || !/^[0-9a-f]+$/.test(nonce) || !/^[0-9a-f]+$/.test(uaHash)) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+  if (Number(exp) <= Math.floor(Date.now() / 1000)) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
+  if (!gateKey) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
+  const expected = await signUnlockToken(gateKey, Number(exp), nonce, uaHash);
+  if (!constantTimeEqual(expected, sig)) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
+  const currentUaHash = await sha256Hex(request.headers.get("user-agent") ?? "");
+  if (!constantTimeEqual(currentUaHash, uaHash)) {
+    return new NextResponse("Unauthorized", { status: 401 });
+  }
+
+  if (kvConfigured()) {
+    const claimed = await kvGetDel(`${TOKEN_PREFIX}${token}`);
+    if (!claimed) {
+      return new NextResponse("Unauthorized", { status: 401 });
+    }
+  }
+
+  return issueCookie(request, ip);
 }

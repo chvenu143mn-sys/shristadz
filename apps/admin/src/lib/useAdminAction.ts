@@ -59,7 +59,7 @@ export function useAdminAction(): UseAdminActionReturn {
       console.error(err);
       setErrors((prev) => ({
         ...prev,
-        [errorKey]: request.networkError ?? "Request failed — check your connection and try again",
+        [errorKey]: request.networkError ?? "Request failed  -  check your connection and try again",
       }));
       return false;
     } finally {

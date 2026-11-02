@@ -102,6 +102,31 @@
   - Detect: **`npm run verify:deploys`** (`scripts/verify-deploys.mjs`) compares the latest production deployment's commit to `origin/main` and names the undeployed commits. Exits 1 only on a real stale/no-deployment; "building" and "inconclusive" (deployed SHA no longer in main's ancestry after a rebase/force-push) pass silently, so it never cries wolf. Needs network + a Vercel token (reads `auth.json`, or `VERCEL_TOKEN`) — deliberately NOT in pre-commit/CI. `--json`, `--ref <r>`, `--project <name>`.
   - Recover: **`npm run deploy:now`** (`scripts/deploy-now.mjs`, `--dry-run` to preview, `--yes` to skip the prompt) forces a production deployment of the current `origin/main` tip by git source and waits for READY.
   - Because detection is manual, **treat "pushed" as unproven**: after any push that must be live, run `npm run verify:deploys` (or confirm the commit on the Vercel dashboard) rather than assuming the webhook fired.
+
+### Playbook — if this happens again (how to spot, verify, recover)
+
+**Signals that a push may have been silently skipped:**
+- The commit is on `origin/main`, CI is green, but the Vercel dashboard/API shows no deployment for it (latest production deployment's `sha` ≠ `origin/main` tip).
+- `npm run verify:deploys` exits 1 and names undeployed commits.
+- Comparing `GET /repos/{owner}/{repo}/deployments?per_page=30`: environment `Production – shristadz` has no row for recent SHAs while `Production – shristadz-ti2y` (admin) does — repo/credentials/webhook are fine; the main project dropped the webhook.
+- `https://www.getnayi.com/api/version` build digest unchanged across the pushes.
+
+**Verify first (never jump to recovery):**
+1. `git fetch origin` and confirm `origin/main` is what you expect.
+2. `npm run verify:deploys` — it distinguishes real staleness (exit 1) from "building" / "inconclusive" (pass), so it won't cry wolf after a force-push/rebase.
+3. Cross-check the Vercel deployment list for the main project (see above).
+
+**Recover (the supported fix):**
+- `npm run deploy:now -- --yes` — force-deploys the current `origin/main` tip **by git source** (`POST /v13/deployments` with `repoId` + `ref: "main"` + `sha`), waits for READY, and re-aliases `www.getnayi.com`.
+- **Do NOT use `vercel redeploy`** — it rebuilds the *previous* (stale) deployment and will never bring the missing commits forward.
+- It worked even while the Hobby 100/day deployment cap was exceeded (2026-11-02: 116 deployments that day) — the cap was a likely contributor, not a confirmed cause; do not assume the cap blocks recovery.
+
+**Confirm success:**
+- `npm run verify:deploys` reports `production is current on shristadz (<sha>)`.
+- `https://www.getnayi.com/api/version` returns a *new* build digest (the old one is opaque; it only matters that it changed).
+- `https://www.getnayi.com/` returns 200.
+
+**Last-resort only:** if `deploy:now` fails with `api-deployments-free-per-day` (deployment cap truly blocking), wait ~24h (rolling window) and re-run; the code on `origin/main` is still safe — production remains functionally complete unless the missing commits are non-devDependency changes.
 - **CI was red on every commit until 2026-10-18** — all three workflows (`ci.yml`, `visual.yml`, `secret-scan.yml`) had **zero green runs in the last 120 runs**. Two structural causes, fixed in `c709ab89`: (1) `npm test` is `vitest run && vitest run --config apps/admin/vitest.config.ts`, i.e. it runs the admin suite too, and that suite resolves `class-variance-authority` out of `apps/admin/node_modules` (only `apps/admin/package.json` declares it — the root lockfile does not carry it at all), but the admin `npm ci` ran on the step AFTER `npm test`, so the directory did not exist when the tests executed → install now precedes the tests it feeds; (2) `visual.yml` ran `ubuntu-latest` while every committed baseline is `-win32.png`, so all 10 cases failed with "A snapshot doesn't exist … writing actual". `visual.yml` is now **on-demand only** (`workflow_dispatch`), because hosted runners cannot reproduce local pixels: `windows-latest` finds the `-win32` baselines but still differs ~92-98% (its font/DPI stack), whereas the same suite run locally with env withheld diffs only 4-11% — proving the gap is the renderer, not the code and not the missing Supabase env. Re-baselining in CI was rejected: it would make LOCAL runs fail instead. `npm run test:visual` locally remains the authoritative gate (see Completion gate). `secret-scan` is also a false red: gitleaks logs "no leaks found" every run and the job dies only on GitHub's artifact quota — 154 artifacts / 706.5 MB against the 500 MB free cap, all deleted 2026-10-18; usage is recalculated every 6-12 h, so that workflow can keep reporting the quota for a while after.
 
 ## Responsive composition (UNIVERSAL — 3 device classes, never mixed)

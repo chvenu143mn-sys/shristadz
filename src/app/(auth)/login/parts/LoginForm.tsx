@@ -43,10 +43,10 @@ export function LoginForm() {
     } else if (error === "google") {
       setErrors({ form: "Google sign-in didn't complete. Please try again." });
     } else if (searchParams.get("message") === "password-updated-sign-in") {
-      setErrors({ form: "Password updated — sign in with your new password." });
+      setErrors({ form: "Password updated - sign in with your new password." });
     }
     if (searchParams.get("verified") === "1") {
-      toast("Email verified — sign in to continue.");
+      toast("Email verified - sign in to continue.");
     }
   }, [searchParams, toast]);
 
@@ -71,7 +71,7 @@ export function LoginForm() {
     }
     if (result?.otpRequired) {
       // Human check unavailable in this browser (blocked challenge CDN) and
-      // the password was correct — a code is on its way to the inbox.
+      // the password was correct - a code is on its way to the inbox.
       setOtpStep(true);
       setOtp("");
       toast("Check your email for a sign-in code");

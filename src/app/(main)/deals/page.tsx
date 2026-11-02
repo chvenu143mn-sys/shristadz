@@ -5,7 +5,7 @@ import "@/features/deals/deals.css";
 
 export const metadata: Metadata = {
   title: "Deals",
-  description: "Live deals from brands on Getnayi — discounts, coupons and limited offers.",
+  description: "Live deals from brands on Getnayi  -  discounts, coupons and limited offers.",
   alternates: { canonical: "/deals" },
 };
 

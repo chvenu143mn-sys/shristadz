@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit, isInSet, VIDEO_STATUSES } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
@@ -14,7 +14,7 @@ const CREATOR_MATCH_LIMIT = 100;
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
       .order("createdAt", { ascending: false })
       .range(from, to);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
-    // The WHOLE predicate runs in the query — caption AND creator — so `count`
+    // The WHOLE predicate runs in the query  -  caption AND creator  -  so `count`
     // and the returned page describe the same set. PostgREST cannot filter on
     // an embedded table without `!inner`, which would drop every video whose
     // creator row is missing, so matching creators are resolved to ids first
@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status } = await request.json();

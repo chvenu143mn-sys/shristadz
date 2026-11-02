@@ -53,7 +53,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         "get_hashtag_detail"
       );
       if (error) throw error;
-      return data ?? { tag: tag, videoCount: 0, viewCount: 0, topCreator: null, relatedHashtags: [] };
+      const shaped = data as Partial<HashtagDetailData> | null;
+      return {
+        tag: typeof shaped?.tag === "string" ? shaped.tag : tag,
+        videoCount: typeof shaped?.videoCount === "number" ? shaped.videoCount : 0,
+        viewCount: typeof shaped?.viewCount === "number" ? shaped.viewCount : 0,
+        topCreator: shaped?.topCreator ?? null,
+        relatedHashtags: Array.isArray(shaped?.relatedHashtags) ? shaped.relatedHashtags : [],
+      };
     });
 
     return applyHeaders(

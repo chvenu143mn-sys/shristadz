@@ -28,7 +28,7 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
       setError(res.error ?? "Couldn't cancel. Try again.");
       return;
     }
-    toast("Deletion cancelled — your account is back");
+    toast("Deletion cancelled  -  your account is back");
     router.replace("/feed");
   }
 
@@ -49,7 +49,7 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
           </div>
           <p className="st-cardBody">
             Permanent deletion date: <strong>{purgeDate}</strong>. Until then, you can cancel and
-            everything comes back — videos, followers, all of it.
+            everything comes back  -  videos, followers, all of it.
           </p>
           {error && <p className="st-errorText">{error}</p>}
           <div className="st-actionsRow">
@@ -61,7 +61,7 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
             </button>
           </div>
           <p className="pt-4 text-micro" style={{ color: "var(--st-ink-3)" }}>
-            Continue deletion simply by doing nothing — after the date above the account is permanently removed.
+            Continue deletion simply by doing nothing  -  after the date above the account is permanently removed.
           </p>
         </section>
       </div>

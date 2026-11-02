@@ -97,8 +97,8 @@ export function isReservedUsername(username: string): boolean {
 }
 
 /**
- * The one username bound. Every site that checks a handle — the availability
- * probe, the profile save, the onboarding field and the profile lookup — must
+ * The one username bound. Every site that checks a handle  -  the availability
+ * probe, the profile save, the onboarding field and the profile lookup  -  must
  * read these, or they drift apart: a handle that passes one check and is
  * rejected by the next is a user who typed a valid name and lost it.
  *

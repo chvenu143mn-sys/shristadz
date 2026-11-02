@@ -18,7 +18,7 @@ export default function VerifyEmailPage() {
         </div>
         <h1 className="au-verifyTitle">Check your email</h1>
         <p className="au-verifySub">
-          If this address is new to Getnayi, we sent a confirmation link — open it to finish setting up your account.
+          If this address is new to Getnayi, we sent a confirmation link  -  open it to finish setting up your account.
           Already have one here? Just sign in.
         </p>
 

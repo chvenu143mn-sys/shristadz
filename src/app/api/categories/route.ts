@@ -19,14 +19,18 @@ export async function GET(request: NextRequest) {
       const supabase = await createClient();
       const { data, error } = await supabase.rpc("get_categories_with_counts");
       if (error) throw error;
-      return (data ?? []).map((c: any) => ({
-        id: c.id,
-        name: c.name,
-        slug: c.slug,
-        icon: c.icon,
-        imageUrl: c.imageUrl ?? null,
-        videoCount: c.videoCount ?? 0,
-      }));
+      const list = Array.isArray(data) ? data : [];
+      return list.map((c: unknown) => {
+        const row = c as { id?: unknown; name?: unknown; slug?: unknown; icon?: unknown; imageUrl?: unknown; videoCount?: unknown };
+        return {
+          id: row.id,
+          name: row.name,
+          slug: row.slug,
+          icon: row.icon,
+          imageUrl: row.imageUrl ?? null,
+          videoCount: row.videoCount ?? 0,
+        };
+      });
     });
 
     return applyHeaders(NextResponse.json({ categories: payload }), CACHE);

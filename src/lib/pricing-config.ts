@@ -9,7 +9,7 @@ import type { PricingConfig, Testimonial, PricingPlanOverride } from "@/lib/pric
  * already used for `maintenance_mode` and `creator_approval_required`. An
  * absent row means the defaults below apply, so the page never breaks.
  *
- * IMPORTANT — no sample content ships. There is deliberately no default
+ * IMPORTANT  -  no sample content ships. There is deliberately no default
  * testimonial or proof-stat data here: invented named creators are fabricated
  * endorsements the moment they render, and nothing in the codebase currently
  * draws a "Sample" badge for `isSample: true`. Add quotes only from real,
@@ -21,7 +21,7 @@ const DEFAULT_PRICING_CONFIG: PricingConfig = {
   eyebrow: "Launch price · limited period",
   headline: "Publish every day. Not four times a month.",
   subhead:
-    "Creator Silver gives you 20 uploads a month, the analytics that show which videos actually drive store clicks, and priority review — at the launch price.",
+    "Creator Silver gives you 20 uploads a month, the analytics that show which videos actually drive store clicks, and priority review  -  at the launch price.",
   ctaLabel: "Start Creator Silver",
   targetPlan: "PRO",
   ctaReassurance: "Cancel anytime · UPI AutoPay",

@@ -77,7 +77,7 @@ export default function UsersPage() {
         body: JSON.stringify({ id, role }),
       },
       fallbackError: "Request failed",
-      networkError: "Request failed — check your connection and try again",
+      networkError: "Request failed  -  check your connection and try again",
       onSuccess: () => {
         refetch();
       },
@@ -101,7 +101,7 @@ export default function UsersPage() {
         }),
       },
       fallbackError: "Request failed",
-      networkError: "Request failed — check your connection and try again",
+      networkError: "Request failed  -  check your connection and try again",
       onSuccess: () => {
         setPlanEditing(null);
         setPlanReason("");
@@ -124,7 +124,7 @@ export default function UsersPage() {
         body: JSON.stringify({ userId: pendingPurge.id }),
       },
       fallbackError: "Purge failed",
-      networkError: "Purge failed — check your connection and try again",
+      networkError: "Purge failed  -  check your connection and try again",
       onSuccess: () => {
         setPendingPurge(null);
         setPurgeInput("");
@@ -500,7 +500,7 @@ export default function UsersPage() {
             <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Purge {pendingPurge.name}?</h2>
             <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
               This permanently anonymizes the account and deletes its data. Only valid after the
-              30-day grace window expires — purging early or active accounts is rejected.
+              30-day grace window expires  -  purging early or active accounts is rejected.
               This is recorded in the audit log.
             </p>
             <label className="flex flex-col gap-1.5 text-label" style={{ marginTop: 12 }}>

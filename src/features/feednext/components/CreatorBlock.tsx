@@ -84,7 +84,7 @@ export function CreatorBlock({
                   ? "fn-follow-btn primary"
                   : "fn-follow-btn neutral"
             }
-            aria-label={creatorState.following ? `Following ${name} — tap to unfollow` : `Follow ${name}`}
+            aria-label={creatorState.following ? `Following ${name}  -  tap to unfollow` : `Follow ${name}`}
             aria-pressed={creatorState.following}
           >
             {creatorState.following ? "Following" : "Follow"}

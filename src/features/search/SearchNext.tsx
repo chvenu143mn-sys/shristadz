@@ -14,6 +14,7 @@ import { cn } from "@/utils/cn";
 import { VerifiedBadge } from "@/lib/ui/Badge";
 import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { optimizedImageUrl, responsiveSrcSet } from "@/lib/image";
+import { colors } from "@/design-system";
 
 const SEARCH_LIMIT = 16;
 const DEBOUNCE_MS = 300;
@@ -246,7 +247,7 @@ function VideoCard({ v, query }: { v: VideoResult; query: string }) {
           sizes="(max-width: 768px) 50vw, 240px"
         />
       ) : (
-        <div className="sr-card-scrim" style={{ background: "#111318" }} />
+        <div className="sr-card-scrim" style={{ background: colors.surface }} />
       )}
       {duration && <span className="sr-card-duration">{duration}</span>}
       <div className="sr-card-meta">

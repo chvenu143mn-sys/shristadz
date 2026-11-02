@@ -44,7 +44,7 @@ export function DupesSection({ productId, currentPrice }: { productId: string; c
     <div className="mt-6">
       <div className="px-4">
         <h2 className="text-label font-semibold text-ink-2">Similar under {priceLabel}</h2>
-        <p className="mt-0.5 text-caption text-ink-3">Same vibe, kam daam — dupe-worthy alternatives</p>
+        <p className="mt-0.5 text-caption text-ink-3">Same vibe, kam daam  -  dupe-worthy alternatives</p>
       </div>
       <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto px-4 pb-2">
         {dupes.map((d) => (

@@ -166,7 +166,7 @@ export default function SearchMissesPage() {
     <>
       <PageHeader
         title="Search misses"
-        description="Concierge discovery queue — queries with 0 results, via record_search_miss"
+        description="Concierge discovery queue  -  queries with 0 results, via record_search_miss"
       />
 
       <div className="flex flex-wrap items-center gap-3 pb-4">

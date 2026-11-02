@@ -117,7 +117,7 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
       toast("Video deleted");
       setPendingDelete(null);
     } catch {
-      toast("Couldn't delete — try again");
+      toast("Couldn't delete  -  try again");
     } finally {
       setDeleting(false);
     }

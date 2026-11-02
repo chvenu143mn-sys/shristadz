@@ -96,7 +96,7 @@ export type FeedGeometryInput = {
   isTablet: boolean;
   /** Real measured height of the persistent bottom nav (incl. safe area).
    *  When present it replaces the 48+safe guess so the dock sits exactly
-   *  above the actual nav — no hardcoded CSS insets. */
+   *  above the actual nav  -  no hardcoded CSS insets. */
   chromeHeight?: number | null;
   /** Legacy measured dock height. Ignored on purpose: the in-video dock is a
    *  fixed 88px shell and variable product facts scroll sideways inside it,
@@ -138,11 +138,11 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const width = Math.max(input.width, 320);
   const height = Math.max(input.height, 480);
   // Bottom-chrome model: phones have the persistent bottom nav (measured);
-  // tablet + desktop have the SideNav and NO bottom chrome — overlays breathe
+  // tablet + desktop have the SideNav and NO bottom chrome  -  overlays breathe
   // at a fixed 16px edge inset instead.
   // Product dock model: the in-video dock exists on PHONES and TABLET
   // (tablet's 232px SideNav + 440px stage leave no room for a side product
-  // rail). Desktop keeps products in the side panel — dock suppressed.
+  // rail). Desktop keeps products in the side panel  -  dock suppressed.
   const noBottomNav = input.isDesktop || input.isTablet;
   const bottomInset = 16;
   const navContainerHeight = noBottomNav

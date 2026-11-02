@@ -35,6 +35,28 @@ together are also rejected.
 The other two jobs are daily on both plans — only `subscription-reconcile`
 changes. Restoring Pro = one edit (`vercel.json:9`) + push.
 
+### What `subscription-reconcile` actually sweeps
+
+One job, **no extra schedule** (Hobby allows one invocation/day and
+`verify:crons` enforces it), but two independent sweeps in a single run:
+
+1. **Paid periods** — a `User` whose `planRenewsAt` is more than `p_grace`
+   (2 days) past and whose `planStatus` is `ACTIVE`/`PAST_DUE` moves to
+   `EXPIRED` through `apply_plan_event`, so the `PlanEvent` row explains why
+   access ended (it carries the prior status in `meta.previousStatus`).
+2. **Elite grants** (added Oct 2026) — an `EliteGrant` whose `validUntil` has
+   passed *while the holder is still on `ELITE`* moves to `EXPIRED` and their
+   plan returns to `FREE`. This sweep runs **first**, so an Elite row is already
+   settled before the paid sweep re-queries and a row can never be processed
+   twice.
+
+Sweep 2 is what makes `decide_elite_request` safe to accept any 1–3660-day
+duration: nothing has to be charged or cancelled when the window closes, the
+grant simply lapses on the next daily run. `reconcile_subscriptions` returns an
+additive `eliteExpired` count next to the original `checked`/`expired` keys —
+the cron route reads those two with `?? 0`, so the extra key is observability
+only and breaks no consumer.
+
 ## The Oct 2026 silent-skip incident
 
 When the Pro trial lapsed (~Oct 1 22:57 IST), pushes containing the

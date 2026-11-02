@@ -6,7 +6,7 @@ export interface RateLimitStore {
 }
 
 // Reads the REST config inline instead of importing `lib/redis.ts`. This module
-// is byte-identical in `src/lib/` and `apps/admin/src/lib/` (DEBT-003 — one
+// is byte-identical in `src/lib/` and `apps/admin/src/lib/` (DEBT-003  -  one
 // shared body, enforced by `npm run verify:lib-fork`), so it must not depend on
 // a sibling module that only exists in the main app's tree. The three-line env
 // read is deliberately duplicated from `lib/redis.ts` for that reason.
@@ -170,11 +170,11 @@ export class RedisRESTStore implements RateLimitStore {
 let backendLogged = false;
 
 // MEDIUM-1 fix: in production, an in-memory rate limiter means limits are NOT
-// enforced globally across serverless instances — an abuse vector. Surface it
+// enforced globally across serverless instances  -  an abuse vector. Surface it
 // loudly (error log + one-shot ops webhook) instead of a single info/warn line.
 function alertMemoryFallback(): void {
   const message =
-    "[rate-limit] CRITICAL: UPSTASH_REDIS_REST_URL/TOKEN unset — falling back to per-process " +
+    "[rate-limit] CRITICAL: UPSTASH_REDIS_REST_URL/TOKEN unset  -  falling back to per-process " +
     "in-memory rate limiting. Limits will NOT hold across serverless instances or cold starts.";
   if (process.env.NODE_ENV !== "production") {
     console.warn(`${message} (dev: this warning is expected without Upstash)`);

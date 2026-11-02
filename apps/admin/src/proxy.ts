@@ -13,8 +13,8 @@ const IDLE_TIMEOUT_MS =
   (Number.parseInt(process.env.ADMIN_IDLE_TIMEOUT_SECONDS ?? "28800", 10) || 28800) * 1000;
 
 // Secret-link gate: the admin panel only renders for a browser holding a
-// short-lived, device-bound ticket issued by /gate?key=... . The ticket is
-// `exp.<uaHash>.<sig>` — HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`) — so
+// short-lived, device-bound ticket issued by POST /gate (Authorization header) -> /gate?token=... . The ticket is
+// `exp.<uaHash>.<sig>`  -  HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`)  -  so
 // the raw key never leaves the server. Anyone without a valid ticket sees a
 // 404; nothing about the app leaks.
 const GATE_COOKIE = "gn_admin_gate";
@@ -75,9 +75,31 @@ function buildCsp(nonce: string): string {
   ].join("; ");
 }
 
+// CSP for /gate/*. Those routes are prerendered at build time, so the HTML can
+// never carry the per-request nonce minted below. A nonce policy makes browsers
+// ignore 'self', so every script tag was blocked and the unlock form never
+// hydrated  -  the page rendered but accepted no input. These routes expose no
+// user data and render no untrusted strings, so a nonce-less policy is safe here;
+// every authenticated route keeps the strict nonce CSP from buildCsp().
+const GATE_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+  "frame-src 'self' https://challenges.cloudflare.com",
+  "font-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+  "form-action 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
 // Ticket format: exp.<uaHash>.<sig> where sig = HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`).
 async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
-  const gateKey = process.env.ADMIN_ACCESS_KEY;
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   if (!gateKey) return false;
 
   const parts = ticket.split(".");
@@ -97,7 +119,7 @@ async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
 // HMAC-SHA256(ADMIN_ACCESS_KEY, `userId.exp`). Same signing scheme as the gate
 // ticket so the Edge proxy can validate it without node:crypto.
 async function verifyMfaTicket(ticket: string, userId: string): Promise<boolean> {
-  const gateKey = process.env.ADMIN_ACCESS_KEY;
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   if (!gateKey) return false;
 
   const parts = ticket.split(".");
@@ -116,7 +138,7 @@ export async function proxy(request: NextRequest) {
 
   // Per-request CSP nonce (SEC-023). Next.js stamps `nonce` onto the <script>
   // tags it injects, but only when the policy is present on the forwarded
-  // REQUEST headers — so the nonce is minted once here and used on both sides.
+  // REQUEST headers  -  so the nonce is minted once here and used on both sides.
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce);
   const requestHeaders = new Headers(request.headers);
@@ -168,7 +190,9 @@ export async function proxy(request: NextRequest) {
 
   // The unlock link itself must be reachable without the gate cookie.
   if (pathname.startsWith("/gate")) {
-    return withCsp(next());
+    const res = NextResponse.next();
+    res.headers.set("Content-Security-Policy", GATE_CSP);
+    return res;
   }
 
   if (process.env.ADMIN_ACCESS_KEY) {
@@ -218,7 +242,7 @@ export async function proxy(request: NextRequest) {
   let response = next();
   // Cookies this proxy sets itself. A Supabase `setAll` (a token refresh during
   // the User role query below) rebuilds `response` from scratch, so anything
-  // written straight onto the current object is discarded — and an idle stamp
+  // written straight onto the current object is discarded  -  and an idle stamp
   // that never reaches the browser silently disarms the 8h timeout. Replaying
   // this list on every rebuild makes the stamp survive reassignment.
   const proxyCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];

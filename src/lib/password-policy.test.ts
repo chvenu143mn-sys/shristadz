@@ -42,7 +42,7 @@ describe("password checklist", () => {
   });
 });
 
-describe("friendlyAuthError — hides raw provider messages", () => {
+describe("friendlyAuthError  -  hides raw provider messages", () => {
   it("maps the live GoTrue 4-class policy message (proven 2026-10-01)", () => {
     const raw =
       "Password should contain at least one character of each: abcdefghijklmnopqrstuvwxyz, ABCDEFGHIJKLMNOPQRSTUVWXYZ, 0123456789, !@#$%^&*()_+-=[]{};'\:\"|<>?,./`~.";

@@ -38,7 +38,12 @@
   display: flex; align-items: center; justify-content: center;
   width: 40px; height: 40px; border: 0; background: transparent;
   color: var(--dl-ink); border-radius: var(--dl-pill); cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background 150ms ease, color 150ms ease, transform 90ms cubic-bezier(0.32, 0.72, 0, 1);
 }
+.dl-backbtn:active { color: var(--dl-ink-2); transform: scale(0.97); }
 .dl-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
 
 .dl-chips {

@@ -69,5 +69,5 @@
   --z-nav: 40;
   --z-sheet: 50;
   --z-toast: 60;
-  --z-critical: 100;
+  --z-critical: 9999;
 }

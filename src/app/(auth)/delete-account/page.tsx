@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ExternalDeleteAccountPage() {
   // Signed-in users get the same verified flow; signed-out users must sign in
-  // first (identity verification) — no account existence is ever revealed.
+  // first (identity verification)  -  no account existence is ever revealed.
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login?redirect=/delete-account&intent=delete");

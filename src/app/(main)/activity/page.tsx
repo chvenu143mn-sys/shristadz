@@ -83,8 +83,8 @@ export default async function ActivityPage() {
   if (user) {
     // Enriched feed first; fall back to the plain RPC on older deployments.
     const { data: enriched, error: enrichedError } = await supabase.rpc("get_notifications_feed", {
-      p_cursor_ts: null,
-      p_cursor_id: null,
+      p_cursor_ts: undefined,
+      p_cursor_id: undefined,
       p_limit: 30,
     });
     const payload = (enriched as { notifications?: RawNotification[]; nextCursor?: string } | null) ?? null;
@@ -92,8 +92,8 @@ export default async function ActivityPage() {
 
     if (!usable) {
       const { data, error } = await supabase.rpc("get_notifications_page", {
-        p_cursor_ts: null,
-        p_cursor_id: null,
+        p_cursor_ts: undefined,
+        p_cursor_id: undefined,
         p_limit: 30,
       });
       if (!error) {

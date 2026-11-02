@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
 import { logAdminAction } from "@/lib/audit";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -50,8 +50,8 @@ export async function GET(request: NextRequest) {
         userId: u.userId,
         user: user ? { id: user.id, name: user.name, username: user.username, email: user.email, image: user.image } : null,
         displayName: user?.name || user?.username || "Unknown",
-        handle: user ? `@${user.username}` : "—",
-        email: user?.email ?? "—",
+        handle: user ? `@${user.username}` : " - ",
+        email: user?.email ?? " - ",
         status: String(u.status ?? "pending").toLowerCase(),
         createdAt: u.createdAt,
         createdAtLabel: u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { guid, status } = await request.json();

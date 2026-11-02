@@ -237,7 +237,7 @@ export default function CategoriesPage() {
               className={inputClass}
             />
           </Field>
-          <Field label="Slug" hint="Lowercase letters, numbers, and hyphens — used in URLs">
+          <Field label="Slug" hint="Lowercase letters, numbers, and hyphens  -  used in URLs">
             <input
               type="text"
               value={slug}

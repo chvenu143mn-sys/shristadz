@@ -47,9 +47,9 @@ const blockingDoc = {
   status: "NOT_ACCEPTED",
 } as const;
 
-const consentRoute = (): Route => ({
+const consentRoute = (rows: unknown[] = []): Route => ({
   match: (u) => u.includes("/api/legal/consent"),
-  handle: () => ({ status: 200, body: { data: [] } }),
+  handle: () => ({ status: 200, body: { data: rows } }),
 });
 
 function statusRoute(documents: unknown[]): Route {
@@ -76,7 +76,7 @@ async function renderDialog() {
       <div />
     </ConsentProvider>
   );
-  return screen.findByRole("region", { name: "Privacy choices" }, { timeout: 4000 });
+  return screen.findByRole("dialog", { name: "Your privacy choices" }, { timeout: 4000 });
 }
 
 describe("PreferencesDialog", () => {
@@ -150,7 +150,7 @@ describe("PreferencesDialog", () => {
       acceptanceMethod: "BUTTON",
     });
     await waitFor(() =>
-      expect(screen.queryByRole("region", { name: "Privacy choices" })).toBeNull()
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
     );
   });
 
@@ -178,11 +178,11 @@ describe("PreferencesDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    expect(screen.getByRole("region", { name: "Privacy choices" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Your privacy choices" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
     await waitFor(() =>
-      expect(screen.queryByRole("region", { name: "Privacy choices" })).toBeNull()
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
     );
     expect(attempt).toBe(2);
   });
@@ -218,7 +218,49 @@ describe("PreferencesDialog", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 1200));
     });
-    expect(screen.queryByRole("region", { name: "Privacy choices" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull();
+  });
+
+  it("treats unrecorded purposes as declined once a consent record exists  -  no dialog spam for decided users", async () => {
+    // The withdraw path stores absence on the server (rows are deleted), so a
+    // user who explicitly chose "analytics yes / replay no" reads back as one
+    // GRANTED row + no OPTIONAL_TRACKING row. A consent record existing at all
+    // means the user has been through the decision  -  unrecorded purposes are
+    // the opt-out default, not "never asked".
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        statusRoute([]),
+        consentRoute([{ purpose: "ANALYTICS", status: "GRANTED" }]),
+      ])
+    );
+
+    render(
+      <ConsentProvider>
+        <div />
+      </ConsentProvider>
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1400));
+    });
+    expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull();
+  });
+
+  it("keeps the dialog for a logged-in user whose consent record is empty (never asked)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([statusRoute([]), consentRoute([])])
+    );
+
+    render(
+      <ConsentProvider>
+        <div />
+      </ConsentProvider>
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1400));
+    });
+    expect(screen.getByRole("dialog", { name: "Your privacy choices" })).toBeTruthy();
   });
 
   it("issues exactly one status request when the dialog and the update manager mount together", async () => {

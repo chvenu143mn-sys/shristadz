@@ -79,7 +79,7 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
     } catch {
-      // Same impression de-duplication key as FeedDesktopSide — one extra impression is the acceptable failure.
+      // Same impression de-duplication key as FeedDesktopSide  -  one extra impression is the acceptable failure.
     }
     sendFeedEvents([{ type: "product_impression", targetId: video.id, meta: { productId: p.id } }]);
   }, [active, page, video.id, products]);
@@ -166,7 +166,7 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
           onScroll={onScroll}
           role="region"
           aria-roledescription="carousel"
-          aria-label={`${total} products — swipe to browse`}
+          aria-label={`${total} products  -  swipe to browse`}
         >
           {products.map((_, i) => renderCard(i))}
         </div>

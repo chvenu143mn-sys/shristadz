@@ -4,6 +4,7 @@ import { ChevronLeft, X, Trash2 } from "lucide-react";
 import type { ProductData, LinkCheckResult } from "../types";
 import { ProductFormFields } from "./ProductFormFields";
 import { parsePriceInput } from "../hooks/pricing";
+import { colors } from "@/design-system";
 
 export function ProductSheet({
   open,
@@ -264,7 +265,7 @@ export function ProductSheet({
           </button>
 
           {isEdit && (
-            <button type="button" onClick={onRemove} className="up-btn up-btn--ghost up-btn--full" style={{ color: "#E5484D" }}>
+            <button type="button" onClick={onRemove} className="up-btn up-btn--ghost up-btn--full" style={{ color: colors.error }}>
               <Trash2 size={16} strokeWidth={1.75} />
               Remove product
             </button>

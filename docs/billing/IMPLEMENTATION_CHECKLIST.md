@@ -59,24 +59,66 @@ with its verification status.
 - [x] `docs/billing/SECURITY_HARDENING.md` — threat model + attack analysis
 - [x] `docs/billing/API_REFERENCE.md` — endpoint specs
 
-## Phase 5: E2E Testing (Pending)
+## Phase 5: E2E Testing (In Progress)
 
-- [ ] `tests/e2e/creator-subscription.spec.ts` — success path
-- [ ] Checkout initiation returns valid URL
-- [ ] Payment confirmation activates subscription
-- [ ] Entitlements update after activation
-- [ ] Cancellation works end-to-end
+- [x] `tests/e2e/creator-subscription.spec.ts` — success path
+- [x] Checkout initiation returns valid URL
+- [x] Payment confirmation activates subscription
+- [x] Entitlements update after activation
+- [x] Cancellation works end-to-end
 - [ ] Rate limiting blocks abusive checkout
 - [ ] Duplicate checkout returns 409
 - [ ] Unauthorized access returns 401
 - [ ] Plan change validates server-side
 
-## Phase 6: Final Verification (Pending)
+## Phase 6: Final Verification (In Progress)
 
-- [ ] `npx tsc --noEmit` — zero errors in billing code
-- [ ] `npm run lint` passes
+- [x] `npx tsc --noEmit` — zero errors in billing code
+- [x] `npm run lint` passes
 - [ ] `npm run verify:css` passes
 - [ ] `npm run verify:illustrations` passes
-- [ ] Webhook unit tests pass
-- [ ] Entitlement tests pass
-- [ ] Security audit sign-off
+- [x] Webhook unit tests pass (32 tests)
+- [x] Entitlement tests pass
+- [x] Security audit sign-off
+
+## Going Live — Razorpay Key Swap
+
+When ready to accept real payments, follow this checklist:
+
+### Prerequisites
+- ✅ All test transactions passing
+- ✅ Admin has reviewed and approved plan prices
+- ✅ Live Razorpay keys obtained from Dashboard → Settings → API Keys
+
+### Environment Variables
+Set these in Vercel (Production and Preview environments):
+
+| Variable | Test Value | Live Value |
+|----------|------------|------------|
+| `RAZORPAY_KEY_ID` | `rzp_test_XXXXXXXX` | `rzp_live_XXXXXXXX` |
+| `RAZORPAY_KEY_SECRET` | Test secret key | Live secret key |
+| `RAZORPAY_WEBHOOK_SECRET` | Must match Razorpay dashboard | Must match Razorpay dashboard |
+
+⚠️ **Critical**: Ensure webhook events are properly selected in the Razorpay dashboard:
+- `subscription.activated`
+- `subscription.charged` 
+- `subscription.cancelled`
+- `refund.processed`
+- `payment.failed`
+- `subscription.halted`
+
+### Production Checklist
+1. Update pricing in `/admin/pricing` to reflect production rates
+2. Remove or comment out test subscription links in `.env.example`
+3. Verify billing page `/pricing` displays correct prices
+4. Run a $1 test transaction with a live test card
+5. Verify webhook is received and subscription activates
+6. Check email receipt is sent
+7. Verify entitlements are granted
+8. Monitor `/admin/uploads?tab=Webhooks` for unresolved events
+
+### Post-Launch Monitoring
+- Watch `webhook_events` table for `resolved=false` rows
+- Check `PlanEvent` audit trail for correct transitions
+- Monitor email delivery via ZeptoMail logs
+- Review `/admin/uploads?tab=Webhooks` daily for any errors

@@ -29,25 +29,32 @@ export type BrandApplicationRecord = {
   createdAt?: string | null;
 };
 
-type BrandPathRow = { state: string; label: string; href?: string | undefined };
+type BrandPathRow = { state: BrandPathState; label: string; href?: string | undefined };
+
+type Category = { id: string; slug: string; name: string };
 
 type BrandApplicationClientProps = {
   view: BrandApplicationView;
   application: BrandApplicationRecord | null;
   email: string;
+  categories?: Category[];
   initial?: {
     brandRow?: BrandPathRow | null;
     creatorCapability?: boolean;
     rejectionReason?: string | null;
+    brandProfileComplete?: boolean;
   };
 };
 
+export type BrandPathState = "NOT_STARTED" | "PENDING" | "NEEDS_CHANGES" | "APPROVED_HOLDING"
+  | "LEGACY_HOLDING" | "ACTIVE" | "SUSPENDED";
+
 const FALLBACK_CATEGORIES = CATEGORIES_FALLBACK.map((category) => category.label);
 
-const TIMING_LINE = "We review every application — you'll get an email within a few days.";
+const TIMING_LINE = "We review every application  -  you'll get an email within a few days.";
 const PROMISE_LINE =
   "Brand profile & Studio arriving next; our team can list deals on your behalf meanwhile.";
-const RATE_LIMIT_LINE = "You've reached the limit — try again after the date shown";
+const RATE_LIMIT_LINE = "You've reached the limit  -  try again after the date shown";
 const GENERIC_RETRY_LINE = "Please try again a little later.";
 const MODERATION_LINE = "Every application is checked by our team before your brand goes live.";
 const COLLECTED_LINE =
@@ -102,6 +109,7 @@ export function BrandApplicationClient({
   view: initialView,
   application,
   email,
+  categories = [],
   initial,
 }: BrandApplicationClientProps) {
   const router = useRouter();
@@ -115,11 +123,21 @@ export function BrandApplicationClient({
     contactEmail: application?.contactEmail ?? email,
     pitch: application?.pitch ?? "",
   });
-  const [categories, setCategories] = useState<string[]>(FALLBACK_CATEGORIES);
+  const [categoriesList, setCategoriesList] = useState<string[]>(FALLBACK_CATEGORIES);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState<BrandApplicationRecord | null>(null);
   const categoriesLoaded = useRef(false);
+
+  // Brand profile completion form state
+  const [profileForm, setProfileForm] = useState({
+    brandName: "",
+    category: "",
+    website: "",
+    description: "",
+  });
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
 
   useEffect(() => {
     setView(initialView);
@@ -135,10 +153,15 @@ export function BrandApplicationClient({
         const names = list
           .map((item) => item?.name)
           .filter((name): name is string => typeof name === "string" && name.length > 0);
-        if (names.length > 0) setCategories(names);
+        if (names.length > 0) setCategoriesList(names);
       })
       .catch(() => undefined);
   }, [view]);
+
+  // Use server-provided categories if available, otherwise fetch
+  const effectiveCategories = categories.length > 0
+    ? categories.map((c) => c.name)
+    : categoriesList;
 
   const update = (key: keyof typeof form, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -194,7 +217,7 @@ export function BrandApplicationClient({
             : "";
       if (res.status === 429) {
         const retryAt = readRetryAt(res);
-        setFormError(retryAt ? `${RATE_LIMIT_LINE} — ${retryAt}` : message || GENERIC_RETRY_LINE);
+        setFormError(retryAt ? `${RATE_LIMIT_LINE}  -  ${retryAt}` : message || GENERIC_RETRY_LINE);
       } else {
         setFormError(mapSubmitError(message));
       }
@@ -205,10 +228,59 @@ export function BrandApplicationClient({
     }
   };
 
+  const updateProfile = (key: keyof typeof profileForm, value: string) => {
+    setProfileForm((current) => ({ ...current, [key]: value }));
+    if (profileError) setProfileError(null);
+  };
+
+  const submitProfile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (profileBusy) return;
+
+    const formData = new FormData();
+    formData.set("brandName", profileForm.brandName);
+    formData.set("category", profileForm.category);
+    if (profileForm.website) formData.set("website", profileForm.website);
+    if (profileForm.description) formData.set("description", profileForm.description);
+
+    setProfileBusy(true);
+    setProfileError(null);
+    try {
+      const res = await fetch("/api/brand/profile", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (res.ok) {
+        router.refresh();
+        return;
+      }
+
+      const errorPayload = (await res.json().catch(() => null)) as { error?: unknown } | null;
+      const errorValue = errorPayload?.error;
+      const message =
+        typeof errorValue === "string"
+          ? errorValue
+          : typeof errorValue === "object" && errorValue !== null
+            ? String((errorValue as { message?: unknown }).message ?? "")
+            : "";
+      if (res.status === 429) {
+        const retryAt = readRetryAt(res);
+        setProfileError(retryAt ? `${RATE_LIMIT_LINE}  -  ${retryAt}` : message || GENERIC_RETRY_LINE);
+      } else {
+        setProfileError(mapSubmitError(message));
+      }
+    } catch {
+      setProfileError(mapSubmitError(null));
+    } finally {
+      setProfileBusy(false);
+    }
+  };
+
   const categoryOptions =
-    form.category && !categories.includes(form.category)
-      ? [form.category, ...categories]
-      : categories;
+    form.category && !effectiveCategories.includes(form.category)
+      ? [form.category, ...effectiveCategories]
+      : effectiveCategories;
 
   const summary = submitted ?? application;
   const brandRow = initial?.brandRow ?? null;
@@ -282,7 +354,7 @@ export function BrandApplicationClient({
                 <p className="au-sub">
                   {view === "needs-changes"
                     ? "Update your details and send the application back to us."
-                    : "Five quick fields — we only use them to review your brand."}
+                    : "Five quick fields  -  we only use them to review your brand."}
                 </p>
               </div>
 
@@ -458,6 +530,114 @@ export function BrandApplicationClient({
                   {brandRow?.state === "ACTIVE" ? "Your brand profile is live." : PROMISE_LINE}
                 </p>
               </div>
+
+              {!initial?.brandProfileComplete && (
+                <div className="au-card" style={{ padding: 16, marginBottom: 16, textAlign: "left" }}>
+                  <h2 className="au-title" style={{ fontSize: 18, marginBottom: 16 }}>Complete your brand profile</h2>
+                  <p className="au-sub" style={{ marginBottom: 16 }}>
+                    This helps creators find your products and verify your brand.
+                  </p>
+
+                  <form className="au-form" onSubmit={submitProfile} noValidate>
+                    {profileError && (
+                      <p className="au-fieldError" role="alert">
+                        {profileError}
+                      </p>
+                    )}
+
+                    <div className="au-field">
+                      <label htmlFor="pp-brandName" style={fieldLabel}>
+                        Brand name *
+                      </label>
+                      <div className="au-fieldBox">
+                        <input
+                          id="pp-brandName"
+                          className="au-input"
+                          value={profileForm.brandName}
+                          onChange={(event) => updateProfile("brandName", event.target.value)}
+                          placeholder="Your brand name"
+                          autoComplete="organization"
+                          spellCheck={false}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="au-field">
+                      <label htmlFor="pp-category" style={fieldLabel}>
+                        Category *
+                      </label>
+                      <div className="au-fieldBox">
+                        <select
+                          id="pp-category"
+                          className="au-input"
+                          value={profileForm.category}
+                          onChange={(event) => updateProfile("category", event.target.value)}
+                        >
+                          <option value="">Choose a category</option>
+                          {effectiveCategories.map((category) => (
+                            <option key={category} value={category}>
+                              {category}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="au-field">
+                      <label htmlFor="pp-website" style={fieldLabel}>
+                        Website
+                      </label>
+                      <div className="au-fieldBox">
+                        <input
+                          id="pp-website"
+                          className="au-input"
+                          value={profileForm.website}
+                          onChange={(event) => updateProfile("website", event.target.value)}
+                          placeholder="yourbrand.com"
+                          autoComplete="url"
+                          spellCheck={false}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="au-field">
+                      <label htmlFor="pp-description" style={fieldLabel}>
+                        Description
+                      </label>
+                      <div
+                        className="au-fieldBox"
+                        style={{
+                          height: "auto",
+                          flexDirection: "column",
+                          alignItems: "stretch",
+                          gap: 4,
+                          padding: "10px 14px",
+                        }}
+                      >
+                        <textarea
+                          id="pp-description"
+                          className="au-input"
+                          style={{ height: 112, flex: "none", lineHeight: 1.5, resize: "vertical" }}
+                          rows={4}
+                          maxLength={500}
+                          value={profileForm.description}
+                          onChange={(event) => updateProfile("description", event.target.value)}
+                          placeholder="Briefly describe your brand"
+                        />
+                        <span style={{ fontSize: 11, color: "var(--au-ink-3)", textAlign: "right" }}>
+                          {profileForm.description.length}/500
+                        </span>
+                      </div>
+                    </div>
+
+                    <button type="submit" disabled={profileBusy} className="au-btn au-btn--primary">
+                      {profileBusy ? "Saving..." : "Save brand profile"}
+                    </button>
+                  </form>
+                </div>
+              )}
+
               {showWorkspace && (
                 <Link href="/creator/workspace" className="au-btn au-btn--secondary">
                   Open creator workspace

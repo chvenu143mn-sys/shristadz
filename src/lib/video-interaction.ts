@@ -11,7 +11,7 @@ type CounterColumn = "likeCount" | "saveCount";
 
 export type VideoInteractionOptions = {
   action: "like" | "save" | "share";
-  rpc: string;
+  rpc: "toggle_like" | "toggle_save" | "increment_share_count";
   limit: InteractionLimit;
   toggle?: { boolField: "liked" | "saved"; counterColumn: CounterColumn };
   logLabel: string;

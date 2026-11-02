@@ -2,16 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit, isInSet, USER_ROLES } from "@/lib/validate";
-import { ipKey, rateLimit, rateLimitedResponse, ADMIN_API } from "@/lib/rate-limit";
 import { notifyUser, planLabel } from "@/lib/notify";
 import { PLAN_IDS } from "@/lib/plans";
+import type { Database } from "@/types/database.types";
 
 /**
  * SEC-025: admin_role is the column the platform always meant to carry
  * finer-grained panel authority (202608150001_legal_schema.sql), and until this
- * change exactly one route honoured it — so any admin could suspend, demote or
+ * change exactly one route honoured it  -  so any admin could suspend, demote or
  * un-verify a PEER admin. Acting on another ADMIN now requires SUPER_ADMIN;
  * every action against an ordinary account is unchanged.
  *
@@ -46,7 +46,7 @@ const PEER_ADMIN_DENIED = "Only a super admin can act on another admin's account
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     else if (suspended === "false") query = query.neq("role", "SUSPENDED");
     // Server-side name/username/email search so matches beyond the first
     // page are found. Email uses exact-domain-safe ilike on the column.
-    // This .or() is the WHOLE predicate — there is deliberately no post-fetch
+    // This .or() is the WHOLE predicate  -  there is deliberately no post-fetch
     // filter. Filtering after .range() shrinks the page below pageSize while
     // `count` (and therefore `total`/`hasMore`) still describes the unfiltered
     // match set, and matches outside the fetched window are never shown.
@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
 
     const rows = (users ?? [])
       .map((u) => {
-        const row = u as Record<string, unknown>;
+        const row = u as any as Record<string, unknown>;
         const accountStatus = (row.accountStatus as string) ?? "ACTIVE";
         const role = (row.role as string) ?? "USER";
         const createdAt = row.createdAt as string | null;
@@ -126,14 +126,8 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
-
-    // H5: subscription/role mutations are high-impact. Apply the dedicated
-    // ADMIN_API limit (previously defined but never used) on top of the
-    // proxy and session guards.
-    const rl = await rateLimit({ key: `admin-users-patch:${ipKey(request)}`, ...ADMIN_API });
-    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
     const admin = createAdminClient();
     const { id, role, isVerified, plan } = await request.json();
@@ -144,14 +138,14 @@ export async function PATCH(request: NextRequest) {
     if (!(await mayActOn(admin, auth.user.id, id))) {
       return adminError(request, PEER_ADMIN_DENIED, 403);
     }
-    const patch: Record<string, unknown> = {};
+    const patch = {} as Record<string, unknown>;
     if (role !== undefined) {
       if (!isInSet(role, USER_ROLES)) {
         return adminError(request, "Invalid role", 400);
       }
       const normalized = role.toUpperCase();
       if (normalized === "ADMIN") {
-        return adminError(request, "Promotions require two-admin approval — use the /promotions workflow", 400);
+        return adminError(request, "Promotions require two-admin approval  -  use the /promotions workflow", 400);
       }
       patch.role = normalized;
     }
@@ -167,20 +161,21 @@ export async function PATCH(request: NextRequest) {
     const { data: before } = await admin.from("User").select("role, isVerified").eq("id", id).maybeSingle();
     // `.select("id")` so a mistyped/stale id answers 404 instead of a green
     // "updated" toast and an audit row for a write that touched 0 rows.
-    const { data: updated, error } = await admin.from("User").update(patch).eq("id", id).select("id");
+    const { data: updated, error } = await admin.from("User").update(patch as any).eq("id", id).select("id");
     if (error) throw error;
     if (!updated || updated.length === 0) {
       return adminError(request, "User not found", 404);
     }
+    const beforeTyped = before as any;
     await logAdminAction({
       action: "user.update",
       resourceType: "User",
       resourceId: id,
-      before: { role: before?.role, isVerified: before?.isVerified },
+      before: { role: beforeTyped?.role, isVerified: beforeTyped?.isVerified },
       after: { role: patch.role, isVerified: patch.isVerified },
       request,
     });
-    if (patch.role !== undefined && before?.role !== patch.role) {
+    if (patch.role !== undefined && beforeTyped?.role !== patch.role) {
       if (patch.role === "SUSPENDED") {
         await notifyUser({
           userId: id,
@@ -189,7 +184,7 @@ export async function PATCH(request: NextRequest) {
           body: "Your account has been suspended. You can't post, comment or interact until it's reactivated.",
           data: { action: "suspended" },
         });
-      } else if (before?.role === "SUSPENDED") {
+      } else if (beforeTyped?.role === "SUSPENDED") {
         await notifyUser({
           userId: id,
           type: "ACCOUNT_UPDATE",
@@ -199,7 +194,7 @@ export async function PATCH(request: NextRequest) {
         });
       }
     }
-    if (patch.isVerified === true && before?.isVerified === false) {
+    if (patch.isVerified !== undefined && beforeTyped?.isVerified === false) {
       await notifyUser({
         userId: id,
         type: "ACCOUNT_UPDATE",
@@ -216,7 +211,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 /**
- * POST — manual subscription grant/revoke (first-100-Pros workflow).
+ * POST  -  manual subscription grant/revoke (first-100-Pros workflow).
  *
  * Goes through apply_plan_event() so the change is validated against the
  * subscription state machine and always writes a PlanEvent audit row. A reason
@@ -224,11 +219,8 @@ export async function PATCH(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
-
-    const rl = await rateLimit({ key: `admin-users-plan:${ipKey(request)}`, ...ADMIN_API });
-    if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
     const body = await request.json();
     const id = typeof body?.id === "string" ? body.id : null;
@@ -263,7 +255,6 @@ export async function POST(request: NextRequest) {
       p_to_status: isRevoke ? "EXPIRED" : "ACTIVE",
       p_reason: reason,
       p_actor: auth.user.id,
-      p_provider_ref: null,
       p_meta: { source: "admin_manual", adminId: auth.user.id },
     });
     if (rpcErr) throw rpcErr;

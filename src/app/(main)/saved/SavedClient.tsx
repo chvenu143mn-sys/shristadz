@@ -18,7 +18,7 @@ export function SavedClient({
   initialNextCursor: string | null;
 }) {
   const router = useRouter();
-  // null means the server could not resolve the list — fall back to the
+  // null means the server could not resolve the list  -  fall back to the
   // client-side fetch (and its 401 redirect / retry states) exactly as before.
   const [saved, setSaved] = useState<VideoPost[]>(() => initialVideos ?? []);
   const [loading, setLoading] = useState(initialVideos === null);
@@ -113,7 +113,7 @@ export function SavedClient({
         <div className="op-empty">
           <Bookmark size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="op-empty-title">No saved videos</p>
-          <p className="op-empty-sub">Tap Save on any video — it will appear here.</p>
+          <p className="op-empty-sub">Tap Save on any video  -  it will appear here.</p>
           <Link href="/discover" className="op-btn-accent" style={{ marginTop: 16 }}>
             Find videos to save
           </Link>

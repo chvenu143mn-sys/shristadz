@@ -13,7 +13,7 @@ type SheetProps = React.ComponentPropsWithoutRef<typeof SheetPrimitive.Root> & {
 };
 
 // No SheetTrigger is used at any call site, so Radix has no triggerRef to
-// restore focus to on close — capture the opener ourselves. useLayoutEffect
+// restore focus to on close  -  capture the opener ourselves. useLayoutEffect
 // (not useEffect) because FocusScope's autofocus is a passive child effect: a
 // passive parent effect would run after focus had already moved into the panel.
 // Guarded for SSR, where useLayoutEffect is a no-op and warns.

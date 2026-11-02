@@ -102,12 +102,13 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
         toast(next ? "Could not grant consent. Try again." : "Could not withdraw consent. Try again.", "error");
         return;
       }
-      // Gated purposes also live in the local store — mirror the confirmed
+      // Gated purposes also live in the local store  -  mirror the confirmed
       // server decision so the dialog state and SDK gating follow immediately.
       if (purpose === "ANALYTICS" || purpose === "OPTIONAL_TRACKING") {
         syncLocal(purpose as ConsentPurpose, next);
       }
       toast(next ? "Consent granted" : "Consent withdrawn");
+      router.refresh();
       await refresh();
     } catch {
       toast(next ? "Could not grant consent. Try again." : "Could not withdraw consent. Try again.", "error");
@@ -135,6 +136,7 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
         return;
       }
       toast("Policy accepted");
+      router.refresh();
       await refreshLegal();
     } catch {
       toast("Could not record your acceptance.", "error");
@@ -209,7 +211,7 @@ const router = useRouter();
                 <div key={doc.documentId} className="st-consentRow">
                   <div className="st-consentBody">
                     <p className="st-consentTitle">{doc.title}</p>
-                    <p className="st-consentSub">Not accepted yet — required to use Getnayi</p>
+                    <p className="st-consentSub">Not accepted yet  -  required to use Getnayi</p>
                   </div>
                   <div className="st-consentAction">
                     <button

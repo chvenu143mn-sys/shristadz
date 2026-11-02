@@ -61,9 +61,21 @@ type Props = {
   blockedCount: number;
   quota: { used: number; limit: number; remaining: number };
   accountSection?: AccountSection;
+  /**
+   * Approved brands and creators only. The Account rows above always render,
+   * so an unqualified user still has a route into both application flows  -  they
+   * are simply never offered a plan they could not activate.
+   */
+  canSeeBilling: boolean;
 };
 
-export function SettingsClient({ me, blockedCount, quota, accountSection }: Props) {
+export function SettingsClient({
+  me,
+  blockedCount,
+  quota,
+  accountSection,
+  canSeeBilling,
+}: Props) {
   const router = useRouter();
   const goBack = useBack();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
@@ -116,12 +128,21 @@ export function SettingsClient({ me, blockedCount, quota, accountSection }: Prop
       label: "Deals",
       href: "/deals",
     },
-    {
-      id: "media",
-      icon: <Film size={20} />,
-      label: "Your videos",
-      href: "/settings/media",
-    },
+    // "Your videos" opens the creator media console (and an "Upload a video"
+    // action when empty). An account without creator capability can never
+    // fill it, so the row is hidden rather than shown as a permanent empty
+    // page. ACTIVE is creatorPathState's capability state, mappable 1:1 onto
+    // hasCreatorCapability  -  the same predicate /upload enforces.
+    ...(accountSection?.creator.state === "ACTIVE"
+      ? [
+          {
+            id: "media",
+            icon: <Film size={20} />,
+            label: "Your videos",
+            href: "/settings/media",
+          },
+        ]
+      : []),
   ];
 
   const SUBSCRIPTION: SettingItem[] = [
@@ -262,10 +283,12 @@ export function SettingsClient({ me, blockedCount, quota, accountSection }: Prop
           {renderGroup(GENERAL)}
         </section>
 
-        <section className="st-section">
-          <p className="st-section-head">Subscription</p>
-          {renderGroup(SUBSCRIPTION)}
-        </section>
+        {canSeeBilling && (
+          <section className="st-section">
+            <p className="st-section-head">Subscription</p>
+            {renderGroup(SUBSCRIPTION)}
+          </section>
+        )}
 
         <section className="st-section">
           <p className="st-section-head">Trust and safety</p>

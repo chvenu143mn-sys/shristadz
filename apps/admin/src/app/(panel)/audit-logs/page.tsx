@@ -18,7 +18,7 @@ type AuditLogRow = {
 const actionFilters = ["all", "user", "video", "category", "promotion", "legal", "gate"] as const;
 
 function summarize(details: unknown): string {
-  if (details == null) return "—";
+  if (details == null) return " - ";
   const json = JSON.stringify(details);
   return json.length > 140 ? `${json.slice(0, 137)}…` : json;
 }
@@ -76,7 +76,7 @@ export default function AuditLogsPage() {
       key: "admin",
       header: "Admin",
       width: 140,
-      render: (l) => <span className="font-medium">{l.admin ?? "—"}</span>,
+      render: (l) => <span className="font-medium">{l.admin ?? " - "}</span>,
     },
     {
       key: "action",
@@ -90,7 +90,7 @@ export default function AuditLogsPage() {
       header: "Details",
       render: (l) => <code className="block truncate font-mono text-micro text-ink-3" title={summarize(l.details)}>{summarize(l.details)}</code>,
     },
-    { key: "ip", header: "IP", width: 130, render: (l) => <span className="font-mono text-micro text-ink-3">{l.ip ?? "—"}</span> },
+    { key: "ip", header: "IP", width: 130, render: (l) => <span className="font-mono text-micro text-ink-3">{l.ip ?? " - "}</span> },
   ];
 
   return (

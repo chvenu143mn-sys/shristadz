@@ -21,7 +21,7 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/session", () => ({
-  requireAdminOrResponse: vi.fn(async () => ({ user: { id: "admin-1" } })),
+  requireAdminWithRateLimit: vi.fn(async () => ({ user: { id: "admin-1" } })),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.admin }));
 vi.mock("@/lib/api-error", () => ({
@@ -31,7 +31,7 @@ vi.mock("@/lib/api-error", () => ({
 
 import { GET } from "./route";
 
-describe("GET /api/cohorts/d7 — interaction_events column names", () => {
+describe("GET /api/cohorts/d7  -  interaction_events column names", () => {
   beforeEach(() => {
     h.calls.length = 0;
   });

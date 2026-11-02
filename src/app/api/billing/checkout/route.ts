@@ -11,6 +11,7 @@ import {
   type CheckoutResult,
 } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gateBillingPurchase } from "@/lib/billing-gate";
 import type { PlanId } from "@/lib/entitlements";
 import { isPlanId, planRank } from "@/lib/entitlements/types";
 import type { BillingCycle } from "@/lib/subscriptions";
@@ -63,7 +64,7 @@ function getSubscriptionLink(planId: PlanId, cycle: BillingCycle): string | null
  * Optional first-cycle discount offer for a plan. Subscription offers can only
  * be created from the Razorpay dashboard (POST /v1/offers returns 405), so this
  * is configuration only: when unset, no offer is attached and the first cycle is
- * charged at the plan's full price. Intro offers are MONTHLY-only — the annual
+ * charged at the plan's full price. Intro offers are MONTHLY-only  -  the annual
  * price already embeds two months free, and a discounted annual charge would
  * fail catalog amount validation in the webhook/verify paths.
  */
@@ -113,7 +114,7 @@ async function createRazorpaySubscription(
     // Razorpay requires a positive cycle count (0 is rejected, and this account
     // has perpetual subscriptions disabled). 10-year horizon for both cycles:
     // payments/create rejects any implied end_time past 4765046400 (2121-01-01)
-    // with "end_time must be between 946684800 and 4765046400" — the old 1200
+    // with "end_time must be between 946684800 and 4765046400"  -  the old 1200
     // months (a "100 years" ceiling) landed at 2126, so every payment 400'd.
     // In practice the subscription still runs until the customer cancels.
     total_count: cycle === "annual" ? 10 : 120,
@@ -142,7 +143,7 @@ async function createRazorpaySubscription(
   });
 
   if (!response.ok) {
-    // Redact the full error body — log only the status and a safe correlation hint
+    // Redact the full error body  -  log only the status and a safe correlation hint
     // to avoid logging payment details or sensitive upstream payloads.
     console.error("[billing/checkout] Razorpay API error:", response.status);
     throw new Error(`Razorpay API error: ${response.status}`);
@@ -225,6 +226,22 @@ export async function POST(request: Request) {
       return rateLimitedResponse(userRateCheck.retryAfterMs ?? 60_000, "Too many checkout attempts");
     }
 
+    // Creator approval gate (BUG-001). The billing page only renders a Buy
+    // button to accounts `canSeeBilling` admits, but this route is reachable
+    // directly - and Razorpay's hosted subscription links never pass through
+    // it at all - so the same predicate is asked here, before a subscription
+    // can be minted. `gateVideoUpload` refuses an unapproved account first and
+    // counts quota second, so without this check an unapproved buyer is charged
+    // for capacity they cannot use.
+    const gate = await gateBillingPurchase(user.id, user.role);
+    if (!gate.ok) {
+      await logSecurityEvent("subscription_denied", "main", user.id, {
+        reason: "checkout_blocked_creator_approval",
+        planId: typeof body === "object" && body ? (body.planId as string) : undefined,
+      }).catch(() => {});
+      return NextResponse.json({ error: { code: gate.code, message: gate.message } }, { status: 403 });
+    }
+
     // Validate request body
     if (!body || typeof body !== "object") {
       return NextResponse.json(
@@ -235,7 +252,7 @@ export async function POST(request: Request) {
 
     const planId = body.planId as PlanId | undefined;
 
-    // Validate planId — must be a real plan from our enum
+    // Validate planId  -  must be a real plan from our enum
     if (!isPlanId(planId)) {
       return NextResponse.json(
         { error: { code: "INVALID_PLAN", message: "Invalid plan selection" } },
@@ -285,7 +302,7 @@ export async function POST(request: Request) {
       const abandoned =
         current.pendingSubscriptionId !== null &&
         (await isPendingSubscriptionUnpayable(current.pendingSubscriptionId));
-      // A live higher-tier plan also trips hasActiveOrPendingSubscription —
+      // A live higher-tier plan also trips hasActiveOrPendingSubscription  - 
       // that is the customer switching plans, not a checkout in flight. The old
       // subscription stops at its cycle end once the new one activates (see
       // verify/webhook activation), so there is nothing to guard against when
@@ -298,7 +315,7 @@ export async function POST(request: Request) {
         planRank(planId) > planRank(current.plan);
 
       // A failed renewal (subscription.halted / payment.failed) leaves the
-      // customer on PAST_DUE with no pending row — the webhook cleared it when
+      // customer on PAST_DUE with no pending row  -  the webhook cleared it when
       // it applied the transition. Neither escape above applies, so this used
       // to 409 until reconcile_subscriptions expired them 2-3 days later, with
       // a message about a "subscription being set up" that never existed.
@@ -306,7 +323,7 @@ export async function POST(request: Request) {
       // so there is nothing to protect: let them re-subscribe immediately.
       // Gated on a null pending row so a genuine in-flight checkout still
       // blocks, and on planRank so a lapsed customer cannot "upgrade" into a
-      // tier they were never entitled to — they may only retry at or below
+      // tier they were never entitled to  -  they may only retry at or below
       // what they last held.
       const retryingLapsedPayment =
         current.pendingSubscriptionId === null &&

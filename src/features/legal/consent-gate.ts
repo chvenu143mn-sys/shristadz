@@ -44,6 +44,10 @@ export function partitionLegalDocs(
 
 const HIDDEN_EXACT = [
   "/login",
+  // Second factor of the login flow. It is a credential step-up page, so the
+  // dialog must not cover the OTP form - and for a blocking policy it cannot
+  // even be dismissed. `/login` alone does not cover it (exact match).
+  "/login/mfa",
   "/signup",
   "/forgot-password",
   "/reset-password",
@@ -65,7 +69,7 @@ export function shouldShowPreferences(input: {
   policyUpdatePending: boolean;
   /** True once the provider's first /api/legal/status + /api/legal/consent
    * sync pass has finished. Before that, both purposes read "unknown" and
-   * blockingCount is 0-by-absence-of-data — showing the dialog there used to
+   * blockingCount is 0-by-absence-of-data  -  showing the dialog there used to
    * flash it over every page on every fresh boot for already-decided users. */
   stateResolved: boolean;
 }): boolean {

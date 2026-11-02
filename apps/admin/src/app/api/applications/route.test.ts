@@ -38,12 +38,12 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/session", () => ({
-  requireAdminOrResponse: vi.fn(async () => ({ user: { id: "admin-1" } })),
+  requireAdminWithRateLimit: vi.fn(async () => ({ user: { id: "admin-1" } })),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.admin }));
 
 import { GET } from "./route";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 function requestWithQuery(qs: string): NextRequest {
   return new Request(`http://localhost/api/applications${qs ? `?${qs}` : ""}`) as NextRequest;
@@ -75,11 +75,11 @@ const CREATOR_ROWS = [
   },
 ];
 
-describe("GET /api/applications — dual-kind queue merge (Task 11)", () => {
+describe("GET /api/applications  -  dual-kind queue merge (Task 11)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
-    vi.mocked(requireAdminOrResponse).mockResolvedValue({ user: { id: "admin-1" } } as any);
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValue({ user: { id: "admin-1" } } as any);
   });
 
   it("merges both queues with applicant joins and keeps creator REVIEW raw", async () => {
@@ -159,7 +159,7 @@ describe("GET /api/applications — dual-kind queue merge (Task 11)", () => {
   });
 
   it("401s without an admin session", async () => {
-    vi.mocked(requireAdminOrResponse).mockResolvedValueOnce({
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValueOnce({
       error: new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 }),
     } as any);
     const res = await GET(requestWithQuery(""));
@@ -190,11 +190,11 @@ const ELITE_ROWS = [
   },
 ];
 
-describe("GET /api/applications — the Elite queue joins the merge", () => {
+describe("GET /api/applications  -  the Elite queue joins the merge", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
-    vi.mocked(requireAdminOrResponse).mockResolvedValue({ user: { id: "admin-1" } } as any);
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValue({ user: { id: "admin-1" } } as any);
   });
 
   it("maps a grant row to status=state, and only surfaces feedback as a rejection reason when it WAS rejected", async () => {
@@ -204,7 +204,7 @@ describe("GET /api/applications — the Elite queue joins the merge", () => {
     const requested = body.applications.find((a: any) => a.id === "e1");
     expect(requested.kind).toBe("elite");
     expect(requested.status).toBe("REQUESTED");
-    // `feedback` doubles as the admin's approval note — showing it under a
+    // `feedback` doubles as the admin's approval note  -  showing it under a
     // "Rejection reason" heading on an approved row would be a lie.
     expect(requested.rejectionReason).toBeNull();
     expect(requested.payload).toMatchObject({

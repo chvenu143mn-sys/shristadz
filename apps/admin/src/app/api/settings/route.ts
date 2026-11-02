@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 export async function GET(request: Request) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
   const { data } = await admin.from("AppSetting").select("key, value").in("key", ["site_name", "support_email", "default_language", "autoplay", "show_views", "signups_open"]);
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const body = await request.json().catch(() => null);
   const admin = createAdminClient();

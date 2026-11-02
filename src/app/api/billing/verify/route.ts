@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { rateLimit, rateLimitedResponse, BILLING_VERIFY } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 import { applyPlanEvent, configForPlan, findUserByPlanRef } from "@/lib/subscriptions";
+import { gateBillingPurchase } from "@/lib/billing-gate";
 import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -26,7 +27,7 @@ function safeEqualHex(a: string, b: string): boolean {
  * SECURITY: the client sends only what checkout.js returned
  * (`payment_id|subscription_id` HMAC proves Razorpay produced it for this
  * pair), then we re-fetch the subscription server-side and re-derive plan,
- * amounts and ownership from OUR catalog and session — never from the body.
+ * amounts and ownership from OUR catalog and session  -  never from the body.
  * The webhook remains the primary path; both funnel through
  * apply_plan_event(), so applying twice is a no-op (and we skip the apply
  * entirely when the webhook already bound this subscription, because
@@ -170,7 +171,7 @@ export async function POST(request: Request) {
   }
 
   // The customer was already on a different active plan. We must NOT cancel the
-  // old subscription before the new one is safely applied — otherwise a failed
+  // old subscription before the new one is safely applied  -  otherwise a failed
   // activation could leave the customer without the expected entitlement.
   // Instead: apply the new plan first, then if it succeeded and there's a
   // different active plan, schedule the old one to end at its cycle end
@@ -182,9 +183,29 @@ export async function POST(request: Request) {
 
   let activated = false;
   if (!byRef) {
-    // Webhook has not bound this subscription yet — apply the same audited
+    // Webhook has not bound this subscription yet  -  apply the same audited
     // transition it would. If it races and fails, the webhook (primary path)
     // still activates; we report `activated: false` honestly.
+    //
+    // Approval gate (BUG-002) sits immediately before the write. Checkout is
+    // already gated, so this should be unreachable, but a subscription started
+    // before the gate was armed - or through Razorpay's hosted link, which
+    // never passes through our checkout - still lands here, and activating it
+    // would hand an unapproved account a paid plan whose uploads
+    // `gateVideoUpload` then refuses.
+    const gate = await gateBillingPurchase(user.id, user.role);
+    if (!gate.ok) {
+      await logSecurityEvent("plan_transition_rejected", "main", user.id, {
+        reason: gate.code,
+        source: "verify",
+        userId: user.id,
+        subscriptionId,
+      }).catch(() => {});
+      return NextResponse.json(
+        { error: { code: gate.code, message: gate.message } },
+        { status: 403 }
+      );
+    }
     try {
       await applyPlanEvent({
         userId: user.id,
@@ -196,7 +217,7 @@ export async function POST(request: Request) {
         providerRef: subscriptionId,
         meta: { razorpayPaymentId: paymentId },
       });
-      // Do NOT notify here — the webhook is the primary notification path.
+      // Do NOT notify here  -  the webhook is the primary notification path.
       // The verify endpoint is a fallback for the in-app checkout modal; sending
       // a notification here would duplicate the one the webhook fires.
       activated = true;
@@ -210,7 +231,7 @@ export async function POST(request: Request) {
       }).catch(() => {});
     }
   } else {
-    // Webhook already bound this subscription — it is active. Treat as activated
+    // Webhook already bound this subscription  -  it is active. Treat as activated
     // so we proceed to clear the pending row.
     activated = true;
   }

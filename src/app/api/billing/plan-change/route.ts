@@ -91,7 +91,7 @@ export async function POST(request: Request) {
 
     // Direction matters. Razorpay applies a plan_id change immediately by default,
 // so a "downgrade" silently stripped a paying customer's entitlements
-// mid-period — the same class of defect as revoking access on a
+// mid-period  -  the same class of defect as revoking access on a
 // cancel-at-cycle-end. Scheduling it via `change_at_cycle_end` would be the
 // better product behaviour, but its semantics could not be confirmed from
 // source, so refuse rather than guess. This matches /api/billing/checkout,
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
 // apply_plan_event() sets planStartedAt on entry to ACTIVE and planRenewsAt one
 // interval later, so the span between them is the cycle they actually bought:
 // ~30 days monthly, ~365 annual. Calling resolveRazorpayPlan() with no cycle
-// returned the FIRST catalog match — monthly — so every plan change silently
+// returned the FIRST catalog match  -  monthly  -  so every plan change silently
 // moved an annual subscriber onto the monthly plan id.
 const currentCycle: BillingCycle = (() => {
   if (!subscription.startedAt || !subscription.renewsAt) return "monthly";
@@ -195,7 +195,7 @@ const resolved = resolveRazorpayPlan(toPlanId, currentCycle);
 
       // Persist the intent: if the webhook is missed or delayed, the status
       // route can still show "changing to X, effective at renewsAt" instead
-      // of silence. Best-effort — the Razorpay update above already succeeded.
+      // of silence. Best-effort  -  the Razorpay update above already succeeded.
       try {
         const { createAdminClient } = await import("@/lib/supabase/admin");
         await createAdminClient()

@@ -18,8 +18,8 @@ const STATE_COPY: Record<string, string> = {
   NOT_STARTED: "Not started",
   PENDING: "Pending review",
   NEEDS_CHANGES: "Needs changes",
-  APPROVED_HOLDING: "Approved — finish your profile",
-  LEGACY_HOLDING: "Active — finish your profile",
+  APPROVED_HOLDING: "Approved  -  finish your profile",
+  LEGACY_HOLDING: "Active  -  finish your profile",
   ACTIVE: "Active",
   SUSPENDED: "Suspended",
 };
@@ -33,7 +33,7 @@ export function ApplicationChecklist({
   brand: BrandPathRow;
   intent: "creator" | null;
 }) {
-  // "Applied" is any real movement on either path — a plain account that has
+  // "Applied" is any real movement on either path  -  a plain account that has
   // never touched an application is the only state still on step one.
   const applied = creator.state !== "NOT_STARTED" || brand.state !== "NOT_STARTED";
 

@@ -81,7 +81,7 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
       setGrant(body?.grant ?? null);
       setError(null);
     } catch {
-      // A failed read must not blank the strip — it just leaves the invite CTA.
+      // A failed read must not blank the strip  -  it just leaves the invite CTA.
       setGrant(null);
     } finally {
       setLoaded(true);
@@ -125,7 +125,7 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
 
   const summary =
     grant?.durationDays && grant.validUntil
-      ? `Granted for ${grant.durationDays} days — active until ${new Date(grant.validUntil).toLocaleDateString("en-IN")}.`
+      ? `Granted for ${grant.durationDays} days  -  active until ${new Date(grant.validUntil).toLocaleDateString("en-IN")}.`
       : (elitePlan.summary ?? TIER_FOR.ELITE).split(".")[0];
 
   const handleAccept = () => {
@@ -145,14 +145,14 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
             {name}
           </h3>
           <p className="st-priceCurrentMeta">
-            {state === "REQUESTED" && "Request received — our team is reviewing it."}
+            {state === "REQUESTED" && "Request received  -  our team is reviewing it."}
             {state === "OFFERED" && `Elite is ready for you. ${summary}`}
             {state === "ACTIVE" && `You're on Elite. ${summary}`}
             {(state === "REJECTED" || state === "DECLINED" || state === "EXPIRED" || state === "REVOKED") &&
               `Previous ${state === "REJECTED" ? "request was not approved" : "grant ended"}${
-                grant?.feedback ? ` — ${grant.feedback}` : ""
+                grant?.feedback ? `  -  ${grant.feedback}` : ""
               }. You can request again.`}
-            {state === "none" && `${summary}. By invitation — request it and our team reviews it.`}
+            {state === "none" && `${summary}. By invitation  -  request it and our team reviews it.`}
           </p>
         </div>
 

@@ -9,9 +9,9 @@ import { cachedJson, redis } from "@/lib/redis";
 
 const COMMENT_GET = { limit: 120, windowMs: 60_000 } as const;
 
-// Anonymous comment lists are viewer-independent — safe to share.
+// Anonymous comment lists are viewer-independent  -  safe to share.
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
-// Logged-in lists hide blocked users via auth.uid() — never shared.
+// Logged-in lists hide blocked users via auth.uid()  -  never shared.
 const USER_CACHE = noStoreHeaders();
 
 function fakeShadowComment(videoId: string, text: string, user: { id: string; name: string | null; username: string | null; image?: string | null }) {
@@ -42,7 +42,7 @@ export async function GET(
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     // get_public_video_comments hides comments from users the viewer has blocked
-    // (auth.uid() inside the RPC) — result is viewer-dependent, so the Redis key
+    // (auth.uid() inside the RPC)  -  result is viewer-dependent, so the Redis key
     // must be scoped per viewer, never shared.
     const {
       data: { user },
@@ -94,7 +94,7 @@ export async function GET(
       fetchComments
     );
     if (!cached) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    // Anonymous comment lists are viewer-independent — safe to share.
+    // Anonymous comment lists are viewer-independent  -  safe to share.
     return applyHeaders(
       NextResponse.json(cached),
       viewerKey === "anon" ? ANON_CACHE : USER_CACHE

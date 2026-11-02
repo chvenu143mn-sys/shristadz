@@ -15,6 +15,6 @@ export function setSoundPref(soundOn: boolean) {
     if (soundOn) sessionStorage.setItem(SOUND_PREF_KEY, "1");
     else sessionStorage.removeItem(SOUND_PREF_KEY);
   } catch {
-    // The preference is cosmetic — without storage the app falls back to its default on the next load.
+    // The preference is cosmetic  -  without storage the app falls back to its default on the next load.
   }
 }

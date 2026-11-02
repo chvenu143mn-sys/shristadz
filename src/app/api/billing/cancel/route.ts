@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
  *
  * The cancellation is:
  * 1. Authenticated (user must be signed in)
- * 2. Authorized (user must own the subscription — verified by planRef)
+ * 2. Authorized (user must own the subscription  -  verified by planRef)
  * 3. Rate-limited (5/hour per user)
- * 4. Idempotent (Razorpay idempotency key — cancelling an already-cancelled sub is a no-op)
+ * 4. Idempotent (Razorpay idempotency key  -  cancelling an already-cancelled sub is a no-op)
  */
 export async function POST(request: Request) {
   const ip = ipKey(request);
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // Parse body — cancelAtPeriodEnd defaults to true (industry standard)
+    // Parse body  -  cancelAtPeriodEnd defaults to true (industry standard)
     // Rate limit per user runs in parallel with the parse.
     const [body, userRateCheck] = await Promise.all([
       parsePromise,
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
         console.error("[billing/cancel] Razorpay API error:", response.status, err);
 
         if (response.status === 400) {
-          // Already cancelled — treat as success
+          // Already cancelled  -  treat as success
           return NextResponse.json({
             ok: true,
             message: "Subscription is already cancelled",
@@ -140,7 +140,7 @@ export async function POST(request: Request) {
       await logSecurityEvent(
         // Was "subscription_activated" with a comment calling it the "closest
         // event type", which made every cancellation show up in activation
-        // queries — the exact opposite of what happened.
+        // queries  -  the exact opposite of what happened.
         "subscription_cancelled",
         "main",
         user.id,

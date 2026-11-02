@@ -15,7 +15,7 @@ export type AdminAuditInput = {
 
 /**
  * DEBT-004: this used to return the LEFTMOST `X-Forwarded-For` entry, which is
- * client-controlled — anyone could write a forged address into `admin_audit_log`
+ * client-controlled  -  anyone could write a forged address into `admin_audit_log`
  * and then point an investigator at an innocent host. Use the same
  * trust-order derivation proxy.ts / rateLimitGuard / session.ts use (see
  * commit ee90b56): x-real-ip, then x-vercel-forwarded-for, then the RIGHTMOST

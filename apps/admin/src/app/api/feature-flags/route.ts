@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 const FLAGS = ["live_shopping", "ai_product_tagger", "brand_campaigns", "one_tap_checkout"] as const;
 
 export async function GET(request: Request) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
   const { data } = await admin.from("AppSetting").select("key, value").in("key", FLAGS.map((f) => `feature:${f}`));
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     const raw = map[`feature:${name}`];
     let enabled = false, rollout = 0;
     try { const j = raw ? JSON.parse(raw) : null; enabled = !!j?.enabled; rollout = Number(j?.rollout ?? 0); } catch {
-      // One malformed flag row must not fail the whole flags response — the enabled=false, rollout=0 defaults set above stand.
+      // One malformed flag row must not fail the whole flags response  -  the enabled=false, rollout=0 defaults set above stand.
     }
     return { id: name, name, enabled, rollout, description: name.replace(/_/g, " ") };
   });
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const body = await request.json().catch(() => null);
   const name = String(body?.name ?? "");

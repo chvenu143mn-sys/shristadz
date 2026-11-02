@@ -125,7 +125,7 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
         setError(typeof json?.error === "string" ? json.error : "Couldn't update your password. Try again.");
         return;
       }
-      toast("Password updated — please sign in again");
+      toast("Password updated  -  please sign in again");
       setSuccess("Password updated. Signing you out…");
       setCurrent("");
       setNext("");

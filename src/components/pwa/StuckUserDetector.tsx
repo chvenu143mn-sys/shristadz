@@ -15,7 +15,7 @@ export function StuckUserDetector() {
   const { stuck, dismiss, report } = useStuckDetection();
 
   // WAI-ARIA alertdialog: focus lands on the primary action, Escape dismisses
-  // (the prompt only appears when nothing else has focus — detection is idle).
+  // (the prompt only appears when nothing else has focus  -  detection is idle).
   useEffect(() => {
     if (!stuck) return;
     const onKey = (e: KeyboardEvent) => {
@@ -48,6 +48,7 @@ export function StuckUserDetector() {
             tap. Escape (below) and the visible controls are enough. */}
         <Button
           onClick={() => {
+            try { sessionStorage.setItem("gn_stuck_acked", "1"); } catch {}
             report("reload");
             window.location.reload();
           }}
@@ -59,7 +60,7 @@ export function StuckUserDetector() {
           variant="secondary"
           onClick={() => {
             report("feedback");
-            window.location.href = `mailto:support@getnayi.com?subject=${encodeURIComponent("Feedback — stuck on " + stuck.path)}`;
+            window.location.href = `mailto:support@getnayi.com?subject=${encodeURIComponent("Feedback - stuck on " + stuck.path)}`;
             dismiss();
           }}
         >

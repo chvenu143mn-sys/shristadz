@@ -64,7 +64,7 @@ export function UploadNext() {
         if (saved.priceBand) setPriceBand((prev) => prev ?? saved.priceBand);
       }
     } catch {
-      // Restoring a saved draft is a convenience — without storage the form simply starts empty.
+      // Restoring a saved draft is a convenience  -  without storage the form simply starts empty.
     }
   }, []);
 
@@ -101,7 +101,7 @@ export function UploadNext() {
       : products.length === 0
         ? "Link at least 1 product to post."
         : productsIncomplete
-          ? "Finish product details — title, link, prices and photo."
+          ? "Finish product details  -  title, link, prices and photo."
           : caption.trim().length === 0
             ? "Add a caption to describe your review."
             : !category
@@ -118,7 +118,7 @@ export function UploadNext() {
 
   const handlePublishAttempt = () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      const message = "You are offline. Reconnect to post your video — your progress is kept.";
+      const message = "You are offline. Reconnect to post your video  -  your progress is kept.";
       setError(message);
       toast(message);
       return;
@@ -365,7 +365,7 @@ export function UploadNext() {
             } else if (products.length < 3) {
               setProducts((prev) => [...prev, p]);
             } else {
-              toast("Max 3 products — remove one to add another");
+              toast("Max 3 products  -  remove one to add another");
             }
             setProductSheetOpen(false);
             setEditingIndex(null);

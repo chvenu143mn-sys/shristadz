@@ -55,11 +55,21 @@ test.describe("Elite grant funnel", () => {
     const svc = service();
     const uid = lastE2eUserId();
     if (uid) {
-      // FK-ordered dependents before the User row. EliteGrant and PlanEvent both
-      // cascade, but are deleted explicitly so a schema change cannot turn this
-      // cleanup into a silent FK violation.
+      // FK-ordered dependents before the User row. EliteGrant cascades, but is
+      // deleted explicitly so a schema change cannot turn this cleanup into a
+      // silent FK violation.
       await deleteRows(`EliteGrant (${uid})`, svc.from("EliteGrant").delete().eq("userId", uid), errors);
-      await deleteRows(`PlanEvent (${uid})`, svc.from("PlanEvent").delete().eq("userId", uid), errors);
+      // PlanEvent is deliberately NOT deleted here. It is an append-only ledger
+      // (`tr_plan_event_immutable` refuses DELETE even for service_role) and it
+      // has NO foreign key to User, so nothing cascades: a row written by this
+      // test stays behind, keyed to a user id that no longer exists.
+      //
+      // That is a real, accepted cost of an immutable audit trail, not something
+      // cleanup can fix — and it must not be "fixed" by relaxing the trigger.
+      // Deleting here only produced a teardown error AFTER the test's assertions
+      // had already passed, which read as a feature failure when the feature
+      // worked. The rows are attributed by the `actor`/`reason` columns, which
+      // record the test user, so they remain identifiable.
       await deleteRows(`UsageCounter (${uid})`, svc.from("UsageCounter").delete().eq("userId", uid), errors);
       await deleteRows(`Notification (${uid})`, svc.from("Notification").delete().eq("userId", uid), errors);
       await deleteRows(`AuditLog (${uid})`, svc.from("AuditLog").delete().eq("userId", uid), errors);

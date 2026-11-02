@@ -1,10 +1,16 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { formatFeedVideos } from "@/features/feed/loadFeed";
 import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { ProfileNext } from "@/features/profile/ProfileNext";
+import { getFlowState } from "@/lib/flow/server";
 import "@/features/profile/profile.css";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 type Me = {
   id: string;
@@ -67,7 +73,17 @@ export default async function ProfilePage() {
   const likedVideos = extractItems(likedResult.data).map(apiVideo);
   const savedVideos = extractItems(savedResult.data).map(apiVideo);
 
+  // Request-cached: the (main) layout's enforceFlow() already resolved this,
+  // including the creator-capability query. No second read.
+  const flow = await getFlowState();
+
   return (
-    <ProfileNext me={me} postVideos={postVideos} likedVideos={likedVideos} savedVideos={savedVideos} />
+    <ProfileNext
+      me={me}
+      postVideos={postVideos}
+      likedVideos={likedVideos}
+      savedVideos={savedVideos}
+      canUpload={flow.canUpload}
+    />
   );
 }

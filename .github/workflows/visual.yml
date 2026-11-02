@@ -3,11 +3,22 @@ name: visual
 # Failing job uploads before/after/diff photos — review them in the
 # workflow run's Artifacts, then either fix the UI or accept the new look
 # via `npm run test:visual:update` (commit the updated PNGs).
+#
+# ON-DEMAND ONLY, deliberately: this gate is LOCAL. The baselines in
+# visual/*.spec.ts-snapshots/ are -win32.png files captured on the dev
+# machine that AGENTS.md requires `npm run test:visual` be run from, and a
+# hosted runner cannot reproduce those pixels. On ubuntu there is no
+# -linux.png baseline at all, so all 10 cases failed with "A snapshot
+# doesn't exist ... writing actual" on every run. Switching to
+# windows-latest found the -win32 baselines but still failed, ~92-98% of
+# pixels different, because the runner's font/DPI stack renders unlike the
+# local machine — and running the same suite locally with env withheld
+# diffs only 4-11%, proving the gap is the renderer, not the code or the
+# missing Supabase env. Neither shape is a real regression signal, so
+# triggering on every push bought nothing but a permanent red X. Trigger
+# from the Actions tab when you actually want it.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   screenshots:

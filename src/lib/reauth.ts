@@ -12,8 +12,8 @@ import { MFA_COOKIE_BASE, mintTicket, verifyTicket } from "@/lib/mfa-ticket";
  * (POST /api/me/verify-password), not that a second factor was satisfied. A
  * ticket minted for one account can never satisfy the gate for another.
  *
- * It exists because the most comprehensive read in the app — GET /api/me/export,
- * which returns the entire personal dataset — had only a 3/hour per-user limit
+ * It exists because the most comprehensive read in the app  -  GET /api/me/export,
+ * which returns the entire personal dataset  -  had only a 3/hour per-user limit
  * and no re-authentication, while /api/me/verify-password already existed
  * precisely for "re-authentication for destructive actions". A stolen session, a
  * shared device or an XSS could otherwise turn one GET into a complete dump.

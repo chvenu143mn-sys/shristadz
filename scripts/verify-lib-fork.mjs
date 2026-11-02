@@ -48,13 +48,6 @@ const ADMIN_TYPES = join(REPO_ROOT, "apps", "admin", "src", "types", "database.t
  *      need different behaviour for a documented reason.
  */
 const INTENTIONAL_FORKS = {
-  "lib/bunny.ts": {
-    kind: "name collision",
-    reason:
-      "Main: Bunny Stream lifecycle + CDN token signing + storage upload/delete. " +
-      "Admin: category-image upload only. No shared exports; the admin panel " +
-      "never touches Stream. Rename before sharing, do not merge.",
-  },
   "lib/routes.ts": {
     kind: "name collision",
     reason:

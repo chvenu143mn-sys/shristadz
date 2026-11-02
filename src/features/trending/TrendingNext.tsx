@@ -53,7 +53,12 @@ export function TrendingNext({ videos, products, creators, brands, loadError }: 
             <h2 className="tr-h2">Trending now</h2>
             <div className="tr-grid">
               {(videos || []).slice(0, 6).map((v) => (
-                <button key={v.id} className="tr-card" onClick={() => router.push(`/feed?v=${v.id}`)}>
+                <button
+                  key={v.id}
+                  className="tr-card"
+                  onClick={() => router.push(`/feed?v=${v.id}`)}
+                  aria-label={`Video by ${v.creator?.displayName ?? v.creator?.username ?? "creator"}`}
+                >
                   {v.posterUrl ? (
                     <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 480 })} alt="" width={480} />
                   ) : null}

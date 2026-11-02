@@ -80,7 +80,7 @@ export function buildAlert(kind: SubscriptionAlertKind, ctx: AlertContext): Aler
     return {
       title: "Payment successful",
       body,
-      emailSubject: `Your Getnayi payment — ${ctx.planName}`,
+      emailSubject: `Your Getnayi payment  -  ${ctx.planName}`,
       emailHeading: "Payment successful",
       emailLines: [body, "Your subscription is active."],
     };
@@ -93,7 +93,7 @@ export function buildAlert(kind: SubscriptionAlertKind, ctx: AlertContext): Aler
     return {
       title: "Refund processed",
       body,
-      emailSubject: `Your Getnayi refund — ${ctx.planName}`,
+      emailSubject: `Your Getnayi refund  -  ${ctx.planName}`,
       emailHeading: "Refund processed",
       emailLines: [body],
     };
@@ -122,7 +122,7 @@ export function buildAlert(kind: SubscriptionAlertKind, ctx: AlertContext): Aler
       : `Your plan renews in ${d} days`;
   const body = ctx.endsWord
     ? `Access ends ${date || "soon"}.`
-    : `Renews ${date}. No action needed — it renews automatically.`;
+    : `Renews ${date}. No action needed  -  it renews automatically.`;
   return {
     title,
     body,
@@ -243,7 +243,7 @@ export async function notifySubscriptionEvent(
     });
 
     // Atomic claim: the DB function advisory-locks user+kind, re-checks the
-    // dedup window, and inserts — all in one transaction. Concurrent callers
+    // dedup window, and inserts  -  all in one transaction. Concurrent callers
     // (webhook retries, parallel providers) serialize on the lock, so only one
     // can ever claim a window; emailing happens only for the winner.
     const { data: claimed, error: claimError } = await admin.rpc("claim_subscription_alert", {

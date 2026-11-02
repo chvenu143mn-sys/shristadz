@@ -198,7 +198,7 @@
 
 /* ===== Route transition feedback (instant on nav tap) ===== */
 .route-transition{
-  position:fixed;inset:0;z-index:35;
+  position:fixed;inset:0;z-index:var(--z-header);
   pointer-events:none;
 }
 .route-transition-bar{
@@ -222,7 +222,7 @@
   position:fixed;
   top:0;left:0;right:0;
   height:0;
-  z-index:45;
+  z-index:var(--z-nav);
   pointer-events:none;
 }
 .ptr-spinner{

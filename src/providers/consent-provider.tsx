@@ -98,16 +98,22 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
   // up so they survive login. 401 = guest, keep local state.
   useEffect(() => {
     let cancelled = false;
-    // Guests keep consent purely in localStorage — skip both session APIs so a
-    // logged-out visit never fires 401s (same gate as unread-count-provider).
-    if (!hasSessionCookie()) return;
+    // PreferencesDialog refuses to render until stateResolved is true, which
+    // requires legalStatus !== undefined. Returning early for guests skipped
+    // statusSync as well, so legalStatus stayed undefined forever and a
+    // first-time visitor was never asked to consent  -  the dialog only ever
+    // appeared for signed-in users. Only the session-scoped consent-row sync is
+    // gated on a session now; the status half resolves for guests locally
+    // instead of firing the guaranteed-401 request the old early return avoided.
+    const hasSession = hasSessionCookie();
     // Runtime env read (NOT a module const): tests stub this env per-test, and
-    // a frozen module value decided the whole sync path at import time — the
+    // a frozen module value decided the whole sync path at import time  -  the
     // consent row sync silently never ran, leaving decided users "unknown"
     // forever. The same env is read live in applyAnalyticsConsent().
     const analyticsEnabledNow = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
-    const consentSync = analyticsEnabledNow
-      ? (async () => {
+    const consentSync =
+      hasSession && analyticsEnabledNow
+        ? (async () => {
           try {
             const res = await fetch("/api/legal/consent", { cache: "no-store" });
             if (res.status !== 200) return;
@@ -118,7 +124,7 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
             if (cancelled) return;
             const byPurpose = new Map(rows.map((row) => [row.purpose, row.status]));
             // A non-empty row list means this user has a consent record on
-            // file — the withdraw path stores absence (the row is deleted), so
+            // file  -  the withdraw path stores absence (the row is deleted), so
             // an unrecorded purpose after that is the explicit opt-out
             // default, NOT "never asked". Defaulting it to unknown used to
             // re-show the dialog forever for users who deliberately turned a
@@ -136,13 +142,23 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
               }
             }
           } catch {
-            // Offline / transient failure — local state stands.
+            // Offline / transient failure  -  local state stands.
           }
         })()
       : Promise.resolve();
-    const statusSync = requestLegalStatus().then((payload) => {
-      if (!cancelled) setLegalStatus(payload);
-    });
+    const statusSync = hasSession
+      ? requestLegalStatus().then((payload) => {
+          if (!cancelled) setLegalStatus(payload);
+        })
+      : // A guest has no per-user acceptance obligations, and /api/legal/status
+        // answers 401 without a session cookie. Resolving to an empty status
+        // locally marks stateResolved WITHOUT firing that guaranteed-401 request
+        // on every logged-out page load  -  which is why the old early return
+        // existed. It also let the dialog finally render for guests: blocking
+        // stays 0, so the analytics gate below is the only condition left.
+        Promise.resolve().then(() => {
+          if (!cancelled) setLegalStatus({ status: null });
+        });
     void Promise.all([consentSync, statusSync]);
     return () => {
       cancelled = true;

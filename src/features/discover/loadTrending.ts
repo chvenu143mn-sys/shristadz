@@ -34,7 +34,7 @@ export async function loadTrending(limit = 30): Promise<TrendingResult> {
   const fetchTrending = async (): Promise<TrendingResult> => {
     // RPC failure must THROW, never resolve empty: a resolved-empty result
     // renders a misleading "Nothing trending yet" state and (for anonymous
-    // visitors) gets cached into the shared trending:v1 key for 60s — one
+    // visitors) gets cached into the shared trending:v1 key for 60s  -  one
     // Supabase blip blanks the page for every anon user.
     const { data, error } = await withTimeout(
       supabase.rpc("get_trending_data", { p_limit: limit }),

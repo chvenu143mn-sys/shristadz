@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * Elite is requested, never bought: `checkout` 404s on ELITE by design and must
  * keep doing so. An admin grants it with an explicit duration, and a creator
  * already paying for Silver or Gold keeps that plan until they accept the
- * switch — so `accept` is the only action here that can end a paid plan.
+ * switch  -  so `accept` is the only action here that can end a paid plan.
  */
 type GrantState = "none" | "REQUESTED" | "OFFERED" | "ACTIVE" | "REJECTED" | "DECLINED" | "EXPIRED" | "REVOKED";
 

@@ -97,7 +97,7 @@ function dealRequest(): NextRequest {
   }) as unknown as NextRequest;
 }
 
-describe("POST /api/deals/new — Deal quota + BrandProfile gate (SP1 §14)", () => {
+describe("POST /api/deals/new  -  Deal quota + BrandProfile gate (SP1 §14)", () => {
   beforeEach(() => {
     mocks.profileComplete = true;
     mocks.planRow = { id: "b1", plan: "PRO", planStatus: "ACTIVE" };

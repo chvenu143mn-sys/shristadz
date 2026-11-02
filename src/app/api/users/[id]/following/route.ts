@@ -4,9 +4,9 @@ import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
-// Following lists are public data keyed by user GUID — safe to share.
+// Following lists are public data keyed by user GUID  -  safe to share.
 const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
-// The /me shorthand resolves to a different user per session — never shared.
+// The /me shorthand resolves to a different user per session  -  never shared.
 const ME_CACHE = noStoreHeaders();
 
 export async function GET(

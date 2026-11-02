@@ -51,6 +51,7 @@ const CATEGORY_ERROR = "Choose a category.";
 const EMAIL_ERROR = "Enter a valid contact email.";
 const PITCH_ERROR = "Pitch must be 10–240 characters.";
 const SUBMIT_FALLBACK = "We couldn't submit your application. Please try again.";
+const DUPLICATE_BRAND_FALLBACK = "A brand with that name already exists. Please choose a different one.";
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -111,7 +112,17 @@ export function validateBrandApplication(raw: unknown): ValidationResult {
   };
 }
 
-const FRIENDLY_PATTERNS = [/already in progress/i, /limit reached/i, /not eligible/i, /Unauthorized/i];
+const FRIENDLY_PATTERNS = [
+  /already in progress/i,
+  /limit reached/i,
+  /not eligible/i,
+  /Unauthorized/i,
+  /already exists/i,
+  /Brand name must/i,
+  /Enter a valid (website|contact email)/i,
+  /Choose a category/i,
+  /Pitch must/i,
+];
 
 export function mapSubmitError(message: string | null | undefined): string {
   if (message && FRIENDLY_PATTERNS.some((re) => re.test(message))) return message;

@@ -4,7 +4,7 @@
 //      `timestamp without time zone` with the database TimeZone set to UTC, so
 //      the wall-clock value is already UTC but serializes with no zone
 //      designator at all.
-//   2. Google only accepts whole seconds with an explicit offset — sitemaps.org
+//   2. Google only accepts whole seconds with an explicit offset  -  sitemaps.org
 //      FAQ documents `2004-09-22T14:12:14+00:00` and Google's own lastmod post
 //      documents `2005-02-21T18:00:15+00:00`. `Date#toISOString()` emits
 //      milliseconds, and that fractional-second form is what Search Console

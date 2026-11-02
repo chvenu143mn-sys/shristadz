@@ -7,7 +7,7 @@
  * registrable domain. `isKnownMarketplace`, `isAllowedProductUrl`,
  * `destinationDomain` and `parseStore` all need `parse()`, and the allowlist
  * carries ccTLD entries (`amazon.co.uk`, `amazon.com.au`, `amazon.co.jp`) that a
- * hand-rolled label split cannot reproduce safely — so those stay server-side
+ * hand-rolled label split cannot reproduce safely  -  so those stay server-side
  * in `product-url.ts`. Re-exported from there, so there is still one definition
  * per function.
  */
@@ -108,7 +108,7 @@ export function asCommerceDisclosure(value: unknown): CommerceDisclosure | null 
 
 const DISCLOSURE_LABELS: Record<CommerceDisclosure, string> = {
   SELF_PURCHASED: "Creator bought this themselves",
-  AFFILIATE: "Affiliate link — the creator may earn a commission",
+  AFFILIATE: "Affiliate link  -  the creator may earn a commission",
   PAID_PARTNERSHIP: "Paid partnership with the brand",
 };
 

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { apiCreator, type RawCreator } from "@/features/feed/mappers";
 import { loadFeed } from "@/features/feed/loadFeed";
+import { getFlowState } from "@/lib/flow/server";
 import { PublicProfilePage } from "./ProfileClient";
 
 const fetchProfileByUsername = cache(async (username: string) => {
@@ -64,7 +65,7 @@ export default async function UserProfilePage({
   const creator = profile ? apiCreator(profile as unknown as RawCreator) : null;
 
   // The grid is the page's only real content, and /api/feed runs the exact same
-  // helper — resolving it here paints it in the SSR HTML instead of one round
+  // helper  -  resolving it here paints it in the SSR HTML instead of one round
   // trip after hydration. null (RPC failure) falls back to the client fetch.
   const initialVideos = creator
     ? await loadFeed(new URLSearchParams({ creatorId: creator.id }))
@@ -78,7 +79,15 @@ export default async function UserProfilePage({
         })
     : null;
 
+  // Request-cached: the (main) layout's enforceFlow() already resolved this.
+  const flow = await getFlowState();
+
   return (
-    <PublicProfilePage username={username} initialUser={creator} initialVideos={initialVideos} />
+    <PublicProfilePage
+      username={username}
+      initialUser={creator}
+      initialVideos={initialVideos}
+      canUpload={flow.canUpload}
+    />
   );
 }

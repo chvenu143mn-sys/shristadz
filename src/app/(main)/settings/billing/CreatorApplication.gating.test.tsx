@@ -7,8 +7,9 @@
  *    are all suppressed under the creator intent                            (D2)
  *  - a plan the visitor already holds is never resold, but FREE always stays
  *    because it is the Apply button                                          (D4)
- *  - a Silver/Gold tap runs checkout in place instead of `router.push`-ing
- *    off the funnel                                                          (D5)
+ *  - a Silver/Gold tap stays on the funnel: it opens the application for an
+ *    unapproved visitor (BUG-001), and runs checkout in place for one the gate
+ *    admits - never `router.push`-ing off `?intent=creator`                  (D5)
  */
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -93,7 +94,7 @@ function renderBilling(overrides: Overrides = {}) {
     },
     intent: "creator" as const,
     isCreator: false,
-    // An applicant who has not been approved yet — the default for this suite,
+    // An applicant who has not been approved yet  -  the default for this suite,
     // which is all about the creator funnel. Tests that stand in for an already
     // approved account pass `approved: true` alongside `isCreator: true`.
     approved: false,
@@ -156,7 +157,7 @@ describe("creator application gating", () => {
     ).toHaveLength(1);
   });
 
-  // D2 — suppressing PlanGrid alone left ComparisonTable reprinting the same
+  // D2  -  suppressing PlanGrid alone left ComparisonTable reprinting the same
   // three plans directly above the creator cards.
   it("renders exactly one plan list under the creator intent", async () => {
     renderBilling();
@@ -184,11 +185,11 @@ describe("creator application gating", () => {
     expect(await screen.findByText("Getting started")).toBeInTheDocument();
     expect(document.querySelector(".st-priceGrid")).toBeNull();
     // "Continue" is this suite's ctaLabel, so none can appear while checkout
-    // is locked — the unapproved visitor only gets application links.
+    // is locked  -  the unapproved visitor only gets application links.
     expect(screen.queryAllByRole("button", { name: /continue/i })).toHaveLength(0);
   });
 
-  // D4 — the owned card drops, but FREE stays: it is the button that opens
+  // D4  -  the owned card drops, but FREE stays: it is the button that opens
   // the application form, and the e2e selects it by this exact text.
   it("keeps FREE and filters a plan the visitor already holds", async () => {
     renderBilling({
@@ -210,9 +211,13 @@ describe("creator application gating", () => {
     expect(cards).toHaveTextContent("Creator Gold");
   });
 
-  // D5 — router.push("/settings/billing") from a component mounted ON that
-  // route stripped ?intent=creator and dumped the visitor into PlanGrid.
-  it("runs checkout in place instead of navigating away on a paid card", async () => {
+  // BUG-001 (2026-11-01 billing QA). D5 only bought "don't navigate away"; it
+  // never asked whether the visitor was allowed to pay at all, so an unapproved
+  // account tapping Silver/Gold went straight to a real Razorpay checkout  -  on
+  // a page that promises "you are never charged before then". The paid card now
+  // opens the application in place: still no router.push (D5's actual concern),
+  // but no transaction either.
+  it("opens the application in place instead of transacting on a paid card", async () => {
     renderBilling();
     const surface = await screen.findByTestId("become-creator");
     const gold = surface.querySelector('[data-plan="GOLD"]') as HTMLElement | null;
@@ -220,14 +225,24 @@ describe("creator application gating", () => {
 
     gold!.click();
 
-    // The tap must transact (checkout endpoint hit) rather than navigate:
-    // the old code router.push("/settings/billing") from inside that same
-    // route, stripping ?intent=creator mid-funnel.
+    await waitFor(() => expect(screen.getByPlaceholderText("Display name")).toBeInTheDocument());
+    expect(fetchSpy).not.toHaveBeenCalledWith("/api/billing/checkout", expect.anything());
+    expect(pushSpy).not.toHaveBeenCalled();
+  });
+
+  // The other half of the same rule: an account that IS admitted (an approved
+  // brand on the creator funnel, say) must keep the tap-to-checkout behaviour,
+  // or the fix would have quietly closed purchasing for everyone.
+  it("still transacts in place on a paid card for an admitted account", async () => {
+    renderBilling({ approved: true, isCreator: false });
+    const surface = await screen.findByTestId("become-creator");
+    const gold = surface.querySelector('[data-plan="GOLD"]') as HTMLElement | null;
+    expect(gold).not.toBeNull();
+
+    gold!.click();
+
     await waitFor(() =>
-      expect(fetchSpy).toHaveBeenCalledWith(
-        "/api/billing/checkout",
-        expect.anything()
-      )
+      expect(fetchSpy).toHaveBeenCalledWith("/api/billing/checkout", expect.anything())
     );
     expect(pushSpy).not.toHaveBeenCalled();
   });

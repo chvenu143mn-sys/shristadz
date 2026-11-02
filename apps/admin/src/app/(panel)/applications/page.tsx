@@ -180,7 +180,7 @@ export default function ApplicationsPage() {
       render: (a) => (
         <div className="min-w-0">
           <p className="truncate font-medium text-ink">{a.applicant.username}</p>
-          <p className="truncate text-micro text-ink-3">{a.applicant.email ?? "—"}</p>
+          <p className="truncate text-micro text-ink-3">{a.applicant.email ?? " - "}</p>
         </div>
       ),
     },
@@ -196,7 +196,7 @@ export default function ApplicationsPage() {
       width: 200,
       render: (a) => (
         <span className="truncate text-ink">
-          {String(a.payload.brandName ?? a.payload.displayName ?? a.payload.note ?? "—")}
+          {String(a.payload.brandName ?? a.payload.displayName ?? a.payload.note ?? " - ")}
         </span>
       ),
     },
@@ -284,7 +284,7 @@ export default function ApplicationsPage() {
           <p className="text-body text-ink">No applications yet</p>
           <p className="max-w-sm text-micro text-ink-3">
             {kind === "elite"
-              ? "Elite requests land here. Approving one grants a period you choose — no charge is made."
+              ? "Elite requests land here. Approving one grants a period you choose  -  no charge is made."
               : kind === "all"
                 ? "Brand and creator applications, plus Elite requests, land here for review. Approve or reject them from the row detail."
                 : `${kind === "brand" ? "Brand" : "Creator"} applications land here for review. Approve or reject them from the row detail.`}
@@ -326,7 +326,7 @@ export default function ApplicationsPage() {
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Email</dt>
-                <dd className="text-ink">{sheetRow.applicant.email ?? "—"}</dd>
+                <dd className="text-ink">{sheetRow.applicant.email ?? " - "}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Kind</dt>
@@ -351,7 +351,7 @@ export default function ApplicationsPage() {
               {Object.entries(sheetRow.payload).map(([key, value]) => (
                 <div key={key} className="flex justify-between gap-4">
                   <dt className="text-ink-3">{key}</dt>
-                  <dd className="max-w-[60%] break-words text-right text-ink">{value ?? "—"}</dd>
+                  <dd className="max-w-[60%] break-words text-right text-ink">{value ?? " - "}</dd>
                 </div>
               ))}
             </dl>
@@ -408,7 +408,7 @@ export default function ApplicationsPage() {
                   {durationValid && durationEndsOn
                     ? `Active from approval until ${durationEndsOn.toLocaleDateString(
                         "en-IN"
-                      )} — no charge is made.`
+                      )}  -  no charge is made.`
                     : "Enter a whole number of days between 1 and 3660."}
                 </p>
               </div>

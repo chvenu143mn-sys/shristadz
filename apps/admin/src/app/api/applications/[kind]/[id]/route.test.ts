@@ -36,7 +36,7 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/session", () => ({
-  requireAdminOrResponse: vi.fn(async () => ({ user: { id: "admin-1" } })),
+  requireAdminWithRateLimit: vi.fn(async () => ({ user: { id: "admin-1" } })),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.admin }));
 vi.mock("@/lib/audit", () => ({ logAdminAction: vi.fn(async () => undefined) }));
@@ -44,7 +44,7 @@ vi.mock("@/lib/notify", () => ({ notifyUser: vi.fn(async () => undefined) }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(async () => ({ ok: true })) }));
 
 import { POST } from "./route";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
 import { notifyUser } from "@/lib/notify";
 import { sendEmail } from "@/lib/email";
@@ -59,7 +59,7 @@ function reviewReq(body: unknown): NextRequest {
 
 const ctx = (kind: string, id: string) => ({ params: Promise.resolve({ kind, id }) });
 
-describe("POST /api/applications/[kind]/[id] — session-derived review dispatch (Task 11)", () => {
+describe("POST /api/applications/[kind]/[id]  -  session-derived review dispatch (Task 11)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
@@ -68,7 +68,7 @@ describe("POST /api/applications/[kind]/[id] — session-derived review dispatch
       data: { applicationId: "b1", userId: "u1", status: "APPROVED", applicantEmail: "a@x.test" },
       error: null,
     });
-    vi.mocked(requireAdminOrResponse).mockResolvedValue({ user: { id: "admin-1" } } as any);
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValue({ user: { id: "admin-1" } } as any);
     vi.mocked(logAdminAction).mockClear();
     vi.mocked(notifyUser).mockClear();
     vi.mocked(sendEmail).mockClear();
@@ -203,7 +203,7 @@ describe("POST /api/applications/[kind]/[id] — session-derived review dispatch
   });
 
   it("403s when the admin gate denies (non-admin session)", async () => {
-    vi.mocked(requireAdminOrResponse).mockResolvedValueOnce({
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValueOnce({
       error: new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 }),
     } as any);
     const res = await POST(reviewReq({ decision: "APPROVE" }), ctx("brand", "b1"));
@@ -212,7 +212,7 @@ describe("POST /api/applications/[kind]/[id] — session-derived review dispatch
   });
 });
 
-describe("POST /api/applications/elite/[id] — Elite grants are decided with a chosen duration", () => {
+describe("POST /api/applications/elite/[id]  -  Elite grants are decided with a chosen duration", () => {
   const eliteReq = (body: unknown): NextRequest =>
     new Request("http://localhost/api/applications/elite/e1", {
       method: "POST",
@@ -236,7 +236,7 @@ describe("POST /api/applications/elite/[id] — Elite grants are decided with a 
     h.state.results = {};
     h.rpc.mockReset();
     h.rpc.mockResolvedValue(ACTIVE_RESULT);
-    vi.mocked(requireAdminOrResponse).mockResolvedValue({ user: { id: "admin-1" } } as any);
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValue({ user: { id: "admin-1" } } as any);
     vi.mocked(logAdminAction).mockClear();
     vi.mocked(notifyUser).mockClear();
     vi.mocked(sendEmail).mockClear();
@@ -326,7 +326,7 @@ describe("POST /api/applications/elite/[id] — Elite grants are decided with a 
     );
 
     vi.mocked(sendEmail).mockClear();
-    // The mock queue is drained by the call above — re-arm it before the next.
+    // The mock queue is drained by the call above  -  re-arm it before the next.
     h.state.results["User"] = [{ data: { email: "e@x.test" }, error: null }];
     await POST(eliteReq({ decision: "APPROVE", durationDays: 30 }), ctx("elite", "e1"));
     const active = vi.mocked(sendEmail).mock.calls[0][0] as { html: string };

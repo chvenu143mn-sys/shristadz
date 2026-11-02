@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
+import { validatePushEndpoint } from "@/lib/notifications/push-endpoint";
 
 export async function POST(request: Request) {
   const rl = await rateLimit({ key: `push_subscribe:${ipKey(request)}`, limit: 20, windowMs: 60_000 });
@@ -33,17 +34,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid endpoint" }, { status: 400 });
   }
 
-  // The endpoint must be a well-formed https URL. Web Push only ever delivers
-  // to an https push service, so a non-https or unparseable value is never a
-  // real subscription — reject it rather than storing junk that fails later.
-  let parsedEndpoint: URL;
-  try {
-    parsedEndpoint = new URL(endpoint);
-  } catch {
-    return NextResponse.json({ error: "Invalid endpoint" }, { status: 400 });
-  }
-  if (parsedEndpoint.protocol !== "https:") {
-    return NextResponse.json({ error: "Endpoint must use https" }, { status: 400 });
+  // The sender issues a server-side POST to whatever endpoint is stored here,
+  // so this value is an SSRF sink. Only the real browser push services are
+  // accepted — see src/lib/notifications/push-endpoint.ts. Without this, an
+  // authenticated user could persist a cloud-metadata or internal URL and have
+  // the Edge Function fetch it on their behalf.
+  const endpointCheck = validatePushEndpoint(endpoint);
+  if (!endpointCheck.ok) {
+    return NextResponse.json({ error: "Unsupported push endpoint" }, { status: 400 });
   }
 
   // p256dh / auth are base64url-encoded keys. Cap length and restrict charset

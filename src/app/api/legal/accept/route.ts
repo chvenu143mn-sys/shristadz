@@ -17,6 +17,43 @@ const LEGAL_SOURCES = new Set([
 
 const ACCEPTANCE_METHODS = new Set(["CHECKBOX", "BUTTON", "LINK", "API", "OTHER"]);
 
+// accept_legal_version() RAISES (P0001) instead of returning false for a
+// version the caller can never accept: a superseded or not-yet-effective
+// version, a closed document, one that does not apply to this account. Those
+// are answers, not faults. A 409/403 with a stable code lets the client drop a
+// stale prompt and refetch status; a 500 left it on a Retry that could never
+// succeed (live bug: privacy policy v2.0, status SUPERSEDED, offered by
+// pendingNotifications and rejected on every click).
+const LEGAL_GUARD_RESPONSES: Record<string, { status: number; code: string; error: string }> = {
+  "version is not in effect": {
+    status: 409,
+    code: "VERSION_NOT_IN_EFFECT",
+    error: "That version is no longer open for acceptance",
+  },
+  "invalid version": {
+    status: 409,
+    code: "VERSION_NOT_IN_EFFECT",
+    error: "That policy version no longer exists",
+  },
+  "document is not accepting agreements": {
+    status: 409,
+    code: "DOCUMENT_CLOSED",
+    error: "That document is no longer accepting acceptances",
+  },
+  "document does not apply to this account": {
+    status: 403,
+    code: "DOCUMENT_NOT_APPLICABLE",
+    error: "That document does not apply to your account",
+  },
+};
+
+function legalGuardResponse(error: unknown): { status: number; code: string; error: string } | null {
+  if (typeof error !== "object" || error === null) return null;
+  const message = (error as { message?: unknown }).message;
+  if (typeof message !== "string") return null;
+  return LEGAL_GUARD_RESPONSES[message] ?? null;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const ip = ipKey(request);
@@ -58,6 +95,14 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const guard = legalGuardResponse(error);
+    if (guard) {
+      // A stale client view is the expected cause, so drop the cached status
+      // read too  -  the next one rebuilds from what is actually in effect.
+      invalidateStatusCache(request);
+      const { status, ...body } = guard;
+      return NextResponse.json(body, { status });
     }
     console.error("Legal accept API error:", error);
     return NextResponse.json({ error: "Failed to accept legal version" }, { status: 500 });

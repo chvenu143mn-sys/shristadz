@@ -5,7 +5,7 @@ import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { clampLimit, isValidGuid } from "@/lib/validate";
 
 // get_public_liked_videos gates on the viewer (showLikedVideos + owner bypass,
-// per-video visibility via auth.uid()) — not a shared-cache payload.
+// per-video visibility via auth.uid())  -  not a shared-cache payload.
 const CACHE = noStoreHeaders();
 
 export async function GET(

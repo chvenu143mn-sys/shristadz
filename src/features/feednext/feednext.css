@@ -174,7 +174,7 @@
 .fn-flash {
   position: absolute;
   inset: 0;
-  z-index: 15;
+  z-index: var(--z-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -552,7 +552,7 @@
    while watching. Tap to refresh from the top — the list never jumps. */
 .fn-fresh-pill {
   position: absolute;
-  z-index: 25;
+  z-index: var(--z-chrome);
   top: calc(56px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
@@ -703,15 +703,18 @@
   min-height: 12px;
 }
 .fn-dock-dot {
-  width: 5px;
+  width: 16px;
   height: 5px;
   border-radius: 999px;
   background: rgba(255,255,255,.35);
-  transition: width 180ms ease, background 180ms ease;
+  transform: scaleX(0.3125);
+  transform-origin: left center;
+  transition: transform 180ms var(--ease-calm), background 180ms ease;
 }
 .fn-dock-dot--active {
   width: 16px;
   background: var(--color-ink);
+  transform: none;
 }
 
 /* coupon chip must never squeeze in the pricing row */
@@ -913,7 +916,7 @@
 
 .fn-product-card .ui-coupon {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-overlay);
 }
 
 .fn-dock-more {
@@ -1541,7 +1544,7 @@
 .fn-state {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1628,7 +1631,7 @@
   justify-content: center;
   height: 56px;
   pointer-events: none;
-  z-index: 5;
+  z-index: var(--z-overlay);
 }
 .fn-page-sentinel .fn-spinner {
   width: 22px;

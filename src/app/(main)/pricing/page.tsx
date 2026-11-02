@@ -10,7 +10,7 @@ import { STANDARD_PRICE_PAISE } from "@/lib/plan-presentation";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pricing — Getnayi",
+  title: "Pricing",
   description: "Choose your creator plan. Creator Silver or Gold for upload limits and analytics. No hidden fees.",
 };
 
@@ -23,7 +23,7 @@ function discountPercent(original: number, discounted: number): number | null {
 }
 
 export default async function PricingPage() {
-  // Public pricing needs no auth — anyone browsing can decide.
+  // Public pricing needs no auth  -  anyone browsing can decide.
   // What is actually purchasable comes from the Razorpay plan catalog.
   const config = await getPricingConfig();
 
@@ -101,7 +101,7 @@ export default async function PricingPage() {
         <h1 className="text-3xl font-bold text-white mb-2">Choose your plan</h1>
         <p className="text-gray-400">
           Publish daily videos, get analytics, and access priority review.
-          No hidden fees — cancel anytime from Settings.</p>
+          No hidden fees  -  cancel anytime from Settings.</p>
       </header>
 
       <div className="grid gap-6 mb-12">
@@ -131,13 +131,13 @@ export default async function PricingPage() {
                 <div className="flex items-center gap-2 text-sm text-gray-500">
                   <span className="line-through">{plan.wasPriceDisplay}</span>
                   {plan.savePercent && (
-                    <span className="text-green-400 font-medium">Save {plan.savePercent}%</span>
+                    <span className="text-success font-medium">Save {plan.savePercent}%</span>
                   )}
                 </div>
               )}
               {plan.hasAnnual && plan.annualSavePercent && (
                 <div className="text-xs text-gray-500 mt-1">
-                  {plan.annualSavePercent}% off when you pay yearly —{' '}
+                  {plan.annualSavePercent}% off when you pay yearly  - {' '}
                   {plan.annualPriceDisplay}
                 </div>
               )}
@@ -146,7 +146,7 @@ export default async function PricingPage() {
             <ul className="text-sm text-gray-300 mb-6 space-y-2">
               {plan.features.map((f, i) => (
                 <li key={i} className="flex items-center">
-                  <Check size={14} className="text-green-400 mr-2 flex-shrink-0" />
+                  <Check size={14} className="text-success mr-2 flex-shrink-0" />
                   {f}
                 </li>
               ))}
@@ -165,6 +165,19 @@ export default async function PricingPage() {
                     </Link>
                   </div>
                 </div>
+              ) : plan.id === "FREE" ? (
+                // BUG-005: FREE is never purchasable, so it fell through to
+                // the outage-style fallback ("Temporarily unavailable") on a
+                // page whose job is presenting the free tier as the entry
+                // point. It is not unavailable  -  it ships with every
+                // account  -  so say that and send the visitor to signup.
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center justify-center w-full py-2 rounded-lg font-medium
+                    text-white bg-[#C93E17] hover:bg-[#C93E17]/90 transition-colors"
+                >
+                  Included with every account
+                </Link>
               ) : plan.canBuyMonthly || plan.canBuyAnnual ? (
                 <Link
                   href="/settings"

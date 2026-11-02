@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // verify-tokens.mjs — design-system drift gate.
 //
-// Two checks:
+// Checks:
 //  1. tokens.css is fresh: regenerating from src/design-system/*.ts must
 //     produce byte-identical output. Catches hand-edits and stale
 //     regenerations after design-system changes.
@@ -12,10 +12,24 @@
 //     vars (fonts, layout) are out of scope.
 //  3. Committed brand SVGs under public/ carry no banned legacy colour
 //     literals (#FF6A00 legacy orange, #7A4B2A untokenised orb).
+//  4. src TSX/JSX carry no raw hex literals in inline style={{...}} objects
+//     or SVG fill=/stroke= attributes — use colors.* from @/design-system.
+//  5. src CSS carries no raw hex in ordinary colour-bearing declarations
+//     (color/background/border/fill/stroke/shadow ...) — alias
+//     var(--color-*). Custom-property definitions are check 2's job; hex
+//     inside var(--x, #fallback) fallbacks is documentation, not paint.
+//  6. z-index stays on the ladder in src/design-system/z.ts: raw numeric
+//     `z-index:` (CSS) / `zIndex:` (TSX) must be a ladder rung or
+//     var(--z-*)/zIndex.* token.
+//
+// Exemptions (all three source scans): src/app/temp-* workbench routes
+// (throwaway design sandboxes, per product decision 2026-10-28), test/spec
+// files, and visual/ baselines. HEX_ALLOWLIST covers narrowly legitimate
+// literals (third-party brand marks, gradient tints with no token).
 //
 // Usage:
 //   node scripts/verify-tokens.mjs            # check everything
-//   node scripts/verify-tokens.mjs --staged   # staged CSS only (pre-commit)
+//   node scripts/verify-tokens.mjs --staged   # staged files only (pre-commit)
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -26,17 +40,19 @@ function run(cmd, args) {
   return execFileSync(cmd, args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 }
 
+// Single parse of a design-system TS export: `export const X = {...} as const;`
+function loadTs(file, exportName) {
+  const src = readFileSync(join(root, file), "utf8");
+  const re = new RegExp(`export const ${exportName} = ([\\s\\S]*?);\\s*(?:export|$)`);
+  const m = src.match(re);
+  if (!m) throw new Error(`${exportName} not found in ${file}`);
+  const body = m[1].replace(/\s+as const\s*$/m, "").replace(/ as const\]/g, "]");
+  return Function(`"use strict"; return (${body});`)();
+}
+
 // Inline copy of the generator (kept tiny; single source lives in gen-tokens.mjs
 // but verify must not write files, so we re-derive the expected output here).
 function deriveTokens() {
-  function loadTs(file, exportName) {
-    const src = readFileSync(join(root, file), "utf8");
-    const re = new RegExp(`export const ${exportName} = ([\\s\\S]*?);\\s*(?:export|$)`);
-    const m = src.match(re);
-    if (!m) throw new Error(`${exportName} not found in ${file}`);
-    const body = m[1].replace(/\s+as const\s*$/m, "").replace(/ as const\]/g, "]");
-    return Function(`"use strict"; return (${body});`)();
-  }
   const colors = loadTs("src/design-system/colors.ts", "colors");
   const spacing = loadTs("src/design-system/spacing.ts", "spacing");
   const radius = loadTs("src/design-system/spacing.ts", "radius");
@@ -126,11 +142,117 @@ for (const f of brandSvg) {
   }
 }
 
+// Shared exemptions for the three source scans (checks 4-6).
+const EXEMPT = (f) => /^src\/app\/temp-/.test(f) || /\.(test|spec)\.[jt]sx?$/.test(f) || /^visual\//.test(f);
+
+function listSource(globs) {
+  if (staged) {
+    return run("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "--", ...globs])
+      .split("\n").map((s) => s.trim()).filter(Boolean);
+  }
+  return run("git", ["ls-files", "--", ...globs]).split("\n").map((s) => s.trim()).filter(Boolean);
+}
+
+// Narrowly legitimate literals with no design token (third-party marks,
+// gradient tints). Every entry names the file it applies to.
+const HEX_ALLOWLIST = [
+  { file: "src/features/auth/AuthShared.tsx", hexes: ["#4285f4", "#34a853", "#fbbc05", "#ea4335"], why: "Google brand mark — third-party logo colours have no token" },
+  { file: "src/components/pwa/SplashScreen.tsx", hexes: ["#ff7a50"], why: "splash gradient end tint — no token" },
+];
+function allowedHex(file, hex) {
+  const h = hex.toLowerCase();
+  return HEX_ALLOWLIST.some((e) => e.file === file && e.hexes.includes(h));
+}
+
+const HEX_RE = /#[0-9A-Fa-f]{3,8}\b/g;
+const stripVars = (v) => v.replace(/var\([^)]*\)/g, "var()");
+function hexesIn(value, file) {
+  const m = stripVars(value).match(HEX_RE);
+  if (!m) return [];
+  return m.filter((h) => !allowedHex(file, h));
+}
+
+// Check 4: raw hex literals in TSX/JSX inline style objects and fill/stroke attrs
+const tsxFiles = listSource(["src/**/*.tsx", "src/**/*.jsx"]).filter((f) => !EXEMPT(f));
+for (const f of tsxFiles) {
+  const raw = readFileSync(join(root, f), "utf8");
+  const lineOf = (i) => raw.slice(0, i).split("\n").length;
+
+  let at = 0;
+  while ((at = raw.indexOf("style={{", at)) !== -1) {
+    const body = at + 8;
+    let depth = 2, j = body;
+    while (j < raw.length && depth > 0) {
+      if (raw[j] === "{") depth++;
+      else if (raw[j] === "}") depth--;
+      j++;
+    }
+    const hits = hexesIn(raw.slice(body, Math.max(body, j - 2)), f);
+    if (hits.length) {
+      failures.push(`${f}:${lineOf(at)}: raw hex in inline style {${hits.join(", ")}} — use colors.* from @/design-system`);
+    }
+    at = body;
+  }
+
+  const lines = raw.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const attr = /\b(?:fill|stroke)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*([^}]*)\s*\})/g;
+    let m;
+    while ((m = attr.exec(lines[i]))) {
+      const hits = hexesIn(m[1] ?? m[2] ?? m[3] ?? "", f);
+      if (hits.length) {
+        failures.push(`${f}:${i + 1}: raw hex in ${m[0].startsWith("stroke") ? "stroke" : "fill"} attribute ${hits.join(", ")} — use colors.* from @/design-system`);
+      }
+    }
+  }
+}
+
+// Check 5: raw hex in ordinary CSS colour-bearing declarations
+// (custom-property definitions are check 2's job; var(--x, #fallback) is not paint)
+const COLOR_DECL =
+  /(?:^|[;{])\s*(color|background|background-color|border|border-color|border-top|border-right|border-bottom|border-left|border-top-color|border-right-color|border-bottom-color|border-left-color|fill|stroke|outline|outline-color|box-shadow|text-shadow|caret-color|accent-color|text-decoration|text-decoration-color|column-rule|column-rule-color|-webkit-tap-highlight-color)\s*:\s*([^;]+)/gi;
+const srcCss = listSource(["src/**/*.css"]).filter((f) => !EXEMPT(f));
+for (const f of srcCss) {
+  const lines = readFileSync(join(root, f), "utf8").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    let m;
+    COLOR_DECL.lastIndex = 0;
+    while ((m = COLOR_DECL.exec(lines[i]))) {
+      const hits = hexesIn(m[2], f);
+      if (hits.length) {
+        failures.push(`${f}:${i + 1}: raw hex in ${m[1]} declaration (${hits.join(", ")}) — alias a design token (var(--color-*))`);
+      }
+    }
+  }
+}
+
+// Check 6: z-index stays on the ladder in src/design-system/z.ts
+const zIndex = loadTs("src/design-system/z.ts", "zIndex");
+const ladder = new Set(Object.values(zIndex).filter((v) => typeof v === "number"));
+const ladderList = [...ladder].sort((a, b) => a - b).join(", ");
+const zScanned = [
+  ...listSource(["src/**/*.css"]),
+  ...listSource(["src/**/*.tsx", "src/**/*.jsx"]),
+].filter((f) => !EXEMPT(f));
+for (const f of zScanned) {
+  const lines = readFileSync(join(root, f), "utf8").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    for (const re of [/(?:^|[;{])\s*z-index\s*:\s*(\d+)/g, /\bzIndex\s*:\s*(\d+)/g]) {
+      let m;
+      while ((m = re.exec(lines[i]))) {
+        if (!ladder.has(Number(m[1]))) {
+          failures.push(`${f}:${i + 1}: ${m[0].trim().replace(/[\s;{]/g, " ")} is off the z-index ladder (${ladderList}) — use var(--z-*) / zIndex.*`);
+        }
+      }
+    }
+  }
+}
+
 if (failures.length > 0) {
   console.error(`verify-tokens: FAIL (${failures.length} issue${failures.length === 1 ? "" : "s"})`);
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
 console.log(
-  `verify-tokens: tokens.css fresh; ${cssFiles.length} stylesheet(s) token-clean; ${brandSvg.length} brand SVG(s) colour-clean.`
+  `verify-tokens: tokens.css fresh; ${cssFiles.length} stylesheet(s) token-clean; ${brandSvg.length} brand SVG(s) colour-clean; ${tsxFiles.length} TSX + ${srcCss.length} CSS + ${zScanned.length} z-index source file(s) clean.`
 );

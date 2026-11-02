@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { notifyUser } from "@/lib/notify";
 import { sendEmail } from "@/lib/email";
 
@@ -14,7 +14,7 @@ const DECISIONS = new Set(["APPROVE", "REJECT"]);
 
 // PostgREST hands back a `returns jsonb` result already parsed, but depending on
 // client/version it can arrive as a JSON string (or an array). Normalise once so
-// both `status` and `applicantEmail` are read from the same shape — reading the
+// both `status` and `applicantEmail` are read from the same shape  -  reading the
 // raw value for one and a guarded value for the other is how an approved
 // application ends up with no recipient and a silently skipped email.
 function asRecord(raw: unknown): Record<string, unknown> | null {
@@ -72,7 +72,7 @@ function decisionBody(
             ? ` until ${until}`
             : "";
       return ctx.status === "OFFERED"
-        ? `Your Elite request was approved${window}. You keep your current plan — switch to Elite from Settings → Billing whenever you are ready.`
+        ? `Your Elite request was approved${window}. You keep your current plan  -  switch to Elite from Settings → Billing whenever you are ready.`
         : `Your Elite access is active${window}. Switching is done from Settings → Billing.`;
     }
     return kind === "brand"
@@ -91,7 +91,7 @@ function decisionHtml(subject: string, body: string): string {
 
 export async function POST(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const adminUserId = auth.user.id;
     const admin = createAdminClient();

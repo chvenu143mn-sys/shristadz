@@ -34,12 +34,20 @@ export function CreatorApplication({
   onSubmitted,
   onCheckout,
   plans,
+  approved,
 }: {
   subscriptionPlan: string;
   subscriptionStatus: string;
   onSubmitted: () => void;
   onCheckout: (plan: PlanId) => void;
   plans: PlanOffer[];
+  /**
+   * Whether `gateBillingPurchase` would admit this account. The server refuses
+   * the checkout either way (BUG-001), but an unapproved visitor must be sent
+   * to the application rather than shown a payment that will be refused -  the
+   * same page promises "you are never charged before then".
+   */
+  approved: boolean;
 }) {
   const { toast } = useToast();
   type Phase = "plan" | "form" | "submitted" | "review";
@@ -94,13 +102,13 @@ export function CreatorApplication({
             ) {
               // Under review: stay visible with a status banner instead of
               // falling through to the plan list (which hid the pending state
-              // on every reload). Do NOT call onSubmitted — the parent hides
+              // on every reload). Do NOT call onSubmitted  -  the parent hides
               // this component once submitted is signalled.
               setPhase("review");
             }
           }
         } else if (res.status === 404) {
-          // No existing application — that's expected for new users
+          // No existing application  -  that's expected for new users
           setExistingApplication(null);
         } else {
           setFetchError("Could not load your application. Please try again.");
@@ -151,6 +159,16 @@ export function CreatorApplication({
     }
 
     if (plan === "PRO" || plan === "GOLD") {
+      // BUG-001: a paid card on the creator funnel used to bypass both the
+      // application form and the approval gate, so an account with no
+      // application at all could start a real Razorpay checkout here. The
+      // server now refuses it too, but the visitor must be sent to the
+      // application instead of meeting that refusal. Still in place, which is
+      // what D5 bought us: no router.push off ?intent=creator.
+      if (!approved) {
+        setPhase("form");
+        return;
+      }
       onCheckout(plan);
       return;
     }
@@ -207,7 +225,7 @@ export function CreatorApplication({
   }
 
   if (loadingApplication) {
-    // Keep the section shell — id, heading and copy — during the fetch. The
+    // Keep the section shell  -  id, heading and copy  -  during the fetch. The
     // #become-creator anchor is what settings links target, and a slow
     // /api/creator/application would otherwise leave the page with no
     // identifiable creator surface at all.
@@ -427,7 +445,7 @@ export function CreatorApplication({
     );
   }
 
-  // Plan selection phase — shown when the user is not yet a creator
+  // Plan selection phase  -  shown when the user is not yet a creator
   const planState = (id: PlanId) => ({
     applied: subscriptionPlan === id,
     active: subscriptionPlan === id && subscriptionStatus === "ACTIVE",

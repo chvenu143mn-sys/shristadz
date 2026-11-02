@@ -89,7 +89,7 @@ afterEach(() => {
 // The key was `cancel_<user>_<epochSeconds>`: a double-click one second apart
 // produced two DIFFERENT keys, so Razorpay treated the second call as new work.
 // The key must be stable for a given subscription + cancel mode.
-describe("POST /api/billing/cancel — idempotency (F10)", () => {
+describe("POST /api/billing/cancel  -  idempotency (F10)", () => {
   it("sends the same idempotency key when cancel is retried", async () => {
     await post({ cancelAtPeriodEnd: true });
     await post({ cancelAtPeriodEnd: true });

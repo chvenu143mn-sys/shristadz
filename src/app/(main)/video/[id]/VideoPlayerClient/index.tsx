@@ -230,7 +230,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
     progressRef.current = pendingPctRef.current;
     if (!paintRef.current) paintRef.current = requestAnimationFrame(paintProgress);
     const d = time - lastTRef.current;
-    // >6s jump = seek/stall — don't credit it as watched time.
+    // >6s jump = seek/stall  -  don't credit it as watched time.
     if (d > 0 && d <= 6) secAccRef.current += d;
     lastTRef.current = time;
     lastDurRef.current = duration;

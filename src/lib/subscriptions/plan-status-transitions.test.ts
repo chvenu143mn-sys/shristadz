@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
  * plan_status_next() is the gate apply_plan_event() enforces. It drifted from
  * docs/billing/STATE_MACHINE.md: the doc promised PAST_DUE -> REFUNDED and
  * CHARGEBACK -> ACTIVE, the SQL had neither, and apply_plan_event() RAISES on
- * an unlisted transition — which the webhook surfaces as a 500, so Razorpay
+ * an unlisted transition  -  which the webhook surfaces as a 500, so Razorpay
  * retried forever and the event never settled.
  *
  * This test makes the doc the contract and fails if the SQL stops honouring it.
@@ -15,7 +15,7 @@ import { describe, expect, it } from "vitest";
 const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
 const STATE_MACHINE_DOC = join(process.cwd(), "docs", "billing", "STATE_MACHINE.md");
 
-/** The LAST definition wins — migrations are applied in filename order. */
+/** The LAST definition wins  -  migrations are applied in filename order. */
 function latestPlanStatusNextSql(): string {
   const files = readdirSync(MIGRATIONS_DIR)
     .filter((f) => f.endsWith(".sql"))
@@ -60,7 +60,7 @@ describe("apply_plan_event declares v_next_status as an array (F13)", () => {
   // (annual_renewal_bug_fix) was authored from an OLDER copy of the function
   // and silently re-introduced the scalar declaration. plpgsql then I/O-
   // stringifies plan_status_next()'s array and EVERY status change raises
-  // "42809 op ANY/ALL (array) requires array on right side" — so no
+  // "42809 op ANY/ALL (array) requires array on right side"  -  so no
   // subscription could activate for 14 days while the webhook blamed "no user".
   function latestApplyPlanEventSql(): string {
     const files = readdirSync(MIGRATIONS_DIR)

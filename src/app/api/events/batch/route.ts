@@ -48,8 +48,6 @@ type InteractionEvent = {
     | "progress"
     | "product_open"
     | "store_click"
-    | "weekly_click"
-    | "landing_view"
     | "profile_visit"
     | "product_impression"
     | "coupon_copy";
@@ -109,7 +107,7 @@ export async function POST(request: NextRequest) {
   // IP + product. They were previously unthrottled, which let a caller inflate
   // creator CTR, per-product clicks and the earnings ledger.
   // profile_visit: GUID target required, 4/min/IP/profile (reload loops).
-  // product_impression: separate 30/min/IP/product budget — impressions can
+  // product_impression: separate 30/min/IP/product budget  -  impressions can
   // never consume the commerce budget above.
   // coupon_copy: its own 10/min/IP/product budget.
   const [views, products, profiles, impressions, coupons] = await Promise.all([
@@ -147,13 +145,13 @@ export async function POST(request: NextRequest) {
   // Phase 1 security fix (P0): Resolve the viewer identity from a validated
   // server-side session, NOT from the request body. The old code used
   // createClient() (anon key + session JWT), which meant record_events_batch
-  // was directly callable by anon/authenticated roles — bypassing this
+  // was directly callable by anon/authenticated roles  -  bypassing this
   // route's validation, rate limiting, and origin checks.
   //
   // The trusted RPC record_events_batch_trusted accepts an explicit p_viewer_id
   // parameter. We pass the verified session user's ID (or NULL for anonymous
   // beacon requests). The RPC function itself cannot be called by anon or
-  // authenticated — it is service_role-only, so no public caller can spoof
+  // authenticated  -  it is service_role-only, so no public caller can spoof
   // another user's identity by fabricating a parameter.
   const sessionSupabase = await createClient();
   let viewerId: string | null = null;
@@ -161,7 +159,7 @@ export async function POST(request: NextRequest) {
     const { data: { user } } = await sessionSupabase.auth.getUser();
     if (user) viewerId = user.id;
   } catch {
-    // Unauthenticated beacon — viewerId remains null. Preserves the existing
+    // Unauthenticated beacon  -  viewerId remains null. Preserves the existing
     // anonymous analytics behavior (events inserted with viewer_id = NULL).
   }
 
@@ -172,7 +170,7 @@ export async function POST(request: NextRequest) {
       admin.rpc("record_events_batch_trusted", {
         p_events: rpcEvents as unknown as Json,
         // Null viewer = anonymous beacon; the function tolerates null via
-        // coalesce(p_viewer_id, '') — verified against the live function body.
+        // coalesce(p_viewer_id, '')  -  verified against the live function body.
         p_viewer_id: viewerId as unknown as string,
       })
     ).then(

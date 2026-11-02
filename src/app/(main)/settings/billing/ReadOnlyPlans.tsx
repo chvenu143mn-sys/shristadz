@@ -4,7 +4,7 @@ import type { PlanOffer } from "@/lib/plan-presentation";
 /**
  * Plan detail for a visitor who cannot buy yet.
  *
- * Deliberately inert: no cycle switcher, no Buy button, no checkout handler —
+ * Deliberately inert: no cycle switcher, no Buy button, no checkout handler  - 
  * the whole surface reads like a page, not a storefront. Each paid plan gets
  * its own heading so the two are compared side by side rather than swallowed
  * into one card, and the footnote says plainly what unlocks and when, instead
@@ -48,7 +48,7 @@ export function ReadOnlyPlans({ plans }: { plans: PlanOffer[] }) {
 
       <p className="st-roPlansNote">
         These prices are shown for reference. Payment opens as soon as your
-        application is approved — you are never charged before then.
+        application is approved  -  you are never charged before then.
       </p>
     </section>
   );

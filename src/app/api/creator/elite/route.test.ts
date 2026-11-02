@@ -139,7 +139,7 @@ describe("POST /api/creator/elite", () => {
     expect(h.rpc).not.toHaveBeenCalled();
   });
 
-  it("reads the providerRef BEFORE flipping the plan — the old sub id is unrecoverable afterwards", async () => {
+  it("reads the providerRef BEFORE flipping the plan  -  the old sub id is unrecoverable afterwards", async () => {
     h.rpc.mockImplementation(async (name: string) => {
       h.order.push(`rpc:${name}`);
       return { data: { ok: true, status: "ACTIVE" }, error: null };
@@ -160,7 +160,7 @@ describe("POST /api/creator/elite", () => {
     expect(vi.mocked(cancelSubscriptionAtCycleEnd)).not.toHaveBeenCalled();
   });
 
-  it("still returns 200 when the Razorpay cancel fails — a leaked sub must not undo the switch", async () => {
+  it("still returns 200 when the Razorpay cancel fails  -  a leaked sub must not undo the switch", async () => {
     h.subscription = { providerRef: "sub_123" };
     vi.mocked(cancelSubscriptionAtCycleEnd).mockResolvedValueOnce(false as any);
     const res = await POST(post({ action: "accept", id: "g1" }));

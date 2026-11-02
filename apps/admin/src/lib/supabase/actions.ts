@@ -46,7 +46,7 @@ function mfaStepForCode(secret: string, code: string): number | null {
 
 async function mfaStepReplayed(userId: string, step: number): Promise<boolean> {
   // Distributed replay guard: a TOTP stepcode must never verify twice, on any
-  // instance. kvSetNX is atomic — false means this exact step was already
+  // instance. kvSetNX is atomic  -  false means this exact step was already
   // consumed within the window. Falls back to per-instance memory when KV is
   // unconfigured (same posture as the rate-limit store).
   return !(await kvSetNX(mfaStepKey(userId, step), "1", MFA_REPLAY_TTL_SECONDS));
@@ -181,7 +181,7 @@ async function issueLoginOtp(email: string): Promise<AdminAuthResult> {
     });
     return {
       error: sent.skipped
-        ? "Email codes aren't set up. Complete the human check instead — or contact an administrator."
+        ? "Email codes aren't set up. Complete the human check instead  -  or contact an administrator."
         : "Couldn't send the code. Try again in a minute.",
     };
   }
@@ -289,7 +289,7 @@ export async function verifyMfa(
     const step = mfaStepForCode(profile.totpSecret, code);
     // Claim-then-verify ordering: the replay claim consumes the step even if
     // the subsequent verifyTotp fails (clock edge). A failed attempt therefore
-    // burns that 30s code — fail-closed, and the user simply waits for the
+    // burns that 30s code  -  fail-closed, and the user simply waits for the
     // next code. This matches the previous single-instance semantics.
     if (step === null || (await mfaStepReplayed(profile.id, step)) || !verifyTotp(profile.totpSecret, code)) {
       await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {

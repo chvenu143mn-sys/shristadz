@@ -8,7 +8,7 @@ import { resolveRange } from "@/lib/analytics/range";
 import { analyticsToCsv } from "@/lib/analytics/csv";
 
 export async function GET(request: NextRequest) {
-  // The rate-limit store and the cookie-bound client are independent — one
+  // The rate-limit store and the cookie-bound client are independent  -  one
   // network phase instead of two (PERF-020).
   const [lim, supabase] = await Promise.all([
     rateLimit({

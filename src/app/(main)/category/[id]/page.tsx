@@ -3,13 +3,25 @@ import { createClient } from "@/lib/supabase/server";
 import { cachedJson } from "@/lib/redis";
 import { loadFeed } from "@/features/feed/loadFeed";
 import { apiCategory, apiVideo, type RawVideo } from "@/features/feed/mappers";
+import { getFlowState } from "@/lib/flow/server";
 import CategoryClient from "./CategoryClient";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  return { alternates: { canonical: `/category/${id}` } };
+  return {
+    title: "Product Videos",
+    description: "Discover videos for products in this category on Getnay  -  authentic reviews, tutorials, and demos from real creators.",
+    alternates: { canonical: `/category/${id}` },
+    openGraph: {
+      title: "Product Videos | Getnayi",
+      description: "Discover videos for products in this category on Getnay.",
+      type: "website",
+      siteName: "Getnayi",
+      locale: "en_IN",
+    },
+  };
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ id: string }> }) {
@@ -35,6 +47,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   const found = (cats ?? []).find((c: any) => c.slug === id || c.id === id);
   const category = found ? apiCategory(found) : null;
   const videos = ((feed.videos ?? []) as RawVideo[]).map(apiVideo);
+  // Request-cached: the (main) layout's enforceFlow() already resolved this.
+  const flow = await getFlowState();
 
-  return <CategoryClient category={category} videos={videos} />;
+  return <CategoryClient category={category} videos={videos} canUpload={flow.canUpload} />;
 }

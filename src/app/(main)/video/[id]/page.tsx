@@ -60,7 +60,7 @@ export async function generateMetadata({
   if (!video) return { title: "Video not found" };
   const creatorName = video.creator.displayName || video.creator.username || "Getnayi creator";
   const product = video.product && video.product.title ? video.product : null;
-  const priceLabel = product && product.price ? ` — ₹${Number(product.price).toLocaleString("en-IN")}` : "";
+  const priceLabel = product && product.price ? `  -  ₹${Number(product.price).toLocaleString("en-IN")}` : "";
   const title = (video.caption ?? product?.title ?? "").slice(0, 80) || `${creatorName} on Getnayi`;
   const descParts: string[] = [];
   if (video.caption) descParts.push(video.caption.slice(0, 110));
@@ -68,7 +68,7 @@ export async function generateMetadata({
   if (priceLabel) descParts.push(priceLabel.trim());
   descParts.push(`by ${creatorName} on Getnayi`);
   let description = descParts.join(" · ").slice(0, 160);
-  if (!description) description = `Watch ${creatorName}'s video on Getnayi — short-form video product discovery.`;
+  if (!description) description = `Watch ${creatorName}'s video on Getnayi  -  short-form video product discovery.`;
   const images = video.posterUrl ? [{ url: video.posterUrl, width: 720, height: 1280, alt: title }] : [{ url: "/social/og-image.png", width: 1200, height: 630, alt: "Getnayi" }];
   const canonical = videoShareUrl(id);
   return {

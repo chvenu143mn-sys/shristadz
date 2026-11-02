@@ -42,7 +42,6 @@ import {
   CalendarClock,
   Gauge,
   Clock,
-  Split,
   BadgePercent,
   Menu,
   X,
@@ -50,6 +49,7 @@ import {
   FileCheck2,
   Smartphone,
   ListOrdered,
+  Megaphone,
 } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -93,7 +93,6 @@ const navGroups = [
     items: [
       { href: "/cohorts", label: "Retention · D7", icon: CalendarClock },
       { href: "/brand-dashboard", label: "Brand Dashboard", icon: LineChart },
-      { href: "/landing-tests", label: "Landing A/B", icon: Split },
       { href: "/referrals", label: "Referrals", icon: Share2 },
       { href: "/waitlist", label: "Waitlist", icon: Clock },
       { href: "/catalog", label: "Catalog Dedupe", icon: Package },
@@ -108,6 +107,7 @@ const navGroups = [
       { href: "/notifications/overview", label: "Notification Overview", icon: Activity },
       { href: "/notifications/devices", label: "Native Devices", icon: Smartphone },
       { href: "/notifications/queue", label: "Delivery Queue", icon: ListOrdered },
+      { href: "/campaigns", label: "Campaigns", icon: Megaphone },
       { href: "/cms", label: "CMS Pages", icon: FileText },
       { href: "/legal", label: "Legal Documents", icon: Scale },
           { href: "/settings", label: "Settings", icon: Settings },

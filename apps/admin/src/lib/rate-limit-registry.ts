@@ -695,6 +695,13 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: userRead(30), POST: userRead(30) },
   },
   {
+    pattern: "/api/push/quiet-hours",
+    category: "read",
+    auth: "authenticated",
+    notes: "Quiet hours read/write.",
+    defaults: { GET: userRead(30), PUT: userWrite(20) },
+  },
+  {
     pattern: "/api/push/subscribe",
     category: "write",
     auth: "authenticated",
@@ -1154,6 +1161,20 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(60) },
   },
   {
+    pattern: "/api/campaigns",
+    category: "write",
+    auth: "admin",
+    notes: "Notification campaigns (create/list + actions).",
+    defaults: { GET: adminRead(60), POST: adminWrite(20) },
+  },
+  {
+    pattern: "/api/campaigns/[id]",
+    category: "write",
+    auth: "admin",
+    notes: "Campaign actions (submit/approve/schedule/cancel).",
+    defaults: { POST: adminWrite(20) },
+  },
+  {
     pattern: "/api/health/detailed",
     category: "read",
     auth: "admin",
@@ -1214,7 +1235,7 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(60) },
   },
 
-  /* inbox / intent / waitlist / landing tests */
+  /* inbox / intent / waitlist */
   {
     pattern: "/api/inbox",
     category: "read",
@@ -1235,13 +1256,6 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     auth: "admin",
     notes: "Waitlist reads (historical).",
     defaults: { GET: adminRead(30) },
-  },
-  {
-    pattern: "/api/landing-tests",
-    category: "read",
-    auth: "admin",
-    notes: "Landing A/B reads (historical).",
-    defaults: { GET: adminRead(60) },
   },
 
   /* settings / operations */
@@ -1485,7 +1499,6 @@ export type AdminRateLimitKey =
   | "inbox"
   | "intent"
   | "waitlist"
-  | "landing-tests"
   | "maintenance"
   | "feature-flags"
   | "settings"

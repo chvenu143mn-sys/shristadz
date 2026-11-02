@@ -19,15 +19,15 @@ export default function BackupPage() {
             <CheckCircle2 size={20} className="text-success" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-body font-semibold text-ink">DB size: {stats?.dbSize ?? "—"}</p>
-            <p className="text-label text-ink-2">Supabase free tier — 500MB limit · no automatic backups</p>
+            <p className="text-body font-semibold text-ink">DB size: {stats?.dbSize ?? " - "}</p>
+            <p className="text-label text-ink-2">Supabase free tier  -  500MB limit · no automatic backups</p>
           </div>
           <Button disabled>Back up now (weekly CLI dump)</Button>
         </div>
       </section>
       <section className="mt-4 rounded-rmd border border-line bg-surface p-5">
         <h2 className="pb-3 text-body font-semibold text-ink">Backup history</h2>
-        <p className="text-micro text-ink-3">Free plan has no automatic backups — run `supabase db dump` weekly and keep an off-site copy. Pro adds daily backups; PITR is a $100/mo add-on.</p>
+        <p className="text-micro text-ink-3">Free plan has no automatic backups  -  run `supabase db dump` weekly and keep an off-site copy. Pro adds daily backups; PITR is a $100/mo add-on.</p>
       </section>
     </>
   );

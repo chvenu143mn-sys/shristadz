@@ -69,7 +69,7 @@ export async function PATCH(request: Request) {
     const body = await request.json().catch(() => null);
     const { name, bio, image, username } = body ?? {};
 
-    const patch: Record<string, unknown> = {};
+    const patch: { name?: string; bio?: string; image?: string; username?: string } = {};
     if (typeof name === "string" && name.trim()) patch.name = normalizeText(name).slice(0, 60);
     if (typeof bio === "string") patch.bio = normalizeText(bio).slice(0, 150);
     if (typeof image === "string" && image.trim()) {
@@ -104,6 +104,12 @@ export async function PATCH(request: Request) {
       .select("id, username, name, image, isVerified")
       .maybeSingle();
     if (error) {
+      // 23505 = unique_violation (User_username_key / User_username_unique):
+      // the availability check narrows this to a race, but the DB is the
+      // authority — surface it as a clear 409, not a generic 500.
+      if (error.code === "23505") {
+        return NextResponse.json({ error: "Username already taken" }, { status: 409 });
+      }
       console.error("Profile update error:", error);
       return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
     }

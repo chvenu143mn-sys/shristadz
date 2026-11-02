@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useConsent, type ConsentContextValue } from "@/providers/consent-context";
 import type { StatusPayload } from "@/providers/consent-provider";
@@ -10,6 +10,7 @@ import {
   canSavePreferences,
   partitionLegalDocs,
   shouldShowPreferences,
+  versionLabel,
   type LegalStatusDoc,
   type PendingDoc,
 } from "./consent-gate";
@@ -79,7 +80,24 @@ export function PreferencesDialog() {
     trackingDecided,
     blockingCount: blocking.length,
     policyUpdatePending,
+    // Only ever consider showing AFTER the status payload has been fetched  - 
+    // an undecided-looking gate before that is just "not loaded yet".
+    stateResolved: legalStatus !== undefined,
   });
+
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!show) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    rootRef.current?.querySelector<HTMLElement>("[data-lg-primary]")?.focus();
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      previous?.focus?.();
+    };
+  }, [show]);
 
   if (!show) return null;
 
@@ -135,9 +153,9 @@ export function PreferencesDialog() {
   };
 
   return (
-    <div className="lg-consent lg-dialog" role="region" aria-label="Privacy choices">
+    <div className="lg-consent lg-dialog" ref={rootRef} role="dialog" aria-modal="true" aria-labelledby="lg-dialog-title">
       <div className="lg-dialogHead">
-        <p className="lg-dialogTitle">Your privacy choices</p>
+        <p className="lg-dialogTitle" id="lg-dialog-title">Your privacy choices</p>
         {blocking.length === 0 && (
           <button
             type="button"
@@ -151,7 +169,7 @@ export function PreferencesDialog() {
       </div>
       <p className="lg-dialogIntro">
         We use cookies and similar tools to run Getnayi and understand how it is used. Choose
-        what you allow — you can change this any time in Settings.
+        what you allow  -  you can change this any time in Settings.
       </p>
 
       <div className="lg-dialogBody">
@@ -165,7 +183,7 @@ export function PreferencesDialog() {
               </li>
             ))}
           </ul>
-          <p className="lg-dialogLocked">Strictly necessary — always on</p>
+          <p className="lg-dialogLocked">Strictly necessary  -  always on</p>
 
           <div className="lg-prefRow">
             <span className="lg-prefLabel" id="lg-pref-analytics">
@@ -219,7 +237,8 @@ export function PreferencesDialog() {
                       onChange={() => toggleTick(doc.documentId)}
                     />
                     <span>
-                      {doc.title} <span className="lg-docVer">v{versionById.get(doc.documentId) ?? "?"}</span>
+                      {doc.title}{" "}
+                      <span className="lg-docVer">{versionLabel(versionById.get(doc.documentId))}</span>
                     </span>
                   </label>
                 </li>
@@ -242,7 +261,8 @@ export function PreferencesDialog() {
                       onChange={() => toggleTick(doc.documentId)}
                     />
                     <span>
-                      {doc.title} <span className="lg-docVer">v{versionById.get(doc.documentId) ?? "?"}</span>
+                      {doc.title}{" "}
+                      <span className="lg-docVer">{versionLabel(versionById.get(doc.documentId))}</span>
                     </span>
                   </label>
                 </li>
@@ -257,7 +277,7 @@ export function PreferencesDialog() {
             <ul className="lg-acceptedList">
               {accepted.map((doc) => (
                 <li key={doc.slug}>
-                  {doc.title} <span className="lg-docVer">v{doc.version ?? "?"}</span>
+                  {doc.title} <span className="lg-docVer">{versionLabel(doc.version)}</span>
                 </li>
               ))}
             </ul>
@@ -276,13 +296,14 @@ export function PreferencesDialog() {
           type="button"
           className="lg-btn lg-btn--primary lg-consentBtn"
           disabled={saving}
+          data-lg-primary
           onClick={() => void save("all")}
         >
           Accept all
         </button>
         <button
           type="button"
-          className="lg-btn lg-consentBtn"
+          className="lg-btn lg-btn--secondary lg-consentBtn"
           disabled={saving || !canSavePreferences(blocking, ticked)}
           onClick={() => void save("choices")}
         >
@@ -290,7 +311,7 @@ export function PreferencesDialog() {
         </button>
         <button
           type="button"
-          className="lg-btn lg-consentBtn"
+          className="lg-btn lg-btn--secondary lg-consentBtn"
           disabled={saving}
           onClick={() => decide(false)}
         >

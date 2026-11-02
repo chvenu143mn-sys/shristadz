@@ -39,7 +39,7 @@ beforeEach(() => {
   mocks.rpcResult = { data: null, error: null };
 });
 
-describe("GET /api/creator/videos/[id]/analytics — entitlement", () => {
+describe("GET /api/creator/videos/[id]/analytics  -  entitlement", () => {
   it("403s a free user and never runs the analytics query", async () => {
     const res = await get();
     expect(res.status).toBe(403);

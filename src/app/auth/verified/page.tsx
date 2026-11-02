@@ -5,7 +5,7 @@ import "@/features/auth/auth.css";
 
 export const metadata: Metadata = {
   title: "Email Verified",
-  description: "Your email is verified — welcome to Getnayi!",
+  description: "Your email is verified  -  welcome to Getnayi!",
 };
 
 export default function VerifiedPage() {
@@ -27,13 +27,13 @@ export default function VerifiedPage() {
           </h2>
           <ul className="au-verifyList">
             <li>
-              <strong>Watch videos</strong> — Discover products from creators and brands.
+              <strong>Watch videos</strong>  -  Discover products from creators and brands.
             </li>
             <li>
-              <strong>Join as you</strong> — Start creating or get exclusive brand offers.
+              <strong>Join as you</strong>  -  Start creating or get exclusive brand offers.
             </li>
             <li>
-              <strong>Set up profile</strong> — Add avatar, bio, and preferences.
+              <strong>Set up profile</strong>  -  Add avatar, bio, and preferences.
             </li>
           </ul>
         </div>

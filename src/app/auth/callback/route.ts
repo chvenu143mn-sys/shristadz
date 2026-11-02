@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
 import { isSafeRedirectPath } from "@/lib/redirect";
 import {
@@ -71,6 +72,36 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=callback_error`);
   }
 
+  // For signup confirmation or OAuth sign-in: after the session is established,
+  // mark onboarding complete. Username comes from auth metadata (set during
+  // signUp) — for OAuth it will be null and the user can set it later in Settings.
+  // Either way, the user goes straight to /feed.
+  // Skip for recovery (type=recovery) and MFA challenges — those don't establish
+  // a fresh onboarding state.
+  if (type === "signup" || (!isMfaChallenge && type !== "recovery" && type !== "invite")) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const rawUsername = typeof user?.user_metadata?.username === "string" ? user.user_metadata.username : null;
+    const username = rawUsername ? rawUsername.trim().toLowerCase() : null;
+    // Pass auth metadata via p_auth_meta so the RPC can INSERT the User row
+    // if the handle_new_user trigger hasn't run yet (Google OAuth edge case).
+    // p_profile is left null — it's for beauty profile data, not metadata.
+    const authMeta = {
+      email: user?.email ?? null,
+      name: user?.user_metadata?.name ?? user?.user_metadata?.full_name ?? null,
+      avatar_url: user?.user_metadata?.avatar_url ?? null,
+    };
+    const { error: onboardingError } = await supabase.rpc("complete_my_onboarding", {
+      p_username: username ?? null,
+      p_auth_meta: authMeta,
+    });
+    if (onboardingError) {
+      console.error("[auth-callback] complete_my_onboarding failed:", onboardingError.message);
+    }
+    void revalidatePath("/", "layout");
+  }
+
   // Email second-factor via magic link: the link itself proves inbox control.
   // Only promote to VERIFIED when a PENDING ticket for THIS user exists, so a
   // link generated for a password-reset or OAuth flow can never satisfy the
@@ -92,7 +123,7 @@ export async function GET(request: NextRequest) {
 
   // Any other sign-in path (Google OAuth, magic link used as a first factor)
   // must still be challenged when a second factor is active. The flow guard
-  // funnels them to /login/mfa, but that page needs a PENDING ticket — without
+  // funnels them to /login/mfa, but that page needs a PENDING ticket  -  without
   // one it would terminate the session. Mint it here, where the provider has
   // just proven the first factor.
   try {

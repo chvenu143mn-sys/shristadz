@@ -178,7 +178,7 @@ describe("ProductDock semantics", () => {
     const ctaAfter = css.match(/\.fn-product-cta::after\s*\{([^}]*)\}/)?.[1] ?? "";
     expect(ctaAfter).toMatch(/inset\s*:\s*0\s*;/);
     expect(css).toMatch(/\.fn-product-card\s*\{[^}]*position\s*:\s*relative\s*;/);
-    expect(css).toMatch(/\.fn-product-card \.ui-coupon\s*\{[^}]*z-index\s*:\s*1\s*;/);
+    expect(css).toMatch(/\.fn-product-card \.ui-coupon\s*\{[^}]*z-index\s*:\s*var\(--z-overlay\)\s*;/);
   });
 
   it("coupon tap does NOT open the product sheet", async () => {

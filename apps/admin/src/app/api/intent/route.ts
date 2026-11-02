@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
 
 type FunnelRow = {
@@ -23,7 +23,7 @@ type FunnelRow = {
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -196,7 +196,7 @@ export async function GET(request: NextRequest) {
         follows: r.follows,
         totalEvents: r.totalEvents,
         ctr: r.ctr,
-        ctrLabel: r.impressions >= 10 ? `${r.ctr}%` : "—",
+        ctrLabel: r.impressions >= 10 ? `${r.ctr}%` : " - ",
         openRate: r.openRate,
         openRateLabel: `${r.openRate}%`,
         watchAvgPct: watch?.avgPct ?? 0,

@@ -4,6 +4,24 @@ import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 
 const ALLOWED_EVENTS = new Set(["shown", "opened", "clicked", "dismissed"]);
 
+/**
+ * `record_notification_event` raises these for ids the caller has no business
+ * acting on:
+ *   'Notification not found' — the row is gone (e.g. GF-04's like-dedupe DELETEs
+ *                              the superseded duplicate while the push is still
+ *                              in the tray)
+ *   'Forbidden'              — the row exists but belongs to another user
+ *
+ * Both map to the same 404 on purpose. Distinguishing them would make this
+ * endpoint an existence oracle: an authenticated caller could tell "this
+ * notification id is real, but not mine" (403/500) from "no such id" (404) and
+ * confirm ids they have no access to. Returning one answer for both leaks
+ * nothing. Treating them as client errors also keeps authorization decisions
+ * and stale-row bookkeeping out of the 5xx log stream, where a genuine RPC
+ * failure needs to stand out.
+ */
+const UNREACHABLE_NOTIFICATION_RE = /not found|forbidden/i;
+
 export async function POST(request: Request) {
   const rl = await rateLimit({ key: `notif_track:${ipKey(request)}`, limit: 120, windowMs: 60_000 });
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
@@ -39,6 +57,12 @@ export async function POST(request: Request) {
   });
 
   if (error) {
+    // A notification the caller cannot act on is ordinary, not exceptional —
+    // see UNREACHABLE_NOTIFICATION_RE above for why both "gone" and "not yours"
+    // answer 404 with a single, non-enumerating message.
+    if (UNREACHABLE_NOTIFICATION_RE.test(error.message ?? "")) {
+      return NextResponse.json({ error: "Notification not found" }, { status: 404 });
+    }
     return NextResponse.json({ error: "Failed to record event" }, { status: 500 });
   }
 

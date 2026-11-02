@@ -23,7 +23,7 @@ export const STANDARD_PRICE_PAISE: Record<PlanId, number | null> = {
 
 /**
  * Silver first-cycle intro price (offer-gated).
- * Lives here (not in `subscriptions.ts`) so client components can import it —
+ * Lives here (not in `subscriptions.ts`) so client components can import it  - 
  * that module is `server-only`. The payment catalog validates the discounted
  * first charge against it; presentation never displays it as the plan price.
  */
@@ -87,7 +87,7 @@ export function featuresFor(e: Entitlements): string[] {
     `${e.maxResolution} uploads`,
     e.priorityModeration ? "Priority review queue" : "Standard review queue",
   ];
-  if (e.analytics) out.push("Full analytics — views, watch-through, and clicks");
+  if (e.analytics) out.push("Full analytics  -  views, watch-through, and clicks");
   if (e.verifiedBadge) out.push("Verified creator badge");
   else out.push("Product tags and store links");
   return out;

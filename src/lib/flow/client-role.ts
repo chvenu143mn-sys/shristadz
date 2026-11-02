@@ -1,9 +1,9 @@
 /**
  * Session presence for the client nav gate. The real sb-* session cookie is
- * HttpOnly (invisible to document.cookie after a password login — verified
+ * HttpOnly (invisible to document.cookie after a password login  -  verified
  * live 2026-10-05), so the middleware stamps this non-HttpOnly marker on
  * every response: set while a session cookie is present, cleared when it
- * disappears. Clients read ONLY presence — never a token.
+ * disappears. Clients read ONLY presence  -  never a token.
  */
 export const SESSION_MARKER_COOKIE = "gn_authed";
 

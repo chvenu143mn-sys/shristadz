@@ -13,7 +13,7 @@ type MfaMethods = { totpEnabled: boolean; emailOtpEnabled: boolean };
  * Second-factor challenge.
  *
  * Reachable only with a valid PENDING ticket (minted after the password step).
- * Without it there is nothing to verify — send the visitor back to /login rather
+ * Without it there is nothing to verify - send the visitor back to /login rather
  * than render a form that can never succeed.
  */
 export default async function MfaChallengePage({

@@ -1,5 +1,5 @@
 /**
- * Password policy — the single source of truth for what a Getnayi password
+ * Password policy  -  the single source of truth for what a Getnayi password
  * must satisfy, shared by client checklists/pre-validation and server-side
  * error mapping.
  *
@@ -71,7 +71,7 @@ export function passwordPasses(pw: string): boolean {
   return PASSWORD_RULES.every((rule) => rule.test(pw));
 }
 
-/** First unmet rule as a clean, human sentence — null when the password passes. */
+/** First unmet rule as a clean, human sentence  -  null when the password passes. */
 export function firstUnmetRule(pw: string): string | null {
   const failing = PASSWORD_RULES.find((rule) => !rule.test(pw));
   return failing ? RULE_ERRORS[failing.id] : null;
@@ -96,7 +96,7 @@ export function friendlyAuthError(message: string): string | null {
     return `Use at most ${PASSWORD_MAX} characters.`;
   }
   if (m.includes("been used before") || m.includes("has appeared in a data breach") || m.includes("found in a data breach")) {
-    return "You've used this password before here — or it's publicly exposed. Choose a different one.";
+    return "You've used this password before here  -  or it's publicly exposed. Choose a different one.";
   }
   return null;
 }

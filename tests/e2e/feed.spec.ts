@@ -37,10 +37,12 @@ test.describe("Feed", () => {
 
     // Should show the feed stage (or, with nothing published, its empty state).
     // feednext markup: .fn-root > .fn-stage > .fn-snap > .fn-slide
+    // Retrying locator: on a cold context the branded splash/boot can still be
+    // tearing down when domcontentloaded fires — an instant isVisible() raced
+    // it and read a black page (observed once as a false failure after 99 ok).
     const feedContent = page.locator(".fn-root").first();
     const emptyState = page.getByText("No videos yet");
-    const rendered = (await feedContent.isVisible().catch(() => false)) || (await emptyState.isVisible().catch(() => false));
-    expect(rendered).toBe(true);
+    await expect(feedContent.or(emptyState)).toBeVisible({ timeout: 30_000 });
   });
 
   // TEST B — Following tab redirects anonymous to login

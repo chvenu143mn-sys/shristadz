@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     // A failed token check is NOT "signed out". Swallowing it here handed
     // loadFeed a null viewer, which both served the logged-in user an
     // unpersonalised feed and wrote that shell into the shared feed:anon cache
-    // for every anonymous visitor. Let it fail loudly instead — same rule as
+    // for every anonymous visitor. Let it fail loudly instead  -  same rule as
     // src/lib/session.ts "RLS/permission errors must NOT look like logout".
     const { data: { user } } = await supabase.auth.getUser();
     const rl = await rateLimit({

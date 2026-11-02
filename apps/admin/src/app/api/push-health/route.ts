@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit } from "@/lib/validate";
 
 const EXPIRED_DAYS = 30;
@@ -15,7 +15,7 @@ function isExpiredRow(row: { last_seen_at: string | null; created_at: string | n
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -131,17 +131,17 @@ export async function GET(request: NextRequest) {
         userId: r.user_id,
         user_id: r.user_id,
         user,
-        userLabel: user ? user.name ?? user.username ?? user.email ?? "Unknown" : r.user_id?.slice(0, 8) ?? "—",
-        handle: user ? `@${user.username}` : "—",
+        userLabel: user ? user.name ?? user.username ?? user.email ?? "Unknown" : r.user_id?.slice(0, 8) ?? " - ",
+        handle: user ? `@${user.username}` : " - ",
         endpoint: r.endpoint,
-        endpointShort: r.endpoint ? `${r.endpoint.slice(0, 42)}…` : "—",
+        endpointShort: r.endpoint ? `${r.endpoint.slice(0, 42)}…` : " - ",
         userAgent: r.user_agent ?? null,
         deviceName: r.device_name ?? null,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
         lastSeenAt: r.last_seen_at,
         revokedAt: r.revoked_at,
-        lastSeen: lastSeen ? new Date(lastSeen).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—",
+        lastSeen: lastSeen ? new Date(lastSeen).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : " - ",
         createdAtLabel: r.created_at
           ? new Date(r.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })
           : "",

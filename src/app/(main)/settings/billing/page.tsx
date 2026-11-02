@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { getCurrentUser } from "@/lib/session";
 import { getUserSubscriptionStatus, resolveRazorpayPlan } from "@/lib/razorpay";
-import { enforceFlow, getFlowState } from "@/lib/flow/server";
+import { enforceFlow } from "@/lib/flow/server";
 import {
   getSubscription,
   getRemainingVideoQuota,
@@ -12,6 +12,12 @@ import {
   type PlanId,
 } from "@/lib/entitlements";
 import { getPricingConfig } from "@/lib/pricing-config";
+import {
+  getAccountPaths,
+  brandState,
+  creatorPathState,
+  canSeeBilling,
+} from "@/lib/account-paths";
 import { INTRO_OFFERS, STANDARD_PRICE_PAISE, toPlanOffer, type PlanOffer } from "@/lib/plan-presentation";
 import BillingClient from "./BillingClient";
 
@@ -29,9 +35,8 @@ export default async function BillingPage({
   const pathname = (await headers()).get("x-pathname") ?? "/settings/billing";
   await enforceFlow(pathname);
 
-  const [user, state, params] = await Promise.all([
+  const [user, params] = await Promise.all([
     getCurrentUser(),
-    getFlowState(),
     searchParams,
   ]);
   if (!user) {
@@ -42,15 +47,16 @@ export default async function BillingPage({
   const intentParam = params.intent;
   const intent = intentParam === "creator" ? "creator" : null;
 
-  const [subscription, config] = await Promise.all([
+  const [subscription, config, paths] = await Promise.all([
     getSubscription(user!.id),
     getPricingConfig(),
+    getAccountPaths(user!.id),
   ]);
   const entitlements = entitlementsFor(subscription);
 
   // Both reads below are INFORMATIVE, not load-bearing: usage counters and the
   // pending-checkout flag exist only to decorate this page. A missing column or
-  // an unreadable counter must degrade to "none recorded" — it must never 500
+  // an unreadable counter must degrade to "none recorded"  -  it must never 500
   // the one page whose job is to sell the plan.
   let quota = { used: 0, limit: entitlements.videoLimit, remaining: entitlements.videoLimit };
   try {
@@ -105,7 +111,7 @@ export default async function BillingPage({
     };
   }).filter((p) => p.visible !== false);
 
-  // Purchase gating comes from the server catalog — links no longer decide
+  // Purchase gating comes from the server catalog  -  links no longer decide
   // what is sellable. ELITE is invite-only: never self-serve.
   const purchasable = {
     FREE: { monthly: false, annual: false },
@@ -127,7 +133,7 @@ export default async function BillingPage({
     ELITE: null,
   } satisfies Record<PlanId, { firstPaise: number; thenPaise: number } | null>;
 
-  // Kept only for the dunning retry fallback below — never passed to the
+  // Kept only for the dunning retry fallback below  -  never passed to the
   // client, which resolves sellability from the server catalog instead.
   const links = {
     PRO: process.env.RAZORPAY_LINK_PRO ?? null,
@@ -143,6 +149,29 @@ export default async function BillingPage({
           supportEmail: process.env.SUPPORT_EMAIL ?? "support@getnayi.com",
         }
       : null;
+
+  // Purchasing access. `paths` and `isCreator` come from the same account
+  // contract the settings page uses, so the nav entry and this route agree on
+  // who is allowed in. Unapproved visitors are NOT redirected away  -  the route
+  // is also the creator-application landing page (?intent=creator)  -  they get
+  // the checklist and read-only plan detail instead of a checkout.
+  const isCreator = await hasCreatorCapability(user!.id, paths.role);
+  const approved = canSeeBilling({
+    role: paths.role,
+    creatorCapability: isCreator,
+    brandApplication: paths.brandApplication,
+  });
+
+  // The checklist shown first to an unapproved visitor: their real application
+  // state for each path, straight from the account contract.
+  const application = {
+    creator: creatorPathState({
+      role: paths.role,
+      capability: isCreator,
+      latestApplication: paths.creatorApplication,
+    }),
+    brand: brandState(paths.role, paths.brandApplication, paths.brandProfileComplete),
+  };
 
   return (
     <BillingClient
@@ -164,9 +193,11 @@ export default async function BillingPage({
         annualNote: config.annualNote,
       }}
       intent={intent}
-      isCreator={await hasCreatorCapability(user!.id, state.role)}
-      creatorSetupComplete={state.creatorSetupComplete}
+      isCreator={isCreator}
+      approved={approved}
+      application={application}
       pendingCheckout={pendingCheckout}
+      dunning={dunning}
     />
   );
 }

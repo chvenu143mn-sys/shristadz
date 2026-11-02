@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
+import type { Json } from "@/types/database.types";
 
 export async function GET(request: Request) {
   const rl = await rateLimit({ key: `blocks:${ipKey(request)}`, limit: 60, windowMs: 60_000 });
@@ -18,13 +19,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Failed to load blocked users" }, { status: 500 });
   }
 
-  const blocked = (Array.isArray(data) ? data : []).map((b: Record<string, unknown>) => ({
-    id: b.id,
-    name: b.name,
-    username: b.username,
-    avatarUrl: b.image ?? "",
-    blockedAt: b.blockedAt,
-  }));
+  const blocked = (Array.isArray(data) ? data : []).map((b: Json) => {
+    const row = b as { id?: unknown; name?: unknown; username?: unknown; image?: unknown; blockedAt?: unknown };
+    return {
+      id: row.id,
+      name: row.name,
+      username: row.username,
+      avatarUrl: row.image ?? "",
+      blockedAt: row.blockedAt,
+    };
+  });
 
   return NextResponse.json({ blocked });
 }

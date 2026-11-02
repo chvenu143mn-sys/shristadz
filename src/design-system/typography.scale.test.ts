@@ -15,7 +15,7 @@ describe('Typography Scale', () => {
   });
 });
 
-describe('Font Invariant — Geist Sans premium (regression-locked)', () => {
+describe('Font Invariant  -  Geist Sans premium (regression-locked)', () => {
   it('sans[0] is var(--font-geist-sans)', () => {
     expect(typography.fontFamily.sans[0]).toBe('var(--font-geist-sans)');
   });

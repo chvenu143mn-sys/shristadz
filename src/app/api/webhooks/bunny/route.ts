@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStreamVideo } from "@/lib/bunny";
 import { isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import type { Json } from "@/types/database.types";
 
 const ENCODE_DONE = new Set([3, 4]);
 const ENCODE_FAILED = new Set([5]);
@@ -115,7 +116,7 @@ export async function POST(request: Request) {
     if (!allowlistWarned) {
       allowlistWarned = true;
       console.warn(
-        "[webhooks/bunny] BUNNY_WEBHOOK_ALLOWED_IPS is empty — IP allowlist protection is OFF; " +
+        "[webhooks/bunny] BUNNY_WEBHOOK_ALLOWED_IPS is empty  -  IP allowlist protection is OFF; " +
           "accepting signed webhooks from any caller."
       );
     }
@@ -180,11 +181,11 @@ export async function POST(request: Request) {
       ENCODE_FAILED.has(status) ? `Bunny encode failed with status ${status}` : null;
     let resolved = ENCODE_DONE.has(status);
     // Compensation below runs only for definitively-broken assets. A transient
-    // stream-lookup failure must NOT trigger it — the asset may be healthy.
+    // stream-lookup failure must NOT trigger it  -  the asset may be healthy.
     let assetBroken = ENCODE_FAILED.has(status);
 
     // 4.2: verify the transcoded asset is actually playable before declaring
-    // success — a webhook with status 3/4 but a missing/locked asset means
+    // success  -  a webhook with status 3/4 but a missing/locked asset means
     // the video would be dead on arrival.
     if (ENCODE_DONE.has(status)) {
       try {
@@ -212,14 +213,14 @@ export async function POST(request: Request) {
     // Journal insert, not an upsert: the unique index on fingerprint is PARTIAL
     // (`WHERE fingerprint IS NOT NULL`), and PostgREST emits a bare
     // `ON CONFLICT (fingerprint) DO NOTHING` for ignoreDuplicates, which cannot
-    // infer a partial index — every delivery died on 42P10 here and the
+    // infer a partial index  -  every delivery died on 42P10 here and the
     // compensation below never ran. A plain insert lets the index itself
     // report the redelivery.
     const { data, error } = await supabase
       .from("webhook_events")
       .insert({
         source: "bunny",
-        payload: payload as object,
+        payload: payload as unknown as NonNullable<Json>,
         fingerprint,
         error_message,
         resolved,
@@ -235,7 +236,7 @@ export async function POST(request: Request) {
     // Compensation for definitively-broken assets: the bytes will never play,
     // so (a) hide the PENDING row before moderation can approve a dead player,
     // (b) refund the uploader's monthly slot, (c) tell them to re-upload.
-    // Best-effort only — the journal row above is the source of truth and
+    // Best-effort only  -  the journal row above is the source of truth and
     // this must never turn a recorded webhook into a 500.
     if (assetBroken && !redelivery) {
       try {
@@ -265,7 +266,7 @@ export async function POST(request: Request) {
               userId: ownerId,
               type: "MODERATION",
               title: "Video processing failed",
-              body: "Your video could not be processed. Your upload slot was refunded — please try uploading again.",
+              body: "Your video could not be processed. Your upload slot was refunded  -  please try uploading again.",
             })
             .then(
               () => undefined,

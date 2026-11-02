@@ -4,8 +4,8 @@ import { NextResponse } from "next/server";
  * Shared preamble for the panel's bulk mutation routes
  * (videos / deals / comments `PATCH .../bulk`).
  *
- * All three are the same skeleton — parse body → validate `ids` → validate the
- * enum → clean ids → update → notify → audit — and all three used to carry their
+ * All three are the same skeleton  -  parse body → validate `ids` → validate the
+ * enum → clean ids → update → notify → audit  -  and all three used to carry their
  * own copy of that skeleton. The copies had drifted: one had a type guard the
  * others lacked, and none of them stripped the PostgREST filter metacharacters
  * the admin `.or()` escapers strip elsewhere in this app.

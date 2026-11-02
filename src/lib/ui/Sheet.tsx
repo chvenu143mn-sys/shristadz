@@ -5,7 +5,6 @@ import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/utils/cn";
 import { haptics } from "@/lib/haptics";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
-import "@/features/native/native.css";
 
 type SheetProps = React.ComponentPropsWithoutRef<typeof SheetPrimitive.Root> & {
   showHandle?: boolean;
@@ -98,49 +97,47 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
 
     return (
       <SheetPrimitive.Root open={open} onOpenChange={onOpenChange} {...props}>
-        {open ? (
-          <SheetPrimitive.Portal>
-            <SheetPrimitive.Overlay
-              className="ui-sheet-overlay ntv-overlay-enter"
-              onClick={close}
-            />
-            <SheetPrimitive.Content
-              ref={(node) => {
-                if (typeof ref === "function") ref(node);
-                else if (ref) ref.current = node;
-              }}
-              aria-modal
-              className={cn("ui-sheet-panel no-scrollbar", dragY > 0 ? "" : "animate-slide-up")}
-              style={{
-                transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
-                paddingBottom: "calc(env(safe-area-inset-bottom) + var(--kb-h, 0px))",
-              }}
-              onOpenAutoFocus={(e) => {
-                const node = e.currentTarget as HTMLElement;
-                const target =
-                  node.querySelector<HTMLElement>(
-                    "[data-autofocus], button:not([aria-disabled='true']), input, select, textarea, [tabindex]:not([tabindex='-1'])"
-                  ) ?? node;
-                target.focus({ preventScroll: true });
-                e.preventDefault();
-              }}
-            >
-              <SheetPrimitive.Title className="ui-visually-hidden">{title}</SheetPrimitive.Title>
-              {showHandle && (
-                <div
-                  data-handle
-                  onPointerDown={onHandlePointerDown}
-                  onPointerMove={onHandlePointerMove}
-                  onPointerUp={onHandlePointerUp}
-                  onPointerCancel={onHandlePointerUp}
-                  className="ui-sheet-handle"
-                  aria-hidden
-                />
-              )}
-              {children}
-            </SheetPrimitive.Content>
-          </SheetPrimitive.Portal>
-        ) : null}
+        <SheetPrimitive.Portal>
+          <SheetPrimitive.Overlay
+            className="ui-sheet-overlay ui-sheet-enter"
+            onClick={close}
+          />
+          <SheetPrimitive.Content
+            ref={(node) => {
+              if (typeof ref === "function") ref(node);
+              else if (ref) ref.current = node;
+            }}
+            aria-modal
+            className={cn("ui-sheet-panel no-scrollbar", open ? "ui-sheet-open" : "ui-sheet-closed")}
+            style={{
+              transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
+              paddingBottom: "calc(env(safe-area-inset-bottom) + var(--kb-h, 0px))",
+            }}
+            onOpenAutoFocus={(e) => {
+              const node = e.currentTarget as HTMLElement;
+              const target =
+                node.querySelector<HTMLElement>(
+                  "[data-autofocus], button:not([aria-disabled='true']), input, select, textarea, [tabindex]:not([tabindex='-1'])"
+                ) ?? node;
+              target.focus({ preventScroll: true });
+              e.preventDefault();
+            }}
+          >
+            <SheetPrimitive.Title className="ui-visually-hidden">{title}</SheetPrimitive.Title>
+            {showHandle && (
+              <div
+                data-handle
+                onPointerDown={onHandlePointerDown}
+                onPointerMove={onHandlePointerMove}
+                onPointerUp={onHandlePointerUp}
+                onPointerCancel={onHandlePointerUp}
+                className="ui-sheet-handle"
+                aria-hidden
+              />
+            )}
+            {children}
+          </SheetPrimitive.Content>
+        </SheetPrimitive.Portal>
       </SheetPrimitive.Root>
     );
   }

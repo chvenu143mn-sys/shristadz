@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  * The boot layer uses this on cold start to (a) confirm the server-resolved
  * destination and (b) distinguish "still resolving" from "failed", so the
  * splash can never be the last thing a user sees. It exposes NO authoritative
- * mutation path — every field is read-only.
+ * mutation path  -  every field is read-only.
  */
 export async function GET(request: NextRequest) {
   const path = new URL(request.url).searchParams.get("path") ?? "/feed";

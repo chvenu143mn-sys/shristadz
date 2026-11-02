@@ -120,9 +120,9 @@ describe("useAdminAction", () => {
     const { result } = renderHook(() => useAdminAction());
 
     await act(async () => {
-      await result.current.run("save", { url: "/api/items", networkError: "Request failed — try again" });
+      await result.current.run("save", { url: "/api/items", networkError: "Request failed  -  try again" });
     });
-    expect(result.current.errors.save).toBe("Request failed — try again");
+    expect(result.current.errors.save).toBe("Request failed  -  try again");
     expect(result.current.busy).toBe(false);
   });
 

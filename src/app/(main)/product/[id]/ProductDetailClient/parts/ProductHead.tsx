@@ -91,7 +91,7 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
             )}
           </p>
         )}
-        <p className="pd-price-note">Price as shown by the creator — may have changed at the store</p>
+        <p className="pd-price-note">Price as shown by the creator  -  may have changed at the store</p>
       </div>
 
       <div className="pd-fact-strip" aria-label="Product facts">
@@ -132,7 +132,7 @@ export function ProductHead({ product, nonAffiliateDisclosure, linkUnavailable }
           {formatCount(clickCount)} store {clickCount === 1 ? "click" : "clicks"}
         </span>
 
-        {product.isAffiliate && <span className="pd-affiliate-note">Affiliate link — the creator may earn a commission</span>}
+        {product.isAffiliate && <span className="pd-affiliate-note">Affiliate link  -  the creator may earn a commission</span>}
 
         {nonAffiliateDisclosure && (
           <span className="pd-disclosure">

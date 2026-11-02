@@ -49,8 +49,9 @@ as $$
   select d.id, d."brandId", d.title, d.description, d.url, d."imageUrl",
          d."mrp", d."salePrice", d."discountPercent", d."couponCode",
          d."endsAt", d."viewCount", d."tapCount", d."createdAt",
-         u.name, u.username, u.image, u."isVerified"
+         u.name, u.username, u.image, coalesce(bp."isBrandVerified", false) as brand_verified
   from public."Deal" d
+  left join public."BrandProfile" bp on bp."userId" = d."brandId"
   join public."User" u on u.id = d."brandId"
   where public.deal_in_window(d.status, d."startsAt", d."endsAt")
     and (p_category is null or d."categoryId" = p_category)

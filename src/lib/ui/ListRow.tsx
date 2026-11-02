@@ -1,7 +1,8 @@
 import { cn } from "@/utils/cn";
+import "@/features/ui/ui.css";
+import { colors } from "@/design-system";
 import { ChevronRight } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import "@/features/ui/ui.css";
 
 type ListRowProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: LucideIcon;
@@ -18,7 +19,7 @@ export function ListRow({ icon: Icon, label, value, chevron = true, className, .
           <Icon size={18} />
         </span>
       )}
-      <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 15, color: "#FFFFFF" }}>{label}</span>
+      <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 15, color: colors.ink }}>{label}</span>
       {value && <span style={{ flexShrink: 0, fontSize: 12, color: "rgba(255,255,255,.48)" }}>{value}</span>}
       {chevron && <ChevronRight size={18} style={{ flexShrink: 0, color: "rgba(255,255,255,.48)" } as React.CSSProperties} />}
     </button>

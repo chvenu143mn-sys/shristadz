@@ -229,7 +229,7 @@ describe("MfaClient disable + recovery transitions", () => {
 
     expect(call(1).init.body).toBe('{"action":"recovery-codes","code":"654321"}');
     expect(screen.getByText("aaaa-bbbb")).toBeInTheDocument();
-    expect(toastMock).toHaveBeenCalledWith("Recovery codes generated — save them now");
+    expect(toastMock).toHaveBeenCalledWith("Recovery codes generated  -  save them now");
   });
 
   it("reports a codes failure instead of rendering an empty grid", async () => {
@@ -256,7 +256,7 @@ describe("MfaClient email-code transitions", () => {
 
     expect(call(1).init.body).toBe('{"action":"email-enable-start"}');
     expect(screen.getByLabelText("Enter the 6-digit code")).toBeInTheDocument();
-    expect(toastMock).toHaveBeenCalledWith("Code sent — check your inbox");
+    expect(toastMock).toHaveBeenCalledWith("Code sent  -  check your inbox");
   });
 
   it("PATCHes email-enable with the emailed code and reports the new state", async () => {

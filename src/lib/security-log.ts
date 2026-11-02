@@ -16,7 +16,7 @@ import { createClient } from "@supabase/supabase-js";
 const loggedWindows = new Map<string, number>();
 
 // Money/security events worth paging the operator for. Everything else stays
-// DB-only. ALERT_WEBHOOK_URL is optional — unset means log-only.
+// DB-only. ALERT_WEBHOOK_URL is optional  -  unset means log-only.
 const ALERT_TYPES: Record<"main" | "admin", ReadonlySet<string>> = {
   main: new Set([
     "webhook_signature_invalid",
@@ -55,7 +55,7 @@ export function maskEmail(email: string): string {
 
 function alertSummary(key: string, detail: Record<string, unknown>): string {
   const bits = Object.entries(detail ?? {}).map(([k, v]) => `${k}: ${String(v).slice(0, 120)}`);
-  return `Key \`${key}\` — ${bits.length ? bits.join(" · ") : "no detail"}`;
+  return `Key \`${key}\`  -  ${bits.length ? bits.join(" · ") : "no detail"}`;
 }
 
 // Discord wants { embeds: [...] }, Slack wants { text/attachments }. Auto-detect
@@ -118,7 +118,7 @@ async function alertIfNeeded(
       console.error("[security-log] alert webhook failed:", err instanceof Error ? err.message : String(err));
     });
   } catch (err) {
-    // never break the caller — but a failed ops alert must leave a trace
+    // never break the caller  -  but a failed ops alert must leave a trace
     console.error("[security-log] alert webhook failed:", err instanceof Error ? err.message : String(err));
   }
 }
@@ -131,7 +131,7 @@ function shouldLog(type: string, key: string, windowMs: number): boolean {
   loggedWindows.set(mapKey, Date.now());
   if (loggedWindows.size > 5000) {
     // Evict the OLDEST window (Map iterates in insertion order) rather than
-    // clearing all — clearing re-enables spam that the limiter was suppressing.
+    // clearing all  -  clearing re-enables spam that the limiter was suppressing.
     const firstKey = loggedWindows.keys().next().value;
     if (firstKey !== undefined) loggedWindows.delete(firstKey);
   }
@@ -157,6 +157,7 @@ export type SecurityEventType =
   | "plan_transition_rejected"
   | "subscription_activated"
   | "subscription_denied"
+  | "subscription_cancelled"
   | "subscription_reconciled";
 
 export async function logSecurityEvent(
@@ -187,7 +188,7 @@ export async function logSecurityEvent(
     });
     await alertIfNeeded(type, scope, key, detail);
   } catch (err) {
-    // logging must never break the request it runs on — but a lost security
+    // logging must never break the request it runs on  -  but a lost security
     // event must be visible in runtime logs, not silently discarded.
     console.error(
       "[security-log] failed to record event:",

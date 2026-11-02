@@ -1,6 +1,6 @@
 /**
  * Minimal distributed key-value over Upstash Redis REST (or KV aliases),
- * with an in-memory fallback when unconfigured — same posture as
+ * with an in-memory fallback when unconfigured  -  same posture as
  * rate-limit-store.ts. Used for single-use gate tokens, gate attempt
  * counting, and TOTP replay protection, which must all work across
  * serverless instances (per-instance Maps break claim + replay + throttle).
@@ -69,7 +69,7 @@ export async function kvSet(key: string, value: string, ttlSeconds: number): Pro
   }
 }
 
-/** SET key value EX ttl NX — true when this call won the key (single-use claim). */
+/** SET key value EX ttl NX  -  true when this call won the key (single-use claim). */
 export async function kvSetNX(key: string, value: string, ttlSeconds: number): Promise<boolean> {
   try {
     const result = await restCall(["SET", key, value, "EX", String(ttlSeconds), "NX"]);
@@ -102,7 +102,7 @@ export async function kvDel(key: string): Promise<void> {
  * token's "one-time" property was advisory. GETDEL makes the claim one round
  * trip with no interleaving window.
  *
- * The memory fallback is equally atomic — JS is single-threaded, and there is no
+ * The memory fallback is equally atomic  -  JS is single-threaded, and there is no
  * await between the read and the delete.
  */
 export async function kvGetDel(key: string): Promise<string | null> {

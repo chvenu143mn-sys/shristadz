@@ -7,6 +7,7 @@ import { OptimizedImage } from "./OptimizedImage";
 import { ContextMenu } from "@/components/native/ContextMenu";
 import { Card } from "./Card";
 import "@/features/ui/ui.css";
+import { colors } from "@/design-system";
 
 type ProductCardProps = {
   image: string;
@@ -43,8 +44,8 @@ export function ProductCard({ image, name, price, href, className }: ProductCard
     <Card className={cn("overflow-hidden", className)}>
       <OptimizedImage src={image} alt={name} aspectRatio="1 / 1" />
       <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 16 }}>
-        <h3 style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>{name}</h3>
-        <p style={{ fontSize: 15, fontWeight: 600, color: "#FFFFFF" }}>{price}</p>
+        <h3 style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 17, fontWeight: 600, color: colors.ink }}>{name}</h3>
+        <p style={{ fontSize: 15, fontWeight: 600, color: colors.ink }}>{price}</p>
         {destination && href && (
           <button type="button" onClick={() => openStoreLink(href)} className="ui-product-cta">
             Shop

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 type CategoryRow = { id: string; name: string };
 
 /**
- * CREATOR SETUP — the step that was missing between "subscribed" and "workspace".
+ * CREATOR SETUP  -  the step that was missing between "subscribed" and "workspace".
  *
  * Before this, a creator who paid landed on the workspace with no profile and no
  * indication of what to do next; the plan/billing surface and the creator area

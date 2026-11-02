@@ -17,6 +17,7 @@
     "isolatedModules": true,
     "jsx": "preserve",
     "incremental": true,
+    "allowImportingTsExtensions": true,
     "plugins": [
       {
         "name": "next"
@@ -41,6 +42,7 @@
     "startup-docs",
     "apps",
     "tests/e2e",
+    "tests/edge-runtime",
     "supabase/functions",
     "playwright.config.ts",
     "Pentest-Swarm-AI",

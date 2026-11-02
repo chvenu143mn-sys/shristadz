@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { isStorageConfigured, isStreamConfigured } from "@/lib/bunny";
 import { redis } from "@/lib/redis";
+import { getCircuitBreakerMetrics, getAllCircuitBreakers } from "@/lib/circuit-breaker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ function safeEqual(a: string, b: string): boolean {
  * Public liveness: a single boolean (SEC-015).
  *
  * The per-integration `{supabase, redis, bunnyStream, bunnyStorage}` breakdown
- * told an unauthenticated caller exactly which mitigations were live — e.g.
+ * told an unauthenticated caller exactly which mitigations were live  -  e.g.
  * "redis: unconfigured" means every rate limit in the app is per-instance
  * memory rather than a shared store. The detail is still available to the
  * operator behind CRON_SECRET, and the admin panel has its own
@@ -62,6 +63,13 @@ export async function GET(request: Request): Promise<Response> {
         bunnyStream: isStreamConfigured() ? ("ok" as const) : ("unconfigured" as const),
         bunnyStorage: isStorageConfigured() ? ("ok" as const) : ("unconfigured" as const),
       },
+      circuitBreakers: getCircuitBreakerMetrics(),
+      circuitBreakerStates: Object.fromEntries(
+        Array.from(getAllCircuitBreakers().entries()).map(([name, cb]) => [
+          name,
+          cb.metrics.state,
+        ])
+      ),
     },
     { status: ok ? 200 : 503, headers: noStore }
   );

@@ -39,7 +39,7 @@ type VersionRow = {
 const SEVERITIES = ["MINOR", "IMPORTANT", "MATERIAL", "CRITICAL"];
 
 function formatDate(value: string | null): string {
-  if (!value) return "—";
+  if (!value) return " - ";
   return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
@@ -414,7 +414,7 @@ export default function LegalDocumentDetailPage() {
         {preview && (
           <div className="flex flex-col gap-3 px-5 pb-8">
             <h2 className="text-body font-semibold text-ink">
-              {document?.title} — {preview.version}
+              {document?.title}  -  {preview.version}
             </h2>
             <StatusBadge status={preview.status} />
             <p className="text-micro text-ink-3">

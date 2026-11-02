@@ -1,9 +1,9 @@
-// Analytics service — consent-gated PostHog + Microsoft Clarity integration, lazy-loaded.
+// Analytics service  -  consent-gated PostHog + Microsoft Clarity integration, lazy-loaded.
 // Neither SDK is loaded until ANALYTICS is granted: no cookies, no requests,
 // no globals before an explicit "Accept all" (any undecided/declined browser
 // never touches posthog-js or clarity.ms). OPTIONAL_TRACKING additionally unlocks masked
-// session recording. A decline after init calls opt_out_capturing() — the SDK's
-// own consent flag flips immediately, in-session, without a reload — and Clarity
+// session recording. A decline after init calls opt_out_capturing()  -  the SDK's
+// own consent flag flips immediately, in-session, without a reload  -  and Clarity
 // is flipped to no-consent mode via `consentv2` (no cookies, per-page id).
 import { getConsentState } from "@/lib/consent-client";
 
@@ -15,7 +15,7 @@ type ClarityConsentState = { ad_Storage: "granted" | "denied"; analytics_Storage
 // advertising, and granting it is what makes Clarity set Microsoft's ad
 // measurement cookies (_uetvid/_uetmsclkid + a bing.com sync pixel). Our
 // privacy policy and Cookie & Tracking Policy both promise no advertising
-// cookies — this flag is what keeps that true. Heatmaps/replay are
+// cookies  -  this flag is what keeps that true. Heatmaps/replay are
 // analytics_Storage, so nothing we actually need is lost.
 const CLARITY_GRANTED: ClarityConsentState = { ad_Storage: "denied", analytics_Storage: "granted" };
 const CLARITY_DENIED: ClarityConsentState = { ad_Storage: "denied", analytics_Storage: "denied" };
@@ -117,7 +117,7 @@ export async function applyAnalyticsConsent(): Promise<void> {
   if (analytics === "unknown") return;
   if (analytics === "declined") {
     stopClarity(); // Loaded earlier, consent withdrawn in-session → no-consent mode.
-    if (!process.env.NEXT_PUBLIC_POSTHOG_KEY || !client) return; // Never loaded — nothing to stop.
+    if (!process.env.NEXT_PUBLIC_POSTHOG_KEY || !client) return; // Never loaded  -  nothing to stop.
     client.opt_out_capturing();
     client.set_config({ disable_session_recording: true });
     return;

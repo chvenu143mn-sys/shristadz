@@ -5,6 +5,16 @@ import Link from "next/link";
 import { Sheet } from "@/lib/ui/Sheet";
 import { useToast } from "@/lib/ui/Toast";
 
+type DealCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  slotCount: number;
+  availableSlots: number;
+  isActive: boolean;
+};
+
 type DealForm = {
   title: string;
   url: string;
@@ -12,9 +22,10 @@ type DealForm = {
   salePrice: string;
   description: string;
   endsAt: string;
+  categorySlug: string;
 };
 
-const emptyForm: DealForm = { title: "", url: "", mrp: "", salePrice: "", description: "", endsAt: "" };
+const emptyForm: DealForm = { title: "", url: "", mrp: "", salePrice: "", description: "", endsAt: "", categorySlug: "" };
 
 type FormError = { message: string; href?: string; linkLabel?: string };
 
@@ -24,6 +35,8 @@ export function PostDealSheet() {
   const [form, setForm] = useState<DealForm>(emptyForm);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<FormError | null>(null);
+  const [categories, setCategories] = useState<DealCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
 
   const field = (key: keyof DealForm) => (e: { target: { value: string } }) =>
     setForm((prev) => ({ ...prev, [key]: e.target.value }));
@@ -31,11 +44,41 @@ export function PostDealSheet() {
   const onOpenChange = (next: boolean) => {
     if (next) {
       setOpen(true);
+      setForm({ ...emptyForm, categorySlug: "" });
+      setError(null);
+      fetchCategories();
       return;
     }
     if (busy) return;
     setError(null);
     setOpen(false);
+  };
+
+  const fetchCategories = async () => {
+    setCategoriesLoading(true);
+    try {
+      const res = await fetch("/api/deal-categories");
+      if (res.ok) {
+        const data = await res.json();
+        const cats = data.categories ?? [];
+        if (cats.length > 0) {
+          setForm((p) => ({ ...p, categorySlug: cats[0].slug }));
+        }
+        setCategories(cats.map((c: any) => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          description: c.description,
+          slotCount: c.slotCount,
+          availableSlots: c.availableSlots,
+          isActive: c.isActive,
+        })));
+      }
+    } catch {
+      // ignore fetch errors for categories
+    } finally {
+      setCategoriesLoading(false);
+    }
   };
 
   const submit = async (e: FormEvent) => {
@@ -54,6 +97,7 @@ export function PostDealSheet() {
           salePrice: form.salePrice === "" ? null : form.salePrice,
           description: form.description === "" ? null : form.description,
           endsAt: form.endsAt === "" ? null : form.endsAt,
+          category_slug: form.categorySlug || undefined,
         }),
       });
       const body = await res.json().catch(() => ({}));
@@ -74,6 +118,23 @@ export function PostDealSheet() {
           href: "/brand/application",
           linkLabel: "Complete your brand profile",
         });
+        return;
+      }
+      if (res.status === 403 && body?.code === "DEAL_PLAN_REQUIRED") {
+        setError({
+          message: body?.error || "Deal posting requires an active subscription",
+          href: "/settings/billing",
+          linkLabel: "Upgrade your plan",
+        });
+        return;
+      }
+      if (
+        res.status === 403 &&
+        (body?.code === "DEAL_LIMIT_REACHED" || body?.code === "CATEGORY_SLOTS_EXHAUSTED")
+      ) {
+        // Refetch categories to update available slots, then show error
+        await fetchCategories();
+        setError({ message: body?.error || "No slots available in this category" });
         return;
       }
       if (res.status === 403) {
@@ -120,7 +181,7 @@ export function PostDealSheet() {
                 className="br-deal-input"
                 value={form.title}
                 onChange={field("title")}
-                placeholder="Weekend sale — up to 40% off"
+                placeholder="Weekend sale  -  up to 40% off"
                 maxLength={80}
                 autoComplete="off"
               />
@@ -184,6 +245,30 @@ export function PostDealSheet() {
                 maxLength={500}
                 placeholder="What makes this deal worth tapping?"
               />
+            </label>
+
+            <label className="br-deal-field">
+              <span className="br-deal-label">Deal category</span>
+              {categoriesLoading ? (
+                <span className="br-deal-input" style={{ opacity: 0.6 }}>Loading categories…</span>
+              ) : (
+                <select
+                  className="br-deal-input br-deal-input--select"
+                  value={form.categorySlug}
+                  onChange={field("categorySlug")}
+                  disabled={categories.length === 0}
+                >
+                  {categories.length === 0 ? (
+                    <option value="">No categories available</option>
+                  ) : (
+                    categories.map((cat) => (
+                      <option key={cat.slug} value={cat.slug}>
+                        {cat.name} ({cat.availableSlots}/{cat.slotCount} slots available)
+                      </option>
+                    ))
+                  )}
+                </select>
+              )}
             </label>
 
             <div className="br-deal-actions">

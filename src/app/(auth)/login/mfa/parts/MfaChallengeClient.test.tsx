@@ -143,7 +143,7 @@ describe("MfaChallengeClient send flow", () => {
     });
 
     expect(sendEmailMfaCodeMock).toHaveBeenCalledTimes(1);
-    expect(toastMock).toHaveBeenCalledWith("Code sent — check your email");
+    expect(toastMock).toHaveBeenCalledWith("Code sent - check your email");
     expect(screen.getByText("60s")).toBeInTheDocument();
 
     await act(async () => {

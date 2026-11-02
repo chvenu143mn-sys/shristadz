@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { storageService, STORAGE_KEYS } from "@/services/storage";
 
 /**
@@ -10,7 +10,7 @@ import { storageService, STORAGE_KEYS } from "@/services/storage";
  * an `onboarded` flag in localStorage, which made required onboarding both
  * skippable (nothing server-side enforced it) and unreliable (a fresh browser
  * made an onboarded user redo it). Onboarding, creator status, plan and quota
- * are owned by the server — see src/lib/flow/state.ts and src/lib/flow/server.ts.
+ * are owned by the server  -  see src/lib/flow/state.ts and src/lib/flow/server.ts.
  */
 type AppState = {
   guest: boolean;
@@ -50,18 +50,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const persist = (next: AppState) => {
+  const persist = useCallback((next: AppState) => {
     setState(next);
     storageService.set(STORAGE_KEYS.appState, next);
-  };
+  }, []);
 
-  const signIn = (name: string) =>
-    persist({ ...state, signedIn: true, guest: false, userName: name });
-  const continueAsGuest = () => persist({ ...state, guest: true, signedIn: false });
-  const signOut = () => persist({ ...defaults });
+  const signIn = useCallback(
+    (name: string) => persist({ ...state, signedIn: true, guest: false, userName: name }),
+    [persist, state]
+  );
+  const continueAsGuest = useCallback(
+    () => persist({ ...state, guest: true, signedIn: false }),
+    [persist, state]
+  );
+  const signOut = useCallback(() => persist({ ...defaults }), [persist]);
+
+  const value = useMemo(
+    () => ({ ...state, signIn, continueAsGuest, signOut }),
+    [state, signIn, continueAsGuest, signOut]
+  );
 
   return (
-    <AppContext.Provider value={{ ...state, signIn, continueAsGuest, signOut }}>
+    <AppContext.Provider value={value}>
       {children}
     </AppContext.Provider>
   );

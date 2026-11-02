@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/session";
 import { canViewAnalytics } from "@/lib/entitlements";
 import { VideoAnalyticsView, type VideoAnalytics } from "@/features/analytics/VideoAnalyticsView";
 import { BackAnchor } from "@/components/navigation/BackAnchor";
+import { colors } from "@/design-system";
 import "@/features/settings/settings.css";
 
 export const dynamic = "force-dynamic";
@@ -68,7 +69,7 @@ export default async function VideoAnalyticsPage({
                   marginTop: 18,
                   borderRadius: 999,
                   background: "var(--color-accent-cta)",
-                  color: "#fff",
+                  color: colors.ink,
                   fontSize: 13,
                   fontWeight: 700,
                   textDecoration: "none",

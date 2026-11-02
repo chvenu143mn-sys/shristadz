@@ -3,6 +3,7 @@ import { Tag, Plus, Pencil, Trash2 } from "lucide-react";
 import { formatPrice } from "@/utils/format";
 import { discountPercent } from "../hooks/pricing";
 import type { ProductData } from "../types";
+import { colors } from "@/design-system";
 
 export function ProductsSection({
   products,
@@ -38,7 +39,7 @@ export function ProductsSection({
                 <span style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", fontSize: 12 }}>
                   {p.price ? <span style={{ fontWeight: 700 }}>{formatPrice(p.price)}</span> : null}
                   {p.mrp && discount != null ? <s style={{ color: "var(--up-ink-3)", fontSize: 11 }}>{formatPrice(p.mrp)}</s> : null}
-                  {discount != null ? <span style={{ color: "#E8491D", fontWeight: 700, fontSize: 11 }}>{discount}% OFF</span> : null}
+                  {discount != null ? <span style={{ color: colors.accent, fontWeight: 700, fontSize: 11 }}>{discount}% OFF</span> : null}
                   {p.couponCode ? <span style={{ border: "1px dashed rgba(255,255,255,.2)", padding: "1px 6px", borderRadius: 999, fontSize: 11 }}>{p.couponCode}</span> : null}
                 </span>
               </span>

@@ -2,7 +2,7 @@
 
 import { TriangleAlert } from "lucide-react";
 import { cn } from "@/utils/cn";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 
 type ErrorStateProps = {
   title?: string;
@@ -16,7 +16,10 @@ export function ErrorState({
   description = "We couldn't load this content",
   onRetry,
   className,
-}: ErrorStateProps) {
+  code,
+  retryAfterSeconds,
+}: ErrorStateProps & { code?: string; retryAfterSeconds?: number }) {
+  const isRateLimited = code === "RATE_LIMITED";
   return (
     <div
       role="alert"
@@ -26,8 +29,14 @@ export function ErrorState({
       )}
     >
       <TriangleAlert size={28} strokeWidth={1.75} className="text-ink-3" aria-hidden="true" />
-      <h2 className="text-headline text-ink">{title}</h2>
-      <p className="max-w-[280px] text-body text-ink-3">{description}</p>
+      <h2 className="text-headline text-ink">{isRateLimited ? "Slow down a moment" : title}</h2>
+      <p className="max-w-[280px] text-body text-ink-3">
+        {isRateLimited
+          ? retryAfterSeconds && retryAfterSeconds > 0
+            ? `Too many requests. Please try again in ${retryAfterSeconds} seconds.`
+            : "Too many requests. Please wait a moment, then try again."
+          : description}
+      </p>
       {onRetry && (
         <Button
           variant="primary"

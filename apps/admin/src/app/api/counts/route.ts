@@ -1,33 +1,37 @@
 import { NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
     await logAdminAction({ action: "counts.view", request });
 
-    const [{ count: totalVideos }, { count: totalUsers }, { count: openReports }] = await Promise.all([
-      admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "PUBLISHED"),
-      admin.from("User").select("id", { count: "exact", head: true }),
-      admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
-    ]);
-
-    const [{ count: creatorCount }] = await Promise.all([
-      admin.from("User").select("id", { count: "exact", head: true }).eq("role", "CREATOR"),
-    ]);
-
     const weekStart = new Date();
     weekStart.setDate(weekStart.getDate() - 6);
     weekStart.setHours(0, 0, 0, 0);
 
-    const [{ data: videos }, { data: viewRows }, { data: users }, { data: reports }] = await Promise.all([
-      admin.from("Video").select("id, title, createdAt, status").gte("createdAt", weekStart.toISOString()).order("createdAt", { ascending: false }),
-      admin.from("Video").select("viewCount").eq("status", "PUBLISHED"),
+    const [
+      { count: totalVideos },
+      { count: totalUsers },
+      { count: openReports },
+      { count: creatorCount },
+      { data: videos },
+      { data: totalViewsRaw },
+      { data: users },
+      { data: reports },
+    ] = await Promise.all([
+      admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "PUBLISHED"),
+      admin.from("User").select("id", { count: "exact", head: true }),
+      admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
+      admin.from("User").select("id", { count: "exact", head: true }).eq("role", "CREATOR"),
+      admin.from("Video").select("title, createdAt").gte("createdAt", weekStart.toISOString()).order("createdAt", { ascending: false }),
+      admin.rpc("admin_total_view_count"),
       admin.from("User").select("id, name, username, role, createdAt").order("createdAt", { ascending: false }).limit(10),
       admin.from("Report").select("id, reason, status, createdAt").order("createdAt", { ascending: false }).limit(10),
     ]);
@@ -45,7 +49,7 @@ export async function GET(request: Request) {
     }
     const weeklyUploads = days.map((d) => uploadsByDay[d] ?? 0);
 
-    const totalViews = (viewRows ?? []).reduce((sum, v) => sum + (v.viewCount ?? 0), 0);
+    const totalViews = Number(totalViewsRaw ?? 0);
 
     const activity = [
       ...(videos ?? []).map((v) => ({ type: "video", text: `New video: ${v.title}`, time: v.createdAt, createdAt: v.createdAt })),
@@ -70,6 +74,6 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("Admin counts API error:", error);
-    return NextResponse.json({ error: "Failed to fetch counts" }, { status: 500 });
+    return adminError(request, "Failed to fetch counts", 500);
   }
 }

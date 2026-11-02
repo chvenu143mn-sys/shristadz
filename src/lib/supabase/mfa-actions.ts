@@ -12,7 +12,26 @@ import {
   readPendingMfaSession,
 } from "@/lib/mfa-session";
 import { isSafeRedirectPath } from "@/lib/redirect";
+import { kvSetNX } from "@/lib/kv";
 import type { AuthResult } from "@/lib/supabase/actions";
+
+const MFA_REPLAY_TTL_SECONDS = 5 * 60;
+
+function mfaStepKey(userId: string, step: number): string {
+  return `mfa-step:${userId}:${step}`;
+}
+
+function currentTotpStep(): number {
+  return Math.floor(Date.now() / 1000 / 30);
+}
+
+async function mfaStepReplayed(userId: string, step: number): Promise<boolean> {
+  // Distributed single-use claim: a TOTP stepcode must never verify twice,
+  // on any instance. kvSetNX is atomic  -  false means this exact step was
+  // already consumed within the window. Falls back to per-instance memory
+  // when KV is unconfigured (same posture as the rate-limit store).
+  return !(await kvSetNX(mfaStepKey(userId, step), "1", MFA_REPLAY_TTL_SECONDS));
+}
 
 const CHALLENGE_SEND = { limit: 6, windowMs: 600_000 } as const;
 const CHALLENGE_VERIFY = { limit: 10, windowMs: 600_000 } as const;
@@ -38,7 +57,7 @@ function siteOrigin(): string {
 /**
  * Send (or resend) the email second-factor code.
  *
- * Only reachable while a valid PENDING ticket is held — i.e. after the password
+ * Only reachable while a valid PENDING ticket is held  -  i.e. after the password
  * step actually succeeded. That is the property that stops this endpoint being
  * used to spam codes to arbitrary addresses or to bypass the password.
  */
@@ -119,7 +138,7 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
   let accepted = false;
   let method: "email" | "totp" | "recovery" = "email";
 
-  // 1. Email code — Supabase verifies the token it emailed.
+  // 1. Email code  -  Supabase verifies the token it emailed.
   if (!accepted && mfa?.emailOtpEnabled && user.email && /^\d{6}$/.test(code)) {
     const { data, error } = await supabase.auth.verifyOtp({
       email: user.email,
@@ -140,15 +159,43 @@ export async function verifyMfaChallenge(_prev: AuthResult, formData: FormData):
       .eq("id", pendingUserId)
       .maybeSingle();
     if (profile?.totpSecret) {
-      const { verifyTotp } = await import("@/lib/totp");
-      if (/^\d{6}$/.test(code) && verifyTotp(profile.totpSecret, code)) {
+      const { verifyTotp, totpMatches } = await import("@/lib/totp");
+      // Single-use step claim: mirror the admin panel guard (actions.ts:289-294).
+      // The claim is consumed BEFORE verifyTotp, so a replayed code within its
+      // 30s window either fails the claim (MFA_REPLAY) or  -  if it was already
+      // consumed  -  fails verifyTotp on the next step. Claim-then-verify ordering
+      // burns the step even on clock-edge failures (fail-closed).
+      const step = (() => {
+        const cleaned = code.replace(/\s+/g, "");
+        if (!/^\d{6}$/.test(cleaned)) return null;
+        for (let i = 1; i >= -1; i--) {
+          if (totpMatches(profile.totpSecret, (currentTotpStep() + i) * 30, cleaned)) {
+            return currentTotpStep() + i;
+          }
+        }
+        return null;
+      })();
+      if (step === null) {
+        // Could not map code to a deterministic step  -  verify statelessly
+        // as before, but still record nothing claimable.
+        if (/^\d{6}$/.test(code) && verifyTotp(profile.totpSecret, code)) {
+          accepted = true;
+          method = "totp";
+        }
+      } else if (await mfaStepReplayed(pendingUserId, step)) {
+        void logSecurityEvent("mfa_verify_failed", "main", pendingUserId, {
+          at: new Date().toISOString(),
+          kind: "replay",
+        });
+        return { error: "That code isn't valid. Try again." };
+      } else if (verifyTotp(profile.totpSecret, code)) {
         accepted = true;
         method = "totp";
       }
     }
   }
 
-  // 3. Recovery code — single use, consumed with a compare-and-swap: the UPDATE
+  // 3. Recovery code  -  single use, consumed with a compare-and-swap: the UPDATE
   // only lands if totpRecoveryCodes still equals the exact value we validated.
   // A concurrent request that consumed the code first makes this match zero
   // rows, so the code can never be accepted twice (SEC-07).

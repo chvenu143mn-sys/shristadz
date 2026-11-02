@@ -208,6 +208,15 @@ export async function acknowledgeLegalUpdate(
   return data as { ok: boolean };
 }
 
+export async function grantConsent(
+  supabase: SupabaseClient,
+  purpose: string
+): Promise<{ ok: boolean }> {
+  const { data, error } = await supabase.rpc("grant_consent", { p_purpose: purpose });
+  if (error) throw error;
+  return data as { ok: boolean };
+}
+
 export async function withdrawConsent(
   supabase: SupabaseClient,
   purpose: string

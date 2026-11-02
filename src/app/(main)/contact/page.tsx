@@ -5,7 +5,7 @@ import "@/features/static/static.css";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Get in touch with the Getnayi team — support, business, and privacy requests.",
+  description: "Get in touch with the Getnayi team  -  support, business, and privacy requests.",
   alternates: { canonical: "/contact" },
 };
 

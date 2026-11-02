@@ -6,5 +6,5 @@ export const zIndex = {
   nav: 40,
   sheet: 50,
   toast: 60,
-  critical: 100,
+  critical: 9999,
 } as const;

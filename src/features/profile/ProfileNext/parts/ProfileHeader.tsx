@@ -1,10 +1,10 @@
 "use client";
-import { Avatar } from "@/components/ui/Avatar";
-import { VerifiedBadge } from "@/components/ui/Badge";
-import type { TabId } from "../types";
+import { Avatar } from "@/lib/ui/Avatar";
+import { VerifiedBadge } from "@/lib/ui/Badge";
+import type { ProfileMe, TabId } from "../types";
 
 type ProfileHeaderProps = {
-  me: any;
+  me: ProfileMe;
   displayName: string;
   handle: string;
   bio: string | null;

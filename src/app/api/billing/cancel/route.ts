@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, BILLING_CANCEL } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
-import { getUserSubscriptionStatus } from "@/lib/razorpay";
 import { getSubscription } from "@/lib/entitlements";
 
 export const runtime = "nodejs";
@@ -13,23 +12,24 @@ export const dynamic = "force-dynamic";
  *
  * The cancellation is:
  * 1. Authenticated (user must be signed in)
- * 2. Authorized (user must own the subscription — verified by planRef)
+ * 2. Authorized (user must own the subscription  -  verified by planRef)
  * 3. Rate-limited (5/hour per user)
- * 4. Idempotent (Razorpay idempotency key — cancelling an already-cancelled sub is a no-op)
+ * 4. Idempotent (Razorpay idempotency key  -  cancelling an already-cancelled sub is a no-op)
  */
 export async function POST(request: Request) {
   const ip = ipKey(request);
 
-  const rateCheck = await rateLimit({
+  const ipRatePromise = rateLimit({
     key: `billing-cancel:ip:${ip}`,
     ...BILLING_CANCEL,
   });
-  if (!rateCheck.ok) {
-    return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many attempts");
-  }
+  const parsePromise = request.json().catch(() => ({}));
 
   try {
-    const user = await getCurrentUser();
+    const [rateCheck, user] = await Promise.all([ipRatePromise, getCurrentUser()]);
+    if (!rateCheck.ok) {
+      return rateLimitedResponse(rateCheck.retryAfterMs ?? 60_000, "Too many attempts");
+    }
     if (!user) {
       return NextResponse.json(
         { error: { code: "UNAUTHORIZED", message: "Sign in to continue" } },
@@ -37,21 +37,22 @@ export async function POST(request: Request) {
       );
     }
 
-    // Parse body — cancelAtPeriodEnd defaults to true (industry standard)
-    const body = await request.json().catch(() => ({}));
-    const cancelAtPeriodEnd = body.cancelAtPeriodEnd !== false;
-
-    // Rate limit per user
-    const userRateCheck = await rateLimit({
-      key: `billing-cancel:user:${user.id}`,
-      ...BILLING_CANCEL,
-    });
+    // Parse body  -  cancelAtPeriodEnd defaults to true (industry standard)
+    // Rate limit per user runs in parallel with the parse.
+    const [body, userRateCheck] = await Promise.all([
+      parsePromise,
+      rateLimit({
+        key: `billing-cancel:user:${user.id}`,
+        ...BILLING_CANCEL,
+      }),
+    ]);
     if (!userRateCheck.ok) {
       return rateLimitedResponse(
         userRateCheck.retryAfterMs ?? 3_600_000,
         "Too many cancellation attempts"
       );
     }
+    const cancelAtPeriodEnd = body.cancelAtPeriodEnd !== false;
 
     // Fetch current subscription status
     const subscription = await getSubscription(user.id);
@@ -82,15 +83,15 @@ export async function POST(request: Request) {
       );
     }
 
-    // Idempotency: if the subscription is already being cancelled (pending),
-    // return success without re-triggering
-    const dbStatus = await getUserSubscriptionStatus(user.id);
-
-    // Check if already in process of being cancelled via pendingSubscriptionId
-    // For now, we check the webhook_events for a recent cancellation event
-    // This is a simple idempotency guard
-    const now = new Date();
-    const idempotencyKey = `cancel_${user.id}_${Math.floor(now.getTime() / 1000)}`;
+    // Idempotency: the key is stable for a given subscription + cancel mode so
+    // a double-click, a retry after a timeout, or a replayed request all collapse
+    // into ONE Razorpay operation (Razorpay dedupes on the key for 24h). It used
+    // to embed epoch seconds, so two calls a second apart produced two different
+    // keys and the second was treated as new work. Razorpay subscriptions cannot
+    // be un-cancelled, so a stable key never blocks a legitimate retry.
+    const idempotencyKey = `cancel_${subscription.providerRef}_${
+      cancelAtPeriodEnd ? "cycle_end" : "immediate"
+    }`;
 
     const razorpayKey = process.env.RAZORPAY_KEY_ID;
     const razorpaySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -123,7 +124,7 @@ export async function POST(request: Request) {
         console.error("[billing/cancel] Razorpay API error:", response.status, err);
 
         if (response.status === 400) {
-          // Already cancelled — treat as success
+          // Already cancelled  -  treat as success
           return NextResponse.json({
             ok: true,
             message: "Subscription is already cancelled",
@@ -137,7 +138,10 @@ export async function POST(request: Request) {
       const result = await response.json();
 
       await logSecurityEvent(
-        "subscription_activated", // closest event type for cancellation
+        // Was "subscription_activated" with a comment calling it the "closest
+        // event type", which made every cancellation show up in activation
+        // queries  -  the exact opposite of what happened.
+        "subscription_cancelled",
         "main",
         user.id,
         {

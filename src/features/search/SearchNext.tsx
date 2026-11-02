@@ -2,14 +2,19 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { ChevronLeft, Search, X, TrendingUp, Clock, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Search, SearchX, TrendingUp, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import "./search.css";
 import { trendingSearches } from "@/lib/constants";
 import { highlightMatch } from "@/lib/hashtags";
+import { apiErrorMessage } from "@/lib/api-error";
 import { openStoreLink } from "@/lib/open-store";
 import { isAllowedProductUrl, destinationDomain } from "@/lib/product-url";
 import { cn } from "@/utils/cn";
+import { VerifiedBadge } from "@/lib/ui/Badge";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
+import { optimizedImageUrl, responsiveSrcSet } from "@/lib/image";
+import { colors } from "@/design-system";
 
 const SEARCH_LIMIT = 16;
 const DEBOUNCE_MS = 300;
@@ -93,35 +98,44 @@ function useRecentSearches(): {
     try {
       const raw = localStorage.getItem(RECENT_STORAGE_KEY);
       if (raw) setQueries(JSON.parse(raw));
-    } catch {}
+    } catch {
+      // Unreadable or corrupt history starts the recents list empty.
+    }
   }, []);
 
-  const persist = (newQueries: string[]) => {
+  const persist = useCallback((next: string[]) => {
+    const capped = next.slice(0, MAX_RECENT);
+    setQueries(capped);
     try {
-      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(newQueries.slice(0, MAX_RECENT)));
-    } catch {}
-    setQueries(newQueries.slice(0, MAX_RECENT));
-  };
-
-  const add = useCallback((q: string) => {
-    const trimmed = q.trim();
-    if (!trimmed) return;
-    setQueries((prev) => {
-      const next = [trimmed, ...prev.filter((x) => x !== trimmed)];
-      persist(next);
-      return next.slice(0, MAX_RECENT);
-    });
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(capped));
+    } catch {
+      // Recents are convenience only; a quota error must not fail the search itself.
+    }
   }, []);
 
-  const remove = useCallback((q: string) => {
-    setQueries((prev) => {
-      const next = prev.filter((x) => x !== q);
-      persist(next);
-      return next;
-    });
-  }, []);
+  // A state updater must stay pure: React may re-invoke it (StrictMode,
+  // concurrent rebase), and calling setState for the same component from inside
+  // another setState updater is unsupported. The old `add`/`remove`/`clear`
+  // each did both the localStorage write and a nested setQueries from *inside*
+  // the updater, which dropped or duplicated entries intermittently. Compute
+  // `next` in the handler and hand it to persist() once.
+  const add = useCallback(
+    (q: string) => {
+      const trimmed = q.trim();
+      if (!trimmed) return;
+      persist([trimmed, ...queries.filter((x) => x !== trimmed)]);
+    },
+    [persist, queries]
+  );
 
-  const clear = useCallback(() => persist([]), []);
+  const remove = useCallback(
+    (q: string) => {
+      persist(queries.filter((x) => x !== q));
+    },
+    [persist, queries]
+  );
+
+  const clear = useCallback(() => persist([]), [persist]);
 
   return { queries, add, remove, clear };
 }
@@ -143,7 +157,10 @@ function fetchSearch(query: string, tab: TabId, page: number): Promise<SearchRes
     .then(async (r) => {
       if (!r.ok) {
         const data = await r.json().catch(() => null);
-        throw new Error(data?.error?.message || `Search failed (${r.status})`);
+        // /api/search answers with a plain-string `error` on 500 and an
+        // `{code, message}` object on 429; reading only `.message` silently
+        // dropped the server diagnostic and always fell back to the status.
+        throw new Error(apiErrorMessage(data?.error, `Search failed (${r.status})`));
       }
       return (r.json() as Promise<SearchResponse>) ?? { error: "Unexpected response" };
     })
@@ -222,20 +239,21 @@ function VideoCard({ v, query }: { v: VideoResult; query: string }) {
   return (
     <Link href={`/feed?v=${v.id}`} className="sr-card">
       {v.thumbnailUrl ? (
-        <img
-          src={v.thumbnailUrl}
+        <OptimizedImage
+          src={optimizedImageUrl(v.thumbnailUrl, { width: 480 })}
+          srcSet={responsiveSrcSet(v.thumbnailUrl, { widths: [240, 480] }) || undefined}
           alt={v.title}
-          loading="lazy"
+          width={480}
           sizes="(max-width: 768px) 50vw, 240px"
         />
       ) : (
-        <div className="sr-card-scrim" style={{ background: "#111318" }} />
+        <div className="sr-card-scrim" style={{ background: colors.surface }} />
       )}
       {duration && <span className="sr-card-duration">{duration}</span>}
       <div className="sr-card-meta">
         <div className="sr-card-creator">
           {creator?.image ? (
-            <img src={creator.image} alt={creator.username} width={18} height={18} loading="lazy" />
+            <OptimizedImage src={optimizedImageUrl(creator.image, { width: 36, height: 36, fit: "cover" })} alt={creator.username} width={18} height={18} />
           ) : null}
           <span>{creator?.username || "unknown"}</span>
         </div>
@@ -246,13 +264,38 @@ function VideoCard({ v, query }: { v: VideoResult; query: string }) {
 
 function ProductCard({ p, query }: { p: ProductResult; query: string }) {
   const store = p.url ? destinationDomain(p.url) : null;
-  const isExternal = p.url && isAllowedProductUrl(p.url) && store;
+  const canOpen = Boolean(p.url && isAllowedProductUrl(p.url) && store);
+  const open = () => {
+    if (canOpen && p.url) openStoreLink(p.url);
+  };
 
   return (
-    <div className="sr-product-card" onClick={() => isExternal && openStoreLink(p.url)}>
+    <div
+      className={`sr-product-card${canOpen ? "" : " sr-product-card--static"}`}
+      onClick={open}
+      role={canOpen ? "button" : undefined}
+      tabIndex={canOpen ? 0 : undefined}
+      onKeyDown={
+        canOpen
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                open();
+              }
+            }
+          : undefined
+      }
+      aria-label={canOpen ? `Open ${p.title} on ${store}` : undefined}
+    >
       <div className="sr-product-img">
         {p.imageUrl ? (
-          <img src={p.imageUrl} alt={p.title} loading="lazy" sizes="(max-width: 768px) 50vw, 240px" />
+          <OptimizedImage
+            src={optimizedImageUrl(p.imageUrl, { width: 480 })}
+            srcSet={responsiveSrcSet(p.imageUrl, { widths: [240, 480] }) || undefined}
+            alt={p.title}
+            width={480}
+            sizes="(max-width: 768px) 50vw, 240px"
+          />
         ) : null}
       </div>
       <div className="sr-product-meta">
@@ -291,11 +334,15 @@ function CreatorRow({ u, query, href }: { u: CreatorResult; query: string; href:
     <Link href={href} className="sr-row">
       <div className="sr-avatar-placeholder">
         {u.image ? (
-          <img src={u.image} alt={displayName} className="sr-avatar-img" loading="lazy" />
+          <OptimizedImage src={optimizedImageUrl(u.image, { width: 88, height: 88, fit: "cover" })} alt={displayName} width={44} height={44} className="sr-avatar-img" />
         ) : (
           <span className="sr-avatar-initial">{u.username?.[0]?.toUpperCase() || "?"}</span>
         )}
-        {u.isVerified && <span className="sr-verified-check" aria-label="Verified" title="Verified" />}
+        {u.isVerified && (
+          <span className="sr-verified-check">
+            <VerifiedBadge size={14} />
+          </span>
+        )}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="sr-title">
@@ -370,6 +417,7 @@ export function SearchNext() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const inFlightRef = useRef(false);
 
   const debouncedQuery = useDebounce(query, DEBOUNCE_MS);
   const { queries: recent, add: addRecent, remove: removeRecent, clear: clearRecent } = useRecentSearches();
@@ -408,6 +456,7 @@ export function SearchNext() {
         setResults({ all: [], videos: [], products: [], hashtags: [], creators: [], brands: [] });
         setLoading(false);
         setError(null);
+        inFlightRef.current = false;
         return;
       }
 
@@ -449,6 +498,7 @@ export function SearchNext() {
         setError(err instanceof Error ? err.message : String(err));
       } finally {
         setLoading(false);
+        inFlightRef.current = false;
       }
     };
 
@@ -464,7 +514,8 @@ export function SearchNext() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting && !loading && !error) {
+        if (entries[0]?.isIntersecting && !error && !inFlightRef.current) {
+          inFlightRef.current = true;
           setPage((p) => p + 1);
         }
       },
@@ -473,7 +524,7 @@ export function SearchNext() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNext, loading, error, debouncedQuery]);
+  }, [hasNext, error, debouncedQuery]);
 
   const handleSearchSubmit = () => {
     addRecent(query.trim());
@@ -514,7 +565,8 @@ export function SearchNext() {
   }, [tab, videos, products, hashtags, creators, brands]);
 
   return (
-    <div className="sr-root">
+    <div className="sr-root" role="main">
+      <h1 className="sr-only">Search</h1>
       <div className="sr-shell">
         {/* ── TopBar: back button + search bar ── */}
         <div className="sr-topbar">
@@ -625,7 +677,7 @@ export function SearchNext() {
           <>
             {error ? (
               <div className="sr-empty">
-                <img src="/illustrations/assets/error/error-generic.svg" alt="" width="140" height="140" aria-hidden="true" />
+                <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
                 <h3 className="sr-empty-title">Search failed</h3>
                 <p className="sr-empty-sub">{error}</p>
                 <button
@@ -646,7 +698,7 @@ export function SearchNext() {
             ) : visibleResults.count === 0 ? (
               // No results
               <div className="sr-empty">
-                <img src="/illustrations/assets/empty/empty-search.svg" alt="" width="140" height="140" aria-hidden="true" />
+                <SearchX size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
                 <h3 className="sr-empty-title">No results for &quot;{debouncedQuery}&quot;</h3>
                 <p className="sr-empty-sub">Try searching for products, creators, or hashtags on Getnayi.</p>
                 <button

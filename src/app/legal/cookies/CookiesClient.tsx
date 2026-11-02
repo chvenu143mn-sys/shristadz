@@ -1,87 +1,88 @@
 "use client";
 
-import { useState } from "react";
-import { HelpCircle, Download, Check } from "lucide-react";
+import { Download, Check } from "lucide-react";
+import { useConsent } from "@/providers/consent-context";
 import "@/features/legal/legal.css";
 
 type CookieCategory = {
   id: string;
   name: string;
   description: string;
-  enabled: boolean;
+  locked: boolean;
+  purpose: "ANALYTICS" | "OPTIONAL_TRACKING" | null;
   cookies: { name: string; purpose: string; expiration: string; provider: string }[];
 };
 
-const INITIAL_CATEGORIES: CookieCategory[] = [
+const CATEGORIES: CookieCategory[] = [
   {
     id: "essential",
-    name: "Essential Cookies",
-    description: "Required for basic functionality. Cannot be disabled.",
-    enabled: true,
+    name: "Strictly necessary",
+    description: "Required for the app to work. Always on.",
+    locked: true,
+    purpose: null,
     cookies: [
-      { name: "session_token", purpose: "Keep you signed in", expiration: "Session", provider: "Getnayi" },
-      { name: "csrf_token", purpose: "Protect against CSRF attacks", expiration: "Session", provider: "Getnayi" },
+      { name: "sb-*-auth-token", purpose: "Keeps you signed in", expiration: "Session", provider: "Getnayi" },
+      { name: "turnstile_*", purpose: "Spam verification during login", expiration: "Session", provider: "Cloudflare" },
     ],
   },
   {
     id: "analytics",
-    name: "Analytics Cookies",
-    description: "Help us understand how you use Getnayi to improve our service.",
-    enabled: false,
+    name: "Analytics",
+    description: "Usage statistics that show what needs improving. Set only after you allow analytics.",
+    locked: false,
+    purpose: "ANALYTICS",
     cookies: [
-      { name: "_ga", purpose: "Google Analytics identifier", expiration: "2 years", provider: "Google" },
-      { name: "_gid", purpose: "Google Analytics user distinction", expiration: "24 hours", provider: "Google" },
+      { name: "ph_*_posthog", purpose: "PostHog device and session identifier", expiration: "1 year", provider: "PostHog" },
+      { name: "_clck", purpose: "Clarity browser identifier", expiration: "1 year", provider: "Microsoft Clarity" },
     ],
   },
   {
-    id: "preferences",
-    name: "Preference Cookies",
-    description: "Remember your settings and preferences for a better experience.",
-    enabled: false,
+    id: "replay",
+    name: "Session replay",
+    description: "Recorded sessions that help us fix bugs. Set only after you allow session replay.",
+    locked: false,
+    purpose: "OPTIONAL_TRACKING",
     cookies: [
-      { name: "sound_preference", purpose: "Remember video audio setting", expiration: "1 year", provider: "Getnayi" },
-      { name: "feed_tab", purpose: "Remember feed tab selection", expiration: "1 year", provider: "Getnayi" },
+      { name: "_clsk", purpose: "Clarity session identifier", expiration: "24 hours", provider: "Microsoft Clarity" },
+      { name: "ph_*_posthog (replay)", purpose: "PostHog session recording", expiration: "1 year", provider: "PostHog" },
     ],
   },
   {
-    id: "marketing",
-    name: "Marketing Cookies",
-    description: "Used to deliver relevant ads and measure campaign effectiveness.",
-    enabled: false,
+    id: "local",
+    name: "Local storage",
+    description: "Stored in your browser only  -  never sent to a third party.",
+    locked: true,
+    purpose: null,
     cookies: [
-      { name: "__secure-3p", purpose: "Third-party tracking", expiration: "7 days", provider: "Advertising partners" },
-      { name: "ads_prefs", purpose: "Ad personalization", expiration: "90 days", provider: "Advertising partners" },
+      { name: "getnayi-consent:*", purpose: "Your privacy choices", expiration: "Until cleared", provider: "Getnayi" },
+      { name: "getnayi-pwa-installed", purpose: "Remembers that you installed the app", expiration: "Until cleared", provider: "Getnayi" },
     ],
   },
 ];
 
-function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: () => void; disabled?: boolean }) {
+function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: () => void; disabled?: boolean; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={onChange} className={checked ? "lg-toggle on" : "lg-toggle off"} style={disabled ? { opacity: 0.5 } : undefined}>
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={onChange} className={checked ? "lg-toggle on" : "lg-toggle off"} style={disabled ? { opacity: 0.5 } : undefined}>
       <span className="lg-toggleKnob">{checked && <Check size={12} strokeWidth={3} />}</span>
     </button>
   );
 }
 
 export default function CookiesClient() {
-  const [categories, setCategories] = useState<CookieCategory[]>(INITIAL_CATEGORIES);
-  const [saved, setSaved] = useState(false);
+  const { states, setPurpose } = useConsent();
 
-  const toggleCategory = (categoryId: string) => {
-    if (categoryId === "essential") return;
-    setSaved(false);
-    setCategories((prev) => prev.map((cat) => (cat.id === categoryId ? { ...cat, enabled: !cat.enabled } : cat)));
-  };
-
-  const handleSavePreferences = () => {
-    try {
-      localStorage.setItem("getnayi:cookie-preferences", JSON.stringify(categories));
-    } catch {}
-    setSaved(true);
-  };
+  const isOn = (purpose: "ANALYTICS" | "OPTIONAL_TRACKING") => states[purpose] === "granted";
+  const toggle = (purpose: "ANALYTICS" | "OPTIONAL_TRACKING") => setPurpose(purpose, !isOn(purpose));
+  const isEnabled = (category: CookieCategory) =>
+    category.locked ? true : category.purpose ? isOn(category.purpose) : false;
 
   const exportSettings = () => {
-    const blob = new Blob([JSON.stringify(categories, null, 2)], { type: "application/json" });
+    const data = CATEGORIES.map((category) => ({
+      category: category.name,
+      enabled: isEnabled(category),
+      cookies: category.cookies,
+    }));
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -94,22 +95,23 @@ export default function CookiesClient() {
     <main className="lg-shell lg-narrow">
       <p className="lg-eyebrow">Legal</p>
       <h1 className="lg-h1">Cookie Policy</h1>
-      <p className="lg-sub">We use cookies to enhance your experience. Manage your preferences below.</p>
+      <p className="lg-sub">Your choices apply immediately and, when you&apos;re signed in, are stored on your account.</p>
       <p className="lg-caption">Last updated: August 2026</p>
 
       <div className="lg-stack">
-        {categories.map((category) => (
+        {CATEGORIES.map((category) => (
           <div key={category.id} className="lg-card">
             <div className="lg-cardHead">
               <div>
                 <h2 className="lg-cardTitle">{category.name}</h2>
-                {!category.enabled && category.id !== "essential" && <span style={{ fontSize: 12, color: "var(--lg-ink-3)" }}>Disabled</span>}
+                {!isEnabled(category) && <span style={{ fontSize: 12, color: "var(--lg-ink-3)" }}>Disabled</span>}
               </div>
-              {category.id !== "essential" ? (
-                <Toggle checked={category.enabled} onChange={() => toggleCategory(category.id)} />
-              ) : (
-                <Toggle checked disabled onChange={() => {}} />
-              )}
+              <Toggle
+                checked={isEnabled(category)}
+                onChange={() => category.purpose && toggle(category.purpose)}
+                disabled={category.locked}
+                label={`${category.name} cookies`}
+              />
             </div>
             <p className="lg-cardDesc">{category.description}</p>
             <div className="lg-tableWrap">
@@ -136,18 +138,7 @@ export default function CookiesClient() {
         ))}
       </div>
 
-      <div className="lg-card" style={{ marginTop: 24, display: "flex", alignItems: "flex-start", gap: 12 }}>
-        <HelpCircle size={20} style={{ flex: "none", color: "var(--lg-accent)", marginTop: 2 }} />
-        <div>
-          <h3 className="lg-cardTitle" style={{ marginBottom: 6 }}>Third-Party Cookies</h3>
-          <p className="lg-cardDesc">Our advertising partners may also set cookies when you interact with their ads. These are separate from Getnayi&apos;s cookies and are governed by each partner&apos;s privacy policy. We do not control these cookies.</p>
-        </div>
-      </div>
-
       <div className="lg-btnStack">
-        <button type="button" onClick={handleSavePreferences} className="lg-btn lg-btn--primary">
-          {saved ? "Preferences saved" : "Save Preferences"}
-        </button>
         <button type="button" onClick={exportSettings} className="lg-btn lg-btn--secondary">
           <Download size={16} /> Export Settings
         </button>

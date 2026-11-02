@@ -13,8 +13,8 @@ const IDLE_TIMEOUT_MS =
   (Number.parseInt(process.env.ADMIN_IDLE_TIMEOUT_SECONDS ?? "28800", 10) || 28800) * 1000;
 
 // Secret-link gate: the admin panel only renders for a browser holding a
-// short-lived, device-bound ticket issued by /gate?key=... . The ticket is
-// `exp.<uaHash>.<sig>` — HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`) — so
+// short-lived, device-bound ticket issued by POST /gate (Authorization header) -> /gate?token=... . The ticket is
+// `exp.<uaHash>.<sig>`  -  HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`)  -  so
 // the raw key never leaves the server. Anyone without a valid ticket sees a
 // 404; nothing about the app leaks.
 const GATE_COOKIE = "gn_admin_gate";
@@ -43,9 +43,63 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+// Per-request Content-Security-Policy with a nonce (SEC-023).
+//
+// script-src previously shipped 'unsafe-inline' with no nonce in next.config.js,
+// while the main app had already moved to a per-request nonce + strict-dynamic.
+// Ported from src/middleware.ts buildCsp so an injection into an admin-rendered
+// string is not automatically script execution with the operator's live sb-*
+// session. Next.js reads the policy from the REQUEST header (to stamp the nonce
+// onto its own <script> tags) and the browser reads the same policy from the
+// RESPONSE header.
+//
+// style-src keeps 'unsafe-inline': Tailwind injects <style> at runtime, so
+// noncing styles would break every page. Script execution stays nonce-gated, so
+// inline styles cannot execute code.
+function buildCsp(nonce: string): string {
+  const isDev = process.env.NODE_ENV === "development";
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+    "frame-src 'self' https://challenges.cloudflare.com",
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'self'",
+    "form-action 'self'",
+    "upgrade-insecure-requests",
+  ].join("; ");
+}
+
+// CSP for /gate/*. Those routes are prerendered at build time, so the HTML can
+// never carry the per-request nonce minted below. A nonce policy makes browsers
+// ignore 'self', so every script tag was blocked and the unlock form never
+// hydrated  -  the page rendered but accepted no input. These routes expose no
+// user data and render no untrusted strings, so a nonce-less policy is safe here;
+// every authenticated route keeps the strict nonce CSP from buildCsp().
+const GATE_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+  "frame-src 'self' https://challenges.cloudflare.com",
+  "font-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+  "form-action 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
 // Ticket format: exp.<uaHash>.<sig> where sig = HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`).
 async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
-  const gateKey = process.env.ADMIN_ACCESS_KEY;
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   if (!gateKey) return false;
 
   const parts = ticket.split(".");
@@ -65,7 +119,7 @@ async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
 // HMAC-SHA256(ADMIN_ACCESS_KEY, `userId.exp`). Same signing scheme as the gate
 // ticket so the Edge proxy can validate it without node:crypto.
 async function verifyMfaTicket(ticket: string, userId: string): Promise<boolean> {
-  const gateKey = process.env.ADMIN_ACCESS_KEY;
+  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   if (!gateKey) return false;
 
   const parts = ticket.split(".");
@@ -82,8 +136,22 @@ async function verifyMfaTicket(ticket: string, userId: string): Promise<boolean>
 export async function proxy(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
 
+  // Per-request CSP nonce (SEC-023). Next.js stamps `nonce` onto the <script>
+  // tags it injects, but only when the policy is present on the forwarded
+  // REQUEST headers  -  so the nonce is minted once here and used on both sides.
+  const nonce = btoa(crypto.randomUUID());
+  const csp = buildCsp(nonce);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+  const next = (): NextResponse => NextResponse.next({ request: { headers: requestHeaders } });
+  const withCsp = (res: NextResponse): NextResponse => {
+    res.headers.set("Content-Security-Policy", csp);
+    return res;
+  };
+
   if (!process.env.ADMIN_ACCESS_KEY && process.env.NODE_ENV === "production") {
-    return new NextResponse("Service unavailable", { status: 503 });
+    return withCsp(new NextResponse("Service unavailable", { status: 503 }));
   }
 
   if (pathname.startsWith("/api") && request.method !== "OPTIONS") {
@@ -95,9 +163,11 @@ export async function proxy(request: NextRequest) {
       ? originHeader === `https://${host}` || originHeader === `http://${host}`
       : !originHeader;
     if (!sameOrigin && !allowlist.some((o) => originHeader === o)) {
-      return NextResponse.json(
-        { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
-        { status: 403 }
+      return withCsp(
+        NextResponse.json(
+          { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
+          { status: 403 }
+        )
       );
     }
     const key = ipKey(request);
@@ -110,17 +180,19 @@ export async function proxy(request: NextRequest) {
         { path: pathname.slice(0, 120), method: request.method },
         API_PROXY.windowMs
       );
-      return rateLimitedResponse(result.retryAfterMs ?? API_PROXY.windowMs);
+      return withCsp(rateLimitedResponse(result.retryAfterMs ?? API_PROXY.windowMs));
     }
   }
 
   if (request.method === "OPTIONS") {
-    return NextResponse.next();
+    return withCsp(NextResponse.next());
   }
 
   // The unlock link itself must be reachable without the gate cookie.
   if (pathname.startsWith("/gate")) {
-    return NextResponse.next();
+    const res = NextResponse.next();
+    res.headers.set("Content-Security-Policy", GATE_CSP);
+    return res;
   }
 
   if (process.env.ADMIN_ACCESS_KEY) {
@@ -136,30 +208,44 @@ export async function proxy(request: NextRequest) {
         { path: pathname.slice(0, 120), ua: (request.headers.get("user-agent") ?? "").slice(0, 200) }
       );
       // Hide the app entirely - it looks like the domain doesn't host it.
-      return new NextResponse("Not found", {
-        status: 404,
-        headers: { "X-Robots-Tag": "noindex, nofollow" },
-      });
+      // no-store: the negative response must never be cached (CDN or browser),
+      // so a ticket unlock takes effect immediately on the same client.
+      return withCsp(
+        new NextResponse("Not found", {
+          status: 404,
+          headers: {
+            "X-Robots-Tag": "noindex, nofollow",
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            Pragma: "no-cache",
+          },
+        })
+      );
     }
   }
 
   if (pathname === "/") {
-    return NextResponse.redirect(new URL("/dashboard", origin));
+    return withCsp(NextResponse.redirect(new URL("/dashboard", origin)));
   }
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
-    return NextResponse.next();
+    return withCsp(next());
   }
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseAnonKey) {
     if (process.env.NODE_ENV === "production") {
-      return new NextResponse("Service unavailable", { status: 503 });
+      return withCsp(new NextResponse("Service unavailable", { status: 503 }));
     }
-    return NextResponse.next({ request });
+    return withCsp(next());
   }
 
-  let response = NextResponse.next({ request });
+  let response = next();
+  // Cookies this proxy sets itself. A Supabase `setAll` (a token refresh during
+  // the User role query below) rebuilds `response` from scratch, so anything
+  // written straight onto the current object is discarded  -  and an idle stamp
+  // that never reaches the browser silently disarms the 8h timeout. Replaying
+  // this list on every rebuild makes the stamp survive reassignment.
+  const proxyCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
   const supabase = createServerClient(
     supabaseUrl,
     supabaseAnonKey,
@@ -170,8 +256,11 @@ export async function proxy(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = next();
           cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          );
+          proxyCookies.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options)
           );
         },
@@ -184,7 +273,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.redirect(new URL("/login", origin));
+    return withCsp(NextResponse.redirect(new URL("/login", origin)));
   }
 
   const { data: userData } = await supabase
@@ -195,7 +284,7 @@ export async function proxy(request: NextRequest) {
 
   if (!userData?.isAdmin && userData?.role !== "ADMIN") {
     const mainSite = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://getnayi.com";
-    return NextResponse.redirect(new URL(mainSite, origin));
+    return withCsp(NextResponse.redirect(new URL(mainSite, origin)));
   }
 
   // MFA gate: admins with TOTP enabled must hold a valid verified cookie
@@ -204,7 +293,7 @@ export async function proxy(request: NextRequest) {
     const mfaTicket = request.cookies.get(MFA_COOKIE)?.value;
     const mfaOk = mfaTicket ? await verifyMfaTicket(mfaTicket, user.id) : false;
     if (!mfaOk && !MFA_PATHS.some((p) => pathname.startsWith(p))) {
-      return NextResponse.redirect(new URL("/login/mfa", origin));
+      return withCsp(NextResponse.redirect(new URL("/login/mfa", origin)));
     }
   }
 
@@ -220,19 +309,25 @@ export async function proxy(request: NextRequest) {
     idleRes.cookies.delete(IDLE_COOKIE);
     idleRes.cookies.delete(MFA_COOKIE);
     idleRes.cookies.delete("gn_admin_mfa_pending");
-    return idleRes;
+    return withCsp(idleRes);
   }
-  response.cookies.set(IDLE_COOKIE, String(now), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 30 * 24 * 60 * 60,
-  });
+  const idleStamp = {
+    name: IDLE_COOKIE,
+    value: String(now),
+    options: {
+      httpOnly: true,
+      sameSite: "lax" as const,
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 30 * 24 * 60 * 60,
+    },
+  };
+  proxyCookies.push(idleStamp);
+  response.cookies.set(idleStamp.name, idleStamp.value, idleStamp.options);
 
-  return response;
+  return withCsp(response);
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.json|robots\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|css|js|woff2?|json|txt|ico)$).*)"],
 };

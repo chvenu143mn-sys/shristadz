@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ShieldCheck, ShieldOff, Copy, Check } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
 import { beginMfaSetup, confirmMfaSetup, disableMfa, generateMfaRecoveryCodes } from "@/lib/supabase/actions";
@@ -89,7 +90,7 @@ const eventLabels: Record<SecurityEvent["event_type"], string> = {
 };
 
 function eventColor(type: SecurityEvent["event_type"]): string {
-  if (type === "admin_login" || type === "subscription_activated") return "text-emerald-400";
+  if (type === "admin_login" || type === "subscription_activated") return "text-success";
   if (
     type === "new_device_login" ||
     type === "mfa_enabled" ||
@@ -100,13 +101,13 @@ function eventColor(type: SecurityEvent["event_type"]): string {
     type === "identity_unlinked" ||
     type === "subscription_reconciled"
   )
-    return "text-amber-400";
-  return "text-red-400";
+    return "text-warning";
+  return "text-error";
 }
 
 function summarize(detail: Record<string, unknown>): string {
   const keys = Object.keys(detail ?? {});
-  if (keys.length === 0) return "—";
+  if (keys.length === 0) return " - ";
   const json = JSON.stringify(detail);
   return json.length > 140 ? `${json.slice(0, 137)}…` : json;
 }
@@ -219,7 +220,7 @@ export default function SecurityPage() {
       <div className="grid grid-cols-2 gap-3 pb-5 lg:grid-cols-5">
         {statCards.map((card) => (
           <div key={card.label} className="rounded-rmd border border-line bg-surface p-4">
-            <p className={cn("text-body font-semibold", card.danger && card.value > 0 ? "text-red-400" : "text-ink")}>{card.value.toLocaleString("en-IN")}</p>
+            <p className={cn("text-body font-semibold", card.danger && card.value > 0 ? "text-error" : "text-ink")}>{card.value.toLocaleString("en-IN")}</p>
             <p className="pt-1 text-micro text-ink-3">{card.label}</p>
           </div>
         ))}
@@ -242,7 +243,7 @@ export default function SecurityPage() {
       </div>
 
       {error ? (
-        <p className="py-12 text-center text-micro text-red-400">{error}</p>
+        <p className="py-12 text-center text-micro text-error">{error}</p>
       ) : loading ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading security events…</p>
       ) : (
@@ -277,6 +278,8 @@ function MfaSection() {
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [generatingCodes, setGeneratingCodes] = useState(false);
   const [recoveryError, setRecoveryError] = useState("");
+  const [pendingDisable, setPendingDisable] = useState(false);
+  const [pendingCodes, setPendingCodes] = useState(false);
 
   useEffect(() => {
     beginMfaSetup().then((res) => {
@@ -301,8 +304,8 @@ function MfaSection() {
   }
 
   async function onDisable() {
-    if (!window.confirm("Disable two-factor authentication for this account?")) return;
     setDisabling(true);
+    setPendingDisable(false);
     const res = await disableMfa();
     setDisabling(false);
     if (res.error) {
@@ -321,13 +324,13 @@ function MfaSection() {
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
-      // clipboard unavailable — manual copy still possible
+      // clipboard unavailable  -  manual copy still possible
     }
   }
 
   async function onGenerateCodes() {
-    if (!window.confirm("Generate new recovery codes? Any previously generated codes stop working immediately.")) return;
     setGeneratingCodes(true);
+    setPendingCodes(false);
     setRecoveryError("");
     const res = await generateMfaRecoveryCodes();
     setGeneratingCodes(false);
@@ -345,7 +348,7 @@ function MfaSection() {
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
-      // clipboard unavailable — manual copy still possible
+      // clipboard unavailable  -  manual copy still possible
     }
   }
 
@@ -353,21 +356,21 @@ function MfaSection() {
     <div className="mb-5 rounded-rmd border border-line bg-surface p-5">
       <div className="flex items-center gap-2.5">
         {enabled ? (
-          <ShieldCheck size={18} className="text-emerald-400" />
+          <ShieldCheck size={18} className="text-success" />
         ) : (
           <ShieldOff size={18} className="text-ink-3" />
         )}
         <h2 className="text-label font-semibold text-ink">Two-factor authentication</h2>
       </div>
 
-      {setupError && <p className="pt-3 text-micro font-medium text-red-400">{setupError}</p>}
+      {setupError && <p className="pt-3 text-micro font-medium text-error">{setupError}</p>}
 
       {enabled ? (
         <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
           <p className="text-micro text-ink-3">
             Your admin login requires a 6-digit authenticator code.
           </p>
-          <Button variant="secondary" size="sm" onClick={onDisable} disabled={disabling}>
+          <Button variant="secondary" size="sm" onClick={() => setPendingDisable(true)} disabled={disabling}>
             {disabling ? "Disabling…" : "Disable MFA"}
           </Button>
         </div>
@@ -396,8 +399,8 @@ function MfaSection() {
               {confirming ? "Enabling…" : "Enable MFA"}
             </Button>
           </form>
-          {confirmState?.error && <p className="pt-2 text-micro font-medium text-red-400">{confirmState.error}</p>}
-          {confirmState?.success && <p className="pt-2 text-micro font-medium text-emerald-400">Two-factor authentication is now on.</p>}
+          {confirmState?.error && <p className="pt-2 text-micro font-medium text-error">{confirmState.error}</p>}
+          {confirmState?.success && <p className="pt-2 text-micro font-medium text-success">Two-factor authentication is now on.</p>}
         </div>
       ) : (
         <p className="pt-4 text-micro text-ink-3">Checking your setup…</p>
@@ -411,7 +414,7 @@ function MfaSection() {
           <div className="flex flex-wrap items-center gap-3 rounded-rsm border border-line bg-bg p-3">
             <code className="break-all font-mono text-micro text-ink">{secret}</code>
             <Button variant="ghost" size="sm" onClick={onCopySecret}>
-              {copying ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+              {copying ? <Check size={14} className="text-success" /> : <Copy size={14} />}
               {copying ? "Copied" : "Copy secret"}
             </Button>
           </div>
@@ -428,17 +431,17 @@ function MfaSection() {
           <p className="pb-2 text-label font-semibold text-ink">Recovery codes</p>
           <p className="pb-3 text-micro text-ink-3">
             Use a recovery code to sign in if you lose your authenticator. Each code is single-use. We show them to you
-            once — copy them somewhere safe (password manager, locked note).
+            once  -  copy them somewhere safe (password manager, locked note).
           </p>
-          {recoveryError && <p className="pb-2 text-micro font-medium text-red-400">{recoveryError}</p>}
+          {recoveryError && <p className="pb-2 text-micro font-medium text-error">{recoveryError}</p>}
           {!recoveryCodes ? (
-            <Button variant="secondary" size="sm" onClick={onGenerateCodes} disabled={generatingCodes}>
+            <Button variant="secondary" size="sm" onClick={() => setPendingCodes(true)} disabled={generatingCodes}>
               {generatingCodes ? "Generating…" : "Generate recovery codes"}
             </Button>
           ) : (
             <div className="rounded-rsm border border-line bg-bg p-3">
-              <p className="pb-2 text-micro text-amber-400">
-                Save these now — we will not show them again. The old set is now invalid.
+              <p className="pb-2 text-micro text-warning">
+                Save these now  -  we will not show them again. The old set is now invalid.
               </p>
               <ul className="grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-micro text-ink sm:grid-cols-4">
                 {recoveryCodes.map((c) => (
@@ -447,7 +450,7 @@ function MfaSection() {
               </ul>
               <div className="pt-3">
                 <Button variant="ghost" size="sm" onClick={onCopyCodes}>
-                  {copying ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                  {copying ? <Check size={14} className="text-success" /> : <Copy size={14} />}
                   {copying ? "Copied" : "Copy all"}
                 </Button>
               </div>
@@ -455,6 +458,51 @@ function MfaSection() {
           )}
         </div>
       )}
+
+      <Sheet open={pendingDisable} onOpenChange={(open) => { if (!open) setPendingDisable(false); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Disable two-factor authentication?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            This account will no longer require an authenticator code at login.
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingDisable(false)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              className="bg-like text-white hover:brightness-110"
+              disabled={disabling}
+              onClick={onDisable}
+            >
+              {disabling ? "Disabling…" : "Confirm"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+
+      <Sheet open={pendingCodes} onOpenChange={(open) => { if (!open) setPendingCodes(false); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Generate new recovery codes?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            Any previously generated codes stop working immediately.
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingCodes(false)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              disabled={generatingCodes}
+              onClick={onGenerateCodes}
+            >
+              {generatingCodes ? "Generating…" : "Confirm"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { ArrowUpRight, ShieldCheck, Bell, BellRing } from "lucide-react";
 import { openStoreLink } from "@/lib/open-store";
+import { isAllowedProductUrl } from "@/lib/product-url";
 import type { ProductDetailProduct } from "@/features/products/productDetail";
 
 type ProductCtaProps = {
@@ -88,6 +89,16 @@ export function ProductCta({
             <ShieldCheck size={14} strokeWidth={1.75} />
             <span>This seller hasn&rsquo;t been reviewed yet. Check prices and delivery details on their site before ordering.</span>
           </p>
+          {isAllowedProductUrl(product.url) && (
+            <button
+              type="button"
+              onClick={() => openStoreLink(product.url, product.id)}
+              className="pd-btn-secondary"
+            >
+              Visit {product.store.domain}
+              <ArrowUpRight size={14} strokeWidth={1.75} />
+            </button>
+          )}
           <p className="pd-cta-sub">
             Link takes you to <strong>{product.store.domain}</strong>
           </p>

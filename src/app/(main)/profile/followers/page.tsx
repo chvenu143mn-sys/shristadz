@@ -4,14 +4,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { Search, X, ChevronLeft, Compass, Upload, Bell, User, Bookmark, Video } from "lucide-react";
+import { Search, X, ChevronLeft, Compass, Upload, Bell, User, Bookmark, Video, TriangleAlert } from "lucide-react";
 import type { Creator } from "@/types";
-import { Avatar } from "@/components/ui/Avatar";
-import { VirtualList } from "@/components/ui/VirtualList";
-import { VerifiedBadge } from "@/components/ui/Badge";
+import { Avatar } from "@/lib/ui/Avatar";
+import { VirtualList } from "@/lib/ui/VirtualList";
+import { VerifiedBadge } from "@/lib/ui/Badge";
 import { apiCreatorCard } from "@/features/feed/mappers";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import "@/features/profile/profile.css";
+import "@/features/operate/operate.css";
 
 function FollowRow({ creator }: { creator: Creator }) {
   const router = useRouter();
@@ -81,22 +82,56 @@ export default function FollowersPage() {
   const debouncedQuery = useDebouncedValue(query, 200);
   const [list, setList] = useState<Creator[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError(null);
     fetch("/api/users/me/followers")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (!cancelled) setList((json?.users ?? []).map(apiCreatorCard));
+      .then((r) => {
+        if (!r.ok) throw new Error("request failed");
+        return r.json();
       })
-      .catch(() => {})
+      .then((json) => {
+        if (cancelled) return;
+        setList((json?.users ?? []).map(apiCreatorCard));
+        setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Couldn't load your followers. Try again.");
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setMoreError(false);
+    try {
+      const res = await fetch(`/api/users/me/followers?cursor=${encodeURIComponent(nextCursor)}`);
+      if (!res.ok) throw new Error("request failed");
+      const json = await res.json();
+      setList((prev) => {
+        const seen = new Set(prev.map((c) => c.id));
+        return [...prev, ...(json?.users ?? []).map(apiCreatorCard).filter((c: Creator) => !seen.has(c.id))];
+      });
+      setNextCursor(typeof json?.nextCursor === "string" ? json.nextCursor : null);
+    } catch {
+      setMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const results = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
@@ -148,20 +183,38 @@ export default function FollowersPage() {
 
       {loading ? (
         <div className="pf-listLoading">Loading…</div>
-      ) : results.length > 0 ? (
-        <div className="pf-listBody">
-          <VirtualList
-            items={results}
-            rowKey={(c) => c.id}
-            estimateSize={72}
-            height="100%"
-            rowClassName=""
-            renderItem={(c) => <FollowRow creator={c} />}
-          />
+      ) : error ? (
+        <div className="op-empty">
+          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
+          <p className="op-empty-title">Something went wrong</p>
+          <p className="op-empty-sub">{error}</p>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="op-btn-accent" style={{ marginTop: 16 }}>
+            Retry
+          </button>
         </div>
+      ) : results.length > 0 ? (
+        <>
+          <div className="pf-listBody">
+            <VirtualList
+              items={results}
+              rowKey={(c) => c.id}
+              estimateSize={72}
+              height="100%"
+              rowClassName=""
+              renderItem={(c) => <FollowRow creator={c} />}
+            />
+          </div>
+          {nextCursor && (
+            <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 16px" }}>
+              <button type="button" onClick={loadMore} disabled={loadingMore} className="op-btn-accent">
+                {moreError ? "Couldn't load more. Retry" : loadingMore ? "Loading…" : "Load more"}
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="pf-empty">
-          <img src="/illustrations/assets/empty/empty-people.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <User size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="pf-emptyTitle">{query ? "No results" : "No followers yet"}</p>
           <p className="pf-emptySub">
             {query ? `Nobody matching “${query}” follows you.` : "When people follow you, they'll show up here."}

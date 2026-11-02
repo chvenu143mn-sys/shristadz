@@ -4,6 +4,7 @@ import { ChevronLeft, X, Trash2 } from "lucide-react";
 import type { ProductData, LinkCheckResult } from "../types";
 import { ProductFormFields } from "./ProductFormFields";
 import { parsePriceInput } from "../hooks/pricing";
+import { colors } from "@/design-system";
 
 export function ProductSheet({
   open,
@@ -91,6 +92,9 @@ export function ProductSheet({
       void checkUrl();
     }, 800);
     return () => clearTimeout(t);
+    // Debounce keyed on the typed URL only. checkUrl/checking are read as
+    // in-flight guards on purpose: including them would restart the timer on
+    // every state flip and never let the check settle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, open]);
 
@@ -153,11 +157,23 @@ export function ProductSheet({
       ? "Enter a valid MRP and selling price (selling price cannot exceed MRP)."
       : null;
 
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    panelRef.current?.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
-    <div className="up-sheetOverlay" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="up-sheetPanel" onClick={(e) => e.stopPropagation()}>
+    <div className="up-sheetOverlay" role="dialog" aria-modal="true" aria-label={isEdit ? "Edit product" : "Link product"} onClick={onClose}>
+      <div className="up-sheetPanel" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <div className="up-sheetHeader">
           <button type="button" onClick={onClose} aria-label="Close" className="up-backbtn">
             <ChevronLeft size={18} strokeWidth={1.75} />
@@ -249,7 +265,7 @@ export function ProductSheet({
           </button>
 
           {isEdit && (
-            <button type="button" onClick={onRemove} className="up-btn up-btn--ghost up-btn--full" style={{ color: "#E5484D" }}>
+            <button type="button" onClick={onRemove} className="up-btn up-btn--ghost up-btn--full" style={{ color: colors.error }}>
               <Trash2 size={16} strokeWidth={1.75} />
               Remove product
             </button>

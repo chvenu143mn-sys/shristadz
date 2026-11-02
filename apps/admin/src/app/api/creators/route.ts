@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -41,19 +42,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ creators: rows, total: rows.length });
   } catch (error) {
     console.error("Admin creators API error:", error);
-    return NextResponse.json({ error: "Failed to fetch creators" }, { status: 500 });
+    return adminError(request, "Failed to fetch creators", 500);
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, isVerified } = await request.json();
-    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!id) return adminError(request, "id is required", 400);
     if (typeof isVerified !== "boolean") {
-      return NextResponse.json({ error: "isVerified must be a boolean" }, { status: 400 });
+      return adminError(request, "isVerified must be a boolean", 400);
     }
     const { data: before } = await admin.from("User").select("isVerified").eq("id", id).maybeSingle();
     const { error } = await admin.from("User").update({ isVerified }).eq("id", id);
@@ -69,6 +70,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin creator update error:", error);
-    return NextResponse.json({ error: "Failed to update creator" }, { status: 500 });
+    return adminError(request, "Failed to update creator", 500);
   }
 }

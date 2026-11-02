@@ -11,15 +11,16 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const limit = await rateLimit({
-    key: `creator:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
-    limit: 120,
-    windowMs: 60_000,
-  });
+  const [limit, supabase, { id }] = await Promise.all([
+    rateLimit({
+      key: `creator:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
+      limit: 120,
+      windowMs: 60_000,
+    }),
+    createClient(),
+    params,
+  ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-
-  const supabase = await createClient();
-  const { id } = await params;
   if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const [{ data: creator, error: creatorError }, { data: feed, error: videosError }] =
@@ -42,6 +43,10 @@ export async function GET(
     NextResponse.json({
       creator,
       videos: (feed as { videos?: unknown[] } | null)?.videos ?? [],
+      postCount:
+        (creator as { videoCount?: unknown })?.videoCount == null
+          ? ((feed as { videos?: unknown[] } | null)?.videos ?? []).length
+          : Number((creator as { videoCount?: unknown }).videoCount) || 0,
     }),
     CACHE
   );

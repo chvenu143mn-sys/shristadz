@@ -1,13 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { PriorityBadge } from "@/components/admin/PriorityBadge";
+import { StatusBadge } from "@/components/admin/StatusBadge";
 import { DataTable, type Column } from "@/components/admin/DataTable";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Badge } from "@/lib/ui/Badge";
+import { Button } from "@/lib/ui/Button";
 import { cn } from "@/utils/cn";
+import { useAdminList } from "@/lib/useAdminList";
+import { useAdminAction } from "@/lib/useAdminAction";
 import { Search, Filter, ChevronDown, MoreHorizontal, Eye, CheckCircle2, XCircle, AlertTriangle, Loader2 } from "lucide-react";
 
 const FILTERS = ["all", "open", "in_review", "resolved", "dismissed", "escalated"] as const;
@@ -48,25 +51,8 @@ type ReportRow = {
   date: string;
 };
 
-const STATUS_COLORS: Record<string, string> = {
-  open: "bg-amber-500/20 text-amber-400",
-  in_review: "bg-blue-500/20 text-blue-400",
-  resolved: "bg-emerald-500/20 text-emerald-400",
-  dismissed: "bg-slate-500/20 text-slate-400",
-  escalated: "bg-red-500/20 text-red-400",
-};
-
-function StatusBadge({ status }: { status: string }) {
-  const color = STATUS_COLORS[status] || "bg-slate-500/20 text-slate-400";
-  return <span className={cn("inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium", color)}>{STATUS_LABELS[status] || status}</span>;
-}
-
 export default function ReportsPage() {
   const router = useRouter();
-  const [rows, setRows] = useState<ReportRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -74,46 +60,32 @@ export default function ReportsPage() {
   const [sortBy, setSortBy] = useState<"date" | "reason" | "status">("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
-  const load = useCallback(() => {
-    const params = new URLSearchParams({
+  const { rows, total, loading, error, refetch } = useAdminList<ReportRow>({
+    path: "/api/reports",
+    params: {
       status: filter !== "all" ? filter : "",
       search,
       page: page.toString(),
       limit: pageSize.toString(),
-    });
-    fetch(`/api/reports?${params.toString()}`)
-      .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to fetch reports");
-        const data = await res.json();
-        setRows(data.reports || []);
-        setTotal(data.total || 0);
-        setLoadError(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setLoadError(true);
-      })
-      .finally(() => setLoading(false));
-  }, [filter, search, page, pageSize]);
+    },
+    loadingOnRefetch: false,
+    parse: (data) => ({ rows: data.reports || [], total: data.total || 0 }),
+  });
+  const action = useAdminAction();
+  const loadError = error !== null;
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const updateStatus = useCallback(async (id: string, status: string) => {
-    try {
-      const res = await fetch("/api/reports", {
+  const updateStatus = (id: string, status: string) =>
+    action.run("status", {
+      url: "/api/reports",
+      init: {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status }),
-      });
-      if (res.ok) {
-        load();
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  }, [load]);
+      },
+      onSuccess: () => {
+        refetch();
+      },
+    });
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);
@@ -135,13 +107,8 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-ink">Reports</h1>
-          <p className="text-ink-3 mt-1">Manage and moderate user reports</p>
-        </div>
-      </div>
+    <div>
+      <PageHeader title="Reports" description="Manage and moderate user reports" />
 
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
@@ -152,13 +119,13 @@ export default function ReportsPage() {
               placeholder="Search reports..."
               value={search}
               onChange={handleSearch}
-              className="w-64 pl-10 pr-8 py-2 rounded-lg border border-line bg-surface bg-white/5 text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent text-sm"
+              className="w-64 pl-10 pr-8 py-2 rounded-rsm border border-line bg-surface text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent text-label"
             />
           </div>
           <select
             value={filter}
             onChange={(e) => handleFilterChange(e.target.value as Filter)}
-            className="px-3 py-2 rounded-lg border border-line bg-surface text-ink text-sm"
+            className="px-3 py-2 rounded-rsm border border-line bg-surface text-ink text-label"
           >
             {FILTERS.map((f) => (
               <option key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1).replace("_", " ")}</option>
@@ -166,7 +133,7 @@ export default function ReportsPage() {
           </select>
         </div>
 
-        <div className="flex-1 overflow-x-auto rounded-xl border border-line bg-surface">
+        <div className="flex-1 overflow-x-auto rounded-rmd border border-line bg-surface">
           {loading && rows.length === 0 ? (
             <div className="py-12 text-center text-ink-3">
               <Loader2 className="animate-spin h-8 w-8 border-4 border-accent border-t-transparent rounded-full mx-auto mb-4" />
@@ -174,7 +141,7 @@ export default function ReportsPage() {
             </div>
           ) : (
             <>
-              <table className="w-full text-sm">
+              <table className="w-full text-label">
                 <thead>
                   <tr className="border-b border-line">
                     {[
@@ -189,16 +156,26 @@ export default function ReportsPage() {
                       return (
                       <th
                         key={col.key}
-                        className={cn(
-                          "text-left px-4 py-3 text-micro font-semibold text-ink-3 uppercase tracking-wider",
-                          sortable && "cursor-pointer select-none"
-                        )}
+                        scope="col"
+                        aria-sort={
+                          sortable
+                            ? sortBy === col.key
+                              ? sortDir === "asc"
+                                ? "ascending"
+                                : "descending"
+                              : "none"
+                            : undefined
+                        }
+                        className="text-left px-4 py-3 text-micro font-semibold text-ink-3"
                         style={{ width: col.width }}
-                        onClick={() => sortable && handleSort(col.key as "date" | "reason" | "status")}
                       >
-                        <div className="flex items-center gap-1">
-                          {col.label}
-                          {sortable && (
+                        {sortable ? (
+                          <button
+                            type="button"
+                            className="flex items-center gap-1 select-none"
+                            onClick={() => handleSort(col.key as "date" | "reason" | "status")}
+                          >
+                            {col.label}
                             <svg
                               width={12}
                               height={12}
@@ -206,6 +183,7 @@ export default function ReportsPage() {
                               fill="none"
                               stroke="currentColor"
                               strokeWidth={2}
+                              aria-hidden
                               className={cn(
                                 "ml-1",
                                 sortBy === col.key ? (sortDir === "asc" ? "rotate-180" : "") : ""
@@ -213,8 +191,10 @@ export default function ReportsPage() {
                             >
                               <path d="M7 16l5-5 5 5" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
                             </svg>
-                          )}
-                        </div>
+                          </button>
+                        ) : (
+                          <div className="flex items-center gap-1">{col.label}</div>
+                        )}
                       </th>
                       );
                     })}
@@ -225,6 +205,14 @@ export default function ReportsPage() {
                     <tr
                       key={row.id}
                       className="border-t border-line hover:bg-white/2 transition-colors cursor-pointer"
+                      tabIndex={0}
+                      aria-label={`Open report from ${row.reporter}`}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          router.push(`/reports/${row.id}`);
+                        }
+                      }}
                       onClick={() => router.push(`/reports/${row.id}`)}
                     >
                       <td className="px-4 py-3 font-medium text-ink">{row.reporter}</td>
@@ -235,28 +223,30 @@ export default function ReportsPage() {
                         </div>
                         <Badge variant="muted" className="mt-1 text-xs">{row.targetType}</Badge>
                       </td>
-                      <td className="px-4 py-3 text-ink-2 text-sm">{REASON_LABELS[row.reason] || row.reason}</td>
+                      <td className="px-4 py-3 text-ink-2 text-label">{REASON_LABELS[row.reason] || row.reason}</td>
                       <td className="px-4 py-3"><StatusBadge status={row.status} /></td>
-                      <td className="px-4 py-3 text-ink-3 text-sm">{row.date}</td>
+                      <td className="px-4 py-3 text-label text-ink-3">{row.date}</td>
                       <td className="px-4 py-3">
                         <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
                           {row.status === "open" ? (
                             <>
-                              <button
+                              <Button
+                                size="sm"
+                                variant="primary"
                                 onClick={() => updateStatus(row.id, "resolved")}
-                                className="btn-sm btn-primary px-3 py-1.5 text-sm"
                               >
                                 Resolve
-                              </button>
-                              <button
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
                                 onClick={() => updateStatus(row.id, "dismissed")}
-                                className="btn-sm btn-ghost px-3 py-1.5 text-sm"
                               >
                                 Dismiss
-                              </button>
+                              </Button>
                             </>
                           ) : (
-                            <span className="text-micro text-ink-3">—</span>
+                            <span className="text-micro text-ink-3"> - </span>
                           )}
                         </div>
                       </td>
@@ -269,12 +259,12 @@ export default function ReportsPage() {
                   {loadError ? (
                     <>
                       <p className="font-medium">Couldn&apos;t load reports</p>
-                      <p className="text-ink-3 text-sm mt-1">Something went wrong — try refreshing the page</p>
+                      <p className="text-label text-ink-3 mt-1">Something went wrong  -  try refreshing the page</p>
                     </>
                   ) : (
                     <>
                       <p className="font-medium">No reports found</p>
-                      <p className="text-ink-3 text-sm mt-1">Try adjusting your filters</p>
+                      <p className="text-label text-ink-3 mt-1">Try adjusting your filters</p>
                     </>
                   )}
                 </div>
@@ -284,23 +274,25 @@ export default function ReportsPage() {
         </div>
 
         <div className="flex items-center justify-between pt-4 border-t border-line">
-          <p className="text-sm text-ink-3">Showing {rows.length} of {total} reports</p>
+          <p className="text-label text-ink-3">Showing {rows.length} of {total} reports</p>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              size="sm"
+              variant="ghost"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="btn-sm btn-ghost px-3 py-1.5 text-sm"
             >
               Previous
-            </button>
-            <span className="text-sm text-ink-3 px-2">Page {page} of {Math.ceil(total / pageSize)}</span>
-            <button
+            </Button>
+            <span className="text-label text-ink-3 px-2">Page {page} of {Math.ceil(total / pageSize)}</span>
+            <Button
+              size="sm"
+              variant="ghost"
               onClick={() => setPage((p) => p + 1)}
               disabled={page * pageSize >= total}
-              className="btn-sm btn-ghost px-3 py-1.5 text-sm"
             >
               Next
-            </button>
+            </Button>
           </div>
         </div>
       </div>

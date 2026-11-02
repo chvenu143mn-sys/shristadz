@@ -19,6 +19,16 @@ const BLOCKED_ROUTES = [
   /^\/auth\//,
   /^\/admin/,
   /^\/offline/,
+  /^\/settings/,
+  /^\/deals/,
+  /^\/activity/,
+  /^\/alerts/,
+  /^\/profile/,
+  /^\/help/,
+  /^\/contact/,
+  /^\/about/,
+  /^\/legal/,
+  /^\/saved/,
 ];
 
 export function PullToRefresh() {
@@ -30,6 +40,7 @@ export function PullToRefresh() {
   const refreshingRef = useRef(false);
   const rafRef = useRef(0);
   const pendingPullRef = useRef<number | null>(null);
+  const refreshTimerRef = useRef(0);
   const enabled = !BLOCKED_ROUTES.some((re) => re.test(pathname));
 
   useEffect(() => {
@@ -93,8 +104,11 @@ export function PullToRefresh() {
       setRefreshing(true);
       try {
         router.refresh();
-      } catch {}
-      window.setTimeout(() => {
+      } catch {
+        // The 650ms timer below always clears the refreshing state, so a synchronous router.refresh failure still ends the gesture.
+      }
+      window.clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = window.setTimeout(() => {
         refreshingRef.current = false;
         setRefreshing(false);
       }, 650);
@@ -105,6 +119,9 @@ export function PullToRefresh() {
     document.addEventListener("touchend", onTouchEnd, { passive: true });
     document.addEventListener("touchcancel", onTouchEnd, { passive: true });
     return () => {
+      window.clearTimeout(refreshTimerRef.current);
+      refreshingRef.current = false;
+      setRefreshing(false);
       cancelQueuedPull();
       document.removeEventListener("touchstart", onTouchStart);
       document.removeEventListener("touchmove", onTouchMove);

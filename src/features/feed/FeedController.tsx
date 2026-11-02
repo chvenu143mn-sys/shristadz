@@ -6,6 +6,26 @@ import { useFeedDataSource } from "./FeedDataSource";
 
 export type FeedTab = "for-you" | "following";
 
+/**
+ * The sessionStorage snapshot is untrusted input: it was written by an older
+ * build of this app, survives a creator purge or a shape change, and is
+ * trivially editable from the console. `loadFeed.formatFeedVideos` guarantees
+ * `id` plus a non-null `creator` carrying `id`/`username`  -  every consumer
+ * dereferences exactly those (`getCreatorState`, `seedFollowStore`, the Map
+ * dedupe key). A row missing them is not a degraded card, it unmounts the
+ * whole feed, so it is dropped here at the source instead of downstream.
+ */
+export function sanitizeCachedFeed(raw: unknown): FeedVideo[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((v): v is FeedVideo => {
+    if (!v || typeof v !== "object") return false;
+    const video = v as Partial<FeedVideo>;
+    if (typeof video.id !== "string" || video.id.length === 0) return false;
+    const creator = video.creator as FeedVideo["creator"] | null | undefined;
+    return !!creator && typeof creator.id === "string" && typeof creator.username === "string";
+  });
+}
+
 type FeedState = {
   videos: FeedVideo[];
   isLoading: boolean;
@@ -51,15 +71,15 @@ export function useFeedController(
       let merged = result.videos;
       if (tab === "for-you") {
         try {
-          const cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]");
-          if (Array.isArray(cached) && cached.length > 0) {
+          const cached = sanitizeCachedFeed(JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]"));
+          if (cached.length > 0) {
             // Fresh API rows are spread LAST so their personalized values
             // (isLiked/isSaved/isFollowing) win over the stale cached snapshot.
-            merged = Array.from(
-              new Map([...cached, ...result.videos].map((v: FeedVideo) => [v.id, v])).values()
-            );
+            merged = Array.from(new Map([...cached, ...result.videos].map((v: FeedVideo) => [v.id, v])).values());
           }
-        } catch {}
+        } catch {
+          // A corrupt or absent session cache only costs the merge step  -  the fresh API rows merged above still render.
+        }
       }
 
       setState({
@@ -86,7 +106,7 @@ export function useFeedController(
     if (!cursor) return;
     const tab = stateRef.current.tab;
 
-    // isPaginating must NEVER gate the <FeedSnap> render branch — only
+    // isPaginating must NEVER gate the <FeedSnap> render branch  -  only
     // isLoading does. Otherwise every append unmounts the snap container,
     // stops the playing video and ejects the viewer to a full-screen loader.
     setState((prev) => ({ ...prev, isPaginating: true }));

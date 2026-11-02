@@ -39,7 +39,23 @@ export async function POST(
       throw error;
     }
 
-    return NextResponse.json({ following: data?.following ?? false });
+    const followResult = data as { following?: unknown } | null;
+    const following = typeof followResult?.following === "boolean" ? followResult.following : false;
+    let followerCount: number | null = null;
+    try {
+      const { data: row } = await supabase
+        .from("User")
+        .select("followerCount")
+        .eq("id", targetUserId)
+        .maybeSingle();
+      if (row && typeof (row as { followerCount?: unknown }).followerCount === "number") {
+        followerCount = (row as { followerCount: number }).followerCount;
+      }
+    } catch (err) {
+      console.error("[follow] authoritative count read failed:", err);
+    }
+
+    return NextResponse.json({ following, ...(followerCount === null ? {} : { followerCount }) });
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, MousePointerClick } from "lucide-react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { destinationDomain } from "@/lib/product-url";
+import { optimizedImageUrl } from "@/lib/image";
 import { formatCount, formatPrice } from "@/utils/format";
 import { sendFeedEvents } from "../interactions";
-import { CouponCopy } from "@/components/ui/CouponCopy";
+import { CouponCopy } from "@/lib/ui/CouponCopy";
 
 type ProductDockProps = {
   video: FeedVideo;
@@ -27,6 +28,7 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
   // from the anon cache), so the trust signal would drift to zero/stale.
   // Same no-store refresh the product sheet and desktop rail already do.
   useEffect(() => {
+    if (!active) return;
     if (products.length === 0) return;
     let alive = true;
     const ids = products.map((p) => p.id);
@@ -50,8 +52,10 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
     return () => {
       alive = false;
     };
+    // Refresh on slide change only: re-running when the product list identity
+    // changes mid-slide would fire a request per render of the dock's children.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [video.id]);
+  }, [video.id, active]);
 
   const onScroll = useCallback(() => {
     const el = trackRef.current;
@@ -74,7 +78,9 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
       const key = `getnayi:pi:${video.id}:${p.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // Same impression de-duplication key as FeedDesktopSide  -  one extra impression is the acceptable failure.
+    }
     sendFeedEvents([{ type: "product_impression", targetId: video.id, meta: { productId: p.id } }]);
   }, [active, page, video.id, products]);
 
@@ -93,24 +99,17 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
         : null;
     const image = product.realImageUrl || product.imageUrl;
     return (
-      <div
-        key={product.id}
-        role="button"
-        tabIndex={0}
-        data-product-card
-        className="fn-product-card"
-        onClick={() => onOpen(product.id)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onOpen(product.id);
-          }
-        }}
-        aria-label={`View product ${index + 1} of ${total}: ${product.title}`}
-      >
+      <div key={product.id} data-product-card className="fn-product-card">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" className="fn-product-img" width={48} height={48} loading="lazy" />
+          <img
+            src={optimizedImageUrl(image, { width: 96, height: 96, fit: "cover" })}
+            alt=""
+            className="fn-product-img"
+            width={48}
+            height={48}
+            loading="lazy"
+          />
         ) : (
           <span className="fn-product-img" aria-hidden />
         )}
@@ -138,10 +137,15 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
             {Math.max(freshClicks[product.id] ?? 0, product.clickCount ?? 0) === 1 ? "click" : "clicks"}
           </span>
         </span>
-        <span className="fn-product-cta">
+        <button
+          type="button"
+          className="fn-product-cta"
+          onClick={() => onOpen(product.id)}
+          aria-label={`Shop product ${index + 1} of ${total}: ${product.title}`}
+        >
           Shop
           <ExternalLink size={12} strokeWidth={2.2} aria-hidden />
-        </span>
+        </button>
       </div>
     );
   };
@@ -162,7 +166,7 @@ export function ProductDock({ video, active, onOpen, style }: ProductDockProps) 
           onScroll={onScroll}
           role="region"
           aria-roledescription="carousel"
-          aria-label={`${total} products — swipe to browse`}
+          aria-label={`${total} products  -  swipe to browse`}
         >
           {products.map((_, i) => renderCard(i))}
         </div>

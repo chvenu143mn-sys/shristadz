@@ -17,14 +17,19 @@ import {
   ChevronRight,
   Gauge,
   Sparkles,
+  Tag,
   Upload,
   HelpCircle,
   MessageSquareQuote,
+  User,
+  Briefcase,
+  CreditCard,
 } from "lucide-react";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
-import { Sheet } from "@/components/ui/Sheet";
-import type { Entitlements, PlanId, PlanStatus, Subscription } from "@/lib/entitlements";
+import { resetAnalytics } from "@/services/analytics";
+import { Sheet } from "@/lib/ui/Sheet";
+import type { BrandPathRow } from "@/lib/account-paths";
 import "@/features/settings/settings.css";
 
 interface SettingItem {
@@ -42,20 +47,67 @@ type Me = {
   image: string | null;
 };
 
+type AccountRow = Omit<BrandPathRow, "state"> & { state: string };
+
+type AccountSection = {
+  personal: AccountRow;
+  creator: AccountRow;
+  brand: AccountRow;
+};
+
 type Props = {
   me: Me;
   role: string;
   blockedCount: number;
-  subscription: Subscription;
-  entitlements: Entitlements;
   quota: { used: number; limit: number; remaining: number };
+  accountSection?: AccountSection;
+  /**
+   * Approved brands and creators only. The Account rows above always render,
+   * so an unqualified user still has a route into both application flows  -  they
+   * are simply never offered a plan they could not activate.
+   */
+  canSeeBilling: boolean;
 };
 
-export function SettingsClient({ me, role, blockedCount, subscription, entitlements, quota }: Props) {
+export function SettingsClient({
+  me,
+  blockedCount,
+  quota,
+  accountSection,
+  canSeeBilling,
+}: Props) {
   const router = useRouter();
   const goBack = useBack();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const ACCOUNT: SettingItem[] = accountSection
+    ? [
+        {
+          id: "account-personal",
+          icon: <User size={20} />,
+          label: "Personal",
+          value: accountSection.personal.label,
+        },
+        {
+          id: "account-creator",
+          icon: <Sparkles size={20} />,
+          label: "Creator",
+          value:
+            accountSection.creator.state === "ACTIVE"
+              ? `${accountSection.creator.label} ${quota.remaining}/${quota.limit} uploads left`
+              : accountSection.creator.label,
+          href: accountSection.creator.href,
+        },
+        {
+          id: "account-brand",
+          icon: <Briefcase size={20} />,
+          label: "Brand",
+          value: accountSection.brand.label,
+          href: accountSection.brand.href,
+        },
+      ]
+    : [];
 
   const GENERAL: SettingItem[] = [
     {
@@ -71,17 +123,34 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
       href: "/alerts",
     },
     {
-      id: "media",
-      icon: <Film size={20} />,
-      label: "Your videos",
-      href: "/settings/media",
+      id: "deals",
+      icon: <Tag size={20} />,
+      label: "Deals",
+      href: "/deals",
     },
+    // "Your videos" opens the creator media console (and an "Upload a video"
+    // action when empty). An account without creator capability can never
+    // fill it, so the row is hidden rather than shown as a permanent empty
+    // page. ACTIVE is creatorPathState's capability state, mappable 1:1 onto
+    // hasCreatorCapability  -  the same predicate /upload enforces.
+    ...(accountSection?.creator.state === "ACTIVE"
+      ? [
+          {
+            id: "media",
+            icon: <Film size={20} />,
+            label: "Your videos",
+            href: "/settings/media",
+          },
+        ]
+      : []),
+  ];
+
+  const SUBSCRIPTION: SettingItem[] = [
     {
-      id: "creator-billing",
-      icon: <Sparkles size={20} />,
-      label: role === "CREATOR" ? "Creator workspace & billing" : "Become a creator",
-      value: role === "CREATOR" ? `${quota.remaining}/${quota.limit} uploads left` : undefined,
-      href: role === "CREATOR" ? "/creator/workspace" : "/settings/billing",
+      id: "billing",
+      icon: <CreditCard size={20} />,
+      label: "Plan & billing",
+      href: "/settings/billing",
     },
   ];
 
@@ -138,32 +207,39 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
 
   const renderGroup = (items: SettingItem[]) => (
     <div className="st-card">
-      {items.map((setting) => (
-        <button
-          key={setting.id}
-          onClick={() => setting.href && router.push(setting.href)}
-          className="st-row"
-        >
-          <span className="st-row-left">
-            <span className="st-icon-circle">
-              <span style={{ display: "flex", color: "var(--st-ink-3)" }}>{setting.icon}</span>
+      {items.map((setting) => {
+        const href = setting.href;
+        return (
+          <button
+            key={setting.id}
+            aria-disabled={href ? undefined : true}
+            onClick={href ? () => router.push(href) : undefined}
+            className={href ? "st-row" : "st-row st-row--static"}
+          >
+            <span className="st-row-left">
+              <span className="st-icon-circle">
+                <span style={{ display: "flex", color: "var(--st-ink-3)" }}>{setting.icon}</span>
+              </span>
+              <span className="st-row-title">{setting.label}</span>
             </span>
-            <span className="st-row-title">{setting.label}</span>
-          </span>
-          <span className="st-row-right">
-            {setting.value && <span className="st-row-value">{setting.value}</span>}
-            <span className="st-chevron">
-              <ChevronRight size={18} strokeWidth={1.75} />
+            <span className="st-row-right">
+              {setting.value && <span className="st-row-value">{setting.value}</span>}
+              {href && (
+                <span className="st-chevron">
+                  <ChevronRight size={18} strokeWidth={1.75} />
+                </span>
+              )}
             </span>
-          </span>
-        </button>
-      ))}
+          </button>
+        );
+      })}
     </div>
   );
 
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
+      resetAnalytics();
       await signOut();
     } catch {
       setLoggingOut(false);
@@ -171,7 +247,7 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
   };
 
   return (
-    <div className="st-root">
+    <div className="st-root" role="main">
       <header className="st-topbar">
         <div className="st-topbar-left">
           <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
@@ -195,10 +271,24 @@ export function SettingsClient({ me, role, blockedCount, subscription, entitleme
           </div>
         </section>
 
+        {ACCOUNT.length > 0 && (
+          <section className="st-section">
+            <p className="st-section-head">Your Getnayi Account</p>
+            {renderGroup(ACCOUNT)}
+          </section>
+        )}
+
         <section className="st-section">
           <p className="st-section-head">General</p>
           {renderGroup(GENERAL)}
         </section>
+
+        {canSeeBilling && (
+          <section className="st-section">
+            <p className="st-section-head">Subscription</p>
+            {renderGroup(SUBSCRIPTION)}
+          </section>
+        )}
 
         <section className="st-section">
           <p className="st-section-head">Trust and safety</p>

@@ -62,7 +62,20 @@ export default defineConfig({
     // (EINVAL on readlink). Point VISUAL_APP_DIR at a synced copy outside
     // OneDrive; CI runs the repo itself (leave unset).
     cwd: process.env.VISUAL_APP_DIR,
-    reuseExistingServer: !process.env.CI,
+    // Consent-banner determinism: the banner arms 700ms after mount whenever
+    // NEXT_PUBLIC_POSTHOG_KEY is inlined, and /offline is the only snapshotted
+    // route outside its hidden list. CI has no key (baselines have no banner)
+    // while local .env.local does — so /offline flapped on a 700ms timer.
+    // Forcing the key off here matches CI and the committed baselines and
+    // keeps posthog.js out of every capture. Playwright merges this over
+    // process.env, which Next.js prefers over .env.local.
+    env: { NEXT_PUBLIC_POSTHOG_KEY: "" },
+    // Never reuse a server someone left on :3110. reuseExistingServer let a
+    // stale dev server (started from a different working tree) answer these
+    // tests, so the suite silently screenshotted the WRONG app and reported
+    // failures that had nothing to do with the code under test. If :3110 is
+    // busy, fail loudly instead.
+    reuseExistingServer: false,
     timeout: 240 * 1000,
   },
 });

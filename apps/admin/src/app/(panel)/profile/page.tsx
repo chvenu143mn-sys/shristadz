@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/lib/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
 import { Field, inputClass } from "@/components/admin/form";
-import { createClient } from "@/lib/supabase/client";
 
 type Me = {
   id: string;
@@ -68,18 +67,18 @@ export default function AdminProfilePage() {
       setMessage({ text: "Enter your current password", ok: false });
       return;
     }
-    const supabase = createClient();
-    const { error } = await supabase.auth.updateUser({ password: next });
-    if (error) {
-      console.error("[profile] update password error:", error);
-      const friendly = /should contain at least one character of each|weak_password|should be at least|should be at most/i.test(
-        error.message
-      )
-        ? "Use at least 8 characters with an uppercase letter, a lowercase letter, a number, and a symbol."
-        : null;
-      setMessage({ text: friendly ?? "We couldn't update your password. Please try again.", ok: false });
+
+    const res = await fetch("/api/me/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword: current, newPassword: next }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setMessage({ text: data.error ?? "We couldn't update your password. Please try again.", ok: false });
       return;
     }
+
     setMessage({ text: "Password updated", ok: true });
     setCurrent("");
     setNext("");
@@ -130,7 +129,7 @@ export default function AdminProfilePage() {
             <input type="password" name="confirm-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={inputClass} autoComplete="new-password" />
           </Field>
           {message && (
-            <p className={message.ok ? "text-label text-emerald-400" : "text-label text-like"}>{message.text}</p>
+            <p className={message.ok ? "text-label text-success" : "text-label text-error"}>{message.text}</p>
           )}
           <div>
             <Button type="submit" size="sm">Update password</Button>

@@ -51,8 +51,13 @@ export function PublishFooter({
       ) : null}
       {phase === "uploading" && progress != null && (
         <div className="up-progress" aria-label={`Upload ${progress}%`}>
-          <div className="up-progressFill" style={{ width: `${progress}%` }} />
+          <div className="up-progressFill" style={{ transform: `scaleX(${progress / 100})`, width: "100%" }} />
         </div>
+      )}
+      {phase === "uploading" && (
+        <p className="up-hint" role="status">
+          Upload resumes automatically if your connection drops. Keep this screen open.
+        </p>
       )}
     </div>
   );

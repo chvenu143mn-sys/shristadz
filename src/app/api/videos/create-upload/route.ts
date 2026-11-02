@@ -144,10 +144,23 @@ export async function POST(request: Request) {
       }
     }
 
+    // Daily cap, pre-checked here so a capped user never mints a Bunny object.
+    // It MUST count the same rows create_upload_session() counts: VideoUpload
+    // sessions created today. Counting published Video rows lagged by one (the
+    // 20th Video row does not exist until publish_video in a later request),
+    // so the effective cap was 21  -  and a user who abandoned 20 uploads never
+    // hit it at all.
+    //
+    // The select column is `guid`, not `id`: VideoUpload is keyed by guid (there
+    // is no id column), unlike the Video table this query used to read. PostgREST
+    // validates the column list even for a HEAD/count request, so `id` made every
+    // call fail with an empty-message PostgrestError and the route answer 500
+    // before the entitlement gate could run  -  i.e. every upload, for every user,
+    // was broken. The count is unaffected by which column is named.
     const { count, error } = await supabase
-      .from("Video")
-      .select("id", { count: "exact", head: true })
-      .eq("creatorId", user.id)
+      .from("VideoUpload")
+      .select("guid", { count: "exact", head: true })
+      .eq("userId", user.id)
       .gte("createdAt", startOfTodayUtc());
     if (error) throw error;
     if ((count ?? 0) >= MAX_UPLOADS_PER_DAY) {
@@ -163,7 +176,7 @@ export async function POST(request: Request) {
     }
 
     // Plan entitlement gate: approval (config-driven) + atomic monthly quota
-    // reservation. The client cannot influence either — the plan and limit are
+    // reservation. The client cannot influence either  -  the plan and limit are
     // resolved server-side from the database. The slot is released on every
     // failure path below so an abandoned upload never consumes quota.
     const gate = await gateVideoUpload(user.id);

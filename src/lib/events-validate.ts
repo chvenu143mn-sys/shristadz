@@ -11,8 +11,6 @@ export type BatchEventType =
   | "progress"
   | "product_open"
   | "store_click"
-  | "weekly_click"
-  | "landing_view"
   | "profile_visit"
   | "product_impression"
   | "coupon_copy";
@@ -27,8 +25,6 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
   "progress",
   "product_open",
   "store_click",
-  "weekly_click",
-  "landing_view",
   "profile_visit",
   "product_impression",
   "coupon_copy",
@@ -43,8 +39,27 @@ export type BatchEvent = {
 
 export type ThrottleConsume = (key: string) => Promise<{ ok: boolean }>;
 
+export type ThrottleConsumeMany = (keys: string[], limit: number, windowMs: number) => Promise<{ ok: boolean }[]>;
+
+const VIEW_THROTTLE = { limit: 5, windowMs: 60_000 } as const;
+const PRODUCT_THROTTLE = { limit: 10, windowMs: 60_000 } as const;
+const PROFILE_THROTTLE = { limit: 4, windowMs: 60_000 } as const;
+const IMPRESSION_THROTTLE = { limit: 30, windowMs: 60_000 } as const;
+const COUPON_THROTTLE = { limit: 10, windowMs: 60_000 } as const;
+
+async function runThrottle(
+  keys: string[],
+  throttle: { limit: number; windowMs: number },
+  consume: ThrottleConsume,
+  batch?: ThrottleConsumeMany
+): Promise<{ ok: boolean }[]> {
+  if (batch) return batch(keys, throttle.limit, throttle.windowMs);
+  if (keys.length === 0) return [];
+  return Promise.all(keys.map((key) => consume(key)));
+}
+
 async function defaultConsume(key: string): Promise<{ ok: boolean }> {
-  return rateLimit({ key, limit: 5, windowMs: 60_000 });
+  return rateLimit({ key, limit: VIEW_THROTTLE.limit, windowMs: VIEW_THROTTLE.windowMs });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -114,20 +129,26 @@ export function extractViewIds(events: BatchEvent[]): string[] {
 export async function filterThrottledViews(
   viewIds: string[],
   ip: string,
-  consume: ThrottleConsume = defaultConsume
+  consume: ThrottleConsume = defaultConsume,
+  batch?: ThrottleConsumeMany
 ): Promise<{ allowed: string[]; droppedThrottled: number }> {
+  const results = await runThrottle(
+    viewIds.map((videoId) => `events:view:${ip}:${videoId}`),
+    VIEW_THROTTLE,
+    consume,
+    batch
+  );
   const allowed: string[] = [];
   let droppedThrottled = 0;
-  for (const videoId of viewIds) {
-    const result = await consume(`events:view:${ip}:${videoId}`);
-    if (result.ok) allowed.push(videoId);
+  for (let i = 0; i < results.length; i++) {
+    if (results[i].ok) allowed.push(viewIds[i]);
     else droppedThrottled += 1;
   }
   return { allowed, droppedThrottled };
 }
 
 async function defaultProductConsume(key: string): Promise<{ ok: boolean }> {
-  return rateLimit({ key, limit: 10, windowMs: 60_000 });
+  return rateLimit({ key, limit: PRODUCT_THROTTLE.limit, windowMs: PRODUCT_THROTTLE.windowMs });
 }
 
 /**
@@ -143,10 +164,29 @@ async function defaultProductConsume(key: string): Promise<{ ok: boolean }> {
 export async function filterThrottledProductEvents(
   events: BatchEvent[],
   ip: string,
-  consume: ThrottleConsume = defaultProductConsume
+  consume: ThrottleConsume = defaultProductConsume,
+  batch?: ThrottleConsumeMany
 ): Promise<{ kept: BatchEvent[]; droppedThrottled: number }> {
-  const kept: BatchEvent[] = [];
+  const productIds: string[] = [];
+  const seen = new Set<string>();
+  for (const event of events) {
+    if (event.type !== "product_open" && event.type !== "store_click") continue;
+    const productId = typeof event.meta?.productId === "string" ? event.meta.productId : "";
+    if (!productId || seen.has(productId)) continue;
+    seen.add(productId);
+    productIds.push(productId);
+  }
+
+  const results = await runThrottle(
+    productIds.map((productId) => `events:product:${ip}:${productId}`),
+    PRODUCT_THROTTLE,
+    consume,
+    batch
+  );
   const decided = new Map<string, boolean>();
+  for (let i = 0; i < productIds.length; i++) decided.set(productIds[i], results[i].ok);
+
+  const kept: BatchEvent[] = [];
   let droppedThrottled = 0;
 
   for (const event of events) {
@@ -155,18 +195,11 @@ export async function filterThrottledProductEvents(
       continue;
     }
     const productId = typeof event.meta?.productId === "string" ? event.meta.productId : "";
-    if (!productId) {
+    if (!productId || !decided.get(productId)) {
       droppedThrottled += 1;
       continue;
     }
-    let allowed = decided.get(productId);
-    if (allowed === undefined) {
-      const result = await consume(`events:product:${ip}:${productId}`);
-      allowed = result.ok;
-      decided.set(productId, allowed);
-    }
-    if (allowed) kept.push(event);
-    else droppedThrottled += 1;
+    kept.push(event);
   }
 
   return { kept, droppedThrottled };
@@ -191,7 +224,7 @@ export function toRpcEvents(events: BatchEvent[]): Record<string, unknown>[] {
       case "coupon_copy":
         // Client contract: targetId is the VIDEO id; the product link id
         // rides in meta.productId. Writing targetId into productLinkId
-        // stored the video id as the product and left video_id null —
+        // stored the video id as the product and left video_id null  - 
         // creator analytics showed zero store clicks for every video.
         base["videoId"] = event.targetId;
         if (typeof event.meta?.productId === "string" && event.meta.productId) {
@@ -206,7 +239,7 @@ export function toRpcEvents(events: BatchEvent[]): Record<string, unknown>[] {
 }
 
 async function defaultProfileConsume(key: string): Promise<{ ok: boolean }> {
-  return rateLimit({ key, limit: 4, windowMs: 60_000 });
+  return rateLimit({ key, limit: PROFILE_THROTTLE.limit, windowMs: PROFILE_THROTTLE.windowMs });
 }
 
 /**
@@ -217,10 +250,28 @@ async function defaultProfileConsume(key: string): Promise<{ ok: boolean }> {
 export async function filterThrottledProfileVisits(
   events: BatchEvent[],
   ip: string,
-  consume: ThrottleConsume = defaultProfileConsume
+  consume: ThrottleConsume = defaultProfileConsume,
+  batch?: ThrottleConsumeMany
 ): Promise<{ kept: BatchEvent[]; droppedThrottled: number }> {
-  const kept: BatchEvent[] = [];
+  const targetIds: string[] = [];
+  const seen = new Set<string>();
+  for (const event of events) {
+    if (event.type !== "profile_visit") continue;
+    if (!isValidGuid(event.targetId) || seen.has(event.targetId)) continue;
+    seen.add(event.targetId);
+    targetIds.push(event.targetId);
+  }
+
+  const results = await runThrottle(
+    targetIds.map((targetId) => `events:profile:${ip}:${targetId}`),
+    PROFILE_THROTTLE,
+    consume,
+    batch
+  );
   const decided = new Map<string, boolean>();
+  for (let i = 0; i < targetIds.length; i++) decided.set(targetIds[i], results[i].ok);
+
+  const kept: BatchEvent[] = [];
   let droppedThrottled = 0;
 
   for (const event of events) {
@@ -228,29 +279,22 @@ export async function filterThrottledProfileVisits(
       kept.push(event);
       continue;
     }
-    if (!isValidGuid(event.targetId)) {
+    if (!isValidGuid(event.targetId) || !decided.get(event.targetId)) {
       droppedThrottled += 1;
       continue;
     }
-    let allowed = decided.get(event.targetId);
-    if (allowed === undefined) {
-      const result = await consume(`events:profile:${ip}:${event.targetId}`);
-      allowed = result.ok;
-      decided.set(event.targetId, allowed);
-    }
-    if (allowed) kept.push(event);
-    else droppedThrottled += 1;
+    kept.push(event);
   }
 
   return { kept, droppedThrottled };
 }
 
 async function defaultImpressionConsume(key: string): Promise<{ ok: boolean }> {
-  return rateLimit({ key, limit: 30, windowMs: 60_000 });
+  return rateLimit({ key, limit: IMPRESSION_THROTTLE.limit, windowMs: IMPRESSION_THROTTLE.windowMs });
 }
 
 async function defaultCouponConsume(key: string): Promise<{ ok: boolean }> {
-  return rateLimit({ key, limit: 10, windowMs: 60_000 });
+  return rateLimit({ key, limit: COUPON_THROTTLE.limit, windowMs: COUPON_THROTTLE.windowMs });
 }
 
 /**
@@ -260,10 +304,29 @@ async function defaultCouponConsume(key: string): Promise<{ ok: boolean }> {
 export async function filterThrottledCouponCopies(
   events: BatchEvent[],
   ip: string,
-  consume: ThrottleConsume = defaultCouponConsume
+  consume: ThrottleConsume = defaultCouponConsume,
+  batch?: ThrottleConsumeMany
 ): Promise<{ kept: BatchEvent[]; droppedThrottled: number }> {
-  const kept: BatchEvent[] = [];
+  const productIds: string[] = [];
+  const seen = new Set<string>();
+  for (const event of events) {
+    if (event.type !== "coupon_copy") continue;
+    const productId = typeof event.meta?.productId === "string" ? event.meta.productId : "";
+    if (!productId || seen.has(productId)) continue;
+    seen.add(productId);
+    productIds.push(productId);
+  }
+
+  const results = await runThrottle(
+    productIds.map((productId) => `events:coupon:${ip}:${productId}`),
+    COUPON_THROTTLE,
+    consume,
+    batch
+  );
   const decided = new Map<string, boolean>();
+  for (let i = 0; i < productIds.length; i++) decided.set(productIds[i], results[i].ok);
+
+  const kept: BatchEvent[] = [];
   let droppedThrottled = 0;
 
   for (const event of events) {
@@ -272,18 +335,11 @@ export async function filterThrottledCouponCopies(
       continue;
     }
     const productId = typeof event.meta?.productId === "string" ? event.meta.productId : "";
-    if (!productId) {
+    if (!productId || !decided.get(productId)) {
       droppedThrottled += 1;
       continue;
     }
-    let allowed = decided.get(productId);
-    if (allowed === undefined) {
-      const result = await consume(`events:coupon:${ip}:${productId}`);
-      allowed = result.ok;
-      decided.set(productId, allowed);
-    }
-    if (allowed) kept.push(event);
-    else droppedThrottled += 1;
+    kept.push(event);
   }
 
   return { kept, droppedThrottled };
@@ -298,10 +354,29 @@ export async function filterThrottledCouponCopies(
 export async function filterThrottledImpressions(
   events: BatchEvent[],
   ip: string,
-  consume: ThrottleConsume = defaultImpressionConsume
+  consume: ThrottleConsume = defaultImpressionConsume,
+  batch?: ThrottleConsumeMany
 ): Promise<{ kept: BatchEvent[]; droppedThrottled: number }> {
-  const kept: BatchEvent[] = [];
+  const productIds: string[] = [];
+  const seen = new Set<string>();
+  for (const event of events) {
+    if (event.type !== "product_impression") continue;
+    const productId = typeof event.meta?.productId === "string" ? event.meta.productId : "";
+    if (!productId || seen.has(productId)) continue;
+    seen.add(productId);
+    productIds.push(productId);
+  }
+
+  const results = await runThrottle(
+    productIds.map((productId) => `events:impression:${ip}:${productId}`),
+    IMPRESSION_THROTTLE,
+    consume,
+    batch
+  );
   const decided = new Map<string, boolean>();
+  for (let i = 0; i < productIds.length; i++) decided.set(productIds[i], results[i].ok);
+
+  const kept: BatchEvent[] = [];
   let droppedThrottled = 0;
 
   for (const event of events) {
@@ -310,18 +385,11 @@ export async function filterThrottledImpressions(
       continue;
     }
     const productId = typeof event.meta?.productId === "string" ? event.meta.productId : "";
-    if (!productId) {
+    if (!productId || !decided.get(productId)) {
       droppedThrottled += 1;
       continue;
     }
-    let allowed = decided.get(productId);
-    if (allowed === undefined) {
-      const result = await consume(`events:impression:${ip}:${productId}`);
-      allowed = result.ok;
-      decided.set(productId, allowed);
-    }
-    if (allowed) kept.push(event);
-    else droppedThrottled += 1;
+    kept.push(event);
   }
 
   return { kept, droppedThrottled };

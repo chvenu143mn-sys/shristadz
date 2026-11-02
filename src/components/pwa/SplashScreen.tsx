@@ -1,53 +1,91 @@
 "use client";
-import { useEffect, useState } from "react";
 
-const ORBS = [
-  { left: "-18%", top: "6%", size: 320, color: "#E8491D", opacity: 0.26, delay: "0ms" },
-  { left: "62%", top: "-8%", size: 260, color: "#FE2C55", opacity: 0.15, delay: "140ms" },
-  { left: "-12%", bottom: "10%", size: 280, color: "#7A4B2A", opacity: 0.2, delay: "90ms" },
-  { left: "58%", bottom: "-6%", size: 300, color: "#E8491D", opacity: 0.13, delay: "200ms" },
-  { left: "28%", bottom: "22%", size: 180, color: "#D7D9DE", opacity: 0.06, delay: "260ms" },
-];
+/**
+ * Getnayi Official Splash Screen — Variant 1: Master Brand Mark (Mobile & Desktop)
+ * Features:
+ * - Authentic vector curved 'g' ribbon from public/brand/splash-master.svg
+ * - Signature #E8491D vermillion dot with specular bloom glow filter
+ * - Bold 'Getnayi' wordmark with tracked uppercase 'DISCOVER · LEARN · SHOP'
+ * - Ambient radial glow & safe-area responsive filament progress bar
+ * - Touch-safe (pointer-events: none) and session-guarded (getnayi:splash-shown)
+ */
+
+import { useEffect, useState } from "react";
+import { colors, zIndex } from "@/design-system";
 
 export function SplashScreen() {
+  const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
+    setMounted(true);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const splashShown = sessionStorage.getItem("getnayi:splash-shown");
     if (splashShown) {
       setVisible(false);
       return;
     }
+
+    const FLOOR_MS = 600;
+    const CAP_MS = 1400;
+    const startedAt = Date.now();
+    let done = false;
+    let loadTimer: number | undefined;
+
+    // Smooth filament progress animation
+    const interval = window.setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const pct = Math.min(100, Math.round((elapsed / CAP_MS) * 100));
+      setProgress(pct);
+      if (pct >= 100) window.clearInterval(interval);
+    }, 25);
+
     const dismiss = () => {
+      if (done) return;
+      done = true;
+      window.clearInterval(interval);
+      setProgress(100);
+
       if (reduce) {
         setVisible(false);
         sessionStorage.setItem("getnayi:splash-shown", "1");
         return;
       }
+
       setFading(true);
       setTimeout(() => {
         setVisible(false);
         sessionStorage.setItem("getnayi:splash-shown", "1");
       }, 420);
     };
-    const t = setTimeout(dismiss, 1400);
-    const onReady = () => {
+
+    const floorTimer = window.setTimeout(() => {
       if (document.readyState === "complete") dismiss();
+    }, FLOOR_MS);
+    const capTimer = window.setTimeout(dismiss, CAP_MS);
+
+    const onReady = () => {
+      const remaining = FLOOR_MS - (Date.now() - startedAt);
+      if (remaining <= 0) dismiss();
+      else loadTimer = window.setTimeout(dismiss, remaining);
     };
-    if (document.readyState === "complete") {
-      // already complete, keep the composed minimum
-    } else {
+
+    if (document.readyState !== "complete") {
       window.addEventListener("load", onReady, { once: true });
     }
+
     return () => {
-      clearTimeout(t);
+      window.clearInterval(interval);
+      window.clearTimeout(floorTimer);
+      window.clearTimeout(capTimer);
+      if (loadTimer !== undefined) window.clearTimeout(loadTimer);
       window.removeEventListener("load", onReady);
     };
   }, []);
 
-  if (!visible) return null;
+  if (!mounted || !visible) return null;
 
   return (
     <div
@@ -55,113 +93,200 @@ export function SplashScreen() {
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 9999,
+        zIndex: zIndex.critical,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        gap: 18,
-        background: "#000000",
+        background: colors.bg,
         overflow: "hidden",
         opacity: fading ? 0 : 1,
-        transition: fading ? "opacity 420ms ease" : undefined,
+        transition: fading ? "opacity 420ms cubic-bezier(0.16, 1, 0.3, 1)" : undefined,
         pointerEvents: "none",
+        userSelect: "none",
+        WebkitUserSelect: "none",
       }}
     >
-      {/* ambient product-color field */}
-      {ORBS.map((o, i) => (
-        <span
-          key={i}
-          style={{
-            position: "absolute",
-            left: o.left,
-            ...(o.top ? { top: o.top } : { bottom: o.bottom }),
-            width: o.size,
-            height: o.size,
-            borderRadius: "50%",
-            background: o.color,
-            opacity: o.opacity,
-            filter: "blur(90px)",
-            animation: `gn-splash-orb 900ms cubic-bezier(0.16,1,0.3,1) ${o.delay} both`,
-          }}
-        />
-      ))}
-
+      {/* Subtle cinematic ambient illumination */}
       <div
         style={{
-          width: 96,
-          height: 96,
-          display: "grid",
-          placeItems: "center",
-          animation: "gn-splash-pop 700ms cubic-bezier(0.34,1.56,0.64,1) 100ms both",
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          width: "480px",
+          height: "480px",
+          borderRadius: "50%",
+          background: "radial-gradient(circle, rgba(232, 73, 29, 0.16) 0%, rgba(232, 73, 29, 0.03) 55%, transparent 70%)",
+          filter: "blur(80px)",
+          pointerEvents: "none",
         }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/brand/getnayi-mark.svg"
-          alt=""
-          width={96}
-          height={96}
-          style={{ width: 96, height: 96, display: "block" }}
-        />
-      </div>
+      />
+
+      {/* ================= MASTER BRAND MARK LOCKUP ================= */}
       <div
         style={{
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: 6,
-          animation: "gn-splash-rise 640ms cubic-bezier(0.16,1,0.3,1) 260ms both",
+          justifyContent: "center",
+          gap: "24px",
+          zIndex: 10,
         }}
       >
-        <span
+        {/* Authentic Getnayi Mark with Pure Glowing Aura */}
+        <div
           style={{
-            fontFamily: "var(--font-geist-sans), ui-sans-serif, system-ui",
-            fontSize: 24,
-            fontWeight: 700,
-            letterSpacing: "-0.03em",
-            color: "#FFFFFF",
-            lineHeight: 1,
+            position: "relative",
+            display: "grid",
+            placeItems: "center",
+            width: "128px",
+            height: "128px",
+            animation: "gn-master-mark-enter 900ms cubic-bezier(0.16, 1, 0.3, 1) both",
           }}
         >
-          Getnayi
-        </span>
-        <span
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="146.94 69.67 454.25 454.25"
+            width="128"
+            height="128"
+            style={{
+              display: "block",
+              width: "128px",
+              height: "128px",
+              maxWidth: "128px",
+              maxHeight: "128px",
+              overflow: "visible",
+              filter: "drop-shadow(0 0 20px rgba(255, 255, 255, 0.12)) drop-shadow(0 0 45px rgba(232, 73, 29, 0.3))",
+            }}
+          >
+            <defs>
+              <filter id="gnDotGlowProd" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <g>
+              {/* The continuous curved 'g' ribbon */}
+              <path
+                fill={colors.ink}
+                fillRule="evenodd"
+                d="M220 226A132 132 0 1 0 484 226A132 132 0 1 0 220 226ZM276 226A76 76 0 1 1 428 226A76 76 0 1 1 276 226Z"
+              />
+              <path fill={colors.ink} d="M428 226H484V400H428Z" />
+              <path
+                fill={colors.ink}
+                d="M484 400A90 90 0 0 1 319.39 450.33L365.81 419.01A34 34 0 0 0 428 400Z"
+              />
+              {/* Signature luminous vermillion dot with bloom */}
+              <circle cx="500.12" cy="471.58" r="28" fill={colors.accent} filter="url(#gnDotGlowProd)" />
+            </g>
+          </svg>
+        </div>
+
+        {/* Authentic Wordmark & Tracked Subtitle */}
+        <div
           style={{
-            fontSize: 12,
-            fontWeight: 500,
-            color: "rgba(255,255,255,0.48)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "10px",
+            animation: "gn-master-text-rise 800ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both",
           }}
         >
-          Discover · Learn · Shop
-        </span>
+          <span
+            style={{
+              fontFamily: "var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif",
+              fontSize: "36px",
+              fontWeight: 800,
+              letterSpacing: "-0.04em",
+              color: colors.ink,
+              lineHeight: 1,
+            }}
+          >
+            Getnayi
+          </span>
+          <span
+            style={{
+              fontFamily: "var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif",
+              fontSize: "11px",
+              fontWeight: 600,
+              letterSpacing: "0.36em",
+              textTransform: "uppercase",
+              color: "rgba(255, 255, 255, 0.52)",
+              paddingLeft: "0.36em",
+            }}
+          >
+            DISCOVER · LEARN · SHOP
+          </span>
+        </div>
       </div>
+
+      {/* ================= BOTTOM FILAMENT PROGRESS BAR ================= */}
       <div
-        aria-hidden
         style={{
           position: "absolute",
+          bottom: "max(32px, env(safe-area-inset-bottom))",
           left: "50%",
-          bottom: "max(28px, env(safe-area-inset-bottom))",
           transform: "translateX(-50%)",
-          width: 120,
-          height: 3,
-          borderRadius: 999,
-          background: "rgba(255,255,255,0.14)",
-          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "10px",
+          width: "160px",
         }}
       >
         <div
           style={{
-            height: "100%",
             width: "100%",
-            background: "#E8491D",
-            borderRadius: 999,
-            transformOrigin: "left center",
-            animation: "gn-splash-bar 1100ms cubic-bezier(0.65,0,0.35,1) both",
+            height: "2px",
+            background: "rgba(255, 255, 255, 0.12)",
+            borderRadius: "999px",
+            overflow: "hidden",
+            position: "relative",
           }}
-        />
+        >
+          <div
+            style={{
+              height: "100%",
+              width: `${progress}%`,
+              background: `linear-gradient(90deg, ${colors.accent}, #ff7a50)`,
+              borderRadius: "999px",
+              transition: "width 80ms linear",
+              boxShadow: "0 0 8px rgba(232, 73, 29, 0.6)",
+            }}
+          />
+        </div>
+        <span
+          style={{
+            fontSize: "10px",
+            fontWeight: 600,
+            letterSpacing: "0.18em",
+            textTransform: "uppercase",
+            color: "rgba(255, 255, 255, 0.4)",
+          }}
+        >
+          {progress < 40 ? "Loading" : progress < 85 ? "Connecting Feed" : "Ready"}
+        </span>
       </div>
-      <style>{`@keyframes gn-splash-pop { from { opacity:0; transform: scale(0.5) rotate(-8deg)} 60% { opacity:1; transform: scale(1.06) rotate(0)} to { opacity:1; transform: scale(1) rotate(0)} } @keyframes gn-splash-rise { from { opacity:0; transform: translateY(10px)} to {opacity:1; transform: translateY(0)} } @keyframes gn-splash-orb { from { opacity:0; transform: scale(0.6)} to {opacity:1; transform: scale(1)} } @keyframes gn-splash-bar { from { transform: scaleX(0)} to {transform: scaleX(1)} } @media (prefers-reduced-motion: reduce){ div[aria-hidden] > div, span, img { animation: none !important } }`}</style>
+
+      <style>{`
+        @keyframes gn-master-mark-enter {
+          0% { opacity: 0; transform: scale(0.82) translateY(10px); }
+          60% { opacity: 1; transform: scale(1.02) translateY(-1px); }
+          100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes gn-master-text-rise {
+          0% { opacity: 0; transform: translateY(12px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          div[aria-hidden] > div { animation: none !important; }
+        }
+      `}</style>
     </div>
   );
 }

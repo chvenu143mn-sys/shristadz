@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 /**
  * Admin editor for the public pricing surface.
@@ -25,7 +26,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 }
 
 export async function GET(request: Request) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
 
   const admin = createAdminClient();
@@ -44,32 +45,32 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
 
   const raw = await request.text();
   if (raw.length > MAX_BYTES) {
-    return NextResponse.json({ error: "Config too large" }, { status: 413 });
+    return adminError(request, "Config too large", 413);
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return adminError(request, "Invalid JSON", 400);
   }
 
   if (!isRecord(parsed) || !isRecord(parsed.config)) {
-    return NextResponse.json({ error: "Missing config object" }, { status: 400 });
+    return adminError(request, "Missing config object", 400);
   }
 
   const serialized = JSON.stringify(parsed.config);
   const admin = createAdminClient();
   const { error } = await admin
     .from("AppSetting")
-    .upsert({ key: KEY, value: serialized }, { onConflict: "key" });
+    .upsert({ id: KEY, key: KEY, value: serialized }, { onConflict: "key" });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return adminError(request, error.message, 500);
 
   await logAdminAction({
     action: "pricing.update",

@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/lib/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
 import { Search, RefreshCw, Copy } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -56,6 +56,7 @@ export default function UploadsPage() {
   const [uploadFilter, setUploadFilter] = useState<(typeof uploadFilters)[number]>("all");
   const [webhookFilter, setWebhookFilter] = useState<(typeof webhookFilters)[number]>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
   const [page, setPage] = useState(1);
 
   const loadUploads = useCallback(async () => {
@@ -114,6 +115,7 @@ export default function UploadsPage() {
   const retryWebhook = useCallback(
     async (id: string, resolved: boolean) => {
       setBusyId(id);
+      setActionError("");
       try {
         const action = !resolved ? "resolve" : "retry";
         const body = !resolved ? { id, resolved: true } : { id, action: "retry", resolved: false };
@@ -124,13 +126,13 @@ export default function UploadsPage() {
         });
         if (!res.ok) {
           const b = await res.json().catch(() => ({}));
-          alert(`Retry failed (${res.status}): ${b?.error ?? "unknown error"}`);
+          setActionError(`Retry failed (${res.status}): ${b?.error ?? "unknown error"}`);
           return;
         }
         await loadWebhooks();
       } catch (err) {
         console.error(err);
-        alert("Retry failed. Check your connection and try again.");
+        setActionError("Retry failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
       }
@@ -141,7 +143,9 @@ export default function UploadsPage() {
   const copyGuid = useCallback(async (guid: string) => {
     try {
       await navigator.clipboard.writeText(guid);
-    } catch {}
+    } catch {
+      // Clipboard writes are refused in insecure contexts and by permission policy; the GUID is still selectable in its row.
+    }
   }, []);
 
   const uploadColumns: Column<UploadRow>[] = [
@@ -216,14 +220,14 @@ export default function UploadsPage() {
       render: (w) => {
         const text = typeof w.payload === "string" ? w.payload : JSON.stringify(w.payload ?? "");
         const short = text.length > 120 ? `${text.slice(0, 117)}…` : text;
-        return <code className="block max-w-[260px] truncate font-mono text-micro text-ink-2" title={text}>{short || "—"}</code>;
+        return <code className="block max-w-[260px] truncate font-mono text-micro text-ink-2" title={text}>{short || " - "}</code>;
       },
     },
     {
       key: "error",
       header: "Error",
       width: 220,
-      render: (w) => <span className={cn("text-label", w.error_message ? "text-amber-400" : "text-ink-3")}>{w.error_message || "—"}</span>,
+      render: (w) => <span className={cn("text-label", w.error_message ? "text-warning" : "text-ink-3")}>{w.error_message || " - "}</span>,
     },
     {
       key: "resolved",
@@ -269,6 +273,12 @@ export default function UploadsPage() {
     <>
       <PageHeader title="Uploads" description={subtitle} />
 
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
+          {actionError}
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-3 pb-4">
         <div className="flex gap-1.5">
           {tabs.map((t) => (
@@ -289,7 +299,7 @@ export default function UploadsPage() {
                 {t === "Uploads" ? uploadsTotal : eventsTotal}
               </span>
               {t === "Webhooks" && unresolvedCount > 0 && tab !== "Webhooks" && (
-                <span className="ml-1 rounded-full bg-amber-400/15 px-1.5 py-0.5 text-micro text-amber-400">{unresolvedCount}</span>
+                <span className="ml-1 rounded-full bg-warning/15 px-1.5 py-0.5 text-micro text-warning">{unresolvedCount}</span>
               )}
             </button>
           ))}

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v12";
+const CACHE_VERSION = "v13";
 const SHELL_CACHE = `getnayi-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `getnayi-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `getnayi-image-${CACHE_VERSION}`;
@@ -14,35 +14,64 @@ const PRECACHE_URLS = [
   "/manifest.json",
 ];
 
-// Same-origin only: works on localhost, previews, and production alike.
+// "/" is exact-match only: startsWith("/") would allow every same-origin
+// path and defeat the allowlist. All other entries are prefixes.
 function isAllowedUrl(url) {
   try {
     const parsed = new URL(url, self.location.origin);
-    if (parsed.origin !== self.location.origin) return false;
+    // Same-host only, but BOTH the apex and www are the same site: both serve
+    // the app (verified — no redirect between them), so a push built on
+    // https://www.getnayi.com must still be navigable from an apex-registered
+    // worker. Comparing full origins rejected that and silently dropped the
+    // target route, sending every tap to /activity instead of the video.
+    // Compare hostnames with a leading "www." stripped.
+    const normalize = (h) => h.toLowerCase().replace(/^www\./, "");
+    if (normalize(parsed.hostname) !== normalize(self.location.hostname)) return false;
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
     if (!parsed.pathname.startsWith("/")) return false;
-    return ALLOWED_ROUTES.some((r) => parsed.pathname.startsWith(r));
+    return ALLOWED_ROUTES.some((r) =>
+      r === "/" ? parsed.pathname === "/" : parsed.pathname.startsWith(r)
+    );
   } catch {
     return false;
   }
 }
 
 const ALLOWED_ROUTES = [
+  "/",
   "/feed",
   "/discover",
   "/activity",
+  "/alerts",
   "/profile",
   "/settings",
+  "/security",
   "/legal",
   "/u/",
   "/video/",
+  "/product/",
   "/brand/",
-  "/category/",
   "/creator/",
+  "/category/",
+  "/h/",
   "/search",
   "/trending",
-  "/notifications",
+  "/saved",
+  "/pricing",
+  "/hashtags",
+  "/deals",
   "/offline",
+  "/upload",
+  "/onboarding",
 ];
+
+// Never persist responses the server marked uncacheable. The API sends
+// `no-store` on personalized endpoints (consent, notifications); the cache
+// helpers previously checked only response.ok and could serve stale reads.
+function isNoStore(response) {
+  const cc = response.headers ? response.headers.get("cache-control") : "";
+  return !!cc && cc.toLowerCase().includes("no-store");
+}
 
 function isMediaRequest(request) {
   const url = request.url;
@@ -87,7 +116,9 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(SHELL_CACHE);
       try {
         await cache.addAll(PRECACHE_URLS);
-      } catch {}
+      } catch {
+        // One missing precache URL must not block install; runtime caching covers the gap and the next activate retries.
+      }
       // NOTE: we deliberately do NOT pre-cache route HTML (e.g. /feed) here.
       // Cached HTML from a previous deploy references dead hashed chunks after
       // the next deploy, which booted users into a broken shell until they
@@ -103,7 +134,9 @@ self.addEventListener("activate", (event) => {
       if (self.registration.navigationPreload) {
         try {
           await self.registration.navigationPreload.enable();
-        } catch {}
+        } catch {
+          // Navigation preload is an optimisation that insecure contexts and older engines refuse — the plain fetch path still works.
+        }
       }
       const keys = await caches.keys();
       await Promise.all(
@@ -123,7 +156,9 @@ self.addEventListener("activate", (event) => {
             .filter((r) => r.mode === "navigate" || (r.destination || "") === "document")
             .map((r) => shell.delete(r))
         );
-      } catch {}
+      } catch {
+        // A stale shell entry we cannot delete is retried on the next activate; activation itself must still complete.
+      }
       await self.clients.claim();
     })()
   );
@@ -208,7 +243,9 @@ async function navigationHandler(event) {
     try {
       const offline = await caches.match("/offline");
       if (offline) return offline;
-    } catch {}
+    } catch {
+      // No offline page is cached yet — fall through to the network response instead of throwing out of respondWith.
+    }
     return new Response("Offline \u2014 connect to continue browsing Getnayi.", {
       status: 503,
       headers: { "Content-Type": "text/html" },
@@ -221,7 +258,7 @@ async function cacheFirst(request, cacheName) {
   if (cached) return cached;
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    if (response.ok && !isNoStore(response)) {
       const cache = await caches.open(cacheName);
       cache.put(request, response.clone());
     }
@@ -235,7 +272,7 @@ async function cacheFirst(request, cacheName) {
 async function networkFirst(request, cacheName, maxEntries) {
   try {
     const response = await fetch(request);
-    if (response.ok && response.status === 200) {
+    if (response.ok && response.status === 200 && !isNoStore(response)) {
       const cache = await caches.open(cacheName);
       cache.put(request, response.clone());
       trimCache(cacheName, maxEntries);
@@ -253,7 +290,7 @@ async function staleWhileRevalidate(request, cacheName, maxEntries) {
   const cached = await cache.match(request);
   const fetchPromise = fetch(request)
     .then(async (response) => {
-      if (response.ok) {
+      if (response.ok && !isNoStore(response)) {
         await cache.put(request, response.clone());
         // staleWhileRevalidate previously grew without bound (image and shell
         // caches) — trim after every insert so long-lived installs can't hit
@@ -337,7 +374,9 @@ self.addEventListener("push", (event) => {
             body: JSON.stringify({ notificationId, eventType: "shown" }),
             keepalive: true,
           });
-        } catch {}
+        } catch {
+          // Shown-tracking is an analytics beacon; a dropped event must never affect notification delivery.
+        }
       }
     })()
   );
@@ -408,13 +447,36 @@ self.addEventListener("notificationclick", (event) => {
 self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(
     (async () => {
-      const oldOptions =
+      // The previous code resubscribed with applicationServerKey: undefined,
+      // which fails when the push service requires the VAPID key — silently
+      // losing the subscription. Fetch the real key first; fall back to the
+      // old options only if the fetch fails.
+      let serverKey = null;
+      try {
+        const keyRes = await fetch("/api/push/vapid-public-key", { cache: "no-store" });
+        if (keyRes.ok) {
+          const keyJson = await keyRes.json().catch(() => ({}));
+          if (typeof keyJson.publicKey === "string" && keyJson.publicKey) {
+            const raw = keyJson.publicKey.replace(/-/g, "+").replace(/_/g, "/");
+            const bin = atob(raw);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            serverKey = bytes;
+          }
+        }
+      } catch {
+        // A bad or unfetchable VAPID key leaves serverKey null, which is exactly what the fallbackOptions branch below handles.
+      }
+      const fallbackOptions =
         event.oldSubscription && event.oldSubscription.options
           ? event.oldSubscription.options
-          : { userVisibleOnly: true, applicationServerKey: undefined };
+          : { userVisibleOnly: true };
+      const options = serverKey
+        ? { userVisibleOnly: true, applicationServerKey: serverKey }
+        : fallbackOptions;
       let subscription = null;
       try {
-        subscription = await self.registration.pushManager.subscribe(oldOptions);
+        subscription = await self.registration.pushManager.subscribe(options);
       } catch {
         return;
       }

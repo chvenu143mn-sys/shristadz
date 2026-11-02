@@ -101,7 +101,7 @@ export async function subscribeToPush(): Promise<PushSubscription> {
 
   const vapidKey = await ensureVapidKeyLoaded();
   if (!vapidKey) {
-    throw new Error("VAPID public key unavailable — try again in a few seconds.");
+    throw new Error("VAPID public key unavailable  -  try again in a few seconds.");
   }
 
   let applicationServerKey: ArrayBuffer;
@@ -112,7 +112,7 @@ export async function subscribeToPush(): Promise<PushSubscription> {
   }
 
   // The actual browser API call. This is the one that can throw NotAllowedError,
-  // AbortError, InvalidStateError, etc. — and we want to surface them all.
+  // AbortError, InvalidStateError, etc.  -  and we want to surface them all.
   return await reg.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey,
@@ -135,7 +135,7 @@ export async function unsubscribeFromPush(): Promise<boolean> {
         body: JSON.stringify({ endpoint }),
       });
     } catch {
-      // ignore — best effort
+      // ignore  -  best effort
     }
   }
 

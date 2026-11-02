@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 
 type MetricsSnapshot = {
   captured_at: string;
@@ -29,9 +29,9 @@ type ScalingData = {
 };
 
 function levelColor(level: string) {
-  if (level === "critical") return "border-red-500/40 bg-red-500/10 text-red-300";
-  if (level === "warn") return "border-amber-500/40 bg-amber-500/10 text-amber-300";
-  return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
+  if (level === "critical") return "border-error/40 bg-error/10 text-error";
+  if (level === "warn") return "border-warning/40 bg-warning/10 text-warning";
+  return "border-success/30 bg-success/10 text-success";
 }
 
 function Sparkline({ values, label }: { values: number[]; label: string }) {
@@ -71,7 +71,9 @@ export default function ScalingPage() {
     try {
       const res = await fetch("/api/scaling", { cache: "no-store" });
       if (res.ok) setData(await res.json());
-    } catch {}
+    } catch {
+      // Scaling stats poll periodically; a failed poll keeps the last known numbers visible instead of erroring the page.
+    }
     setLoading(false);
   }, []);
 
@@ -82,7 +84,7 @@ export default function ScalingPage() {
 
   return (
     <>
-      <PageHeader title="Scaling alerts" description="1M CCU readiness — DB, Redis, pooler/replica thresholds">
+      <PageHeader title="Scaling alerts" description="1M CCU readiness  -  DB, Redis, pooler/replica thresholds">
         <Button variant="secondary" onClick={load} disabled={loading}>
           {loading ? "Refreshing…" : "Refresh"}
         </Button>
@@ -101,7 +103,7 @@ export default function ScalingPage() {
             <div className="rounded-rmd border border-line bg-surface p-4">
               <p className="text-micro text-ink-3">Redis</p>
               <p className="pt-1 text-title font-bold text-ink">{data.redis.status}</p>
-              <p className="text-micro text-ink-3">{data.redis.latencyMs ? `${data.redis.latencyMs}ms` : "—"} PING</p>
+              <p className="text-micro text-ink-3">{data.redis.latencyMs ? `${data.redis.latencyMs}ms` : " - "} PING</p>
             </div>
             <div className="rounded-rmd border border-line bg-surface p-4">
               <p className="text-micro text-ink-3">Videos / Users</p>
@@ -139,7 +141,7 @@ export default function ScalingPage() {
               {data.metrics.latest && (
                 <p className="pt-3 text-micro text-ink-3">
                   Latest: {data.metrics.latest.writes_per_sec ?? 0} w/s · {data.metrics.latest.reads_per_sec ?? 0} r/s ·{" "}
-                  {data.metrics.latest.cache_hit_ratio ? `${Math.round(data.metrics.latest.cache_hit_ratio * 100)}% cache` : "—"} ·{" "}
+                  {data.metrics.latest.cache_hit_ratio ? `${Math.round(data.metrics.latest.cache_hit_ratio * 100)}% cache` : " - "} ·{" "}
                   {data.metrics.latest.db_active_conns ?? 0} active conns · captured {new Date(data.metrics.latest.captured_at).toLocaleString("en-IN")}
                 </p>
               )}
@@ -147,7 +149,7 @@ export default function ScalingPage() {
           )}
 
           <section className="mt-4 rounded-rmd border border-line bg-surface p-4">
-            <h2 className="pb-3 text-body font-semibold text-ink">Scaling triggers — when to add infrastructure</h2>
+            <h2 className="pb-3 text-body font-semibold text-ink">Scaling triggers  -  when to add infrastructure</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-micro">
                 <thead>
@@ -166,7 +168,7 @@ export default function ScalingPage() {
                       t.metric === "Reads/sec" ? `${m?.reads_per_sec ?? 0}/s` :
                       t.metric === "Queue backlog" ? `${data.queueBacklog ?? 0}` :
                       t.metric === "DB connections" ? `${data.connections.pct}%` :
-                      t.metric === "Cache hit ratio" ? m?.cache_hit_ratio ? `${Math.round(m.cache_hit_ratio * 100)}%` : "—" :
+                      t.metric === "Cache hit ratio" ? m?.cache_hit_ratio ? `${Math.round(m.cache_hit_ratio * 100)}%` : " - " :
                       t.metric === "Videos" ? `${data.counts.videoCount}` :
                       `${data.counts.userCount}`;
                     return (
@@ -195,7 +197,7 @@ export default function ScalingPage() {
                       <p className="pt-1 text-micro opacity-80">{a.detail}</p>
                       {a.action && <p className="pt-1 text-micro font-medium">→ {a.action}</p>}
                     </div>
-                    <span className="shrink-0 rounded-full border border-current px-2 py-0.5 text-micro font-bold uppercase">{a.level}</span>
+                    <span className="shrink-0 rounded-full border border-current px-2 py-0.5 text-micro font-bold">{a.level}</span>
                   </div>
                 </div>
               ))}

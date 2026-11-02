@@ -41,10 +41,10 @@ export default function AnalyticsPage() {
       <PageHeader title="Analytics" description="Platform usage over the last 14 days" />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Daily active users" value={data ? fmt(daus[daus.length - 1] ?? 0) : "—"} />
-        <StatCard label="Videos in queue" value="—" />
-        <StatCard label="Top category" value={topCategories[0]?.name ?? "—"} />
-        <StatCard label="New signups (14d)" value={data ? fmt(totalSignups) : "—"} />
+        <StatCard label="Daily active users" value={data ? fmt(daus[daus.length - 1] ?? 0) : " - "} />
+        <StatCard label="Top video views" value={data && topVideos[0] ? fmt(topVideos[0].views) : " - "} />
+        <StatCard label="Top category" value={topCategories[0]?.name ?? " - "} />
+        <StatCard label="New signups (14d)" value={data ? fmt(totalSignups) : " - "} />
       </div>
 
       <section className="mt-4 rounded-rmd border border-line bg-surface p-4">
@@ -64,7 +64,7 @@ export default function AnalyticsPage() {
             />
           ))}
         </div>
-        <div className="flex justify-between pt-1.5 text-[10px] text-ink-3">
+        <div className="flex justify-between pt-1.5 text-[11px] text-ink-3">
           <span>14 days ago</span>
           <span>Today</span>
         </div>

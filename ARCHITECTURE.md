@@ -15,19 +15,19 @@ Next.js 15.5 / React 19, Supabase (auth + Postgres + RPC, schema in `supabase/mi
 | `src/features/products/ProductQA.tsx` | “Ask your doubt” thread under product | client |
 | `POST /api/alerts` / `DELETE /api/alerts/[id]` | `saved_product_alerts` | 60/20 per min |
 | `GET /alerts` + `Profile -> Price alerts` | user alert list | — |
-| `GET /api/r/affiliate?to=` | appends `src/aff_ref`, logs `affiliate_clicks`→`referral_events`, 302 | — |
+| `GET /api/r/affiliate?to=` | REMOVED — product links open directly (no same-origin hop); row kept for history, see `src/lib/external-link.ts` | — |
 | `GET /api/videos/[id]/watermark` | watermarked HLS `getnayi.com · @user` | — |
 | `GET /api/weekly` | last 7d `PUBLISHED` by viewCount top 10 | — |
 | `src/components/WeeklyStrip.tsx` | “Is hafte ka” strip + `weekly_click` via `batch-events` | client |
 | `GET /api/cohorts/d7` (main + `apps/admin/src/app/api/cohorts/d7`) | cohort 7–8d ago vs `interaction_events` 24h | service-role in admin |
 | `apps/admin/(panel)/cohorts/page.tsx` | D7 % table | — |
 | `src/components/landing/ABGate.tsx` | `getnayi:ab-variant` + `?v=a/b` + `landing_view` | localStorage |
-| `GET /api/landing-tests` + `apps/admin/(panel)/landing-tests` | views/waitlists/conv from `interaction_events` | — |
+| `GET /api/landing-tests` + `apps/admin/(panel)/landing-tests` | REMOVED 2026-11-01 — historical-only console deleted in the duplicate-code audit (`landing_view` never reached `interaction_events`, BUG-011) | — |
 | `GET /api/brand-dashboard` + `apps/admin/(panel)/brand-dashboard` | views/clicks/CTR per ProductLink 30d | — |
-| `apps/admin/src/components/admin/AdminSidebar.tsx` | Groups Cohorts/Brand/Landing A/B under Growth | — |
+| `apps/admin/src/components/admin/AdminSidebar.tsx` | Groups Cohorts/Brand under Growth | — |
 
 ## Agentic
-`src/proxy.ts` rewrites `Accept: text/markdown` or agent UA to `/api/markdown` with `Vary: User-Agent, Accept` merged with Next `rsc` vary. `public/llms.txt`, `/opengraph-image`, `/not-found` markdown.
+`src/middleware.ts` rewrites `Accept: text/markdown` or agent UA to `/api/markdown` with `Vary: User-Agent, Accept` merged with Next `rsc` vary. `public/llms.txt`, `/opengraph-image`, `/not-found` markdown.
 
 ## Events
 `POST /api/events/batch` accepts `view/like/save/share/comment/follow/progress/product_open/store_click/weekly_click/landing_view` → `supabase.rpc(record_events_batch)` + `increment_views_batch` for views. `src/lib/batch-events.ts` queues (max 100, flush 20 or 5s, beacon on `pagehide`).

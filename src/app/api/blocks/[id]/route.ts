@@ -6,10 +6,12 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const rl = await rateLimit({ key: `blocks:${ipKey(request)}`, limit: 30, windowMs: 60_000 });
+  const [rl, supabase] = await Promise.all([
+    rateLimit({ key: `blocks:${ipKey(request)}`, limit: 30, windowMs: 60_000 }),
+    createClient(),
+  ]);
   if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
 
-  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

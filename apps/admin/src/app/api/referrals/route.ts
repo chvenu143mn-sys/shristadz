@@ -1,21 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
+import { clampInt, clampLimit } from "@/lib/validate";
 
 const EVENT_TYPES = new Set(["visit", "signup", "activated"]);
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.trim() ?? searchParams.get("search")?.trim() ?? "";
     const eventTypeParam = searchParams.get("event_type")?.trim() ?? searchParams.get("eventType")?.trim() ?? "";
-    const pageParam = parseInt(searchParams.get("page") ?? "1", 10);
-    const limitParam = parseInt(searchParams.get("limit") ?? "50", 10);
-    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
-    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 50;
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 50);
     const offset = (page - 1) * limit;
 
     let eventsQuery = admin
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     if (eventTypeParam && eventTypeParam !== "all") {
       const lower = eventTypeParam.toLowerCase();
       if (!EVENT_TYPES.has(lower)) {
-        return NextResponse.json({ error: "Invalid event_type" }, { status: 400 });
+        return adminError(request, "Invalid event_type", 400);
       }
       eventsQuery = eventsQuery.eq("event_type", lower);
     }
@@ -166,6 +166,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin referrals API error:", error);
-    return NextResponse.json({ error: "Failed to fetch referrals" }, { status: 500 });
+    return adminError(request, "Failed to fetch referrals", 500);
   }
 }

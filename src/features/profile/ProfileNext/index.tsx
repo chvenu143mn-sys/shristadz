@@ -6,12 +6,22 @@ import { ProfileHeader } from "./parts/ProfileHeader";
 import { ProfileCompletionCard } from "./parts/ProfileCompletionCard";
 import { ProfileTabs } from "./parts/ProfileTabs";
 import { ProfileGrid } from "./parts/ProfileGrid";
-import type { TabId } from "./types";
+import type { ProfileMe, TabId } from "./types";
+import type { VideoPost } from "@/types";
 import "../profile.css";
 
 export type { TabId };
 
-export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
+export type ProfileNextProps = {
+  me: ProfileMe;
+  postVideos: VideoPost[];
+  likedVideos: VideoPost[];
+  savedVideos: VideoPost[];
+  /** Canonical creator capability. Gates every upload/analytics affordance. */
+  canUpload: boolean;
+};
+
+export function ProfileNext({ me, postVideos, likedVideos, savedVideos, canUpload }: ProfileNextProps) {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>("posts");
   const displayName = me?.name || me?.username || "ghost";
@@ -30,15 +40,19 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
       <header className="pf-topbar">
         <h1 className="pf-topbar-title">Profile</h1>
         <span style={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <button
-            type="button"
-            aria-label="Video analytics"
-            title="Video analytics"
-            onClick={() => router.push("/settings/media")}
-            className="pf-backbtn"
-          >
-            <BarChart3 size={20} strokeWidth={1.75} style={{ color: "var(--pf-ink)" }} />
-          </button>
+          {/* Video analytics is a creator surface: it opens /settings/media,
+              which a non-creator cannot use and cannot see in Settings. */}
+          {canUpload ? (
+            <button
+              type="button"
+              aria-label="Video analytics"
+              title="Video analytics"
+              onClick={() => router.push("/settings/media")}
+              className="pf-backbtn"
+            >
+              <BarChart3 size={20} strokeWidth={1.75} style={{ color: "var(--pf-ink)" }} />
+            </button>
+          ) : null}
           <button
             type="button"
             aria-label="Settings"
@@ -64,6 +78,7 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
           hasName={!!me?.name}
           hasBio={!!bio}
           hasPost={(postVideos?.length ?? 0) > 0}
+          canUpload={canUpload}
         />
 
         <ProfileTabs tab={tab} onSelect={setTab} />
@@ -72,6 +87,7 @@ export function ProfileNext({ me, postVideos, likedVideos, savedVideos }: any) {
           activeVideos={activeVideos}
           tab={tab}
           onOpenVideo={(id) => router.push(`/video/${id}`)}
+          canUpload={canUpload}
         />
       </div>
     </div>

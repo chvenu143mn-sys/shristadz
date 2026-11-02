@@ -30,17 +30,21 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const lim = await rateLimit({ key: `creator-analytics:${ipKey(request)}`, limit: 60, windowMs: 60_000 });
+  // The rate-limit store and the cookie-bound client are independent  -  one
+  // network phase instead of two (PERF-020).
+  const [lim, supabase] = await Promise.all([
+    rateLimit({ key: `creator-analytics:${ipKey(request)}`, limit: 60, windowMs: 60_000 }),
+    createClient(),
+  ]);
   if (!lim.ok) return rateLimitedResponse(lim.retryAfterMs ?? 60_000);
 
-  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   // Analytics is a paid entitlement. Enforced server-side from the user's own
-  // subscription row — the client cannot influence this. Ownership is enforced
+  // subscription row  -  the client cannot influence this. Ownership is enforced
   // separately inside get_video_analytics() (creatorId = auth.uid()).
   if (!(await canViewAnalytics(user.id))) {
     return NextResponse.json(

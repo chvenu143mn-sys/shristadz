@@ -1,30 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { commentAlert, notifyUsers } from "@/lib/notify";
+import { parseBulkRequest } from "@/lib/bulk";
 
-const COMMENT_ACTIONS = new Set(["delete", "restore"]);
+const COMMENT_ACTIONS = new Set(["DELETE", "RESTORE"]);
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const body = await request.json().catch(() => ({}));
-    const { ids, action } = body;
 
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return NextResponse.json({ error: "ids array is required" }, { status: 400 });
-    }
-    if (!action || !COMMENT_ACTIONS.has(action.toLowerCase())) {
-      return NextResponse.json({ error: "Valid action is required (delete or restore)" }, { status: 400 });
-    }
-
-    const cleanIds = ids.filter((id: unknown) => typeof id === "string").map((id: string) => id.trim()).filter(Boolean);
-    if (cleanIds.length === 0) {
-      return NextResponse.json({ error: "No valid ids provided" }, { status: 400 });
-    }
+    const parsed = parseBulkRequest(
+      body,
+      "action",
+      COMMENT_ACTIONS,
+      "Valid action is required (delete or restore)"
+    );
+    if (!parsed.ok) return parsed.error;
+    const { ids: cleanIds, value } = parsed;
 
     const now = new Date().toISOString();
     const { data: existing } = await admin
@@ -32,7 +30,7 @@ export async function PATCH(request: NextRequest) {
       .select("id, text, deletedAt, userId, videoId")
       .in("id", cleanIds);
 
-    if (action.toLowerCase() === "delete") {
+    if (value === "DELETE") {
       const { error } = await admin
         .from("Comment")
         .update({ deletedAt: now, deletedByUserId: auth.user.id })
@@ -96,6 +94,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true, count: cleanIds.length, action: "restored" });
   } catch (error) {
     console.error("Admin comment bulk update error:", error);
-    return NextResponse.json({ error: "Failed to update comments" }, { status: 500 });
+    return adminError(request, "Failed to update comments", 500);
   }
 }

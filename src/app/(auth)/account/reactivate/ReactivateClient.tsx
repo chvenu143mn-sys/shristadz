@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PauseCircle } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { reactivateMyAccount } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
+import { resetAnalytics } from "@/services/analytics";
 import "@/features/settings/settings.css";
 
 export default function ReactivateClient() {
@@ -23,11 +24,12 @@ export default function ReactivateClient() {
       setError(res.error ?? "Couldn't reactivate. Try again.");
       return;
     }
-    toast("Welcome back — account reactivated");
+    toast("Welcome back  -  account reactivated");
     router.replace("/feed");
   }
 
   async function onSignOut() {
+    resetAnalytics();
     await signOut();
   }
 
@@ -36,13 +38,13 @@ export default function ReactivateClient() {
       <div className="st-page" style={{ paddingTop: 64 }}>
         <section className="st-card" style={{ padding: 20 }}>
           <div className="flex items-center gap-2.5 pb-2">
-            <PauseCircle size={22} className="text-amber-400" />
+            <PauseCircle size={22} className="text-save" />
             <h1 className="st-cardTitle" style={{ fontSize: 17 }}>
               Your account is deactivated
             </h1>
           </div>
           <p className="st-cardBody">
-            Your profile and videos are hidden. Reactivate to pick up right where you left off —
+            Your profile and videos are hidden. Reactivate to pick up right where you left off  - 
             nothing has been deleted.
           </p>
           {error && <p className="st-errorText">{error}</p>}

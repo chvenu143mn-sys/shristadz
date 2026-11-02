@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
+import { validateCreatorDisplayName } from "@/lib/applications";
 
 export async function GET(request: Request) {
   try {
@@ -54,16 +55,10 @@ export async function POST(request: Request) {
       portfolioUrls,
     } = body;
 
-    if (!displayName || typeof displayName !== "string" || displayName.trim().length < 2) {
+    const displayNameCheck = validateCreatorDisplayName(displayName);
+    if (!displayNameCheck.ok) {
       return NextResponse.json(
-        { error: { code: "VALIDATION", message: "Display name must be at least 2 characters" } },
-        { status: 400 }
-      );
-    }
-
-    if (displayName.trim().length > 50) {
-      return NextResponse.json(
-        { error: { code: "VALIDATION", message: "Display name must be 50 characters or less" } },
+        { error: { code: "VALIDATION", message: displayNameCheck.error } },
         { status: 400 }
       );
     }
@@ -76,7 +71,7 @@ export async function POST(request: Request) {
 
     const { data, error } = await supabase.rpc("submit_creator_application", {
       p_user_id: user.id,
-      p_display_name: displayName.trim(),
+      p_display_name: displayNameCheck.value,
       p_tagline: tagline ?? null,
       p_bio: bio ?? null,
       p_category_id: categoryId ?? null,

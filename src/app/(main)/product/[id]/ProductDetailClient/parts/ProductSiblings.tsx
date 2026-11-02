@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Package } from "lucide-react";
 import type { ProductDetail } from "@/features/products/productDetail";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { formatPrice } from "@/utils/format";
 import { COPY } from "@/lib/copy";
 

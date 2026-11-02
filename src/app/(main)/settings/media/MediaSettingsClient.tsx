@@ -1,11 +1,11 @@
 "use client";
 
-import { BarChart3, Eye, Heart, MessageCircle, Plus, Trash2, ChevronLeft, Upload } from "lucide-react";
+import { BarChart3, ChevronLeft, Clapperboard, Eye, Heart, MessageCircle, Plus, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useCallback, useState } from "react";
-import { Sheet } from "@/components/ui/Sheet";
-import { useToast } from "@/components/ui/Toast";
+import { Sheet } from "@/lib/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 
 import "@/features/settings/settings.css";
@@ -60,7 +60,7 @@ function StatusChip({ status }: { status: string }) {
 
 export function MediaSettingsClient({ videos: initial, userId }: Props) {
   const router = useRouter();
-  const goBack = useBack();
+  const goBack = useBack("/settings");
   const { toast } = useToast();
   const [videos, setVideos] = useState(initial);
   const [pendingDelete, setPendingDelete] = useState<MediaVideo | null>(null);
@@ -87,7 +87,9 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
           createdAt: typeof item.createdAt === "string" ? item.createdAt : null,
         }))
       );
-    } catch {}
+    } catch {
+      // This refetch is also driven by a realtime event, so a failure must not reject into the subscription handler; the previous rows stay.
+    }
   }, []);
 
   const throttledRefetch = useThrottledLive(refetch, 15_000);
@@ -115,7 +117,7 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
       toast("Video deleted");
       setPendingDelete(null);
     } catch {
-      toast("Couldn't delete — try again");
+      toast("Couldn't delete  -  try again");
     } finally {
       setDeleting(false);
     }
@@ -135,7 +137,7 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
 
       {videos.length === 0 ? (
         <div className="st-empty" style={{ paddingTop: 80 }}>
-          <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <h2 className="st-emptyTitle" style={{ marginTop: 24 }}>
             No videos yet
           </h2>

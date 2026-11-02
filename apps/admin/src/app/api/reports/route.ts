@@ -1,21 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
-import { isInSet, REPORT_STATUSES } from "@/lib/validate";
+import { requireAdminWithRateLimit } from "@/lib/session";
+import { clampInt, clampLimit, isInSet, REPORT_STATUSES } from "@/lib/validate";
 import { notifyUser, reportStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
+import type { Database } from "@/types/database.types";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const search = searchParams.get("search");
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 100);
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 20);
     const offset = (page - 1) * limit;
 
     let query = admin
@@ -32,7 +34,11 @@ export async function GET(request: NextRequest) {
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
 
     if (search) {
-      query = query.or(`reason.ilike.%${search}%,description.ilike.%${search}%`);
+      // Same inline escaper the catalog/waitlist/referrals/push-health/search-misses
+      // .or() sites use. Unescaped, a comma or backslash in ?search= breaks out of
+      // the PostgREST filter grammar into arbitrary column filters.
+      const escaped = search.replace(/[%_\\]/g, "\\$&").replace(/,/g, "");
+      query = query.or(`reason.ilike.%${escaped}%,description.ilike.%${escaped}%`);
     }
 
     const { data: reports, error, count } = await query;
@@ -120,19 +126,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ reports: rows, total: count ?? 0 });
   } catch (error) {
     console.error("Admin reports API error:", error);
-    return NextResponse.json({ error: "Failed to fetch reports" }, { status: 500 });
+    return adminError(request, "Failed to fetch reports", 500);
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status, adminNote } = await request.json();
-    if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+    if (!id || !status) return adminError(request, "id and status are required", 400);
     if (!isInSet(status, REPORT_STATUSES)) {
-      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+      return adminError(request, "Invalid status", 400);
     }
     const nextStatus = status.toUpperCase();
     const { data: before } = await admin
@@ -141,7 +147,7 @@ export async function PATCH(request: NextRequest) {
       .eq("id", id)
       .maybeSingle();
     
-    const updateData: Record<string, any> = { status: nextStatus };
+    const updateData: Database["public"]["Tables"]["Report"]["Update"] = { status: nextStatus };
     if (adminNote) {
       updateData.admin_note = adminNote;
       updateData.reviewed_by = auth.user.id;
@@ -178,6 +184,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin report update error:", error);
-    return NextResponse.json({ error: "Failed to update report" }, { status: 500 });
+    return adminError(request, "Failed to update report", 500);
   }
 }

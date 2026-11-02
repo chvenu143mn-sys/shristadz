@@ -11,6 +11,7 @@ export type Creator = {
   bio: string;
   socialLinks: { label: string; url: string }[];
   isPrivateAccount?: boolean;
+  postCount?: number;
 };
 
 export type Brand = {
@@ -23,6 +24,7 @@ export type Brand = {
   categories: string[];
   followers: string;
   verified: boolean;
+  postCount?: number;
 };
 
 export type Product = {

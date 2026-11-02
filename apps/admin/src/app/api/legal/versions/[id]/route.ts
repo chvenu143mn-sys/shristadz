@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
+import type { Database } from "@/types/database.types";
 
 const SEVERITIES = ["MINOR", "IMPORTANT", "MATERIAL", "CRITICAL"];
 const ACTIONS = ["SUBMIT_REVIEW", "APPROVE", "REJECT", "PUBLISH", "ARCHIVE"] as const;
@@ -9,7 +11,7 @@ type WorkflowAction = (typeof ACTIONS)[number];
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
     const { id } = await params;
@@ -17,7 +19,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const action = body?.action as WorkflowAction | undefined;
 
     if (!action || !ACTIONS.includes(action)) {
-      return NextResponse.json({ error: "Valid workflow action required" }, { status: 400 });
+      return adminError(request, "Valid workflow action required", 400);
     }
 
     const admin = createAdminClient();
@@ -29,14 +31,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .eq("id", id)
       .single();
     if (fetchError) {
-      return NextResponse.json({ error: "Version not found" }, { status: 404 });
+      return adminError(request, "Version not found", 404);
     }
 
     const rpcArgs: Record<string, unknown> = { p_version_id: id, p_actor_id: actorId };
 
     if (action === "PUBLISH") {
       if ((version.content ?? "").trim().length < 200) {
-        return NextResponse.json({ error: "Refusing to publish: draft content is too short (at least 200 characters)" }, { status: 400 });
+        return adminError(request, "Refusing to publish: draft content is too short (at least 200 characters)", 400);
       }
       if (body?.effectiveAt) rpcArgs.p_effective_at = body.effectiveAt;
       if (Array.isArray(body?.channels)) rpcArgs.p_channels = body.channels;
@@ -50,7 +52,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       ARCHIVE: "archive_legal_version",
     };
 
-    const { data: result, error: rpcError } = await admin.rpc(rpcName[action], rpcArgs);
+    const { data: result, error: rpcError } =
+      action === "PUBLISH"
+        ? await admin.rpc("publish_legal_version", {
+            p_version_id: id,
+            p_actor_id: actorId,
+            ...(typeof rpcArgs.p_effective_at === "string" ? { p_effective_at: rpcArgs.p_effective_at } : {}),
+            ...(Array.isArray(rpcArgs.p_channels)
+              ? { p_channels: rpcArgs.p_channels.filter((c): c is string => typeof c === "string") }
+              : {}),
+          })
+        : await admin.rpc(rpcName[action], { p_version_id: id, p_actor_id: actorId });
 
     if (rpcError) {
       const message = String(rpcError.message ?? "Workflow action failed");
@@ -72,13 +84,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ ok: true, result });
   } catch (error) {
     console.error("Admin legal transition error:", error);
-    return NextResponse.json({ error: "Failed to run workflow action" }, { status: 500 });
+    return adminError(request, "Failed to run workflow action", 500);
   }
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
     const { id } = await params;
@@ -96,16 +108,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .eq("id", id)
       .single();
     if (fetchError) {
-      return NextResponse.json({ error: "Version not found" }, { status: 404 });
+      return adminError(request, "Version not found", 404);
     }
     if (current.status !== "DRAFT") {
-      return NextResponse.json({ error: "Only DRAFT versions can be edited" }, { status: 400 });
+      return adminError(request, "Only DRAFT versions can be edited", 400);
     }
 
-    const patch: Record<string, unknown> = {};
+    const patch: Database["public"]["Tables"]["legal_document_versions"]["Update"] = {};
     if (typeof body?.content === "string") {
       const content = body.content.trim();
-      if (content.length < 1) return NextResponse.json({ error: "Content is required" }, { status: 400 });
+      if (content.length < 1) return adminError(request, "Content is required", 400);
       patch.content = content;
     }
     if (typeof body?.changeSummary === "string") patch.change_summary = body.changeSummary.trim() || null;
@@ -114,7 +126,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (typeof body?.requiresReacceptance === "boolean") patch.requires_reacceptance = body.requiresReacceptance;
 
     if (Object.keys(patch).length === 0) {
-      return NextResponse.json({ error: "No editable fields provided" }, { status: 400 });
+      return adminError(request, "No editable fields provided", 400);
     }
 
     const { data: updated, error } = await admin
@@ -136,7 +148,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ version: updated });
   } catch (error) {
     console.error("Admin legal version update error:", error);
-    return NextResponse.json({ error: "Failed to update version" }, { status: 500 });
+    return adminError(request, "Failed to update version", 500);
   }
 }
 
@@ -149,7 +161,7 @@ async function createVersion(documentId: string, body: unknown, actorId: string,
   const requiresReacceptance = (body as Record<string, unknown>)?.requiresReacceptance === true;
 
   if (!content || content.length < 200) {
-    return NextResponse.json({ error: "Draft content must be provided (at least 200 characters)" }, { status: 400 });
+    return adminError(request, "Draft content must be provided (at least 200 characters)", 400);
   }
 
   const admin = createAdminClient();
@@ -160,7 +172,7 @@ async function createVersion(documentId: string, body: unknown, actorId: string,
     .eq("id", documentId)
     .single();
   if (docError) {
-    return NextResponse.json({ error: "Document not found" }, { status: 404 });
+    return adminError(request, "Document not found", 404);
   }
 
   const { data: latest, error: latestError } = await admin

@@ -1,43 +1,56 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { applyHeaders, noStoreHeaders, sharedCacheHeaders } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ?? "https://getnayi.com";
 
+// These branches render through get_video_detail / get_user_profile_by_username /
+// get_feed_videos, all of which branch on auth.uid() (video_visibility_ok, the
+// private-account gate, the Block filter)  -  so their body differs per viewer and a
+// signed-in response must never enter the shared cache.
+const VIEWER_SCOPED_PREFIXES = new Set(["video", "u", "category"]);
+
+// Static copy is viewer-independent; keep it shared for every viewer.
+const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 3600 });
+const VIEWER_CACHE = noStoreHeaders();
+
 function esc(value: string | null | undefined): string {
   return (value ?? "").replace(/([\\`*_[\]<>])/g, "\\$1").replace(/\r?\n/g, " ").trim();
 }
 
-function mdResponse(body: string, status = 200): NextResponse {
-  return new NextResponse(body, {
-    status,
-    headers: {
-      "Content-Type": "text/markdown; charset=utf-8",
-      "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
-      Vary: "User-Agent",
-    },
-  });
+function mdResponse(body: string, status = 200, cache: HeadersInit = ANON_CACHE): NextResponse {
+  return applyHeaders(
+    new NextResponse(body, {
+      status,
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        Vary: "User-Agent",
+      },
+    }),
+    cache
+  );
 }
 
 function homeMarkdown(): string {
   return [
-    "# Getnayi — short-form video product discovery",
+    "# Getnayi  -  short-form video product discovery",
     "",
     "Getnayi is a video-first social commerce platform for India. Creators and brands publish short product reviews, tutorials, and demos. Viewers discover products through real footage instead of staged photos, and shop the products featured in every video.",
     "",
     "Every linked product carries an honest disclosure label so you can shop confidently:",
     "",
-    "- **Bought it myself** — the creator purchased the product with their own money.",
-    "- **Affiliate link** — the creator earns a commission if you buy through the link.",
-    "- **Paid partnership** — the creator was paid to feature the product.",
+    "- **Bought it myself**  -  the creator purchased the product with their own money.",
+    "- **Affiliate link**  -  the creator earns a commission if you buy through the link.",
+    "- **Paid partnership**  -  the creator was paid to feature the product.",
     "",
     "## Where to start",
     "",
-    "- [Feed](/feed) — the full-screen video feed of reviews, tutorials, and demos",
-    "- [Discover](/discover) — trending creators, categories, and products this week",
-    "- [Trending](/trending) — the most-watched product videos right now",
-    "- [Search](/search) — find videos, products, creators, and categories",
+    "- [Feed](/feed)  -  the full-screen video feed of reviews, tutorials, and demos",
+    "- [Discover](/discover)  -  trending creators, categories, and products this week",
+    "- [Trending](/trending)  -  the most-watched product videos right now",
+    "- [Search](/search)  -  find videos, products, creators, and categories",
     "- [About](/about) · [Contact](/contact) · [Privacy policy](/privacy)",
     "",
     `Machine-readable index: ${SITE}/llms.txt`,
@@ -47,18 +60,18 @@ function homeMarkdown(): string {
 
 function notFoundMarkdown(): string {
   return [
-    "# 404 — page not found",
+    "# 404  -  page not found",
     "",
     "This page doesn't exist on Getnayi or has been moved.",
     "",
     "Try one of these instead:",
     "",
-    `- [Home](${SITE}/) — brand overview and section index`,
-    `- [Feed](${SITE}/feed) — the main video feed`,
-    `- [Discover](${SITE}/discover) — trending creators and categories`,
-    `- [Search](${SITE}/search) — find videos, products, creators`,
-    `- [sitemap.xml](${SITE}/sitemap.xml) — all public pages`,
-    `- [llms.txt](${SITE}/llms.txt) — machine-readable site index`,
+    `- [Home](${SITE}/)  -  brand overview and section index`,
+    `- [Feed](${SITE}/feed)  -  the main video feed`,
+    `- [Discover](${SITE}/discover)  -  trending creators and categories`,
+    `- [Search](${SITE}/search)  -  find videos, products, creators`,
+    `- [sitemap.xml](${SITE}/sitemap.xml)  -  all public pages`,
+    `- [llms.txt](${SITE}/llms.txt)  -  machine-readable site index`,
     "",
   ].join("\n");
 }
@@ -103,7 +116,7 @@ async function videoMarkdown(id: string): Promise<string | null> {
       const bits = [esc(p.title) || "Product"];
       if (typeof p.price === "number") bits.push(`Rs ${p.price.toLocaleString("en-IN")}`);
       if (p.isAffiliate) bits.push("affiliate link");
-      lines.push(`- [${bits.join(" — ")}](${p.url})`);
+      lines.push(`- [${bits.join("  -  ")}](${p.url})`);
     }
     lines.push("");
   }
@@ -179,10 +192,20 @@ async function categoryMarkdown(id: string): Promise<string | null> {
 }
 
 export async function GET(request: NextRequest) {
+  // Fail closed: anything that throws before the policy is resolved is never cached.
+  let cache: HeadersInit = VIEWER_CACHE;
   try {
     const raw = request.headers.get("x-markdown-path") ?? request.nextUrl.searchParams.get("path") ?? "/";
     const path = raw.split("?")[0].replace(/\/+$/, "") || "/";
     const parts = path.split("/").filter(Boolean);
+
+    const viewerScoped = VIEWER_SCOPED_PREFIXES.has(parts[0] ?? "");
+    cache = viewerScoped ? VIEWER_CACHE : ANON_CACHE;
+    if (viewerScoped) {
+      const supabase = await createClient();
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) cache = ANON_CACHE;
+    }
 
     if (parts.length === 0) return mdResponse(homeMarkdown());
     switch (parts[0]) {
@@ -190,7 +213,7 @@ export async function GET(request: NextRequest) {
         return mdResponse(
           infoMarkdown("About Getnayi", [
             "Getnayi is a video-first social commerce platform for India. Creators and brands publish short product reviews, tutorials, and demos; viewers discover products through real footage instead of staged photos.",
-            "Every product shown in a video carries an honest disclosure label — whether it was self-purchased, an affiliate link, or a paid partnership.",
+            "Every product shown in a video carries an honest disclosure label  -  whether it was self-purchased, an affiliate link, or a paid partnership.",
           ])
         );
       case "contact":
@@ -205,7 +228,7 @@ export async function GET(request: NextRequest) {
         return mdResponse(
           infoMarkdown("Privacy policy", [
             "We collect only what the app needs to work: your account details (email, display name), the content you upload, and basic usage analytics such as page views and video playback events.",
-            "We never sell your personal data. Payment details never touch our servers — Phase 1 links out to external stores.",
+            "We never sell your personal data. Payment details never touch our servers  -  Phase 1 links out to external stores.",
             "You can delete your account and uploaded content at any time from Settings, or email privacy@getnayi.com for data export or erasure requests.",
           ])
         );
@@ -232,25 +255,25 @@ export async function GET(request: NextRequest) {
       case "video":
         if (parts[1]) {
           const body = await videoMarkdown(parts[1]);
-          if (body) return mdResponse(body);
+          if (body) return mdResponse(body, 200, cache);
         }
         break;
       case "u":
         if (parts[1]) {
           const body = await profileMarkdown(decodeURIComponent(parts[1]));
-          if (body) return mdResponse(body);
+          if (body) return mdResponse(body, 200, cache);
         }
         break;
       case "category":
         if (parts[1]) {
           const body = await categoryMarkdown(parts[1]);
-          if (body) return mdResponse(body);
+          if (body) return mdResponse(body, 200, cache);
         }
         break;
     }
-    return mdResponse(notFoundMarkdown(), 404);
+    return mdResponse(notFoundMarkdown(), 404, cache);
   } catch (error) {
     console.error("Markdown render error:", error);
-    return mdResponse("# Getnayi\n\nContent temporarily unavailable.\n", 500);
+    return mdResponse("# Getnayi\n\nContent temporarily unavailable.\n", 500, cache);
   }
 }

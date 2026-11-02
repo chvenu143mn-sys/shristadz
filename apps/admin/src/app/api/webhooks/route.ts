@@ -1,20 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
+import { clampInt, clampLimit } from "@/lib/validate";
 import { logAdminAction } from "@/lib/audit";
+import type { Database } from "@/types/database.types";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
     const resolvedParam = searchParams.get("resolved");
     const source = searchParams.get("source");
     const q = searchParams.get("q")?.toLowerCase();
-    const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
-    const limitRaw = parseInt(searchParams.get("limit") ?? "50", 10) || 50;
-    const limit = Math.min(100, Math.max(1, limitRaw));
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 50);
     const offset = (page - 1) * limit;
 
     let query = admin
@@ -62,18 +64,18 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin webhooks API error:", error);
-    return NextResponse.json({ error: "Failed to fetch webhook events" }, { status: 500 });
+    return adminError(request, "Failed to fetch webhook events", 500);
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const body = await request.json();
     const id = body.id ?? body.eventId;
-    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!id) return adminError(request, "id is required", 400);
 
     let nextResolved: boolean | null = null;
     if (typeof body.resolved === "boolean") nextResolved = body.resolved;
@@ -88,7 +90,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     const { data: before } = await admin.from("webhook_events").select("resolved, error_message").eq("id", id).maybeSingle();
-    const update: Record<string, unknown> = { resolved: nextResolved };
+    const update: Database["public"]["Tables"]["webhook_events"]["Update"] = { resolved: nextResolved };
     if (nextResolved === true && before?.error_message) {
       update.error_message = null;
     }
@@ -110,6 +112,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true, resolved: nextResolved });
   } catch (error) {
     console.error("Admin webhook update error:", error);
-    return NextResponse.json({ error: "Failed to update webhook event" }, { status: 500 });
+    return adminError(request, "Failed to update webhook event", 500);
   }
 }

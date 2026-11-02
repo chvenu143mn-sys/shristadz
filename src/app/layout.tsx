@@ -1,5 +1,5 @@
 import { ReticleDev } from './reticle-dev';
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -7,8 +7,7 @@ import { Providers } from "@/providers";
 import { siteUrl } from "@/lib/site";
 import { VitalsReporter } from "@/components/VitalsReporter";
 import { AppUpdater } from "@/components/pwa/AppUpdater";
-import { InstallPrompt } from "@/components/pwa/InstallPrompt";
-import { PushPrompt } from "@/components/pwa/PushPrompt";
+import { PwaPrompts } from "@/components/pwa/PwaPrompts";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { PwaSelfHeal } from "@/components/pwa/PwaSelfHeal";
@@ -31,34 +30,28 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "Getnayi — Discover. Learn. Shop Confidently.",
+    default: "Getnayi - Product Discovery Through Video Reviews",
     template: "%s | Getnayi",
   },
   description:
-    "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
+    "Getnayi is India's video-first social commerce platform. Discover products through authentic short-form video reviews, tutorials, and demos from real creators. Shop with confidence using honest disclosure labels.",
   manifest: "/manifest.json",
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
-    title: "Getnayi — Discover. Learn. Shop Confidently.",
+    title: "Getnayi - Product Discovery Through Video Reviews",
     description:
-      "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
+      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on Getnayi.",
     type: "website",
     siteName: "Getnayi",
-    locale: "en_US",
-    images: [{ url: "/social/og-image.png", width: 1200, height: 630, alt: "Getnayi — Short-form video product discovery" }],
+    locale: "en_IN",
+    images: [{ url: "/social/og-image.png", width: 1200, height: 630, alt: "Getnayi - Product Discovery Through Video Reviews" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Getnayi — Discover. Learn. Shop Confidently.",
+    title: "Getnayi - Product Discovery Through Video Reviews",
     description:
-      "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
+      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on Getnayi.",
     images: ["/social/og-image.png"],
   },
-  // No global robots tag: index,follow is the crawler default, and declaring
-  // it here collides with page-level noindex (login, reset-password, etc.).
-  // Pages that must stay out of search opt out individually.
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -86,18 +79,13 @@ const geistSans = Geist({
   variable: "--font-geist-sans",
   display: "swap",
 });
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-  display: "swap",
-});
 
 export const viewport: Viewport = {
   themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
+  userScalable: true,
   viewportFit: "cover",
 };
 
@@ -115,15 +103,30 @@ const SPLASH_SCREENS: { size: string; width: number; height: number; ratio: numb
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Structured data must use the SAME host as rel=canonical / sitemap /
+  // robots.txt (https://www.getnayi.com). Hardcoded apex URLs here advertised an
+  // origin that only exists to redirect.
+  const site = siteUrl();
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
-        "@type": "Organization",
-        "@id": "https://getnayi.com/#organization",
+        "@type": "Brand",
+        "@id": `${site}/#brand`,
         name: "Getnayi",
-        url: "https://getnayi.com",
-        logo: "https://getnayi.com/icons/icon-512.png",
+        url: site,
+        logo: `${site}/icons/icon-512.png`,
+      },
+      {
+        "@type": "Organization",
+        "@id": `${site}/#organization`,
+        name: "Getnayi",
+        url: site,
+        sameAs: [
+          "https://www.instagram.com/getnayi",
+          "https://twitter.com/getnayi",
+        ],
+        logo: `${site}/icons/icon-512.png`,
         contactPoint: {
           "@type": "ContactPoint",
           contactType: "customer support",
@@ -138,35 +141,42 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       },
       {
         "@type": "WebSite",
-        "@id": "https://getnayi.com/#website",
-        url: "https://getnayi.com",
+        "@id": `${site}/#website`,
+        url: site,
         name: "Getnayi",
-        publisher: { "@id": "https://getnayi.com/#organization" },
+        publisher: { "@id": `${site}/#organization` },
         potentialAction: {
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: "https://getnayi.com/search?q={search_term_string}",
+            urlTemplate: `${site}/search/results?q={search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         },
       },
       {
+        "@type": "ItemList",
+        "@id": `${site}/#products`,
+        name: "Product Videos on Getnayi",
+        description: "Browse product discovery videos, reviews, tutorials, and demos from creators and brands.",
+        numberOfItems: "10000+",
+      },
+      {
         "@type": "SoftwareApplication",
-        "@id": "https://getnayi.com/#softwareapplication",
+        "@id": `${site}/#softwareapplication`,
         name: "Getnayi",
-        url: "https://getnayi.com",
+        url: site,
         applicationCategory: "ShoppingApplication",
         operatingSystem: "Web",
         offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
-        publisher: { "@id": "https://getnayi.com/#organization" },
+        publisher: { "@id": `${site}/#organization` },
         description:
-          "Getnayi is a video-first social commerce platform where creators share short product videos and viewers shop the looks they see.",
+          "Getnayi is a video-first social commerce platform where creators share short product videos and viewers shop the looks they see. Discover products through authentic reviews, tutorials, and demos.",
       },
     ],
   };
   return (
-    <html lang="en" className={`dark ${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`dark ${geistSans.variable}`}>
       <head>
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         {SPLASH_SCREENS.map(({ size, width, height, ratio }) => (
@@ -182,7 +192,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">{process.env.NODE_ENV === 'development' ? (
+      <body className="bg-bg text-ink min-h-[100dvh] font-sans antialiased">
+        {/* WCAG 2.4.1 Bypass Blocks: the persistent nav (SideNav + bottom nav)
+            precedes main content on every route, so keyboard users need a way
+            past it without tabbing through every chrome link each time. */}
+        <a href="#main" className="skip-to-content">
+          Skip to content
+        </a>
+        {process.env.NODE_ENV === 'development' && process.env.RETICLE_TOKEN && process.env.RETICLE_ROOT ? (
           <ReticleDev token={process.env.RETICLE_TOKEN} root={process.env.RETICLE_ROOT} />
         ) : null}
         <SplashScreen />
@@ -194,8 +211,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Providers>
         <VitalsReporter />
         <SpeedInsights />
-        <InstallPrompt />
-        <PushPrompt />
+        <PwaPrompts />
         <OfflineIndicator />
         <PwaSelfHeal />
         <StuckUserDetector />

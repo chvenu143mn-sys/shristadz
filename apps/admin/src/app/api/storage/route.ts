@@ -1,21 +1,23 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 export async function GET(request: Request) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
   // Real DB sizes via pg_database_size and table sizes
-  let dbSize = "—";
+  let dbSize = " - ";
   let tables: Array<{ label: string; bytes: number }> = [];
   try {
     const { data } = await admin.rpc("get_storage_stats" as any);
     if (data) {
-      dbSize = (data as any).dbSize ?? "—";
+      dbSize = (data as any).dbSize ?? " - ";
       tables = (data as any).tables ?? [];
     }
-  } catch {}
+  } catch {
+    // Storage stats are advisory: leave dbSize and tables at their defaults rather than 500ing the panel.
+  }
   // Fallback: count based sizes
   if (tables.length === 0) {
     const [{ count: vids }, { count: users }, { count: events }] = await Promise.all([

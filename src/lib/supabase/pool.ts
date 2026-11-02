@@ -28,7 +28,10 @@ async function createPooledClientImpl() {
     cookies: {
       getAll() { return cookieStore.getAll(); },
       setAll(cookiesToSet) {
-        try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); } catch {}
+        // A refreshed session cookie that cannot be written leaves the user on a
+        // stale session with no visible failure  -  surface it instead of dropping.
+        try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); }
+        catch (err) { console.error("[supabase/pool] cookie write failed:", err); }
       },
     },
   });
@@ -43,7 +46,8 @@ export async function createReadReplicaClient() {
     cookies: {
       getAll() { return cookieStore.getAll(); },
       setAll(cookiesToSet) {
-        try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); } catch {}
+        try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); }
+        catch (err) { console.error("[supabase/pool] replica cookie write failed:", err); }
       },
     },
   });

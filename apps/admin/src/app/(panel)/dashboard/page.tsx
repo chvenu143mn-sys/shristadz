@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
-import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/lib/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
 import { Flag, Sparkles, Video } from "lucide-react";
 import Link from "next/link";
 
@@ -26,19 +26,29 @@ function fmt(n: number) {
 
 export default function DashboardPage() {
   const [counts, setCounts] = useState<Counts | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  const load = useCallback(() => {
+  const run = useCallback(() => {
     fetch("/api/counts")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (json) setCounts(json);
+        else setFailed(true);
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error(err);
+        setFailed(true);
+      });
   }, []);
 
+  const load = useCallback(() => {
+    setFailed(false);
+    run();
+  }, [run]);
+
   useEffect(() => {
-    load();
-  }, [load]);
+    run();
+  }, [run]);
 
   const weekly = counts?.weeklyUploads ?? [];
   const max = Math.max(...weekly, 1);
@@ -48,11 +58,18 @@ export default function DashboardPage() {
     <>
       <PageHeader title="Dashboard" description="What is happening on Getnayi today" />
 
+      {failed && !counts && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-rmd border border-line bg-surface p-4" role="alert">
+          <p className="text-label text-ink">Couldn&apos;t load dashboard stats.</p>
+          <Button variant="secondary" onClick={load}>Try again</Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total users" value={counts ? fmt(counts.totalUsers) : "—"} />
-        <StatCard label="Videos" value={counts ? fmt(counts.totalVideos) : "—"} />
-        <StatCard label="Creators" value={counts ? fmt(counts.totalCreators) : "—"} />
-        <StatCard label="Open reports" value={counts ? String(counts.openReports) : "—"} />
+        <StatCard label="Total users" value={counts ? fmt(counts.totalUsers) : " - "} />
+        <StatCard label="Videos" value={counts ? fmt(counts.totalVideos) : " - "} />
+        <StatCard label="Creators" value={counts ? fmt(counts.totalCreators) : " - "} />
+        <StatCard label="Open reports" value={counts ? String(counts.openReports) : " - "} />
       </div>
 
       <div className="grid gap-4 pt-4 lg:grid-cols-5">
@@ -60,7 +77,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between pb-4">
             <h2 className="text-body font-semibold text-ink">Uploads this week</h2>
             <span className="text-micro text-ink-3">
-              {weekly.length ? weekly.reduce((a, b) => a + b, 0) : "—"} total
+              {weekly.length ? weekly.reduce((a, b) => a + b, 0) : " - "} total
             </span>
           </div>
           <div className="flex h-40 items-end gap-2">
@@ -76,7 +93,7 @@ export default function DashboardPage() {
                   style={{ height: `${Math.round((v / max) * 100)}%` }}
                   title={`${v} uploads`}
                 />
-                <span className="text-[10px] text-ink-3">{days[i]}</span>
+                <span className="text-[11px] text-ink-3">{days[i]}</span>
               </div>
             ))}
           </div>

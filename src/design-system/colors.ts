@@ -6,19 +6,19 @@ export const colors = {
   surfaceElevated: "#1F2128",   // Highest plane (sheets, menus above surface3)
   ink: "#FFFFFF",
   ink2: "rgba(255,255,255,0.70)",
-  ink3: "rgba(255,255,255,0.48)",
-  ink4: "rgba(255,255,255,0.32)",
+  ink3: "rgba(255,255,255,0.60)",
+  ink4: "rgba(255,255,255,0.32)", // DECORATIVE-ONLY (~2.7:1 on black)  -  pending-state icons, chevrons, off-state marks. Never body copy (needs 4.5:1, use ink3).
   line: "rgba(255,255,255,0.10)",
   lineSoft: "rgba(255,255,255,0.06)",
   lineStrong: "rgba(255,255,255,0.18)",
-  // Locked accent ramp (DESIGN_SYSTEM.md §2.3) — vermillion. The bright
+  // Locked accent ramp (DESIGN_SYSTEM.md §2.3)  -  vermillion. The bright
   // accent is icons/large-text only (3.89:1); filled CTAs must use
   // accent.cta #C93E17 (5.02:1 AA) and pressed states accent.press
-  // #B23511 (6.16:1). Legacy #FF6A00 failed AA (2.87:1) — do not revert.
+  // #B23511 (6.16:1). Legacy #FF6A00 failed AA (2.87:1)  -  do not revert.
   accent: "#E8491D",            // Icons, selected states, large display text (3.89:1)
   accentCta: "#C93E17",         // Filled primary-button background (5.02:1 AA)
   accentPress: "#B23511",      // Pressed state (6.16:1)
-  accentHover: "#E65F00",      // Legacy hover retained for soft-icon hover deltas
+  accentHover: "#E8491D",      // Hover state aligned to vermillion ramp
   accentInk: "#FFFFFF",
   accentSoft: "rgba(232,73,29,0.16)",
   error: "#E5484D",             // Destructive actions
@@ -28,6 +28,10 @@ export const colors = {
   verified: "#D7D9DE",          // NEUTRAL grey-blue (was blue #1DA1F2)
   glassFill: "rgba(255,255,255,0.12)",
   glassBorder: "rgba(255,255,255,0.15)",
+  // Keyboard focus indicator. WCAG 2.2 SC 1.4.11 needs >=3:1; this is 16.75:1
+  // on #000000 and on #111318. Elements that call `outline:none` must restate
+  // it as var(--color-focus-ring)  -  a border-colour bump is not an indicator.
+  focusRing: "rgba(255,255,255,0.9)",
   scrim: "rgba(0,0,0,0.55)",        // Dark gradient blocker behind sheets/overlays
 } as const;
 

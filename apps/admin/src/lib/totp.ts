@@ -1,9 +1,23 @@
 import "server-only";
-import { createHmac, randomBytes } from "crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const STEP_SECONDS = 30;
 const CODE_LENGTH = 6;
+
+/**
+ * Constant-time comparison of two 6-digit codes (SEC-021). `===` short-circuits
+ * on the first differing character, which is a deviation from the pattern the
+ * rest of the auth code uses (src/lib/mfa-ticket.ts:64, the webhook signature
+ * checks). Over a network the signal sits far below the noise floor, so this is
+ * a consistency fix rather than a demonstrated break  -  but it costs nothing.
+ */
+function codesMatch(expected: string, provided: string): boolean {
+  const a = Buffer.from(expected, "utf8");
+  const b = Buffer.from(provided, "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 export function generateSecret(): string {
   const bytes = randomBytes(20);
@@ -49,19 +63,36 @@ export function totpAt(secret: string, timeSeconds: number): string {
   return hotp(base32Decode(secret), counter);
 }
 
+/** Constant-time check of `code` against the TOTP value at `timeSeconds`. */
+export function totpMatches(secret: string, timeSeconds: number, code: string): boolean {
+  return codesMatch(totpAt(secret, timeSeconds), code);
+}
+
 export function verifyTotp(secret: string, code: string, window = 1): boolean {
   const cleaned = code.replace(/\s+/g, "");
   if (!/^\d{6}$/.test(cleaned)) return false;
   const now = Math.floor(Date.now() / 1000);
+  // Every step in the window is evaluated rather than returning on the first
+  // match, so the response cannot be used to tell which step matched.
+  let ok = false;
   for (let i = -window; i <= window; i++) {
-    if (totpAt(secret, now + i * STEP_SECONDS) === cleaned) return true;
+    if (totpMatches(secret, now + i * STEP_SECONDS, cleaned)) ok = true;
   }
-  return false;
+  return ok;
 }
 
-export function otpauthUri(secret: string, email: string): string {
-  const label = encodeURIComponent(`Getnayi Admin:${email}`);
-  return `otpauth://totp/${label}?secret=${encodeURIComponent(secret)}&issuer=Getnayi%20Admin&digits=6&period=30&algorithm=SHA1`;
+/**
+ * `otpauth://` enrolment URI.
+ *
+ * `issuer` is a parameter (defaulting to the consumer brand) rather than a
+ * hardcoded constant so the admin panel can label its authenticator entry
+ * "Getnayi Admin" while sharing one implementation with the main app. Both
+ * apps run identical RFC 6238 code  -  DEBT-003's drift guard
+ * (`npm run verify:lib-fork`) fails if these two copies diverge again.
+ */
+export function otpauthUri(secret: string, email: string, issuer = "Getnayi"): string {
+  const label = encodeURIComponent(`${issuer}:${email}`);
+  return `otpauth://totp/${label}?secret=${encodeURIComponent(secret)}&issuer=${encodeURIComponent(issuer)}&digits=6&period=30&algorithm=SHA1`;
 }
 
 export function isTotpSecretValid(secret: string): boolean {

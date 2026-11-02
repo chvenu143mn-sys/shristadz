@@ -1,0 +1,19 @@
+# Vercel CLI only honors the ROOT .gitignore; nested .gitignore files
+# (e.g. apps/mobile/.gitignore) are NOT read. These patterns mirror what the
+# repo already ignores so nothing huge crosses the 100MB upload cap.
+
+node_modules
+.next
+.vercel
+outputs
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/node_modules
+apps/admin/node_modules
+apps/mobile/build
+apps/mobile/dist
+apps/mobile/web-build
+visual/test-results
+visual/playwright-report
+playwright-report
+test-results

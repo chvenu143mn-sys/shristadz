@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 const LIMIT = 100;
 
@@ -10,7 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id } = await params;
@@ -24,7 +24,7 @@ export async function GET(
       .limit(LIMIT);
     if (error) throw error;
 
-    const adminIds = [...new Set((entries ?? []).map((e) => e.admin_id).filter(Boolean))];
+    const adminIds = [...new Set((entries ?? []).map((e) => e.admin_id).filter((id): id is string => Boolean(id)))];
     const admins: Record<string, { name: string | null; username: string; email: string | null }> = {};
     if (adminIds.length > 0) {
       const { data: profiles } = await admin

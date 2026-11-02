@@ -101,7 +101,7 @@ function fetchTrending(query: string, page: number): Promise<HashtagResponse | {
     .then(async (r) => {
       if (!r.ok) {
         const data = await r.json().catch(() => null);
-        // Both error envelopes are live on this route's siblings — a plain
+        // Both error envelopes are live on this route's siblings  -  a plain
         // string and `{code, message}`. Reading only `.message` swallowed the
         // server diagnostic whenever the string shape won.
         throw new Error(apiErrorMessage(data?.error, `Request failed (${r.status})`));

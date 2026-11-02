@@ -193,7 +193,7 @@ export function CommentsSheet({
             })}
           </div>
           {postError && (
-            <div className="fn-sheet-empty" style={{ padding: "0 16px 8px" }}>
+            <div className="fn-sheet-empty" role="alert" style={{ padding: "0 16px 8px" }}>
               {postError}
             </div>
           )}

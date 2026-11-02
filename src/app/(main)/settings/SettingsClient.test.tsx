@@ -19,6 +19,7 @@ const props = {
   me: { id: "u1", username: "ravi", name: "Ravi", image: null },
   role: "USER",
   blockedCount: 0,
+  canSeeBilling: true,
   subscription: {
     plan: "FREE" as const,
     status: "NONE" as const,
@@ -48,7 +49,7 @@ describe("Settings Deals entry", () => {
 const accountSection = {
   personal: { state: "ACTIVE", label: "Active" },
   creator: { state: "NOT_STARTED", label: "Not started", href: "/settings/billing?intent=creator" },
-  brand: { state: "NOT_STARTED", label: "Not started — Become a Brand →", href: "/brand/application" },
+  brand: { state: "NOT_STARTED", label: "Not started  -  Become a Brand →", href: "/brand/application" },
 };
 
 describe("Your Getnayi Account", () => {
@@ -71,5 +72,29 @@ describe("Your Getnayi Account", () => {
     const before = pushMock.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: /Brand/ }));
     expect(pushMock.mock.calls.length).toBe(before);
+  });
+});
+
+describe("Plan & billing is for approved brands and creators only", () => {
+  it("shows the Subscription group to an approved account", () => {
+    render(<SettingsClient {...props} accountSection={accountSection} canSeeBilling />);
+    expect(screen.getByText("Subscription")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Plan & billing" })).toBeInTheDocument();
+  });
+
+  it("hides the group when the account is not approved", () => {
+    render(<SettingsClient {...props} accountSection={accountSection} canSeeBilling={false} />);
+    expect(screen.queryByText("Subscription")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Plan & billing" })).not.toBeInTheDocument();
+  });
+
+  it("never strands the funnel: both application rows survive the hiding", () => {
+    render(<SettingsClient {...props} accountSection={accountSection} canSeeBilling={false} />);
+    // The nav entry was the obvious route in, so its removal must not also
+    // remove the way to become eligible for it.
+    expect(screen.getByRole("button", { name: /Creator/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Brand/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Brand/ }));
+    expect(pushMock).toHaveBeenCalledWith("/brand/application");
   });
 });

@@ -26,7 +26,7 @@ export async function GET(request: Request) {
       supabase.rpc("videos_by_hashtag", {
         p_tag: tag,
         p_limit: limit,
-        p_cursor: cursor ? new Date(cursor) : null,
+        p_cursor: cursor ? new Date(cursor).toISOString() : undefined,
         p_sort: sort,
       }),
       5_000,

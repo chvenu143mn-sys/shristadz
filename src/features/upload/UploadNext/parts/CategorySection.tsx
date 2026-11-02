@@ -83,7 +83,7 @@ export function CategorySection({
   return (
     <section className="up-section">
       <h2 className="up-section-label">Category</h2>
-      <p className="up-section-hint">Pick the closest match — it helps shoppers find your review.</p>
+      <p className="up-section-hint">Pick the closest match  -  it helps shoppers find your review.</p>
       {loading ? (
         <p className="up-section-hint" style={{ margin: 0 }}>Loading categories…</p>
       ) : categories.length === 0 ? (

@@ -44,6 +44,10 @@ export function partitionLegalDocs(
 
 const HIDDEN_EXACT = [
   "/login",
+  // Second factor of the login flow. It is a credential step-up page, so the
+  // dialog must not cover the OTP form - and for a blocking policy it cannot
+  // even be dismissed. `/login` alone does not cover it (exact match).
+  "/login/mfa",
   "/signup",
   "/forgot-password",
   "/reset-password",
@@ -63,11 +67,26 @@ export function shouldShowPreferences(input: {
   trackingDecided: boolean;
   blockingCount: number;
   policyUpdatePending: boolean;
+  /** True once the provider's first /api/legal/status + /api/legal/consent
+   * sync pass has finished. Before that, both purposes read "unknown" and
+   * blockingCount is 0-by-absence-of-data  -  showing the dialog there used to
+   * flash it over every page on every fresh boot for already-decided users. */
+  stateResolved: boolean;
 }): boolean {
   if (!input.armed || input.dismissed || input.policyUpdatePending) return false;
+  if (!input.stateResolved) return false;
   if (isHiddenConsentPage(input.pathname)) return false;
   if (input.blockingCount > 0) return true;
   return input.analyticsEnabled && !input.trackingDecided;
+}
+
+/** "v2.1" style display: stored versions may already carry the "v" prefix
+ * (the dialog used to print both and produce "vv2.1"). */
+export function versionLabel(version: string | null | undefined): string {
+  if (!version) return "v?";
+  const trimmed = version.trim();
+  if (/^v/i.test(trimmed)) return trimmed;
+  return `v${trimmed}`;
 }
 
 export function canSavePreferences(

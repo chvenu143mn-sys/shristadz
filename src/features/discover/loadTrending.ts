@@ -34,7 +34,7 @@ export async function loadTrending(limit = 30): Promise<TrendingResult> {
   const fetchTrending = async (): Promise<TrendingResult> => {
     // RPC failure must THROW, never resolve empty: a resolved-empty result
     // renders a misleading "Nothing trending yet" state and (for anonymous
-    // visitors) gets cached into the shared trending:v1 key for 60s — one
+    // visitors) gets cached into the shared trending:v1 key for 60s  -  one
     // Supabase blip blanks the page for every anon user.
     const { data, error } = await withTimeout(
       supabase.rpc("get_trending_data", { p_limit: limit }),
@@ -42,8 +42,8 @@ export async function loadTrending(limit = 30): Promise<TrendingResult> {
     );
     if (error) throw error;
 
-    const payload = data ?? {};
-    const videos: RawVideo[] = payload.videos ?? [];
+    const payload = (data as { videos?: unknown; topCreators?: unknown; topBrands?: unknown } | null) ?? {};
+    const videos = (Array.isArray(payload.videos) ? payload.videos : []) as RawVideo[];
 
     const seen = new Set<string>();
     const products: TrendingProduct[] = videos
@@ -64,8 +64,8 @@ export async function loadTrending(limit = 30): Promise<TrendingResult> {
     return {
       videos,
       products,
-      topCreators: payload.topCreators ?? [],
-      topBrands: payload.topBrands ?? [],
+      topCreators: (Array.isArray(payload.topCreators) ? payload.topCreators : []) as RawCreator[],
+      topBrands: (Array.isArray(payload.topBrands) ? payload.topBrands : []) as RawBrand[],
     };
   };
   if (user) return fetchTrending();

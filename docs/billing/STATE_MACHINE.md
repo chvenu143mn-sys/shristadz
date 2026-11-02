@@ -71,6 +71,7 @@ flows through this validated, audited transaction.
 
 ```
 NONE       → ACTIVE    (subscription.activated or admin grant)
+NONE       → PAST_DUE  (first charge fails, then subscription.halted)
 ACTIVE     → PAST_DUE  (subscription.halted, payment.failed)
 ACTIVE     → CANCELLED (subscription.cancelled)
 ACTIVE     → EXPIRED   (subscription.completed, reconciliation)
@@ -82,6 +83,7 @@ PAST_DUE   → CHARGEBACK (chargeback)
 CANCELLED  → EXPIRED   (subscription.completed, reconciliation)
 CANCELLED  → ACTIVE    (new subscription.activated)
 EXPIRED    → ACTIVE    (new subscription.activated)
+EXPIRED    → REFUNDED  (refund inside the window after the plan completed)
 REFUNDED   → EXPIRED   (reconciliation)
 REFUNDED   → ACTIVE    (new subscription.activated)
 CHARGEBACK → EXPIRED   (reconciliation)
@@ -91,6 +93,15 @@ CHARGEBACK → ACTIVE    (new subscription.activated)
 All other transitions are **rejected** by `plan_status_next()`. They throw and
 the transaction rolls back. The webhook handler records the rejection for
 reconciliation visibility.
+
+`subscription.cancelled` only moves to `CANCELLED` once `cancel_at` has passed.
+Razorpay fires that event the moment the customer *requests* a cancel at cycle
+end, with `cancel_at` in the future — access must survive until then, and
+`reconcile_subscriptions` expires them when the paid period lapses.
+
+`plan_status_next()` is the contract this table describes, and
+`src/lib/subscriptions/plan-status-transitions.test.ts` fails if the SQL and
+this document ever drift apart.
 
 ## Idempotency Guarantees
 

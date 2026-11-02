@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
+import type { Database } from "@/types/database.types";
 
 const SEVERITIES = ["MINOR", "IMPORTANT", "MATERIAL", "CRITICAL"];
 const ACTIONS = ["SUBMIT_REVIEW", "APPROVE", "REJECT", "PUBLISH", "ARCHIVE"] as const;
@@ -10,7 +11,7 @@ type WorkflowAction = (typeof ACTIONS)[number];
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
     const { id } = await params;
@@ -51,7 +52,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       ARCHIVE: "archive_legal_version",
     };
 
-    const { data: result, error: rpcError } = await admin.rpc(rpcName[action], rpcArgs);
+    const { data: result, error: rpcError } =
+      action === "PUBLISH"
+        ? await admin.rpc("publish_legal_version", {
+            p_version_id: id,
+            p_actor_id: actorId,
+            ...(typeof rpcArgs.p_effective_at === "string" ? { p_effective_at: rpcArgs.p_effective_at } : {}),
+            ...(Array.isArray(rpcArgs.p_channels)
+              ? { p_channels: rpcArgs.p_channels.filter((c): c is string => typeof c === "string") }
+              : {}),
+          })
+        : await admin.rpc(rpcName[action], { p_version_id: id, p_actor_id: actorId });
 
     if (rpcError) {
       const message = String(rpcError.message ?? "Workflow action failed");
@@ -79,7 +90,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
     const { id } = await params;
@@ -103,7 +114,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return adminError(request, "Only DRAFT versions can be edited", 400);
     }
 
-    const patch: Record<string, unknown> = {};
+    const patch: Database["public"]["Tables"]["legal_document_versions"]["Update"] = {};
     if (typeof body?.content === "string") {
       const content = body.content.trim();
       if (content.length < 1) return adminError(request, "Content is required", 400);

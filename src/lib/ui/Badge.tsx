@@ -1,5 +1,6 @@
 import { cn } from "@/utils/cn";
 import "@/features/ui/ui.css";
+import { colors } from "@/design-system";
 
 export function Divider({ className }: { className?: string }) {
   return <div className={cn("ui-root", className)} style={{ height: 1, background: "rgba(255,255,255,.08)", width: "100%" }} />;
@@ -32,7 +33,7 @@ export function VerifiedBadge({ size = 14 }: { size?: number }) {
       <circle cx="12" cy="12" r="10" fill="currentColor" />
       <path
         d="M7.5 12.2l2.8 2.8 5.2-5.2"
-        stroke="#fff"
+        stroke={colors.ink}
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"

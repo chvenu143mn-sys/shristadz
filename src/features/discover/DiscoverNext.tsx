@@ -15,9 +15,11 @@ export type DiscoverNextProps = {
   brands: Brand[];
   categories: Category[];
   loadError?: boolean | null;
+  /** Canonical creator capability of the viewer (flow state). Gates the empty-state copy. */
+  canUpload: boolean;
 };
 
-export function DiscoverNext({ videos, newest, products, creators, brands, categories, loadError }: DiscoverNextProps) {
+export function DiscoverNext({ videos, newest, products, creators, brands, categories, loadError, canUpload }: DiscoverNextProps) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const hero = videos?.[0];
@@ -201,7 +203,9 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
         <div className="dc-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "48px 16px" }}>
           <Compass size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="dc-empty-title">Discover is empty</p>
-          <p className="dc-empty-sub">Upload a video to see it here.</p>
+          <p className="dc-empty-sub">
+          {canUpload ? "Upload a video to see it here." : "New product reviews appear here."}
+        </p>
         </div>
       )}
     </div>

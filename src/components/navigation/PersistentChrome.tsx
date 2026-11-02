@@ -23,6 +23,8 @@ const HIDE_ON = [
   /^\/forgot-password/,
   /^\/reset-password/,
   /^\/onboarding/,
+    /^\/temp-onboarding/,
+  /^\/temp-splash/,
   /^\/verify-email/,
   /^\/auth\//,
   /^\/admin/,
@@ -39,7 +41,7 @@ export function PersistentChrome() {
     if (hidden) return;
     const publish = () => {
       // From 768px up the bottom nav is hidden (SideNav takes over) and the
-      // measured height of the display:none element is 0 — overlays anchor
+      // measured height of the display:none element is 0  -  overlays anchor
       // to the viewport bottom. On phones this measures the real nav.
       const el = document.querySelector(".chrome-bottom");
       const h = el ? Math.round(el.getBoundingClientRect().height) : 0;

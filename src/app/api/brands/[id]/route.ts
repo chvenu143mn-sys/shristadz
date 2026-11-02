@@ -4,7 +4,7 @@ import { applyHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
-// get_user_profile embeds viewer state (isFollowing) — not a shared-cache payload.
+// get_user_profile embeds viewer state (isFollowing)  -  not a shared-cache payload.
 const CACHE = noStoreHeaders();
 
 export async function GET(

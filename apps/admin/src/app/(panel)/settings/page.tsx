@@ -33,7 +33,7 @@ export default function AdminSettingsPage() {
   if (!s) return <><PageHeader title="Settings" description="Real AppSetting" /><p className="py-8 text-center text-micro text-ink-3">Loading…</p></>;
   return (
     <>
-      <PageHeader title="Settings" description="Real AppSetting — no mock" />
+      <PageHeader title="Settings" description="Real AppSetting  -  no mock" />
 
       <section className="rounded-rmd border border-line bg-surface p-5">
         <h2 className="pb-4 text-body font-semibold text-ink">General</h2>

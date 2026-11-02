@@ -50,6 +50,7 @@
   width:44px;height:44px;flex:none;
   border:0;border-radius:999px;background:transparent;color:var(--st-ink-2);
   cursor:pointer;transition:background 150ms ease,color 150ms ease,transform 120ms ease;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
 .st-backbtn:hover{background:var(--st-surface-2);color:var(--st-ink)}
 .st-backbtn:active{transform:scale(0.97)}
@@ -98,11 +99,12 @@
   padding:0 16px;
   border:0;border-bottom:1px solid var(--st-line);
   background:transparent;text-align:left;color:inherit;
-  cursor:pointer;transition:background 150ms ease;
+  cursor:pointer;transition:background 150ms ease,transform 90ms cubic-bezier(0.32,0.72,0,1);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
 .st-row:last-child{border-bottom:0}
 .st-row:hover{background:var(--st-surface-2)}
-.st-row:active{background:var(--st-surface-3)}
+.st-row:active{background:var(--st-surface-3);transform:scale(0.98)}
 .st-row--static{cursor:default}
 .st-row--static:hover{background:transparent}
 .st-row--44{min-height:44px;padding:10px 16px}
@@ -112,7 +114,7 @@
 .st-row-title{font-size:14px;font-weight:600;color:var(--st-ink);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-row-sub{font-size:12px;color:var(--st-ink-3);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st-row-sub--wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.st-row-value{font-size:12px;color:var(--st-ink-3);white-space:nowrap;flex:none}
+.st-row-value{font-size:12px;color:var(--st-ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;max-width:60%}
 .st-row-value--cap{font-size:11px;letter-spacing:0.02em}
 .st-row-right{display:flex;align-items:center;gap:8px;flex:none}
 .st-chevron{color:var(--st-ink-3);flex:none;display:flex;transition:transform 150ms ease}
@@ -450,7 +452,7 @@
 .st-planQuotaLabel{font-size:12px;color:var(--st-ink-3)}
 .st-planQuotaValue{font-size:12px;font-weight:600;color:var(--st-ink-2);font-variant-numeric:tabular-nums}
 .st-planQuotaTrack{margin-top:9px;height:6px;border-radius:999px;background:var(--st-surface-3);overflow:hidden}
-.st-planQuotaFill{height:100%;border-radius:999px;background:var(--st-ink);transition:width 320ms var(--ease-calm)}
+.st-planQuotaFill{height:100%;border-radius:999px;background:var(--st-ink);transition:transform 320ms var(--ease-calm);transform-origin:left center}
 .st-planQuotaFill--full{background:var(--st-error)}
 .st-planQuotaHint{margin-top:10px;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
 
@@ -575,10 +577,17 @@
 
 .st-priceSave{
   display:inline-flex;align-items:center;gap:5px;
-  margin-top:11px;height:24px;padding:0 9px;border-radius:999px;
+  margin-top:11px;height:24px;max-width:100%;padding:0 9px;border-radius:999px;
   background:var(--st-surface-3);color:var(--st-ink-2);
-  font-size:11.5px;font-weight:600;
+  font-size:10px;font-weight:600;line-height:1;
+  overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
 }
+.st-priceSave--annual{
+  margin-top:6px;max-width:100%;
+  background:rgba(232,73,29,.12);color:var(--st-accent-cta);
+  font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+.st-priceIntro{margin:9px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-ink-2)}
 
 .st-priceList{
   margin:20px 0 0;padding:0;list-style:none;
@@ -614,32 +623,50 @@
 .st-priceTier--off{display:none}
 .st-cmpTable--off{display:none}
 
-/* ── Compact comparison: short enough to read in one screen ────────────── */
+/* ── Compact comparison: always expanded ───────────────────────────────── */
 .st-cmp{margin-top:26px}
 .st-cmpHead{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  width:100%;padding:0;border:0;background:transparent;cursor:pointer;
+  display:block;
   font-family:inherit;text-align:left;color:var(--st-ink-2);
   font-size:13px;font-weight:600;
+  margin-bottom:14px;
 }
-.st-cmpChev{color:var(--st-ink-3);transition:transform 180ms ease}
-.st-cmp[data-open="true"] .st-cmpChev{transform:rotate(180deg)}
 .st-cmpTable{
   width:100%;border-collapse:collapse;font-size:13px;
   margin-top:14px;border-top:1px solid var(--st-line);
 }
+.st-cmpScroll{
+  overflow:visible;
+}
 .st-cmpTable[hidden]{display:none}
-.st-cmpTable th,.st-cmpTable td{padding:11px 6px;text-align:center;border-bottom:1px solid var(--st-line)}
+.st-cmpTable th,.st-cmpTable td{
+  padding:11px 12px;
+  text-align:center;
+  vertical-align:middle;
+  border-bottom:1px solid var(--st-line);
+}
 .st-cmpTable thead th{font-size:12px;font-weight:600;color:var(--st-ink-3)}
-.st-cmpTable tbody th{padding-left:0;text-align:left;font-weight:500;color:var(--st-ink-2)}
+.st-cmpTable tbody th{padding-left:14px;text-align:left;font-weight:500;color:var(--st-ink-2)}
 .st-cmpTable td{color:var(--st-ink);font-weight:600;font-variant-numeric:tabular-nums}
 .st-cmpTable .st-cmpCurrent{background:var(--st-surface-2)}
-.st-cmpMark{display:inline-flex;color:var(--st-ink-3)}
+.st-cmpMark{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:20px;height:20px;color:var(--st-ink-3);
+}
 .st-cmpMark--on{color:var(--st-ink)}
 
-/* trust strip */
-.st-offerTrust{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px}
-.st-offerTrustItem{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--st-ink-3)}
+/* trust strip - highlighted box */
+.st-offerTrust{
+  display:flex;flex-wrap:wrap;gap:10px;
+  margin-top:22px;padding:14px 16px;
+  border:1px solid var(--st-line);
+  border-radius:var(--st-radius);
+  background:var(--st-surface-2);
+}
+.st-offerTrustItem{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:600;color:var(--st-ink);
+}
 
 /* ── Proof: horizontal on desktop, stacked on mobile ───────────────────── */
 .st-quotes{display:flex;flex-direction:column;gap:12px;margin-top:14px}
@@ -702,6 +729,15 @@
 .st-priceSticky .st-btn{flex:none;min-width:148px}
 
 /* ── Current subscriber: a receipt, not a sales page ───────────────────── */
+.st-eliteWrap{margin-top:12px}
+.st-eliteAction{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.st-elitePending,.st-eliteActive{
+  display:inline-flex;align-items:center;height:32px;padding:0 12px;
+  border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;
+}
+.st-elitePending{background:var(--st-surface-3);color:var(--st-ink-2)}
+.st-eliteActive{background:var(--st-accent-soft);color:var(--st-accent-ink)}
+.st-eliteError{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-danger)}
 .st-priceCurrent{
   border:1px solid var(--st-line);border-radius:var(--st-radius-lg);
   background:var(--st-surface);padding:20px 18px;
@@ -732,7 +768,7 @@
 }
 .st-cyclePill[data-annual="true"]{transform:translateX(100%)}
 .st-cycleBtn{
-  position:relative;z-index:1;
+  position:relative;z-index:var(--z-base);
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   height:40px;border:0;border-radius:999px;background:transparent;
   color:var(--st-ink-3);font-size:13.5px;font-weight:600;font-family:inherit;
@@ -865,4 +901,94 @@
 .st-cancelDone span{
   font-size:13px;line-height:1.5;color:var(--st-success);font-weight:500
 }
+
+/* ---------------------------------------------------------------------------
+   Unapproved application funnel: checklist first, then read-only plan detail.
+
+   This block only renders when canSeeBilling() is false, so nothing here may
+   read as a purchase affordance. Deliberately no filled accent on any plan,
+   no hover that implies an action, and the primary accent is spent once — on
+   the "Apply as a creator" button — the single thing we actually want clicked.
+------------------------------------------------------------------------------ */
+.st-appCheck{
+  border:1px solid var(--st-line);
+  background:var(--st-surface-2);
+  border-radius:var(--st-radius);
+  padding:16px;
+}
+.st-appCheckTitle{
+  margin:0 0 12px;
+  font-size:15px;font-weight:600;color:var(--st-ink);
+}
+.st-appSteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.st-appStep{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 12px;
+  border:1px solid var(--st-line);
+  border-radius:10px;
+  background:var(--st-bg);
+}
+.st-appStep[data-state="current"]{border-color:var(--st-accent)}
+.st-appStep[data-state="locked"]{opacity:.62}
+.st-appStepIcon{
+  display:flex;align-items:center;justify-content:center;
+  width:24px;height:24px;flex:none;
+  border-radius:var(--st-radius-pill);
+  background:var(--st-surface-3);
+  color:var(--st-ink-2);
+}
+.st-appStep[data-state="done"] .st-appStepIcon{background:var(--st-accent-soft);color:var(--st-accent)}
+.st-appStepBody{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.st-appStepTitle{font-size:13.5px;font-weight:600;color:var(--st-ink)}
+.st-appStepDetail{font-size:12px;line-height:1.5;color:var(--st-ink-3)}
+.st-appStepTag{flex:none;font-size:11px;font-weight:600;color:var(--st-ink-3);padding-top:2px}
+.st-appStep[data-state="current"] .st-appStepTag{color:var(--st-accent)}
+.st-appCheckActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.st-appCheckBtn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:9px 14px;
+  border:1px solid var(--st-line-strong);
+  border-radius:var(--st-radius);
+  background:var(--st-surface);
+  color:var(--st-ink);
+  font-size:13.5px;font-weight:600;
+  text-decoration:none;
+}
+.st-appCheckBtn:hover{background:var(--st-surface-3)}
+.st-appCheckBtn--primary{
+  border-color:transparent;
+  background:var(--st-accent-cta);
+  color:var(--color-ink);
+}
+.st-appCheckBtn--primary:hover{background:var(--st-accent-press)}
+
+/* Read-only plan detail — each paid plan under its own heading. */
+.st-roPlans{margin-top:20px}
+.st-roPlansTitle{margin:0 0 12px;font-size:15px;font-weight:600;color:var(--st-ink)}
+.st-roPlansList{display:flex;flex-direction:column;gap:12px}
+.st-roPlan{
+  border:1px solid var(--st-line);
+  background:var(--st-surface);
+  border-radius:var(--st-radius);
+  padding:16px;
+}
+.st-roPlanName{margin:0;font-size:16px;font-weight:600;color:var(--st-ink)}
+.st-roPlanBadge{
+  display:inline-block;margin-top:6px;
+  padding:2px 8px;border-radius:var(--st-radius-pill);
+  background:var(--st-accent-soft);color:var(--st-accent);
+  font-size:11px;font-weight:600;
+}
+.st-roPlanPrice{margin:8px 0 0;display:flex;align-items:baseline;gap:3px}
+.st-roPlanAmount{font-size:22px;font-weight:700;color:var(--st-ink)}
+.st-roPlanCadence{font-size:13px;color:var(--st-ink-3)}
+.st-roPlanWas{margin:2px 0 0;font-size:12px;color:var(--st-ink-3);text-decoration:line-through}
+.st-roPlanSummary{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--st-ink-2)}
+.st-roPlanFeatures{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.st-roPlanFeature{
+  display:flex;align-items:flex-start;gap:7px;
+  font-size:13px;line-height:1.5;color:var(--st-ink-2);
+}
+.st-roPlanFeature svg{flex:none;margin-top:2px;color:var(--st-ink-3)}
+.st-roPlansNote{margin:14px 0 0;font-size:12.5px;line-height:1.55;color:var(--st-ink-3)}
 

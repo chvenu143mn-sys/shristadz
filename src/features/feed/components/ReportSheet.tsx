@@ -15,7 +15,7 @@ type ReportSheetProps = {
 /**
  * Feed-flavoured wrapper around the unified ReportSheet. Resolves which
  * single target is active (exactly one id must be set) and stays closed
- * when none is — previously this mounted always-open variants.
+ * when none is  -  previously this mounted always-open variants.
  */
 export function ReportSheet({
   videoId,

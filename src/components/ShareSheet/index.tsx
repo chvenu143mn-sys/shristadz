@@ -8,6 +8,7 @@ import "@/features/ui/ui.css";
 import { withAttribution as withAttributionLib } from "@/lib/share";
 import { sendFeedEvents } from "@/features/feednext/interactions";
 import { getShareTargets, type ShareTarget } from "./lib/shareTargets";
+import { colors } from "@/design-system";
 import { ShareTargets } from "./parts/ShareTargets";
 import { ShareActions } from "./parts/ShareActions";
 
@@ -150,7 +151,7 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/getnayi-mark.svg" alt="" width={22} height={22} style={{ width: 22, height: 22, display: "block" }} />
-            <h2 style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em", color: "#FFFFFF" }}>Share on Getnayi</h2>
+            <h2 style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em", color: colors.ink }}>Share on Getnayi</h2>
           </div>
           <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="ui-sheet-close">
             <X size={17} strokeWidth={1.75} />
@@ -158,23 +159,23 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
         </div>
 
         {(title || context) && (
-          <div style={{ marginBottom: 16, borderRadius: 12, border: "1px solid rgba(255,255,255,.08)", background: "#111318", overflow: "hidden" }}>
+          <div style={{ marginBottom: 16, borderRadius: 12, border: "1px solid rgba(255,255,255,.08)", background: colors.surface, overflow: "hidden" }}>
             <div style={{ display: "flex", gap: 12, padding: 12 }}>
               {(thumbnailUrl || productImage) && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={(productImage || thumbnailUrl) as string} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: "#18191F", flex: "none" }} />
+                <img src={(productImage || thumbnailUrl) as string} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: colors.surface2, flex: "none" }} />
               )}
               <div style={{ minWidth: 0, flex: 1 }}>
-                {context && <p style={{ margin: 0, fontSize: 12, fontWeight: 600, lineHeight: 1.35, color: "#FFFFFF" }}>{context}</p>}
+                {context && <p style={{ margin: 0, fontSize: 12, fontWeight: 600, lineHeight: 1.35, color: colors.ink }}>{context}</p>}
                 <p style={{ margin: context ? "4px 0 0" : 0, fontSize: 12, lineHeight: 1.4, color: creatorName ? "rgba(255,255,255,0.72)" : "rgba(255,255,255,0.64)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</p>
                 {(creatorName || creatorHandle) && (
                   <p style={{ margin: "3px 0 0", fontSize: 11, color: "rgba(255,255,255,0.48)" }}>by {creatorName || `@${creatorHandle}`}</p>
                 )}
                 {(price || store || mrp || discount || coupon) && (
-                  <p style={{ margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: "#FFFFFF", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+                  <p style={{ margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: colors.ink, display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
                     {price ? <span>{price}</span> : null}{price && store ? <span style={{ color: "rgba(255,255,255,0.48)" }}>·</span> : null}{store ? <span style={{ color: "rgba(255,255,255,0.64)" }}>{store}</span> : null}
                     {mrp ? <s style={{ color: "rgba(255,255,255,0.48)", fontWeight: 400 }}>{mrp}</s> : null}
-                    {discount ? <span style={{ color: "#E8491D", background: "rgba(232,73,29,.16)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{discount}</span> : null}
+                    {discount ? <span style={{ color: colors.accent, background: "rgba(232,73,29,.16)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{discount}</span> : null}
                     {coupon ? <span style={{ display: "inline-flex", alignItems: "center", gap: 4, border: "1px dashed rgba(255,255,255,.22)", padding: "2px 6px", borderRadius: 999, fontSize: 11 }}>{coupon}</span> : null}
                   </p>
                 )}
@@ -185,7 +186,7 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 12px", borderTop: "1px solid rgba(255,255,255,.06)", background: "rgba(255,255,255,.02)" }}>
               <span style={{ fontSize: 12, fontWeight: 600, color: "rgba(255,255,255,0.48)" }}>Getnayi</span>
-              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.48)" }}>— Short-form video product discovery</span>
+              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.48)" }}> -  Short-form video product discovery</span>
             </div>
           </div>
         )}

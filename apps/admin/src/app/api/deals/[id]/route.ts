@@ -2,15 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { dealTransitionOk, isInSet, DEAL_STATUSES, isAllowedProductUrl, normalizeText } from "@/lib/validate";
 import { dealStatusAlert, notifyUser } from "@/lib/notify";
+import type { Database } from "@/types/database.types";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id } = await params;
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest, { params }: Ctx) {
 
 export async function PATCH(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id } = await params;
@@ -42,7 +43,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
     const { data: before } = await admin.from("Deal").select("id, status, title, url").eq("id", id).maybeSingle();
     if (!before) return adminError(request, "Deal not found", 404);
 
-    const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() };
+    const patch: Database["public"]["Tables"]["Deal"]["Update"] = { updatedAt: new Date().toISOString() };
     if (typeof body.title === "string") patch.title = normalizeText(body.title).slice(0, 80);
     if (typeof body.description === "string") patch.description = body.description.slice(0, 500);
     if (typeof body.url === "string") {
@@ -110,7 +111,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
 
 export async function DELETE(request: NextRequest, { params }: Ctx) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id } = await params;
@@ -118,7 +119,7 @@ export async function DELETE(request: NextRequest, { params }: Ctx) {
     const { data: before } = await admin.from("Deal").select("id, status, title").eq("id", id).maybeSingle();
     if (!before) return adminError(request, "Deal not found", 404);
     if (before.status !== "DRAFT") {
-      return adminError(request, "Only draft deals can be deleted — archive instead", 400);
+      return adminError(request, "Only draft deals can be deleted  -  archive instead", 400);
     }
 
     const { error } = await admin.from("Deal").delete().eq("id", id);

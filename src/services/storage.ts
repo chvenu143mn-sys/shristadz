@@ -30,7 +30,7 @@ function safeRemove(key: string) {
   try {
     localStorage.removeItem(key);
   } catch {
-    // safeRemove is the mirror of safeSet — removing a key that never existed is a no-op, not an error.
+    // safeRemove is the mirror of safeSet  -  removing a key that never existed is a no-op, not an error.
   }
 }
 

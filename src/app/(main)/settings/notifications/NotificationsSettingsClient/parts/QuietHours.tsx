@@ -1,0 +1,181 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import "@/features/settings/settings.css";
+
+export type QuietHoursState = {
+  enabled: boolean;
+  timezone: string;
+  startMinute: number;
+  endMinute: number;
+  days: number[];
+  exemptTypes: string[];
+};
+
+const DEFAULT_STATE: QuietHoursState = {
+  enabled: false,
+  timezone: "UTC",
+  startMinute: 1320, // 22:00
+  endMinute: 480, // 08:00
+  days: [0, 1, 2, 3, 4, 5, 6],
+  exemptTypes: [],
+};
+
+const DAYS = [
+  { value: 0, label: "Sun" },
+  { value: 1, label: "Mon" },
+  { value: 2, label: "Tue" },
+  { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" },
+  { value: 5, label: "Fri" },
+  { value: 6, label: "Sat" },
+];
+
+function toTime(minute: number): string {
+  const h = Math.floor(minute / 60);
+  const m = minute % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+function fromTime(value: string): number {
+  const [h, m] = value.split(":").map((n) => parseInt(n, 10));
+  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+}
+
+export function QuietHoursSection() {
+  const [state, setState] = useState<QuietHoursState>(DEFAULT_STATE);
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/push/quiet-hours", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setState({
+          enabled: !!data.enabled,
+          timezone: typeof data.timezone === "string" ? data.timezone : "UTC",
+          startMinute: Number.isInteger(data.startMinute) ? data.startMinute : 1320,
+          endMinute: Number.isInteger(data.endMinute) ? data.endMinute : 480,
+          days: Array.isArray(data.days) ? data.days : [0, 1, 2, 3, 4, 5, 6],
+          exemptTypes: Array.isArray(data.exemptTypes) ? data.exemptTypes : [],
+        });
+      }
+    } catch {
+      setError("Couldn't load quiet hours.");
+    } finally {
+      setLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const toggleDay = (day: number) => {
+    setState((s) => ({
+      ...s,
+      days: s.days.includes(day) ? s.days.filter((d) => d !== day) : [...s.days, day].sort((a, b) => a - b),
+    }));
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    setSaved(false);
+    try {
+      const res = await fetch("/api/push/quiet-hours", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state),
+      });
+      if (!res.ok) throw new Error("save failed");
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch {
+      setError("Failed to save quiet hours. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="st-section" style={{ marginTop: 0 }}>
+      <h2 className="st-section-head st-section-head--upper">Quiet Hours</h2>
+      <div className="st-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <p className="st-row-title">Do not disturb</p>
+            <p style={{ fontSize: 12, color: "var(--st-ink-3)" }}>
+              Defer non-essential notifications between the times below.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setState((s) => ({ ...s, enabled: !s.enabled }))}
+            aria-pressed={state.enabled}
+            className={`st-btn st-btn--pill ${state.enabled ? "st-btn--primary" : "st-btn--secondary"}`}
+          >
+            {state.enabled ? "On" : "Off"}
+          </button>
+        </div>
+
+        {state.enabled && (
+          <>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+                From
+                <input
+                  type="time"
+                  value={toTime(state.startMinute)}
+                  onChange={(e) => setState((s) => ({ ...s, startMinute: fromTime(e.target.value) }))}
+                  className="st-input"
+                  style={{ padding: "6px 8px", borderRadius: 8, border: "1px solid var(--st-line)", background: "var(--st-surface)" }}
+                />
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+                To
+                <input
+                  type="time"
+                  value={toTime(state.endMinute)}
+                  onChange={(e) => setState((s) => ({ ...s, endMinute: fromTime(e.target.value) }))}
+                  className="st-input"
+                  style={{ padding: "6px 8px", borderRadius: 8, border: "1px solid var(--st-line)", background: "var(--st-surface)" }}
+                />
+              </label>
+            </div>
+
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {DAYS.map((d) => (
+                <button
+                  key={d.value}
+                  type="button"
+                  onClick={() => toggleDay(d.value)}
+                  aria-pressed={state.days.includes(d.value)}
+                  className={`st-btn st-btn--pill ${state.days.includes(d.value) ? "st-btn--primary" : "st-btn--secondary"}`}
+                  style={{ minWidth: 46 }}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+
+            <p style={{ fontSize: 12, color: "var(--st-ink-3)" }}>
+              Security and account alerts are never deferred.
+            </p>
+          </>
+        )}
+
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <button type="button" onClick={save} disabled={saving} className="st-btn st-btn--primary st-btn--pill">
+            {saving ? "Saving…" : "Save quiet hours"}
+          </button>
+          {saved && <span style={{ fontSize: 12, color: "var(--st-success)" }}>Saved</span>}
+          {error && <span style={{ fontSize: 12, color: "var(--st-error)" }}>{error}</span>}
+        </div>
+      </div>
+    </div>
+  );
+}

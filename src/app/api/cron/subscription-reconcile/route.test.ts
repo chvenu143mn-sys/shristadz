@@ -81,4 +81,18 @@ describe("GET /api/cron/subscription-reconcile", () => {
     const res = await call(`Bearer ${SECRET}`);
     expect(res.status).toBe(500);
   });
+
+  // The stale sweep is what unblocks a customer whose checkout never confirmed.
+  // A back-level RPC that omits the key must read as 0, not crash the route.
+  it("passes stalePendingCleared through and tolerates an RPC that omits it", async () => {
+    mocks.reconcileResult = { checked: 1, expired: 0, eliteExpired: 0, stalePendingCleared: 2 };
+    const res = await call(`Bearer ${SECRET}`);
+    expect(res.status).toBe(200);
+    expect((await res.json()).result.stalePendingCleared).toBe(2);
+
+    mocks.reconcileResult = { checked: 1, expired: 0 };
+    const res2 = await call(`Bearer ${SECRET}`);
+    expect(res2.status).toBe(200);
+    expect((await res2.json()).result.stalePendingCleared).toBeUndefined();
+  });
 });

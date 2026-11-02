@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.rpc("get_saved_videos", {
       p_user_id: user.id,
       p_limit: limit,
-      p_cursor: cursor || null,
+      p_cursor: cursor || undefined,
     });
     if (error) {
       console.error("Saved videos error:", error);

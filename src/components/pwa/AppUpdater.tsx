@@ -7,7 +7,7 @@ import { isAppBusy } from "@/lib/app-busy";
 const UPDATED_FLAG = "getnayi:app-updated";
 
 /**
- * Pure reload decision — the entire safety contract in one testable place.
+ * Pure reload decision  -  the entire safety contract in one testable place.
  * Reload into the new version ONLY when the user cannot feel it:
  * the tab is hidden AND no busy work (e.g. an upload) is running.
  */
@@ -16,7 +16,7 @@ export function shouldApplyUpdateNow(isHidden: boolean, busy: boolean): boolean 
 }
 
 /**
- * Silent app updater — no banner, no buttons, no friction.
+ * Silent app updater  -  no banner, no buttons, no friction.
  *
  * A new deploy downloads in the background and activates immediately.
  * The tab reloads into it only at a moment the user cannot feel:
@@ -49,7 +49,7 @@ export function AppUpdater() {
       try {
         sessionStorage.setItem(UPDATED_FLAG, "1");
       } catch {
-        // The flag only coordinates the post-reload toast — the reload on the next line runs either way.
+        // The flag only coordinates the post-reload toast  -  the reload on the next line runs either way.
       }
       window.location.reload();
     };
@@ -66,7 +66,7 @@ export function AppUpdater() {
 
     // Deploy-driven updates: compare the live build id against the last one
     // this profile saw. sw.js bytes only change when CACHE_VERSION is bumped,
-    // so controllerchange never fires for app-only deploys — without this,
+    // so controllerchange never fires for app-only deploys  -  without this,
     // live tabs (especially iOS PWAs) keep the old bundle indefinitely.
     const BUILD_KEY = "getnayi:build";
     const checkBuild = async () => {
@@ -88,13 +88,13 @@ export function AppUpdater() {
           } catch {
             // Writing the first-seen baseline is best-effort; failing it means the next tick re-baselines without reloading.
           }
-          return; // first sighting sets the baseline — never reload on first visit
+          return; // first sighting sets the baseline  -  never reload on first visit
         }
         if (seen === build) return;
         try {
           localStorage.setItem(BUILD_KEY, build);
         } catch {
-          // Persisting the new build id is best-effort — the update below is applied regardless.
+          // Persisting the new build id is best-effort  -  the update below is applied regardless.
         }
         regRef.current?.update().catch(() => {});
         if (regRef.current?.waiting) {
@@ -168,7 +168,7 @@ export function AppUpdater() {
           navigator.serviceWorker.removeEventListener("controllerchange", onController);
         };
       } catch {
-        // Registration fails outright in unsupported or insecure contexts — the app keeps working as a plain web page.
+        // Registration fails outright in unsupported or insecure contexts  -  the app keeps working as a plain web page.
       }
       return undefined;
     };

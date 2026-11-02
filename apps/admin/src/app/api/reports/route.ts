@@ -2,14 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit, isInSet, REPORT_STATUSES } from "@/lib/validate";
 import { notifyUser, reportStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
+import type { Database } from "@/types/database.types";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
@@ -131,7 +132,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status, adminNote } = await request.json();
@@ -146,7 +147,7 @@ export async function PATCH(request: NextRequest) {
       .eq("id", id)
       .maybeSingle();
     
-    const updateData: Record<string, any> = { status: nextStatus };
+    const updateData: Database["public"]["Tables"]["Report"]["Update"] = { status: nextStatus };
     if (adminNote) {
       updateData.admin_note = adminNote;
       updateData.reviewed_by = auth.user.id;

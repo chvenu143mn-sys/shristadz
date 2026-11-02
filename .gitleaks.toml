@@ -1,0 +1,10 @@
+title = "Getnayi gitleaks configuration"
+description = "Allowlists intentional test fixtures only; every other path is scanned by default."
+
+[[allowlist]]
+description = "Test fixtures with deliberately fake credentials: security-probe.mjs forges invalid session cookies (JWT signature literally 'forged'), and both totp.test.ts copies embed the published RFC 4226 Appendix D test key (base32 of '12345678901234567890'). GitHub reports PR-merge push events with the PR's original branch head as 'before', so gitleaks re-scans months of history on every merge push and re-flags these fixtures."
+paths = [
+  'scripts/security-probe\.mjs$',
+  'src/lib/totp\.test\.ts$',
+  'apps/admin/src/lib/totp\.test\.ts$',
+]

@@ -49,20 +49,27 @@ describe("QuietHoursSection", () => {
   });
 
   it("save issues a PUT with the state", async () => {
-    const put = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
-    vi.stubGlobal("fetch", put);
+    const fn = vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") return Promise.resolve({ ok: true, json: async () => ({}) });
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ enabled: true, timezone: "UTC", startMinute: 1320, endMinute: 480, days: [0, 1, 2, 3, 4, 5, 6], exemptTypes: [] }),
+      });
+    });
+    vi.stubGlobal("fetch", fn);
 
     render(<QuietHoursSection />);
-    await waitFor(() => expect(screen.getByText("Save quiet hours")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "On" })).toBeTruthy());
 
     fireEvent.click(screen.getByText("Save quiet hours"));
+    let putCall: [string, RequestInit] | undefined;
     await waitFor(() => {
-      const putCall = put.mock.calls.find(([, init]) => init?.method === "PUT");
+      putCall = fn.mock.calls.find(([, init]) => init?.method === "PUT") as [string, RequestInit] | undefined;
       expect(putCall).toBeTruthy();
     });
     const [url, init] = putCall!;
     expect(url).toBe("/api/push/quiet-hours");
-    const body = JSON.parse(init.body);
+    const body = JSON.parse(String(init.body));
     expect(body.enabled).toBe(true);
     expect(Array.isArray(body.days)).toBe(true);
   });

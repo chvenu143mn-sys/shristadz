@@ -1,11 +1,12 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import type { Database } from "@/types/database.types";
 
 async function createClientImpl() {
   const cookieStore = await cookies();
 
-  return createServerClient(
+  return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -24,7 +25,7 @@ async function createClientImpl() {
               cookieStore.set(name, value, options)
             );
           } catch {
-            // Server Components cannot set cookies — the SSR adapter calls setAll during every auth refresh, so dropping it here is the contract rather than a swallow.
+            // Server Components cannot set cookies  -  the SSR adapter calls setAll during every auth refresh, so dropping it here is the contract rather than a swallow.
           }
         },
       },

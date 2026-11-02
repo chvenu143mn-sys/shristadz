@@ -9,6 +9,7 @@
   --sr-line: var(--color-line);
   --sr-line-strong: var(--color-line-strong);
   --sr-accent: var(--color-accent);
+  --sr-accent-soft: var(--color-accent-soft);
   --sr-accent-cta: var(--color-accent-cta);
   --sr-accent-press: var(--color-accent-press);
   --sr-radius: 12px;
@@ -39,6 +40,9 @@
   display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; flex: none;
   border: 0; border-radius: 999px; background: transparent; color: var(--sr-ink-2); cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .sr-backbtn:hover { background: var(--sr-surface-2); color: var(--sr-ink); }
 .sr-backbtn:active { transform: scale(0.97); }
@@ -307,8 +311,8 @@
   min-height: 36px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid var(--sr-accent);
-  background: rgba(232, 73, 29, 0.12);
+  border: 1px solid var(--sr-line);
+  background: var(--sr-surface);
   color: var(--sr-ink);
   font-size: 13px;
   font-weight: 600;
@@ -317,7 +321,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 150ms ease, color 150ms ease;
+  transition: background 150ms ease, border-color 150ms ease;
 }
 .sr-trending-chip::after {
   content: "";
@@ -325,7 +329,7 @@
   inset: -4px 0;
 }
 .sr-trending-chip:hover {
-  background: rgba(232, 73, 29, 0.24);
+  background: var(--sr-accent-soft);
 }
 
 .sr-hashtag-dot {

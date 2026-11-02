@@ -78,7 +78,7 @@ export function ComparisonTable({ plans, currentPlan }: ComparisonTableProps) {
 function Mark({ on }: { on: boolean }) {
   return (
     <span className={`st-cmpMark${on ? " st-cmpMark--on" : ""}`}>
-      {on ? <Check size={15} strokeWidth={2.5} /> : "—"}
+      {on ? <Check size={15} strokeWidth={2.5} /> : " - "}
     </span>
   );
 }

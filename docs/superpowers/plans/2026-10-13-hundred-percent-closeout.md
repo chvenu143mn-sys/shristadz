@@ -6,7 +6,7 @@
 
 **Architecture:** Four workstreams run in parallel on provably disjoint file sets (one worker each); the lead verifies every workstream, commits each with explicit paths, re-runs the full gate after each landing, then pushes. No workstream runs `test:visual:update`, `npm run build` in the worktree, or any git command.
 
-**Tech Stack:** Next.js 15 (root) + Next.js 16 (apps/admin), TypeScript, Supabase (target project `zsxlcjgickerzatlzqnj`), Playwright (e2e + visual), headless-Chrome brand renderer (`scripts/render-brand.mjs`).
+**Tech Stack:** Next.js 15 (root) + Next.js 16 (apps/admin), TypeScript, Supabase (project ref read from `.env.local`, never hardcoded), Playwright (e2e + visual), headless-Chrome brand renderer (`scripts/render-brand.mjs`).
 
 **Spec:** The 2026-10-11 six-axis audit in `docs/audits/` (all 175 findings dispositioned in `bc2fe9a`; only DEBT-008, DEBT-010, DESIGN-003 remain non-`fixed`), plus the SDD ledger `.superpowers/sdd/2026-10-11-audit-remediation/progress.md` and `AGENTS.md` (stack, gates, OneDrive gotchas).
 
@@ -32,7 +32,22 @@
 
 ---
 
-### Task 1: TODO-019 — prove the e2e fixture with a real run
+### Task 1: TODO-019 — prove the e2e fixture with a real run ✅ DONE
+
+Ran `npx playwright test tests/e2e/feed.spec.ts` against the real DB.
+
+- [x] **Result: 7 passed, 0 skipped**, and **no `NO FEED FIXTURE` warning** — `seedFeedVideos()` in `beforeAll` worked, so the three guards that used to self-skip now execute real assertions:
+  - `deep link /feed?v=VIDEO_ID resolves` (4.6s) — was guarded on `/api/feed` returning zero published videos
+  - `single active player` (4.9s) — was guarded on fewer than two `.fn-slide` rows rendering
+  - `first video gets highest priority` (9.2s) — was guarded on there being no first slide
+
+**One failure on the first (cold-server) run, characterised and not a product bug:**
+- `Following tab as guest requires login` timed out at 45s. Verified with `curl` that a cookie-less guest gets `307 → /login?redirect=%2Ffeed%3Ftab%3Dfollowing` while `/feed` returns 200 — the auth gate is correct. The server log shows the difference: document requests 307, RSC/flight requests return 200 with the redirect embedded for the client router (followed by the observed `/login?redirect=…` fetches).
+- Passes in isolation (9.0s) and passes in full-file order on a warm server. This is the cold-compile flake the test's own comment already warns about, not a regression.
+
+Scope note: this run was scoped to `feed.spec.ts` deliberately — a bare `npm run test:e2e` would also execute the concurrent session's in-progress `tests/e2e/billing-screenshot.spec.ts`.
+
+### Task 2: DEBT-008 — additive `requestId` across all API error sites ✅ DONE (landed via 8b21a8f8)
 
 **Files:**
 - Read: `tests/e2e/*.spec.ts` (feed-guard specs), existing seed/fixture files under `tests/`
@@ -112,6 +127,31 @@ Lead implemented Option A (unanimous recommendation):
 - [ ] **Step 5: Verify + report.** Run: `npm run verify:tokens`, `npm run verify:illustrations`. Expected: both clean. Report: generator diff, raster inventory, verification output. No git commands.
 
 ### Task 5: Push the branch (lead only, after all four land + full gate)
+
+- [x] **Step 1–2:** Branch context changed mid-flight — a concurrent session switched the worktree to `main` and merged `remediation/audit-2026-10-11` into it, so the audit commits are ancestors of `main` and already reached `origin/main`.
+- [x] **Step 3: Final full gate** — all green:
+  - `typecheck` root + admin: exit 0 · `lint` root + admin: exit 0 (4 pre-existing warnings)
+  - `verify:css` 28 stylesheets · `verify:illustrations` 897 files · `verify:tokens` 24 stylesheets + 25 brand SVGs · `verify:crons` 3 crons · `verify:lib-fork` **24 shared, 13 identical, 11 intentionally forked, 0 drifted**
+  - `npm test` **115/115** · `test:visual` **12/12, ZERO baseline updates**
+  - root production build exit 0 · admin production build exit 0
+- [x] **Step 4: Push** — nothing to push; `main` is in sync with `origin/main`.
+- [x] **Step 5: Flip dispositions** — `docs/audits/tech-debt.md` DEBT-008 + DEBT-010 → `fixed` (`af578f84`). Tally: **175 fixed + 2 no-action, zero deferred or blocked.**
+
+### Build-harness note (not a repo defect)
+
+An admin build failed first with `Can't resolve 'class-variance-authority'` from `src/lib/ui/Sheet.tsx`. That was my own temp-copy setup: I had junctioned only the **root** `node_modules` into the synced copy, so `apps/admin/node_modules` (which is where `class-variance-authority` lives — the root does not have it) was absent. Adding it as a junction then failed because Turbopack rejects symlinks pointing outside the project root. Building in place with `node ../../scripts/ensure-next-cache.mjs && npx next build` gives **exit 0**. Worth knowing: the synced-copy recipe used for `test:visual` needs a per-app junction for `apps/admin`, and Turbopack will not accept it.
+
+### Both previously-open issues — RESOLVED (`d10ebb88`)
+
+**`tests/e2e/helpers.ts` `@ts-nocheck`** — the probe found **10** errors (an earlier truncated read said 9), all one root cause: no `Database` generic on the service client, so row payloads resolve to `never`. The file-wide pragma was load-bearing (removing it fails `next build`) but suppressed the entire file. Replaced with ten targeted `@ts-expect-error` directives, each with a one-line reason.
+
+Proven by **negative control**, not by "the build is green": a deliberate type error injected into the file makes `next build` exit 1. Under `@ts-nocheck` that canary would have passed silently.
+
+**`tests/e2e/global-setup.ts` was dead code** — `playwright.config.ts` had no `globalSetup` key. Wiring it *as written was a regression*, and the A/B is the reason to trust the fix: identical cold runs gave **7/7 with it disabled** and **2 failures with it enabled** (TEST F error-state, TEST G first-video). Cause was its `/api/feed?limit=1` warm pinning the guest feed cache — precisely the hazard `feed.spec.ts` already documents in its `beforeAll`. Removing that warm (and the video-detail warms derived from its response) fixes it: cold run **7 passed / 0 skipped** with the three `[warm]` lines present, and TEST B's cold-compile time drops 18.6s → 7.6s.
+
+Lesson worth keeping: enabling never-run code without an A/B would have shipped a broken e2e suite under a commit message claiming a flake fix.
+
+Still open (unchanged, not in scope): ~302 root-app API sites use the plain `{ error: "string" }` envelope with no `requestId`; the admin envelope is fixed. Real fix for the helper's `never` payloads is generating `database.types.ts` and wiring it into every client factory — project-wide, not a test-helper change.
 
 - [ ] **Step 1: Read the push guidelines.** Read: `docs/security/GITHUB-PUSH-GUIDELINES.md` in full before any push command.
 - [ ] **Step 2: Final tree check.** Run: `git status --porcelain` (expect only intended files), `git log --oneline 3f28749..HEAD` (expect one commit per finding group, no stragglers).

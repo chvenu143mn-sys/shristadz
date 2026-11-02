@@ -22,10 +22,11 @@ export async function GET(request: Request) {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_my_videos");
     if (error) throw error;
-    const items = (data?.items ?? []) as Record<string, unknown>[];
-    const count = typeof data?.total === "number" ? data.total : items.length;
+    const library = data as { items?: unknown; total?: unknown } | null;
+    const items = (Array.isArray(library?.items) ? library.items : []) as Record<string, unknown>[];
+    const count = typeof library?.total === "number" ? library.total : items.length;
 
-    // Own library: expose signed thumbnails only — no raw stream URLs.
+    // Own library: expose signed thumbnails only  -  no raw stream URLs.
     const videos = items.map(({ videoUrl: _videoUrl, thumbnailUrl, ...rest }) => ({
       ...rest,
       thumbnailUrl: thumbnailUrl

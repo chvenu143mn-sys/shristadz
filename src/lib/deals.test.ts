@@ -116,6 +116,18 @@ describe("mapDealCard", () => {
     expect(card.brand.verified).toBe(false);
     expect(card.mrp).toBeNull();
   });
+
+  it("maps brand_verified=false to unverified (BrandProfile.isBrandVerified is the source)", () => {
+    const card = mapDealCard({
+      id: "d3",
+      title: "Deal",
+      url: "https://www.amazon.in/dp/Z",
+      brand_name: "Acme",
+      brand_username: "acme",
+      brand_verified: false,
+    });
+    expect(card.brand.verified).toBe(false);
+  });
 });
 
 describe("status transitions", () => {

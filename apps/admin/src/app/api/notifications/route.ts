@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { normalizeText } from "@/lib/validate";
 
 const MAX_BROADCAST_RECIPIENTS = 100000;
@@ -41,7 +41,7 @@ function isAllowedUrl(url: string): boolean {
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { data, error } = await admin.rpc("get_notification_broadcast_stats", { p_limit: 50 });
@@ -70,7 +70,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
@@ -170,7 +170,7 @@ export async function POST(request: NextRequest) {
         // Chunked inserts cannot roll back earlier chunks without a server
         // transaction. Report the partial state honestly so the operator can
         // decide (retry with the same idempotencyKey is safe for the missing
-        // tail only if earlier rows are excluded — see response.batchId).
+        // tail only if earlier rows are excluded  -  see response.batchId).
         console.error("[admin/notifications] chunk insert failed", { batchId, sent, error: error.message });
         await logAdminAction({
           action: "notification.broadcast_partial",

@@ -75,7 +75,7 @@ describe("suggestHashtags", () => {
 
   it("sorts by localTrending priority first, then alphabetical", () => {
     const tags = ["zebra", "apple", "mango", "banana"];
-    // All contain 'a' — priority is by index in the array (zebra=0, apple=1, mango=2, banana=3)
+    // All contain 'a'  -  priority is by index in the array (zebra=0, apple=1, mango=2, banana=3)
     expect(suggestHashtags("a", tags)).toEqual(["zebra", "apple", "mango", "banana"].slice(0, 8));
   });
 

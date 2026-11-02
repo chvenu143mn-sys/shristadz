@@ -126,9 +126,10 @@
   inset: -40px;
   background-size: cover;
   background-position: center;
-  filter: blur(48px) brightness(0.72) saturate(1.15);
+  filter: blur(12px) brightness(0.72) saturate(1.15);
   transform: scale(1.05);
   pointer-events: none;
+  will-change: filter;
 }
 
 @media (min-width: 768px) {
@@ -173,7 +174,7 @@
 .fn-flash {
   position: absolute;
   inset: 0;
-  z-index: 15;
+  z-index: var(--z-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -347,7 +348,8 @@
 }
 
 .fn-rail-icon.pop {
-  animation: fn-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: fn-pop 280ms var(--ease-spring);
+  will-change: transform;
 }
 
 @keyframes fn-pop {
@@ -355,7 +357,7 @@
     transform: scale(1);
   }
   40% {
-    transform: scale(1.28);
+    transform: scale(1.08);
   }
   100% {
     transform: scale(1);
@@ -550,7 +552,7 @@
    while watching. Tap to refresh from the top — the list never jumps. */
 .fn-fresh-pill {
   position: absolute;
-  z-index: 25;
+  z-index: var(--z-chrome);
   top: calc(56px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
@@ -701,15 +703,18 @@
   min-height: 12px;
 }
 .fn-dock-dot {
-  width: 5px;
+  width: 16px;
   height: 5px;
   border-radius: 999px;
   background: rgba(255,255,255,.35);
-  transition: width 180ms ease, background 180ms ease;
+  transform: scaleX(0.3125);
+  transform-origin: left center;
+  transition: transform 180ms var(--ease-calm), background 180ms ease;
 }
 .fn-dock-dot--active {
   width: 16px;
   background: var(--color-ink);
+  transform: none;
 }
 
 /* coupon chip must never squeeze in the pricing row */
@@ -911,7 +916,7 @@
 
 .fn-product-card .ui-coupon {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-overlay);
 }
 
 .fn-dock-more {
@@ -928,6 +933,10 @@
   cursor: pointer;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background 150ms ease, transform 90ms cubic-bezier(0.32,0.72,0,1);
 }
 
 .fn-nav {
@@ -1051,6 +1060,10 @@
   overflow: hidden;
   padding-bottom: env(safe-area-inset-bottom);
   animation: fn-sheet-up 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+@starting-style(.fn-sheet-panel){
+  transform:translateY(100%);opacity:0
 }
 @media (min-width: 768px) {
   .fn-sheet-panel {
@@ -1074,9 +1087,22 @@
 @keyframes fn-sheet-up {
   from {
     transform: translateY(100%);
+    opacity: 0.4;
   }
   to {
     transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fn-sheet-down {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(100%);
+    opacity: 0.4;
   }
 }
 
@@ -1116,6 +1142,9 @@
   background: var(--fn-surface-2);
   color: var(--fn-ink-2);
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .fn-sheet-handle {
@@ -1515,7 +1544,7 @@
 .fn-state {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1553,7 +1582,19 @@
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition: transform 120ms ease;
+}
+
+.fn-state-btn--primary {
+  border: 0;
+  background: var(--fn-accent-cta);
+  color: var(--fn-ink);
+}
+.fn-state-btn--primary:hover {
+  background: var(--fn-accent-hover);
 }
 
 .fn-state-btn:active {
@@ -1590,7 +1631,7 @@
   justify-content: center;
   height: 56px;
   pointer-events: none;
-  z-index: 5;
+  z-index: var(--z-overlay);
 }
 .fn-page-sentinel .fn-spinner {
   width: 22px;

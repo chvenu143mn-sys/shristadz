@@ -43,7 +43,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   useFocusTrap(sheetRef, Boolean(product));
 
   // product_open drives creator CTR and per-product click counts, so it must
-  // fire for EVERY selection — not just the product resolved at mount.
+  // fire for EVERY selection  -  not just the product resolved at mount.
   useEffect(() => {
     setExtraOpens(0);
     setCopied(false);
@@ -97,7 +97,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
       document.body.appendChild(ta);
       ta.select();
       try { document.execCommand("copy"); } catch {
-        // execCommand is the legacy fallback for the rejected clipboard promise above and throws where unsupported — setCopied below runs regardless.
+        // execCommand is the legacy fallback for the rejected clipboard promise above and throws where unsupported  -  setCopied below runs regardless.
       }
       ta.remove();
     }

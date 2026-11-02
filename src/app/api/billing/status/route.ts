@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Fetch the current subscription status for the authenticated user.
- * All data is derived from the database — the client cannot influence it.
+ * All data is derived from the database  -  the client cannot influence it.
  */
 export async function GET(request: Request) {
   const ip = ipKey(request);

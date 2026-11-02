@@ -1,3 +1,4 @@
+import type { Json } from "@/types/database.types";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
@@ -345,29 +346,29 @@ export async function POST(request: Request) {
       p_thumbnail_url: thumbnailUrl ?? urls.thumbnail,
       p_category_slug: categorySlug,
       // legacy single-product params (ignored when p_products supplied)
-      p_product_title: pProducts ? null : legacyTitle || null,
-      p_product_url: pProducts ? null : legacyCleanUrl || null,
-      p_product_price: pProducts ? null : legacyPrice || null,
-      p_product_description: pProducts ? null : ((formData.get("productDescription") as string) ?? null),
-      p_product_image_url: legacyImageUrl,
-      p_product_real_image_url: legacyRealImageUrl,
+      p_product_title: pProducts ? undefined : legacyTitle || undefined,
+      p_product_url: pProducts ? undefined : legacyCleanUrl || undefined,
+      p_product_price: pProducts ? undefined : legacyPrice || undefined,
+      p_product_description: pProducts ? undefined : ((formData.get("productDescription") as string) ?? undefined),
+      p_product_image_url: legacyImageUrl ?? undefined,
+      p_product_real_image_url: legacyRealImageUrl ?? undefined,
       p_is_affiliate: pProducts ? false : detectAffiliate(String(formData.get("productUrl") ?? "") ?? ""),
-      p_disclosure: effectiveDisclosure || null,
-      p_good_for: pProducts ? null : goodFor || null,
-      p_skip_if: pProducts ? null : skipIf || null,
-      p_store_name: pProducts ? null : (legacyCleanUrl ? (parseStore(legacyCleanUrl)?.name ?? null) : null),
+      p_disclosure: effectiveDisclosure || undefined,
+      p_good_for: pProducts ? undefined : goodFor || undefined,
+      p_skip_if: pProducts ? undefined : skipIf || undefined,
+      p_store_name: pProducts ? undefined : (legacyCleanUrl ? (parseStore(legacyCleanUrl)?.name ?? undefined) : undefined),
       p_url_checked: pProducts ? false : (urlCheckedLegacy && isKnownMarketplace(legacyCleanUrl || "https://x.invalid/")),
       p_content_type: effectiveContentType,
       p_skin_types: skinTypes,
       p_concerns: concerns,
-      p_price_band: effectivePriceBand,
-      p_products: pProducts,
+      p_price_band: effectivePriceBand ?? undefined,
+      p_products: (pProducts ?? undefined) as unknown as Json | undefined,
       p_audience: audience,
-      p_caption_url: captionUrl,
-      p_hashtags: pHashtags.length > 0 ? pHashtags : null,
+      p_caption_url: captionUrl ?? undefined,
+      p_hashtags: pHashtags.length > 0 ? pHashtags : undefined,
       // Scheduled publishing has no worker: a PENDING video with a
       // scheduledAt would never flip to PUBLISHED, so nothing may set one.
-      p_scheduled_at: null,
+      p_scheduled_at: undefined,
     });
 
     if (error) {
@@ -389,13 +390,16 @@ export async function POST(request: Request) {
       throw error;
     }
 
+    const publishedVideo = data as { id?: unknown } | null;
+    const publishedVideoId = typeof publishedVideo?.id === "string" ? publishedVideo.id : undefined;
+
     if (
       (effectiveDisclosure === "PAID_PARTNERSHIP" || effectiveDisclosure === "AFFILIATE") &&
-      data?.id
+      publishedVideoId
     ) {
       try {
         await recordCommercialDisclosure(supabase, {
-          videoId: data.id,
+          videoId: publishedVideoId,
           disclosureType: effectiveDisclosure,
         });
       } catch (disclosureError) {
@@ -403,10 +407,10 @@ export async function POST(request: Request) {
       }
     }
 
-    if (pHashtags.length > 0 && data?.id) {
+    if (pHashtags.length > 0 && publishedVideoId) {
       try {
         await supabase.rpc("assign_tags_to_video", {
-          p_video_id: data.id,
+          p_video_id: publishedVideoId,
           p_tags: pHashtags,
         });
       } catch (tagErr: unknown) {
@@ -417,7 +421,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         data: {
-          id: data?.id,
+          id: publishedVideoId,
           guid,
           videoUrl: urls.hls,
           thumbnailUrl: urls.thumbnail,

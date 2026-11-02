@@ -7,9 +7,9 @@ import { requireAuth } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
 import { cachedJson } from "@/lib/redis";
 
-// Anonymous views of published videos are viewer-independent — safe to share.
+// Anonymous views of published videos are viewer-independent  -  safe to share.
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
-// Logged-in views reflect per-viewer visibility — never shared.
+// Logged-in views reflect per-viewer visibility  -  never shared.
 const USER_CACHE = noStoreHeaders();
 
 function guidFromStreamUrl(url: string | null | undefined): string | null {
@@ -38,7 +38,7 @@ export async function GET(
   if (!isValidGuid(id)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   // get_video_detail gates visibility via auth.uid() (drafts, private accounts,
-  // followers-only videos) — its result is viewer-dependent, so the Redis cache
+  // followers-only videos)  -  its result is viewer-dependent, so the Redis cache
   // must be keyed per viewer, never shared.
   const {
     data: { user },

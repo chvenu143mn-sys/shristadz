@@ -11,12 +11,12 @@ const SITE_URL = siteUrl();
 // Sitemaps must contain only canonical, 200-OK URLs (Google re-crawls and
 // flags anything that redirects). `/` IS the feed now and is the canonical
 // home, so it is listed and `/feed` is not (it canonicalises to `/`).
-// `/search` still redirects to /discover, so it stays out — discovered through
+// `/search` still redirects to /discover, so it stays out  -  discovered through
 // internal links anyway.
 //
 // The second guard keeps test fixtures out of production: e2e runs have been
 // publishing PUBLISHED rows to the live DB (`testvideo-*`, `e2e00001-…`,
-// `e2ebilling…`). Filtering here is a guard, not the cure — the fixtures should
+// `e2ebilling…`). Filtering here is a guard, not the cure  -  the fixtures should
 // not exist in prod at all (docs/seo/indexing-fix-2026-10-03.md).
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const E2E_MARKER_RE = /e2e/i;
@@ -32,7 +32,7 @@ function isRealHandle(username: string): boolean {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     // Bare origin (no trailing slash) to match the canonical Next emits for "/"
-    // — a sitemap loc that differs from the page's declared canonical dilutes
+    //  -  a sitemap loc that differs from the page's declared canonical dilutes
     // the signal.
     { url: `${SITE_URL}`, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE_URL}/discover`, changeFrequency: "daily", priority: 0.8 },
@@ -59,7 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { data, error } = await supabase.rpc("get_sitemap_data");
     if (!error) supabaseData = (data ?? {}) as typeof supabaseData;
   } catch {
-    // The sitemap still emits its static routes when Supabase is unreachable — supabaseData keeps the empty defaults declared above.
+    // The sitemap still emits its static routes when Supabase is unreachable  -  supabaseData keeps the empty defaults declared above.
   }
 
   const d = supabaseData;

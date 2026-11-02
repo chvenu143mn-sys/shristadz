@@ -28,7 +28,7 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
             <p className="st-priceCurrentMeta">
               {purchaseState.status === "mandate"
                 ? "Approve the UPI mandate in your banking app and your plan activates automatically."
-                : "Your subscription is active — the plan card below now reflects your live plan."}
+                : "Your subscription is active  -  the plan card below now reflects your live plan."}
             </p>
           </div>
           <button
@@ -52,7 +52,7 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
         <div className="st-processingBody">
           <h2 className="st-processingTitle">Starting checkout…</h2>
           <p className="st-processingText">
-            Opening the payment page for {planDisplayName(purchaseState.plan)} —
+            Opening the payment page for {planDisplayName(purchaseState.plan)}  - 
             {effectiveCycle === "annual" ? "yearly" : "monthly"}.
           </p>
         </div>
@@ -67,7 +67,7 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
           <Sparkles size={18} strokeWidth={2} aria-hidden />
         </div>
         <div className="st-processingBody">
-          <h2 className="st-processingTitle">Payment received — confirming your plan</h2>
+          <h2 className="st-processingTitle">Payment received  -  confirming your plan</h2>
           <p className="st-processingText">
             Confirmation can take a little time. If your plan doesn&apos;t activate shortly,
             the webhook will complete it automatically.
@@ -84,7 +84,7 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
           <Sparkles size={20} strokeWidth={2} aria-hidden />
         </div>
         <div className="st-dunBody">
-          <h2 className="st-dunTitle">Payment received — confirmation delayed</h2>
+          <h2 className="st-dunTitle">Payment received  -  confirmation delayed</h2>
           <p className="st-dunText">
             Your payment was received but confirmation is delayed. Your plan activates
             automatically once the webhook lands. No need to retry.

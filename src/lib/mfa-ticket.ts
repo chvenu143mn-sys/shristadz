@@ -11,9 +11,9 @@
  * Scoping the signature to the user id means a ticket minted for one account
  * can never satisfy the gate for another.
  *
- *   PENDING   — proves "password accepted, code not yet entered"
- *   VERIFIED  — proves "second factor accepted"
- *   NOT_REQ   — proves "this session has no second factor to check"
+ *   PENDING    -  proves "password accepted, code not yet entered"
+ *   VERIFIED   -  proves "second factor accepted"
+ *   NOT_REQ    -  proves "this session has no second factor to check"
  */
 
 export const MFA_PENDING_COOKIE = "gn_mfa_pending";
@@ -90,7 +90,7 @@ export async function verifyTicket(
   if (parts.length !== 3) return null;
   const [userId, exp, sig] = parts;
   if (!userId || !/^\d+$/.test(exp)) return null;
-  // Validate userId format — prevents type-safety gaps when multiple ID schemes
+  // Validate userId format  -  prevents type-safety gaps when multiple ID schemes
   // are in use. Accepts UUID format with or without hyphens.
   const uuidRe = /^[0-9a-f]{8}-?[0-9a-f]{4}-?4[0-9a-f]{3}-?[89ab][0-9a-f]{3}-?[0-9a-f]{12}$/i;
   if (!uuidRe.test(userId)) return null;
@@ -121,8 +121,8 @@ export async function mintNotRequiredTicket(
 }
 
 /**
- * Verify the proof against the CURRENT session identity. Any mismatch — a
- * different account, a refreshed or re-issued token — fails the signature.
+ * Verify the proof against the CURRENT session identity. Any mismatch  -  a
+ * different account, a refreshed or re-issued token  -  fails the signature.
  */
 export async function verifyNotRequiredTicket(
   ticket: string | undefined | null,

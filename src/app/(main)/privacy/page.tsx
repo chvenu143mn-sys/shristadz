@@ -5,7 +5,7 @@ import "@/features/static/static.css";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "How Getnayi collects, uses, and protects your data — written in plain language.",
+  description: "How Getnayi collects, uses, and protects your data  -  written in plain language.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -14,7 +14,7 @@ const SECTIONS: { heading: string; paragraphs: string[] }[] = [
     heading: "What we collect",
     paragraphs: [
       "Account basics: your email, display name, username, and profile photo if you add one.",
-      "Why we ask for your email: we verify it at signup and use it for account security — password resets, two-step verification codes, and important notices about your account.",
+      "Why we ask for your email: we verify it at signup and use it for account security  -  password resets, two-step verification codes, and important notices about your account.",
       "Your content: videos you upload, product links you attach, likes, comments, and follows.",
       "Usage data: page views, video playback events, and crash diagnostics so we can fix problems.",
     ],
@@ -39,7 +39,7 @@ const SECTIONS: { heading: string; paragraphs: string[] }[] = [
     paragraphs: [
       "Delete your account anytime from Settings → Account, or request an export or erasure by emailing privacy@getnayi.com.",
       "Deletion has a 30-day grace window: your profile and content are hidden immediately and permanently removed when the window closes. You can cancel anytime during the window.",
-      "Where the law requires it — for security, legal or financial record-keeping — limited records are retained under our retention policy. They no longer identify you personally.",
+      "Where the law requires it  -  for security, legal or financial record-keeping  -  limited records are retained under our retention policy. They no longer identify you personally.",
       "Cookie choices: essential session cookies keep you signed in; analytics cookies are optional.",
     ],
   },

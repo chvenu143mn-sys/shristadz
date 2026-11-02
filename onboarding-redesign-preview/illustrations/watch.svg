@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">Handmade watch before buying illustration</title>
+  <desc id="desc">Ink and marker editorial illustration of a creator demonstrating a product.</desc>
+  <rect width="1200" height="700" rx="30" fill="#181A20"/>
+  <path d="M0 607c218-87 363-35 519-73 204-51 403-96 721 18v148H0Z" fill="#0A0B0D"/>
+  <path d="M110 122c73-29 146-31 221-7" fill="none" stroke="#E8491D" stroke-width="10" stroke-linecap="round"/>
+  <path d="M108 151c54-19 112-19 170-3" fill="none" stroke="#F4F1E9" stroke-width="3" stroke-linecap="round"/>
+  <g transform="rotate(-4 494 353)">
+    <path d="M185 104c23-19 588-18 613 2 23 20 23 429 0 451-26 23-591 20-615-1-22-20-22-429 2-452Z" fill="#F4F1E9" stroke="#111318" stroke-width="6"/>
+    <path d="M220 143c27-14 514-13 542 3 15 9 15 304 0 316-22 17-517 15-542-1-16-10-16-307 0-318Z" fill="#282B33" stroke="#111318" stroke-width="5"/>
+    <path d="M419 232c39-65 147-57 185 11 34 62-11 126-78 139-81 15-145-75-107-150Z" fill="#E8491D"/>
+    <path d="M453 253l64 44-64 43Z" fill="#F4F1E9" stroke="#111318" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M260 509h440" stroke="#52555E" stroke-width="12" stroke-linecap="round"/>
+    <path d="M260 509h169" stroke="#E8491D" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="429" cy="509" r="12" fill="#F4F1E9" stroke="#111318" stroke-width="4"/>
+    <path d="M260 549h167M260 574h108" stroke="#111318" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <path d="M825 610c22-131 78-211 163-211 83 0 144 86 171 211Z" fill="#D99A82" stroke="#111318" stroke-width="5"/>
+  <path d="M862 404c27-80 122-104 191-39-62-14-112-1-191 39Z" fill="#111318" stroke="#111318" stroke-width="5"/>
+  <path d="M845 379c27-53 84-82 143-62" fill="none" stroke="#F4F1E9" stroke-width="3" stroke-linecap="round"/>
+  <g transform="rotate(-12 926 368)">
+    <rect x="841" y="313" width="169" height="111" rx="54" fill="#111318" stroke="#F4F1E9" stroke-width="5"/>
+    <circle cx="925" cy="368" r="29" fill="#E8491D" stroke="#111318" stroke-width="4"/>
+    <path d="M911 368h28M925 354v28" stroke="#F4F1E9" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M1036 107v96M988 155h96" stroke="#E8491D" stroke-width="8" stroke-linecap="round"/>
+</svg>

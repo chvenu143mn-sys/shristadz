@@ -15,6 +15,10 @@
  *     comment in the module that a diff silently satisfies.
  *   - A stale entry (the files have since converged) also fails, so the ledger
  *     cannot rot into a blanket exemption.
+ *   - The two `src/types/database.types.ts` copies must be byte-identical as
+ *     well (AGENTS.md). They had drifted with a phantom `User.dealLimit`
+ *     column that the live database does not have, and nothing caught it —
+ *     this gate only scanned `lib/`. Same class of drift, same gate.
  *
  * Runs from pre-commit (`.githooks/pre-commit`) and from CI via
  * `src/lib/lib-fork-drift.test.ts`, which shells out to this file so there is
@@ -23,13 +27,15 @@
  * No npm dependencies — plain Node ESM, like the other scripts/verify-*.mjs.
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, posix, relative, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const MAIN_LIB = join(REPO_ROOT, "src", "lib");
 const ADMIN_LIB = join(REPO_ROOT, "apps", "admin", "src", "lib");
+const MAIN_TYPES = join(REPO_ROOT, "src", "types", "database.types.ts");
+const ADMIN_TYPES = join(REPO_ROOT, "apps", "admin", "src", "types", "database.types.ts");
 
 /**
  * Modules that are deliberately NOT shared, with the reason. Keyed by the
@@ -42,13 +48,6 @@ const ADMIN_LIB = join(REPO_ROOT, "apps", "admin", "src", "lib");
  *      need different behaviour for a documented reason.
  */
 const INTENTIONAL_FORKS = {
-  "lib/bunny.ts": {
-    kind: "name collision",
-    reason:
-      "Main: Bunny Stream lifecycle + CDN token signing + storage upload/delete. " +
-      "Admin: category-image upload only. No shared exports; the admin panel " +
-      "never touches Stream. Rename before sharing, do not merge.",
-  },
   "lib/routes.ts": {
     kind: "name collision",
     reason:
@@ -199,6 +198,25 @@ export function checkLibFork() {
   return { shared, drifted, staleLedger };
 }
 
+/**
+ * AGENTS.md requires `src/types/database.types.ts` and
+ * `apps/admin/src/types/database.types.ts` to be byte-identical copies. Both
+ * apps need their own copy because they are separate Vercel projects with
+ * separate build roots, so this is a rule that must be enforced rather than
+ * merely documented. It was not: this gate only scanned `lib/`, and the admin
+ * copy drifted with a phantom `User.dealLimit` column that the live database
+ * does not have.
+ */
+function checkTypesFile() {
+  for (const path of [MAIN_TYPES, ADMIN_TYPES]) {
+    if (!existsSync(path)) return { ok: false, why: `missing: ${relative(REPO_ROOT, path)}` };
+  }
+  if (normalize(readFileSync(MAIN_TYPES, "utf8")) === normalize(readFileSync(ADMIN_TYPES, "utf8"))) {
+    return { ok: true };
+  }
+  return { ok: false, why: "the two copies are no longer byte-identical" };
+}
+
 function main() {
   const { shared, drifted, staleLedger } = checkLibFork();
   const forked = Object.keys(INTENTIONAL_FORKS).length;
@@ -233,6 +251,21 @@ function main() {
     process.exit(1);
   }
 
+  const types = checkTypesFile();
+  if (!types.ok) {
+    lines.push("");
+    lines.push("BLOCKED: src/types/database.types.ts must stay byte-identical to");
+    lines.push("apps/admin/src/types/database.types.ts (AGENTS.md):");
+    lines.push(`  - ${types.why}`);
+    lines.push("");
+    lines.push("Each app keeps its own copy because they are separate Vercel build roots,");
+    lines.push("so both must be edited in the same change - copying one over the other is");
+    lines.push("the entire fix.");
+    console.error(lines.join("\n"));
+    process.exit(1);
+  }
+
+  lines.push("[verify:lib-fork] database.types.ts: byte-identical across both apps.");
   console.log(lines.join("\n"));
 }
 

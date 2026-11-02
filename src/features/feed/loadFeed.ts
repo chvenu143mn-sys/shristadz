@@ -95,7 +95,7 @@ export async function loadFeed(
 
   // Resolve the viewer for every request that carries a session. get_feed_videos
   // personalizes output (isLiked/isSaved/isFollowing) via auth.uid() internally,
-  // so a logged-in viewer must NEVER read or write the shared anonymous cache —
+  // so a logged-in viewer must NEVER read or write the shared anonymous cache  - 
   // otherwise their personalized feed poisons it for every anon visitor.
   let user: { id: string } | null = null;
   if (!skipAuth) {
@@ -136,17 +136,17 @@ export async function loadFeed(
     // RPC failure must THROW, never resolve empty: a resolved-empty result
     // would (a) render the "no videos yet" empty state instead of the retry
     // state, and (b) for anonymous visitors get written into the shared
-    // feed:anon cache for 60s — one Supabase blip would blank the feed for
+    // feed:anon cache for 60s  -  one Supabase blip would blank the feed for
     // every anon user. Callers catch and surface their error states.
     const { data, error } = await withTimeout(
       supabase.rpc("get_feed_videos", {
         p_limit: limit,
-        p_cursor_ts: cursorTs,
-        p_cursor_id: cursorId,
-        p_creator_id: creatorId ?? null,
-        p_category_slug: categorySlug ?? null,
-        p_creator_ids: creatorIds,
-        p_viewer_id: user?.id ?? null,
+        p_cursor_ts: cursorTs ?? undefined,
+        p_cursor_id: cursorId ?? undefined,
+        p_creator_id: creatorId ?? undefined,
+        p_category_slug: categorySlug ?? undefined,
+        p_creator_ids: creatorIds ?? undefined,
+        p_viewer_id: user?.id ?? undefined,
       }),
       8000
     );
@@ -154,8 +154,9 @@ export async function loadFeed(
       console.error("[loadFeed] RPC error:", error.message);
       throw new Error(`Feed RPC failed: ${error.message}`);
     }
-    const videos = Array.isArray(data?.videos) ? data.videos : [];
-    const nextCursor = data?.nextCursor ?? undefined;
+    const feedPayload = data as { videos?: unknown; nextCursor?: string } | null;
+    const videos = Array.isArray(feedPayload?.videos) ? feedPayload.videos : [];
+    const nextCursor = feedPayload?.nextCursor ?? undefined;
     return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
   };
 

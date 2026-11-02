@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PAID_PLAN_IDS, PLAN_IDS, PLAN_ORDER, isPlanId, planRank } from "./types";
 // The admin app has its own tsconfig root and its own node_modules, so it cannot
 // import this module. It mirrors the ladder in apps/admin/src/lib/plans.ts, and
-// this is the only thing that notices when the two copies drift — which is how
+// this is the only thing that notices when the two copies drift  -  which is how
 // the panel ends up offering a plan /api/users would reject.
 import { PLAN_ORDER as ADMIN_PLAN_ORDER } from "../../../apps/admin/src/lib/plans";
 

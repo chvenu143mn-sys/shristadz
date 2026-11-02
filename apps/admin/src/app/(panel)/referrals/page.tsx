@@ -134,7 +134,7 @@ export default function ReferralsPage() {
         ) : r.referredId ? (
           <span className="truncate text-micro text-ink-3">{r.referredId.slice(0, 8)}…</span>
         ) : (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3"> - </span>
         ),
     },
     {
@@ -148,7 +148,7 @@ export default function ReferralsPage() {
             self-referral
           </span>
         ) : (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3"> - </span>
         ),
     },
     {
@@ -175,7 +175,7 @@ export default function ReferralsPage() {
       key: "code",
       header: "Code",
       width: 120,
-      render: (u) => (u.referralCode ? <Badge variant="muted">{u.referralCode}</Badge> : <span className="text-ink-3">—</span>),
+      render: (u) => (u.referralCode ? <Badge variant="muted">{u.referralCode}</Badge> : <span className="text-ink-3"> - </span>),
     },
     {
       key: "count",
@@ -198,7 +198,7 @@ export default function ReferralsPage() {
             <span className="truncate text-micro text-ink-2">{u.referredBy.slice(0, 8)}…</span>
           )
         ) : (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3"> - </span>
         ),
     },
     {
@@ -217,13 +217,13 @@ export default function ReferralsPage() {
 
   return (
     <>
-      <PageHeader title="Referrals" description="Invite-to-earn loop — visit → signup → activated. Fraud = self-referral." />
+      <PageHeader title="Referrals" description="Invite-to-earn loop  -  visit → signup → activated. Fraud = self-referral." />
 
       <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-4">
-        <StatCard label="Visits" value={loading && !funnel ? "—" : String(visits)} />
-        <StatCard label="Signups" value={loading && !funnel ? "—" : String(signups)} />
-        <StatCard label="Activated" value={loading && !funnel ? "—" : String(activated)} />
-        <StatCard label="Visit → Signup" value={loading && !funnel ? "—" : `${visitToSignup}%`} delta={visits ? `${signups}/${visits}` : undefined} />
+        <StatCard label="Visits" value={loading && !funnel ? " - " : String(visits)} />
+        <StatCard label="Signups" value={loading && !funnel ? " - " : String(signups)} />
+        <StatCard label="Activated" value={loading && !funnel ? " - " : String(activated)} />
+        <StatCard label="Visit → Signup" value={loading && !funnel ? " - " : `${visitToSignup}%`} delta={visits ? `${signups}/${visits}` : undefined} />
       </div>
 
       {funnel && (
@@ -302,10 +302,10 @@ export default function ReferralsPage() {
       )}
 
       <div className="pt-8">
-        <h2 className="pb-3 text-body font-semibold text-ink">Top referrers — User.referralCode / referralCount</h2>
+        <h2 className="pb-3 text-body font-semibold text-ink">Top referrers  -  User.referralCode / referralCount</h2>
         <p className="pb-3 text-micro text-ink-3">Sorted by referralCount desc. Self-referral = referredBy === id (fraud).</p>
         {users.length === 0 ? (
-          <p className="rounded-rmd border border-line bg-surface px-4 py-8 text-center text-micro text-ink-3">No referrers yet — share links use ?ref=CODE</p>
+          <p className="rounded-rmd border border-line bg-surface px-4 py-8 text-center text-micro text-ink-3">No referrers yet  -  share links use ?ref=CODE</p>
         ) : (
           <DataTable columns={userColumns} rows={users} rowKey={(u) => u.id} virtual />
         )}

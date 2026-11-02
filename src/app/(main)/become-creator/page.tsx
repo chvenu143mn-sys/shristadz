@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * LEGACY ENTRY POINT — kept for back-compat links.
+ * LEGACY ENTRY POINT  -  kept for back-compat links.
  *
  * The creator journey now lives on /settings/billing (unified "Creator & billing"
  * page, see BillingClient). Any deep link to /become-creator is forwarded there

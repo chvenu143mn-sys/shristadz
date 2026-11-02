@@ -141,6 +141,7 @@ export function ContextMenu({ actions, children, label, className }: ContextMenu
             style={{
               left: Math.min(point.x, window.innerWidth - 260),
               top: Math.min(point.y, window.innerHeight - actions.length * 48 - 40),
+              transformOrigin: `${point.x - Math.min(point.x, window.innerWidth - 260)}px ${point.y - Math.min(point.y, window.innerHeight - actions.length * 48 - 40)}px`,
             }}
           >
             {actions.map((a) => (

@@ -1,4 +1,4 @@
-// Browser-side data-consent store — the always-available local mirror that also
+// Browser-side data-consent store  -  the always-available local mirror that also
 // covers guests (server `user_consents` rows only exist for logged-in users).
 // Absent = declined (opt-out default): nothing reaches PostHog until an explicit
 // grant exists. The provider merges server truth in on load.
@@ -38,7 +38,7 @@ export function setConsentState(purpose: ConsentPurpose, state: ConsentState): v
     if (state === "unknown") window.localStorage.removeItem(KEY_PREFIX + purpose);
     else window.localStorage.setItem(KEY_PREFIX + purpose, state);
   } catch {
-    // Storage blocked — listeners still fire so the UI stays truthful in-session.
+    // Storage blocked  -  listeners still fire so the UI stays truthful in-session.
   }
   listeners.forEach((listener) => listener(purpose, state));
 }

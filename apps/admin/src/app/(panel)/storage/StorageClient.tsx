@@ -13,9 +13,9 @@ export function StorageClient() {
   return (
     <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatCard label="DB size" value={data.dbSize ?? "—"} />
+        <StatCard label="DB size" value={data.dbSize ?? " - "} />
         <StatCard label="Tables" value={String(tables.length)} />
-        <StatCard label="Bunny" value={data.bunnyHitRate ?? "—"} />
+        <StatCard label="Bunny" value={data.bunnyHitRate ?? " - "} />
       </div>
       <section className="mt-4 rounded-rmd border border-line bg-surface p-5">
         <h2 className="pb-4 text-body font-semibold text-ink">Tables by size</h2>

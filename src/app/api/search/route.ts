@@ -7,9 +7,9 @@ import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
 
-// Anonymous search results are viewer-independent — safe to share.
+// Anonymous search results are viewer-independent  -  safe to share.
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 120, swrSeconds: 600 });
-// Logged-in search results reflect per-viewer visibility — never shared.
+// Logged-in search results reflect per-viewer visibility  -  never shared.
 const USER_CACHE = noStoreHeaders();
 
 // search_all paginates in SQL (LIMIT/OFFSET), so each request asks for exactly
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     const page = clampInt(searchParams.get("page"), 1, 1, 1000);
     const offset = (page - 1) * limit;
 
-    // search_all filters video visibility via auth.uid() — logged-in results are
+    // search_all filters video visibility via auth.uid()  -  logged-in results are
     // viewer-dependent (per-viewer cache key); anonymous results are shared.
     const {
       data: { user },
@@ -66,13 +66,13 @@ export async function GET(request: NextRequest) {
         supabase.rpc("search_all", {
           p_query: q,
           p_type: type,
-          p_category_id: categoryId,
+          p_category_id: categoryId ?? undefined,
           p_limit: limit + 1,
-          p_cursor: null,
-          p_skin_type: skinType,
-          p_concern: concern,
-          p_price_band: priceBand,
-          p_content_type: contentType,
+          p_cursor: undefined,
+          p_skin_type: skinType ?? undefined,
+          p_concern: concern ?? undefined,
+          p_price_band: priceBand ?? undefined,
+          p_content_type: contentType ?? undefined,
           p_offset: offset,
         }),
         8000
@@ -98,15 +98,28 @@ export async function GET(request: NextRequest) {
     // query itself matched nothing.
     if (page === 1 && q.trim().length >= 2 && total === 0) {
       // record_search_miss is service_role-only (SEC-007) and no longer reads
-      // auth.uid(), so the viewer is passed explicitly — null for an anonymous
-      // search, which the admin concierge queue renders as "Anonymous".
+      // auth.uid(), so the viewer is passed explicitly  -  null for an anonymous
+      // search, which the admin concierge queue renders as "Anonymous". The live
+      // function tolerates null via coalesce(p_viewer_id, '') (verified); the
+      // cast documents that the required-without-default arg accepts null.
       Promise.resolve(
         createAdminClient().rpc("record_search_miss", {
           p_query: q.trim(),
           p_result_count: 0,
-          p_viewer_id: user?.id ?? null,
+          p_viewer_id: (user?.id ?? null) as unknown as string,
         })
-      ).catch(() => {});
+      ).then(
+        (res) => {
+          const err = (res as { error?: unknown })?.error;
+          if (err) {
+            console.error(
+              "[search] record_search_miss RPC failed:",
+              err instanceof Error ? err.message : String((err as { message?: unknown })?.message ?? err)
+            );
+          }
+        },
+        () => {}
+      );
     }
 
     return applyHeaders(

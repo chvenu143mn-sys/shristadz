@@ -23,14 +23,14 @@ function trustedIpFromHeaders(headers: Headers): string {
 
 /**
  * IP for rate limiting. Trust order (highest first):
- *  1. x-real-ip — set by Vercel's edge; client-supplied values are stripped
- *  2. x-vercel-forwarded-for — Vercel's own forwarded chain (leftmost = client)
- *  3. x-forwarded-for rightmost hop — the trusted-proxy convention: each proxy
+ *  1. x-real-ip  -  set by Vercel's edge; client-supplied values are stripped
+ *  2. x-vercel-forwarded-for  -  Vercel's own forwarded chain (leftmost = client)
+ *  3. x-forwarded-for rightmost hop  -  the trusted-proxy convention: each proxy
  *     appends the peer it received from, so the RIGHTMOST entry is the last
  *     trusted hop, never the client-spoofable leftmost value.
  * On Vercel, (1) or (2) always present, so (3) only matters behind a custom
  * proxy. All entries are format-validated before use; "unknown" is returned
- * when no header is present (which coalesces such callers into one bucket —
+ * when no header is present (which coalesces such callers into one bucket  - 
  * fail-closed for rate limiting, not fail-open).
  */
 export function ipKey(request: Request): string {
@@ -48,6 +48,14 @@ export function ipKeyFromHeaders(headers: Headers): string {
  * or cold starts. For global guarantees use a shared store (e.g. upstash).
  */
 const store = createRateLimitStore();
+
+export type RateLimitSpec = { limit: number; windowMs: number };
+
+/**
+ * RateLimitSpec extended with the scope that determines which dimension
+ * the rate-limit bucket key uses (ip, user, admin, or global).
+ */
+export type RateLimitEnforcement = RateLimitSpec & { scope: "ip" | "user" | "admin" | "global" };
 
 export async function rateLimit(opts: { key: string; limit: number; windowMs: number }): Promise<{ ok: boolean; retryAfterMs?: number }> {
   return store.consume(opts.key, opts.limit, opts.windowMs);
@@ -90,9 +98,10 @@ export const SEARCH = { limit: 30, windowMs: 60_000 } as const;
 export const SEARCH_HOUR = { limit: 300, windowMs: 3600_000 } as const;
 export const PASSWORD_CHANGE = { limit: 5, windowMs: 3600_000 } as const;
 export const OAUTH_START = { limit: 20, windowMs: 3600_000 } as const;
+export const ELITE_REQUEST = { limit: 5, windowMs: 3600_000 } as const;
 export const ADMIN = { limit: 20, windowMs: 60_000 } as const;
 
-// Billing rate limits — generous enough for legitimate flows, tight enough
+// Billing rate limits  -  generous enough for legitimate flows, tight enough
 // to stop abuse of checkout/cancel/plan-change.
 export const BILLING_CHECKOUT = { limit: 3, windowMs: 60_000 } as const;
 export const BILLING_VERIFY = { limit: 5, windowMs: 60_000 } as const;
@@ -100,7 +109,7 @@ export const BILLING_CANCEL = { limit: 5, windowMs: 3_600_000 } as const;
 export const BILLING_PLAN_CHANGE = { limit: 3, windowMs: 3_600_000 } as const;
 export const BILLING_STATUS = { limit: 30, windowMs: 60_000 } as const;
 
-// Deals — reads are shareable, taps are per-viewer interaction, posts are
+// Deals  -  reads are shareable, taps are per-viewer interaction, posts are
 // brand creation attempts (tight: a real brand posts a handful per hour).
 export const DEALS = { limit: 30, windowMs: 60_000 } as const;
 export const DEAL_TAP = { limit: 20, windowMs: 60_000 } as const;
@@ -118,6 +127,12 @@ export const ADMIN_LOGIN_MINUTE = { limit: 3, windowMs: 60_000 } as const;
 export const ADMIN_LOGIN_HOUR = { limit: 10, windowMs: 3_600_000 } as const;
 
 export const ADMIN_API = { limit: 20, windowMs: 60_000 } as const;
+
+// Per-route admin API rate limit specs. Referenced by rate-limit-config.ts.
+// Read endpoints: generous — a dashboard view fires several GETs at once.
+// Write endpoints: tighter — mutations touch the DB and fire audit rows.
+export const ADMIN_READ: RateLimitSpec = { limit: 60, windowMs: 60_000 } as const;
+export const ADMIN_WRITE: RateLimitSpec = { limit: 20, windowMs: 60_000 } as const;
 
 export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();

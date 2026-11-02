@@ -5,6 +5,7 @@ import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, Search, X, Hash, Clock, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import "./hashtags-explore.css";
+import { apiErrorMessage } from "@/lib/api-error";
 
 const TRENDING_LIMIT = 20;
 const DEBOUNCE_MS = 300;
@@ -46,13 +47,17 @@ function useRecentSearches(): {
     try {
       const raw = localStorage.getItem(RECENT_STORAGE_KEY);
       if (raw) setQueries(JSON.parse(raw));
-    } catch {}
+    } catch {
+      // Unreadable or corrupt history starts the recents list empty.
+    }
   }, []);
 
   const persist = (newQueries: string[]) => {
     try {
       localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(newQueries.slice(0, MAX_RECENT)));
-    } catch {}
+    } catch {
+      // Recents are convenience only; a quota error must not fail the hashtag query.
+    }
     setQueries(newQueries.slice(0, MAX_RECENT));
   };
 
@@ -96,7 +101,10 @@ function fetchTrending(query: string, page: number): Promise<HashtagResponse | {
     .then(async (r) => {
       if (!r.ok) {
         const data = await r.json().catch(() => null);
-        throw new Error(data?.error?.message || `Request failed (${r.status})`);
+        // Both error envelopes are live on this route's siblings  -  a plain
+        // string and `{code, message}`. Reading only `.message` swallowed the
+        // server diagnostic whenever the string shape won.
+        throw new Error(apiErrorMessage(data?.error, `Request failed (${r.status})`));
       }
       return r.json() as Promise<HashtagResponse>;
     })
@@ -163,26 +171,38 @@ export function HashtagExploreNext() {
   const goBack = useBack("/discover");
 
   const [query, setQuery] = useState(initialQuery);
-  const [page, setPage] = useState(1);
+  const [pageState, setPageState] = useState({ key: initialQuery, page: 1 });
   const [hashtags, setHashtags] = useState<HashtagResult[]>([]);
   const [hasNext, setHasNext] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const debouncedQuery = useDebounce(query, DEBOUNCE_MS);
   const { queries: recent, add: addRecent, remove: removeRecent, clear: clearRecent } = useRecentSearches();
   const hasQuery = debouncedQuery.trim().length > 0;
+  const page = pageState.key === debouncedQuery ? pageState.page : 1;
+  const setPage = useCallback(
+    (next: (current: number) => number) => {
+      setPageState((prev) => ({
+        key: debouncedQuery,
+        page: next(prev.key === debouncedQuery ? prev.page : 1),
+      }));
+    },
+    [debouncedQuery]
+  );
 
   // Reset pagination when query changes
   useEffect(() => {
-    setPage(1);
+    setPageState({ key: debouncedQuery, page: 1 });
     setHashtags([]);
     setHasNext(false);
   }, [debouncedQuery]);
 
   // Fetch trending on mount / page / query change
   useEffect(() => {
+    let cancelled = false;
     const doFetch = async () => {
       if (hasQuery && page === 1) {
         // When user is typing, keep the last results but show search-mode indicator
@@ -193,6 +213,7 @@ export function HashtagExploreNext() {
       setError(null);
       try {
         const res = await fetchTrending(debouncedQuery, page);
+        if (cancelled) return;
         if ("error" in res) {
           setError(res.error || "Failed to load hashtags");
         } else {
@@ -205,15 +226,18 @@ export function HashtagExploreNext() {
           setHasNext(res.hasNext ?? false);
         }
       } catch (err) {
+        if (cancelled) return;
         setError(err instanceof Error ? err.message : String(err));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     void doFetch();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQuery, page]);
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedQuery, page, retryToken, hasQuery]);
 
   // Infinite scroll via IntersectionObserver on the sentinel
   useEffect(() => {
@@ -233,7 +257,7 @@ export function HashtagExploreNext() {
 
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasNext, loading, error, hasQuery]);
+  }, [hasNext, loading, error, hasQuery, setPage]);
 
   const handleSearch = () => {
     if (debouncedQuery.trim()) {
@@ -250,7 +274,7 @@ export function HashtagExploreNext() {
 
   const clearSearch = () => {
     setQuery("");
-    setPage(1);
+    setPage(() => 1);
   };
 
   const visibleHashtags = hashtags;
@@ -288,7 +312,6 @@ export function HashtagExploreNext() {
                 onClick={clearSearch}
                 className="hn-inputClear"
                 aria-label="Clear search"
-                tabIndex={-1}
               >
                 <X size={18} strokeWidth={1.75} />
               </button>
@@ -353,7 +376,7 @@ export function HashtagExploreNext() {
                   <p className="hn-empty-sub">{error}</p>
                   <button
                     type="button"
-                    onClick={() => setPage(1)}
+                    onClick={() => setRetryToken((t) => t + 1)}
                     className="hn-retry-btn"
                   >
                     Try again
@@ -413,7 +436,7 @@ export function HashtagExploreNext() {
                 <p className="hn-empty-sub">{error}</p>
                 <button
                   type="button"
-                  onClick={() => setPage(1)}
+                  onClick={() => setRetryToken((t) => t + 1)}
                   className="hn-retry-btn"
                 >
                   Try again

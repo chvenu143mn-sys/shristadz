@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/lib/ui/Badge";
 import { StatCard } from "@/components/admin/StatCard";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -109,7 +109,7 @@ export default function LegalPendingPage() {
       header: "Behavior",
       width: 110,
       render: (r) => (
-        <Badge variant={r.behavior === "BLOCK" ? "default" : "muted"} className={r.behavior === "BLOCK" ? "border-like/30 bg-like/10 text-like" : ""}>
+        <Badge variant={r.behavior === "BLOCK" ? "default" : "muted"} className={r.behavior === "BLOCK" ? "border-like/30 bg-like/10 text-error" : ""}>
           {r.behavior}
         </Badge>
       ),
@@ -118,7 +118,7 @@ export default function LegalPendingPage() {
       key: "severity",
       header: "Severity",
       width: 110,
-      render: (r) => (r.changeSeverity ? <StatusBadge status={r.changeSeverity.toLowerCase()} /> : <span className="text-ink-3">—</span>),
+      render: (r) => (r.changeSeverity ? <StatusBadge status={r.changeSeverity.toLowerCase()} /> : <span className="text-ink-3"> - </span>),
     },
     {
       key: "pending",
@@ -143,13 +143,13 @@ export default function LegalPendingPage() {
     <>
       <PageHeader
         title="Legal pending"
-        description="legal_reacceptance_requirements (PENDING) — BLOCK vs PROMPT per legal_documents.default_reacceptance_behavior"
+        description="legal_reacceptance_requirements (PENDING)  -  BLOCK vs PROMPT per legal_documents.default_reacceptance_behavior"
       />
 
       <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-4">
-        <StatCard label="Pending (total)" value={stats ? String(stats.total) : "—"} />
-        <StatCard label="BLOCK (hard)" value={stats ? String(stats.block) : "—"} />
-        <StatCard label="PROMPT (soft)" value={stats ? String(stats.prompt) : "—"} />
+        <StatCard label="Pending (total)" value={stats ? String(stats.total) : " - "} />
+        <StatCard label="BLOCK (hard)" value={stats ? String(stats.block) : " - "} />
+        <StatCard label="PROMPT (soft)" value={stats ? String(stats.prompt) : " - "} />
         <StatCard label="Source" value="reacceptance" />
       </div>
 
@@ -191,7 +191,7 @@ export default function LegalPendingPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading pending re-acceptances…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual empty="No pending re-acceptances — publish with requires_reacceptance to generate rows" />
+          <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual empty="No pending re-acceptances  -  publish with requires_reacceptance to generate rows" />
           <div className="flex items-center justify-between pt-3">
             <p className="text-micro text-ink-3">
               Showing {rows.length} of {total} pending · BLOCK = must accept before app use, PROMPT = in-app modal

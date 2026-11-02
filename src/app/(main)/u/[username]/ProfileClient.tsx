@@ -5,15 +5,16 @@ import { useEffect, useState } from "react";
 import { enqueueEvent } from "@/lib/batch-events";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { Share2, Heart, Grid3x3, ChevronLeft, Lock } from "lucide-react";
-import { apiCreator, apiVideo } from "@/features/feed/mappers";
+import { ChevronLeft, Clapperboard, Grid3x3, Heart, Lock, Share2 } from "lucide-react";
+import { apiCreator, apiVideo, type RawVideo } from "@/features/feed/mappers";
 import type { Creator, VideoPost } from "@/types";
 import { formatCount } from "@/utils/format";
+import { optimizedImageUrl } from "@/lib/image";
 import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
-import { Avatar } from "@/components/ui/Avatar";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
-import { VerifiedBadge } from "@/components/ui/Badge";
+import { Avatar } from "@/lib/ui/Avatar";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
+import { VerifiedBadge } from "@/lib/ui/Badge";
 import { userShareUrl } from "@/lib/share";
 import { ReportButton } from "@/components/ReportButton";
 import "@/features/profile/profile.css";
@@ -21,17 +22,27 @@ import "@/features/profile/profile.css";
 export function PublicProfilePage({
   username,
   initialUser,
+  initialVideos = null,
+  canUpload = false,
 }: {
   username: string;
   initialUser: Creator | null;
+  initialVideos?: unknown[] | null;
+  /** Canonical creator capability of the VIEWER (flow state). */
+  canUpload?: boolean;
 }) {
   const router = useRouter();
   const goBack = useBack();
   const share = useShare();
   const [user, setUser] = useState<Creator | null | undefined>(initialUser);
-  const [videos, setVideos] = useState<VideoPost[]>([]);
-  const [videosLoading, setVideosLoading] = useState(true);
-  const { following, setFollowing, toggle, isOwn, busy } = useFollow(user?.id);
+  // null = the server did not resolve the grid, so the mount effect below
+  // fetches it exactly as it always did.
+  const initialList = Array.isArray(initialVideos) ? (initialVideos as RawVideo[]) : null;
+  const [videos, setVideos] = useState<VideoPost[]>(() => (initialList ? initialList.map(apiVideo) : []));
+  const [videosLoading, setVideosLoading] = useState(initialList === null);
+  const { following, setFollowing, toggle, isOwn, busy } = useFollow(user?.id, {
+    initial: Boolean(initialList?.[0]?.creator?.isFollowing),
+  });
 
   // One visit per session per profile; a creator's own profile never counts.
   useEffect(() => {
@@ -40,37 +51,61 @@ export function PublicProfilePage({
       const key = `getnayi:pv:${user.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // The once-per-session view marker is a de-duplication hint; without storage we count at most one extra view.
+    }
     enqueueEvent({ type: "profile_visit", targetId: user.id, at: Date.now() });
   }, [user, isOwn]);
 
+  const initialId = initialUser?.id ?? null;
+
   useEffect(() => {
+    // Server-rendered grid: videos, follow state and loading are already set
+    // from initialVideos, so there is nothing to fetch on mount.
+    if (initialList) return;
     let cancelled = false;
-    fetch(`/api/users/by-username/${encodeURIComponent(username)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (cancelled || !json?.user) {
+    const loadVideos = (creatorId: string) => {
+      fetch(`/api/feed?creatorId=${creatorId}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (cancelled) return;
+          const list: RawVideo[] = json?.videos ?? [];
+          setVideos(list.map(apiVideo));
+          const feedFollowing = list[0]?.creator?.isFollowing;
+          if (typeof feedFollowing === "boolean") setFollowing(feedFollowing);
+          setVideosLoading(false);
+        })
+        .catch(() => {
           if (!cancelled) setVideosLoading(false);
-          return;
-        }
-        const mapped = apiCreator(json.user);
-        setUser(mapped);
-        setFollowing(!!json.user.isFollowing);
-        return fetch(`/api/feed?creatorId=${mapped.id}`);
-      })
-      .then((r) => (r?.ok ? r.json() : null))
-      .then((json) => {
-        if (cancelled) return;
-        setVideos((json?.videos ?? []).map(apiVideo));
-        setVideosLoading(false);
-      })
-      .catch(() => {
-        if (!cancelled) setVideosLoading(false);
-      });
+        });
+    };
+
+    if (initialId) {
+      loadVideos(initialId);
+    } else {
+      fetch(`/api/users/by-username/${encodeURIComponent(username)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (cancelled || !json?.user) {
+            if (!cancelled) {
+              setVideos([]);
+              setVideosLoading(false);
+            }
+            return;
+          }
+          const mapped = apiCreator(json.user);
+          setUser(mapped);
+          setFollowing(!!json.user.isFollowing);
+          loadVideos(mapped.id);
+        })
+        .catch(() => {
+          if (!cancelled) setVideosLoading(false);
+        });
+    }
     return () => {
       cancelled = true;
     };
-  }, [username, setFollowing]);
+  }, [username, setFollowing, initialId, initialList]);
 
   if (user === undefined) {
     return (
@@ -150,15 +185,15 @@ export function PublicProfilePage({
 
         <div className="pf-public-stats">
           <div className="pf-public-stat">
-            <strong>{videos.length}</strong>
-            <span>Posts</span>
+            <strong>{user.postCount ?? videos.length}</strong>
+            <span>Videos</span>
           </div>
           <div className="pf-public-stat">
-            <strong>{user.followers}</strong>
+            <strong>{formatCount(Number(user.followers) || 0)}</strong>
             <span>Followers</span>
           </div>
           <div className="pf-public-stat">
-            <strong>{user.following}</strong>
+            <strong>{formatCount(Number(user.following) || 0)}</strong>
             <span>Following</span>
           </div>
         </div>
@@ -177,14 +212,14 @@ export function PublicProfilePage({
         {!isOwn && user.isPrivateAccount && !following && (
           <p className="pf-public-privateNote" role="status">
             <Lock size={14} strokeWidth={2} aria-hidden />
-            This account is private — follow to see their profile and videos.
+            This account is private  -  follow to see their profile and videos.
           </p>
         )}
       </div>
 
       <div className="pf-public-tabs">
         <Grid3x3 size={15} strokeWidth={1.75} style={{ color: "var(--pf-ink2)" }} aria-hidden />
-        <span className="pf-public-tabsLabel">Videos{videos.length > 0 ? ` · ${videos.length}` : ""}</span>
+        <span className="pf-public-tabsLabel">Videos{(user.postCount ?? videos.length) > 0 ? ` · ${user.postCount ?? videos.length}` : ""}</span>
       </div>
 
       {videosLoading ? (
@@ -203,9 +238,9 @@ export function PublicProfilePage({
               type="button"
               onClick={() => router.push(`/feed?v=${v.id}`)}
               className="pf-public-tile"
-              aria-label="Open video"
+              aria-label={`Open video: ${v.caption || v.product?.title || "untitled"}`}
             >
-              <OptimizedImage src={v.posterUrl} alt="" />
+              <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
               <span className="pf-public-tileScrim">
                 <Heart size={11} strokeWidth={2} fill="currentColor" style={{ color: "var(--pf-like)" }} />
                 <span style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(v.likes)}</span>
@@ -217,9 +252,28 @@ export function PublicProfilePage({
 
       {!videosLoading && videos.length === 0 && (
         <div className="pf-public-center">
-          <img src="/illustrations/assets/empty/empty-feed.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="pf-public-centerTitle">No videos yet</p>
-          <p className="pf-public-centerSub">Check back soon.</p>
+          <p className="pf-public-centerSub">
+            {isOwn
+              ? canUpload
+                ? "Upload your first video and it will show up here."
+                : "Follow creators to discover product reviews."
+              : "Check back soon."}
+          </p>
+          <button
+            type="button"
+            className="pf-public-centerBtn"
+            onClick={() => {
+              // Only an owner the upload route would admit gets the upload
+              // action; everyone else is pointed at content, never at a
+              // redirect to /become-creator.
+              if (isOwn && canUpload) router.push("/upload");
+              else router.push(isOwn ? "/discover" : "/feed");
+            }}
+          >
+            {isOwn && canUpload ? "Upload video" : isOwn ? "Discover videos" : "Back to feed"}
+          </button>
         </div>
       )}
 

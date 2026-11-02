@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 const OPEN_STATUSES = ["OPEN", "ESCALATED"];
 
@@ -13,7 +14,7 @@ function shortDate(iso: string | null): string {
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
@@ -74,6 +75,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin inbox API error:", error);
-    return NextResponse.json({ error: "Failed to fetch inbox" }, { status: 500 });
+    return adminError(request, "Failed to fetch inbox", 500);
   }
 }

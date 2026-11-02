@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/lib/ui/Badge";
 import { StatCard } from "@/components/admin/StatCard";
 import { Search, ExternalLink } from "lucide-react";
 
@@ -118,9 +118,9 @@ export default function CatalogPage() {
       width: 90,
       render: (r) =>
         r.dupeCount > 0 ? (
-          <span className="rounded-full bg-amber-400/10 px-2 py-0.5 text-micro font-medium text-amber-400">{r.dupeCount}</span>
+          <span className="rounded-full bg-warning/10 px-2 py-0.5 text-micro font-medium text-warning">{r.dupeCount}</span>
         ) : (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3"> - </span>
         ),
     },
     {
@@ -139,12 +139,12 @@ export default function CatalogPage() {
 
   return (
     <>
-      <PageHeader title="Catalog" description="Normalized Product (urlHash, canonicalUrl) — deduped via ProductLink.productId / isDupeOf" />
+      <PageHeader title="Catalog" description="Normalized Product (urlHash, canonicalUrl)  -  deduped via ProductLink.productId / isDupeOf" />
 
       <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-4">
-        <StatCard label="Products" value={loading && rows.length === 0 ? "—" : String(total)} />
-        <StatCard label="Videos linked (page)" value={loading && rows.length === 0 ? "—" : String(totalVideoCount)} />
-        <StatCard label="Deduped (isDupeOf)" value={loading && rows.length === 0 ? "—" : String(dedupedCount)} />
+        <StatCard label="Products" value={loading && rows.length === 0 ? " - " : String(total)} />
+        <StatCard label="Videos linked (page)" value={loading && rows.length === 0 ? " - " : String(totalVideoCount)} />
+        <StatCard label="Deduped (isDupeOf)" value={loading && rows.length === 0 ? " - " : String(dedupedCount)} />
         <StatCard label="Source" value="Product.urlHash" />
       </div>
 
@@ -168,7 +168,7 @@ export default function CatalogPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading catalog…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual empty="No products yet — ProductLink rows create Product via upsert_product_from_link" />
+          <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual empty="No products yet  -  ProductLink rows create Product via upsert_product_from_link" />
           <div className="flex items-center justify-between pt-3">
             <p className="text-micro text-ink-3">Showing {rows.length} of {total} products · videoCount = ProductLink aggregation</p>
             <div className="flex items-center gap-2">

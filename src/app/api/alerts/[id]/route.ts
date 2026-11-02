@@ -10,12 +10,28 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { error } = await supabase.from("saved_product_alerts").delete().eq("id", id).eq("userId", user.id);
+  const { data, error } = await supabase
+    .from("saved_product_alerts")
+    .delete()
+    .eq("id", id as unknown as number)
+    .eq("user_id", user.id)
+    .select("id");
+
   if (error) {
     const msg = String(error.message ?? "");
-    if (msg.includes("does not exist") || (error as unknown as { code?: string }).code === "42P01") return NextResponse.json({ ok: true });
+    const code = (error as { code?: string }).code;
+    const missing =
+      code === "PGRST204" ||
+      code === "42703" ||
+      code === "42P01" ||
+      msg.includes("Could not find the") ||
+      msg.includes("does not exist");
+    if (missing) return NextResponse.json({ ok: true });
     console.error("alerts DEL", error);
     return NextResponse.json({ error: "Failed" }, { status: 500 });
   }
-  return NextResponse.json({ ok: true });
+  if (!data || data.length === 0) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  return new NextResponse(null, { status: 204 });
 }

@@ -1,6 +1,12 @@
-export function PriorityBadge() {
+const tones: Record<string, string> = {
+  high: "bg-like/10 text-error",
+  medium: "bg-warning/10 text-warning",
+  low: "bg-white/8 text-ink-3",
+};
+
+export function PriorityBadge({ level = "high" }: { level?: "high" | "medium" | "low" }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-micro font-medium text-accent">
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-micro font-medium ${tones[level]}`}>
       Priority
     </span>
   );

@@ -113,7 +113,7 @@ function delta(now: number, prev: number): Delta {
 /**
  * Pure derived metrics over the raw get_creator_analytics payload: rates,
  * funnel, per-KPI deltas against the previous period, and the <5 privacy
- * floor on sources/channels/categories. No I/O, fully unit-tested — the SQL
+ * floor on sources/channels/categories. No I/O, fully unit-tested  -  the SQL
  * stays dumb on purpose.
  */
 export function deriveAnalytics(raw: RpcCreatorRaw): AnalyticsPayload {

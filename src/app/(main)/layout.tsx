@@ -14,17 +14,17 @@ export const dynamic = "force-dynamic";
  * Before this, the layout had no flow gate at all: required onboarding was a
  * localStorage flag, so any authenticated user could walk straight into the app
  * without completing it. Enforcement now happens once, here, against the
- * authoritative server state — pages no longer each invent their own redirect.
+ * authoritative server state  -  pages no longer each invent their own redirect.
  */
 export default async function MainLayout({ children }: { children: React.ReactNode }) {
   const pathname = (await headers()).get("x-pathname") ?? undefined;
   await enforceFlow(pathname);
 
   return (
-    <div className="sh-root">
+    <div className="sh-root" data-flow-guarded="1">
       <ReferralAutoClaim />
       <SideNav />
-      <div className="sh-main">{children}</div>
+      <div className="sh-main" id="main" tabIndex={-1}>{children}</div>
       <AppBadge />
       <PolicyUpdateManager />
     </div>

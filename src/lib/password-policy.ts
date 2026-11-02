@@ -1,5 +1,5 @@
 /**
- * Password policy — the single source of truth for what a Getnayi password
+ * Password policy  -  the single source of truth for what a Getnayi password
  * must satisfy, shared by client checklists/pre-validation and server-side
  * error mapping.
  *
@@ -11,6 +11,31 @@
 
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
+
+/**
+ * Blocklist of guessable passwords, enforced identically on signup, reset,
+ * and change (client pre-check + server action). Previously this lived only
+ * in the reset-password page, so `Password123!` passed signup but failed
+ * reset. Keep client and server in sync via this single set.
+ */
+const COMMON_PASSWORDS = new Set([
+  "password",
+  "password123",
+  "12345678",
+  "123456789",
+  "12345678910",
+  "qwerty123",
+  "letmein2024",
+  "iloveyou1",
+  "admin12345",
+  "welcome123",
+]);
+
+export function isCommonPassword(pw: string): boolean {
+  return COMMON_PASSWORDS.has(pw.toLowerCase());
+}
+
+export const COMMON_PASSWORD_ERROR = "That password is too common. Try something less guessable.";
 
 export type PasswordRule = {
   id: "length" | "upper" | "lower" | "digit" | "symbol" | "max";
@@ -46,7 +71,7 @@ export function passwordPasses(pw: string): boolean {
   return PASSWORD_RULES.every((rule) => rule.test(pw));
 }
 
-/** First unmet rule as a clean, human sentence — null when the password passes. */
+/** First unmet rule as a clean, human sentence  -  null when the password passes. */
 export function firstUnmetRule(pw: string): string | null {
   const failing = PASSWORD_RULES.find((rule) => !rule.test(pw));
   return failing ? RULE_ERRORS[failing.id] : null;
@@ -71,7 +96,7 @@ export function friendlyAuthError(message: string): string | null {
     return `Use at most ${PASSWORD_MAX} characters.`;
   }
   if (m.includes("been used before") || m.includes("has appeared in a data breach") || m.includes("found in a data breach")) {
-    return "You've used this password before here — or it's publicly exposed. Choose a different one.";
+    return "You've used this password before here  -  or it's publicly exposed. Choose a different one.";
   }
   return null;
 }

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
+import { useLegalStatus, type StatusPayload } from "@/providers/consent-provider";
 import type {
   LegalPendingRequirement,
   LegalPendingNotification,
@@ -22,14 +23,6 @@ type QueueItem = {
   createdAt: string;
 };
 
-type StatusResponse = {
-  status: {
-    pendingRequirements: LegalPendingRequirement[];
-    pendingNotifications: LegalPendingNotification[];
-    hasBlockingReacceptance: boolean;
-  } | null;
-};
-
 const SEVERITY_LABEL: Record<string, string> = {
   MINOR: "Minor update",
   IMPORTANT: "Important update",
@@ -37,7 +30,7 @@ const SEVERITY_LABEL: Record<string, string> = {
   CRITICAL: "Critical update",
 };
 
-function buildQueue(status: NonNullable<StatusResponse["status"]>): QueueItem[] {
+function buildQueue(status: NonNullable<StatusPayload["status"]>): QueueItem[] {
   const items: QueueItem[] = [];
   for (const req of status.pendingRequirements ?? []) {
     items.push({
@@ -71,56 +64,44 @@ function buildQueue(status: NonNullable<StatusResponse["status"]>): QueueItem[] 
 }
 
 export function PolicyUpdateManager() {
+  const legalStatus = useLegalStatus();
   const [queue, setQueue] = useState<QueueItem[]>([]);
+  // Versions the server has ruled it will never accept (superseded, not yet
+  // effective, closed). Dropping from the queue alone loses that decision the
+  // next time legalStatus is set, so the filter holds it off screen for the rest
+  // of the session instead of letting a stale read put it back.
+  const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
   const [blocking, setBlocking] = useState(false);
   const [loading, setLoading] = useState(true);
   const [accepting, setAccepting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [acceptError, setAcceptError] = useState<"offline" | "failed" | null>(null);
   const [closed, setClosed] = useState(false);
-  const checked = useRef(false);
 
   const current = queue[0] ?? null;
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
-    if (checked.current) return;
-    checked.current = true;
-
-    const hasSessionCookie = document.cookie.split(";").some((c) => {
-      const name = c.trim().split("=")[0];
-      return name.startsWith("sb-") && /-auth-token(\.\d+)?$/.test(name);
-    });
-    if (!hasSessionCookie) return;
-
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("/api/legal/status", { credentials: "include" });
-        if (res.status === 401) {
-          if (!cancelled) setLoading(false);
-          return;
-        }
-        if (!res.ok) {
-          if (!cancelled) setLoading(false);
-          return;
-        }
-        const data = (await res.json()) as StatusResponse;
-        if (cancelled) return;
-        if (data.status) {
-          const items = buildQueue(data.status);
-          setQueue(items);
-          setBlocking(data.status.hasBlockingReacceptance);
-        }
-      } catch {
-        if (!cancelled) setLoading(false);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
+    if (loading || closed || !current) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    rootRef.current?.querySelector<HTMLButtonElement>("[data-legal-primary]")?.focus();
     return () => {
-      cancelled = true;
+      document.body.style.overflow = prevOverflow;
+      previous?.focus?.();
     };
-  }, []);
+  }, [loading, closed, current]);
+
+  useEffect(() => {
+    if (legalStatus === undefined) return;
+    if (legalStatus.status) {
+      setQueue(buildQueue(legalStatus.status).filter((item) => !dropped.has(item.versionId)));
+      setBlocking(legalStatus.status.hasBlockingReacceptance);
+    }
+    setLoading(false);
+  }, [legalStatus, dropped]);
 
   if (loading || closed || !current) return null;
 
@@ -133,6 +114,7 @@ export function PolicyUpdateManager() {
     if (!current) return;
     setAccepting(true);
     setError(null);
+    setAcceptError(null);
     try {
       const res = await fetch("/api/legal/accept", {
         method: "POST",
@@ -147,6 +129,14 @@ export function PolicyUpdateManager() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
+        if ((res.status === 409 || res.status === 403) && typeof body?.code === "string") {
+          // The server has ruled this version unacceptable for good  -  the item
+          // is stale, not broken, so drop it rather than offering a Retry that
+          // can never succeed. The filtered status read rebuilds a correct queue.
+          setDropped((prev) => new Set(prev).add(current.versionId));
+          setQueue((q) => q.slice(1));
+          return;
+        }
         throw new Error(body?.error ?? "Could not record your acceptance");
       }
       setQueue((q) => q.slice(1));
@@ -161,6 +151,7 @@ export function PolicyUpdateManager() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
+      setAcceptError(navigator.onLine === false ? "offline" : "failed");
     } finally {
       setAccepting(false);
     }
@@ -173,9 +164,11 @@ export function PolicyUpdateManager() {
 
   return (
     <div
+      ref={rootRef}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="legal-popup-title"
+      aria-describedby="legal-popup-desc"
       className="fixed inset-0 z-critical flex items-end justify-center sm:items-center"
     >
       <div
@@ -188,7 +181,7 @@ export function PolicyUpdateManager() {
         <h2 id="legal-popup-title" className="mt-1 text-title font-bold tracking-tight text-ink">
           {current.title}
         </h2>
-        <p className="mt-1 text-caption text-ink-2">
+        <p id="legal-popup-desc" className="mt-1 text-caption text-ink-2">
           {current.kind === "reacceptance"
             ? `We updated our ${current.title}. Review the changes to keep using Getnayi.`
             : `We updated our ${current.title}.`}
@@ -212,7 +205,25 @@ export function PolicyUpdateManager() {
               {error}
             </p>
           )}
-          <Button variant="primary" size="lg" fullWidth loading={accepting} onClick={handleAccept}>
+          {acceptError && (
+            <>
+              <p role="alert" className="text-center text-caption text-error">
+                {acceptError === "offline"
+                  ? "You're offline - connect to the internet to accept and continue."
+                  : "We couldn't save your acceptance. Your changes weren't recorded."}
+              </p>
+              <Button
+                variant="secondary"
+                size="lg"
+                fullWidth
+                loading={accepting}
+                onClick={handleAccept}
+              >
+                Retry
+              </Button>
+            </>
+          )}
+          <Button variant="primary" size="lg" fullWidth loading={accepting} onClick={handleAccept} data-legal-primary>
             {current.kind === "reacceptance" ? "I understand and accept" : "Got it"}
           </Button>
         </div>

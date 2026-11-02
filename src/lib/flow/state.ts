@@ -3,7 +3,7 @@
  *
  * ONE decision process answers "where should this user go right now?".
  * Before this module the answer was computed independently in four places
- * (middleware `/` -> /feed, /auth/callback -> /feed, LoginForm -> /onboarding,
+ * (middleware `/` -> /feed, /auth/callback -> /feed, LoginForm -> /feed,
  * each page's own redirect), which is what produced the login duplication,
  * the onboarding bypass and the /creator <-> /billing style loops.
  *
@@ -33,7 +33,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = ["welcome", "interest
 /**
  * Required onboarding steps: interests (content-type preferences for feed algo)
  * and username (unique handle needed for profile URLs, @mentions, etc.).
- * The intro slides are marketing and the creator prompt is optional — neither
+ * The intro slides are marketing and the creator prompt is optional  -  neither
  * blocks a user. "Skip for now" on interests counts as completion.
  */
 export const REQUIRED_ONBOARDING_STEPS: readonly OnboardingStep[] = ["interests", "username"];
@@ -43,12 +43,27 @@ export type FlowState = {
   userId: string | null;
   role: string | null;
   username: string | null;
+  name?: string | null;
+  image?: string | null;
   onboardingStep: OnboardingStep | null;
   nextOnboardingStep: OnboardingStep | null;
   plan: string;
   planStatus: string;
   quota: { used: number; limit: number; remaining: number } | null;
   creatorSetupComplete: boolean;
+  /**
+   * Creator capability for THIS viewer  -  the exact predicate the /upload route
+   * and the upload API enforce: role in {CREATOR, ADMIN}, or a BRAND with an
+   * APPROVED CreatorApplication. Plan is deliberately absent: an approved
+   * creator on FREE can upload, the plan only sets the quota.
+   *
+   * Resolved here because the flow gate already reads it (one query for a
+   * non-BRAND, two for a BRAND); surfacing it lets every "show an upload button"
+   * decision reuse that read instead of adding another. Guests and every status
+   * short of a resolved capability are false, so the UI hides the action rather
+   * than linking to a route that redirects.
+   */
+  canUpload: boolean;
   /** Human-readable reason, only set for AUTH_ERROR. */
   error?: string;
 };
@@ -58,24 +73,51 @@ export const INITIAL_FLOW_STATE: FlowState = {
   userId: null,
   role: null,
   username: null,
+  name: null,
+  image: null,
   onboardingStep: null,
   nextOnboardingStep: null,
   plan: "FREE",
   planStatus: "NONE",
   quota: null,
   creatorSetupComplete: false,
+  canUpload: false,
 };
 
-/** Routes a guest may browse. Everything else requires a session. */
+/**
+ * Routes a guest may browse. Everything else requires a session.
+ *
+ * `/best/*` is here because those are the SEO landing pages: they are in the
+ * sitemap at priority 0.7, they emit full title/description/OG metadata, and
+ * every page they link to (`/video/*`, `/product/*`) is already public. Omitting
+ * the prefix meant all 8 of them 307-redirected logged-out Googlebot to
+ * `/login`, so 10 of the 25 sitemap URLs were redirects.
+ *
+ * `/security` is here because the page self-declares `canonical: "/security"`
+ *  -  metadata that only makes sense for a page a crawler can actually reach.
+ *
+ * NOTE: `/h/[tag]` is deliberately NOT public; tests/e2e/onboarding-hashtags-
+ * oauth.spec.ts asserts that policy. `/help`, `/categories` and `/hashtags` were
+ * originally left gated because they were unlinked and absent from the sitemap,
+ * but they are static browse content with no session-only data, so gating them
+ * only 307-redirected guests for no benefit  -  they are public now (see
+ * docs/seo/indexing-fix-2026-10-03.md).
+ */
 const PUBLIC_EXACT = new Set([
   "/",
   "/feed",
   "/search",
+  "/search/results",
   "/trending",
   "/discover",
+  "/deals",
   "/about",
   "/contact",
   "/privacy",
+  "/security",
+  "/help",
+  "/categories",
+  "/hashtags",
   "/legal",
   "/offline",
   "/login",
@@ -84,7 +126,6 @@ const PUBLIC_EXACT = new Set([
   "/reset-password",
   "/verify-email",
   "/waitlist",
-  "/onboarding",
   "/become-creator",
   "/login/mfa",
 ]);
@@ -95,6 +136,7 @@ const PUBLIC_PREFIXES = [
   "/category/",
   "/product/",
   "/brand/",
+  "/best/",
   "/legal/",
   "/auth/",
   "/api/",
@@ -107,7 +149,6 @@ const PUBLIC_PREFIXES = [
  * the user in a flow they cannot leave.
  */
 const ONBOARDING_ALLOWED_EXACT = new Set([
-  "/onboarding",
   "/login",
   "/signup",
   "/forgot-password",
@@ -136,7 +177,7 @@ export function normalizePath(pathname: string): string {
 /**
  * Query keys allowed to survive a login hop. `?redirect=` is an open-redirect
  * boundary (src/lib/redirect.ts), so anything unrecognised is dropped rather
- * than passed through — `intent` only preselects a tab, it is never a
+ * than passed through  -  `intent` only preselects a tab, it is never a
  * destination, and letting arbitrary keys ride along would re-open the hole
  * normalizePath deliberately closes.
  */
@@ -213,14 +254,15 @@ export function resolveDestination(state: FlowState, pathname: string): string |
   // ---- Authenticated from here on ----------------------------------------
   const home = authenticatedHome(state);
 
-  // The auth forms and the onboarding flow are never re-shown to a user who has
-  // already moved past them. This is what makes "open /login while signed in"
-  // land on the real destination instead of asking for credentials twice.
+  // The auth forms are never re-shown to a user who has already moved past them.
+  // This is what makes "open /login while signed in" land on the real destination
+  // instead of asking for credentials twice.
   if (path === "/login" || path === "/signup") return home;
-  if (path === "/onboarding") return state.status === "ONBOARDING_REQUIRED" ? null : home;
 
-  if (state.status === "ONBOARDING_REQUIRED") {
-    return isOnboardingAllowedPath(path) ? null : "/onboarding";
+  // Onboarding has been removed entirely — username is collected at signup and
+  // content preferences are optional. Redirect any legacy /onboarding access to /feed.
+  if (path === "/onboarding" || path === "/temp-onboarding" || path === "/temp-splash") {
+    return "/feed";
   }
 
   // A pending creator step is a nudge, never a cage. Only the creator-journey
@@ -247,7 +289,7 @@ export function resolveDestination(state: FlowState, pathname: string): string |
     return null;
   }
 
-  // ONBOARDING_COMPLETE — a normal, fully onboarded user with nothing pending.
+  // ONBOARDING_COMPLETE  -  a normal, fully onboarded user with nothing pending.
   return null;
 }
 
@@ -263,8 +305,6 @@ export function authenticatedHome(state: FlowState): string {
   switch (state.status) {
     case "MFA_REQUIRED":
       return "/login/mfa";
-    case "ONBOARDING_REQUIRED":
-      return "/onboarding";
     case "CREATOR_SUBSCRIPTION_REQUIRED":
       return CREATOR_BILLING_PATH;
     case "CREATOR_SETUP_REQUIRED":
@@ -281,7 +321,7 @@ export function postAuthDestination(state: FlowState, requested?: string | null)
   const home = authenticatedHome(state);
   if (!requested) return home;
   const requestedPath = normalizePath(requested);
-  // A requested path only wins when it is legal for this state — so an explicit
+  // A requested path only wins when it is legal for this state  -  so an explicit
   // ?redirect= can never fight the resolver into a loop. Pending flow steps
   // (onboarding, billing, creator setup) always outrank it.
   if (home !== "/feed") return home;

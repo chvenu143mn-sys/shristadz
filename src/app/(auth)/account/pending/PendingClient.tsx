@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { cancelAccountDeletion } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
+import { resetAnalytics } from "@/services/analytics";
 import "@/features/settings/settings.css";
 
 export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
@@ -27,11 +28,12 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
       setError(res.error ?? "Couldn't cancel. Try again.");
       return;
     }
-    toast("Deletion cancelled — your account is back");
+    toast("Deletion cancelled  -  your account is back");
     router.replace("/feed");
   }
 
   async function onSignOut() {
+    resetAnalytics();
     await signOut();
   }
 
@@ -40,14 +42,14 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
       <div className="st-page" style={{ paddingTop: 64 }}>
         <section className="st-card" style={{ padding: 20 }}>
           <div className="flex items-center gap-2.5 pb-2">
-            <CalendarClock size={22} className="text-amber-400" />
+            <CalendarClock size={22} className="text-save" />
             <h1 className="st-cardTitle" style={{ fontSize: 17 }}>
               Your account is scheduled for deletion
             </h1>
           </div>
           <p className="st-cardBody">
             Permanent deletion date: <strong>{purgeDate}</strong>. Until then, you can cancel and
-            everything comes back — videos, followers, all of it.
+            everything comes back  -  videos, followers, all of it.
           </p>
           {error && <p className="st-errorText">{error}</p>}
           <div className="st-actionsRow">
@@ -59,7 +61,7 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
             </button>
           </div>
           <p className="pt-4 text-micro" style={{ color: "var(--st-ink-3)" }}>
-            Continue deletion simply by doing nothing — after the date above the account is permanently removed.
+            Continue deletion simply by doing nothing  -  after the date above the account is permanently removed.
           </p>
         </section>
       </div>

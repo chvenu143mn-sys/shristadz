@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
 import { GripVertical, Plus, Trash2, AlertTriangle } from "lucide-react";
-
-type PlanId = "FREE" | "PRO" | "GOLD" | "ELITE";
+import { toPaise, toRupees } from "@/lib/money";
+import type { PlanId } from "@/lib/plans";
 
 type PricingPlan = {
   id: PlanId;
@@ -60,17 +60,6 @@ const EMPTY: Config = {
   testimonials: [],
   proofStats: [],
 };
-
-function toRupees(paise?: number | null): string {
-  if (paise === null || paise === undefined) return "";
-  return String(Math.round(paise / 100));
-}
-
-function toPaise(rupees: string): number | null {
-  const n = Number(rupees.replace(/[^\d.]/g, ""));
-  if (!Number.isFinite(n)) return null;
-  return Math.round(n * 100);
-}
 
 function newId(): string {
   return `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -185,7 +174,7 @@ export default function AdminPricingPage() {
       {sampleCount > 0 && (
         <section className="mb-4 rounded-rmd border border-like/30 bg-surface p-4">
           <p className="flex items-start gap-2 text-label text-ink">
-            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-like" />
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-error" />
             <span>
               {sampleCount} testimonial{sampleCount === 1 ? "" : "s"} still marked{" "}
               <strong>Sample</strong>. The public page labels them as sample, so they will not be
@@ -438,7 +427,7 @@ export default function AdminPricingPage() {
                 <button
                   type="button"
                   aria-label="Remove"
-                  className="text-ink-3 hover:text-like"
+                  className="text-ink-3 hover:text-error"
                   onClick={() =>
                     patch({ testimonials: cfg.testimonials.filter((_, idx) => idx !== i) })
                   }

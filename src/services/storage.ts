@@ -1,7 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
-
 export const STORAGE_KEYS = {
   appState: "getnayi:app-state",
   preferences: "getnayi:preferences",
@@ -22,14 +20,18 @@ function safeSet(key: string, value: unknown) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+  } catch {
+    // safeSet is the storage wrapper that exists to absorb quota and private-mode errors.
+  }
 }
 
 function safeRemove(key: string) {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(key);
-  } catch {}
+  } catch {
+    // safeRemove is the mirror of safeSet  -  removing a key that never existed is a no-op, not an error.
+  }
 }
 
 export const storageService = {
@@ -38,14 +40,3 @@ export const storageService = {
   remove: safeRemove,
 };
 
-export function useStoredState<T>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(fallback);
-  useEffect(() => {
-    queueMicrotask(() => setValue(safeGet(key, fallback)));
-  }, [key, fallback]);
-  const update = (next: T) => {
-    setValue(next);
-    safeSet(key, next);
-  };
-  return [value, update] as const;
-}

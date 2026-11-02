@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/Toast";
-import { Sheet } from "@/components/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
+import { Sheet } from "@/lib/ui/Sheet";
 import { storageService } from "@/services/storage";
 import { BEAUTY_PROFILE_KEY, type BeautyProfile } from "@/lib/constants";
 import { UploadTopbar } from "./parts/UploadTopbar";
@@ -14,7 +14,6 @@ import { AudiencePicker } from "./parts/AudiencePicker";
 import { AudienceSection } from "./parts/AudienceSection";
 import { ProductsSection } from "./parts/ProductsSection";
 import { CaptionSection } from "./parts/CaptionSection";
-import { SchedulePicker } from "./parts/SchedulePicker";
 import { DisclosureSection } from "./parts/DisclosureSection";
 import { PublishFooter } from "./parts/PublishFooter";
 import { PublishSuccess } from "./parts/PublishSuccess";
@@ -43,7 +42,6 @@ export function UploadNext() {
   const [concerns, setConcerns] = useState<string[]>([]);
   const [priceBand, setPriceBand] = useState<string | null>(null);
   const [hashtags, setHashtags] = useState<string[]>([]);
-  const [scheduledAt, setScheduledAt] = useState<string | null>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -65,7 +63,9 @@ export function UploadNext() {
           setConcerns((prev) => (prev.length === 0 ? saved.concerns.slice(0, 3) : prev));
         if (saved.priceBand) setPriceBand((prev) => prev ?? saved.priceBand);
       }
-    } catch {}
+    } catch {
+      // Restoring a saved draft is a convenience  -  without storage the form simply starts empty.
+    }
   }, []);
 
   useEffect(() => {
@@ -79,7 +79,7 @@ export function UploadNext() {
     toast("Shared content added to caption");
   }, [toast]);
 
-  const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, hashtags, scheduledAt, toast, router });
+  const { phase, progress, error, publish, setError } = usePublish({ videoFile, idempotencyKey: uploadKey, caption, category, disclosure, contentType, skinTypes, concerns, priceBand, coverFile, products, audience, hashtags, toast, router });
 
   const publishing = phase !== "idle";
   const productsIncomplete = products.some(
@@ -101,7 +101,7 @@ export function UploadNext() {
       : products.length === 0
         ? "Link at least 1 product to post."
         : productsIncomplete
-          ? "Finish product details — title, link, prices and photo."
+          ? "Finish product details  -  title, link, prices and photo."
           : caption.trim().length === 0
             ? "Add a caption to describe your review."
             : !category
@@ -117,6 +117,12 @@ export function UploadNext() {
   };
 
   const handlePublishAttempt = () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      const message = "You are offline. Reconnect to post your video  -  your progress is kept.";
+      setError(message);
+      toast(message);
+      return;
+    }
     if (canPublish) {
       publish();
       return;
@@ -212,12 +218,8 @@ export function UploadNext() {
       : phase === "processing"
         ? "Processing video…"
         : phase === "submitting"
-          ? scheduledAt
-            ? "Scheduling post…"
-            : "Sending for review…"
-          : scheduledAt
-            ? "Schedule post"
-            : "Post review";
+          ? "Sending for review…"
+          : "Post video";
   const editingProduct = editingIndex != null ? products[editingIndex] : null;
   const stepVideo: "done" | "current" | "todo" = videoFile ? "done" : "current";
   const stepProduct: "done" | "current" | "todo" =
@@ -226,7 +228,8 @@ export function UploadNext() {
     caption.trim().length > 0 && category ? "done" : products.length > 0 ? "current" : "todo";
 
   return (
-    <div className="up-root">
+    <div className="up-root" role="main">
+      <h1 className="sr-only">Upload</h1>
       <input ref={videoInputRef} type="file" accept="video/*" className="hidden" onChange={pickVideo} aria-label="Choose video" style={{ display: "none" }} />
       <input ref={coverInputRef} type="file" accept="image/*" className="hidden" onChange={pickCover} aria-label="Choose cover image" style={{ display: "none" }} />
 
@@ -332,7 +335,6 @@ export function UploadNext() {
           )}
 
           <div className="up-divider" />
-          <SchedulePicker value={scheduledAt} onChange={setScheduledAt} />
 
           <AudiencePicker audience={audience} onAudienceChange={setAudience} />
 
@@ -363,7 +365,7 @@ export function UploadNext() {
             } else if (products.length < 3) {
               setProducts((prev) => [...prev, p]);
             } else {
-              toast("Max 3 products — remove one to add another");
+              toast("Max 3 products  -  remove one to add another");
             }
             setProductSheetOpen(false);
             setEditingIndex(null);
@@ -388,7 +390,7 @@ export function UploadNext() {
             </button>
             <button
               type="button"
-              className="up-btn up-btn--primary up-btn--full"
+              className="up-btn up-btn--destructive up-btn--full"
               onClick={() => {
                 setConfirmDiscard(false);
                 router.back();

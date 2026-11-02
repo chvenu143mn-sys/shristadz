@@ -17,18 +17,18 @@ async function lifecycleRateLimited(prefix: string): Promise<boolean> {
 export async function requestAccountDeletion(reason?: string): Promise<LifecycleResult> {
   if (await lifecycleRateLimited("acct-del-req")) return { ok: false, error: "Too many attempts. Try again later." };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("request_account_deletion", { p_reason: reason ?? null });
-  if (error || !data?.ok) {
+  const { data, error } = await supabase.rpc("request_account_deletion", { p_reason: reason ?? undefined });
+  if (error || !rpcOk(data)) {
     return { ok: false, error: friendlyRpcError(error?.message) };
   }
-  return { ok: true, purgeAt: data.purgeAt };
+  return { ok: true, purgeAt: (data as { purgeAt?: string } | null)?.purgeAt };
 }
 
 export async function cancelAccountDeletion(): Promise<LifecycleResult> {
   if (await lifecycleRateLimited("acct-del-cancel")) return { ok: false, error: "Too many attempts. Try again later." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("cancel_account_deletion");
-  if (error || !data?.ok) return { ok: false, error: friendlyRpcError(error?.message) };
+  if (error || !rpcOk(data)) return { ok: false, error: friendlyRpcError(error?.message) };
   return { ok: true };
 }
 
@@ -36,7 +36,7 @@ export async function deactivateMyAccount(): Promise<LifecycleResult> {
   if (await lifecycleRateLimited("acct-deact")) return { ok: false, error: "Too many attempts. Try again later." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("deactivate_my_account");
-  if (error || !data?.ok) return { ok: false, error: friendlyRpcError(error?.message) };
+  if (error || !rpcOk(data)) return { ok: false, error: friendlyRpcError(error?.message) };
   return { ok: true };
 }
 
@@ -44,7 +44,7 @@ export async function reactivateMyAccount(): Promise<LifecycleResult> {
   if (await lifecycleRateLimited("acct-react")) return { ok: false, error: "Too many attempts. Try again later." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("reactivate_my_account");
-  if (error || !data?.ok) return { ok: false, error: friendlyRpcError(error?.message) };
+  if (error || !rpcOk(data)) return { ok: false, error: friendlyRpcError(error?.message) };
   return { ok: true };
 }
 
@@ -52,7 +52,12 @@ export async function getMyAccountStatus(): Promise<{ accountStatus: string; pur
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_my_account_status");
   if (error || !data) return null;
-  return { accountStatus: data.accountStatus, purgeAt: data.purgeAt };
+  const payload = data as { accountStatus: string; purgeAt: string | null };
+  return { accountStatus: payload.accountStatus, purgeAt: payload.purgeAt };
+}
+
+function rpcOk(data: unknown): boolean {
+  return !!((data as { ok?: unknown } | null)?.ok);
 }
 
 function friendlyRpcError(message?: string): string {

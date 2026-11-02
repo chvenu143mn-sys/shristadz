@@ -2,14 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clearGateTicket } from "@/lib/session";
 import { adminLoginRateLimit, rateLimit } from "@/lib/rate-limit";
 import { logSecurityEvent, maskEmail } from "@/lib/security-log";
-import { generateSecret, otpauthUri, totpAt, verifyTotp } from "@/lib/totp";
+import { generateSecret, otpauthUri, totpMatches, verifyTotp } from "@/lib/totp";
 import { generateRecoveryCodes, findUnusedIndex, hashRecoveryCode } from "@/lib/recovery-codes";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
   MFA_COOKIE,
   MFA_PENDING_COOKIE,
@@ -18,10 +19,16 @@ import {
   issuePendingMfaCookie,
   readPendingMfaCookie,
 } from "@/lib/mfa-session";
+import { kvDel, kvGet, kvSet, kvSetNX } from "@/lib/kv";
+import { sendEmail, otpEmailHtml } from "@/lib/email";
+import { randomInt, createHash, timingSafeEqual } from "node:crypto";
 
 const MFA_VERIFY_LIMIT = { limit: 10, windowMs: 600_000 } as const;
-const MFA_REPLAY_TTL_MS = 5 * 60 * 1000;
-const mfaUsedSteps = new Map<string, { step: number; at: number }>();
+const MFA_REPLAY_TTL_SECONDS = 5 * 60;
+
+function mfaStepKey(userId: string, step: number): string {
+  return `mfa-step:${userId}:${step}`;
+}
 
 function mfaStepForCode(secret: string, code: string): number | null {
   const cleaned = code.replace(/\s+/g, "");
@@ -29,7 +36,7 @@ function mfaStepForCode(secret: string, code: string): number | null {
   try {
     const cur = Math.floor(Date.now() / 1000 / 30);
     for (let s = cur + 1; s >= cur - 1; s--) {
-      if (totpAt(secret, s * 30) === cleaned) return s;
+      if (totpMatches(secret, s * 30, cleaned)) return s;
     }
   } catch {
     return null;
@@ -37,22 +44,15 @@ function mfaStepForCode(secret: string, code: string): number | null {
   return null;
 }
 
-function mfaStepReplayed(userId: string, step: number): boolean {
-  const now = Date.now();
-  if (mfaUsedSteps.size > 5000) {
-    for (const [k, v] of mfaUsedSteps) {
-      if (now - v.at > MFA_REPLAY_TTL_MS) mfaUsedSteps.delete(k);
-    }
-  }
-  const last = mfaUsedSteps.get(userId);
-  return !!last && step <= last.step && now - last.at <= MFA_REPLAY_TTL_MS;
+async function mfaStepReplayed(userId: string, step: number): Promise<boolean> {
+  // Distributed replay guard: a TOTP stepcode must never verify twice, on any
+  // instance. kvSetNX is atomic  -  false means this exact step was already
+  // consumed within the window. Falls back to per-instance memory when KV is
+  // unconfigured (same posture as the rate-limit store).
+  return !(await kvSetNX(mfaStepKey(userId, step), "1", MFA_REPLAY_TTL_SECONDS));
 }
 
-function recordMfaStep(userId: string, step: number): void {
-  mfaUsedSteps.set(userId, { step, at: Date.now() });
-}
-
-export type AdminAuthResult = { error?: string; mfaRequired?: boolean };
+export type AdminAuthResult = { error?: string; mfaRequired?: boolean; otpRequired?: boolean };
 
 export async function signInAsAdmin(
   _prev: AdminAuthResult,
@@ -62,7 +62,17 @@ export async function signInAsAdmin(
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Enter your email and password." };
 
-  const blockedForMs = await adminLoginRateLimit(email);
+  // Opt-in bot protection (mirrors the main app): when TURNSTILE_SECRET_KEY is
+  // unset verification passes through, so local/dev logins are unaffected.
+  // Guard the half-configured state explicitly: secret without a site key
+  // means the widget can never render, so every login would fail with no
+  // visible reason. Say so instead of blaming the user.
+  if (process.env.TURNSTILE_SECRET_KEY && !process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
+    console.error("[admin/login] TURNSTILE_SECRET_KEY set without NEXT_PUBLIC_TURNSTILE_SITE_KEY");
+    return { error: "Sign-in protection is misconfigured. Contact an administrator." };
+  }
+
+  const blockedForMs = await adminLoginRateLimit(email, await headers());
   if (blockedForMs !== undefined) {
     await logSecurityEvent("rate_limit_blocked", "admin", maskEmail(email), {
       reason: "admin_login",
@@ -78,6 +88,23 @@ export async function signInAsAdmin(
     return { error: "Invalid email or password." };
   }
 
+  // Password is proven from here on. The human check comes second: a valid
+  // Turnstile token passes silently; a missing/invalid one falls back to an
+  // email code (some networks block the challenge CDN entirely, which must
+  // never become a permanent lockout). Bots without inbox access fail here.
+  const turnstileToken = String(formData.get("turnstileToken") ?? "") || null;
+  if (!(await verifyTurnstileToken(turnstileToken))) {
+    await supabase.auth.signOut().catch(() => {});
+    return issueLoginOtp(email);
+  }
+
+  return continueAfterPassword(supabase, email);
+}
+
+async function continueAfterPassword(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  email: string
+): Promise<AdminAuthResult> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -111,6 +138,103 @@ export async function signInAsAdmin(
 
   revalidatePath("/", "layout");
   redirect("/dashboard");
+}
+
+const LOGIN_OTP_TTL_SECONDS = 5 * 60;
+const OTP_SEND_LIMIT = { limit: 3, windowMs: 10 * 60 * 1000 } as const;
+const OTP_VERIFY_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 } as const;
+
+function otpKey(userId: string): string {
+  return `login-otp:${userId}`;
+}
+
+async function issueLoginOtp(email: string): Promise<AdminAuthResult> {
+  const adminClient = createAdminClient();
+  const { data: account } = await adminClient
+    .from("User")
+    .select("id, email, isAdmin, role")
+    .eq("email", email)
+    .maybeSingle();
+  const target = account as { id?: string; email?: string; isAdmin?: boolean; role?: string } | null;
+  if (!target?.id || (!target.isAdmin && target.role !== "ADMIN")) {
+    return { error: "Invalid email or password." };
+  }
+
+  const sendLimit = await rateLimit({ key: `login-otp:send:${target.id}`, ...OTP_SEND_LIMIT });
+  if (!sendLimit.ok) {
+    return { error: "Too many codes sent. Wait a few minutes and try again." };
+  }
+
+  const code = String(randomInt(100000, 1000000));
+  const codeHash = createHash("sha256").update(code).digest("hex");
+  await kvSet(otpKey(target.id), codeHash, LOGIN_OTP_TTL_SECONDS);
+
+  const sent = await sendEmail({
+    to: target.email ?? email,
+    subject: "Your Getnayi admin sign-in code",
+    html: otpEmailHtml(code),
+  });
+  if (!sent.ok) {
+    await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), {
+      reason: "login_otp_unavailable",
+      id: target.id,
+    });
+    return {
+      error: sent.skipped
+        ? "Email codes aren't set up. Complete the human check instead  -  or contact an administrator."
+        : "Couldn't send the code. Try again in a minute.",
+    };
+  }
+
+  await logSecurityEvent("admin_login", "admin", maskEmail(email), { id: target.id, mfa: "otp_sent" });
+  return { otpRequired: true };
+}
+
+export async function verifyLoginOtp(
+  _prev: AdminAuthResult,
+  formData: FormData
+): Promise<AdminAuthResult> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const code = String(formData.get("otp") ?? "").trim().replace(/\s+/g, "");
+  if (!email || !password) return { error: "Enter your email and password." };
+  if (!/^\d{6}$/.test(code)) return { error: "Enter the 6-digit code from your email." };
+
+  const verifyLimit = await rateLimit({ key: `login-otp:verify:${email.toLowerCase()}`, ...OTP_VERIFY_LIMIT });
+  if (!verifyLimit.ok) {
+    return { error: "Too many attempts. Request a new code and try again." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), { reason: "invalid_password" });
+    return { error: "Invalid email or password." };
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.id) {
+    await supabase.auth.signOut();
+    return { error: "Session error. Please sign in again." };
+  }
+
+  const expected = await kvGet(otpKey(user.id));
+  const candidate = createHash("sha256").update(code).digest("hex");
+  const match =
+    typeof expected === "string" &&
+    expected.length === candidate.length &&
+    timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(candidate, "hex"));
+  if (!match) {
+    await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), {
+      reason: "invalid_login_otp",
+      id: user.id,
+    });
+    return { error: "That code isn't valid. Check your email and try again." };
+  }
+  await kvDel(otpKey(user.id));
+
+  return continueAfterPassword(supabase, email);
 }
 
 export async function signOutAdmin() {
@@ -163,14 +287,17 @@ export async function verifyMfa(
 
   if (recoveryIdx === -1) {
     const step = mfaStepForCode(profile.totpSecret, code);
-    if (step === null || mfaStepReplayed(profile.id, step) || !verifyTotp(profile.totpSecret, code)) {
+    // Claim-then-verify ordering: the replay claim consumes the step even if
+    // the subsequent verifyTotp fails (clock edge). A failed attempt therefore
+    // burns that 30s code  -  fail-closed, and the user simply waits for the
+    // next code. This matches the previous single-instance semantics.
+    if (step === null || (await mfaStepReplayed(profile.id, step)) || !verifyTotp(profile.totpSecret, code)) {
       await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
         reason: "invalid_mfa_code",
         id: profile.id,
       });
       return { error: "That code isn't valid. Try again." };
     }
-    recordMfaStep(profile.id, step);
   }
 
   if (recoveryIdx !== -1) {
@@ -194,11 +321,15 @@ export async function verifyMfa(
       return { error: "Could not verify the recovery code. Try again." };
     }
     
-    if (!result?.success) {
+    const resultRecord =
+      typeof result === "object" && result !== null && !Array.isArray(result)
+        ? (result as { success?: unknown; reason?: unknown })
+        : null;
+    if (!resultRecord?.success) {
       await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
         id: profile.id,
         mfa: "recovery_code_invalid",
-        reason: result?.reason,
+        reason: typeof resultRecord?.reason === "string" ? resultRecord.reason : undefined,
       });
       return { error: "That code was already used or is invalid. Try again." };
     }
@@ -247,7 +378,7 @@ export async function beginMfaSetup(): Promise<
     .eq("id", user.id);
   if (saveErr) return { error: "Could not start MFA setup. Try again." };
 
-  return { secret, otpauthUrl: otpauthUri(secret, profile.email ?? user.email ?? ""), enabled: false };
+  return { secret, otpauthUrl: otpauthUri(secret, profile.email ?? user.email ?? "", "Getnayi Admin"), enabled: false };
 }
 
 export async function confirmMfaSetup(

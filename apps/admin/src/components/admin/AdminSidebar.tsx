@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   BarChart3,
@@ -13,6 +13,7 @@ import {
   Users,
   Sparkles,
   Store,
+  Tag,
   Bell,
   FileText,
   Settings,
@@ -36,9 +37,19 @@ import {
   Target,
   HeartPulse,
   FileWarning,
+  Rocket,
+  LineChart,
+  CalendarClock,
+  Gauge,
+  Clock,
+  BadgePercent,
   Menu,
   X,
   ChevronDown,
+  FileCheck2,
+  Smartphone,
+  ListOrdered,
+  Megaphone,
 } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -54,6 +65,8 @@ const navGroups = [
     label: "Content",
     items: [
       { href: "/videos", label: "Videos", icon: Video },
+      { href: "/deals", label: "Deals", icon: Tag },
+      { href: "/deal-categories", label: "Deal Slots", icon: IndianRupee },
       { href: "/categories", label: "Categories", icon: FolderOpen },
       { href: "/moderation", label: "Moderation", icon: ShieldAlert },
       { href: "/reports", label: "Reports", icon: Flag },
@@ -66,19 +79,22 @@ const navGroups = [
     items: [
       { href: "/users", label: "Users", icon: Users },
       { href: "/creators", label: "Creators", icon: Sparkles },
-      { href: "/promotions", label: "Promotions", icon: ShieldCheck },
+      { href: "/promotions", label: "Promotions", icon: BadgePercent },
       { href: "/brands", label: "Brands", icon: Store },
-      { href: "/pilots", label: "Brand Pilots", icon: Store },
+      { href: "/pilots", label: "Brand Pilots", icon: Rocket },
     ],
+  },
+  {
+    label: "Applications",
+    items: [{ href: "/applications", label: "Applications", icon: FileCheck2 }],
   },
   {
     label: "Growth",
     items: [
-      { href: "/cohorts", label: "Retention · D7", icon: Activity },
-      { href: "/brand-dashboard", label: "Brand Dashboard", icon: BarChart3 },
-      { href: "/landing-tests", label: "Landing A/B", icon: ToggleRight },
+      { href: "/cohorts", label: "Retention · D7", icon: CalendarClock },
+      { href: "/brand-dashboard", label: "Brand Dashboard", icon: LineChart },
       { href: "/referrals", label: "Referrals", icon: Share2 },
-      { href: "/waitlist", label: "Waitlist", icon: Users },
+      { href: "/waitlist", label: "Waitlist", icon: Clock },
       { href: "/catalog", label: "Catalog Dedupe", icon: Package },
       { href: "/search-misses", label: "Search Misses", icon: SearchX },
       { href: "/intent", label: "Intent Funnel", icon: Target },
@@ -88,6 +104,10 @@ const navGroups = [
     label: "System",
     items: [
       { href: "/notifications", label: "Notifications", icon: Bell },
+      { href: "/notifications/overview", label: "Notification Overview", icon: Activity },
+      { href: "/notifications/devices", label: "Native Devices", icon: Smartphone },
+      { href: "/notifications/queue", label: "Delivery Queue", icon: ListOrdered },
+      { href: "/campaigns", label: "Campaigns", icon: Megaphone },
       { href: "/cms", label: "CMS Pages", icon: FileText },
       { href: "/legal", label: "Legal Documents", icon: Scale },
           { href: "/settings", label: "Settings", icon: Settings },
@@ -96,11 +116,12 @@ const navGroups = [
       { href: "/storage", label: "Storage", icon: HardDrive },
       { href: "/audit-logs", label: "Audit Logs", icon: ScrollText },
       { href: "/health", label: "System Health", icon: Activity },
-      { href: "/scaling", label: "Scaling Alerts", icon: Activity },
+      { href: "/scaling", label: "Scaling Alerts", icon: Gauge },
       { href: "/push-health", label: "Push Health", icon: HeartPulse },
       { href: "/legal-pending", label: "Legal Pending", icon: FileWarning },
       { href: "/api-keys", label: "API Keys", icon: KeyRound },
       { href: "/security", label: "Security", icon: ShieldCheck },
+      { href: "/security/rate-limits", label: "Rate Limits", icon: Activity },
       { href: "/backup", label: "Backup", icon: DatabaseBackup },
       { href: "/maintenance", label: "Maintenance", icon: Wrench },
     ],
@@ -169,6 +190,23 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AdminSidebar() {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    panelRef.current?.querySelector<HTMLElement>("[data-admin-drawer-close]")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      (previous ?? triggerRef.current)?.focus?.();
+    };
+  }, [open]);
+
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-nav hidden w-60 flex-col border-r border-line bg-bg lg:flex">
@@ -183,7 +221,9 @@ export function AdminSidebar() {
 
       <button
         type="button"
+        ref={triggerRef}
         aria-label="Open menu"
+        aria-expanded={open}
         onClick={() => setOpen(true)}
         className="fixed left-4 top-3.5 z-nav flex h-9 w-9 items-center justify-center rounded-rsm border border-line bg-surface text-ink lg:hidden"
       >
@@ -193,13 +233,19 @@ export function AdminSidebar() {
       {open && (
         <div className="fixed inset-0 z-sheet lg:hidden">
           <div className="absolute inset-0 bg-black/60 animate-fade-in" onClick={() => setOpen(false)} aria-hidden />
-          <div className="absolute inset-y-0 left-0 w-64 border-r border-line bg-bg shadow-float animate-fade-in overflow-y-auto">
+          <div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Admin navigation"
+            className="absolute inset-y-0 left-0 w-64 border-r border-line bg-bg shadow-float animate-fade-in overflow-y-auto"
+          >
             <div className="flex h-14 items-center justify-between border-b border-line px-5">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-7 w-7 items-center justify-center rounded-rsm bg-accent text-[15px] font-bold text-accent-ink">G</span>
                 <span className="text-body font-semibold text-ink">Getnayi Admin</span>
               </div>
-              <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="text-ink-2 hover:text-ink">
+              <button type="button" aria-label="Close menu" data-admin-drawer-close onClick={() => setOpen(false)} className="text-ink-2 hover:text-ink">
                 <X size={20} />
               </button>
             </div>

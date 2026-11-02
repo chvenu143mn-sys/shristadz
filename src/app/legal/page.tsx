@@ -27,6 +27,7 @@ export default async function LegalIndexPage() {
 
   return (
     <div className="stc-root">
+      <h1 className="sr-only">Legal &amp; Policies</h1>
       <header className="stc-topbar">
         <div className="stc-topbar-left">
           <UniversalBack fallback="/" />

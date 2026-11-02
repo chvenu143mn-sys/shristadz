@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/utils/cn";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 
 type SuccessStateProps = {
   icon?: LucideIcon;

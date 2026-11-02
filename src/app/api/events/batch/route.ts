@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import type { Json } from "@/types/database.types";
+import { consumeMany, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import {
   capViewProgress,
   extractViewIds,
@@ -47,8 +48,6 @@ type InteractionEvent = {
     | "progress"
     | "product_open"
     | "store_click"
-    | "weekly_click"
-    | "landing_view"
     | "profile_visit"
     | "product_impression"
     | "coupon_copy";
@@ -59,14 +58,12 @@ type InteractionEvent = {
 
 export async function POST(request: NextRequest) {
   const ip = ipKey(request);
-  const rl = await rateLimit({ key: `events:${ip}`, limit: 60, windowMs: 60_000 });
-  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+  const rlPromise = rateLimit({ key: `events:${ip}`, limit: 60, windowMs: 60_000 });
 
   const origin = request.headers.get("origin") ?? "";
   const referer = request.headers.get("referer") ?? "";
   const host = (request.headers.get("host") ?? "").split(":")[0];
   const isAllowed = (val: string) => {
-    if (!val) return true;
     try {
       const u = new URL(val);
       const hostname = u.hostname.replace(/^www\./, "");
@@ -75,16 +72,26 @@ export async function POST(request: NextRequest) {
       return false;
     }
   };
-  if (!isAllowed(origin) && !isAllowed(referer)) {
-    return new NextResponse(null, { status: 403 });
-  }
+  // SEC-024: an absent Origin/Referer used to score as "allowed", so a
+  // non-browser client that simply omitted both headers walked straight past the
+  // check. At least one must now be present AND be ours. Browsers always send
+  // Origin on a POST, and the app sends Referrer-Policy:
+  // strict-origin-when-cross-origin, so the legitimate beacon is unaffected.
+  const originOk =
+    (origin.length > 0 && isAllowed(origin)) || (referer.length > 0 && isAllowed(referer));
 
-  let body: { events?: InteractionEvent[] };
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
-  }
+  const parsePromise = request.json().then(
+    (value) => ({ ok: true as const, value }),
+    () => ({ ok: false as const, value: undefined })
+  );
+
+  const rl = await rlPromise;
+  if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? 60_000);
+  if (!originOk) return new NextResponse(null, { status: 403 });
+
+  const parsed = await parsePromise;
+  if (!parsed.ok) return NextResponse.json({ ok: false }, { status: 400 });
+  const body: { events?: InteractionEvent[] } = parsed.value;
 
   const rawEvents = Array.isArray(body.events) ? body.events.slice(0, 30) : [];
   if (rawEvents.length === 0) return new NextResponse(null, { status: 204 });
@@ -96,28 +103,34 @@ export async function POST(request: NextRequest) {
   if (kept.length === 0) return new NextResponse(null, { status: 204 });
 
   const candidateViewIds = extractViewIds(kept);
-  const { allowed } = await filterThrottledViews(candidateViewIds, ip);
-  const allowedViews = new Set(allowed);
-  const throttledViews = kept.filter((e) => e.type !== "view" || allowedViews.has(e.targetId));
-  if (throttledViews.length === 0) return new NextResponse(null, { status: 204 });
-
   // Money-relevant events (product_open / store_click) are throttled per
   // IP + product. They were previously unthrottled, which let a caller inflate
   // creator CTR, per-product clicks and the earnings ledger.
-  const { kept: finalEvents } = await filterThrottledProductEvents(throttledViews, ip);
-  if (finalEvents.length === 0) return new NextResponse(null, { status: 204 });
-
   // profile_visit: GUID target required, 4/min/IP/profile (reload loops).
-  const { kept: profileChecked } = await filterThrottledProfileVisits(finalEvents, ip);
-  if (profileChecked.length === 0) return new NextResponse(null, { status: 204 });
-
-  // product_impression: separate 30/min/IP/product budget — impressions can
+  // product_impression: separate 30/min/IP/product budget  -  impressions can
   // never consume the commerce budget above.
-  const { kept: final2 } = await filterThrottledImpressions(profileChecked, ip);
-  if (final2.length === 0) return new NextResponse(null, { status: 204 });
-
   // coupon_copy: its own 10/min/IP/product budget.
-  const { kept: final3 } = await filterThrottledCouponCopies(final2, ip);
+  const [views, products, profiles, impressions, coupons] = await Promise.all([
+    filterThrottledViews(candidateViewIds, ip, undefined, consumeMany),
+    filterThrottledProductEvents(kept, ip, undefined, consumeMany),
+    filterThrottledProfileVisits(kept, ip, undefined, consumeMany),
+    filterThrottledImpressions(kept, ip, undefined, consumeMany),
+    filterThrottledCouponCopies(kept, ip, undefined, consumeMany),
+  ]);
+
+  const allowedViews = new Set(views.allowed);
+  const productKept = new Set(products.kept);
+  const profileKept = new Set(profiles.kept);
+  const impressionKept = new Set(impressions.kept);
+  const couponKept = new Set(coupons.kept);
+  const final3 = kept.filter(
+    (e) =>
+      (e.type !== "view" || allowedViews.has(e.targetId)) &&
+      productKept.has(e) &&
+      profileKept.has(e) &&
+      impressionKept.has(e) &&
+      couponKept.has(e)
+  );
   if (final3.length === 0) return new NextResponse(null, { status: 204 });
 
   const viewIds = extractViewIds(final3);
@@ -129,24 +142,69 @@ export async function POST(request: NextRequest) {
   );
   const rpcEvents = toRpcEvents(sourced);
 
-  const supabase = await createClient();
+  // Phase 1 security fix (P0): Resolve the viewer identity from a validated
+  // server-side session, NOT from the request body. The old code used
+  // createClient() (anon key + session JWT), which meant record_events_batch
+  // was directly callable by anon/authenticated roles  -  bypassing this
+  // route's validation, rate limiting, and origin checks.
+  //
+  // The trusted RPC record_events_batch_trusted accepts an explicit p_viewer_id
+  // parameter. We pass the verified session user's ID (or NULL for anonymous
+  // beacon requests). The RPC function itself cannot be called by anon or
+  // authenticated  -  it is service_role-only, so no public caller can spoof
+  // another user's identity by fabricating a parameter.
+  const sessionSupabase = await createClient();
+  let viewerId: string | null = null;
+  try {
+    const { data: { user } } = await sessionSupabase.auth.getUser();
+    if (user) viewerId = user.id;
+  } catch {
+    // Unauthenticated beacon  -  viewerId remains null. Preserves the existing
+    // anonymous analytics behavior (events inserted with viewer_id = NULL).
+  }
 
-  const promises: Promise<unknown>[] = [
-    Promise.resolve(supabase.rpc("record_events_batch", { p_events: rpcEvents })).then(() => {}),
+  const admin = createAdminClient();
+
+  const promises: Promise<{ name: string; error: unknown }>[] = [
+    Promise.resolve(
+      admin.rpc("record_events_batch_trusted", {
+        p_events: rpcEvents as unknown as Json,
+        // Null viewer = anonymous beacon; the function tolerates null via
+        // coalesce(p_viewer_id, '')  -  verified against the live function body.
+        p_viewer_id: viewerId as unknown as string,
+      })
+    ).then(
+      (res) => ({ name: "record_events_batch_trusted", error: (res as { error?: unknown })?.error ?? null }),
+      (err) => ({ name: "record_events_batch_trusted", error: err })
+    ),
   ];
 
   if (viewIds.length > 0) {
     // increment_views_batch is service_role-only: exposing it to anon let
     // anyone inflate any video's viewCount directly via PostgREST, bypassing
     // this route's rate limit, origin check and per-video view throttle.
-    const admin = createAdminClient();
     promises.push(
-      Promise.resolve(admin.rpc("increment_views_batch", { p_ids: viewIds })).then(() => {})
+      Promise.resolve(admin.rpc("increment_views_batch", { p_ids: viewIds })).then(
+        (res) => ({ name: "increment_views_batch", error: (res as { error?: unknown })?.error ?? null }),
+        (err) => ({ name: "increment_views_batch", error: err })
+      )
     );
   }
 
   try {
-    await Promise.allSettled(promises);
+    const settled = await Promise.all(promises);
+    for (const { name, error } of settled) {
+      // Fire-and-forget for the beacon sender (always 204 below), but loud in
+      // server logs. A missing RPC once dropped every analytics event for two
+      // days with no error surfaced anywhere.
+      if (error) {
+        console.error(
+          "[events/batch] RPC failed:",
+          name,
+          error instanceof Error ? error.message : String((error as { message?: unknown })?.message ?? error)
+        );
+      }
+    }
   } catch {
     // fire-and-forget: never surface errors to the beacon sender
   }

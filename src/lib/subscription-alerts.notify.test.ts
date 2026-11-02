@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
-      throw new Error(`unexpected table read (${table}) — tests pass input.user`);
+      throw new Error(`unexpected table read (${table})  -  tests pass input.user`);
     },
     rpc: async (fn: string, args: Record<string, unknown>) => {
       if (fn !== "claim_subscription_alert") throw new Error(`unexpected rpc ${fn}`);
@@ -45,7 +45,7 @@ beforeEach(() => {
   mocks.emailOk = true;
 });
 
-describe("notifySubscriptionEvent — atomic claim (duplicate-email fix)", () => {
+describe("notifySubscriptionEvent  -  atomic claim (duplicate-email fix)", () => {
   it("emails only after winning the claim, with the rolling 24h payment window", async () => {
     const before = Date.now();
     const res = await notifySubscriptionEvent({ userId: "u1", kind: "payment_success", user });

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Hls from "hls.js";
-import { Pause, Play } from "lucide-react";
+import { Captions, Pause, Play } from "lucide-react";
 import { sendFeedEvents } from "../interactions";
 import { recordVideoWatched } from "@/lib/pwa/engagement";
+import { trackFirstWatch } from "@/services/analytics";
 
 function currentDur(v: HTMLVideoElement | null): number | undefined {
   return v && Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : undefined;
@@ -15,18 +15,20 @@ type VideoSurfaceProps = {
   src: string | null;
   poster: string | null;
   captionSrc?: string | null;
+  /** Accessible name for the <video> element (creator caption). */
+  label?: string | null;
   active: boolean;
   /** Only slides within the active window mount a real <video>; others show
    *  the poster image. Old/low-end phones cannot decode many HLS streams at
-   *  once — this keeps scrolling smooth everywhere (TikTok mounts ~3). */
+   *  once  -  this keeps scrolling smooth everywhere (TikTok mounts ~3). */
   shouldMount: boolean;
   soundOn: boolean;
   onAutoplayBlocked: () => void;
 };
 
-export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldMount, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
+export function VideoSurface({ videoId, src, poster, captionSrc, label, active, shouldMount, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const hlsRef = useRef<Hls | null>(null);
+  const hlsRef = useRef<import("hls.js").default | null>(null);
   const startedRef = useRef(false);
   const pausedByUserRef = useRef(false);
   const blockedRef = useRef(false);
@@ -39,9 +41,16 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [flash, setFlash] = useState<{ kind: "play" | "pause"; id: number } | null>(null);
   const [failed, setFailed] = useState(false);
+  // Buffering: true from attach until the first playable frame, and during
+  // any mid-playback stall. Previously a stall showed a frozen frame with no
+  // affordance  -  the spinner is the only new UI.
+  const [buffering, setBuffering] = useState(false);
+  // Captions ship on by default when a track exists (WCAG 1.2.2), so the toggle
+  // starts in the same state the browser puts the track in.
+  const [ccOn, setCcOn] = useState(() => Boolean(captionSrc));
 
   const isHls = src?.includes(".m3u8") ?? false;
-  const effectiveSoundOn = soundOn && !blockedRef.current;
+  const soundOnRef = useRef(soundOn);
   const watchedRef = useRef<string | null>(null);
   const reducedMotionRef = useRef(false);
 
@@ -57,6 +66,10 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   }, []);
 
   useEffect(() => {
+    soundOnRef.current = soundOn;
+  }, [soundOn]);
+
+  useEffect(() => {
     if (active) {
       pausedByUserRef.current = false;
       blockedRef.current = false;
@@ -65,6 +78,8 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
       secAccRef.current = 0;
       lastTRef.current = 0;
       setFailed(false);
+      setBuffering(false);
+      setCcOn(false);
     } else {
       startedRef.current = false;
       const sec = Math.round(secAccRef.current);
@@ -93,6 +108,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
       if (secAccRef.current < 2) return;
       const sec = Math.round(secAccRef.current);
       secAccRef.current = 0;
+      trackFirstWatch(videoId);
       sendFeedEvents([
         {
           type: "progress",
@@ -109,17 +125,17 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
   }, []);
 
   const attachHls = useCallback(
-    (video: HTMLVideoElement, url: string) => {
-      if (!Hls.isSupported()) {
+    (video: HTMLVideoElement, url: string, HlsCtor: typeof import("hls.js").default) => {
+      if (!HlsCtor.isSupported()) {
         setFailed(true);
         return;
       }
       netRetryRef.current = 0;
       mediaRetryRef.current = 0;
-      const hls = new Hls({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
+      const hls = new HlsCtor({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
       hls.loadSource(url);
       hls.attachMedia(video);
-      hls.on(Hls.Events.ERROR, (_event, data) => {
+      hls.on(HlsCtor.Events.ERROR, (_event, data) => {
         if (!data.fatal) return;
         const fail = () => {
           hls.destroy();
@@ -127,7 +143,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
           setFailed(true);
         };
         switch (data.type) {
-          case Hls.ErrorTypes.NETWORK_ERROR:
+          case HlsCtor.ErrorTypes.NETWORK_ERROR:
             if (netRetryRef.current < 3) {
               netRetryRef.current += 1;
               hls.startLoad();
@@ -135,7 +151,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
               fail();
             }
             break;
-          case Hls.ErrorTypes.MEDIA_ERROR:
+          case HlsCtor.ErrorTypes.MEDIA_ERROR:
             if (mediaRetryRef.current < 2) {
               mediaRetryRef.current += 1;
               hls.recoverMediaError();
@@ -173,12 +189,26 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
     }
     if (!shouldMount) return;
 
-    video.muted = !effectiveSoundOn;
+    // Initial load: show the spinner until the first playable frame fires
+    // canplay/playing. Failed attaches clear it via onError/fail paths.
+    setBuffering(true);
     video.playsInline = true;
     video.preload = "auto";
 
-    if (isHls && Hls.isSupported()) {
-      attachHls(video, src);
+    // hls.js is 569KB decoded / 179KB on the wire and only needed when an HLS
+    // stream actually attaches  -  load it on demand so non-video first views
+    // (settings-class pages prefetch the feed) never download the player.
+    let cancelled = false;
+    if (isHls) {
+      void (async () => {
+        const HlsCtor = (await import("hls.js")).default;
+        if (cancelled) return;
+        if (HlsCtor.isSupported()) {
+          attachHls(video, src, HlsCtor);
+        } else {
+          video.src = src;
+        }
+      })();
     } else {
       video.src = src;
     }
@@ -194,13 +224,15 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
           recordVideoWatched();
         }
       } catch {
-        if (!blockedRef.current && effectiveSoundOn) {
+        if (!blockedRef.current && soundOnRef.current) {
           blockedRef.current = true;
           video.muted = true;
           try {
             await video.play();
             onAutoplayBlocked();
-          } catch {}
+          } catch {
+            // A second rejection, still blocked after muting, is left to the tap-to-play path  -  no user-facing error is warranted.
+          }
         }
       }
     };
@@ -216,27 +248,66 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
       const t = video.currentTime;
       if (video.duration > 0) pctRef.current = t / video.duration;
       const d = t - lastTRef.current;
-      // timeupdate fires ~4Hz; delta >6s means stall/seek/loop — don't credit it.
+      // timeupdate fires ~4Hz; delta >6s means stall/seek/loop  -  don't credit it.
       if (!video.paused && d > 0 && d <= 6) secAccRef.current += d;
       lastTRef.current = t; // loop reset: currentTime drops to 0, next delta starts fresh
     };
+    const onWaiting = () => setBuffering(true);
+    const onStalled = () => setBuffering(true);
+    const onPlaying = () => setBuffering(false);
+    const onCanPlay = () => setBuffering(false);
+    const onError = () => {
+      setBuffering(false);
+      setFailed(true);
+    };
     video.addEventListener("timeupdate", onTimeUpdate);
-    video.addEventListener("error", () => setFailed(true));
+    video.addEventListener("waiting", onWaiting);
+    video.addEventListener("stalled", onStalled);
+    video.addEventListener("playing", onPlaying);
+    video.addEventListener("canplay", onCanPlay);
+    video.addEventListener("error", onError);
 
     return () => {
+      cancelled = true;
       video.removeEventListener("timeupdate", onTimeUpdate);
+      video.removeEventListener("waiting", onWaiting);
+      video.removeEventListener("stalled", onStalled);
+      video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("canplay", onCanPlay);
+      video.removeEventListener("error", onError);
       cleanup();
     };
-  }, [active, src, isHls, effectiveSoundOn, attachHls, onAutoplayBlocked]);
+  }, [active, src, isHls, attachHls, onAutoplayBlocked]);
 
+  // blockedRef only guards the one-shot muted replay in tryPlay: an autoplay
+  // block flips it, but it must not veto the sound prop, or the speaker toggle
+  // stays dead until the slide is scrolled away and back.
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !active) return;
-    video.muted = !effectiveSoundOn;
-    if (effectiveSoundOn && video.paused && !pausedByUserRef.current) {
+    video.muted = !soundOn;
+    if (soundOn && video.paused && !pausedByUserRef.current) {
       video.play().catch(() => {});
     }
-  }, [effectiveSoundOn, active]);
+  }, [soundOn, active]);
+
+  const toggleCC = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      const video = videoRef.current;
+      const next = !ccOn;
+      setCcOn(next);
+      try {
+        const tracks = video?.textTracks;
+        if (tracks && tracks.length > 0 && tracks[0]) {
+          tracks[0].mode = next ? "showing" : "disabled";
+        }
+      } catch {
+        // UI state is already committed by setCcOn above; some browsers throw when the text track is not yet available.
+      }
+    },
+    [ccOn]
+  );
 
   const togglePlay = useCallback(() => {
     const video = videoRef.current;
@@ -265,10 +336,10 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
           muted
           poster={poster ?? undefined}
           onClick={togglePlay}
-          aria-hidden
+          aria-label={label ?? "Product video"}
         >
           {captionSrc && (
-            <track kind="captions" src={captionSrc} srcLang="en" label="English" default={false} />
+            <track kind="captions" src={captionSrc} srcLang="en" label="English" default />
           )}
         </video>
       ) : poster ? (
@@ -285,6 +356,23 @@ export function VideoSurface({ videoId, src, poster, captionSrc, active, shouldM
           )}
           <span>Video unavailable</span>
         </div>
+      )}
+      {buffering && !failed && shouldMount && active && (
+        <div className="fn-video-fallback" role="status" aria-label="Loading video">
+          <span className="fn-spinner" aria-hidden />
+        </div>
+      )}
+      {captionSrc && active && !failed && shouldMount && (
+        <button
+          type="button"
+          onClick={toggleCC}
+          aria-pressed={ccOn}
+          aria-label={ccOn ? "Hide captions" : "Show captions"}
+          title={ccOn ? "Hide captions" : "Show captions"}
+          className={ccOn ? "fn-cc fn-cc--on" : "fn-cc"}
+        >
+          <Captions size={18} strokeWidth={1.75} aria-hidden />
+        </button>
       )}
       {flash && (
         <div key={flash.id} className="fn-flash">

@@ -9,6 +9,9 @@ export const radius = {
 
 export const shadows = {
   sheet: "0 8px 24px rgba(0,0,0,0.45)",
+  sheetUp: "0 -12px 40px rgba(0,0,0,0.45)",
+  card: "0 4px 20px rgba(0,0,0,0.40)",
+  toast: "0 12px 24px rgba(0,0,0,0.40)",
 };
 
 export const animations = {

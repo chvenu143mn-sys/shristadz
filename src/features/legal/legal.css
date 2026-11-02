@@ -58,7 +58,7 @@
 .lg-caption {
   margin: 8px 0 0;
   font-size: 12px;
-  color: var(--lg-ink-4);
+  color: var(--lg-ink-3);
 }
 
 .lg-stack { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
@@ -92,33 +92,6 @@
   color: var(--lg-ink-2);
 }
 
-.lg-toggle {
-  flex: none;
-  position: relative;
-  width: 44px;
-  height: 28px;
-  border: 0;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 150ms ease;
-}
-.lg-toggle.on { background: var(--lg-accent); }
-.lg-toggle.off { background: rgba(255,255,255,0.15); }
-.lg-toggle:disabled { cursor: not-allowed; opacity: 0.5; }
-.lg-toggleKnob {
-  position: absolute;
-  top: 3px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: left 150ms ease;
-}
-.lg-toggle.on .lg-toggleKnob { left: 19px; color: var(--lg-accent); }
-.lg-toggle.off .lg-toggleKnob { left: 3px; }
 
 .lg-tableWrap {
   margin-top: 16px;
@@ -148,35 +121,6 @@
 .lg-table td:nth-child(2) { color: var(--lg-ink-2); }
 .lg-table td:last-child { color: var(--lg-ink-3); }
 
-.lg-btnStack { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
-
-.lg-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 20px;
-  border-radius: 999px;
-  border: 0;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  font-family: inherit;
-  transition: background 150ms ease, opacity 150ms ease;
-  text-decoration: none;
-  width: 100%;
-}
-.lg-btn:disabled { opacity: 0.4; cursor: default; }
-.lg-btn--primary { background: var(--lg-accent); color: #fff; }
-.lg-btn--primary:hover { background: var(--lg-accent-hover); }
-.lg-btn--secondary {
-  background: var(--lg-surface);
-  border: 1px solid var(--lg-line);
-  color: var(--lg-ink);
-}
-.lg-btn--secondary:hover { background: var(--lg-surface-2); }
 
 .lg-faq { display: flex; flex-direction: column; gap: 16px; }
 .lg-faqItem { display: flex; flex-direction: column; gap: 4px; }

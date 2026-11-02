@@ -6,7 +6,12 @@ import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } as never }));
+    // A failed token check is NOT "signed out". Swallowing it here handed
+    // loadFeed a null viewer, which both served the logged-in user an
+    // unpersonalised feed and wrote that shell into the shared feed:anon cache
+    // for every anonymous visitor. Let it fail loudly instead  -  same rule as
+    // src/lib/session.ts "RLS/permission errors must NOT look like logout".
+    const { data: { user } } = await supabase.auth.getUser();
     const rl = await rateLimit({
       key: `feed:${user?.id ?? `ip:${ipKey(request)}`}`,
       limit: 60,
@@ -18,7 +23,7 @@ export async function GET(request: NextRequest) {
     
     // CRITICAL: Never cache authenticated/session-dependent responses
     // Anonymous users and authenticated users must get separate responses
-    const response = await loadFeed(params);
+    const response = await loadFeed(params, false, user ? { id: user.id } : null);
     
     return NextResponse.json(response, {
       headers: {

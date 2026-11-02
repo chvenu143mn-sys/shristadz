@@ -10,7 +10,9 @@ export async function claimReferral(paramRef: string | null) {
   if (!code) {
     try {
       code = localStorage.getItem(REFERRAL_CODE_KEY);
-    } catch {}
+    } catch {
+      // No readable stored code simply means there is nothing to claim.
+    }
   }
   if (!code || code.length < 4) return;
   try {
@@ -19,7 +21,9 @@ export async function claimReferral(paramRef: string | null) {
     if ((data as { ok?: boolean } | null)?.ok) {
       localStorage.removeItem(REFERRAL_CODE_KEY);
     }
-  } catch {}
+  } catch {
+    // The claim runs after sign-in and is best-effort; a failed referral claim must never fail the login.
+  }
 }
 
 export function Field({
@@ -32,6 +36,9 @@ export function Field({
   onChange,
   error,
   trailing,
+  helper,
+  helperTone,
+  maxLength,
 }: {
   icon: React.ReactNode;
   type: string;
@@ -42,6 +49,9 @@ export function Field({
   onChange: (v: string) => void;
   error?: string;
   trailing?: React.ReactNode;
+  helper?: string;
+  helperTone?: "ok" | "danger";
+  maxLength?: number;
 }) {
   const errorId = error ? `au-field-error-${placeholder}` : undefined;
   return (
@@ -58,6 +68,7 @@ export function Field({
           aria-invalid={!!error}
           aria-describedby={errorId}
           spellCheck={false}
+          maxLength={maxLength}
           onChange={(e) => onChange(e.target.value)}
           className="au-input"
         />
@@ -66,6 +77,19 @@ export function Field({
       {error && (
         <p id={errorId} className="au-fieldError" role="alert">
           {error}
+        </p>
+      )}
+      {helper && !error && (
+        <p
+          className={
+            helperTone === "ok"
+              ? "au-fieldHelper au-fieldHelper--ok"
+              : helperTone === "danger"
+                ? "au-fieldHelper au-fieldHelper--danger"
+                : "au-fieldHelper"
+          }
+        >
+          {helper}
         </p>
       )}
     </div>

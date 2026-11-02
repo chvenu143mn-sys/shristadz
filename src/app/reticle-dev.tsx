@@ -24,11 +24,11 @@ export function ReticleDev({ token, root }: ReticleDevProps) {
 
       // ── Start with ONE flow. ──────────────────────────────────────────────────────────────────
       // Registering a store is the highest-value line here: it lets the agent check what the app
-      // BELIEVES, not just what it rendered. Pass the STORE, not `() => store.getState()` — the store
+      // BELIEVES, not just what it rendered. Pass the STORE, not `() => store.getState()`  -  the store
       // form wires `subscribe` too, so every mutation emits a diff; the getter form is read-only.
-      // No state library detected. If you add one, register it here — see docs/usage.md.
+      // No state library detected. If you add one, register it here  -  see docs/usage.md.
       registerCapabilities({
-        testids: [], // none found — add data-testid to your key elements
+        testids: [], // none found  -  add data-testid to your key elements
         signals: [], // names you pass to reticle.signal()
         stores: [], // the keys you registered above
       });

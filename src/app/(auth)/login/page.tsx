@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /**
  * JOURNEY G: an already-authenticated user who opens /login must never be asked
  * to sign in again. This guard runs before the form is ever mounted, so the
- * login page cannot render for a signed-in user — and because the destination
+ * login page cannot render for a signed-in user - and because the destination
  * comes from the canonical resolver, a user mid-onboarding or mid-creator-setup
  * is sent to the step they actually owe rather than blindly to /feed.
  */
@@ -33,3 +33,4 @@ export default async function LoginPage({
 
   return <LoginClient />;
 }
+

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Badge } from "@/lib/ui/Badge";
+import { Button } from "@/lib/ui/Button";
 import { Search, Download } from "lucide-react";
 
 type WaitlistRow = {
@@ -83,13 +83,13 @@ export default function WaitlistPage() {
       key: "source",
       header: "Source",
       width: 140,
-      render: (r) => (r.source ? <Badge variant="muted">{r.source}</Badge> : <span className="text-ink-3">—</span>),
+      render: (r) => (r.source ? <Badge variant="muted">{r.source}</Badge> : <span className="text-ink-3"> - </span>),
     },
     {
       key: "variant",
       header: "Variant",
       width: 110,
-      render: (r) => (r.variant ? <Badge variant="muted">{r.variant}</Badge> : <span className="text-ink-3">—</span>),
+      render: (r) => (r.variant ? <Badge variant="muted">{r.variant}</Badge> : <span className="text-ink-3"> - </span>),
     },
     {
       key: "follow_up",
@@ -97,7 +97,7 @@ export default function WaitlistPage() {
       width: 120,
       render: (r) =>
         r.follow_up_answer === null || r.follow_up_answer === undefined ? (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3"> - </span>
         ) : r.follow_up_answer ? (
           <Badge variant="accent">yes</Badge>
         ) : (
@@ -114,7 +114,7 @@ export default function WaitlistPage() {
 
   return (
     <>
-      <PageHeader title="Waitlist" description={`${total} signups — via join_waitlist()`}>
+      <PageHeader title="Waitlist" description={`${total} signups  -  via join_waitlist()`}>
         <Button variant="secondary" size="sm" onClick={exportCsv} disabled={rows.length === 0}>
           <Download size={15} />
           Export CSV

@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { Upload, BarChart3, Settings, FileText, Clock, ChevronRight, Activity, ChevronLeft } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
-import { Avatar } from "@/components/ui/Avatar";
+import { useToast } from "@/lib/ui/Toast";
+import { Avatar } from "@/lib/ui/Avatar";
 import { WorkspaceAnalytics } from "./WorkspaceAnalytics";
 import { Entitlements } from "@/lib/entitlements/types";
 import "@/features/auth/auth.css";
@@ -156,7 +156,7 @@ export default function CreatorWorkspaceClient({
                   <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--au-ink-2)" }}>
                     {quota.remaining > 0
                       ? `${quota.remaining} of ${quota.limit} uploads left this month.`
-                      : "You've used all your uploads this month — manage your plan to publish more."}
+                      : "You've used all your uploads this month  -  manage your plan to publish more."}
                   </p>
                 </div>
               )}
@@ -219,7 +219,7 @@ export default function CreatorWorkspaceClient({
                   className="au-btn au-btn--ghost"
                 >
                   <FileText size={16} style={{ marginRight: 8 }} />
-                  Drafts
+                  New upload
                 </button>
               </div>
             </>

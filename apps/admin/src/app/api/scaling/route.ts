@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 export async function GET(request: Request) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
 
@@ -27,7 +28,9 @@ export async function GET(request: Request) {
       if (data && Array.isArray((data as any).slowQueries)) {
         slowQueries = (data as any).slowQueries;
       }
-    } catch {}
+    } catch {
+      // get_scaling_stats is optional infrastructure; when it is unavailable the slow-query panel degrades to an empty list.
+    }
     // Fallback: query pg_stat_statements directly via RPC if helper not exists
     if (slowQueries.length === 0) {
       try {
@@ -35,7 +38,9 @@ export async function GET(request: Request) {
         if (!error && data) {
           slowQueries = data.map((r: any) => ({ query: r.query?.slice(0, 80) ?? "", mean_ms: Math.round(r.mean_exec_time), calls: r.calls }));
         }
-      } catch {}
+      } catch {
+        // pg_stat_statements is an extension table that may be absent or unreadable  -  this is only a second attempt at the same optional data.
+      }
     }
 
     // Connection stats via pg_stat_activity count
@@ -48,7 +53,7 @@ export async function GET(request: Request) {
         maxConnections = (data as any).max ?? 100;
       }
     } catch {
-      // fallback: count from pg_stat_activity if RPC not exists — try raw query via postgrest
+      // fallback: count from pg_stat_activity if RPC not exists  -  try raw query via postgrest
     }
 
     // Redis check: try Upstash ping via server env (5s timeout, retry once)
@@ -88,7 +93,7 @@ export async function GET(request: Request) {
     }
 
     // Replica/pooler config check (env presence)
-    const hasPooler = Boolean(process.env.SUPABASE_POOLER_URL || process.env.DATABASE_URL?.includes("pooler"));
+    const hasPooler = Boolean(process.env.SUPABASE_POOLER_URL);
     const hasReplica = Boolean(process.env.NEXT_PUBLIC_SUPABASE_READ_REPLICA_URL);
 
     // Queue backlog (the GF-04 trigger: >1000 pending)
@@ -113,50 +118,50 @@ export async function GET(request: Request) {
 
     const connPct = maxConnections ? (activeConnections / maxConnections) * 100 : 0;
     if (connPct > 80) {
-      alerts.push({ level: "critical", title: "DB connections >80%", detail: `${activeConnections}/${maxConnections} connections — add pooler/replica now`, action: "Add SUPABASE_POOLER_URL + replica" });
+      alerts.push({ level: "critical", title: "DB connections >80%", detail: `${activeConnections}/${maxConnections} connections  -  add pooler/replica now`, action: "Add SUPABASE_POOLER_URL + replica" });
     } else if (connPct > 60) {
-      alerts.push({ level: "warn", title: "DB connections >60%", detail: `${activeConnections}/${maxConnections} — monitor, prepare pooler`, action: "Prepare pooler env" });
+      alerts.push({ level: "warn", title: "DB connections >60%", detail: `${activeConnections}/${maxConnections}  -  monitor, prepare pooler`, action: "Prepare pooler env" });
     }
 
     const topMean = slowQueries[0]?.mean_ms ?? 0;
     if (topMean > 500) {
-      alerts.push({ level: "critical", title: "Slow queries >500ms", detail: `Top: ${slowQueries[0]?.query} — ${topMean}ms mean`, action: "Check get_scaling_stats" });
+      alerts.push({ level: "critical", title: "Slow queries >500ms", detail: `Top: ${slowQueries[0]?.query}  -  ${topMean}ms mean`, action: "Check get_scaling_stats" });
     } else if (topMean > 300) {
-      alerts.push({ level: "warn", title: "Slow queries >300ms", detail: `${topMean}ms mean — consider read replica`, action: "Prepare READ_REPLICA_URL" });
+      alerts.push({ level: "warn", title: "Slow queries >300ms", detail: `${topMean}ms mean  -  consider read replica`, action: "Prepare READ_REPLICA_URL" });
     }
 
     if ((interactionCount ?? 0) > 1_000_000) {
-      alerts.push({ level: "warn", title: "interaction_events >1M", detail: `${interactionCount} rows — TTL + BRIN active, consider warehouse`, action: "Check TTL cron" });
+      alerts.push({ level: "warn", title: "interaction_events >1M", detail: `${interactionCount} rows  -  TTL + BRIN active, consider warehouse`, action: "Check TTL cron" });
     }
     if ((videoCount ?? 0) > 50000) {
-      alerts.push({ level: "info", title: "Videos >50k", detail: `${videoCount} videos — feed indexes healthy`, action: "Monitor" });
+      alerts.push({ level: "info", title: "Videos >50k", detail: `${videoCount} videos  -  feed indexes healthy`, action: "Monitor" });
     }
 
     if (redisStatus === "missing") {
-      alerts.push({ level: "critical", title: "Redis not configured", detail: "UPSTASH_* missing — rate limiting is per-instance, not distributed. 1M CCU will bypass limits", action: "Set UPSTASH_REDIS_REST_URL/TOKEN on Vercel" });
+      alerts.push({ level: "critical", title: "Redis not configured", detail: "UPSTASH_* missing  -  rate limiting is per-instance, not distributed. 1M CCU will bypass limits", action: "Set UPSTASH_REDIS_REST_URL/TOKEN on Vercel" });
     } else if (redisStatus === "error") {
-      alerts.push({ level: "warn", title: "Redis error", detail: `Upstash PING failed (${redisError ?? "unknown"}) — fallback to MemoryStore, will retry`, action: "Check Upstash dashboard / Vercel logs" });
+      alerts.push({ level: "warn", title: "Redis error", detail: `Upstash PING failed (${redisError ?? "unknown"})  -  fallback to MemoryStore, will retry`, action: "Check Upstash dashboard / Vercel logs" });
     }
 
     if (!hasPooler) {
-      alerts.push({ level: "info", title: "Pooler not set", detail: "SUPABASE_POOLER_URL not set — using direct 5432. At 1k RPS add pooler 6543", action: "Add pooler when DB CPU >70%" });
+      alerts.push({ level: "info", title: "Pooler not set", detail: "SUPABASE_POOLER_URL not set  -  using direct 5432. At 1k RPS add pooler 6543", action: "Add pooler when DB CPU >70%" });
     }
     if (!hasReplica) {
-      alerts.push({ level: "info", title: "Read replica not set", detail: "NEXT_PUBLIC_SUPABASE_READ_REPLICA_URL not set — all reads hit primary", action: "Add replica when DB CPU >70% at 1k RPS" });
+      alerts.push({ level: "info", title: "Read replica not set", detail: "NEXT_PUBLIC_SUPABASE_READ_REPLICA_URL not set  -  all reads hit primary", action: "Add replica when DB CPU >70% at 1k RPS" });
     }
 
     // Queue backlog alert (GF-04 trigger)
     if ((queueBacklog ?? 0) > 1000) {
-      alerts.push({ level: "warn", title: "Push queue backlog >1000", detail: `${queueBacklog} pending rows — notification aggregation needed`, action: "Implement GF-04 batching" });
+      alerts.push({ level: "warn", title: "Push queue backlog >1000", detail: `${queueBacklog} pending rows  -  notification aggregation needed`, action: "Implement GF-04 batching" });
     }
 
     // Metrics-based triggers (from latest snapshot)
     if (latest) {
       if ((latest.writes_per_sec ?? 0) > 100) {
-        alerts.push({ level: "warn", title: "Writes/sec >100", detail: `${latest.writes_per_sec}/sec sustained — partitioning soon (GF-22)`, action: "Plan monthly partitions" });
+        alerts.push({ level: "warn", title: "Writes/sec >100", detail: `${latest.writes_per_sec}/sec sustained  -  partitioning soon (GF-22)`, action: "Plan monthly partitions" });
       }
       if (latest.cache_hit_ratio != null && latest.cache_hit_ratio < 0.80) {
-        alerts.push({ level: "warn", title: "DB buffer hit <80%", detail: `${Math.round(latest.cache_hit_ratio * 100)}% — check hot queries`, action: "Index review" });
+        alerts.push({ level: "warn", title: "DB buffer hit <80%", detail: `${Math.round(latest.cache_hit_ratio * 100)}%  -  check hot queries`, action: "Index review" });
       }
     }
 
@@ -177,6 +182,6 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("Scaling API error:", error);
-    return NextResponse.json({ error: "Failed to fetch scaling stats" }, { status: 500 });
+    return adminError(request, "Failed to fetch scaling stats", 500);
   }
 }

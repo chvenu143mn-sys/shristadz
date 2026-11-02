@@ -14,7 +14,6 @@
   --fn-ink: var(--color-ink);
   --fn-ink-2: var(--color-ink2);
   --fn-ink-3: var(--color-ink3);
-  --fn-ink-4: var(--color-ink4);
   --fn-line: var(--color-line);
   --fn-line-soft: var(--color-line-soft);
   --fn-frost: var(--color-glass-fill);
@@ -26,7 +25,7 @@
   --fn-font: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: var(--z-base);
   display: flex;
   justify-content: center;
   overflow: hidden;
@@ -127,9 +126,10 @@
   inset: -40px;
   background-size: cover;
   background-position: center;
-  filter: blur(48px) brightness(0.72) saturate(1.15);
+  filter: blur(12px) brightness(0.72) saturate(1.15);
   transform: scale(1.05);
   pointer-events: none;
+  will-change: filter;
 }
 
 @media (min-width: 768px) {
@@ -174,7 +174,7 @@
 .fn-flash {
   position: absolute;
   inset: 0;
-  z-index: 15;
+  z-index: var(--z-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -229,10 +229,11 @@
   position: absolute;
   left: 0;
   right: 0;
-  z-index: 30;
+  z-index: var(--z-header);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  min-height: 56px;
   padding: 0 10px;
 }
 .fn-topbar--centered { justify-content: center; }
@@ -298,7 +299,7 @@
 
 .fn-rail {
   position: absolute;
-  z-index: 20;
+  z-index: var(--z-chrome);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -347,7 +348,8 @@
 }
 
 .fn-rail-icon.pop {
-  animation: fn-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: fn-pop 280ms var(--ease-spring);
+  will-change: transform;
 }
 
 @keyframes fn-pop {
@@ -355,7 +357,7 @@
     transform: scale(1);
   }
   40% {
-    transform: scale(1.28);
+    transform: scale(1.08);
   }
   100% {
     transform: scale(1);
@@ -375,7 +377,7 @@
 
 .fn-content {
   position: absolute;
-  z-index: 20;
+  z-index: var(--z-chrome);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -441,10 +443,17 @@
 }
 
 .fn-creator-link {
+  position: relative;
   display: flex;
   align-items: center;
   text-decoration: none;
   min-width: 0;
+}
+
+.fn-creator-link::after {
+  content: "";
+  position: absolute;
+  inset: -8px -9px;
 }
 
 .fn-creator-name {
@@ -472,7 +481,9 @@
   height: 28px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid var(--fn-accent-cta);
+  background: var(--fn-accent-cta);
+  color: var(--color-ink);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -495,20 +506,35 @@
 }
 
 .fn-follow-btn.primary {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.34);
-  color: var(--fn-ink);
+  background: var(--fn-accent-cta);
+  border-color: var(--fn-accent-cta);
+  color: var(--color-ink);
 }
 
 .fn-follow-btn.primary:hover {
-  border-color: rgba(255, 255, 255, 0.48);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--fn-accent-hover);
+  border-color: var(--fn-accent-hover);
+}
+
+.fn-follow-btn.primary:active {
+  background: var(--fn-accent-active);
+  border-color: var(--fn-accent-active);
 }
 
 .fn-follow-btn.neutral {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.34);
-  color: var(--fn-ink);
+  background: var(--fn-accent-cta);
+  border-color: var(--fn-accent-cta);
+  color: var(--color-ink);
+}
+
+.fn-follow-btn.neutral:hover {
+  background: var(--fn-accent-hover);
+  border-color: var(--fn-accent-hover);
+}
+
+.fn-follow-btn.neutral:active {
+  background: var(--fn-accent-active);
+  border-color: var(--fn-accent-active);
 }
 
 .fn-follow-btn.following {
@@ -517,11 +543,16 @@
   color: var(--fn-ink-2);
 }
 
+.fn-follow-btn.following:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--fn-ink);
+}
+
 /* Fresh-content pill: appears under the top bar when newer videos land
    while watching. Tap to refresh from the top — the list never jumps. */
 .fn-fresh-pill {
   position: absolute;
-  z-index: 25;
+  z-index: var(--z-chrome);
   top: calc(56px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
@@ -548,7 +579,7 @@
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: var(--fn-accent, #E8491D);
+  background: var(--fn-accent, var(--color-accent));
   flex: none;
 }
 
@@ -606,6 +637,7 @@
   overflow: visible;
 }
 .fn-copy-toggle {
+  position: relative;
   align-self: flex-start;
   border: 0;
   background: transparent;
@@ -616,6 +648,11 @@
   font-weight: 700;
   cursor: pointer;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.fn-copy-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -8px -10px;
 }
 .fn-chip-row {
   display: flex;
@@ -640,7 +677,7 @@
 
 .fn-dock {
   position: absolute;
-  z-index: 20;
+  z-index: var(--z-chrome);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -666,15 +703,18 @@
   min-height: 12px;
 }
 .fn-dock-dot {
-  width: 5px;
+  width: 16px;
   height: 5px;
   border-radius: 999px;
   background: rgba(255,255,255,.35);
-  transition: width 180ms ease, background 180ms ease;
+  transform: scaleX(0.3125);
+  transform-origin: left center;
+  transition: transform 180ms var(--ease-calm), background 180ms ease;
 }
 .fn-dock-dot--active {
   width: 16px;
-  background: #FFFFFF;
+  background: var(--color-ink);
+  transform: none;
 }
 
 /* coupon chip must never squeeze in the pricing row */
@@ -710,6 +750,7 @@
 }
 
 .fn-product-card {
+  position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -723,19 +764,8 @@
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.32);
   color: inherit;
-  cursor: pointer;
   text-align: left;
   font: inherit;
-  transition: transform 120ms ease, border-color 150ms ease;
-}
-
-.fn-product-card:active {
-  transform: scale(0.985);
-}
-
-.fn-product-card:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.4);
-  outline-offset: 2px;
 }
 
 .fn-product-img {
@@ -826,7 +856,7 @@
 .fn-product-discount {
   font-size: 11px;
   font-weight: 700;
-  color: var(--fn-accent, #E8491D);
+  color: var(--fn-accent, var(--color-accent));
   white-space: nowrap;
 }
 
@@ -870,7 +900,23 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  pointer-events: none;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.fn-product-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.fn-product-cta:active {
+  transform: scale(0.96);
+}
+
+.fn-product-card .ui-coupon {
+  position: relative;
+  z-index: var(--z-overlay);
 }
 
 .fn-dock-more {
@@ -887,6 +933,10 @@
   cursor: pointer;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background 150ms ease, transform 90ms cubic-bezier(0.32,0.72,0,1);
 }
 
 .fn-nav {
@@ -894,7 +944,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 40;
+  z-index: var(--z-nav);
   display: flex;
   align-items: stretch;
   background: rgba(17, 19, 24, 0.96);
@@ -910,7 +960,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: 36px;
+  min-height: 44px;
   color: var(--fn-ink-3);
   text-decoration: none;
   transition: color 150ms ease;
@@ -921,7 +971,7 @@
 }
 
 .fn-nav-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.01em;
@@ -939,8 +989,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 50%;
   background: var(--fn-surface-2);
@@ -963,7 +1013,7 @@
 .fn-sheet-scrim {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: var(--z-sheet);
   background: var(--fn-scrim);
   animation: fn-fade 200ms ease;
 }
@@ -978,7 +1028,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 60;
+  z-index: var(--z-toast);
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -1010,6 +1060,10 @@
   overflow: hidden;
   padding-bottom: env(safe-area-inset-bottom);
   animation: fn-sheet-up 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+@starting-style(.fn-sheet-panel){
+  transform:translateY(100%);opacity:0
 }
 @media (min-width: 768px) {
   .fn-sheet-panel {
@@ -1033,9 +1087,22 @@
 @keyframes fn-sheet-up {
   from {
     transform: translateY(100%);
+    opacity: 0.4;
   }
   to {
     transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fn-sheet-down {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(100%);
+    opacity: 0.4;
   }
 }
 
@@ -1075,6 +1142,9 @@
   background: var(--fn-surface-2);
   color: var(--fn-ink-2);
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .fn-sheet-handle {
@@ -1167,6 +1237,7 @@
   display: none;
 }
 .fn-ps-text-toggle {
+  position: relative;
   align-self: flex-start;
   border: 0;
   background: transparent;
@@ -1176,6 +1247,11 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+.fn-ps-text-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -8px -10px;
 }
 .fn-ps-facts {
   display: flex;
@@ -1223,7 +1299,7 @@
 .fn-ps-discount {
   font-size: 12px;
   font-weight: 700;
-  color: var(--fn-accent, #E8491D);
+  color: var(--fn-accent, var(--color-accent));
   white-space: nowrap;
 }
 
@@ -1305,7 +1381,7 @@
   border: 0;
   border-radius: var(--fn-rmd);
   background: var(--fn-accent-cta);
-  color: #ffffff;
+  color: var(--color-ink);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -1348,7 +1424,7 @@
 .fn-comment-time {
   margin-top: 2px;
   font-size: 11px;
-  color: var(--fn-ink-4);
+  color: var(--fn-ink-3);
 }
 
 .fn-composer {
@@ -1363,7 +1439,7 @@
 .fn-composer-input {
   flex: 1;
   min-width: 0;
-  height: 40px;
+  height: 44px;
   padding: 0 14px;
   border: 1px solid var(--fn-line-soft);
   border-radius: 999px;
@@ -1374,21 +1450,45 @@
 }
 
 .fn-composer-input::placeholder {
-  color: var(--fn-ink-4);
+  color: var(--fn-ink-3);
 }
 
 .fn-composer-input:focus {
   border-color: rgba(255, 255, 255, 0.24);
 }
 
+/* Captions toggle — floats on the video, so the locked glass recipe applies. */
+.fn-cc {
+  position: absolute;
+  right: 12px;
+  bottom: 96px;
+  z-index: var(--z-chrome);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-glass-fill);
+  color: var(--color-ink);
+  cursor: pointer;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.fn-cc--on {
+  background: rgba(255, 255, 255, 0.24);
+}
+
 .fn-composer-send {
   flex: none;
-  height: 40px;
+  height: 44px;
   padding: 0 16px;
   border: 0;
   border-radius: 999px;
   background: var(--fn-accent-cta);
-  color: #ffffff;
+  color: var(--color-ink);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -1444,7 +1544,7 @@
 .fn-state {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1482,7 +1582,19 @@
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition: transform 120ms ease;
+}
+
+.fn-state-btn--primary {
+  border: 0;
+  background: var(--fn-accent-cta);
+  color: var(--fn-ink);
+}
+.fn-state-btn--primary:hover {
+  background: var(--fn-accent-hover);
 }
 
 .fn-state-btn:active {
@@ -1502,7 +1614,7 @@
   width: 32px;
   height: 32px;
   border: 2px solid rgba(255, 255, 255, 0.2);
-  border-top-color: #ffffff;
+  border-top-color: var(--color-ink);
   border-radius: 50%;
   animation: fn-spin 800ms linear infinite;
 }
@@ -1519,7 +1631,7 @@
   justify-content: center;
   height: 56px;
   pointer-events: none;
-  z-index: 5;
+  z-index: var(--z-overlay);
 }
 .fn-page-sentinel .fn-spinner {
   width: 22px;
@@ -1682,7 +1794,7 @@
 }
 
 .fn-dt-page--active {
-  border-color: var(--fn-accent, #E8491D);
+  border-color: var(--fn-accent, var(--color-accent));
   color: var(--fn-ink);
 }
 
@@ -1804,6 +1916,7 @@
   transform: scale(0.98);
 }
 .fn-dt-product-more {
+  position: relative;
   height: 36px;
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1814,6 +1927,11 @@
   font-weight: 700;
   cursor: pointer;
   align-self: flex-start;
+}
+.fn-dt-product-more::after {
+  content: "";
+  position: absolute;
+  inset: -4px -6px;
 }
 .fn-dt-product-more:hover {
   background: var(--fn-surface);

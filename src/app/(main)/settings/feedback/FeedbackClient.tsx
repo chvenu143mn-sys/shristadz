@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquareQuote } from "lucide-react";
+import { ChevronLeft, MessageSquareQuote } from "lucide-react";
+import { useBack } from "@/hooks/useBack";
 import "@/features/settings/settings.css";
 
 const MESSAGE_MIN = 10;
@@ -12,12 +13,13 @@ export function FeedbackClient() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const goBack = useBack("/settings");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = message.trim();
     if (text.length < MESSAGE_MIN) {
-      setError(`Tell us a little more — at least ${MESSAGE_MIN} characters.`);
+      setError(`Tell us a little more  -  at least ${MESSAGE_MIN} characters.`);
       return;
     }
     if (busy) return;
@@ -45,26 +47,53 @@ export function FeedbackClient() {
 
   if (done) {
     return (
-      <div className="st-shell" style={{ maxWidth: 560 }}>
-        <section className="st-section" style={{ marginTop: 24 }}>
-          <div className="st-card" style={{ padding: 20, textAlign: "center" }}>
-            <MessageSquareQuote size={26} style={{ color: "var(--color-accent)" }} />
-            <h2 className="st-section-head" style={{ marginTop: 10 }}>Thanks — feedback sent</h2>
-            <p className="st-help" style={{ marginTop: 6 }}>
-              We read every message. If you left contact details in the feedback, we&rsquo;ll reply.
-            </p>
+      <div className="st-root">
+        <header className="st-topbar">
+          <div className="st-topbar-left">
+            <button type="button" onClick={goBack} aria-label="Back" className="st-backbtn">
+              <ChevronLeft size={22} strokeWidth={2} />
+            </button>
+            <h1 className="st-topbar-title">Feedback</h1>
           </div>
-        </section>
+        </header>
+        <div className="st-shell" style={{ maxWidth: 560 }}>
+          <section className="st-section" style={{ marginTop: 24 }}>
+            <div className="st-card" style={{ padding: 20, textAlign: "center" }}>
+              <MessageSquareQuote size={26} style={{ color: "var(--color-accent)" }} />
+              <h2 className="st-section-head" style={{ marginTop: 10 }}>Thanks - feedback sent</h2>
+              <p className="st-help" style={{ marginTop: 6 }}>
+                We read every message and will follow up via email if needed.
+              </p>
+              <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+                <button type="button" onClick={goBack} className="st-btn st-btn--secondary" style={{ flex: 1 }}>
+                  Back to settings
+                </button>
+                <button type="button" onClick={() => setDone(false)} className="st-btn st-btn--primary" style={{ flex: 1 }}>
+                  Send more feedback
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="st-shell" style={{ maxWidth: 560 }}>
+    <div className="st-root">
+      <header className="st-topbar">
+        <div className="st-topbar-left">
+          <button type="button" onClick={goBack} aria-label="Back" className="st-backbtn">
+            <ChevronLeft size={22} strokeWidth={2} />
+          </button>
+          <h1 className="st-topbar-title">Feedback</h1>
+        </div>
+      </header>
+      <div className="st-shell" style={{ maxWidth: 560 }}>
       <section className="st-section" style={{ marginTop: 24 }}>
         <h2 className="st-section-head">Send feedback</h2>
         <p className="st-help" style={{ marginTop: 6, marginBottom: 14 }}>
-          Something broken, an idea, or something you love — tell us what happened and where.
+          Something broken, an idea, or something you love  -  tell us what happened and where.
         </p>
         <form onSubmit={submit} className="st-feedbackForm">
           <label className="st-field">
@@ -95,6 +124,7 @@ export function FeedbackClient() {
           </button>
         </form>
       </section>
+      </div>
     </div>
   );
 }

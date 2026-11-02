@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, MousePointerClick, ShieldCheck, X } from "lucide-react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import {
   checkedLabel,
   destinationDomain,
@@ -12,6 +13,7 @@ import {
   sanitizeProductUrl,
 } from "@/lib/product-url";
 import { formatCount, formatPrice } from "@/utils/format";
+import { optimizedImageUrl } from "@/lib/image";
 import { openStoreLink } from "@/lib/open-store";
 import { sendFeedEvents } from "../interactions";
 
@@ -31,26 +33,26 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
     [video.products, selectedId]
   );
 
-  useEffect(() => {
-    if (!product) return;
-    sendFeedEvents([
-      { type: "product_open", targetId: video.id, meta: { productId: product.id } },
-    ]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const [copied, setCopied] = useState(false);
   const [titleExpanded, setTitleExpanded] = useState(false);
   const [extraOpens, setExtraOpens] = useState(0);
   const [freshClicks, setFreshClicks] = useState<number | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
   const productId = product?.id ?? null;
 
+  useFocusTrap(sheetRef, Boolean(product));
+
+  // product_open drives creator CTR and per-product click counts, so it must
+  // fire for EVERY selection  -  not just the product resolved at mount.
   useEffect(() => {
     setExtraOpens(0);
     setCopied(false);
     setTitleExpanded(false);
     setFreshClicks(null);
     if (!productId) return;
+    sendFeedEvents([
+      { type: "product_open", targetId: video.id, meta: { productId } },
+    ]);
     let alive = true;
     fetch(`/api/products/${encodeURIComponent(productId)}/clicks`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -61,7 +63,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
     return () => {
       alive = false;
     };
-  }, [productId]);
+  }, [productId, video.id]);
 
   if (!product) return null;
 
@@ -94,7 +96,9 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
       ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand("copy"); } catch {}
+      try { document.execCommand("copy"); } catch {
+        // execCommand is the legacy fallback for the rejected clipboard promise above and throws where unsupported  -  setCopied below runs regardless.
+      }
       ta.remove();
     }
     setCopied(true);
@@ -116,7 +120,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
   return (
     <>
       <div className="fn-sheet-scrim" onClick={onClose} aria-hidden />
-      <div className="fn-sheet" role="dialog" aria-modal="true" aria-label="Product details">
+      <div className="fn-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="Product details">
         <div className="fn-sheet-panel">
           <div className="fn-sheet-header">
             <span className="fn-sheet-title">
@@ -130,7 +134,13 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
             <div className="fn-ps-head">
               {image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={image} alt="" className="fn-ps-img" width={104} height={104} />
+                <img
+                  src={optimizedImageUrl(image, { width: 208, height: 208, fit: "cover" })}
+                  alt=""
+                  className="fn-ps-img"
+                  width={104}
+                  height={104}
+                />
               ) : (
                 <span className="fn-ps-img" aria-hidden />
               )}

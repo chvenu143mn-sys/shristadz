@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Button } from "@/components/ui/Button";
-import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/lib/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -37,6 +37,7 @@ export default function SearchMissesPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [busyId, setBusyId] = useState<string | number | null>(null);
+  const [actionError, setActionError] = useState("");
   const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
@@ -72,6 +73,7 @@ export default function SearchMissesPage() {
     async (row: SearchMissRow) => {
       const nextResolved = !row.resolved;
       setBusyId(row.id);
+      setActionError("");
       try {
         const res = await fetch("/api/search-misses", {
           method: "PATCH",
@@ -80,13 +82,13 @@ export default function SearchMissesPage() {
         });
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
-          alert(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
+          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
           return;
         }
         await load();
       } catch (err) {
         console.error(err);
-        alert("Action failed. Check your connection and try again.");
+        setActionError("Action failed. Check your connection and try again.");
       } finally {
         setBusyId(null);
       }
@@ -109,7 +111,7 @@ export default function SearchMissesPage() {
       key: "result_count",
       header: "Results",
       width: 90,
-      render: (r) => <span className={cn("font-medium", r.resultCount === 0 ? "text-amber-400" : "text-ink-2")}>{r.resultCount}</span>,
+      render: (r) => <span className={cn("font-medium", r.resultCount === 0 ? "text-warning" : "text-ink-2")}>{r.resultCount}</span>,
     },
     {
       key: "user",
@@ -164,7 +166,7 @@ export default function SearchMissesPage() {
     <>
       <PageHeader
         title="Search misses"
-        description="Concierge discovery queue — queries with 0 results, via record_search_miss"
+        description="Concierge discovery queue  -  queries with 0 results, via record_search_miss"
       />
 
       <div className="flex flex-wrap items-center gap-3 pb-4">
@@ -205,6 +207,11 @@ export default function SearchMissesPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading search misses…</p>
       ) : (
         <>
+          {actionError && (
+            <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
+              {actionError}
+            </p>
+          )}
           <DataTable columns={columns} rows={rows} rowKey={(r) => String(r.id)} virtual />
           <div className="flex items-center justify-between pt-3">
             <p className="text-micro text-ink-3">

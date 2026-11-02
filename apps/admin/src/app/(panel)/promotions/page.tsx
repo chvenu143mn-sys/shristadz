@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { cn } from "@/utils/cn";
 
 const tabs = ["PENDING", "ALL"] as const;
@@ -29,6 +30,8 @@ export default function PromotionsPage() {
   const [tab, setTab] = useState<(typeof tabs)[number]>("PENDING");
   const [currentAdminId, setCurrentAdminId] = useState("");
   const [busyId, setBusyId] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [pendingDecision, setPendingDecision] = useState<{ row: RequestRow; approve: boolean } | null>(null);
 
   const load = useCallback(() => {
     fetch(`/api/promotions?status=${tab}`)
@@ -53,6 +56,7 @@ export default function PromotionsPage() {
   const decide = useCallback(
     async (row: RequestRow, approve: boolean) => {
       setBusyId(row.id);
+      setActionError("");
       try {
         const res = await fetch(`/api/promotions/${row.id}/decide`, {
           method: "POST",
@@ -61,14 +65,15 @@ export default function PromotionsPage() {
         });
         if (!res.ok) {
           const data = await res.json();
-          alert(data?.error ?? "Failed to decide request");
+          setActionError(data?.error ?? "Failed to decide request");
         }
         load();
       } catch (err) {
         console.error(err);
-        alert("Failed to decide request");
+        setActionError("Failed to decide request");
       } finally {
         setBusyId("");
+        setPendingDecision(null);
       }
     },
     [load]
@@ -122,7 +127,7 @@ export default function PromotionsPage() {
               variant="secondary"
               size="sm"
               disabled={busyId === r.id || currentAdminId === r.requestedBy}
-              onClick={() => decide(r, false)}
+              onClick={() => { setActionError(""); setPendingDecision({ row: r, approve: false }); }}
             >
               Reject
             </Button>
@@ -130,7 +135,7 @@ export default function PromotionsPage() {
               variant="primary"
               size="sm"
               disabled={busyId === r.id || currentAdminId === r.requestedBy}
-              onClick={() => decide(r, true)}
+              onClick={() => { setActionError(""); setPendingDecision({ row: r, approve: true }); }}
             >
               Approve
             </Button>
@@ -142,6 +147,12 @@ export default function PromotionsPage() {
   return (
     <>
       <PageHeader title="Promotions" description="Two-admin approval for new admins" />
+
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
+          {actionError}
+        </p>
+      )}
 
       <div className="flex gap-1.5 pb-4">
         {tabs.map((t) => (
@@ -169,6 +180,33 @@ export default function PromotionsPage() {
       ) : (
         <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} />
       )}
+
+      <Sheet open={pendingDecision !== null} onOpenChange={(open) => { if (!open) setPendingDecision(null); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
+            {pendingDecision?.approve ? "Approve this admin?" : "Reject this request?"}
+          </h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            {pendingDecision?.approve
+              ? "The user gains admin access immediately. This is recorded in the audit log."
+              : "The request is closed without granting access. This is recorded in the audit log."}
+          </p>
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingDecision(null)}>
+              Keep
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              className={pendingDecision?.approve ? undefined : "bg-like text-white hover:brightness-110"}
+              disabled={busyId !== ""}
+              onClick={() => { if (pendingDecision) decide(pendingDecision.row, pendingDecision.approve); }}
+            >
+              {busyId !== "" ? "Working…" : pendingDecision?.approve ? "Confirm" : "Reject"}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </>
   );
 }

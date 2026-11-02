@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
+import { clampInt, clampLimit } from "@/lib/validate";
 
 const EXPIRED_DAYS = 30;
 
@@ -13,24 +15,57 @@ function isExpiredRow(row: { last_seen_at: string | null; created_at: string | n
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") ?? searchParams.get("search") ?? "").trim();
     const statusFilter = (searchParams.get("status") ?? "all").toLowerCase();
-    const pageParam = parseInt(searchParams.get("page") ?? "1", 10);
-    const limitParam = parseInt(searchParams.get("limit") ?? "50", 10);
-    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
-    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 50;
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 50);
     const offset = (page - 1) * limit;
 
     const threshold = new Date(Date.now() - EXPIRED_DAYS * 24 * 60 * 60 * 1000);
     const thresholdIso = threshold.toISOString();
 
-    const [{ count: totalCount, error: totalErr }, { count: revokedCount, error: revokedErr }] = await Promise.all([
+    const pageQuery = admin
+      .from("push_subscriptions")
+      .select("id, user_id, endpoint, user_agent, device_name, created_at, updated_at, last_seen_at, revoked_at", {
+        count: "exact",
+      })
+      .order("updated_at", { ascending: false });
+
+    if (statusFilter === "revoked") {
+      pageQuery.not("revoked_at", "is", null);
+    } else if (statusFilter === "active") {
+      pageQuery.is("revoked_at", null);
+    }
+
+    if (q) {
+      const escaped = q.replace(/[%_\\]/g, "\\$&").replace(/,/g, "");
+      pageQuery.or(`endpoint.ilike.%${escaped}%,user_id.ilike.%${escaped}%,device_name.ilike.%${escaped}%`);
+    }
+
+    if (statusFilter !== "expired") {
+      pageQuery.range(offset, offset + limit - 1);
+    } else {
+      pageQuery.limit(500);
+    }
+
+    const [
+      { count: totalCount, error: totalErr },
+      { count: revokedCount, error: revokedErr },
+      { count: expiredSeen },
+      { count: expiredNeverSeen },
+      { count: expiredNoDates },
+      { data, count, error },
+    ] = await Promise.all([
       admin.from("push_subscriptions").select("id", { count: "exact", head: true }),
       admin.from("push_subscriptions").select("id", { count: "exact", head: true }).not("revoked_at", "is", null),
+      admin.from("push_subscriptions").select("id", { count: "exact", head: true }).is("revoked_at", null).lt("last_seen_at", thresholdIso),
+      admin.from("push_subscriptions").select("id", { count: "exact", head: true }).is("revoked_at", null).is("last_seen_at", null).lt("created_at", thresholdIso),
+      admin.from("push_subscriptions").select("id", { count: "exact", head: true }).is("revoked_at", null).is("last_seen_at", null).is("created_at", null),
+      pageQuery,
     ]);
 
     if (totalErr) {
@@ -53,84 +88,24 @@ export async function GET(request: NextRequest) {
     const total = totalCount ?? 0;
     const revoked = revokedCount ?? 0;
 
-    let expired = 0;
-    let healthy = 0;
-    try {
-      const { data: sample, error: sampleErr } = await admin
-        .from("push_subscriptions")
-        .select("last_seen_at, created_at, revoked_at")
-        .is("revoked_at", null)
-        .limit(5000);
-      if (!sampleErr && sample) {
-        expired = (sample as any[]).filter((r) => isExpiredRow(r, threshold)).length;
-        const activeSample = (sample as any[]).length;
-        if (activeSample === 5000 && total - revoked > 5000) {
-          const ratio = expired / activeSample;
-          expired = Math.round(ratio * (total - revoked));
-        }
-      } else {
-        const { count: expiredWithSeen } = await admin
-          .from("push_subscriptions")
-          .select("id", { count: "exact", head: true })
-          .is("revoked_at", null)
-          .lt("last_seen_at", thresholdIso);
-        const { count: expiredNeverSeen } = await admin
-          .from("push_subscriptions")
-          .select("id", { count: "exact", head: true })
-          .is("revoked_at", null)
-          .is("last_seen_at", null)
-          .lt("created_at", thresholdIso);
-        expired = (expiredWithSeen ?? 0) + (expiredNeverSeen ?? 0);
-      }
-    } catch {
-      expired = 0;
-    }
-
+    const expired = (expiredSeen ?? 0) + (expiredNeverSeen ?? 0) + (expiredNoDates ?? 0);
     const active = Math.max(0, total - revoked);
-    healthy = Math.max(0, active - expired);
+    const healthy = Math.max(0, active - expired);
 
-    let query = admin
-      .from("push_subscriptions")
-      .select("id, user_id, endpoint, user_agent, device_name, created_at, updated_at, last_seen_at, revoked_at", {
-        count: "exact",
-      })
-      .order("updated_at", { ascending: false });
-
-    if (statusFilter === "revoked") {
-      query = query.not("revoked_at", "is", null);
-    } else if (statusFilter === "active") {
-      query = query.is("revoked_at", null);
-    }
-
-    if (q) {
-      const escaped = q.replace(/[%_\\]/g, "\\$&").replace(/,/g, "");
-      query = query.or(`endpoint.ilike.%${escaped}%,user_id.ilike.%${escaped}%,device_name.ilike.%${escaped}%`);
-    }
-
-    if (statusFilter !== "expired") {
-      query = query.range(offset, offset + limit - 1);
-    } else {
-      query = query.limit(500);
-    }
-
-    const { data, count, error } = await query;
     if (error) throw error;
 
     const userIds = [...new Set((data ?? []).map((r: any) => r.user_id).filter(Boolean))];
     let userMap: Record<string, { id: string; name: string | null; username: string; email: string | null; image: string | null }> = {};
-    if (userIds.length > 0) {
-      const { data: users } = await admin.from("User").select("id, name, username, email, image").in("id", userIds.slice(0, 100));
-      for (const u of (users as any[]) ?? []) userMap[u.id] = u;
-    }
-
     let prefsMap: Record<string, { pushEnabled: boolean | null }> = {};
     if (userIds.length > 0) {
-      const { data: prefs, error: prefsErr } = await admin
-        .from("user_notification_preferences")
-        .select("user_id, legal_updates_push, likes, comments, followers")
-        .in("user_id", userIds.slice(0, 100));
-      if (!prefsErr && prefs) {
-        for (const p of prefs as any[]) {
+      const ids = userIds.slice(0, 100);
+      const [usersRes, prefsRes] = await Promise.all([
+        admin.from("User").select("id, name, username, email, image").in("id", ids),
+        admin.from("user_notification_preferences").select("user_id, legal_updates_push, likes, comments, followers").in("user_id", ids),
+      ]);
+      for (const u of (usersRes.data as any[]) ?? []) userMap[u.id] = u;
+      if (!prefsRes.error && prefsRes.data) {
+        for (const p of prefsRes.data as any[]) {
           prefsMap[p.user_id] = { pushEnabled: p.legal_updates_push ?? null };
         }
       }
@@ -156,17 +131,17 @@ export async function GET(request: NextRequest) {
         userId: r.user_id,
         user_id: r.user_id,
         user,
-        userLabel: user ? user.name ?? user.username ?? user.email ?? "Unknown" : r.user_id?.slice(0, 8) ?? "—",
-        handle: user ? `@${user.username}` : "—",
+        userLabel: user ? user.name ?? user.username ?? user.email ?? "Unknown" : r.user_id?.slice(0, 8) ?? " - ",
+        handle: user ? `@${user.username}` : " - ",
         endpoint: r.endpoint,
-        endpointShort: r.endpoint ? `${r.endpoint.slice(0, 42)}…` : "—",
+        endpointShort: r.endpoint ? `${r.endpoint.slice(0, 42)}…` : " - ",
         userAgent: r.user_agent ?? null,
         deviceName: r.device_name ?? null,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
         lastSeenAt: r.last_seen_at,
         revokedAt: r.revoked_at,
-        lastSeen: lastSeen ? new Date(lastSeen).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—",
+        lastSeen: lastSeen ? new Date(lastSeen).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : " - ",
         createdAtLabel: r.created_at
           ? new Date(r.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })
           : "",
@@ -206,6 +181,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin push-health API error:", error);
-    return NextResponse.json({ error: "Failed to fetch push health" }, { status: 500 });
+    return adminError(request, "Failed to fetch push health", 500);
   }
 }

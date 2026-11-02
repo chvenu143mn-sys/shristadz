@@ -2,6 +2,8 @@
 
 > Locked direction. Treat as source of truth for all UI.
 
+**Dial: ENERGY 1 / RHYTHM 2 / MOTION 1**
+
 ## Principles
 
 1. **Real shipped product, not concept art.** No decorative typography, no gimmick accents, no uppercase labels. If a top-100 consumer app wouldn't ship it, we don't ship it.
@@ -38,7 +40,7 @@
 
 ### Typography
 
-- **Family:** system stack (see principle 3)
+- **Family:** Geist Sans primary (`next/font/google`), system stack as fallback only
 - **Weights:** 500 (body), 600 (emphasis), 700 (names, prices, active tabs)
 - **Sizes:**
   - Caption: 14px / 1.45 line-height
@@ -86,7 +88,7 @@ Vertical full-bleed video, snap-scroll. Per card:
 │  │      ₹18,990     │   │
 │  └──────────────────┘   │
 │                         │
-│  🏠  🔍  ➕  🔔  👤      │  ← navbar, z40, brand upload btn
+│  🏠  🔍  🏷  🔔  👤      │  ← navbar, z40, brand deals btn
 └─────────────────────────┘
 ```
 
@@ -102,7 +104,7 @@ Vertical full-bleed video, snap-scroll. Per card:
 ## What We Don't Do
 
 - ❌ Web fonts beyond Geist (Sora, Plus Jakarta, Inter, Manrope) — Geist Sans is the only webfont, per principle 3
-- ❌ Brand color in feed UI — vermillion is Upload-button-exclusive
+- ❌ Brand color in feed UI — vermillion is Deals-button-exclusive
 - ❌ Uppercase labels with letter-spacing
 - ❌ Colored CTA buttons on product cards
 - ❌ Glassmorphism on solid backgrounds

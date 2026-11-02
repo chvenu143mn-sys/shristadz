@@ -36,9 +36,9 @@ Mobile-first, video-first social-commerce **product app** for young, female-skew
 ### 2.1 Strategy
 Role-based semantic tokens, defined once, mapped to **light + dark**. One accent, reserved for the single primary action per surface. State is never color-only (icon + label + color). Contrast guaranteed per role (body ≥ 4.5:1, large ≥ 3:1) — DR-08…DR-10.
 
-### 2.2 Canvas & elevation (LOCKED — dark-first)
-- Feed canvas: **`#0B0D10`** off-black charcoal (NOT pure `#000000`) — preserves depth, video pops, OLED-friendly.
-- Elevation ramp (dark): canvas `#0B0D10` → surface `#14171C` → surface-2 `#1B1F26` → surface-3 `#242934`.
+### 2.2 Canvas & elevation (LOCKED — dark-first, live truth in `src/design-system/colors.ts`)
+- Feed canvas: **`#000000`** pure black (locked per DESIGN.md + AGENTS.md).
+- Elevation ramp (dark): canvas `#000000` → surface `#111318` → surface-2 `#18191F` → surface-3 `#1E1F26` → elevated `#1F2128`.
 - Light theme: deferred to a follow-up (dark-first for the first review slice). Tokens are structured so a light ramp can be added without renaming.
 
 ### 2.3 Accent (LOCKED)
@@ -54,9 +54,9 @@ Role-based semantic tokens, defined once, mapped to **light + dark**. One accent
 ### 2.4 Semantic role table (LOCKED — dark values)
 | Role | Purpose | Dark | Light |
 |------|---------|------|-------|
-| `surface.canvas` | Feed/app background | `#0B0D10` | deferred |
-| `surface.base` | Cards, sheets | `#14171C` | deferred |
-| `surface.raised` | Elevated/overlay | `#1B1F26` / `#242934` | deferred |
+| `surface.canvas` | Feed/app background | `#000000` | deferred |
+| `surface.base` | Cards, sheets | `#111318` | deferred |
+| `surface.raised` | Elevated/overlay | `#18191F` / `#1E1F26` / `#1F2128` | deferred |
 | `text.primary` | Headlines, body | `#F4F5F7` | deferred |
 | `text.secondary` | Captions, metadata | `rgba(244,245,247,.72)` | deferred |
 | `text.tertiary` | De-emphasized | `rgba(244,245,247,.46)` | deferred |
@@ -64,7 +64,7 @@ Role-based semantic tokens, defined once, mapped to **light + dark**. One accent
 | `accent` | Brand/interactive (icons, large text) | `#E8491D` | deferred |
 | `accent.cta` | Filled primary-button bg (AA label) | `#C93E17` | deferred |
 | `accent.press` | Active/pressed | `#B23511` | deferred |
-| `success` | Positive state (+icon) | `#34C77B` | deferred |
+| `success` | Positive state (+icon) | `#30A46C` | deferred |
 | `danger` | Destructive/error (+icon) | `#E5484D` | deferred |
 | `overlay.scrim` | Video scrim | gradient, see §5 | deferred |
 | `border.subtle` | Hairlines/dividers | `rgba(255,255,255,.08)` | deferred |
@@ -73,11 +73,11 @@ Role-based semantic tokens, defined once, mapped to **light + dark**. One accent
 
 ## 3. Typography
 
-### 3.1 Strategy (locked)
-**System font stack** — re-justified by research: zero webfont payload (faster LCP, no font-swap CLS on mid-range Android) + native Indic/Devanagari/Tamil rendering. Hierarchy, not a fancy face, carries the premium feel.
+### 3.1 Strategy (locked, live truth in `src/design-system/typography.ts` + `src/app/layout.tsx`)
+**Geist Sans premium** via `next/font/google` (`var(--font-geist-sans)`, `display:swap`). System stack is fallback only. Hierarchy + Geist carry the premium feel. Font invariant: `next/font/google` import + `html className geistSans.variable` + `typography.fontFamily.sans[0]==var(--font-geist-sans)`.
 
 ### 3.2 Stack (LOCKED)
-`-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif` — Indic fallbacks (`Noto Sans`, `Noto Sans Devanagari`) included for vernacular rendering.
+`var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif` — Indic fallbacks (`Noto Sans`, `Noto Sans Devanagari`) included for vernacular rendering. Live scale in `typography.ts`: micro 12/label 13/caption 14/body 15/headline 16/title 18/display 24/displayLg 28.
 
 ### 3.3 Scale (LOCKED)
 | Token | Use | Size/Line | Weight |
@@ -149,7 +149,7 @@ DR-01…DR-14 from `PHASE1-WEB-RESEARCH.md` are the acceptance bar. Summary:
 ## 9. Anti-slop guardrails (review checklist)
 
 - [ ] No AI-purple/blue neon glows; no oversaturated accents; no gradient-text headers.
-- [ ] No pure `#000000` / `#ffffff`.
+- [ ] No pure `#ffffff` for surfaces (canvas is locked pure `#000000` per DESIGN.md; surfaces use the charcoal ramp).
 - [ ] No placeholder-as-label; no visible-but-untappable; no wrapped primary-CTA labels.
 - [ ] No generic glassmorphism on solid surfaces.
 - [ ] No infinite-loop micro-animations on informational content; no scroll-listener jank.

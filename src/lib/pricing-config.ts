@@ -9,53 +9,19 @@ import type { PricingConfig, Testimonial, PricingPlanOverride } from "@/lib/pric
  * already used for `maintenance_mode` and `creator_approval_required`. An
  * absent row means the defaults below apply, so the page never breaks.
  *
- * IMPORTANT — sample data: the default testimonials and ROI figures carry
- * `isSample: true`. The UI labels every sample entry as "Sample" so invented
- * quotes can never be presented as real endorsements. Replace them with real
- * creator quotes in the admin panel; the labels disappear automatically.
+ * IMPORTANT  -  no sample content ships. There is deliberately no default
+ * testimonial or proof-stat data here: invented named creators are fabricated
+ * endorsements the moment they render, and nothing in the codebase currently
+ * draws a "Sample" badge for `isSample: true`. Add quotes only from real,
+ * attributable creators via the admin panel, and build the badge before any
+ * quote can reach the billing surface.
  */
-
-const SAMPLE_TESTIMONIALS: Testimonial[] = [
-  {
-    id: "sample-1",
-    name: "Ananya Rao",
-    handle: "@ananya.reviews",
-    avatarUrl: "",
-    quote:
-      "I was rationing uploads and still not posting enough to be taken seriously. Twenty a month changed that — I post daily now and the analytics finally tell me which format is worth repeating.",
-    result: "Went from 4 to 20 uploads a month",
-    plan: "PRO",
-    isSample: true,
-  },
-  {
-    id: "sample-2",
-    name: "Karthik Menon",
-    handle: "@karthik.tech",
-    avatarUrl: "",
-    quote:
-      "The click numbers are the whole thing. I used to guess which product to feature. Now I can see one format gets three times the store clicks, so I stopped making the other one.",
-    result: "Doubled product-link clicks in a month",
-    plan: "PRO",
-    isSample: true,
-  },
-  {
-    id: "sample-3",
-    name: "Priya Nair",
-    handle: "@priya.home",
-    avatarUrl: "",
-    quote:
-      "Priority review means my videos go live the same day a trend shows up, not two days later. That timing is the difference between a video doing well and doing nothing.",
-    result: "Same-day publishing on trends",
-    plan: "PRO",
-    isSample: true,
-  },
-];
 
 const DEFAULT_PRICING_CONFIG: PricingConfig = {
   eyebrow: "Launch price · limited period",
   headline: "Publish every day. Not four times a month.",
   subhead:
-    "Creator Silver gives you 20 uploads a month, the analytics that show which videos actually drive store clicks, and priority review — at the launch price.",
+    "Creator Silver gives you 20 uploads a month, the analytics that show which videos actually drive store clicks, and priority review  -  at the launch price.",
   ctaLabel: "Start Creator Silver",
   targetPlan: "PRO",
   ctaReassurance: "Cancel anytime · UPI AutoPay",
@@ -107,7 +73,7 @@ const DEFAULT_PRICING_CONFIG: PricingConfig = {
       visible: true,
     },
   ],
-  testimonials: SAMPLE_TESTIMONIALS,
+  testimonials: [],
   proofStats: [],
 };
 
@@ -189,4 +155,4 @@ export async function getPricingConfig(): Promise<PricingConfig> {
   }
 }
 
-export { DEFAULT_PRICING_CONFIG, SAMPLE_TESTIMONIALS };
+export { DEFAULT_PRICING_CONFIG };

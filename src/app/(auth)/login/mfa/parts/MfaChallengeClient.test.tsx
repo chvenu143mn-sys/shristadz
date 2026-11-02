@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceMock, refresh: refreshMock }),
 }));
 
-vi.mock("@/components/ui/Toast", () => ({
+vi.mock("@/lib/ui/Toast", () => ({
   useToast: () => ({ toast: toastMock }),
 }));
 
@@ -143,7 +143,7 @@ describe("MfaChallengeClient send flow", () => {
     });
 
     expect(sendEmailMfaCodeMock).toHaveBeenCalledTimes(1);
-    expect(toastMock).toHaveBeenCalledWith("Code sent — check your email");
+    expect(toastMock).toHaveBeenCalledWith("Code sent - check your email");
     expect(screen.getByText("60s")).toBeInTheDocument();
 
     await act(async () => {

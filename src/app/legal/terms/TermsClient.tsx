@@ -19,7 +19,7 @@ const SECTIONS: Section[] = [
     heading: "Accounts & Email",
     summary: "Why we ask for your email and what we send.",
     paragraphs: [
-      "You need a real email address to create an account — we verify it during signup so we know the account belongs to a real person.",
+      "You need a real email address to create an account  -  we verify it during signup so we know the account belongs to a real person.",
       "We email you only for account security: password resets, two-step verification codes, confirmation links, and important notices about your account.",
       "Optional product or update emails are sent only with your consent, and every message includes a way to opt out.",
     ],
@@ -57,7 +57,7 @@ const SECTIONS: Section[] = [
       "We collect only what we need to operate Getnayi and never sell your personal information.",
       "Advertisers receive no individually identifiable user data.",
       "You can export your data and delete your account yourself from Settings → Account.",
-      "Account deletion has a 30-day grace window: your profile and content are hidden immediately, and are permanently removed when the window closes. Some records — security, legal and financial — are retained where retention is required by law, and no longer identify you personally.",
+      "Account deletion has a 30-day grace window: your profile and content are hidden immediately, and are permanently removed when the window closes. Some records  -  security, legal and financial  -  are retained where retention is required by law, and no longer identify you personally.",
     ],
   },
   {
@@ -69,7 +69,7 @@ const SECTIONS: Section[] = [
       "Violations may result in immediate suspension without warning.",
       "Appeals can be submitted to support@getnayi.com.",
       "After you request deletion, your account stays restorable for 30 days, then is permanently deleted.",
-      "You can deactivate your account temporarily and come back anytime — nothing is deleted while deactivated.",
+      "You can deactivate your account temporarily and come back anytime  -  nothing is deleted while deactivated.",
     ],
   },
 ];
@@ -117,7 +117,7 @@ export default function TermsClient() {
       <div className="lg-card" style={{ marginTop: 32 }}>
         <h3 className="lg-cardTitle" style={{ marginBottom: 12 }}>Version History</h3>
         <div className="lg-versionRow">
-          <p><strong>August 2026:</strong> Current version — Updated copyright process</p>
+          <p><strong>August 2026:</strong> Current version  -  Updated copyright process</p>
           <p><strong>March 2026:</strong> Initial public release</p>
           <p><strong>January 2026:</strong> Beta testing period</p>
         </div>

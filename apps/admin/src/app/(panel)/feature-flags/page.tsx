@@ -21,7 +21,7 @@ export default function FeatureFlagsPage() {
   if (loading) return <><PageHeader title="Feature flags" description="Real AppSetting feature: flags" /><p className="py-8 text-center text-micro text-ink-3">Loading…</p></>;
   return (
     <>
-      <PageHeader title="Feature flags" description="Real AppSetting — no mock" />
+      <PageHeader title="Feature flags" description="Real AppSetting  -  no mock" />
       <div className="flex flex-col gap-3">
         {flags.map((flag) => (
           <div key={flag.id} className="flex flex-wrap items-center gap-4 rounded-rmd border border-line bg-surface p-4">

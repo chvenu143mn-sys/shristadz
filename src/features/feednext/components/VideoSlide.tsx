@@ -1,7 +1,7 @@
 "use client";
 
 import { memo } from "react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import type { FeedGeometry } from "../geometry";
 import type { CreatorInteractionState, FeedAuthState, VideoInteractionState } from "../interactions";
 import { VideoSurface } from "./VideoSurface";
@@ -52,7 +52,7 @@ export function VideoSlideView({
   onAutoplayBlocked,
 }: VideoSlideProps) {
   const c = geometry.spacing;
-  // on tablet/desktop the dock is suppressed (geometry.dockBottom === null) —
+  // on tablet/desktop the dock is suppressed (geometry.dockBottom === null)  - 
   // products live in the side rail; treat as no-product for creator layout
   const hasProduct = video.products.length > 0 && geometry.dockBottom !== null;
 
@@ -70,6 +70,7 @@ export function VideoSlideView({
         src={video.videoUrl}
         poster={video.thumbnailUrl}
         captionSrc={video.captionTrackUrl ?? null}
+        label={video.title || video.description || null}
         active={active}
         shouldMount={shouldMountVideo}
         soundOn={soundOn}
@@ -122,7 +123,7 @@ export function VideoSlideView({
 
 export function areSlidePropsEqual(prev: VideoSlideProps, next: VideoSlideProps) {  // Function props are intentionally NOT compared: they close over stable
   // callbacks (useState setters, useCallback fns) plus `video` / `authState`,
-  // both compared below — so behavior is identical when this returns true.
+  // both compared below  -  so behavior is identical when this returns true.
   // `authState` is compared explicitly because the report action reads it.
   return (
     prev.video === next.video &&

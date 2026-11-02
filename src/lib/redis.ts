@@ -1,13 +1,20 @@
 type RedisValue = string | null;
 
+export function getRedisRestConfig(): { url: string; token: string } {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? "";
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "";
+  return { url, token };
+}
+
 class RedisREST {
   private url: string;
   private token: string;
   private enabled: boolean;
 
   constructor() {
-    this.url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? "";
-    this.token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "";
+    const { url, token } = getRedisRestConfig();
+    this.url = url;
+    this.token = token;
     this.enabled = Boolean(this.url && this.token);
   }
 
@@ -47,14 +54,18 @@ class RedisREST {
       const cmd: (string | number)[] = ["SET", key, value];
       if (ttlSeconds) cmd.push("EX", String(ttlSeconds));
       await this.pipeline([cmd]);
-    } catch {}
+    } catch (err) {
+      console.error("[redis] set failed:", key, err);
+    }
   }
 
   async del(key: string): Promise<void> {
     if (!this.enabled) return;
     try {
       await this.pipeline([["DEL", key]]);
-    } catch {}
+    } catch (err) {
+      console.error("[redis] del failed:", key, err);
+    }
   }
 
   async incr(key: string, ttlSeconds?: number): Promise<number | null> {
@@ -98,7 +109,11 @@ export async function cachedJson<T>(
   if (hit) {
     try {
       return JSON.parse(hit) as T;
-    } catch {}
+    } catch (err) {
+      // A cache entry that will not parse is a silent cache-miss forever  - 
+      // log it so a poisoned key is findable.
+      console.error("[redis] cachedJson parse failed:", key, err);
+    }
   }
   // Single-flight: concurrent misses for the same key share one DB fetch
   // (prevents cache-stampede dogpiles on hot keys at expiry).

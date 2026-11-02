@@ -6,6 +6,7 @@ const SECRET = "test_webhook_secret";
 
 const mocks = vi.hoisted(() => ({
   claim: true,
+  gate: { ok: true } as { ok: true } | { ok: false; code: string; message: string },
   applied: [] as Record<string, unknown>[],
   settled: [] as { id: string; error?: string }[],
   planConfig: null as null | {
@@ -59,6 +60,10 @@ vi.mock("@/lib/subscriptions", () => ({
 
 vi.mock("@/lib/security-log", () => ({
   logSecurityEvent: async () => {},
+}));
+
+vi.mock("@/lib/billing-gate", () => ({
+  gateBillingPurchase: async () => mocks.gate,
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -122,6 +127,7 @@ function chargedPayload(overrides: {
 
 beforeEach(() => {
   mocks.claim = true;
+  mocks.gate = { ok: true };
   mocks.applied = [];
   mocks.settled = [];
   mocks.planConfig = { plan: "PRO", amountPaise: 39900, currency: "INR" };
@@ -606,5 +612,74 @@ describe("POST /api/webhooks/razorpay  -  activation without a payment entity (F
     expect(res.status).toBe(200);
     expect((await res.json()).rejected).toBe("unconfigured_plan");
     expect(mocks.applied).toHaveLength(0);
+  });
+});
+
+// BUG-002 (2026-11-01 billing QA). The webhook is the PRIMARY activation path and
+// Razorpay's own hosted subscription links never pass through our checkout, so
+// this is where an unapproved buyer would otherwise land a paid plan. The gate
+// must hold the FIRST activation only: revoking a renewal from a customer who
+// already paid for the period is worse than anything the gate protects against.
+describe("POST /api/webhooks/razorpay  -  creator approval gate", () => {
+  function activatedPayload(subId: string) {
+    return JSON.stringify({
+      event: "subscription.activated",
+      created_at: 1700000000,
+      payload: {
+        subscription: {
+          entity: { id: subId, plan_id: "plan_pro", status: "active", notes: {} },
+        },
+      },
+    });
+  }
+
+  it("settles without activating when the approval gate does not admit the buyer", async () => {
+    mocks.gate = {
+      ok: false,
+      code: "CREATOR_APPROVAL_REQUIRED",
+      message: "Only approved creators can buy a creator plan.",
+    };
+    mocks.userByRef = null;
+    mocks.pendingOwner = { userId: "u1" };
+
+    const body = activatedPayload("sub_unapprovedBuyer1");
+    const res = await post(body, sign(body));
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).rejected).toBe("creator_approval_required");
+    expect(mocks.applied).toHaveLength(0);
+    // Settled, not left pending: a refusal must not make Razorpay retry the
+    // same denial forever, and the reason stays on the event for reconciliation.
+    expect(mocks.settled[0]).toMatchObject({ error: expect.stringContaining("CREATOR_APPROVAL_REQUIRED") });
+  });
+
+  it("activates for an account the gate admits", async () => {
+    mocks.userByRef = null;
+    mocks.pendingOwner = { userId: "u1" };
+
+    const body = activatedPayload("sub_approvedCreator1");
+    const res = await post(body, sign(body));
+
+    expect(res.status).toBe(200);
+    expect(mocks.applied).toHaveLength(1);
+  });
+
+  it("never holds up a renewal of an already-active subscription", async () => {
+    // The customer already paid for the period. Blocking the renewal would
+    // revoke access mid-period over an approval state that did not change the
+    // day they paid, so the gate applies only to a first activation.
+    mocks.gate = {
+      ok: false,
+      code: "CREATOR_APPROVAL_REQUIRED",
+      message: "Only approved creators can buy a creator plan.",
+    };
+    mocks.userByRef = { userId: "u1", plan: "PRO", status: "ACTIVE" };
+
+    const body = chargedPayload();
+    const res = await post(body, sign(body));
+
+    expect(res.status).toBe(200);
+    expect(mocks.applied).toHaveLength(1);
+    expect(mocks.applied[0]).toMatchObject({ event: "RENEWED", toStatus: "ACTIVE" });
   });
 });

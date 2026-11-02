@@ -6,6 +6,7 @@ const SECRET = "rzp_test_secret";
 
 const mocks = vi.hoisted(() => ({
   user: null as null | { id: string },
+  gate: { ok: true } as { ok: true } | { ok: false; code: string; message: string },
   dbStatus: {
     pendingSubscriptionId: null as string | null,
     planStatus: "NONE" as string,
@@ -27,6 +28,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/session", () => ({ getCurrentUser: async () => mocks.user }));
+
+vi.mock("@/lib/billing-gate", () => ({ gateBillingPurchase: async () => mocks.gate }));
 
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: async () => ({ ok: true }),
@@ -89,6 +92,7 @@ function post(body: Record<string, unknown>) {
 
 beforeEach(() => {
   mocks.user = { id: "u1" };
+  mocks.gate = { ok: true };
   mocks.dbStatus = { pendingSubscriptionId: "sub_abc", planStatus: "NONE", planRef: null };
   mocks.userByRef = null;
   mocks.config = { plan: "PRO", amountPaise: 39900, currency: "INR", cycle: "monthly" };
@@ -295,5 +299,45 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
     });
     expect(res.status).toBe(200);
     expect(mocks.cancelCalls).toEqual([]);
+  });
+});
+
+// BUG-002 (2026-11-01 billing QA): applyPlanEvent ran with no approval check, so
+// an unapproved buyer who reached this endpoint ended up `plan=PRO,
+// planStatus=ACTIVE`  -  and gateVideoUpload still refused every upload, because
+// it checks approval BEFORE quota. A paid plan the holder cannot use is worse
+// than a refused checkout, so the gate that BUG-001 puts in front of the money
+// must also stand in front of activation.
+describe("POST /api/billing/verify (creator approval gate)", () => {
+  it("refuses to activate a plan for an account the gate does not admit", async () => {
+    mocks.gate = {
+      ok: false,
+      code: "CREATOR_APPROVAL_REQUIRED",
+      message: "Only approved creators can buy a creator plan.",
+    };
+
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.error.code).toBe("CREATOR_APPROVAL_REQUIRED");
+    expect(mocks.applied).toHaveLength(0);
+    expect(mocks.pendingUpdates).toHaveLength(0);
+    // Audited, so the refusal is recoverable rather than a silent dead end.
+    expect(mocks.logged.some((l) => l.type === "plan_transition_rejected")).toBe(true);
+  });
+
+  it("activates normally for an account the gate admits", async () => {
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.applied).toHaveLength(1);
   });
 });

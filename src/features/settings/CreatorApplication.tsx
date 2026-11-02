@@ -34,12 +34,20 @@ export function CreatorApplication({
   onSubmitted,
   onCheckout,
   plans,
+  approved,
 }: {
   subscriptionPlan: string;
   subscriptionStatus: string;
   onSubmitted: () => void;
   onCheckout: (plan: PlanId) => void;
   plans: PlanOffer[];
+  /**
+   * Whether `gateBillingPurchase` would admit this account. The server refuses
+   * the checkout either way (BUG-001), but an unapproved visitor must be sent
+   * to the application rather than shown a payment that will be refused -  the
+   * same page promises "you are never charged before then".
+   */
+  approved: boolean;
 }) {
   const { toast } = useToast();
   type Phase = "plan" | "form" | "submitted" | "review";
@@ -151,6 +159,16 @@ export function CreatorApplication({
     }
 
     if (plan === "PRO" || plan === "GOLD") {
+      // BUG-001: a paid card on the creator funnel used to bypass both the
+      // application form and the approval gate, so an account with no
+      // application at all could start a real Razorpay checkout here. The
+      // server now refuses it too, but the visitor must be sent to the
+      // application instead of meeting that refusal. Still in place, which is
+      // what D5 bought us: no router.push off ?intent=creator.
+      if (!approved) {
+        setPhase("form");
+        return;
+      }
       onCheckout(plan);
       return;
     }

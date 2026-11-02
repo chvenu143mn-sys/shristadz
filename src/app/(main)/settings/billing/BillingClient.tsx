@@ -201,6 +201,16 @@ export default function BillingClient(props: BillingClientProps) {
               });
               toast(vj.subscriptionStatus === "authenticated" ? "Payment received. Your plan activates once the UPI mandate is approved." : "Payment received  -  your plan is activating");
               setTimeout(() => router.refresh(), 1500);
+            } else if (vr.status === 403 && vj?.error?.code === "CREATOR_APPROVAL_REQUIRED") {
+              // The approval gate held at activation (BUG-002). Saying
+              // "confirmation is delayed" here would be false: this plan will
+              // not activate until the application is approved, so say that.
+              setPurchaseState({ kind: "idle" });
+              setCheckoutError(
+                vj?.error?.message ?? "This plan activates once your application is approved."
+              );
+              toast("This plan activates once your creator application is approved.");
+              setTimeout(() => router.refresh(), 1500);
             } else {
               setPurchaseState({ kind: "payment_failed" });
               toast("Payment received  -  confirmation is delayed; your plan activates automatically.");
@@ -511,6 +521,7 @@ export default function BillingClient(props: BillingClientProps) {
             onSubmitted={refresh}
             onCheckout={handleCheckout}
             plans={props.plans}
+            approved={props.approved}
           />
         )}
 

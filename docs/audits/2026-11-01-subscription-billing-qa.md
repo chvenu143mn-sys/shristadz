@@ -19,7 +19,7 @@
 | BUG-001 | **High** | Confirmed | Unapproved users can complete a real paid checkout — the approval gate is UI-only |
 | BUG-002 | **High** | Confirmed | Paying while unapproved charges the user but yields no upload entitlement ("paid, still blocked") |
 | BUG-003 | Medium | Confirmed | Razorpay checkout telemetry blocked by CSP `connect-src` (risk-signal loss) |
-| BUG-004 | Medium | Confirmed | Email signup fails with HTTP 500 `Error sending confirmation email` |
+| BUG-004 | Medium | Open — operator action | Email signup fails with HTTP 500 `Error sending confirmation email` (root cause: ZeptoMail send credits exhausted, **not** the SMTP password — see Resolution) |
 | BUG-005 | Low | Confirmed | Public `/pricing` Free card reads "Temporarily unavailable" |
 | BUG-006 | Low | Observed once | Transient `403` on `/api/notifications/unread` during a login transition |
 
@@ -227,11 +227,20 @@ All six findings dispositioned the same day. BUG-001/002/003/005 have code fixes
 - `connectSrc`/`buildCsp` moved out of `src/middleware.ts` into `src/lib/csp.ts` so the policy is testable at all, and `https://lumberjack.razorpay.com` added to the allowlist (Razorpay's checkout risk-signal channel).
 - Tests: `src/lib/csp.test.ts` (7), including a wiring guard that fails if the middleware ever grows a second local copy of the policy.
 
-### BUG-004 — email signup 500 (no repo fix — dashboard action required)
+### BUG-004 — email signup 500 (root cause CORRECTED 2026-11-02: ZeptoMail send credits exhausted)
 
-**Root cause.** Supabase Auth's stored SMTP credentials are rejected by the relay. A direct probe of `POST {SUPABASE_URL}/auth/v1/signup` returns `500 unexpected_failure / Error sending confirmation email`, and GoTrue's log shows the underlying SMTP transaction failing `535 5.7.8 Authentication Failed` against `smtp.zeptomail.in:587` (Zoho ZeptoMail **India DC** — the `.com` hosts fail auth for this account by design). The signup request itself never fails; the confirmation mail cannot be handed to the relay, so registration dead-ends. This is why the QA account had to be created via the Admin API with `email_confirm=true`.
+**Status:** Open — operator action (top up ZeptoMail send credits). The Supabase SMTP config is **correct and was never the problem**; nothing to re-enter.
 
-**Fix (operator, not code).** Supabase Dashboard → Project Settings → Authentication → SMTP Settings: re-enter the ZeptoMail **send-mail token** — host `smtp.zeptomail.in`, port 587 TLS, username `emailapikey`, password = the bare token with **no** `Zoho-enczapikey` prefix (that prefix is only for the REST API in `src/lib/email.ts`), sender `Getnayi <alerts@getnayi.com>` — then use *Send test email*. Until that is done, every email signup 500s and accounts must keep being created via the Admin API.
+**Corrected root cause.** The original disposition blamed the stored SMTP password. That was wrong. Evidence gathered 2026-11-02:
+
+- The token in `.env.local` (bare 144-char `PHt…` send-mail token) authenticates against ZeptoMail's **REST** API: `POST https://api.zeptomail.in/v1.1/email` → `429 {"code":"TM_5001","details":[{"code":"LE_102","message":"Credit exhausted"}]}`. A deliberately bogus token returns `401 SERR_157 "Invalid API Token"` — so the real token is **valid**; the account has **no send credits** (confirmed in the Zoho ZeptoMail dashboard).
+- ZeptoMail's **SMTP** endpoint reports that account-level block as `535 5.7.8 Authentication Failed` — misleading, it looks like a bad password. A direct AUTH LOGIN probe over STARTTLS (raw `SslStream` → `smtp.zeptomail.in:587`) returns the identical `535` for: the real bare token, the `Zoho-enczapikey`-prefixed token, the token paired with the sender address as username, the currently-stored password, a bogus 144-char token, and a bogus username. GoTrue's log shows the same string (`2026-11-02T12:50:30Z … "error":"535 \"5.7.8 Authentication Failed\""`), which is why `POST /auth/v1/signup`/`/otp` 500.
+- The stored Supabase SMTP password **is** the real token: the Management API returns a derived 64-hex fingerprint for `smtp_pass` (an encrypted/HMAC form — **not** plaintext, and **not** `sha256(password)`; verified by hash comparison). Writing the real token back reproduces the exact fingerprint the project already had (`d33bd216…`), so no re-entry was ever needed. A sentinel write persisted unchanged for 150 s, proving `smtp_pass` writes do apply (the dashboard's own `UpdateGoTrueConfigBody` schema names the field `SMTP_PASS`; other fields round-trip immediately).
+- Config verified correct: `smtp.zeptomail.in` / `587` / `emailapikey` / `Getnayi` / `alerts@getnayi.com` / `smtp_max_frequency=60`, `external_email_enabled=true`, `mailer_autoconfirm=false`.
+
+**Fix (operator, not code).** Add send credits to the ZeptoMail account (Zoho → ZeptoMail → Billing/Plan), or move SMTP to a provider with quota. No Supabase or repo change is required — once the account can send, the existing config works as-is. Until then every email signup 500s and accounts must be created via the Admin API with `email_confirm=true`.
+
+**Re-test note.** A `535 5.7.8` from `smtp.zeptomail.in` is not necessarily a wrong password — check the account's credit/plan state first (REST returns the explicit `TM_5001`/`LE_102` reason; SMTP does not).
 
 ### BUG-005 — `/pricing` Free card copy (fixed)
 

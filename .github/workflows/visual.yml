@@ -41,7 +41,7 @@ jobs:
       - run: npm run test:visual
         env:
           VISUAL_ARTIFACTS_DIR: ${{ runner.temp }}/getnayi-visual
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: visual-diffs

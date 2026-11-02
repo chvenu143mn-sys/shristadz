@@ -18,6 +18,8 @@
     "test:visual": "playwright test --config=visual/playwright.visual.config.ts",
     "test:visual:update": "playwright test --config=visual/playwright.visual.config.ts --update-snapshots",
     "verify:crons": "node scripts/verify-crons.mjs",
+    "verify:deploys": "node scripts/verify-deploys.mjs",
+    "deploy:now": "node scripts/deploy-now.mjs",
     "verify:lib-fork": "node scripts/verify-lib-fork.mjs",
     "verify:css": "node scripts/verify-css.mjs",
     "verify:illustrations": "node scripts/verify-illustrations.mjs",

@@ -13,7 +13,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const { data, error } = await supabase
     .from("saved_product_alerts")
     .delete()
-    .eq("id", id)
+    .eq("id", id as unknown as number)
     .eq("user_id", user.id)
     .select("id");
 

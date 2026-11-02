@@ -21,6 +21,22 @@ type MfaState = {
   secret?: string;
 };
 
+function legacyCopy(text: string): boolean {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export function MfaClient() {
   const { toast } = useToast();
   const [state, setState] = useState<MfaState | null>(null);
@@ -137,7 +153,7 @@ export function MfaClient() {
       });
       if (res.ok) {
         setRecoveryCodes(res.json.codes as string[]);
-        toast("Recovery codes generated — save them now");
+        toast("Recovery codes generated  -  save them now");
       }
     } finally {
       setGenerateBusy(false);
@@ -151,20 +167,33 @@ export function MfaClient() {
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
-      // manual copy fallback
+      const ok = legacyCopy(state.secret);
+      if (ok) {
+        setCopying(true);
+        setTimeout(() => setCopying(false), 1500);
+      } else {
+        toast("Copy failed  -  select the code manually");
+      }
     }
-  }, [state?.secret]);
+  }, [state?.secret, toast]);
 
   const copyCodes = useCallback(async () => {
     if (!recoveryCodes) return;
+    const text = recoveryCodes.join("\n");
     try {
-      await navigator.clipboard.writeText(recoveryCodes.join("\n"));
+      await navigator.clipboard.writeText(text);
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
-      // manual copy fallback
+      const ok = legacyCopy(text);
+      if (ok) {
+        setCopying(true);
+        setTimeout(() => setCopying(false), 1500);
+      } else {
+        toast("Copy failed  -  select the codes manually");
+      }
     }
-  }, [recoveryCodes]);
+  }, [recoveryCodes, toast]);
 
   const emailCall = useCallback(
     async (action: EmailAction, code?: string) => {
@@ -180,7 +209,7 @@ export function MfaClient() {
         if (!res.ok) return;
         if (action === "email-enable-start") {
           setEmailSent(true);
-          toast("Code sent — check your inbox");
+          toast("Code sent  -  check your inbox");
           return;
         }
         setState((s) => (s ? { ...s, emailOtpEnabled: res.json.emailOtpEnabled } : s));
@@ -298,7 +327,7 @@ export function MfaClient() {
             {recoveryCodes && (
               <div className="mt-4 rounded-rsm border border-line bg-surface-2 p-3">
                 <p className="text-micro text-ink-2">
-                  Save these now — they let you sign in if you lose your phone:
+                  Save these now  -  they let you sign in if you lose your phone:
                 </p>
                 <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-micro text-ink">
                   {recoveryCodes.map((c, i) => (
@@ -386,7 +415,7 @@ export function MfaClient() {
           </span>
         </div>
         <p className="st-help pt-2">
-          Get a 6-digit code by email at sign-in. Works everywhere, nothing to install — a good
+          Get a 6-digit code by email at sign-in. Works everywhere, nothing to install  -  a good
           backup for your authenticator app.
         </p>
 

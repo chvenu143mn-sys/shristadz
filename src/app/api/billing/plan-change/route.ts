@@ -5,7 +5,8 @@ import { logSecurityEvent } from "@/lib/security-log";
 import { getUserSubscriptionStatus, resolveRazorpayPlan } from "@/lib/razorpay";
 import { getSubscription } from "@/lib/entitlements";
 import type { PlanId } from "@/lib/entitlements";
-import { isPlanId } from "@/lib/entitlements/types";
+import type { BillingCycle } from "@/lib/subscriptions";
+import { isPlanId, planRank } from "@/lib/entitlements/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -88,6 +89,27 @@ export async function POST(request: Request) {
       );
     }
 
+    // Direction matters. Razorpay applies a plan_id change immediately by default,
+// so a "downgrade" silently stripped a paying customer's entitlements
+// mid-period  -  the same class of defect as revoking access on a
+// cancel-at-cycle-end. Scheduling it via `change_at_cycle_end` would be the
+// better product behaviour, but its semantics could not be confirmed from
+// source, so refuse rather than guess. This matches /api/billing/checkout,
+    // which already refuses a downgrade while ACTIVE. An unrecognised current
+    // plan ranks -1 and is therefore never treated as a downgrade.
+    if (planRank(toPlanId) < planRank(subscription.plan)) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "DOWNGRADE_NOT_ALLOWED",
+            message:
+              "You can upgrade at any time. To move to a lower plan, cancel at the end of your period and resubscribe.",
+          },
+        },
+        { status: 409 }
+      );
+    }
+
     // Verify subscription has a planRef
     if (!subscription.providerRef) {
       return NextResponse.json(
@@ -101,8 +123,24 @@ export async function POST(request: Request) {
       );
     }
 
-    // Resolve the target plan from the server-side catalog
-    const resolved = resolveRazorpayPlan(toPlanId);
+    // Billing cycle is derived from OUR recorded period, never from the client.
+// apply_plan_event() sets planStartedAt on entry to ACTIVE and planRenewsAt one
+// interval later, so the span between them is the cycle they actually bought:
+// ~30 days monthly, ~365 annual. Calling resolveRazorpayPlan() with no cycle
+// returned the FIRST catalog match  -  monthly  -  so every plan change silently
+// moved an annual subscriber onto the monthly plan id.
+const currentCycle: BillingCycle = (() => {
+  if (!subscription.startedAt || !subscription.renewsAt) return "monthly";
+  const days =
+    (new Date(subscription.renewsAt).getTime() - new Date(subscription.startedAt).getTime()) /
+    86_400_000;
+  return days > 180 ? "annual" : "monthly";
+})();
+
+// Resolve the target plan from the server-side catalog on THEIR cycle. If the
+// target is not sold on that cycle, refuse rather than move them onto a billing
+// period they never agreed to.
+const resolved = resolveRazorpayPlan(toPlanId, currentCycle);
     if (!resolved) {
       return NextResponse.json(
         { error: { code: "PLAN_UNAVAILABLE", message: "Target plan is not available" } },
@@ -157,7 +195,7 @@ export async function POST(request: Request) {
 
       // Persist the intent: if the webhook is missed or delayed, the status
       // route can still show "changing to X, effective at renewsAt" instead
-      // of silence. Best-effort — the Razorpay update above already succeeded.
+      // of silence. Best-effort  -  the Razorpay update above already succeeded.
       try {
         const { createAdminClient } = await import("@/lib/supabase/admin");
         await createAdminClient()

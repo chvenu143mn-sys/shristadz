@@ -156,7 +156,7 @@ export default function CreatorWorkspaceClient({
                   <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--au-ink-2)" }}>
                     {quota.remaining > 0
                       ? `${quota.remaining} of ${quota.limit} uploads left this month.`
-                      : "You've used all your uploads this month — manage your plan to publish more."}
+                      : "You've used all your uploads this month  -  manage your plan to publish more."}
                   </p>
                 </div>
               )}

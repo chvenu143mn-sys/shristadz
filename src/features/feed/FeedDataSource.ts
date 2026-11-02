@@ -28,7 +28,7 @@ export function useFeedDataSource() {
     });
 
     pendingRef.current.set(key, promise);
-    // De-dupe entry must clear on REJECTION too — otherwise a failed request
+    // De-dupe entry must clear on REJECTION too  -  otherwise a failed request
     // stays in the map forever and every retry replays the same rejection
     // instead of issuing a new fetch (retry becomes a no-op).
     pendingRef.current.get(key)!.finally(() => {

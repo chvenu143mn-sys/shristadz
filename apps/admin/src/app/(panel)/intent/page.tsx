@@ -154,7 +154,7 @@ export default function IntentPage() {
       width: 100,
       render: (r) => (
         <span className="text-ink-2">
-          {r.watchAvgPct ? `${r.watchAvgPct}%` : "—"}
+          {r.watchAvgPct ? `${r.watchAvgPct}%` : " - "}
           {r.watchCount ? <span className="text-micro text-ink-3"> · {r.watchCount}</span> : null}
         </span>
       ),
@@ -171,15 +171,15 @@ export default function IntentPage() {
     <>
       <PageHeader
         title="Intent funnel"
-        description="interaction_events + watch_progress — views, product opens, store clicks, coupon copies per video"
+        description="interaction_events + watch_progress  -  views, product opens, store clicks, coupon copies per video"
       />
 
       <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-5">
-        <StatCard label="Views (sample)" value={totals ? String(totals.views) : "—"} />
-        <StatCard label="Product opens" value={totals ? String(totals.productOpens) : "—"} />
-        <StatCard label="Store clicks" value={totals ? String(totals.storeClicks) : "—"} />
-        <StatCard label="Product CTR" value={totals ? (totals.productCtrReady ? `${totals.productCtr}%` : "—") : "—"} delta={totals ? `${totals.openRate}% open` : undefined} />
-        <StatCard label="Coupon copies" value={totals ? String(totals.couponCopies) : "—"} />
+        <StatCard label="Views (sample)" value={totals ? String(totals.views) : " - "} />
+        <StatCard label="Product opens" value={totals ? String(totals.productOpens) : " - "} />
+        <StatCard label="Store clicks" value={totals ? String(totals.storeClicks) : " - "} />
+        <StatCard label="Product CTR" value={totals ? (totals.productCtrReady ? `${totals.productCtr}%` : " - ") : " - "} delta={totals ? `${totals.openRate}% open` : undefined} />
+        <StatCard label="Coupon copies" value={totals ? String(totals.couponCopies) : " - "} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3 pb-4">
@@ -203,7 +203,7 @@ export default function IntentPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading funnel…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(r) => r.videoId} virtual empty="No intent events yet — emit view / product_open / store_click via record_events_batch" />
+          <DataTable columns={columns} rows={rows} rowKey={(r) => r.videoId} virtual empty="No intent events yet  -  emit view / product_open / store_click via record_events_batch" />
           <div className="flex items-center justify-between pt-3">
             <p className="text-micro text-ink-3">
               Showing {rows.length} of {total} videos · sorted by views desc

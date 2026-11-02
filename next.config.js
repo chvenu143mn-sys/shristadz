@@ -20,6 +20,22 @@ const SITE_URL = resolveSiteUrl();
 const nextConfig = {
   outputFileTracingRoot: __dirname,
   poweredByHeader: false,
+  experimental: {
+    // Client router cache for dynamic (auth-gated, RSC) page payloads, in
+    // seconds. Repeat/back navigation to a route already visited returns from
+    // this cache (~0ms) instead of re-requesting a full server render, which
+    // measured 400ms warm and 2.45s cold on Settings.
+    //
+    // SECURITY: only *page render payloads* are cached. Auth state never is —
+    // every route is force-dynamic and re-verifies the session server-side on
+    // each render. A mutation that must not be seen stale calls router.refresh(),
+    // which invalidates the ENTIRE client router cache (see Next's
+    // refresh-reducer: mutable.prefetchCache = new Map()), so the next
+    // navigation is served by a fresh render. 15s is deliberately tight: this
+    // is an account/plan surface, not a social feed, so freshness wins over
+    // the last few ms of repeat-nav speed.
+    staleTimes: { dynamic: 15 },
+  },
   env: {
     // Inlined at build time so the client NEVER needs a network fetch for the
     // VAPID public key between the Enable tap and pushManager.subscribe().

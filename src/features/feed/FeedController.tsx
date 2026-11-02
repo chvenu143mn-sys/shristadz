@@ -10,7 +10,7 @@ export type FeedTab = "for-you" | "following";
  * The sessionStorage snapshot is untrusted input: it was written by an older
  * build of this app, survives a creator purge or a shape change, and is
  * trivially editable from the console. `loadFeed.formatFeedVideos` guarantees
- * `id` plus a non-null `creator` carrying `id`/`username` — every consumer
+ * `id` plus a non-null `creator` carrying `id`/`username`  -  every consumer
  * dereferences exactly those (`getCreatorState`, `seedFollowStore`, the Map
  * dedupe key). A row missing them is not a degraded card, it unmounts the
  * whole feed, so it is dropped here at the source instead of downstream.
@@ -78,7 +78,7 @@ export function useFeedController(
             merged = Array.from(new Map([...cached, ...result.videos].map((v: FeedVideo) => [v.id, v])).values());
           }
         } catch {
-          // A corrupt or absent session cache only costs the merge step — the fresh API rows merged above still render.
+          // A corrupt or absent session cache only costs the merge step  -  the fresh API rows merged above still render.
         }
       }
 
@@ -106,7 +106,7 @@ export function useFeedController(
     if (!cursor) return;
     const tab = stateRef.current.tab;
 
-    // isPaginating must NEVER gate the <FeedSnap> render branch — only
+    // isPaginating must NEVER gate the <FeedSnap> render branch  -  only
     // isLoading does. Otherwise every append unmounts the snap container,
     // stops the playing video and ejects the viewer to a full-screen loader.
     setState((prev) => ({ ...prev, isPaginating: true }));

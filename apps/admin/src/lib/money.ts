@@ -6,8 +6,8 @@
  * plain rupee numbers in a text input, so it needs both directions of the same
  * conversion in one place.
  *
- * The rounding rule MUST stay `Math.round(paise / 100)` — identical to
- * `rupees()` in src/lib/plan-presentation.ts — or an admin sees one price and a
+ * The rounding rule MUST stay `Math.round(paise / 100)`  -  identical to
+ * `rupees()` in src/lib/plan-presentation.ts  -  or an admin sees one price and a
  * customer is charged another. money.test.ts pins both directions.
  *
  * These two functions used to be private to the pricing page; they are not a

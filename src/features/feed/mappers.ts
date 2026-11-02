@@ -26,6 +26,7 @@ export type RawBrandProfile = {
   logo?: string | null;
   description?: string | null;
   website?: string | null;
+  isBrandVerified?: boolean | null;
 };
 
 export type RawBrand = {
@@ -192,7 +193,7 @@ export function apiBrandCard(raw: RawBrand): Brand {
     website: profile?.website || "",
     categories: [],
     followers: String(raw.followerCount ?? 0),
-    verified: !!raw.isVerified,
+    verified: !!profile?.isBrandVerified,
     postCount: raw?.videoCount == null ? undefined : Number(raw.videoCount) || 0,
   };
 }

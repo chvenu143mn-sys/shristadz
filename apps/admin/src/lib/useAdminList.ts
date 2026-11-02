@@ -71,7 +71,7 @@ export function useAdminList<T>(options: UseAdminListOptions<T>): UseAdminListRe
       setError(null);
     } catch (err) {
       console.error(err);
-      setError("Failed to load — check your connection and try again");
+      setError("Failed to load  -  check your connection and try again");
     } finally {
       setLoading(false);
     }

@@ -5,9 +5,9 @@ export function turnstileConfigured(): boolean {
 /**
  * Permanent, distinguishable failure reasons for form handlers. Three states:
  * - null: verification itself decides (configured, token present).
- * - "misconfigured": secret set without a site key — the widget can never
+ * - "misconfigured": secret set without a site key  -  the widget can never
  *   render, so every attempt would fail invisibly. Server must say so.
- * - "missing": secret set but no token arrived — the widget never rendered
+ * - "missing": secret set but no token arrived  -  the widget never rendered
  *   (blocked script, ad-blocker, JS off). Tell the user to reload, not that
  *   they failed a human check.
  * Unset secret = pass-through everywhere (local/dev).

@@ -67,7 +67,7 @@ export default function AccountControlClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // GET /api/me/export requires a recent password check (SEC-019) — it returns
+  // GET /api/me/export requires a recent password check (SEC-019)  -  it returns
   // the entire personal dataset in one request.
   async function onExport() {
     setStage({ s: "export-reauth" });
@@ -105,7 +105,7 @@ export default function AccountControlClient({
       URL.revokeObjectURL(url);
       toast("Download started");
     } catch {
-      setError("Couldn't export — try again");
+      setError("Couldn't export  -  try again");
     } finally {
       setBusy(false);
       setPassword("");
@@ -165,7 +165,7 @@ export default function AccountControlClient({
     }
     setStatus("ACTIVE");
     setPurgeAt(null);
-    toast("Deletion cancelled — your account is back");
+    toast("Deletion cancelled  -  your account is back");
     setStage({ s: "home" });
     router.refresh();
   }
@@ -218,7 +218,7 @@ export default function AccountControlClient({
               <section className="st-card">
                 <p className="st-cardTitle">Account deactivated</p>
                 <p className="st-cardBody">
-                  Your profile and videos are hidden. Reactivate whenever you&apos;re ready — everything is
+                  Your profile and videos are hidden. Reactivate whenever you&apos;re ready  -  everything is
                   exactly as you left it.
                 </p>
                 <div className="pt-3">
@@ -231,7 +231,7 @@ export default function AccountControlClient({
               <section className="st-card">
                 <p className="st-cardTitle">Download your data</p>
                 <p className="st-cardBody">
-                  Get a copy of everything on your account — profile, videos, comments, likes, saves, and
+                  Get a copy of everything on your account  -  profile, videos, comments, likes, saves, and
                   activity. One JSON file.
                 </p>
                 <div className="pt-3">
@@ -246,7 +246,7 @@ export default function AccountControlClient({
               <section className="st-card">
                 <p className="st-cardTitle">Account ownership &amp; control</p>
                 <p className="st-cardBody">
-                  Take a break or leave for good. Both are self-service — no need to contact support.
+                  Take a break or leave for good. Both are self-service  -  no need to contact support.
                 </p>
                 <div className="flex flex-col gap-2 pt-3">
                   <button type="button" onClick={() => setStage({ s: "deactivate-info" })} className="st-row st-row--btn">
@@ -285,7 +285,7 @@ export default function AccountControlClient({
               <p>Deactivating is temporary. Here&apos;s what happens:</p>
               <ul className="st-list">
                 <li>Your profile and videos are hidden from other users.</li>
-                <li>You can come back anytime — sign in and reactivate.</li>
+                <li>You can come back anytime  -  sign in and reactivate.</li>
                 <li>Nothing is deleted. Your content stays exactly as it is.</li>
                 <li>This is <strong>not</strong> permanent deletion.</li>
               </ul>
@@ -325,15 +325,15 @@ export default function AccountControlClient({
             <div className="st-cardBody">
               <p>Deleting is permanent after a 30-day grace window. Here&apos;s what happens to:</p>
               <ul className="st-list">
-                <li><strong>Profile</strong> — permanently removed.</li>
-                <li><strong>Videos &amp; posts</strong> — deleted, including files on our CDN.</li>
-                <li><strong>Followers &amp; following</strong> — all connections removed.</li>
-                <li><strong>Likes, saves, comments</strong> — removed or hidden from others.</li>
-                <li><strong>Notifications</strong> — cleared.</li>
-                <li><strong>Creator / brand info &amp; product associations</strong> — removed.</li>
+                <li><strong>Profile</strong>  -  permanently removed.</li>
+                <li><strong>Videos &amp; posts</strong>  -  deleted, including files on our CDN.</li>
+                <li><strong>Followers &amp; following</strong>  -  all connections removed.</li>
+                <li><strong>Likes, saves, comments</strong>  -  removed or hidden from others.</li>
+                <li><strong>Notifications</strong>  -  cleared.</li>
+                <li><strong>Creator / brand info &amp; product associations</strong>  -  removed.</li>
               </ul>
               <p className="pt-2">
-                Some records — like security logs and legal/financial records where the law requires — may be
+                Some records  -  like security logs and legal/financial records where the law requires  -  may be
                 kept for a period per our <a href="/privacy" className="st-link">retention policy</a>. They no
                 longer identify you personally.
               </p>
@@ -352,7 +352,7 @@ export default function AccountControlClient({
         {stage.s === "delete-reason" && (
           <section className="st-card">
             <p className="st-cardTitle">Why are you leaving?</p>
-            <p className="st-cardBody">Optional — it helps us improve. Skipping is fine.</p>
+            <p className="st-cardBody">Optional  -  it helps us improve. Skipping is fine.</p>
             <div className="flex flex-col gap-1.5 pt-2">
               {LEAVE_REASONS.map((r) => (
                 <label key={r} className={`st-choice ${reason === r ? "st-choice--on" : ""}`}>
@@ -417,7 +417,7 @@ export default function AccountControlClient({
           <section className="st-card">
             <p className="st-cardTitle">Delete your Getnayi account permanently?</p>
             <p className="st-cardBody">
-              This starts permanent deletion. You have <strong>30 days</strong> to change your mind — after
+              This starts permanent deletion. You have <strong>30 days</strong> to change your mind  -  after
               that your account and content cannot be recovered.
             </p>
             <div className="pt-2">
@@ -505,7 +505,7 @@ export default function AccountControlClient({
             </div>
             <p className="st-cardBody">
               Permanent deletion date: <strong>{purgeDate ?? "soon"}</strong>.
-              Until then you can cancel and everything comes back — videos, followers, all of it.
+              Until then you can cancel and everything comes back  -  videos, followers, all of it.
             </p>
             {error && <p className="st-errorText">{error}</p>}
             <div className="st-actionsRow">

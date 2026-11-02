@@ -74,7 +74,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
             <div className="pd-photo-strip">
               <div className="pd-photo-strip-item">
                 <ProductHeroRealImage imageSrc={realImage} title={product.title} />
-                <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
+                <span className="pd-photo-strip-caption">Creator&rsquo;s photo  -  the product they actually reviewed</span>
               </div>
               <div className="pd-photo-strip-item">
                 <ProductHero product={product} imageSrc={heroImage} />
@@ -86,7 +86,7 @@ export function ProductDetailClient({ detail }: { detail: ProductDetail }) {
             <div className="pd-photo-strip">
               <div className="pd-photo-strip-item">
                 <ProductHeroRealImage imageSrc={realImage} title={product.title} />
-                <span className="pd-photo-strip-caption">Creator&rsquo;s photo — the product they actually reviewed</span>
+                <span className="pd-photo-strip-caption">Creator&rsquo;s photo  -  the product they actually reviewed</span>
               </div>
             </div>
           )}

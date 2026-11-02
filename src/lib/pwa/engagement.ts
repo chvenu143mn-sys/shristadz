@@ -17,7 +17,7 @@ function safeSet(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
   } catch {
-    // safeSet exists precisely to absorb storage failures — engagement counting must never throw into a caller.
+    // safeSet exists precisely to absorb storage failures  -  engagement counting must never throw into a caller.
   }
 }
 

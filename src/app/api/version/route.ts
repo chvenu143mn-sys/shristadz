@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
  * Deploy identity for the PWA updater. sw.js bytes only change when someone
  * bumps CACHE_VERSION (last manual bump: 2026-09-03), so app-only deploys
  * never triggered service-worker `updatefound`/`controllerchange` and live
- * tabs stayed on the old bundle indefinitely — the "old PWA never updates"
+ * tabs stayed on the old bundle indefinitely  -  the "old PWA never updates"
  * bug. AppUpdater polls this on boot, hourly, and when the tab becomes
  * visible: a different build than the stored one queues a reload for the
  * next hidden moment.

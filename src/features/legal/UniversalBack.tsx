@@ -16,7 +16,7 @@ export function UniversalBack({ fallback = "/legal", label = "Back" }: { fallbac
               return;
             }
           } else {
-            // no referrer but history exists — use back to preserve stack
+            // no referrer but history exists  -  use back to preserve stack
             router.back();
             return;
           }
@@ -35,7 +35,7 @@ export function UniversalBack({ fallback = "/legal", label = "Back" }: { fallbac
         return;
       }
     } catch {
-      // History and referrer access can throw in sandboxed contexts — router.push(fallback) below is the universal fallback.
+      // History and referrer access can throw in sandboxed contexts  -  router.push(fallback) below is the universal fallback.
     }
     router.push(fallback);
   };

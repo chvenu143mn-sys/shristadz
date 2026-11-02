@@ -195,7 +195,7 @@ export default function DealsPage() {
         d.discount !== null ? (
           <span className="font-medium text-accent">{d.discount}% off</span>
         ) : (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3"> - </span>
         ),
     },
     {
@@ -212,7 +212,7 @@ export default function DealsPage() {
         d.endsAt ? (
           <span className="text-ink-2">{new Date(d.endsAt).toLocaleDateString("en-IN")}</span>
         ) : (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3"> - </span>
         ),
     },
     {
@@ -239,7 +239,7 @@ export default function DealsPage() {
               {action.isBusy(d.id) ? "Working..." : a.label}
             </Button>
           ))}
-          {(STATUS_ACTIONS[d.status] ?? []).length === 0 && <span className="text-micro text-ink-3">—</span>}
+          {(STATUS_ACTIONS[d.status] ?? []).length === 0 && <span className="text-micro text-ink-3"> - </span>}
         </div>
       ),
     },
@@ -360,12 +360,12 @@ export default function DealsPage() {
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Discount</dt>
-                <dd className="text-ink">{sheetDeal.discount !== null ? `${sheetDeal.discount}% off` : "—"}</dd>
+                <dd className="text-ink">{sheetDeal.discount !== null ? `${sheetDeal.discount}% off` : " - "}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Ends</dt>
                 <dd className="text-ink">
-                  {sheetDeal.endsAt ? new Date(sheetDeal.endsAt).toLocaleDateString("en-IN") : "—"}
+                  {sheetDeal.endsAt ? new Date(sheetDeal.endsAt).toLocaleDateString("en-IN") : " - "}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">

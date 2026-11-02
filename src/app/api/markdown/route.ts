@@ -8,7 +8,7 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ?? "https://g
 
 // These branches render through get_video_detail / get_user_profile_by_username /
 // get_feed_videos, all of which branch on auth.uid() (video_visibility_ok, the
-// private-account gate, the Block filter) — so their body differs per viewer and a
+// private-account gate, the Block filter)  -  so their body differs per viewer and a
 // signed-in response must never enter the shared cache.
 const VIEWER_SCOPED_PREFIXES = new Set(["video", "u", "category"]);
 
@@ -35,22 +35,22 @@ function mdResponse(body: string, status = 200, cache: HeadersInit = ANON_CACHE)
 
 function homeMarkdown(): string {
   return [
-    "# Getnayi — short-form video product discovery",
+    "# Getnayi  -  short-form video product discovery",
     "",
     "Getnayi is a video-first social commerce platform for India. Creators and brands publish short product reviews, tutorials, and demos. Viewers discover products through real footage instead of staged photos, and shop the products featured in every video.",
     "",
     "Every linked product carries an honest disclosure label so you can shop confidently:",
     "",
-    "- **Bought it myself** — the creator purchased the product with their own money.",
-    "- **Affiliate link** — the creator earns a commission if you buy through the link.",
-    "- **Paid partnership** — the creator was paid to feature the product.",
+    "- **Bought it myself**  -  the creator purchased the product with their own money.",
+    "- **Affiliate link**  -  the creator earns a commission if you buy through the link.",
+    "- **Paid partnership**  -  the creator was paid to feature the product.",
     "",
     "## Where to start",
     "",
-    "- [Feed](/feed) — the full-screen video feed of reviews, tutorials, and demos",
-    "- [Discover](/discover) — trending creators, categories, and products this week",
-    "- [Trending](/trending) — the most-watched product videos right now",
-    "- [Search](/search) — find videos, products, creators, and categories",
+    "- [Feed](/feed)  -  the full-screen video feed of reviews, tutorials, and demos",
+    "- [Discover](/discover)  -  trending creators, categories, and products this week",
+    "- [Trending](/trending)  -  the most-watched product videos right now",
+    "- [Search](/search)  -  find videos, products, creators, and categories",
     "- [About](/about) · [Contact](/contact) · [Privacy policy](/privacy)",
     "",
     `Machine-readable index: ${SITE}/llms.txt`,
@@ -60,18 +60,18 @@ function homeMarkdown(): string {
 
 function notFoundMarkdown(): string {
   return [
-    "# 404 — page not found",
+    "# 404  -  page not found",
     "",
     "This page doesn't exist on Getnayi or has been moved.",
     "",
     "Try one of these instead:",
     "",
-    `- [Home](${SITE}/) — brand overview and section index`,
-    `- [Feed](${SITE}/feed) — the main video feed`,
-    `- [Discover](${SITE}/discover) — trending creators and categories`,
-    `- [Search](${SITE}/search) — find videos, products, creators`,
-    `- [sitemap.xml](${SITE}/sitemap.xml) — all public pages`,
-    `- [llms.txt](${SITE}/llms.txt) — machine-readable site index`,
+    `- [Home](${SITE}/)  -  brand overview and section index`,
+    `- [Feed](${SITE}/feed)  -  the main video feed`,
+    `- [Discover](${SITE}/discover)  -  trending creators and categories`,
+    `- [Search](${SITE}/search)  -  find videos, products, creators`,
+    `- [sitemap.xml](${SITE}/sitemap.xml)  -  all public pages`,
+    `- [llms.txt](${SITE}/llms.txt)  -  machine-readable site index`,
     "",
   ].join("\n");
 }
@@ -116,7 +116,7 @@ async function videoMarkdown(id: string): Promise<string | null> {
       const bits = [esc(p.title) || "Product"];
       if (typeof p.price === "number") bits.push(`Rs ${p.price.toLocaleString("en-IN")}`);
       if (p.isAffiliate) bits.push("affiliate link");
-      lines.push(`- [${bits.join(" — ")}](${p.url})`);
+      lines.push(`- [${bits.join("  -  ")}](${p.url})`);
     }
     lines.push("");
   }
@@ -213,7 +213,7 @@ export async function GET(request: NextRequest) {
         return mdResponse(
           infoMarkdown("About Getnayi", [
             "Getnayi is a video-first social commerce platform for India. Creators and brands publish short product reviews, tutorials, and demos; viewers discover products through real footage instead of staged photos.",
-            "Every product shown in a video carries an honest disclosure label — whether it was self-purchased, an affiliate link, or a paid partnership.",
+            "Every product shown in a video carries an honest disclosure label  -  whether it was self-purchased, an affiliate link, or a paid partnership.",
           ])
         );
       case "contact":
@@ -228,7 +228,7 @@ export async function GET(request: NextRequest) {
         return mdResponse(
           infoMarkdown("Privacy policy", [
             "We collect only what the app needs to work: your account details (email, display name), the content you upload, and basic usage analytics such as page views and video playback events.",
-            "We never sell your personal data. Payment details never touch our servers — Phase 1 links out to external stores.",
+            "We never sell your personal data. Payment details never touch our servers  -  Phase 1 links out to external stores.",
             "You can delete your account and uploaded content at any time from Settings, or email privacy@getnayi.com for data export or erasure requests.",
           ])
         );

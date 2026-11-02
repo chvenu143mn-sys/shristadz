@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
+import type { Database } from "@/types/database.types";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
     const { id } = await params;
@@ -17,7 +19,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       .eq("id", id)
       .single();
     if (error) {
-      return NextResponse.json({ error: "Document not found" }, { status: 404 });
+      return adminError(request, "Document not found", 404);
     }
 
     const { data: versions, error: versionsError } = await admin
@@ -31,30 +33,30 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ document, versions: versions ?? [] });
   } catch (error) {
     console.error("Admin legal detail error:", error);
-    return NextResponse.json({ error: "Failed to load legal document" }, { status: 500 });
+    return adminError(request, "Failed to load legal document", 500);
   }
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
     const { id } = await params;
     const body = await request.json().catch(() => null);
 
-    const patch: Record<string, unknown> = {};
+    const patch: Database["public"]["Tables"]["legal_documents"]["Update"] = {};
     if (typeof body?.title === "string") {
       const title = body.title.trim();
       if (!title || title.length > 200) {
-        return NextResponse.json({ error: "Title must be 1–200 chars" }, { status: 400 });
+        return adminError(request, "Title must be 1–200 chars", 400);
       }
       patch.title = title;
     }
     if (typeof body?.description === "string") {
       const description = body.description.trim();
       if (description.length > 500) {
-        return NextResponse.json({ error: "Description must be 500 chars or fewer" }, { status: 400 });
+        return adminError(request, "Description must be 500 chars or fewer", 400);
       }
       patch.description = description || null;
     }
@@ -72,7 +74,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .select("id, slug, title, is_active, description, default_reacceptance_behavior")
       .single();
     if (error) {
-      return NextResponse.json({ error: "Document not found" }, { status: 404 });
+      return adminError(request, "Document not found", 404);
     }
 
     await logAdminAction({
@@ -86,6 +88,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ document: updated });
   } catch (error) {
     console.error("Admin legal update error:", error);
-    return NextResponse.json({ error: "Failed to update legal document" }, { status: 500 });
+    return adminError(request, "Failed to update legal document", 500);
   }
 }

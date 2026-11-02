@@ -1,10 +1,16 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { formatFeedVideos } from "@/features/feed/loadFeed";
-import { apiVideo } from "@/features/feed/mappers";
+import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { ProfileNext } from "@/features/profile/ProfileNext";
+import { getFlowState } from "@/lib/flow/server";
 import "@/features/profile/profile.css";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 type Me = {
   id: string;
@@ -27,11 +33,11 @@ export default async function ProfilePage() {
     supabase.rpc("get_me_data", { p_user_id: user.id }),
     supabase.rpc("get_feed_videos", {
       p_limit: 50,
-      p_cursor_ts: null,
-      p_cursor_id: null,
+      p_cursor_ts: undefined,
+      p_cursor_id: undefined,
       p_creator_id: user.id,
-      p_category_slug: null,
-      p_creator_ids: null,
+      p_category_slug: undefined,
+      p_creator_ids: undefined,
       p_viewer_id: user.id,
     }),
     supabase.rpc("get_public_liked_videos", { p_user_id: user.id, p_limit: 50 }),
@@ -56,10 +62,10 @@ export default async function ProfilePage() {
   const postsRows = (postsResult.data as { videos?: unknown[] } | null)?.videos ?? [];
   const postVideos = formatFeedVideos(postsRows).map(apiVideo);
 
-  function extractItems(raw: unknown): unknown[] {
+  function extractItems(raw: unknown): RawVideo[] {
     if (Array.isArray(raw)) return raw;
     if (raw && typeof raw === "object" && "items" in raw) {
-      const items = (raw as { items?: unknown[] }).items;
+      const items = (raw as { items?: RawVideo[] }).items;
       return Array.isArray(items) ? items : [];
     }
     return [];
@@ -67,7 +73,17 @@ export default async function ProfilePage() {
   const likedVideos = extractItems(likedResult.data).map(apiVideo);
   const savedVideos = extractItems(savedResult.data).map(apiVideo);
 
+  // Request-cached: the (main) layout's enforceFlow() already resolved this,
+  // including the creator-capability query. No second read.
+  const flow = await getFlowState();
+
   return (
-    <ProfileNext me={me} postVideos={postVideos} likedVideos={likedVideos} savedVideos={savedVideos} />
+    <ProfileNext
+      me={me}
+      postVideos={postVideos}
+      likedVideos={likedVideos}
+      savedVideos={savedVideos}
+      canUpload={flow.canUpload}
+    />
   );
 }

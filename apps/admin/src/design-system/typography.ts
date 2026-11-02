@@ -1,6 +1,6 @@
 type FontSizeConfig = [string, { lineHeight: string; letterSpacing?: string; fontWeight?: string }];
 
-// FONT INVARIANT: Geist Sans premium — next/font/google Geist variable --font-geist-sans via src/app/layout.tsx → sans[0]==var(--font-geist-sans). Keep in sync with main app src/design-system/typography.ts
+// FONT INVARIANT: Geist Sans premium  -  next/font/google Geist variable --font-geist-sans via src/app/layout.tsx → sans[0]==var(--font-geist-sans). Keep in sync with main app src/design-system/typography.ts
 export const typography = {
   fontFamily: {
     sans: [

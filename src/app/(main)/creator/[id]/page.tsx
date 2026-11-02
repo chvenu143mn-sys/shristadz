@@ -1,7 +1,7 @@
 ﻿import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
-import { apiCreator, apiVideo } from "@/features/feed/mappers";
+import { apiCreator, apiVideo, type RawCreator, type RawVideo } from "@/features/feed/mappers";
 import CreatorClient from "./CreatorClient";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +33,12 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
     return <CreatorClient creator={null} videos={[]} viewerId={viewer?.id ?? null} initialFollowing={false} />;
   }
 
-  const initialFollowing = Boolean((creator as any)?.isFollowing);
+  const initialFollowing = Boolean((creator as { isFollowing?: unknown } | null)?.isFollowing);
 
   return (
     <CreatorClient
-      creator={apiCreator(creator)}
-      videos={((feed as { videos?: unknown[] } | null)?.videos ?? []).map(apiVideo)}
+      creator={apiCreator(creator as unknown as RawCreator)}
+      videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
       viewerId={viewer?.id ?? null}
       initialFollowing={initialFollowing}
     />

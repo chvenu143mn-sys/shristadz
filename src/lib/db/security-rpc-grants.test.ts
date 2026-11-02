@@ -17,7 +17,7 @@ function lockedToServiceRole(body: string, signature: string): boolean {
   );
 }
 
-describe("SEC-006 — record_deal_event is service_role-only", () => {
+describe("SEC-006  -  record_deal_event is service_role-only", () => {
   it("locks the RPC to service_role", () => {
     expect(
       lockedToServiceRole(
@@ -28,7 +28,7 @@ describe("SEC-006 — record_deal_event is service_role-only", () => {
   });
 });
 
-describe("SEC-007 — measurement write RPCs are service_role-only", () => {
+describe("SEC-007  -  measurement write RPCs are service_role-only", () => {
   const file = "202610120002_measurement_rpc_service_role_only.sql";
 
   it.each([
@@ -49,7 +49,7 @@ describe("SEC-007 — measurement write RPCs are service_role-only", () => {
   });
 });
 
-describe("SEC-011 — creator_100 roster is not public", () => {
+describe("SEC-011  -  creator_100 roster is not public", () => {
   it("drops the unconditional select policy when the table still exists", () => {
     const body = sql("202610120003_creator_100_roster_lockdown.sql");
     expect(body).toMatch(/to_regclass\('public\.creator_100'\)/);
@@ -58,7 +58,7 @@ describe("SEC-011 — creator_100 roster is not public", () => {
   });
 });
 
-describe("SEC-012 — security_event_log is service_role-only", () => {
+describe("SEC-012  -  security_event_log is service_role-only", () => {
   it("revokes every overload by proname, because the function is not in the repo", () => {
     const body = sql("202610120004_security_event_log_service_role_only.sql");
     expect(body).toMatch(/p\.proname = 'security_event_log'/);
@@ -68,7 +68,7 @@ describe("SEC-012 — security_event_log is service_role-only", () => {
   });
 });
 
-describe("SEC-013 — csp_reports is not writable by the anon key", () => {
+describe("SEC-013  -  csp_reports is not writable by the anon key", () => {
   it("revokes the anon INSERT grant and narrows the policy to service_role", () => {
     const body = sql("202610120005_csp_reports_insert_revoke.sql");
     expect(body).toMatch(/revoke insert on public\.csp_reports from anon;/);

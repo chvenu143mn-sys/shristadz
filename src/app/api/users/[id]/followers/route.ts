@@ -4,9 +4,9 @@ import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
-// Follower lists are public data keyed by user GUID — safe to share.
+// Follower lists are public data keyed by user GUID  -  safe to share.
 const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
-// The /me shorthand resolves to a different user per session — never shared.
+// The /me shorthand resolves to a different user per session  -  never shared.
 const ME_CACHE = noStoreHeaders();
 
 export async function GET(
@@ -44,7 +44,7 @@ export async function GET(
   const { data, error } = await supabase.rpc("get_followers", {
     p_user_id: userId,
     p_limit: 50,
-    p_cursor: cursor ?? null,
+    p_cursor: cursor ?? undefined,
   });
   if (error) {
     console.error("Followers list error:", error);

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/Toast";
-import { Sheet } from "@/components/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
+import { Sheet } from "@/lib/ui/Sheet";
 import { storageService } from "@/services/storage";
 import { BEAUTY_PROFILE_KEY, type BeautyProfile } from "@/lib/constants";
 import { UploadTopbar } from "./parts/UploadTopbar";
@@ -63,7 +63,9 @@ export function UploadNext() {
           setConcerns((prev) => (prev.length === 0 ? saved.concerns.slice(0, 3) : prev));
         if (saved.priceBand) setPriceBand((prev) => prev ?? saved.priceBand);
       }
-    } catch {}
+    } catch {
+      // Restoring a saved draft is a convenience  -  without storage the form simply starts empty.
+    }
   }, []);
 
   useEffect(() => {
@@ -99,7 +101,7 @@ export function UploadNext() {
       : products.length === 0
         ? "Link at least 1 product to post."
         : productsIncomplete
-          ? "Finish product details — title, link, prices and photo."
+          ? "Finish product details  -  title, link, prices and photo."
           : caption.trim().length === 0
             ? "Add a caption to describe your review."
             : !category
@@ -116,7 +118,7 @@ export function UploadNext() {
 
   const handlePublishAttempt = () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      const message = "You are offline. Reconnect to post your video — your progress is kept.";
+      const message = "You are offline. Reconnect to post your video  -  your progress is kept.";
       setError(message);
       toast(message);
       return;
@@ -363,7 +365,7 @@ export function UploadNext() {
             } else if (products.length < 3) {
               setProducts((prev) => [...prev, p]);
             } else {
-              toast("Max 3 products — remove one to add another");
+              toast("Max 3 products  -  remove one to add another");
             }
             setProductSheetOpen(false);
             setEditingIndex(null);

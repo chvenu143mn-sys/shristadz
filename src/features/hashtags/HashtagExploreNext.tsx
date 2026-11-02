@@ -47,13 +47,17 @@ function useRecentSearches(): {
     try {
       const raw = localStorage.getItem(RECENT_STORAGE_KEY);
       if (raw) setQueries(JSON.parse(raw));
-    } catch {}
+    } catch {
+      // Unreadable or corrupt history starts the recents list empty.
+    }
   }, []);
 
   const persist = (newQueries: string[]) => {
     try {
       localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(newQueries.slice(0, MAX_RECENT)));
-    } catch {}
+    } catch {
+      // Recents are convenience only; a quota error must not fail the hashtag query.
+    }
     setQueries(newQueries.slice(0, MAX_RECENT));
   };
 
@@ -97,7 +101,7 @@ function fetchTrending(query: string, page: number): Promise<HashtagResponse | {
     .then(async (r) => {
       if (!r.ok) {
         const data = await r.json().catch(() => null);
-        // Both error envelopes are live on this route's siblings — a plain
+        // Both error envelopes are live on this route's siblings  -  a plain
         // string and `{code, message}`. Reading only `.message` swallowed the
         // server diagnostic whenever the string shape won.
         throw new Error(apiErrorMessage(data?.error, `Request failed (${r.status})`));

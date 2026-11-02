@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
-import { apiBrandCard, apiVideo } from "@/features/feed/mappers";
+import { apiBrandCard, apiVideo, type RawBrand, type RawVideo } from "@/features/feed/mappers";
 import BrandClient from "./BrandClient";
 
 export const dynamic = "force-dynamic";
@@ -36,15 +36,15 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
 
   if (videosError) {
     console.error("[brand/[id]] get_feed_videos failed:", videosError.message);
-    return <BrandClient brand={apiBrandCard(brand)} videos={[]} viewerId={viewer?.id ?? null} initialFollowing={Boolean((brand as any)?.isFollowing)} />;
+    return <BrandClient brand={apiBrandCard(brand as unknown as RawBrand)} videos={[]} viewerId={viewer?.id ?? null} initialFollowing={Boolean((brand as { isFollowing?: unknown } | null)?.isFollowing)} />;
   }
 
-  const initialFollowing = Boolean((brand as any)?.isFollowing);
+  const initialFollowing = Boolean((brand as { isFollowing?: unknown } | null)?.isFollowing);
 
   return (
     <BrandClient
-      brand={apiBrandCard(brand)}
-      videos={((feed as { videos?: unknown[] } | null)?.videos ?? []).map(apiVideo)}
+      brand={apiBrandCard(brand as unknown as RawBrand)}
+      videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
       viewerId={viewer?.id ?? null}
       initialFollowing={initialFollowing}
     />

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Json } from "@/types/database.types";
 import { consumeMany, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import {
   capViewProgress,
@@ -47,8 +48,6 @@ type InteractionEvent = {
     | "progress"
     | "product_open"
     | "store_click"
-    | "weekly_click"
-    | "landing_view"
     | "profile_visit"
     | "product_impression"
     | "coupon_copy";
@@ -108,7 +107,7 @@ export async function POST(request: NextRequest) {
   // IP + product. They were previously unthrottled, which let a caller inflate
   // creator CTR, per-product clicks and the earnings ledger.
   // profile_visit: GUID target required, 4/min/IP/profile (reload loops).
-  // product_impression: separate 30/min/IP/product budget — impressions can
+  // product_impression: separate 30/min/IP/product budget  -  impressions can
   // never consume the commerce budget above.
   // coupon_copy: its own 10/min/IP/product budget.
   const [views, products, profiles, impressions, coupons] = await Promise.all([
@@ -143,24 +142,69 @@ export async function POST(request: NextRequest) {
   );
   const rpcEvents = toRpcEvents(sourced);
 
-  const supabase = await createClient();
+  // Phase 1 security fix (P0): Resolve the viewer identity from a validated
+  // server-side session, NOT from the request body. The old code used
+  // createClient() (anon key + session JWT), which meant record_events_batch
+  // was directly callable by anon/authenticated roles  -  bypassing this
+  // route's validation, rate limiting, and origin checks.
+  //
+  // The trusted RPC record_events_batch_trusted accepts an explicit p_viewer_id
+  // parameter. We pass the verified session user's ID (or NULL for anonymous
+  // beacon requests). The RPC function itself cannot be called by anon or
+  // authenticated  -  it is service_role-only, so no public caller can spoof
+  // another user's identity by fabricating a parameter.
+  const sessionSupabase = await createClient();
+  let viewerId: string | null = null;
+  try {
+    const { data: { user } } = await sessionSupabase.auth.getUser();
+    if (user) viewerId = user.id;
+  } catch {
+    // Unauthenticated beacon  -  viewerId remains null. Preserves the existing
+    // anonymous analytics behavior (events inserted with viewer_id = NULL).
+  }
 
-  const promises: Promise<unknown>[] = [
-    Promise.resolve(supabase.rpc("record_events_batch", { p_events: rpcEvents })).then(() => {}),
+  const admin = createAdminClient();
+
+  const promises: Promise<{ name: string; error: unknown }>[] = [
+    Promise.resolve(
+      admin.rpc("record_events_batch_trusted", {
+        p_events: rpcEvents as unknown as Json,
+        // Null viewer = anonymous beacon; the function tolerates null via
+        // coalesce(p_viewer_id, '')  -  verified against the live function body.
+        p_viewer_id: viewerId as unknown as string,
+      })
+    ).then(
+      (res) => ({ name: "record_events_batch_trusted", error: (res as { error?: unknown })?.error ?? null }),
+      (err) => ({ name: "record_events_batch_trusted", error: err })
+    ),
   ];
 
   if (viewIds.length > 0) {
     // increment_views_batch is service_role-only: exposing it to anon let
     // anyone inflate any video's viewCount directly via PostgREST, bypassing
     // this route's rate limit, origin check and per-video view throttle.
-    const admin = createAdminClient();
     promises.push(
-      Promise.resolve(admin.rpc("increment_views_batch", { p_ids: viewIds })).then(() => {})
+      Promise.resolve(admin.rpc("increment_views_batch", { p_ids: viewIds })).then(
+        (res) => ({ name: "increment_views_batch", error: (res as { error?: unknown })?.error ?? null }),
+        (err) => ({ name: "increment_views_batch", error: err })
+      )
     );
   }
 
   try {
-    await Promise.allSettled(promises);
+    const settled = await Promise.all(promises);
+    for (const { name, error } of settled) {
+      // Fire-and-forget for the beacon sender (always 204 below), but loud in
+      // server logs. A missing RPC once dropped every analytics event for two
+      // days with no error surfaced anywhere.
+      if (error) {
+        console.error(
+          "[events/batch] RPC failed:",
+          name,
+          error instanceof Error ? error.message : String((error as { message?: unknown })?.message ?? error)
+        );
+      }
+    }
   } catch {
     // fire-and-forget: never surface errors to the beacon sender
   }

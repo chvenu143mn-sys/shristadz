@@ -18,7 +18,7 @@ export function VerifyEmailResend() {
     try {
       await createClient().auth.resend({ type: "signup", email: email.trim() });
     } catch {
-      // Deliberately swallowed — same response either way, no enumeration.
+      // Deliberately swallowed  -  same response either way, no enumeration.
     }
     setState("done");
   };

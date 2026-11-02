@@ -54,6 +54,7 @@ type AdminClient = ReturnType<typeof createServiceClient>;
 async function setOnboarded(admin: AdminClient, userId: string): Promise<void> {
   await admin
     .from("User")
+    // @ts-expect-error no Database generic on the service client, so row payloads resolve to never
     .update({ onboardingCompletedAt: new Date().toISOString(), onboardingStep: "DONE" })
     .eq("id", userId);
 }
@@ -73,8 +74,11 @@ export async function markOnboarded(userId: string): Promise<void> {
     const admin = createServiceClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    // @ts-expect-error an untyped client is not assignable to the AdminClient alias
     await setOnboarded(admin, userId);
-  } catch {}
+  } catch {
+    // The credential guard above already returns early, so a failed seed degrades the downstream assertion instead of throwing here.
+  }
 }
 
 export function lastE2eUserId(): string | null {
@@ -105,7 +109,9 @@ export async function seedUnreadNotification(userId: string): Promise<void> {
       isRead: false,
       data: {},
     });
-  } catch {}
+  } catch {
+    // Without credentials the helper is a no-op above, so a failed insert degrades the badge assertion rather than aborting the suite.
+  }
 }
 
 export async function setUserRole(userId: string, role: "USER" | "CREATOR" | "BRAND" | "ADMIN"): Promise<void> {
@@ -118,7 +124,9 @@ export async function setUserRole(userId: string, role: "USER" | "CREATOR" | "BR
       auth: { persistSession: false, autoRefreshToken: false },
     });
     await admin.from("User").update({ role }).eq("id", userId);
-  } catch {}
+  } catch {
+    // Same credential guard as above: a failed role grant leaves the user at the default role for the spec to observe.
+  }
 }
 
 export async function loginAsFreshUser(context: BrowserContext, baseUrl = "http://localhost:3000"): Promise<void> {
@@ -153,6 +161,7 @@ export async function loginAsFreshUser(context: BrowserContext, baseUrl = "http:
   // onboarding here (the same grandfathering migration 202609230001 applies to
   // pre-existing accounts). Specs that test the gate itself must use
   // installSessionCookie(), which deliberately leaves onboarding incomplete.
+  // @ts-expect-error an untyped client is not assignable to the AdminClient alias
   await setOnboarded(admin, data.user.id);
 
   const { data: signIn, error: signInError } = await admin.auth.signInWithPassword({ email, password });
@@ -265,14 +274,47 @@ export async function seedBrandProfile(userId: string, brandName = "E2E Brand"):
   }
   const now = new Date().toISOString();
   const { error } = await admin.from("BrandProfile").insert({
+    // @ts-expect-error no Database generic, so column keys are not checked
     id: crypto.randomUUID(),
     userId,
     brandName,
+    // @ts-expect-error no Database generic, so category resolves to never
     categoryId: category.id,
     createdAt: now,
     updatedAt: now,
   });
   if (error) throw new Error(`seedBrandProfile: BrandProfile insert failed: ${error.message}`);
+}
+
+/**
+ * Ensures the default DealCategory row the deal route hardcodes exists.
+ *
+ * POST /api/deals/new falls back to DEFAULT_CATEGORY_SLUG = "main" when the
+ * request carries no category, and reserve_deal_post() resolves that slug
+ * against DealCategory with `isActive = true`. The table is admin-managed
+ * (apps/admin /deal-categories) and ships EMPTY, so on a fresh database every
+ * deal post is answered 403 DEAL_LIMIT_REACHED — indistinguishable from a real
+ * quota exhaustion. Idempotent: safe to call before every deal fixture.
+ */
+export async function ensureDealCategory(slug = "main", name = "Main"): Promise<void> {
+  const admin = service();
+  const { data: existing, error: readErr } = await admin
+    .from("DealCategory")
+    .select("id")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (readErr) throw new Error(`ensureDealCategory: lookup failed: ${readErr.message}`);
+  if (existing) return;
+
+  const { error } = await admin.from("DealCategory").insert({
+    // @ts-expect-error no Database generic on the service client, so the insert values resolve to never[]
+    id: crypto.randomUUID(),
+    name,
+    slug,
+    slotCount: 10,
+    isActive: true,
+  });
+  if (error) throw new Error(`ensureDealCategory: insert failed: ${error.message}`);
 }
 
 /**
@@ -302,6 +344,7 @@ export async function seedBrandApplication(
   const id = crypto.randomUUID();
   const status = overrides.status ?? "PENDING";
   const { error } = await admin.from("BrandApplication").insert({
+    // @ts-expect-error no Database generic, so column keys are not checked
     id,
     userId,
     status,
@@ -342,6 +385,7 @@ export async function seedCreatorApplication(
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
   const { error } = await admin.from("CreatorApplication").insert({
+    // @ts-expect-error no Database generic, so column keys are not checked
     id,
     userId,
     status,
@@ -355,6 +399,171 @@ export async function seedCreatorApplication(
   });
   if (error) throw new Error(`seedCreatorApplication: insert failed: ${error.message}`);
   return id;
+}
+
+export type FeedFixture = { creatorId: string; videoIds: string[] };
+
+// Bunny GUIDs already transcoded in this library (the same pool
+// scripts/seed-dev-videos.js publishes) — the stream zone's referer allowlist
+// covers localhost:3000, so the e2e browser can load them rather than mount a
+// dead src.
+const FEED_FIXTURE_GUIDS = [
+  "5e55f881-9470-4c2d-b655-fdcd1317b94b",
+  "4634e7a4-a6df-4855-86f1-d473371c947b",
+  "b10f858e-1be3-4601-b103-aa05d5e251b6",
+  "dece3860-894a-4211-bc15-f775c6a41b25",
+];
+
+/**
+ * Drops the shared guest-feed cache that /api/feed writes — key shape
+ * `feed:anon:<limit>:<tab>:<category>` (src/features/feed/loadFeed.ts →
+ * src/lib/redis.ts, 60s TTL). Guest *page* renders bypass it (the feed page
+ * passes skipAuth, which forces isAnonFeed false), but the /api/feed probe in
+ * feed.spec.ts does not: any guest /api/feed hit from an earlier spec can pin
+ * an empty feed for a full minute after the seed, which is exactly the state
+ * the data-dependent guards skip on. No-op when Upstash is not configured —
+ * cachedJson is then a passthrough, so there is nothing to drop.
+ */
+async function clearAnonFeedCache(): Promise<void> {
+  loadEnv({ path: join(process.cwd(), ".env.local") });
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  if (!url || !token) return;
+  try {
+    const post = async (commands: unknown[][]): Promise<unknown[]> => {
+      const res = await fetch(`${url}/pipeline`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(commands),
+        signal: AbortSignal.timeout(2000),
+      });
+      if (!res.ok) throw new Error(`pipeline responded ${res.status}`);
+      return ((await res.json()) as Array<{ result: unknown }>).map((row) => row.result);
+    };
+    const [keys] = await post([["KEYS", "feed:anon:*"]]);
+    if (!Array.isArray(keys)) return;
+    const targets = keys.filter((key): key is string => typeof key === "string" && key.length > 0);
+    if (targets.length === 0) return;
+    await post(targets.map((key) => ["DEL", key]));
+  } catch {
+    // Best-effort: a failed bust only leaves an empty pre-seed read cached until
+    // its 60s TTL lapses — the guards then skip, i.e. the suite degrades to the
+    // exact behaviour it has today rather than to a failure.
+  }
+}
+
+/**
+ * Seeds a dedicated fixture creator plus `count` PUBLISHED videos so the three
+ * data-dependent guards in feed.spec.ts (deep-link resolution, windowed player,
+ * first-slide priority) execute instead of self-skipping on an empty database
+ * — TODO-019.
+ *
+ * The insert mirrors scripts/seed-dev-videos.js rather than calling
+ * publish_video(), which always writes status 'PENDING' and demands a live
+ * VideoUpload session; flipping moderation state is service-role-only
+ * (tr_video_status_protect), so a fixture has to insert as service role with
+ * status already 'PUBLISHED'. Ids and the creator handle both carry an "e2e"
+ * marker so src/app/sitemap.ts's fixture guard keeps them out of the sitemap
+ * even if this ever runs against the wrong database.
+ *
+ * Throws on failure (same contract as the seed helpers above); callers that
+ * must not fail their suite catch the error and keep their skip guard.
+ */
+export async function seedFeedVideos(count = 3): Promise<FeedFixture> {
+  const admin = service();
+  const { data: category, error: categoryError } = await admin
+    .from("Category")
+    .select("id")
+    .limit(1)
+    .maybeSingle();
+  if (categoryError) throw new Error(`seedFeedVideos: Category lookup failed: ${categoryError.message}`);
+  if (!category) throw new Error("seedFeedVideos: no Category row to reference (Video.categoryId)");
+
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email: `e2efeed-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@getnayi.test`,
+    password: `E2e-Pass-${Math.random().toString(36).slice(2, 14)}1`,
+    email_confirm: true,
+  });
+  if (createError || !created.user) throw new Error(`seedFeedVideos: createUser failed: ${createError?.message}`);
+  const creatorId = created.user.id;
+
+  // handle_new_user() writes only the core columns, while video_visibility_ok()
+  // gates a guest feed on isPrivateAccount = false and videoVisibility =
+  // 'everyone' — pin both instead of trusting column defaults.
+  const { error: privacyError } = await admin
+    .from("User")
+    // @ts-expect-error no Database generic on the service client, so row payloads resolve to never
+    .update({ isPrivateAccount: false, videoVisibility: "everyone" })
+    .eq("id", creatorId);
+  if (privacyError) {
+    await cleanupFeedFixture({ creatorId, videoIds: [] });
+    throw new Error(`seedFeedVideos: creator privacy seed failed: ${privacyError.message}`);
+  }
+
+  const now = Date.now();
+  const videoIds: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const id = `e2e-feed-${crypto.randomUUID()}`;
+    const guid = FEED_FIXTURE_GUIDS[i % FEED_FIXTURE_GUIDS.length];
+    const { error } = await admin.from("Video").insert({
+      // @ts-expect-error no Database generic, so column keys are not checked
+      id,
+      creatorId,
+      title: `[TEST] feed fixture ${i + 1}`,
+      description: "Seeded by helpers.seedFeedVideos() so the feed e2e guards have data (TODO-019).",
+      videoUrl: `https://vz-7dd18b9a-902.b-cdn.net/${guid}/playlist.m3u8`,
+      thumbnailUrl: `https://vz-7dd18b9a-902.b-cdn.net/${guid}/thumbnail.jpg`,
+      duration: 48,
+      status: "PUBLISHED",
+      contentType: "REVIEW",
+      // @ts-expect-error no Database generic, so category resolves to never
+      categoryId: category.id,
+      viewCount: 100 + i * 37,
+      likeCount: 0,
+      commentCount: 0,
+      saveCount: 0,
+      shareCount: 0,
+      createdAt: new Date(now - (i + 1) * 30 * 60 * 1000).toISOString(),
+      updatedAt: new Date(now).toISOString(),
+    });
+    if (error) {
+      await cleanupFeedFixture({ creatorId, videoIds });
+      throw new Error(`seedFeedVideos: Video insert failed: ${error.message}`);
+    }
+    videoIds.push(id);
+  }
+
+  await clearAnonFeedCache();
+  return { creatorId, videoIds };
+}
+
+/**
+ * Removes a seedFeedVideos() fixture FK-first (Video → AuditLog/UsageCounter →
+ * User → auth) and clears the guest-feed cache again, so a later spec cannot
+ * read the deleted rows back out of it. Returns the collected errors instead of
+ * swallowing them, and never throws — afterAll must always be able to finish.
+ */
+export async function cleanupFeedFixture(fixture: FeedFixture): Promise<string[]> {
+  const errors: string[] = [];
+  let admin: AdminClient;
+  try {
+    admin = service();
+  } catch (err) {
+    return [`cleanupFeedFixture: ${err instanceof Error ? err.message : String(err)}`];
+  }
+  const del = async (scope: string, query: PromiseLike<{ error: { message: string } | null }>) => {
+    const { error } = await query;
+    if (error) errors.push(`${scope}: ${error.message}`);
+  };
+  if (fixture.videoIds.length) await del("Video", admin.from("Video").delete().in("id", fixture.videoIds));
+  await del("AuditLog", admin.from("AuditLog").delete().eq("userId", fixture.creatorId));
+  await del("UsageCounter", admin.from("UsageCounter").delete().eq("userId", fixture.creatorId));
+  await del("User", admin.from("User").delete().eq("id", fixture.creatorId));
+  const { error: authErr } = await admin.auth.admin.deleteUser(fixture.creatorId);
+  if (authErr && authErr.status !== 404) errors.push(`auth.deleteUser (${fixture.creatorId}): ${authErr.message}`);
+  await clearAnonFeedCache();
+  if (errors.length) console.error(`[cleanup] cleanupFeedFixture ${fixture.creatorId} failed (${errors.length}):\n- ${errors.join("\n- ")}`);
+  return errors;
 }
 
 export function buildMockJwt(overrides: Record<string, unknown> = {}): string {

@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
+import { clampInt, clampLimit } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") ?? searchParams.get("search") ?? "").trim();
-    const pageParam = parseInt(searchParams.get("page") ?? "1", 10);
-    const limitParam = parseInt(searchParams.get("limit") ?? "50", 10);
-    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
-    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 50;
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 50);
     const offset = (page - 1) * limit;
 
     let query = admin
@@ -86,10 +86,10 @@ export async function GET(request: NextRequest) {
               : `₹${Number(p.priceMin).toFixed(0)} – ₹${Number(p.priceMax).toFixed(0)}`
             : p.priceMin != null
               ? `₹${Number(p.priceMin).toFixed(0)}`
-              : "—",
-        storeName: p.storeName ?? "—",
+              : " - ",
+        storeName: p.storeName ?? " - ",
         categoryId: p.categoryId ?? null,
-        category: p.categoryId ? categoryMap[p.categoryId] ?? p.categoryId.slice(0, 8) : "—",
+        category: p.categoryId ? categoryMap[p.categoryId] ?? p.categoryId.slice(0, 8) : " - ",
         videoCount: p.videoCount ?? 0,
         clickCount: p.clickCount ?? 0,
         linkCount: dup?.total ?? p.videoCount ?? 0,
@@ -112,6 +112,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin catalog API error:", error);
-    return NextResponse.json({ error: "Failed to fetch catalog" }, { status: 500 });
+    return adminError(request, "Failed to fetch catalog", 500);
   }
 }

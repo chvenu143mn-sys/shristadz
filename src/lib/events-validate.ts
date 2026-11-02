@@ -11,8 +11,6 @@ export type BatchEventType =
   | "progress"
   | "product_open"
   | "store_click"
-  | "weekly_click"
-  | "landing_view"
   | "profile_visit"
   | "product_impression"
   | "coupon_copy";
@@ -27,8 +25,6 @@ const KNOWN_TYPES: ReadonlySet<string> = new Set([
   "progress",
   "product_open",
   "store_click",
-  "weekly_click",
-  "landing_view",
   "profile_visit",
   "product_impression",
   "coupon_copy",
@@ -228,7 +224,7 @@ export function toRpcEvents(events: BatchEvent[]): Record<string, unknown>[] {
       case "coupon_copy":
         // Client contract: targetId is the VIDEO id; the product link id
         // rides in meta.productId. Writing targetId into productLinkId
-        // stored the video id as the product and left video_id null —
+        // stored the video id as the product and left video_id null  - 
         // creator analytics showed zero store clicks for every video.
         base["videoId"] = event.targetId;
         if (typeof event.meta?.productId === "string" && event.meta.productId) {

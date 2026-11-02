@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { ChevronLeft, FileQuestion, LayoutGrid } from "lucide-react";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import "@/features/category/category.css";
 
 type Category = {

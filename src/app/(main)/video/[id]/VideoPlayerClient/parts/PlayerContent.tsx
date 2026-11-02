@@ -1,9 +1,10 @@
 "use client";
 
 import { Heart, MessageCircle, Share2, Bookmark, Flag, ChevronRight } from "lucide-react";
-import { Avatar } from "@/components/ui/Avatar";
-import { VerifiedBadge } from "@/components/ui/Badge";
+import { Avatar } from "@/lib/ui/Avatar";
+import { VerifiedBadge } from "@/lib/ui/Badge";
 import { formatCount, formatPrice } from "@/utils/format";
+import { optimizedImageUrl } from "@/lib/image";
 import { HashtagText } from "@/components/HashtagText";
 import { ReportSheet } from "@/components/ReportSheet";
 import { useState } from "react";
@@ -103,7 +104,11 @@ export function PlayerContent({
               className="vp-product-tag"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={post.product.imageUrl} alt="" className="vp-product-thumb" />
+              <img
+                src={optimizedImageUrl(post.product.imageUrl, { width: 80, height: 80, fit: "cover" })}
+                alt=""
+                className="vp-product-thumb"
+              />
               <span className="vp-product-meta">
                 <span className="vp-product-title">{post.product.title}</span>
                 <span className="vp-product-price">{formatPrice(post.product.price)}</span>

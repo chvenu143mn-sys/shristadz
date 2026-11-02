@@ -8,7 +8,7 @@ import { analytics } from "@/services/analytics";
  * surface a prompt with two options (reload / "I'm fine") plus a feedback path.
  *
  * Deliberate guards so calm usage never reads as "stuck":
- * - the feed (/feed) is excluded — watching reels hands-off is normal;
+ * - the feed (/feed) is excluded - watching reels hands-off is normal;
  * - active video playback counts as engagement;
  * - a focused field or a hidden tab pauses detection;
  * - the idle event fires once per idle streak, not on every poll tick;
@@ -34,6 +34,24 @@ const INTERACTION_EVENTS: (keyof DocumentEventMap)[] = [
 export type StuckState = { path: string; idleMs: number };
 export type StuckReport = "reload" | "feedback" | "dismiss";
 
+const STUCK_ACK_KEY = "gn_stuck_acked";
+
+function readAcked(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return sessionStorage.getItem(STUCK_ACK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function clearAck() {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(STUCK_ACK_KEY);
+  } catch {}
+}
+
 export function useStuckDetection(): {
   stuck: StuckState | null;
   dismiss: () => void;
@@ -42,7 +60,11 @@ export function useStuckDetection(): {
   const [stuck, setStuck] = useState<StuckState | null>(null);
   const lastInteraction = useRef(0);
   const reported = useRef(false);
-  const acknowledged = useRef(false);
+  const acknowledgedRef = useRef(false);
+
+  useEffect(() => {
+    acknowledgedRef.current = readAcked();
+  }, []);
 
   useEffect(() => {
     lastInteraction.current = Date.now();
@@ -50,13 +72,14 @@ export function useStuckDetection(): {
     const bump = () => {
       lastInteraction.current = Date.now();
       reported.current = false;
-      acknowledged.current = false;
+      acknowledgedRef.current = false;
+      clearAck();
       setStuck(null);
     };
     INTERACTION_EVENTS.forEach((e) => document.addEventListener(e, bump, { passive: true }));
 
     const timer = setInterval(() => {
-      if (acknowledged.current) return;
+      if (acknowledgedRef.current) return;
       if (document.visibilityState === "hidden") return;
       const path = window.location.pathname;
       if (SILENT_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) return;
@@ -86,7 +109,10 @@ export function useStuckDetection(): {
   }, []);
 
   const dismiss = useCallback(() => {
-    acknowledged.current = true;
+    acknowledgedRef.current = true;
+    try {
+      sessionStorage.setItem(STUCK_ACK_KEY, "1");
+    } catch {}
     setStuck(null);
   }, []);
 

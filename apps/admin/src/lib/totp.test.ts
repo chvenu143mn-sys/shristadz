@@ -24,7 +24,7 @@ const RFC_HOTP = [
 
 const STEP = 30;
 
-describe("admin totpAt (RFC 4226 vectors)", () => {
+describe("totpAt (RFC 4226 vectors)", () => {
   it.each(RFC_HOTP.map((code, counter) => [counter, code]))(
     "counter %i matches the published HOTP value",
     (counter, code) => {
@@ -42,7 +42,7 @@ describe("admin totpAt (RFC 4226 vectors)", () => {
   });
 });
 
-describe("admin totpMatches", () => {
+describe("totpMatches", () => {
   it("accepts the code for the exact instant and nothing else", () => {
     expect(totpMatches(RFC_SECRET, 0, RFC_HOTP[0])).toBe(true);
     expect(totpMatches(RFC_SECRET, 0, RFC_HOTP[1])).toBe(false);
@@ -60,7 +60,7 @@ describe("admin totpMatches", () => {
   });
 });
 
-describe("admin verifyTotp replay window", () => {
+describe("verifyTotp replay window", () => {
   let now = 0;
 
   beforeEach(() => {
@@ -78,10 +78,15 @@ describe("admin verifyTotp replay window", () => {
   });
 
   it("accepts the previous and next step but rejects two steps out", () => {
-    expect(verifyTotp(RFC_SECRET, totpAt(RFC_SECRET, now - STEP))).toBe(true);
-    expect(verifyTotp(RFC_SECRET, totpAt(RFC_SECRET, now + STEP))).toBe(true);
-    expect(verifyTotp(RFC_SECRET, totpAt(RFC_SECRET, now - 2 * STEP))).toBe(false);
-    expect(verifyTotp(RFC_SECRET, totpAt(RFC_SECRET, now + 2 * STEP))).toBe(false);
+    const previous = totpAt(RFC_SECRET, now - STEP);
+    const next = totpAt(RFC_SECRET, now + STEP);
+    const tooOld = totpAt(RFC_SECRET, now - 2 * STEP);
+    const tooNew = totpAt(RFC_SECRET, now + 2 * STEP);
+
+    expect(verifyTotp(RFC_SECRET, previous)).toBe(true);
+    expect(verifyTotp(RFC_SECRET, next)).toBe(true);
+    expect(verifyTotp(RFC_SECRET, tooOld)).toBe(false);
+    expect(verifyTotp(RFC_SECRET, tooNew)).toBe(false);
   });
 
   it("narrows to the current step when window is 0", () => {
@@ -114,7 +119,7 @@ describe("admin verifyTotp replay window", () => {
   });
 });
 
-describe("admin secret handling", () => {
+describe("secret handling", () => {
   it("generates 32 base32 characters and does not repeat", () => {
     const a = generateSecret();
     const b = generateSecret();
@@ -131,8 +136,21 @@ describe("admin secret handling", () => {
     expect(isTotpSecretValid("1111111111111111")).toBe(false);
   });
 
-  it("brands the otpauth URI as the admin app, not the main one", () => {
-    const uri = otpauthUri(RFC_SECRET, "ops@example.com");
+  it("builds a scannable otpauth URI for the account", () => {
+    const uri = otpauthUri(RFC_SECRET, "a+b@example.com");
+    expect(uri.startsWith("otpauth://totp/")).toBe(true);
+    expect(uri).toContain("issuer=Getnayi&");
+    expect(uri).toContain("digits=6");
+    expect(uri).toContain("period=30");
+    expect(uri).toContain("algorithm=SHA1");
+    expect(decodeURIComponent(uri.split("/").pop()!.split("?")[0])).toBe("Getnayi:a+b@example.com");
+    expect(uri).toContain(`secret=${RFC_SECRET}`);
+  });
+
+  // The admin panel shares this implementation and brands its authenticator
+  // entry differently, so the issuer must be the ONLY thing that differs.
+  it("brands the otpauth URI for the admin app via the issuer parameter", () => {
+    const uri = otpauthUri(RFC_SECRET, "ops@example.com", "Getnayi Admin");
     expect(uri.startsWith("otpauth://totp/")).toBe(true);
     expect(uri).toContain("issuer=Getnayi%20Admin&");
     expect(uri).toContain("digits=6");

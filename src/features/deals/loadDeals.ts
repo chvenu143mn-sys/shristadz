@@ -14,7 +14,7 @@ export type LoadedDeals = {
 
 async function fetchDeals(supabase: Awaited<ReturnType<typeof createClient>>): Promise<LoadedDeals> {
   const [deals, cats] = await Promise.all([
-    withTimeout(supabase.rpc("get_deals", { p_category: null, p_limit: 24, p_offset: 0, p_q: null }), 8000),
+    withTimeout(supabase.rpc("get_deals", { p_category: undefined, p_limit: 24, p_offset: 0, p_q: undefined }), 8000),
     withTimeout(
       supabase.from("Category").select("id, name").order("name", { ascending: true }).limit(12),
       8000

@@ -7,8 +7,7 @@ import { Providers } from "@/providers";
 import { siteUrl } from "@/lib/site";
 import { VitalsReporter } from "@/components/VitalsReporter";
 import { AppUpdater } from "@/components/pwa/AppUpdater";
-import { InstallPrompt } from "@/components/pwa/InstallPrompt";
-import { PushPrompt } from "@/components/pwa/PushPrompt";
+import { PwaPrompts } from "@/components/pwa/PwaPrompts";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { PwaSelfHeal } from "@/components/pwa/PwaSelfHeal";
@@ -31,36 +30,28 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: {
-    default: "Getnayi — Discover. Learn. Shop Confidently.",
+    default: "Getnayi - Product Discovery Through Video Reviews",
     template: "%s | Getnayi",
   },
   description:
-    "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
+    "Getnayi is India's video-first social commerce platform. Discover products through authentic short-form video reviews, tutorials, and demos from real creators. Shop with confidence using honest disclosure labels.",
   manifest: "/manifest.json",
-  // NO default `alternates.canonical` here. Layout metadata is inherited by
-  // every route that does not override it, and a root-level `canonical: "/"`
-  // pointed the whole site at https://www.getnayi.com — a URL that redirects to
-  // /feed — so Google could not select a canonical for any page. Indexable
-  // routes declare their own self-canonical instead (see docs/seo).
   openGraph: {
-    title: "Getnayi — Discover. Learn. Shop Confidently.",
+    title: "Getnayi - Product Discovery Through Video Reviews",
     description:
-      "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
+      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on Getnayi.",
     type: "website",
     siteName: "Getnayi",
-    locale: "en_US",
-    images: [{ url: "/social/og-image.png", width: 1200, height: 630, alt: "Getnayi — Short-form video product discovery" }],
+    locale: "en_IN",
+    images: [{ url: "/social/og-image.png", width: 1200, height: 630, alt: "Getnayi - Product Discovery Through Video Reviews" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Getnayi — Discover. Learn. Shop Confidently.",
+    title: "Getnayi - Product Discovery Through Video Reviews",
     description:
-      "Short-form video product discovery. Find products through reviews, tutorials, and demos from creators and brands.",
+      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on Getnayi.",
     images: ["/social/og-image.png"],
   },
-  // No global robots tag: index,follow is the crawler default, and declaring
-  // it here collides with page-level noindex (login, reset-password, etc.).
-  // Pages that must stay out of search opt out individually.
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -120,10 +111,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Brand",
+        "@id": `${site}/#brand`,
+        name: "Getnayi",
+        url: site,
+        logo: `${site}/icons/icon-512.png`,
+      },
+      {
         "@type": "Organization",
         "@id": `${site}/#organization`,
         name: "Getnayi",
         url: site,
+        sameAs: [
+          "https://www.instagram.com/getnayi",
+          "https://twitter.com/getnayi",
+        ],
         logo: `${site}/icons/icon-512.png`,
         contactPoint: {
           "@type": "ContactPoint",
@@ -153,6 +155,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         },
       },
       {
+        "@type": "ItemList",
+        "@id": `${site}/#products`,
+        name: "Product Videos on Getnayi",
+        description: "Browse product discovery videos, reviews, tutorials, and demos from creators and brands.",
+        numberOfItems: "10000+",
+      },
+      {
         "@type": "SoftwareApplication",
         "@id": `${site}/#softwareapplication`,
         name: "Getnayi",
@@ -162,7 +171,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
         publisher: { "@id": `${site}/#organization` },
         description:
-          "Getnayi is a video-first social commerce platform where creators share short product videos and viewers shop the looks they see.",
+          "Getnayi is a video-first social commerce platform where creators share short product videos and viewers shop the looks they see. Discover products through authentic reviews, tutorials, and demos.",
       },
     ],
   };
@@ -202,8 +211,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Providers>
         <VitalsReporter />
         <SpeedInsights />
-        <InstallPrompt />
-        <PushPrompt />
+        <PwaPrompts />
         <OfflineIndicator />
         <PwaSelfHeal />
         <StuckUserDetector />

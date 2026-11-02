@@ -1,4 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
+import { getCircuitBreaker } from "./circuit-breaker";
+import { retry } from "./retry";
 
 const STREAM_BASE = "https://video.bunnycdn.com/library";
 const STORAGE_BASE = "https://storage.bunnycdn.com";
@@ -50,15 +52,23 @@ export function isStorageConfigured() {
 
 export async function createStreamVideo(title: string) {
   const { libraryId, apiKey } = streamConfig();
-  const res = await fetch(`${STREAM_BASE}/${libraryId}/videos`, {
-    method: "POST",
-    headers: { AccessKey: apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ title }),
-    signal: AbortSignal.timeout(15_000),
+  const breaker = getCircuitBreaker("bunny_stream");
+  
+  return breaker.execute(async () => {
+    const { result } = await retry(() => 
+      fetch(`${STREAM_BASE}/${libraryId}/videos`, {
+        method: "POST",
+        headers: { AccessKey: apiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+        signal: AbortSignal.timeout(15_000),
+      }),
+      { maxRetries: 2, initialDelayMs: 500 }
+    );
+    
+    if (!result.ok) throw new Error(`Bunny create video failed: ${result.status}`);
+    const data = await result.json() as { guid: string };
+    return data.guid;
   });
-  if (!res.ok) throw new Error(`Bunny create video failed: ${res.status}`);
-  const data = (await res.json()) as { guid: string };
-  return data.guid;
 }
 
 export async function getStreamVideo(guid: string) {
@@ -66,18 +76,17 @@ export async function getStreamVideo(guid: string) {
   if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
     throw new Error("Invalid video guid");
   }
-  const res = await fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
-    headers: { AccessKey: apiKey },
-    signal: AbortSignal.timeout(15_000),
+  const breaker = getCircuitBreaker("bunny_stream");
+  
+  return breaker.execute(async () => {
+    const { result } = await retry(() => fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
+      headers: { AccessKey: apiKey },
+      signal: AbortSignal.timeout(15_000),
+    }), { maxRetries: 2, initialDelayMs: 500 });
+    
+    if (!result.ok) throw new Error(`Bunny get video failed: ${result.status}`);
+    return result.json();
   });
-  if (!res.ok) throw new Error(`Bunny get video failed: ${res.status}`);
-  return res.json() as Promise<{
-    guid: string;
-    title: string;
-    status: number;
-    length: number;
-    thumbnailFileName?: string;
-  }>;
 }
 
 export function streamUrls(guid: string) {
@@ -113,7 +122,7 @@ function signedQueryUrl(path: string, ttlSeconds: number): string {
 }
 
 // Bunny Stream embed view token auth (bunny.net/docs/stream/token-authentication):
-// HEX SHA256(token_security_key + video_id + expiration). Optional — only needed
+// HEX SHA256(token_security_key + video_id + expiration). Optional  -  only needed
 // if "Embed View Token Authentication" is enabled on the stream library.
 export function signedEmbedUrl(guid: string, opts?: { ttlSeconds?: number }): string {
   const { libraryId, apiKey } = streamConfig();
@@ -139,7 +148,7 @@ export function signedStreamUrl(url: string, ttlSeconds?: number): string {
   if (!url.startsWith(`${base}/`)) return url;
   const path = url.slice(base.length).split("?")[0];
   const ttl = ttlSeconds ?? PLAYBACK_TOKEN_TTL_SECONDS;
-  // This project's Stream pull zone uses referer protection, not token auth —
+  // This project's Stream pull zone uses referer protection, not token auth  - 
   // tokens are inert and ignored. Keep the uniform query-token format for every
   // asset (playlists, segments inherit the referer gate; no token needed per-segment).
   return signedQueryUrl(path, ttl);
@@ -150,13 +159,18 @@ export async function deleteStreamVideo(guid: string) {
   if (!/^[a-zA-Z0-9-]{8,64}$/.test(guid)) {
     throw new Error("Invalid video guid");
   }
-  const res = await fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
-    method: "DELETE",
-    headers: { AccessKey: apiKey },
-    signal: AbortSignal.timeout(15_000),
+  const breaker = getCircuitBreaker("bunny_stream");
+  
+  return breaker.execute(async () => {
+    const { result } = await retry(() => fetch(`${STREAM_BASE}/${libraryId}/videos/${guid}`, {
+      method: "DELETE",
+      headers: { AccessKey: apiKey },
+      signal: AbortSignal.timeout(15_000),
+    }), { maxRetries: 2, initialDelayMs: 500 });
+    
+    if (!result.ok) throw new Error(`Bunny delete failed: ${result.status}`);
+    return true;
   });
-  if (!res.ok) throw new Error(`Bunny delete failed: ${res.status}`);
-  return true;
 }
 
 export async function uploadStorageFile(
@@ -165,39 +179,82 @@ export async function uploadStorageFile(
   contentType = "application/octet-stream"
 ) {
   const { zone, apiKey, cdnHost } = storageConfig();
-  const body = file instanceof Blob
-    ? Buffer.from(await file.arrayBuffer())
-    : file instanceof ArrayBuffer
-      ? Buffer.from(file)
-      : Buffer.from(file);
-  const cleanPath = path.replace(/^\/+/, "");
-  if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
-    throw new Error("Unsafe storage path");
-  }
-  const res = await fetch(`${storageEndpoint()}/${zone}/${cleanPath}`, {
-    method: "PUT",
-    headers: { AccessKey: apiKey, "Content-Type": contentType },
-    body,
-    signal: AbortSignal.timeout(60_000),
+  const breaker = getCircuitBreaker("bunny_storage");
+  
+  return breaker.execute(async () => {
+    const body = file instanceof Blob
+      ? Buffer.from(await file.arrayBuffer())
+      : file instanceof ArrayBuffer
+        ? Buffer.from(file)
+        : Buffer.from(file);
+    const cleanPath = path.replace(/^\/+/, "");
+    if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
+      throw new Error("Unsafe storage path");
+    }
+    const res = await fetch(`${storageEndpoint()}/${zone}/${cleanPath}`, {
+      method: "PUT",
+      headers: { AccessKey: apiKey, "Content-Type": contentType },
+      body,
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(`Bunny storage upload failed: ${res.status} ${txt.slice(0, 200)}`);
+    }
+    return `https://${cdnHost.toLowerCase()}/${cleanPath}`;
   });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    throw new Error(`Bunny storage upload failed: ${res.status} ${txt.slice(0, 200)}`);
-  }
-  return `https://${cdnHost.toLowerCase()}/${cleanPath}`;
 }
 
 export async function deleteStorageFile(path: string) {
   const { zone, apiKey } = storageConfig();
-  const cleanPath = path.replace(/^\/+/, "");
-  if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
-    throw new Error("Unsafe storage path");
-  }
-  const res = await fetch(`${storageEndpoint()}/${zone}/${cleanPath}`, {
-    method: "DELETE",
-    headers: { AccessKey: apiKey },
-    signal: AbortSignal.timeout(15_000),
+  const breaker = getCircuitBreaker("bunny_storage");
+  
+  return breaker.execute(async () => {
+    const cleanPath = path.replace(/^\/+/, "");
+    if (!/^[a-zA-Z0-9._/-]+$/.test(cleanPath) || cleanPath.includes("..")) {
+      throw new Error("Unsafe storage path");
+    }
+    const res = await fetch(`${storageEndpoint()}/${zone}/${cleanPath}`, {
+      method: "DELETE",
+      headers: { AccessKey: apiKey },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) throw new Error(`Bunny storage delete failed: ${res.status}`);
+    return true;
   });
-  if (!res.ok) throw new Error(`Bunny storage delete failed: ${res.status}`);
-  return true;
+}
+
+export function detectImageType(bytes: ArrayBuffer): "jpg" | "png" | "webp" | null {
+  const b = new Uint8Array(bytes.slice(0, 12));
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
+  if (
+    b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+    b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
+  ) {
+    return "webp";
+  }
+  return null;
+}
+
+const MIME: Record<"jpg" | "png" | "webp", string> = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+};
+
+export async function uploadCategoryImage(id: string, bytes: ArrayBuffer): Promise<string> {
+  const ext = detectImageType(bytes);
+  if (!ext) throw new Error("Unsupported image type");
+  const zone = process.env.BUNNY_STORAGE_ZONE!;
+  const apiKey = process.env.BUNNY_STORAGE_API_KEY!;
+  const cdnHost = process.env.BUNNY_STORAGE_CDN_HOSTNAME!;
+  const path = `categories/${id}/${Date.now()}.${ext}`;
+  const res = await fetch(`${STORAGE_BASE}/${zone}/${path}`, {
+    method: "PUT",
+    headers: { AccessKey: apiKey, "Content-Type": MIME[ext] },
+    body: Buffer.from(bytes),
+  });
+  if (!res.ok) throw new Error(`Bunny storage upload failed: ${res.status}`);
+  return `https://${cdnHost}/${path}`;
 }

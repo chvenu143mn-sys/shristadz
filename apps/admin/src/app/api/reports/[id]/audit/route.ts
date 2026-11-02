@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 const LIMIT = 100;
 
@@ -9,21 +10,21 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id } = await params;
 
     const { data: entries, error } = await admin
       .from("admin_audit_log")
-      .select("*")
+      .select("id, action, before, after, created_at, admin_id")
       .eq("resource_type", "Report")
       .eq("resource_id", id)
       .order("created_at", { ascending: false })
       .limit(LIMIT);
     if (error) throw error;
 
-    const adminIds = [...new Set((entries ?? []).map((e) => e.admin_id).filter(Boolean))];
+    const adminIds = [...new Set((entries ?? []).map((e) => e.admin_id).filter((id): id is string => Boolean(id)))];
     const admins: Record<string, { name: string | null; username: string; email: string | null }> = {};
     if (adminIds.length > 0) {
       const { data: profiles } = await admin
@@ -52,6 +53,6 @@ export async function GET(
     return NextResponse.json({ history });
   } catch (error) {
     console.error("Admin report audit API error:", error);
-    return NextResponse.json({ error: "Failed to fetch audit history" }, { status: 500 });
+    return adminError(request, "Failed to fetch audit history", 500);
   }
 }

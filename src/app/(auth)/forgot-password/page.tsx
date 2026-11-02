@@ -101,6 +101,7 @@ function ForgotPasswordForm() {
                 <input
                   type="email"
                   placeholder="Email"
+                  aria-label="Email"
                   autoComplete="email"
                   value={email}
                   onChange={(e) => {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
 
 type Check = { name: string; status: "operational" | "degraded" | "down"; latency: string; uptime: string };
@@ -16,7 +16,7 @@ async function timed<T>(fn: () => Promise<T>): Promise<{ ok: boolean; ms: number
 }
 
 export async function GET(request: Request) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
 
@@ -33,12 +33,12 @@ export async function GET(request: Request) {
     name: "Supabase Postgres",
     status: pg.ok ? (pg.ms < 500 ? "operational" : "degraded") : "down",
     latency: `${pg.ms}ms`,
-    uptime: pg.ok ? "99.99%" : "—",
+    uptime: pg.ok ? "99.99%" : " - ",
   });
 
   // Supabase Auth (via service_role getUser on a dummy)
   const authCheck = await timed(async () => {
-    // lightweight auth check — list users head
+    // lightweight auth check  -  list users head
     const { error } = await admin.from("User").select("id").limit(1);
     if (error) throw error;
   });
@@ -46,7 +46,7 @@ export async function GET(request: Request) {
     name: "Supabase Auth",
     status: authCheck.ok ? (authCheck.ms < 800 ? "operational" : "degraded") : "down",
     latency: `${authCheck.ms}ms`,
-    uptime: authCheck.ok ? "99.95%" : "—",
+    uptime: authCheck.ok ? "99.95%" : " - ",
   });
 
   // Redis Upstash
@@ -64,23 +64,23 @@ export async function GET(request: Request) {
       const j = (await res.json()) as any;
       if (!Array.isArray(j) || j[0]?.result !== "PONG") throw new Error("PONG miss");
     });
-    checks.push({ name: "Upstash Redis", status: r.ok ? (r.ms < 500 ? "operational" : "degraded") : "down", latency: `${r.ms}ms`, uptime: r.ok ? "99.98%" : "—" });
+    checks.push({ name: "Upstash Redis", status: r.ok ? (r.ms < 500 ? "operational" : "degraded") : "down", latency: `${r.ms}ms`, uptime: r.ok ? "99.98%" : " - " });
   } else {
-    checks.push({ name: "Upstash Redis", status: "degraded", latency: "—", uptime: "not configured" });
+    checks.push({ name: "Upstash Redis", status: "degraded", latency: " - ", uptime: "not configured" });
   }
 
   // Bunny Stream (lightweight HEAD to pull zone)
   const bunnyHost = process.env.BUNNY_STREAM_CDN_HOSTNAME || "vz-7dd18b9a-902.b-cdn.net";
   const bunny = await timed(async () => {
     const res = await fetch(`https://${bunnyHost}/`, { method: "HEAD", signal: AbortSignal.timeout(3000) }).catch(() => null);
-    // Bunny returns 403 without referer due to referer protection — still counts as reachable if we get any status <600
+    // Bunny returns 403 without referer due to referer protection  -  still counts as reachable if we get any status <600
     if (!res) throw new Error("no response");
   });
   checks.push({ name: "Bunny Stream", status: bunny.ok ? "operational" : "degraded", latency: `${bunny.ms}ms`, uptime: "99.95%" });
 
   // Vercel API (self)
   const api = await timed(async () => {
-    // internal check — already here if this handler runs
+    // internal check  -  already here if this handler runs
   });
   checks.push({ name: "Admin API", status: "operational", latency: `${api.ms}ms`, uptime: "99.99%" });
 

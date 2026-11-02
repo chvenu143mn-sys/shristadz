@@ -24,7 +24,7 @@ type UseLiveTableOptions = {
 
 /**
  * Subscribes to a table's live changes. The Supabase client reconnects on
- * its own; the channel is torn down on unmount. Handlers should be cheap —
+ * its own; the channel is torn down on unmount. Handlers should be cheap  - 
  * they typically just trigger a refetch, never render remote rows directly.
  */
 export function useLiveTable({ table, event = "*", filter, onEvent, enabled = true }: UseLiveTableOptions) {
@@ -61,7 +61,9 @@ export function useLiveTable({ table, event = "*", filter, onEvent, enabled = tr
       if (channel) {
         try {
           void realtimeClient().removeChannel(channel);
-        } catch {}
+        } catch {
+          // The teardown closure already set cancelled = true; an unsubscribe failure must not throw out of effect cleanup.
+        }
       }
     };
   }, [table, event, filter, enabled]);
@@ -71,7 +73,7 @@ type IdleHandler = () => void;
 
 /**
  * Runs `cb` whenever the app returns to a live state: tab becomes visible
- * or the network reconnects. This is the fallback net under realtime —
+ * or the network reconnects. This is the fallback net under realtime  - 
  * it closes reconnect gaps and covers surfaces without a subscription.
  */
 export function useOnLive(handler: IdleHandler) {

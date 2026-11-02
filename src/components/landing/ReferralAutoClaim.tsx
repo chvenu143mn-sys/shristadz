@@ -20,7 +20,9 @@ export function ReferralAutoClaim() {
         if (!cancelled && (data as { ok?: boolean } | null)?.ok) {
           localStorage.removeItem(REFERRAL_CODE_KEY);
         }
-      } catch {}
+      } catch {
+        // Claiming is opportunistic: an invalid or expired code leaves the stored code in place for a later attempt and never blocks the page.
+      }
     })();
     return () => {
       cancelled = true;

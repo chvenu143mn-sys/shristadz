@@ -110,7 +110,7 @@ export async function cachedJson<T>(
     try {
       return JSON.parse(hit) as T;
     } catch (err) {
-      // A cache entry that will not parse is a silent cache-miss forever —
+      // A cache entry that will not parse is a silent cache-miss forever  - 
       // log it so a poisoned key is findable.
       console.error("[redis] cachedJson parse failed:", key, err);
     }

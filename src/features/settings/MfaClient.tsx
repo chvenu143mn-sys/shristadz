@@ -2,8 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Shield, ShieldOff, Copy, Check, RefreshCw, Mail } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
-import { apiErrorMessage } from "@/lib/api-error";
+import { useToast } from "@/lib/ui/Toast";
+import {
+  mfaRequest,
+  type BeginSetupResponse,
+  type EmailAction,
+  type EmailOtpResponse,
+  type RecoveryCodesResponse,
+  type VerifyResponse,
+} from "@/features/settings/mfa-api";
 import "@/features/settings/settings.css";
 
 type MfaState = {
@@ -13,6 +20,22 @@ type MfaState = {
   otpauthUrl?: string;
   secret?: string;
 };
+
+function legacyCopy(text: string): boolean {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export function MfaClient() {
   const { toast } = useToast();
@@ -38,14 +61,10 @@ export function MfaClient() {
     cancelledRef.current = false;
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/mfa");
-      if (res.ok) {
-        const json = await res.json();
-        if (cancelledRef.current) return;
-        setState(json);
-      }
-    } catch {
-      // ignore
+      // Silent by contract: a failed state read leaves the section in its
+      // "not set up" shape rather than painting an error over it.
+      const res = await mfaRequest<MfaState>({ method: "GET" });
+      if (res.ok && !cancelledRef.current) setState(res.json);
     } finally {
       if (!cancelledRef.current) setLoading(false);
     }
@@ -60,25 +79,20 @@ export function MfaClient() {
 
   const beginSetup = useCallback(async () => {
     setError(null);
-    try {
-      const res = await fetch("/api/auth/mfa", {
-        method: "POST",
-      });
-      const json = await res.json();
-      if (res.ok) {
-        setState((s) => ({
-          enabled: json.enabled ?? false,
-          hasSecret: true,
-          secret: json.secret,
-          otpauthUrl: json.otpauthUrl,
-          emailOtpEnabled: json.emailOtpEnabled ?? s?.emailOtpEnabled ?? false,
-        }));
-      } else {
-        setError(apiErrorMessage(json.error, "Could not start MFA setup"));
-      }
-    } catch {
-      setError("Connection error. Try again.");
-    }
+    const res = await mfaRequest<BeginSetupResponse>({
+      method: "POST",
+      errorSink: setError,
+      fallback: "Could not start MFA setup",
+    });
+    if (!res.ok) return;
+    const json = res.json;
+    setState((s) => ({
+      enabled: json.enabled ?? false,
+      hasSecret: true,
+      secret: json.secret,
+      otpauthUrl: json.otpauthUrl,
+      emailOtpEnabled: json.emailOtpEnabled ?? s?.emailOtpEnabled ?? false,
+    }));
   }, []);
 
   const confirmSetup = useCallback(async () => {
@@ -86,21 +100,19 @@ export function MfaClient() {
     setVerifying(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/mfa", {
+      const res = await mfaRequest<VerifyResponse>({
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "verify", code: verifyCode }),
+        body: { action: "verify", code: verifyCode },
+        errorSink: setError,
+        fallback: "Verification failed",
+        // The route answers 200 for a rejected code, so the body decides.
+        accept: (json) => Boolean(json.success),
       });
-      const json = await res.json();
-      if (res.ok && json.success) {
+      if (res.ok) {
         toast("Two-factor authentication is now on");
         setState((s) => s && { ...s, enabled: true });
         setVerifyCode("");
-      } else {
-        setError(apiErrorMessage(json.error, "Verification failed"));
       }
-    } catch {
-      setError("Connection error. Try again.");
     } finally {
       setVerifying(false);
     }
@@ -111,21 +123,17 @@ export function MfaClient() {
     setDisabling(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/mfa", {
+      const res = await mfaRequest({
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "disable", code: disableCode }),
+        body: { action: "disable", code: disableCode },
+        errorSink: setError,
+        fallback: "Could not disable MFA",
       });
-      const json = await res.json();
       if (res.ok) {
         toast("Two-factor authentication is now off");
         setState((s) => s && { ...s, enabled: false, secret: undefined, otpauthUrl: undefined });
         setDisableCode("");
-      } else {
-        setError(apiErrorMessage(json.error, "Could not disable MFA"));
       }
-    } catch {
-      setError("Connection error. Try again.");
     } finally {
       setDisabling(false);
     }
@@ -136,20 +144,17 @@ export function MfaClient() {
     setGenerateBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/mfa", {
+      const res = await mfaRequest<RecoveryCodesResponse>({
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "recovery-codes", code: verifyCode || disableCode }),
+        body: { action: "recovery-codes", code: verifyCode || disableCode },
+        errorSink: setError,
+        fallback: "Could not generate recovery codes",
+        accept: (json) => Boolean(json.codes),
       });
-      const json = await res.json();
-      if (res.ok && json.codes) {
-        setRecoveryCodes(json.codes);
-        toast("Recovery codes generated — save them now");
-      } else {
-        setError(apiErrorMessage(json.error, "Could not generate recovery codes"));
+      if (res.ok) {
+        setRecoveryCodes(res.json.codes as string[]);
+        toast("Recovery codes generated  -  save them now");
       }
-    } catch {
-      setError("Connection error. Try again.");
     } finally {
       setGenerateBusy(false);
     }
@@ -162,46 +167,56 @@ export function MfaClient() {
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
     } catch {
-      // manual copy fallback
+      const ok = legacyCopy(state.secret);
+      if (ok) {
+        setCopying(true);
+        setTimeout(() => setCopying(false), 1500);
+      } else {
+        toast("Copy failed  -  select the code manually");
+      }
     }
-  }, [state?.secret]);
+  }, [state?.secret, toast]);
 
   const copyCodes = useCallback(async () => {
     if (!recoveryCodes) return;
+    const text = recoveryCodes.join("\n");
     try {
-      await navigator.clipboard.writeText(recoveryCodes.join("\n"));
+      await navigator.clipboard.writeText(text);
       setCopying(true);
       setTimeout(() => setCopying(false), 1500);
-    } catch {}
-  }, [recoveryCodes]);
+    } catch {
+      const ok = legacyCopy(text);
+      if (ok) {
+        setCopying(true);
+        setTimeout(() => setCopying(false), 1500);
+      } else {
+        toast("Copy failed  -  select the codes manually");
+      }
+    }
+  }, [recoveryCodes, toast]);
 
   const emailCall = useCallback(
-    async (action: "email-enable-start" | "email-enable" | "email-disable", code?: string) => {
+    async (action: EmailAction, code?: string) => {
       setEmailBusy(true);
       setEmailError(null);
       try {
-        const res = await fetch("/api/auth/mfa", {
+        const res = await mfaRequest<EmailOtpResponse>({
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action, code }),
+          body: { action, code },
+          errorSink: setEmailError,
+          fallback: "Something went wrong",
         });
-        const json = await res.json();
-        if (!res.ok) {
-          setEmailError(apiErrorMessage(json.error, "Something went wrong"));
-          return;
-        }
+        if (!res.ok) return;
         if (action === "email-enable-start") {
           setEmailSent(true);
-          toast("Code sent — check your inbox");
+          toast("Code sent  -  check your inbox");
           return;
         }
-        setState((s) => (s ? { ...s, emailOtpEnabled: json.emailOtpEnabled } : s));
+        setState((s) => (s ? { ...s, emailOtpEnabled: res.json.emailOtpEnabled } : s));
         setEmailCode("");
         setEmailSent(false);
         setEmailConfirmOff(false);
         toast(action === "email-enable" ? "Email codes are now on" : "Email codes are now off");
-      } catch {
-        setEmailError("Connection error. Try again.");
       } finally {
         setEmailBusy(false);
       }
@@ -312,7 +327,7 @@ export function MfaClient() {
             {recoveryCodes && (
               <div className="mt-4 rounded-rsm border border-line bg-surface-2 p-3">
                 <p className="text-micro text-ink-2">
-                  Save these now — they let you sign in if you lose your phone:
+                  Save these now  -  they let you sign in if you lose your phone:
                 </p>
                 <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-micro text-ink">
                   {recoveryCodes.map((c, i) => (
@@ -400,7 +415,7 @@ export function MfaClient() {
           </span>
         </div>
         <p className="st-help pt-2">
-          Get a 6-digit code by email at sign-in. Works everywhere, nothing to install — a good
+          Get a 6-digit code by email at sign-in. Works everywhere, nothing to install  -  a good
           backup for your authenticator app.
         </p>
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Tag, Truck, RefreshCw } from "lucide-react";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { openStoreLink } from "@/lib/open-store";
 import { trackDealTap } from "@/services/analytics";
 import { type DealCard } from "@/lib/deals";
@@ -164,7 +164,7 @@ export function DealsClient({ initialItems, categories, error }: Props) {
             <Tag size={28} strokeWidth={1.75} color="var(--color-ink3)" aria-hidden />
             <p className="dl-empty-title">No deals right now</p>
             <p className="dl-empty-sub">
-              Brands drop offers here — check back soon, or browse Discover for products in videos.
+              Brands drop offers here  -  check back soon, or browse Discover for products in videos.
             </p>
           </div>
         ) : (

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import { Field, inputClass, selectClass, Toggle } from "@/components/admin/form";
 import { Wrench } from "lucide-react";
 
@@ -33,7 +33,7 @@ export default function AdminSettingsPage() {
   if (!s) return <><PageHeader title="Settings" description="Real AppSetting" /><p className="py-8 text-center text-micro text-ink-3">Loading…</p></>;
   return (
     <>
-      <PageHeader title="Settings" description="Real AppSetting — no mock" />
+      <PageHeader title="Settings" description="Real AppSetting  -  no mock" />
 
       <section className="rounded-rmd border border-line bg-surface p-5">
         <h2 className="pb-4 text-body font-semibold text-ink">General</h2>

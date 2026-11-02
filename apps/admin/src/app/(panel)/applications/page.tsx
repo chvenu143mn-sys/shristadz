@@ -4,13 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { FileCheck2, Search } from "lucide-react";
 import { cn } from "@/utils/cn";
 
-const kindFilters = ["all", "brand", "creator"] as const;
-const statusFilters = ["all", "pending", "review", "approved", "rejected"] as const;
+const kindFilters = ["all", "brand", "creator", "elite"] as const;
+const statusFilters = ["all", "pending", "review", "approved", "rejected", "requested"] as const;
 
 const STATUS_LABELS: Record<string, string> = { REVIEW: "in review" };
 
@@ -27,7 +27,7 @@ type Applicant = {
 };
 
 type ApplicationRow = {
-  kind: "brand" | "creator";
+  kind: "brand" | "creator" | "elite";
   id: string;
   userId: string;
   status: string;
@@ -37,7 +37,25 @@ type ApplicationRow = {
   applicant: Applicant;
 };
 
-const REVIEWABLE = new Set(["PENDING", "REVIEW"]);
+// Elite grants are approved with a chosen length (1-3660 days). Presets are
+// month-lengths; the numeric field handles anything between.
+const DURATION_PRESETS = [
+  { label: "1 month", days: 30 },
+  { label: "3 months", days: 90 },
+  { label: "6 months", days: 180 },
+  { label: "9 months", days: 270 },
+  { label: "12 months", days: 365 },
+] as const;
+
+// Brand/creator rows are PENDING or in REVIEW; an EliteGrant is REQUESTED until
+// an admin decides. Offsets (OFFERED/ACTIVE/REJECTED/…) are no longer actionable.
+const REVIEWABLE = new Set(["PENDING", "REVIEW", "REQUESTED"]);
+
+const KIND_LABEL: Record<ApplicationRow["kind"], string> = {
+  brand: "Brand",
+  creator: "Creator",
+  elite: "Elite",
+};
 
 const rowKey = (a: ApplicationRow) => `${a.kind}:${a.id}`;
 
@@ -50,6 +68,8 @@ export default function ApplicationsPage() {
   const [query, setQuery] = useState("");
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
+  const [durationDays, setDurationDays] = useState<number>(30);
+  const [sheetOpenedAt, setSheetOpenedAt] = useState<number>(0);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -86,7 +106,12 @@ export default function ApplicationsPage() {
         const res = await fetch(`/api/applications/${row.kind}/${row.id}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ decision, feedback: feedback || null }),
+          body: JSON.stringify({
+            decision,
+            feedback: feedback || null,
+            // Only an Elite approval needs a length; rejecting never does.
+            ...(row.kind === "elite" && decision === "APPROVE" ? { durationDays } : {}),
+          }),
         });
         if (res.status === 409) {
           const body = await res.json().catch(() => ({}));
@@ -115,7 +140,7 @@ export default function ApplicationsPage() {
         setBusyKey(null);
       }
     },
-    [busyKey, feedback, load]
+    [busyKey, feedback, durationDays, load]
   );
 
   const sheetRow = useMemo(
@@ -123,13 +148,26 @@ export default function ApplicationsPage() {
     [rows, sheetKey]
   );
 
+  const durationValid =
+    Number.isFinite(durationDays) && durationDays >= 1 && durationDays <= 3660;
+
+  // The clock is read once in the row-click handler, never during render: the
+  // preview below is then pure arithmetic on that instant and on durationDays.
+  const durationEndsOn = sheetOpenedAt
+    ? new Date(
+        sheetOpenedAt + (Number.isFinite(durationDays) ? durationDays : 0) * 86_400_000
+      )
+    : null;
+
   const visibleRows = query
     ? rows.filter((r) => {
         const q = query.toLowerCase();
         return (
           r.applicant.username.toLowerCase().includes(q) ||
           (r.applicant.email ?? "").toLowerCase().includes(q) ||
-          String(r.payload.brandName ?? r.payload.displayName ?? "").toLowerCase().includes(q)
+          String(r.payload.brandName ?? r.payload.displayName ?? "").toLowerCase().includes(q) ||
+          // Elite rows carry no brand/display name; search their request note.
+          String(r.payload.note ?? "").toLowerCase().includes(q)
         );
       })
     : rows;
@@ -142,7 +180,7 @@ export default function ApplicationsPage() {
       render: (a) => (
         <div className="min-w-0">
           <p className="truncate font-medium text-ink">{a.applicant.username}</p>
-          <p className="truncate text-micro text-ink-3">{a.applicant.email ?? "—"}</p>
+          <p className="truncate text-micro text-ink-3">{a.applicant.email ?? " - "}</p>
         </div>
       ),
     },
@@ -150,7 +188,7 @@ export default function ApplicationsPage() {
       key: "kind",
       header: "Kind",
       width: 90,
-      render: (a) => <span className="text-ink-2">{a.kind === "brand" ? "Brand" : "Creator"}</span>,
+      render: (a) => <span className="text-ink-2">{KIND_LABEL[a.kind]}</span>,
     },
     {
       key: "payload",
@@ -158,7 +196,7 @@ export default function ApplicationsPage() {
       width: 200,
       render: (a) => (
         <span className="truncate text-ink">
-          {String(a.payload.brandName ?? a.payload.displayName ?? "—")}
+          {String(a.payload.brandName ?? a.payload.displayName ?? a.payload.note ?? " - ")}
         </span>
       ),
     },
@@ -203,7 +241,7 @@ export default function ApplicationsPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search applicant or brand"
+            placeholder="Search applicant, brand or note"
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
         </div>
@@ -245,7 +283,11 @@ export default function ApplicationsPage() {
           <FileCheck2 size={28} strokeWidth={1.75} className="text-ink-3" aria-hidden />
           <p className="text-body text-ink">No applications yet</p>
           <p className="max-w-sm text-micro text-ink-3">
-            Brand and creator applications land here for review. Approve or reject them from the row detail.
+            {kind === "elite"
+              ? "Elite requests land here. Approving one grants a period you choose  -  no charge is made."
+              : kind === "all"
+                ? "Brand and creator applications, plus Elite requests, land here for review. Approve or reject them from the row detail."
+                : `${kind === "brand" ? "Brand" : "Creator"} applications land here for review. Approve or reject them from the row detail.`}
           </p>
         </div>
       ) : (
@@ -256,6 +298,7 @@ export default function ApplicationsPage() {
             rowKey={rowKey}
             onRowClick={(a) => {
               setSheetKey(rowKey(a));
+              setSheetOpenedAt(Date.now());
               setFeedback("");
               setActionError(null);
             }}
@@ -270,7 +313,11 @@ export default function ApplicationsPage() {
         {sheetRow && (
           <div className="p-6">
             <h2 className="text-headline text-ink">
-              {String(sheetRow.payload.brandName ?? sheetRow.payload.displayName ?? "Application")}
+              {sheetRow.kind === "elite"
+                ? "Elite request"
+                : String(
+                    sheetRow.payload.brandName ?? sheetRow.payload.displayName ?? "Application"
+                  )}
             </h2>
             <dl className="mt-4 space-y-2 text-label">
               <div className="flex justify-between gap-4">
@@ -279,11 +326,11 @@ export default function ApplicationsPage() {
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Email</dt>
-                <dd className="text-ink">{sheetRow.applicant.email ?? "—"}</dd>
+                <dd className="text-ink">{sheetRow.applicant.email ?? " - "}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Kind</dt>
-                <dd className="text-ink">{sheetRow.kind === "brand" ? "Brand" : "Creator"}</dd>
+                <dd className="text-ink">{KIND_LABEL[sheetRow.kind]}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Status</dt>
@@ -304,7 +351,7 @@ export default function ApplicationsPage() {
               {Object.entries(sheetRow.payload).map(([key, value]) => (
                 <div key={key} className="flex justify-between gap-4">
                   <dt className="text-ink-3">{key}</dt>
-                  <dd className="max-w-[60%] break-words text-right text-ink">{value ?? "—"}</dd>
+                  <dd className="max-w-[60%] break-words text-right text-ink">{value ?? " - "}</dd>
                 </div>
               ))}
             </dl>
@@ -319,6 +366,53 @@ export default function ApplicationsPage() {
                 className="mt-1 w-full rounded-rsm border border-line bg-surface px-3 py-2 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none disabled:opacity-60"
               />
             </label>
+            {sheetRow.kind === "elite" && REVIEWABLE.has(sheetRow.status) && (
+              <div className="mt-5 rounded-rsm border border-line bg-surface p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-label text-ink">Grant duration</span>
+                  <div className="flex flex-wrap gap-1">
+                    {DURATION_PRESETS.map((preset) => (
+                      <button
+                        key={preset.days}
+                        type="button"
+                        disabled={busyKey !== null}
+                        onClick={() => setDurationDays(preset.days)}
+                        className={cn(
+                          "rounded-full border px-2.5 py-1 text-micro transition",
+                          durationDays === preset.days
+                            ? "border-accent bg-accent text-white"
+                            : "border-line text-ink-3 hover:text-ink"
+                        )}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <label htmlFor="elite-duration" className="text-micro text-ink-3">
+                    Custom days (1–3660)
+                  </label>
+                  <input
+                    id="elite-duration"
+                    type="number"
+                    min={1}
+                    max={3660}
+                    value={durationDays}
+                    disabled={busyKey !== null}
+                    onChange={(e) => setDurationDays(Math.trunc(Number(e.target.value)))}
+                    className="w-24 rounded-rsm border border-line bg-surface px-2 py-1 text-label text-ink focus:border-accent focus:outline-none disabled:opacity-60"
+                  />
+                </div>
+                <p className="mt-2 text-micro text-ink-3">
+                  {durationValid && durationEndsOn
+                    ? `Active from approval until ${durationEndsOn.toLocaleDateString(
+                        "en-IN"
+                      )}  -  no charge is made.`
+                    : "Enter a whole number of days between 1 and 3660."}
+                </p>
+              </div>
+            )}
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <Button
                 variant="ghost"
@@ -343,7 +437,11 @@ export default function ApplicationsPage() {
               <Button
                 variant="primary"
                 size="sm"
-                disabled={busyKey !== null || !REVIEWABLE.has(sheetRow.status)}
+                disabled={
+                  busyKey !== null ||
+                  !REVIEWABLE.has(sheetRow.status) ||
+                  (sheetRow.kind === "elite" && !durationValid)
+                }
                 onClick={() => void review(sheetRow, "APPROVE")}
               >
                 {busyKey === rowKey(sheetRow) ? "Working..." : "Approve"}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
 import { GripVertical, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { toPaise, toRupees } from "@/lib/money";

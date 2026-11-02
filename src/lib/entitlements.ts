@@ -45,6 +45,28 @@ export function entitlementsFor(sub: Subscription): Entitlements {
   return planEntitlements(sub.plan);
 }
 
+/**
+ * Build the subscription from an ALREADY-READ `User` row, without a query.
+ *
+ * Same normalisation getSubscription() applies, so a caller already holding the
+ * plan columns  -  get_my_flow_state is SECURITY DEFINER and returns the true
+ * `User.plan` / `User.planStatus`  -  gets identical entitlements without paying a
+ * second round-trip for a row it is literally holding.
+ *
+ * The three provider fields are not part of the plan decision surface and are
+ * left null: pass this only where plan/status/limits are needed, never where
+ * plan dates or a Razorpay reference are rendered.
+ */
+export function subscriptionFromPlanRow(plan: unknown, planStatus: unknown): Subscription {
+  return {
+    plan: isPlanId(plan) ? plan : "FREE",
+    status: (planStatus as PlanStatus) ?? "NONE",
+    startedAt: null,
+    renewsAt: null,
+    providerRef: null,
+  };
+}
+
 export async function canViewAnalytics(userId: string): Promise<boolean> {
   return entitlementsFor(await getSubscription(userId)).analytics;
 }
@@ -54,17 +76,8 @@ export function currentPeriod(now: Date = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/**
- * Remaining uploads this month. Reads the authoritative counter row; a missing
- * row means zero used (the counter is only created on first reservation).
- */
-export async function getRemainingVideoQuota(
-  userId: string,
-  subscription?: Subscription
-): Promise<{ used: number; limit: number; remaining: number }> {
-  const sub = subscription ?? (await getSubscription(userId));
-  const limit = entitlementsFor(sub).videoLimit;
-
+/** UsageCounter row for the current month; a missing row means zero used. */
+async function videoUploadUsage(userId: string, limit: number): Promise<{ used: number; limit: number; remaining: number }> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("UsageCounter")
@@ -81,15 +94,30 @@ export async function getRemainingVideoQuota(
 }
 
 /**
+ * Remaining uploads this month. Reads the authoritative counter row; a missing
+ * row means zero used (the counter is only created on first reservation).
+ */
+export async function getRemainingVideoQuota(
+  userId: string,
+  subscription?: Subscription
+): Promise<{ used: number; limit: number; remaining: number }> {
+  const sub = subscription ?? (await getSubscription(userId));
+  return videoUploadUsage(userId, entitlementsFor(sub).videoLimit);
+}
+
+/**
  * Atomically reserve one upload slot. Returns false when the plan limit is
- * already reached — callers must not proceed.
+ * already reached  -  callers must not proceed.
  *
  * The limit is passed from here (the single config source) into the SQL
  * function, which performs the check-and-increment under a row lock so
- * concurrent requests cannot both consume the last slot.
+ * concurrent requests cannot both consume the last slot. The limit derives
+ * from the plan row alone  -  the usage counter is not an input, so it is not
+ * read here.
  */
-export async function reserveVideoUpload(userId: string): Promise<boolean> {
-  const { limit } = await getRemainingVideoQuota(userId);
+export async function reserveVideoUpload(userId: string, subscription?: Subscription): Promise<boolean> {
+  const sub = subscription ?? (await getSubscription(userId));
+  const limit = entitlementsFor(sub).videoLimit;
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("reserve_video_upload", {
     p_user_id: userId,
@@ -103,6 +131,111 @@ export async function reserveVideoUpload(userId: string): Promise<boolean> {
 export async function releaseVideoUpload(userId: string): Promise<void> {
   const admin = createAdminClient();
   await admin.rpc("release_video_upload", { p_user_id: userId });
+}
+
+/**
+ * Deal limit configuration per plan. FREE brands cannot post deals.
+ */
+export const DEAL_LIMITS: Record<PlanId, number> = {
+  FREE: 0,
+  PRO: 10,
+  GOLD: 50,
+  ELITE: 200,
+};
+
+/**
+ * Deal slot functions - category-based slot management
+ * Admins control slot quotas via DealCategory.slotCount
+ * 
+ * These functions are now implemented as RPCs in the database.
+ * The entitlements.ts file provides helper functions for the main app.
+ */
+
+export type DealSlotInfo = {
+  available: number;
+  total: number;
+  brandId: string | null;
+};
+
+/**
+ * Check available slots for a category
+ */
+export async function getCategorySlots(categorySlug: string): Promise<DealSlotInfo | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("get_category_slots", {
+    p_category_slug: categorySlug,
+  });
+  if (error) throw error;
+  if (!data || !Array.isArray(data) || data.length === 0) return null;
+  return data[0] as DealSlotInfo;
+}
+
+/**
+ * Reserve a deal slot for a brand
+ * Returns the slot ID if successful, null otherwise
+ */
+export async function reserveDealSlot(userId: string, categorySlug: string): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("reserve_deal_post", {
+    p_user_id: userId,
+    p_category_slug: categorySlug,
+  });
+  if (error) throw error;
+  return typeof data === "string" ? data : null;
+}
+
+/**
+ * Release a reserved deal slot
+ */
+export async function releaseDealSlot(userId: string, categorySlug: string): Promise<void> {
+  const admin = createAdminClient();
+  await admin.rpc("release_deal_post", {
+    p_user_id: userId,
+    p_category_slug: categorySlug,
+  });
+}
+
+/**
+ * Mark a deal slot as used (when deal is published)
+ */
+export async function markDealSlotUsed(userId: string, categorySlug: string): Promise<void> {
+  const admin = createAdminClient();
+  await admin.rpc("mark_deal_used", {
+    p_user_id: userId,
+    p_category_slug: categorySlug,
+  });
+}
+
+/**
+ * Check if user can post deals based on their role
+ * Slot availability is checked at reservation time
+ */
+export async function canPostDeal(userId: string): Promise<{ canPost: boolean; reason?: string }> {
+  const admin = createAdminClient();
+  
+  // Check if user is a BRAND
+  const { data: user, error: userError } = await admin
+    .from("User")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (userError) throw userError;
+
+  if (user?.role !== "BRAND") {
+    return { canPost: false, reason: "Only brand accounts can post deals" };
+  }
+
+  return { canPost: true };
+}
+
+/** Legacy capacity check for backward compatibility */
+export async function checkAndReserveDealSlot(userId: string): Promise<{ success: boolean; code?: string; error?: string }> {
+  const { canPost, reason } = await canPostDeal(userId);
+  if (!canPost) {
+    return { success: false, code: "BRAND_ONLY", error: reason };
+  }
+  return { success: true };
 }
 
 /**
@@ -126,7 +259,7 @@ async function creatorApprovalRequiredInternal(): Promise<boolean> {
     console.error("[entitlements] creator_approval_required read failed", error.message);
     return true;
   }
-  return data?.value === true || data?.value === "true";
+  return String(data?.value ?? "").trim().toLowerCase() === "true";
 }
 
 /**
@@ -187,7 +320,7 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
     if (!(await isApprovedCreator(userId))) {
       // Honest blocked-copy: distinguish never-applied from awaiting-review
       // from approved-but-not-yet-activated. Previously every state got
-      // "Apply to become a creator" — including users whose application was
+      // "Apply to become a creator"  -  including users whose application was
       // already approved on paper but whose role had not flipped yet.
       try {
         const admin = createAdminClient();
@@ -212,7 +345,7 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
             ok: false,
             code: "ACCOUNT_ACTIVATION_PENDING",
             message:
-              "Your application was approved — creator access is being activated. Try again shortly.",
+              "Your application was approved  -  creator access is being activated. Try again shortly.",
           };
         }
       } catch {
@@ -226,9 +359,13 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
     }
   }
 
-  const reserved = await reserveVideoUpload(userId);
+  // One plan read serves the reservation (limit), the denial message and the
+  // post-reservation usage read  -  the chain used to re-read the plan row twice.
+  const subscription = await getSubscription(userId);
+  const limit = entitlementsFor(subscription).videoLimit;
+
+  const reserved = await reserveVideoUpload(userId, subscription);
   if (!reserved) {
-    const { limit } = await getRemainingVideoQuota(userId);
     return {
       ok: false,
       code: "UPLOAD_LIMIT_REACHED",
@@ -236,6 +373,6 @@ export async function gateVideoUpload(userId: string): Promise<UploadGateResult>
     };
   }
 
-  const { remaining } = await getRemainingVideoQuota(userId);
+  const { remaining } = await videoUploadUsage(userId, limit);
   return { ok: true, remaining };
 }

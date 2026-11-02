@@ -38,10 +38,11 @@ describe("nav Deals slot (replaces upload for everyone)", () => {
     expect(document.querySelector('a[href="/upload"]')).toBeNull();
   });
 
-  it("keeps the five regular nav items untouched", () => {
+  it("keeps the four regular nav items untouched (Saved moved to the side nav foot)", () => {
     roleRef.current = null;
     render(<BottomNav />);
-    expect(document.querySelectorAll(".sh-nav-link")).toHaveLength(5);
+    expect(document.querySelectorAll(".sh-nav-link")).toHaveLength(4);
+    expect(document.querySelector('a.sh-nav-cta[href="/deals"]')).not.toBeNull();
   });
 
   it("guest side nav shows the Deals accent block and never an upload link", () => {

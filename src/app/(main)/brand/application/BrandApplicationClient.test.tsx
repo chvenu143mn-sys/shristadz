@@ -15,7 +15,7 @@ vi.mock("@/hooks/useBack", () => ({ useBack: () => vi.fn() }));
 
 vi.mock("@/services/analytics", () => ({ trackEvent: trackEventMock }));
 
-import { BrandApplicationClient } from "./BrandApplicationClient";
+import { BrandApplicationClient, type BrandPathState } from "./BrandApplicationClient";
 
 const FIELD_LABELS = ["Brand name", "Website", "Category", "Contact email", "Pitch"];
 
@@ -192,7 +192,7 @@ describe("BrandApplicationClient error paths", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(
-      "You've reached the limit — try again after the date shown"
+      "You've reached the limit  -  try again after the date shown"
     );
     expect(alert.textContent).toMatch(/\d{1,2} [A-Za-z]{3} \d{4}, \d{2}:\d{2}/);
     expect(screen.getByRole("heading", { level: 1, name: "Brand application" })).toBeInTheDocument();
@@ -291,11 +291,12 @@ describe("BrandApplicationClient approved holding", () => {
     email: "ravi@example.com",
     initial: {
       brandRow: {
-        state: "APPROVED_HOLDING",
-        label: "Approved — Complete your brand profile",
+        state: "APPROVED_HOLDING" as BrandPathState,
+        label: "Approved  -  Complete your brand profile",
         href: "/brand/application",
       },
       creatorCapability: false,
+      brandProfileComplete: false,
     },
   };
 
@@ -303,7 +304,7 @@ describe("BrandApplicationClient approved holding", () => {
     render(<BrandApplicationClient {...approvedProps} />);
 
     expect(screen.getByText(/arriving next/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Approved — Complete your brand profile" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Approved - Complete your brand profile" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /studio/i })).toBeNull();
 
     const offRouteLinks = screen

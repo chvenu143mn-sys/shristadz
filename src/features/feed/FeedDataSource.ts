@@ -2,53 +2,9 @@
 
 import { useCallback, useMemo, useRef } from "react";
 
-export type FeedDisclosure = "SELF_PURCHASED" | "AFFILIATE" | "PAID_PARTNERSHIP";
+import type { FeedDisclosure, FeedVideo } from "@/types/feed";
 
-export type FeedVideo = {
-  id: string;
-  title: string;
-  description: string;
-  videoUrl: string;
-  thumbnailUrl: string;
-  captionTrackUrl?: string | null;
-  duration: number | null;
-  likeCount: number;
-  commentCount: number;
-  saveCount: number;
-  viewCount: number;
-  isLiked: boolean;
-  isSaved: boolean;
-  createdAt: string;
-  disclosure: FeedDisclosure | null;
-  creator: {
-    id: string;
-    username: string;
-    name: string;
-    image: string | null;
-    isVerified: boolean;
-    followerCount: number;
-    isFollowing: boolean;
-    displayName?: string | null;
-  };
-  products: {
-    id: string;
-    title: string;
-    url: string;
-    price: string;
-    mrp: string;
-    discountPercent: string;
-    couponCode: string | null;
-    clickCount: number;
-    imageUrl: string;
-    realImageUrl: string;
-    isAffiliate: boolean;
-    storeName: string | null;
-    goodFor: string | null;
-    skipIf: string | null;
-    urlCheckedAt: string | null;
-  }[];
-  category: string | null;
-};
+export type { FeedDisclosure, FeedVideo };
 
 type FetchFeedResult = {
   videos: FeedVideo[];
@@ -72,7 +28,7 @@ export function useFeedDataSource() {
     });
 
     pendingRef.current.set(key, promise);
-    // De-dupe entry must clear on REJECTION too — otherwise a failed request
+    // De-dupe entry must clear on REJECTION too  -  otherwise a failed request
     // stays in the map forever and every retry replays the same rejection
     // instead of issuing a new fetch (retry becomes a no-op).
     pendingRef.current.get(key)!.finally(() => {
@@ -88,7 +44,9 @@ export function useFeedDataSource() {
       try {
         cached = JSON.parse(sessionStorage.getItem("getnayi:feed-cache") ?? "[]") as FeedVideo[];
         if (cached.find((v: FeedVideo) => v.id === videoId)) return true;
-      } catch {}
+      } catch {
+        // An unreadable cache reads as not-cached, which is the path that triggers the fetch below.
+      }
 
       // Fetch current feed - use fetchFeed from closure
       let hasVideo = false;
@@ -110,8 +68,12 @@ export function useFeedDataSource() {
           );
           const allVideos = [...cached, ...stripped];
           sessionStorage.setItem("getnayi:feed-cache", JSON.stringify(allVideos));
-        } catch {}
-      } catch {}
+        } catch {
+          // The cache write is a perf optimisation: a quota error must not turn a successful lookup into a failure.
+        }
+      } catch {
+        // A failed feed fetch answers false (not in feed); this guard must not throw into the callers navigation path.
+      }
       
       return hasVideo;
     },

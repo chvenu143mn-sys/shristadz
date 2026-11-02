@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { useFeedAuth } from "@/providers/feed-context";
 import { useFeedController, type FeedTab } from "@/features/feed/FeedController";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { getSoundPref, setSoundPref } from "@/features/feed/soundPref";
 import { isAllowedProductUrl } from "@/lib/product-url";
 import { openExternalUrl } from "@/lib/external-link";
@@ -46,7 +46,9 @@ export function useFeedRuntime({
       if (Array.isArray(cached) && cached.length > 0) {
         setCachedVideos((cached as FeedVideo[]).filter((v) => v?.creator));
       }
-    } catch {}
+    } catch {
+      // The cached feed is only a paint optimisation  -  the real fetch runs regardless.
+    }
   }, [initialVideos, initialTab]);
 
   const mergedVideos = useMemo(() => {
@@ -63,7 +65,7 @@ export function useFeedRuntime({
   // The controller re-merges the raw sessionStorage snapshot on every load, so a
   // row cached before a creator purge can still land here. FeedVideo.creator is
   // non-nullable and every consumer (FeedSnap -> getCreatorState) dereferences it
-  // unguarded, which unmounts the whole feed — drop such rows instead.
+  // unguarded, which unmounts the whole feed  -  drop such rows instead.
   const videos = useMemo(() => controller.state.videos.filter((v) => v?.creator), [controller.state.videos]);
   const { loadInitialFeed, loadMore, retry, ensureDeepLinkVideo } = controller;
 
@@ -83,7 +85,7 @@ export function useFeedRuntime({
   // MEASURED persistent-nav height (chromeHeight). Slides fill the stage;
   // the video extends beneath the opaque nav (TikTok-style) and every
   // overlay (dock/creator/rail) is positioned above the real nav edge.
-  // No CSS insets, no snap-height substitutions — one source of truth.
+  // No CSS insets, no snap-height substitutions  -  one source of truth.
 
   const interactions = useFeedInteractions({
     authState,
@@ -208,7 +210,9 @@ export function useFeedRuntime({
     if (restoreRef.current === "restored") {
       try {
         sessionStorage.setItem("getnayi:feed-position", JSON.stringify({ videoId: video.id, at: Date.now() }));
-      } catch {}
+      } catch {
+        // The position hint is restored best-effort; a quota error does not affect playback.
+      }
     }
     if (liveIndex >= videos.length - 3) loadMore();
   }, [liveIndex, videos, loadMore]);
@@ -291,7 +295,9 @@ export function useFeedRuntime({
       const seen = new Set(videosRef.current.map((v) => v.id));
       const unseen = fresh.filter((v) => !seen.has(v.id)).length;
       if (unseen > 0) setNewCount((prev) => Math.max(prev, unseen));
-    } catch {}
+    } catch {
+      // New-posts polling is best-effort: a failed poll just delays the pill until the next tick.
+    }
   }, [initialTab]);
 
   const throttledCheck = useThrottledLive(checkFresh, 20_000);
@@ -316,7 +322,9 @@ export function useFeedRuntime({
         const kept = cached.filter((v: FeedVideo) => !ids.includes(v.id));
         sessionStorage.setItem("getnayi:feed-cache", JSON.stringify(kept));
       }
-    } catch {}
+    } catch {
+      // Trimming hidden videos from the cache is bookkeeping  -  a stale entry costs one extra render, not correctness.
+    }
     restoreAfterRefresh.current = videosRef.current[liveIndexRef.current]?.id ?? null;
     toast("Feed updated");
     await loadInitialFeed();
@@ -324,33 +332,41 @@ export function useFeedRuntime({
 
   const throttledFlush = useThrottledLive(() => void flushRemovals(), 10_000);
 
+  // Narrow subscriptions rather than one `event: "*"` sweep: Video rows are
+  // rewritten on every counter bump, so an unfiltered channel pushed every
+  // view/like/save on the platform here only for the handler to discard it.
+  // DELETEs keep no filter so a hard delete of a published video still lands.
   useLiveTable({
     table: "Video",
-    event: "*",
-    onEvent: ({ eventType, new: row, old: oldRow }) => {
-      const id =
-        eventType === "DELETE"
-          ? String(oldRow.id ?? "")
-          : String((row.id ?? oldRow.id ?? "") as string);
+    event: "INSERT",
+    filter: "status=eq.PUBLISHED",
+    onEvent: ({ new: row }) => {
+      if (String(row.status ?? "") === "PUBLISHED") throttledCheck();
+    },
+  });
+
+  useLiveTable({
+    table: "Video",
+    event: "DELETE",
+    onEvent: ({ old: oldRow }) => {
+      const id = String(oldRow.id ?? "");
       if (!id) return;
-      // A publish anywhere lands here instantly; the pill (not a list jump)
-      // tells the viewer, and tapping it refreshes from the top.
-      if (eventType === "INSERT") {
-        if (String(row.status ?? "") === "PUBLISHED") throttledCheck();
-        return;
-      }
-      if (eventType === "DELETE") {
-        pendingRemovals.current.add(id);
-        throttledFlush();
-        return;
-      }
-      if (eventType === "UPDATE") {
-        const status = String(row.status ?? "");
-        if (status && status !== "PUBLISHED") {
-          pendingRemovals.current.add(id);
-          throttledFlush();
-        }
-      }
+      pendingRemovals.current.add(id);
+      throttledFlush();
+    },
+  });
+
+  useLiveTable({
+    table: "Video",
+    event: "UPDATE",
+    filter: "status=neq.PUBLISHED",
+    onEvent: ({ new: row }) => {
+      const status = String(row.status ?? "");
+      if (!status || status === "PUBLISHED") return;
+      const id = String(row.id ?? "");
+      if (!id) return;
+      pendingRemovals.current.add(id);
+      throttledFlush();
     },
   });
 

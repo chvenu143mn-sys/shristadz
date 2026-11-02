@@ -5,7 +5,7 @@
  *
  * Problem: inside an installed PWA (iOS standalone / Android TWA), links open
  * in an in-app browser window and stay trapped there. Same-origin URLs make it
- * worse — a `/api/r/affiliate?...` hop is same-origin, so it never escapes.
+ * worse  -  a `/api/r/affiliate?...` hop is same-origin, so it never escapes.
  *
  * Strategy, in order:
  *  1. iOS standalone PWA (`navigator.standalone`): Safari escapes via the
@@ -15,7 +15,7 @@
  *  3. Everything else (desktop, mobile browser tab): a normal new-tab open.
  *
  * Tracking is fire-and-forget BEFORE opening so the redirect hop (`/api/r/…`)
- * is never in the user's navigation path — the store opens directly.
+ * is never in the user's navigation path  -  the store opens directly.
  */
 
 type OpenOptions = {
@@ -53,16 +53,18 @@ export function openExternalUrl(url: string, opts: OpenOptions = {}): void {
 
   const target = url;
 
-  // 1) iOS installed PWA — hand off to the real Safari app.
+  // 1) iOS installed PWA  -  hand off to the real Safari app.
   if (isStandalonePwa() && isIOS()) {
     const safari = target.replace(/^https:\/\//i, "x-safari-https://");
     try {
       window.location.href = safari;
       return;
-    } catch {}
+    } catch {
+      // Assigning location.href can throw when the navigation is refused; the anchor hand-off below still runs.
+    }
   }
 
-  // 2) Android — intent:// escapes the WebView to the browser or native app.
+  // 2) Android  -  intent:// escapes the WebView to the browser or native app.
   if (isAndroid()) {
     try {
       const parsed = new URL(target);
@@ -75,10 +77,12 @@ export function openExternalUrl(url: string, opts: OpenOptions = {}): void {
         `S.browser_fallback_url=${encodeURIComponent(target)};end`;
       window.location.href = intent;
       return;
-    } catch {}
+    } catch {
+      // An unparsable URL or a refused intent hand-off falls through to the anchor click below, which every browser accepts.
+    }
   }
 
-  // 3) Desktop and browser tabs — a real new tab. Using an anchor with
+  // 3) Desktop and browser tabs  -  a real new tab. Using an anchor with
   //    target=_blank is what actually escapes an iPhone PWA-less tab and
   //    every desktop browser popup blocker.
   const a = document.createElement("a");

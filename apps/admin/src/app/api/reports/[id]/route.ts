@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id } = await params;
@@ -27,7 +28,7 @@ export async function GET(
 
     if (error) throw error;
     if (!report) {
-      return NextResponse.json({ error: "Report not found" }, { status: 404 });
+      return adminError(request, "Report not found", 404);
     }
 
     let comment: any = null;
@@ -35,7 +36,7 @@ export async function GET(
       const { data } = await admin.from("Comment").select("id, text").eq("id", report.commentId).maybeSingle();
       comment = data;
     }
-    const targetUserIds = [report.profileId, report.creatorId].filter(Boolean);
+    const targetUserIds = [report.profileId, report.creatorId].filter((id): id is string => Boolean(id));
     const targetUsers: any[] = targetUserIds.length
       ? (await admin.from("User").select("id, username, name").in("id", targetUserIds)).data ?? []
       : [];
@@ -88,6 +89,6 @@ export async function GET(
     });
   } catch (error) {
     console.error("Admin report detail API error:", error);
-    return NextResponse.json({ error: "Failed to fetch report" }, { status: 500 });
+    return adminError(request, "Failed to fetch report", 500);
   }
 }

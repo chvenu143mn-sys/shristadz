@@ -22,14 +22,4 @@ export default async function globalSetup(config: Config) {
   await warm("/feed");
   await warm("/feed?tab=following");
   await warm("/become-creator");
-
-  const feedRes = await warm("/api/feed?limit=1");
-  if (feedRes?.ok) {
-    const feed = (await feedRes.json()) as { videos?: Array<{ id: string }> };
-    const id = feed.videos?.[0]?.id;
-    if (id) {
-      await warm(`/video/${id}`);
-      await warm(`/api/videos/${id}`);
-    }
-  }
 }

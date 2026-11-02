@@ -77,7 +77,7 @@ describe("verifyTicket rejection cases", () => {
     vi.unstubAllEnvs();
   });
 
-  it("rejects a tampered payload — the signature covers userId AND expiry", async () => {
+  it("rejects a tampered payload  -  the signature covers userId AND expiry", async () => {
     const ticket = await mintTicket(USER, 300);
     const [id, exp, sig] = ticket.split(".");
     await expect(verifyTicket(`${OTHER_USER}.${exp}.${sig}`)).resolves.toBeNull();

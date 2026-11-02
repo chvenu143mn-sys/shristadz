@@ -36,11 +36,12 @@ export async function POST(request: NextRequest) {
   const user = await requireAuth().catch(() => null);
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const [ipLimit] = await Promise.all([
+  const [ipLimit, userLimit] = await Promise.all([
     rateLimit({ key: `mfa-setup:ip:${ipKey(request)}`, ...MFA_SETUP }),
     rateLimit({ key: `mfa-setup:user:${user.id}`, ...MFA_SETUP }),
   ]);
   if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? 60_000);
+  if (!userLimit.ok) return rateLimitedResponse(userLimit.retryAfterMs ?? 60_000);
 
   const supabase = await createClient();
   const { data: profile, error: profileErr } = await supabase
@@ -114,7 +115,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (profile.totpEnabled) {
-      // Already enabled — this is for recovery code generation
+      // Already enabled  -  this is for recovery code generation
       return NextResponse.json({ requiresExistingCode: true });
     }
 

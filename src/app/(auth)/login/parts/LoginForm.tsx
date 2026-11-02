@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, Lock, Eye, EyeOff, ChevronLeft } from "lucide-react";
 import { useApp } from "@/store";
-import { useToast } from "@/components/ui/Toast";
-import { Turnstile } from "@/components/ui/Turnstile";
+import { useToast } from "@/lib/ui/Toast";
+import { Turnstile } from "@/lib/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle, verifyLoginOtp } from "@/lib/supabase/actions";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { isSafeRedirectPath } from "@/lib/redirect";
@@ -43,10 +43,10 @@ export function LoginForm() {
     } else if (error === "google") {
       setErrors({ form: "Google sign-in didn't complete. Please try again." });
     } else if (searchParams.get("message") === "password-updated-sign-in") {
-      setErrors({ form: "Password updated — sign in with your new password." });
+      setErrors({ form: "Password updated - sign in with your new password." });
     }
     if (searchParams.get("verified") === "1") {
-      toast("Email verified — sign in to continue.");
+      toast("Email verified - sign in to continue.");
     }
   }, [searchParams, toast]);
 
@@ -71,7 +71,7 @@ export function LoginForm() {
     }
     if (result?.otpRequired) {
       // Human check unavailable in this browser (blocked challenge CDN) and
-      // the password was correct — a code is on its way to the inbox.
+      // the password was correct - a code is on its way to the inbox.
       setOtpStep(true);
       setOtp("");
       toast("Check your email for a sign-in code");

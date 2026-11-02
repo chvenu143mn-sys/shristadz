@@ -9,6 +9,8 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = { view?: string };
 
+type Category = { id: string; slug: string; name: string };
+
 export default async function BrandApplicationPage({
   searchParams,
 }: {
@@ -41,15 +43,20 @@ export default async function BrandApplicationPage({
 
   const creatorCapability = view === "approved" ? await hasCreatorCapability(user.id, paths.role) : false;
 
+  const { data: categoriesData, error: categoriesError } = await supabase.from("Category").select("id, slug, name").order("name");
+  const categories: Category[] = categoriesError ? [] : (Array.isArray(categoriesData) ? categoriesData : []);
+
   return (
     <BrandApplicationClient
       view={view}
       application={application}
       email={user.email}
+      categories={categories}
       initial={{
         brandRow,
         creatorCapability,
         rejectionReason: paths.brandApplication?.rejectionReason ?? null,
+        brandProfileComplete: paths.brandProfileComplete,
       }}
     />
   );

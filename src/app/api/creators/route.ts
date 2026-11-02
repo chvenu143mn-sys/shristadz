@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   const creators = await cachedJson(cKey, 120, async () => {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_creators_data", {
-      p_q: q || null,
+      p_q: q || undefined,
       p_limit: reqLimit,
     });
     if (error) throw error;

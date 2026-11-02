@@ -6,17 +6,17 @@ import { LifeBuoy } from "lucide-react";
 
 // There is no ticket store. Getnayi has no support-desk table, no inbound
 // mail parsing and no thread model, so there is nothing for this panel to
-// list — the table, detail sheet and reply composer that used to live here
+// list  -  the table, detail sheet and reply composer that used to live here
 // could never fire.
 //
 // Real inbound signals land in two live consoles:
-//   /reports   — Report rows (spam, abuse, copyright, …)
-//   /waitlist  — waitlist signups
+//   /reports    -  Report rows (spam, abuse, copyright, …)
+//   /waitlist   -  waitlist signups
 // Direct support email goes to support@getnayi.com via /api/feedback.
 export default function SupportPage() {
   return (
     <>
-      <PageHeader title="Support tickets" description="Not available — Getnayi has no ticket store" />
+      <PageHeader title="Support tickets" description="Not available  -  Getnayi has no ticket store" />
       <div className="flex flex-col items-center gap-3 rounded-rmd border border-line bg-surface px-6 py-14 text-center">
         <LifeBuoy size={32} strokeWidth={1.5} className="text-ink-3" aria-hidden />
         <h2 className="text-body font-semibold text-ink">No ticket queue</h2>

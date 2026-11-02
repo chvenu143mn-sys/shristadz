@@ -1,6 +1,6 @@
 "use client";
 
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import type { FeedInteractions } from "../../interactions";
 import type { SheetState } from "../types";
 import { AuthSheet } from "../../components/AuthSheet";

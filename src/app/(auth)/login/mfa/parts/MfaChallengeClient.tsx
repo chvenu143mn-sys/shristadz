@@ -3,7 +3,7 @@
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, ChevronLeft } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import {
   abandonMfaChallenge,
   sendEmailMfaCode,
@@ -96,7 +96,7 @@ export function MfaChallengeClient({
       setSent(true);
       setCooldown(RESEND_COOLDOWN_SECONDS);
       recordLastSent();
-      toast("Code sent — check your email");
+      toast("Code sent - check your email");
     } catch {
       toast("Something went wrong. Try again.");
     } finally {

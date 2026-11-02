@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import type { ProductDetail } from "@/features/products/productDetail";
 import { Eye, Heart, MessageCircle } from "lucide-react";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
-import { Avatar } from "@/components/ui/Avatar";
-import { VerifiedBadge } from "@/components/ui/Badge";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
+import { Avatar } from "@/lib/ui/Avatar";
+import { VerifiedBadge } from "@/lib/ui/Badge";
 import { formatCount } from "@/utils/format";
 
 type ProductVideoVideo = ProductDetail["video"];

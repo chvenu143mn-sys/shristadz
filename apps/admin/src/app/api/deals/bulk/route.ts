@@ -1,32 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
-import { dealTransitionOk, isInSet, DEAL_STATUSES } from "@/lib/validate";
+import { requireAdminWithRateLimit } from "@/lib/session";
+import { dealTransitionOk, DEAL_STATUSES } from "@/lib/validate";
 import { dealStatusAlert, notifyUsers, type AlertInput } from "@/lib/notify";
+import { parseBulkRequest } from "@/lib/bulk";
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const body = await request.json().catch(() => ({}));
-    const { ids, status } = body;
 
-    if (!Array.isArray(ids) || ids.length === 0) {
-      return NextResponse.json({ error: "ids array is required" }, { status: 400 });
-    }
-    if (!status || !isInSet(status, DEAL_STATUSES)) {
-      return NextResponse.json({ error: "Valid status is required" }, { status: 400 });
-    }
-    const nextStatus = status.toUpperCase();
-    const cleanIds = ids
-      .filter((v: unknown): v is string => typeof v === "string")
-      .map((v: string) => v.trim())
-      .filter(Boolean);
-    if (cleanIds.length === 0) {
-      return NextResponse.json({ error: "No valid ids provided" }, { status: 400 });
-    }
+    const parsed = parseBulkRequest(body, "status", DEAL_STATUSES, "Valid status is required");
+    if (!parsed.ok) return parsed.error;
+    const { ids: cleanIds, value: nextStatus } = parsed;
 
     const { data: existing } = await admin
       .from("Deal")
@@ -37,7 +27,7 @@ export async function PATCH(request: NextRequest) {
     const movable = rows.filter((r) => r.status !== nextStatus && dealTransitionOk(r.status, nextStatus));
 
     if (movable.length === 0) {
-      return NextResponse.json({ error: "No deals accept that transition" }, { status: 400 });
+      return adminError(request, "No deals accept that transition", 400);
     }
 
     const { error } = await admin
@@ -73,6 +63,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true, updated: movable.length });
   } catch (error) {
     console.error("Admin deals bulk error:", error);
-    return NextResponse.json({ error: "Failed to update deals" }, { status: 500 });
+    return adminError(request, "Failed to update deals", 500);
   }
 }

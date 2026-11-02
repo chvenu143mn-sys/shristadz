@@ -26,7 +26,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("sendEmail — ZeptoMail transport contract", () => {
+describe("sendEmail  -  ZeptoMail transport contract", () => {
   it("skips silently when ZEPTOMAIL_API_KEY is missing", async () => {
     vi.stubEnv("ZEPTOMAIL_API_KEY", "");
     const result = await sendEmail({ to: "a@b.c", subject: "s", html: "<p>h</p>" });

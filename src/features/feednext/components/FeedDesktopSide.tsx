@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { ExternalLink, MousePointerClick } from "lucide-react";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { destinationDomain, isAllowedProductUrl, sanitizeProductUrl } from "@/lib/product-url";
+import { optimizedImageUrl } from "@/lib/image";
 import { formatCount, formatPrice } from "@/utils/format";
-import { CouponCopy } from "@/components/ui/CouponCopy";
+import { CouponCopy } from "@/lib/ui/CouponCopy";
 import { openStoreLink } from "@/lib/open-store";
 import { sendFeedEvents } from "../interactions";
 
@@ -32,7 +33,9 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
       const key = `getnayi:pi:${video.id}:${primary.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // Product impressions are de-duplicated with this key; without storage we may log one extra impression.
+    }
     sendFeedEvents([
       { type: "product_impression", targetId: video.id, meta: { productId: primary.id } },
     ]);
@@ -97,7 +100,12 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
               const image = primary.realImageUrl || primary.imageUrl;
               return image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={image} alt="" className="fn-dt-product-img" loading="lazy" />
+                <img
+                  src={optimizedImageUrl(image, { width: 480, height: 480, fit: "cover" })}
+                  alt=""
+                  className="fn-dt-product-img"
+                  loading="lazy"
+                />
               ) : null;
             })()}
             <span className="fn-dt-product-title">{primary.title}</span>

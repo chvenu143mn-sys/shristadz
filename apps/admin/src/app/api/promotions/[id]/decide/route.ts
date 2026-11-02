@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 type DecideResult = {
   ok?: boolean;
@@ -19,14 +20,14 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
     const { id } = await params;
     const body = await request.json();
     if (typeof body?.approve !== "boolean") {
-      return NextResponse.json({ error: "approve is required" }, { status: 400 });
+      return adminError(request, "approve is required", 400);
     }
     const note = typeof body?.decisionNote === "string" && body.decisionNote.trim()
       ? body.decisionNote.trim().slice(0, 500)
@@ -42,19 +43,19 @@ export async function POST(
 
     const result = data as DecideResult;
     if (result.conflict) {
-      return NextResponse.json({ error: "Request is not pending or was already decided" }, { status: 409 });
+      return adminError(request, "Request is not pending or was already decided", 409);
     }
     if (result.forbidden) {
-      return NextResponse.json({ error: "You cannot decide a request you filed" }, { status: 403 });
+      return adminError(request, "You cannot decide a request you filed", 403);
     }
     if (result.notFound) {
-      return NextResponse.json({ error: "Request or target user not found" }, { status: 404 });
+      return adminError(request, "Request or target user not found", 404);
     }
     if (result.alreadyAdmin) {
-      return NextResponse.json({ error: "Target is already an admin" }, { status: 400 });
+      return adminError(request, "Target is already an admin", 400);
     }
     if (result.suspended) {
-      return NextResponse.json({ error: "Target is suspended" }, { status: 409 });
+      return adminError(request, "Target is suspended", 409);
     }
     if (!result.ok) {
       throw new Error("Unexpected RPC result");
@@ -71,6 +72,6 @@ export async function POST(
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin promotion decide error:", error);
-    return NextResponse.json({ error: "Failed to decide promotion request" }, { status: 500 });
+    return adminError(request, "Failed to decide promotion request", 500);
   }
 }

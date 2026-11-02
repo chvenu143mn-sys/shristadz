@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, BarChart3, ChevronRight } from "lucide-react";
 import { formatCount } from "@/utils/format";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import type { CreatorInteractionState } from "../interactions";
 import { HashtagText } from "@/components/HashtagText";
 
@@ -84,7 +84,7 @@ export function CreatorBlock({
                   ? "fn-follow-btn primary"
                   : "fn-follow-btn neutral"
             }
-            aria-label={creatorState.following ? `Following ${name} — tap to unfollow` : `Follow ${name}`}
+            aria-label={creatorState.following ? `Following ${name}  -  tap to unfollow` : `Follow ${name}`}
             aria-pressed={creatorState.following}
           >
             {creatorState.following ? "Following" : "Follow"}

@@ -6,7 +6,7 @@ import { useEffect } from "react";
  * PWA self-heal: if the app boots with HTML from a stale deploy, its hashed
  * chunk requests 404 and the page errors (white screen). This listener
  * catches that failure, wipes the service worker caches + unregisters the
- * SW, and reloads exactly once — rescuing the user without a manual hard
+ * SW, and reloads exactly once  -  rescuing the user without a manual hard
  * refresh. The sessionStorage flag prevents a reload loop.
  *
  * Failure signature: dynamic import / script load errors for /_next/static
@@ -29,7 +29,9 @@ export function PwaSelfHeal() {
             const regs = await navigator.serviceWorker.getRegistrations();
             await Promise.all(regs.map((r) => r.unregister()));
           }
-        } catch {}
+        } catch {
+          // Cleanup is best-effort  -  the reload on the next line must run even when only some caches or registrations cleared.
+        }
         window.location.reload();
       })();
     };
@@ -52,7 +54,7 @@ export function PwaSelfHeal() {
 
     // The heal flag is intentionally STICKY for the tab's lifetime: clearing it
     // after a few seconds let a persisting stale-chunk pair re-heal every ~8s
-    // (reload loop = "freezing"). One heal per tab is enough — later deploys
+    // (reload loop = "freezing"). One heal per tab is enough  -  later deploys
     // are picked up by AppUpdater's build-id check, which reloads on hide.
 
     return () => {

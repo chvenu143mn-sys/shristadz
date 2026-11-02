@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
-import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
+import { requireAdminWithRateLimit } from "@/lib/session";
+import { clampInt, clampLimit, isInSet, VIDEO_STATUSES } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 
@@ -13,14 +14,14 @@ const CREATOR_MATCH_LIMIT = 100;
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const q = searchParams.get("q")?.toLowerCase();
-    const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
-    const pageSize = Math.min(100, Math.max(1, Number.parseInt(searchParams.get("limit") ?? "50", 10) || 50));
+    const page = clampInt(searchParams.get("page"), 1);
+    const pageSize = clampLimit(searchParams.get("limit"), 100, 50);
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
       .order("createdAt", { ascending: false })
       .range(from, to);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
-    // The WHOLE predicate runs in the query — caption AND creator — so `count`
+    // The WHOLE predicate runs in the query  -  caption AND creator  -  so `count`
     // and the returned page describe the same set. PostgREST cannot filter on
     // an embedded table without `!inner`, which would drop every video whose
     // creator row is missing, so matching creators are resolved to ids first
@@ -104,19 +105,19 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin videos API error:", error);
-    return NextResponse.json({ error: "Failed to fetch videos" }, { status: 500 });
+    return adminError(request, "Failed to fetch videos", 500);
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status } = await request.json();
-    if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+    if (!id || !status) return adminError(request, "id and status are required", 400);
     if (!isInSet(status, VIDEO_STATUSES)) {
-      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+      return adminError(request, "Invalid status", 400);
     }
 
     const nextStatus = status.toUpperCase();
@@ -134,7 +135,7 @@ export async function PATCH(request: NextRequest) {
       .select("id");
     if (error) throw error;
     if (!updated || updated.length === 0) {
-      return NextResponse.json({ error: "Video not found" }, { status: 404 });
+      return adminError(request, "Video not found", 404);
     }
     await logAdminAction({
       action: "video.status.update",
@@ -162,6 +163,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin video update error:", error);
-    return NextResponse.json({ error: "Failed to update video" }, { status: 500 });
+    return adminError(request, "Failed to update video", 500);
   }
 }

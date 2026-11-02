@@ -1,6 +1,6 @@
 {
   "name": "shristy",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -12,15 +12,18 @@
     "typecheck": "tsc --noEmit",
     "typecheck:admin": "npm run typecheck --prefix apps/admin",
     "typecheck:all": "npm run typecheck && npm run typecheck:admin",
-    "test": "vitest run && vitest run --config apps/admin/vitest.config.ts",
+    "test": "vitest run && vitest run --config apps/admin/vitest.config.ts && vitest run --config tests/edge-runtime/vitest.config.ts",
     "test:e2e": "playwright test tests/e2e/",
     "test:e2e:creator": "playwright test tests/e2e/creator-onboarding.spec.ts",
     "test:visual": "playwright test --config=visual/playwright.visual.config.ts",
     "test:visual:update": "playwright test --config=visual/playwright.visual.config.ts --update-snapshots",
     "verify:crons": "node scripts/verify-crons.mjs",
+    "verify:lib-fork": "node scripts/verify-lib-fork.mjs",
     "verify:css": "node scripts/verify-css.mjs",
     "verify:illustrations": "node scripts/verify-illustrations.mjs",
     "verify:tokens": "node scripts/verify-tokens.mjs",
+    "test:edge": "vitest run --config tests/edge-runtime/vitest.config.ts",
+    "verify:rate-limits": "node scripts/rate-limit-coverage.mjs",
     "design:tokens": "node scripts/gen-tokens.mjs",
     "pwa:brand": "node scripts/render-brand.mjs",
     "sbom": "node scripts/generate-sbom.mjs"

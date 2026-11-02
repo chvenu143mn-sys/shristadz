@@ -146,4 +146,16 @@ describe("secret handling", () => {
     expect(decodeURIComponent(uri.split("/").pop()!.split("?")[0])).toBe("Getnayi:a+b@example.com");
     expect(uri).toContain(`secret=${RFC_SECRET}`);
   });
+
+  // The admin panel shares this implementation and brands its authenticator
+  // entry differently, so the issuer must be the ONLY thing that differs.
+  it("brands the otpauth URI for the admin app via the issuer parameter", () => {
+    const uri = otpauthUri(RFC_SECRET, "ops@example.com", "Getnayi Admin");
+    expect(uri.startsWith("otpauth://totp/")).toBe(true);
+    expect(uri).toContain("issuer=Getnayi%20Admin&");
+    expect(uri).toContain("digits=6");
+    expect(uri).toContain("period=30");
+    expect(uri).toContain("algorithm=SHA1");
+    expect(decodeURIComponent(uri.split("/").pop()!.split("?")[0])).toBe("Getnayi Admin:ops@example.com");
+  });
 });

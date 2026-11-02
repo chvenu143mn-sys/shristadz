@@ -5,16 +5,16 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Download, X } from "lucide-react";
 import { ENGAGED_EVENT, isEngagedForInstall } from "@/lib/pwa/engagement";
 import { PUSH_SHEET_OPENED_EVENT, PUSH_SHEET_RESOLVED_EVENT } from "@/lib/pwa/push-prompt";
+import {
+  getCapturedInstallPromptEvent,
+  type BeforeInstallPromptEvent,
+} from "./install-prompt-event";
 import "@/features/ui/ui.css";
+import { colors } from "@/design-system";
 
 function fireSheetEvent(name: string) {
   window.dispatchEvent(new Event(name));
 }
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
 
 const DISMISS_KEY = "getnayi-pwa-dismissed-at";
 const INSTALLED_KEY = "getnayi-pwa-installed";
@@ -50,7 +50,9 @@ function wasInstalled(): boolean {
 function markInstalled() {
   try {
     localStorage.setItem(INSTALLED_KEY, "1");
-  } catch {}
+  } catch {
+    // Without storage the installed flag is session-scoped, so the prompt may return next visit rather than throwing.
+  }
 }
 
 export function InstallPrompt() {
@@ -62,6 +64,11 @@ export function InstallPrompt() {
     if (isStandalone() || wasRecentlyDismissed() || wasInstalled()) return;
 
     const installable = { current: false };
+    const captured = getCapturedInstallPromptEvent();
+    if (captured) {
+      installable.current = true;
+      setDeferred(captured);
+    }
 
     const maybeShow = () => {
       if (isEngagedForInstall() && (installable.current || isIOSFallbackDevice())) {
@@ -108,7 +115,9 @@ export function InstallPrompt() {
     fireSheetEvent(PUSH_SHEET_RESOLVED_EVENT);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    } catch {}
+    } catch {
+      // Dismissal is remembered only when storage works; the sheet is already hidden by setVisible above.
+    }
   };
 
   const install = async () => {
@@ -161,7 +170,7 @@ export function InstallPrompt() {
                   <img src="/brand/getnayi-mark.svg" alt="" width={32} height={32} />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h2 style={{ fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>Install Getnayi</h2>
+                  <h2 style={{ fontSize: 17, fontWeight: 600, color: colors.ink }}>Install Getnayi</h2>
                   <p style={{ marginTop: 4, fontSize: 15, lineHeight: 1.4, color: "rgba(255,255,255,.72)" }}>
                     {isIOSFallback
                       ? "Add to Home Screen for full-screen video and faster access."

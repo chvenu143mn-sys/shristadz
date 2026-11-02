@@ -36,7 +36,7 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/lib/session", () => ({
-  requireAdminOrResponse: vi.fn(async () => ({ user: { id: "admin-1" } })),
+  requireAdminWithRateLimit: vi.fn(async () => ({ user: { id: "admin-1" } })),
 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.admin }));
 vi.mock("@/lib/audit", () => ({ logAdminAction: vi.fn(async () => undefined) }));
@@ -44,7 +44,7 @@ vi.mock("@/lib/notify", () => ({ notifyUser: vi.fn(async () => undefined) }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn(async () => ({ ok: true })) }));
 
 import { POST } from "./route";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
 import { notifyUser } from "@/lib/notify";
 import { sendEmail } from "@/lib/email";
@@ -59,7 +59,7 @@ function reviewReq(body: unknown): NextRequest {
 
 const ctx = (kind: string, id: string) => ({ params: Promise.resolve({ kind, id }) });
 
-describe("POST /api/applications/[kind]/[id] — session-derived review dispatch (Task 11)", () => {
+describe("POST /api/applications/[kind]/[id]  -  session-derived review dispatch (Task 11)", () => {
   beforeEach(() => {
     h.state.queries.length = 0;
     h.state.results = {};
@@ -68,7 +68,7 @@ describe("POST /api/applications/[kind]/[id] — session-derived review dispatch
       data: { applicationId: "b1", userId: "u1", status: "APPROVED", applicantEmail: "a@x.test" },
       error: null,
     });
-    vi.mocked(requireAdminOrResponse).mockResolvedValue({ user: { id: "admin-1" } } as any);
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValue({ user: { id: "admin-1" } } as any);
     vi.mocked(logAdminAction).mockClear();
     vi.mocked(notifyUser).mockClear();
     vi.mocked(sendEmail).mockClear();
@@ -203,11 +203,165 @@ describe("POST /api/applications/[kind]/[id] — session-derived review dispatch
   });
 
   it("403s when the admin gate denies (non-admin session)", async () => {
-    vi.mocked(requireAdminOrResponse).mockResolvedValueOnce({
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValueOnce({
       error: new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 }),
     } as any);
     const res = await POST(reviewReq({ decision: "APPROVE" }), ctx("brand", "b1"));
     expect(res.status).toBe(403);
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/applications/elite/[id]  -  Elite grants are decided with a chosen duration", () => {
+  const eliteReq = (body: unknown): NextRequest =>
+    new Request("http://localhost/api/applications/elite/e1", {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json" },
+    }) as NextRequest;
+
+  const ACTIVE_RESULT = {
+    data: {
+      ok: true,
+      status: "ACTIVE",
+      userId: "u9",
+      validUntil: "2027-01-01T00:00:00.000Z",
+      durationDays: 30,
+    },
+    error: null,
+  };
+
+  beforeEach(() => {
+    h.state.queries.length = 0;
+    h.state.results = {};
+    h.rpc.mockReset();
+    h.rpc.mockResolvedValue(ACTIVE_RESULT);
+    vi.mocked(requireAdminWithRateLimit).mockResolvedValue({ user: { id: "admin-1" } } as any);
+    vi.mocked(logAdminAction).mockClear();
+    vi.mocked(notifyUser).mockClear();
+    vi.mocked(sendEmail).mockClear();
+  });
+
+  it("approve calls decide_elite_request with the SESSION admin id and the duration, ignoring any id in the body", async () => {
+    const res = await POST(
+      eliteReq({ decision: "APPROVE", durationDays: 90, adminUserId: "attacker" }),
+      ctx("elite", "e1")
+    );
+    expect(res.status).toBe(200);
+    expect(h.rpc).toHaveBeenCalledWith(
+      "decide_elite_request",
+      expect.objectContaining({
+        p_id: "e1",
+        p_decision: "APPROVE",
+        p_admin: "admin-1",
+        p_duration_days: 90,
+      })
+    );
+    expect(JSON.stringify(h.rpc.mock.calls[0][1])).not.toContain("attacker");
+  });
+
+  it("accepts a numeric string duration, because a number input's DOM value is a string", async () => {
+    const res = await POST(eliteReq({ decision: "APPROVE", durationDays: "45" }), ctx("elite", "e1"));
+    expect(res.status).toBe(200);
+    expect(h.rpc.mock.calls[0][1].p_duration_days).toBe(45);
+  });
+
+  it("400s an approve without a duration BEFORE calling the RPC", async () => {
+    const res = await POST(eliteReq({ decision: "APPROVE" }), ctx("elite", "e1"));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Duration must be between 1 and 3660 days");
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("400s out-of-range and non-numeric durations before calling the RPC", async () => {
+    for (const durationDays of [0, -1, 5000, NaN, "abc", ""]) {
+      const res = await POST(eliteReq({ decision: "APPROVE", durationDays }), ctx("elite", "e1"));
+      expect(res.status).toBe(400);
+    }
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it("reject needs feedback and sends no duration", async () => {
+    const missing = await POST(eliteReq({ decision: "REJECT", feedback: "  " }), ctx("elite", "e1"));
+    expect(missing.status).toBe(400);
+    expect(h.rpc).not.toHaveBeenCalled();
+
+    const res = await POST(eliteReq({ decision: "REJECT", feedback: "Eligibility unverified" }), ctx("elite", "e1"));
+    expect(res.status).toBe(200);
+    expect(h.rpc).toHaveBeenCalledWith(
+      "decide_elite_request",
+      expect.objectContaining({
+        p_id: "e1",
+        p_decision: "REJECT",
+        p_feedback: "Eligibility unverified",
+        p_admin: "admin-1",
+      })
+    );
+    expect(h.rpc.mock.calls[0][1].p_duration_days).toBeUndefined();
+  });
+
+  it("maps the RPC's own duration guard to 400", async () => {
+    h.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: "duration must be between 1 and 3660 days" },
+    });
+    const res = await POST(eliteReq({ decision: "APPROVE", durationDays: 30 }), ctx("elite", "e1"));
+    expect(res.status).toBe(400);
+  });
+
+  it("tells a OFFERED (paying) applicant they keep their plan; tells a FREE one it is already active", async () => {
+    h.state.results["User"] = [{ data: { email: "e@x.test" }, error: null }];
+
+    h.rpc.mockResolvedValueOnce({
+      data: { ...ACTIVE_RESULT.data, status: "OFFERED" },
+      error: null,
+    });
+    await POST(eliteReq({ decision: "APPROVE", durationDays: 30 }), ctx("elite", "e1"));
+    expect(vi.mocked(sendEmail)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "e@x.test",
+        subject: "Your Getnayi Elite request was approved",
+        html: expect.stringContaining("You keep your current plan"),
+      })
+    );
+
+    vi.mocked(sendEmail).mockClear();
+    // The mock queue is drained by the call above  -  re-arm it before the next.
+    h.state.results["User"] = [{ data: { email: "e@x.test" }, error: null }];
+    await POST(eliteReq({ decision: "APPROVE", durationDays: 30 }), ctx("elite", "e1"));
+    const active = vi.mocked(sendEmail).mock.calls[0][0] as { html: string };
+    expect(active.html).toContain("Your Elite access is active for 30 days");
+    // Never the false claim that a paying creator's plan was already replaced.
+    expect(active.html).not.toContain("You keep your current plan");
+  });
+
+  it("writes an EliteGrant audit row carrying the duration and outcome", async () => {
+    await POST(eliteReq({ decision: "APPROVE", durationDays: 30 }), ctx("elite", "e1"));
+    expect(vi.mocked(logAdminAction)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "application.elite.review",
+        resourceType: "EliteGrant",
+        resourceId: "e1",
+        after: { decision: "APPROVE", feedback: null, durationDays: 30, status: "ACTIVE" },
+      })
+    );
+  });
+
+  it("writes the in-app row with an elite_grant kind", async () => {
+    h.state.results["User"] = [{ data: { email: "e@x.test" }, error: null }];
+    await POST(eliteReq({ decision: "APPROVE", durationDays: 30 }), ctx("elite", "e1"));
+    expect(vi.mocked(notifyUser)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "u9",
+        type: "ACCOUNT_UPDATE",
+        data: expect.objectContaining({ kind: "elite_grant", applicationId: "e1", decision: "APPROVE" }),
+      })
+    );
+  });
+
+  it("still 404s an unknown kind", async () => {
+    const res = await POST(eliteReq({ decision: "APPROVE", durationDays: 30 }), ctx("shop", "e1"));
+    expect(res.status).toBe(404);
     expect(h.rpc).not.toHaveBeenCalled();
   });
 });

@@ -12,7 +12,8 @@ export default async function BlockedUsersPage() {
   const { data, error } = await supabase.rpc("get_my_blocked_users");
   if (error) console.error("[settings/blocked] get_my_blocked_users failed:", error.message);
 
-  const blocked = (Array.isArray(data) ? data : []).map((b: Record<string, unknown>) => ({
+  const rows = Array.isArray(data) ? (data as unknown as Record<string, unknown>[]) : [];
+  const blocked = rows.map((b: Record<string, unknown>) => ({
     id: String(b.id ?? ""),
     name: String(b.name ?? ""),
     username: String(b.username ?? ""),

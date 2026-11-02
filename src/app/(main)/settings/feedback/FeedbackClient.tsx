@@ -19,7 +19,7 @@ export function FeedbackClient() {
     e.preventDefault();
     const text = message.trim();
     if (text.length < MESSAGE_MIN) {
-      setError(`Tell us a little more — at least ${MESSAGE_MIN} characters.`);
+      setError(`Tell us a little more  -  at least ${MESSAGE_MIN} characters.`);
       return;
     }
     if (busy) return;
@@ -60,9 +60,9 @@ export function FeedbackClient() {
           <section className="st-section" style={{ marginTop: 24 }}>
             <div className="st-card" style={{ padding: 20, textAlign: "center" }}>
               <MessageSquareQuote size={26} style={{ color: "var(--color-accent)" }} />
-              <h2 className="st-section-head" style={{ marginTop: 10 }}>Thanks — feedback sent</h2>
+              <h2 className="st-section-head" style={{ marginTop: 10 }}>Thanks - feedback sent</h2>
               <p className="st-help" style={{ marginTop: 6 }}>
-                We read every message. If you left contact details in the feedback, we&rsquo;ll reply.
+                We read every message and will follow up via email if needed.
               </p>
               <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
                 <button type="button" onClick={goBack} className="st-btn st-btn--secondary" style={{ flex: 1 }}>
@@ -93,7 +93,7 @@ export function FeedbackClient() {
       <section className="st-section" style={{ marginTop: 24 }}>
         <h2 className="st-section-head">Send feedback</h2>
         <p className="st-help" style={{ marginTop: 6, marginBottom: 14 }}>
-          Something broken, an idea, or something you love — tell us what happened and where.
+          Something broken, an idea, or something you love  -  tell us what happened and where.
         </p>
         <form onSubmit={submit} className="st-feedbackForm">
           <label className="st-field">

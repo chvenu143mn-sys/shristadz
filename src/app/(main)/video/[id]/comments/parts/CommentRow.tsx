@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Heart, Trash2, Flag } from "lucide-react";
 import type { Comment } from "@/types";
 import { formatCount } from "@/utils/format";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import { ReportButton } from "@/components/ReportButton";
 
 export function CommentRow({

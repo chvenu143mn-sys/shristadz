@@ -15,7 +15,7 @@ vi.mock("@/hooks/useFollow", () => ({
   useFollow: () => ({ following: false, toggle: vi.fn(), isOwn: false, busy: false }),
 }));
 
-vi.mock("@/components/ui/Toast", () => ({
+vi.mock("@/lib/ui/Toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 

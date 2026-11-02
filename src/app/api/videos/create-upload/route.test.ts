@@ -140,7 +140,7 @@ describe("POST /api/videos/create-upload entitlement gate", () => {
 
   it("429s once today's VideoUpload sessions hit the cap, before spending on Bunny", async () => {
     // Regression (BUG-018): the cap counted published Video rows, which are
-    // only written by a later publish request — so the effective limit was 21
+    // only written by a later publish request  -  so the effective limit was 21
     // and an abandoned-upload streak never counted at all.
     mocks.todayUploads = 20;
     const res = await post(base);

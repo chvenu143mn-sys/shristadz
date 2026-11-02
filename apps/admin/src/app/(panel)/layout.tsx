@@ -1,6 +1,6 @@
-﻿import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminBell } from "@/components/admin/AdminBell";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import { LogOut } from "lucide-react";
 import { signOutAdmin } from "@/lib/supabase/actions";
 import { requireAdmin } from "@/lib/routes";

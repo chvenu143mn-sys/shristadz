@@ -17,6 +17,7 @@ const baseProps = {
   brands: [],
   categories: [],
   loadError: null,
+  canUpload: false,
 };
 
 describe("Discover Deals entry (ungated)", () => {

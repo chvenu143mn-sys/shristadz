@@ -38,7 +38,7 @@ export function getFollow(creatorId: string): FollowRecord | undefined {
 /**
  * Ingest server truth for a batch of creators. Called with every feed payload
  * so the store stays reconciled with the server. Creators with an in-flight
- * optimistic toggle are skipped — the pending API response owns their value.
+ * optimistic toggle are skipped  -  the pending API response owns their value.
  */
 export function seedFollowStore(
   entries: Array<{ creatorId: string; following: boolean; followerCount?: number }>
@@ -90,7 +90,7 @@ export function setFollowConfirmed(creatorId: string, following: boolean, follow
   emit();
 }
 
-/** API failed / unauthorized — restore the pre-toggle value. */
+/** API failed / unauthorized  -  restore the pre-toggle value. */
 export function setFollowReverted(creatorId: string, following: boolean, followerCount: number) {
   store.set(creatorId, { following, followerCount });
   pending.delete(creatorId);

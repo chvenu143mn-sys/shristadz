@@ -3,13 +3,13 @@ import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
-// Permanent tombstone — do NOT treat the "one release" note below as current.
+// Permanent tombstone  -  do NOT treat the "one release" note below as current.
 //
 // The UI now uses the account lifecycle (Settings → Account → Delete account
 // → 30-day grace), so this route's original retention window (the 2026
 // lifecycle migration) has long passed. It is kept on purpose, not
-// temporarily: any client still calling DELETE /api/me/delete — an installed
-// PWA on a cached bundle, a script, an old app build — gets an honest 410
+// temporarily: any client still calling DELETE /api/me/delete  -  an installed
+// PWA on a cached bundle, a script, an old app build  -  gets an honest 410
 // instead of reaching the hard-delete path and bypassing the grace period.
 export async function DELETE(request: Request) {
   const user = await requireAuth().catch(() => null);

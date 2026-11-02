@@ -20,7 +20,7 @@ type VideoSurfaceProps = {
   active: boolean;
   /** Only slides within the active window mount a real <video>; others show
    *  the poster image. Old/low-end phones cannot decode many HLS streams at
-   *  once — this keeps scrolling smooth everywhere (TikTok mounts ~3). */
+   *  once  -  this keeps scrolling smooth everywhere (TikTok mounts ~3). */
   shouldMount: boolean;
   soundOn: boolean;
   onAutoplayBlocked: () => void;
@@ -43,7 +43,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
   const [failed, setFailed] = useState(false);
   // Buffering: true from attach until the first playable frame, and during
   // any mid-playback stall. Previously a stall showed a frozen frame with no
-  // affordance — the spinner is the only new UI.
+  // affordance  -  the spinner is the only new UI.
   const [buffering, setBuffering] = useState(false);
   // Captions ship on by default when a track exists (WCAG 1.2.2), so the toggle
   // starts in the same state the browser puts the track in.
@@ -196,7 +196,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     video.preload = "auto";
 
     // hls.js is 569KB decoded / 179KB on the wire and only needed when an HLS
-    // stream actually attaches — load it on demand so non-video first views
+    // stream actually attaches  -  load it on demand so non-video first views
     // (settings-class pages prefetch the feed) never download the player.
     let cancelled = false;
     if (isHls) {
@@ -230,7 +230,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
           try {
             await video.play();
             onAutoplayBlocked();
-          } catch {}
+          } catch {
+            // A second rejection, still blocked after muting, is left to the tap-to-play path  -  no user-facing error is warranted.
+          }
         }
       }
     };
@@ -246,7 +248,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       const t = video.currentTime;
       if (video.duration > 0) pctRef.current = t / video.duration;
       const d = t - lastTRef.current;
-      // timeupdate fires ~4Hz; delta >6s means stall/seek/loop — don't credit it.
+      // timeupdate fires ~4Hz; delta >6s means stall/seek/loop  -  don't credit it.
       if (!video.paused && d > 0 && d <= 6) secAccRef.current += d;
       lastTRef.current = t; // loop reset: currentTime drops to 0, next delta starts fresh
     };
@@ -300,7 +302,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
         if (tracks && tracks.length > 0 && tracks[0]) {
           tracks[0].mode = next ? "showing" : "disabled";
         }
-      } catch {}
+      } catch {
+        // UI state is already committed by setCcOn above; some browsers throw when the text track is not yet available.
+      }
     },
     [ccOn]
   );

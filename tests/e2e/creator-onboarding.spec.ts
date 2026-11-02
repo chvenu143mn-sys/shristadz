@@ -128,12 +128,17 @@ test.describe("Creator onboarding flow", () => {
       await expect(page).toHaveURL(/\/settings\/billing\?intent=creator/, { timeout: 10_000 });
     });
 
-    test("settings page has 'Become a creator' entry", async ({ page }) => {
+    test("settings page has a Creator entry routing to intent=creator", async ({ page }) => {
       await page.goto("/settings", { waitUntil: "networkidle" });
       await page.waitForTimeout(1000);
 
-      const creatorLink = page.getByRole("button", { name: /Become a creator/i });
-      await expect(creatorLink).toBeVisible();
+      // T8 replaced the old "Become a creator" general row with the spec §10
+      // "Your Getnayi Account" Creator row (label "Creator", value "Not started",
+      // href /settings/billing?intent=creator).
+      const creatorRow = page.getByRole("button", { name: /Creator/i });
+      await expect(creatorRow).toBeVisible();
+      await creatorRow.click();
+      await expect(page).toHaveURL(/\/settings\/billing\?intent=creator/, { timeout: 10_000 });
     });
   });
 });

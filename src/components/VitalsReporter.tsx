@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import { reportWebVital, type VitalRating } from "@/lib/vitals";
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { flushVitals, reportWebVital, type VitalRating } from "@/lib/vitals";
 
 type MetricName = "CLS" | "FCP" | "INP" | "LCP" | "TTFB";
 
@@ -140,6 +141,9 @@ function captureNavTimings(): void {
 }
 
 export function VitalsReporter(): null {
+  const pathname = usePathname();
+  const lastPath = useRef<string | null>(null);
+
   useEffect(() => {
     if (typeof PerformanceObserver === "undefined") return;
     try {
@@ -158,7 +162,22 @@ export function VitalsReporter(): null {
     } catch {
       // unsupported
     }
+
+    const onHidden = (): void => {
+      if (document.visibilityState === "hidden") flushVitals();
+    };
+    addEventListener("visibilitychange", onHidden);
+    addEventListener("pagehide", flushVitals);
+    return () => {
+      removeEventListener("visibilitychange", onHidden);
+      removeEventListener("pagehide", flushVitals);
+    };
   }, []);
+
+  useEffect(() => {
+    if (lastPath.current !== null && lastPath.current !== pathname) flushVitals();
+    lastPath.current = pathname;
+  }, [pathname]);
 
   return null;
 }

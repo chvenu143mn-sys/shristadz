@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { Bell, CheckCheck, Heart, MessageCircle, UserPlus, MessageSquareQuote, Scale, ChevronLeft } from "lucide-react";
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar } from "@/lib/ui/Avatar";
 import { useFollow } from "@/hooks/useFollow";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 import "@/features/operate/operate.css";
 
@@ -106,7 +106,9 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
         return [...fresh, ...prev];
       });
       if (data.nextCursor) setNextCursor(data.nextCursor);
-    } catch {}
+    } catch {
+      // Live refresh runs on a 15s throttle: a failed poll keeps the current list untouched rather than surfacing an error on the activity tab.
+    }
   }, []);
 
   const throttledRefresh = useThrottledLive(refresh, 15_000);
@@ -135,18 +137,18 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
     return () => observer.disconnect();
   }, [loadMore, nextCursor]);
 
-  const newItems = items.filter((n) => !n.isRead);
-  const earlierItems = items.filter((n) => n.isRead);
+  const newItems = items.filter((n) => n.isRead !== true);
+  const earlierItems = items.filter((n) => n.isRead === true);
 
   const markAllRead = useCallback(async () => {
-    const unread = items.filter((n) => !n.isRead).map((n) => n.id);
+    const unread = items.filter((n) => n.isRead !== true);
     if (unread.length === 0) return;
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
       const res = await fetch("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notificationIds: unread.slice(0, 50) }),
+        body: JSON.stringify({ markAllRead: true }),
       });
       if (!res.ok) throw new Error("mark-read failed");
       window.dispatchEvent(new Event("gn:notifications-read"));
@@ -156,15 +158,20 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
   }, [items, refresh]);
 
   const open = (item: NotificationItem) => {
-    if (!item.isRead) {
+    if (item.isRead !== true) {
+      // Mark as read locally immediately
       setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)));
+      // Update the newItems count by filtering
+      // Note: items update will cause newItems to re-compute
       fetch("/api/notifications", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notificationIds: [item.id] }),
       })
         .then((res) => {
-          if (res.ok) window.dispatchEvent(new Event("gn:notifications-read"));
+          if (res.ok) {
+            window.dispatchEvent(new Event("gn:notifications-read"));
+          }
         })
         .catch(() => {});
     }
@@ -198,16 +205,16 @@ export function ActivityClient({ initial, initialNextCursor, userId }: { initial
       <div className="ac-list">
          {userId === null ? (
           <div className="ac-empty">
-            <img src="/illustrations/assets/empty/empty-notifications.svg" alt="" width="120" height="120" aria-hidden="true" />
+                        <Bell size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
             <p className="ac-empty-title">See what&rsquo;s happening</p>
-            <p className="ac-empty-sub">Likes, comments, new followers, and price drops on things you saved — all in one place.</p>
+            <p className="ac-empty-sub">Likes, comments, new followers, and price drops on things you saved  -  all in one place.</p>
             <Link href="/login?redirect=%2Factivity" className="ac-cta">
               Sign in
             </Link>
           </div>
         ) : items.length === 0 && !loading ? (
           <div className="ac-empty">
-            <img src="/illustrations/assets/empty/empty-notifications.svg" alt="" width="120" height="120" aria-hidden="true" />
+                        <Bell size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
             <p className="ac-empty-title">No activity yet</p>
             <p className="ac-empty-sub">When creators and shoppers interact with you, it will show up here.</p>
           </div>

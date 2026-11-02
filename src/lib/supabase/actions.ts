@@ -7,10 +7,13 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logSecurityEvent } from "@/lib/security-log";
 import { isSafeRedirectPath } from "@/lib/redirect";
-import { verifyTurnstileToken } from "@/lib/turnstile";
+import { verifyTurnstileToken, turnstileBlockedReason } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
-import { firstUnmetRule, friendlyAuthError } from "@/lib/password-policy";
+import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
+import { isBreachedPassword, BREACHED_PASSWORD_ERROR } from "@/lib/password-breach";
+import { USERNAME_PATTERN } from "@/lib/validate";
 import {
+  clearNotRequiredMfaSession,
   clearPendingMfaSession,
   clearVerifiedMfaSession,
   issuePendingMfaSession,
@@ -35,6 +38,8 @@ export type AuthResult = {
   signedOut?: boolean;
   /** Password accepted but a second factor is still outstanding. */
   mfaRequired?: boolean;
+  /** Password accepted but the email-code fallback is outstanding. */
+  otpRequired?: boolean;
   /** Server-decided post-auth destination (only when success). */
   redirectTo?: string;
 };
@@ -81,10 +86,6 @@ export async function signInWithPassword(
 
   if (!email || !password) return { error: "Enter your email and password." };
 
-  if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
-    return { error: "We couldn't verify you're human. Try again." };
-  }
-
   if (await isRateLimited("login", [LOGIN, LOGIN_HOUR, LOGIN_DAY])) {
     return { error: "Too many sign-in attempts. Try again later." };
   }
@@ -94,17 +95,39 @@ export async function signInWithPassword(
 
   if (error) return { error: "Invalid email or password." };
 
+  // Human check comes AFTER the password is proven: a valid Turnstile token
+  // passes silently; a missing/invalid one falls back to an email code (some
+  // networks block the challenge CDN entirely, which must never become a
+  // permanent lockout). Bots without inbox access fail at the code step.
+  const loginToken = String(formData.get("turnstileToken") ?? "") || null;
+  if (!(await verifyTurnstileToken(loginToken))) {
+    await supabase.auth.signOut().catch(() => null);
+    return issueLoginOtp(email);
+  }
+
+  return continueMainSignIn(supabase, data.user?.id, email);
+}
+
+async function continueMainSignIn(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string | undefined,
+  email: string
+): Promise<AuthResult> {
+  const lifecyclePromise = supabase.rpc("get_my_account_status");
+  const mfaPromise = supabase.rpc("get_my_mfa_state");
+  void Promise.resolve(mfaPromise).catch(() => undefined);
+
   // Lifecycle gate: DELETION_PENDING users go to the restore screen; expired
-  // windows are purged right here (lazy purge — no cron required).
+  // windows are purged right here (lazy purge  -  no cron required).
   let status: string | undefined;
   try {
-    const lifecycle = await supabase.rpc("get_my_account_status");
+    const lifecycle = await lifecyclePromise;
     status = (lifecycle.data as { accountStatus?: string } | null)?.accountStatus;
   } catch {
     status = undefined;
   }
   if (status === "DELETION_PENDING" || status === "DELETED") {
-    const expired = await purgeIfDue(data.user!.id);
+    const expired = await purgeIfDue(userId!);
     revalidatePath("/", "layout");
     redirect("/account/pending");
   }
@@ -113,30 +136,131 @@ export async function signInWithPassword(
     redirect("/account/reactivate");
   }
 
-  await recordLoginDevice(supabase, data.user?.id);
+  void recordLoginDevice(supabase, userId).catch(() => undefined);
 
   // Second factor: a password-verified session is NOT yet a signed-in session
   // when the account has a factor enabled. Mint the short-lived PENDING ticket
   // and hand off to the challenge; the flow guard refuses every protected route
   // until the VERIFIED ticket is present. Clearing any stale verified ticket
   // here means a fresh password login always re-challenges.
+  //
+  // Fail CLOSED when the factor state is unreadable: admitting the user without
+  // checking would silently skip a configured second factor. The just-created
+  // session is revoked so no half-signed-in state lingers; the user retries
+  // from the login form (no redirect loop  -  this is a terminal form error).
   let mfa: { totpEnabled: boolean; emailOtpEnabled: boolean } | null = null;
+  let mfaUnknown = false;
   try {
-    const { data: mfaData } = await supabase.rpc("get_my_mfa_state");
-    mfa = (mfaData as { totpEnabled: boolean; emailOtpEnabled: boolean }[] | null)?.[0] ?? null;
+    const { data: mfaData, error: mfaError } = await mfaPromise;
+    if (mfaError) mfaUnknown = true;
+    else mfa = (mfaData as { totpEnabled: boolean; emailOtpEnabled: boolean }[] | null)?.[0] ?? null;
   } catch {
-    mfa = null;
+    mfaUnknown = true;
+  }
+  if (mfaUnknown) {
+    await supabase.auth.signOut().catch(() => null);
+    return { error: "We couldn't verify your sign-in. Try again." };
   }
 
-  if (mfa && (mfa.totpEnabled || mfa.emailOtpEnabled) && data.user) {
+  if (mfa && (mfa.totpEnabled || mfa.emailOtpEnabled) && userId) {
     await clearVerifiedMfaSession();
-    await issuePendingMfaSession(data.user.id);
+    // The account DOES have a factor, so any cached "no factor needed" proof is
+    // stale the moment we learn this  -  dropping it keeps the Edge gate on the
+    // live read instead of admitting the session from a pre-enrolment cache.
+    await clearNotRequiredMfaSession();
+    await issuePendingMfaSession(userId);
     revalidatePath("/", "layout");
     return { success: true, mfaRequired: true };
   }
 
   revalidatePath("/", "layout");
   return { success: true };
+}
+
+const LOGIN_OTP_TTL_SECONDS = 5 * 60;
+const OTP_SEND_LIMIT = [{ limit: 3, windowMs: 10 * 60 * 1000 }] as const;
+const OTP_VERIFY_BUCKETS = [{ limit: 10, windowMs: 10 * 60 * 1000 }] as const;
+
+function loginOtpKey(userId: string): string {
+  return `login-otp:${userId}`;
+}
+
+/**
+ * Email-code fallback for the human check. Called only after the password is
+ * proven and the Turnstile token is missing/invalid  -  networks that block the
+ * challenge CDN must never become a permanent lockout. Requires Redis (OTP
+ * store) + mail; otherwise returns a terminal error and today's behavior stands.
+ */
+async function issueLoginOtp(email: string): Promise<AuthResult> {
+  const { createHash, randomInt } = await import("node:crypto");
+  const { redis } = await import("@/lib/redis");
+  const { sendEmail } = await import("@/lib/email");
+  if (!redis.isEnabled()) {
+    return { error: "We couldn't verify you're human. Try again." };
+  }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+  void user;
+  const admin = createAdminClient();
+  const { data: account } = await admin
+    .from("User")
+    .select("id, email")
+    .eq("email", email)
+    .maybeSingle();
+  const target = account as { id?: string; email?: string } | null;
+  if (!target?.id) return { error: "Invalid email or password." };
+
+  if (await isRateLimited(`login-otp:${target.id}`, OTP_SEND_LIMIT)) {
+    return { error: "Too many codes sent. Wait a few minutes and try again." };
+  }
+
+  const code = String(randomInt(100000, 1000000));
+  await redis.set(loginOtpKey(target.id), createHash("sha256").update(code).digest("hex"), LOGIN_OTP_TTL_SECONDS);
+
+  const sent = await sendEmail({
+    to: target.email ?? email,
+    subject: "Your Getnayi sign-in code",
+    html: `<!doctype html><html><body style="margin:0;padding:0;background:#000000;font-family:ui-sans-serif,system-ui,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000000;padding:24px 12px;"><tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#111318;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:24px;"><tr><td style="color:#FFFFFF;font-size:18px;font-weight:600;padding-bottom:14px;">Your sign-in code</td></tr><tr><td style="color:rgba(255,255,255,.72);font-size:15px;line-height:1.5;padding-bottom:12px;">The human check couldn&apos;t load in your browser, so here&apos;s a one-time code instead. It expires in 5 minutes.</td></tr><tr><td style="color:#FFFFFF;font-size:32px;font-weight:700;letter-spacing:8px;padding-bottom:12px;">${code.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c] as string)}</td></tr><tr><td style="color:rgba(255,255,255,.48);font-size:12px;line-height:1.5;">If you didn&apos;t try to sign in, change your password  -  someone knows it.</td></tr></table></td></tr></table></body></html>`,
+  });
+  if (!sent.ok) {
+    return {
+      error: sent.skipped
+        ? "Email codes aren't set up. Complete the human check instead  -  or contact support."
+        : "Couldn't send the code. Try again in a minute.",
+    };
+  }
+  return { otpRequired: true };
+}
+
+export async function verifyLoginOtp(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
+  const { createHash, timingSafeEqual } = await import("node:crypto");
+  const { redis } = await import("@/lib/redis");
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const code = String(formData.get("otp") ?? "").trim().replace(/\s+/g, "");
+  if (!email || !password) return { error: "Enter your email and password." };
+  if (!/^\d{6}$/.test(code)) return { error: "Enter the 6-digit code from your email." };
+
+  if (await isRateLimited(`login-otp-verify:${email.toLowerCase()}`, OTP_VERIFY_BUCKETS)) {
+    return { error: "Too many attempts. Request a new code and try again." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: "Invalid email or password." };
+
+  const expected = await redis.get(loginOtpKey(data.user?.id ?? ""));
+  const candidate = createHash("sha256").update(code).digest("hex");
+  const match =
+    typeof expected === "string" &&
+    expected.length === candidate.length &&
+    timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(candidate, "hex"));
+  if (!match) return { error: "That code isn't valid. Check your email and try again." };
+  await redis.del(loginOtpKey(data.user?.id ?? ""));
+
+  return continueMainSignIn(supabase, data.user?.id, email);
 }
 
 async function recordLoginDevice(
@@ -149,7 +273,7 @@ async function recordLoginDevice(
     const ip = ipKeyFromHeaders(hdrs);
     const ua = hdrs.get("user-agent") ?? "";
     const { data, error } = await supabase.rpc("update_my_login_meta", {
-      p_ip: ip === "unknown" ? null : ip,
+      p_ip: (ip === "unknown" ? null : ip) as unknown as string,
       p_ua: ua,
     });
     if (error || !data) return;
@@ -184,13 +308,24 @@ export async function signUpWithPassword(
   formData: FormData
 ): Promise<AuthResult> {
   const name = String(formData.get("name") ?? "").trim();
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  if (!name || !email || !password) return { error: "Fill in all fields." };
+  if (!name || !username || !email || !password) return { error: "Fill in all fields." };
+  if (!USERNAME_PATTERN.test(username)) return { error: "Username must be 3–30 lowercase letters, numbers, or underscores." };
   const unmetSignup = firstUnmetRule(password);
   if (unmetSignup) return { error: unmetSignup };
+  if (isCommonPassword(password)) return { error: COMMON_PASSWORD_ERROR };
 
+  const blockedSignup = turnstileBlockedReason(String(formData.get("turnstileToken") ?? "") || null);
+  if (blockedSignup === "misconfigured") {
+    console.error("[signUp] TURNSTILE_SECRET_KEY set without NEXT_PUBLIC_TURNSTILE_SITE_KEY");
+    return { error: "Sign-up protection is misconfigured. Contact support." };
+  }
+  if (blockedSignup === "missing") {
+    return { error: "The human check didn't load. Reload the page and try again." };
+  }
   if (!(await verifyTurnstileToken(String(formData.get("turnstileToken") ?? "")))) {
     return { error: "We couldn't verify you're human. Try again." };
   }
@@ -199,13 +334,15 @@ export async function signUpWithPassword(
     return { error: "Too many accounts created from this network. Try again later." };
   }
 
+  if (await isBreachedPassword(password)) return { error: BREACHED_PASSWORD_ERROR };
+
   const supabase = await createClient();
   const origin = await requestOrigin();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: { name },
+      data: { name, username },
       emailRedirectTo: `${origin}/auth/callback?type=signup`,
     },
   });
@@ -231,18 +368,29 @@ export async function signUpWithPassword(
     ) {
       return {
         requiresEmailConfirmation: true,
-        error: "If this email is new, check your inbox to confirm it — otherwise, sign in to your existing account.",
+        error: "If this email is new, check your inbox to confirm it  -  otherwise, sign in to your existing account.",
       };
     }
     return { error: "We couldn't create your account. Please try again." };
   }
 
   if (data.session) {
+    // Set the username and mark onboarding complete atomically during signup.
+    // Pass auth metadata so the RPC can INSERT the User row if the
+    // handle_new_user trigger hasn't run yet.
+    const authMeta = { email, name, avatar_url: null };
+    const { error: onboardingError } = await supabase.rpc("complete_my_onboarding", {
+      p_username: username,
+      p_auth_meta: authMeta,
+    });
+    if (onboardingError) {
+      console.error("[signUp] complete_my_onboarding failed:", onboardingError.message);
+    }
     revalidatePath("/", "layout");
     return { success: true }; // client will redirect to /feed
   }
 
-  // Supabase requires email confirmation — tell the client
+  // Supabase requires email confirmation  -  tell the client
   return { requiresEmailConfirmation: true, error: "Check your email to confirm your account, then sign in." };
 }
 
@@ -259,7 +407,7 @@ export async function resetPassword(_prev: AuthResult, formData: FormData): Prom
   await supabase.auth.resetPasswordForEmail(email, {
     // Dedicated path (not a query param): Supabase drops custom query params on
     // the recovery redirect. Origin is derived from the request so the redirect
-    // matches the host the user is actually on (www vs apex) — a mismatch makes
+    // matches the host the user is actually on (www vs apex)  -  a mismatch makes
     // Supabase silently fall back to its Site URL, which used to send users to /feed.
     redirectTo: `${await requestOrigin()}/auth/callback/recovery`,
   }).catch(() => null);
@@ -271,12 +419,15 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   const password = String(formData.get("password") ?? "");
   const unmet = firstUnmetRule(password);
   if (unmet) return { error: unmet };
+  if (isCommonPassword(password)) return { error: COMMON_PASSWORD_ERROR };
 
   // H9: a password change was previously unthrottled, unlike every other
   // credential path. Cap attempts per IP so the endpoint cannot be hammered.
   if (await isRateLimited("password-change", [PASSWORD_CHANGE])) {
     return { error: "Too many attempts. Try again later." };
   }
+
+  if (await isBreachedPassword(password)) return { error: BREACHED_PASSWORD_ERROR };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });
@@ -290,6 +441,7 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   await supabase.auth.signOut({ scope: "global" }).catch(() => null);
   await clearVerifiedMfaSession();
   await clearPendingMfaSession();
+  await clearNotRequiredMfaSession();
   return { signedOut: true };
 }
 
@@ -322,6 +474,7 @@ export async function signOut() {
   // re-challenges instead of inheriting a verified cookie.
   await clearVerifiedMfaSession();
   await clearPendingMfaSession();
+  await clearNotRequiredMfaSession();
   revalidatePath("/", "layout");
   redirect("/login");
 }

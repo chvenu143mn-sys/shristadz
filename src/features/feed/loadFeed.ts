@@ -6,6 +6,8 @@ import { isStreamConfigured, signedEmbedUrl, signedStreamUrl } from "@/lib/bunny
 import { cachedJson } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
 
+const FOLLOWING_IDS_LIMIT = 100;
+
 function feedEmbedUrl(videoUrl: string): string {
   if (!isStreamConfigured()) return "";
   try {
@@ -24,61 +26,65 @@ export type FeedResult = {
 };
 
 export function formatFeedVideos(rows: unknown[]): any[] {
-  return (rows as any[]).map((v) => ({
-    id: v.id,
-    title: v.title,
-    description: v.description,
-    videoUrl: signedStreamUrl(v.videoUrl, 2 * 60 * 60),
-    embedUrl: feedEmbedUrl(v.videoUrl),
-    thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
-    duration: v.duration,
-    contentType: v.contentType,
-    disclosure: v.disclosure ?? null,
-    viewCount: v.viewCount,
-    likeCount: v.likeCount ?? 0,
-    commentCount: v.commentCount ?? 0,
-    saveCount: v.saveCount ?? 0,
-    isLiked: v.isLiked ?? false,
-    isSaved: v.isSaved ?? false,
-    createdAt: v.createdAt,
-    creator: v.creator
-      ? {
-          id: v.creator.id,
-          username: v.creator.username,
-          name: v.creator.name,
-          image: v.creator.image,
-          isVerified: v.creator.isVerified,
-          followerCount: v.creator.followerCount,
-          followingCount: v.creator.followingCount,
-          isFollowing: v.creator.isFollowing ?? false,
-          displayName: v.creator.displayName ?? v.creator.creatorProfile?.displayName ?? null,
-          tagline: v.creator.tagline ?? v.creator.creatorProfile?.tagline ?? null,
-        }
-      : null,
-    products: (v.products ?? []).map((p: any) => ({
-      id: p.id,
-      title: p.title,
-      url: p.url,
-      price: p.price,
-      mrp: p.mrp ?? null,
-      discountPercent: p.discountPercent ?? null,
-      couponCode: p.couponCode ?? null,
-      couponLabel: p.couponLabel ?? null,
-      imageUrl: p.imageUrl,
-      realImageUrl: p.realImageUrl,
-      isAffiliate: p.isAffiliate ?? false,
-      storeName: p.storeName ?? null,
-      goodFor: p.goodFor ?? null,
-      skipIf: p.skipIf ?? null,
-      urlCheckedAt: p.urlCheckedAt ?? null,
-    })),
-    category: typeof v.category === "string" ? v.category : (v.category?.name ?? v.category?.slug ?? null),
-  }));
+  return (rows as any[])
+    // A row whose creator join came back empty has no author to render, follow
+    // or share, and FeedVideo.creator is non-nullable by contract. Emitting it
+    // as null crashed every unguarded consumer, so the row never leaves here.
+    .filter((v) => v?.creator)
+    .map((v) => ({
+      id: v.id,
+      title: v.title,
+      description: v.description,
+      videoUrl: signedStreamUrl(v.videoUrl, 2 * 60 * 60),
+      embedUrl: feedEmbedUrl(v.videoUrl),
+      thumbnailUrl: v.thumbnailUrl ? signedStreamUrl(v.thumbnailUrl, 24 * 60 * 60) : v.thumbnailUrl,
+      duration: v.duration,
+      contentType: v.contentType,
+      disclosure: v.disclosure ?? null,
+      viewCount: v.viewCount,
+      likeCount: v.likeCount ?? 0,
+      commentCount: v.commentCount ?? 0,
+      saveCount: v.saveCount ?? 0,
+      isLiked: v.isLiked ?? false,
+      isSaved: v.isSaved ?? false,
+      createdAt: v.createdAt,
+      creator: {
+        id: v.creator.id,
+        username: v.creator.username,
+        name: v.creator.name,
+        image: v.creator.image,
+        isVerified: v.creator.isVerified,
+        followerCount: v.creator.followerCount,
+        followingCount: v.creator.followingCount,
+        isFollowing: v.creator.isFollowing ?? false,
+        displayName: v.creator.displayName ?? v.creator.creatorProfile?.displayName ?? null,
+        tagline: v.creator.tagline ?? v.creator.creatorProfile?.tagline ?? null,
+      },
+      products: (v.products ?? []).map((p: any) => ({
+        id: p.id,
+        title: p.title,
+        url: p.url,
+        price: p.price,
+        mrp: p.mrp ?? null,
+        discountPercent: p.discountPercent ?? null,
+        couponCode: p.couponCode ?? null,
+        couponLabel: p.couponLabel ?? null,
+        imageUrl: p.imageUrl,
+        realImageUrl: p.realImageUrl,
+        isAffiliate: p.isAffiliate ?? false,
+        storeName: p.storeName ?? null,
+        goodFor: p.goodFor ?? null,
+        skipIf: p.skipIf ?? null,
+        urlCheckedAt: p.urlCheckedAt ?? null,
+      })),
+      category: typeof v.category === "string" ? v.category : (v.category?.name ?? v.category?.slug ?? null),
+    }));
 }
 
 export async function loadFeed(
   params: URLSearchParams = new URLSearchParams(),
-  skipAuth?: boolean
+  skipAuth?: boolean,
+  viewer?: { id: string } | null
 ): Promise<FeedResult> {
   const supabase = await createClient();
   const cursor = params.get("cursor");
@@ -89,25 +95,29 @@ export async function loadFeed(
 
   // Resolve the viewer for every request that carries a session. get_feed_videos
   // personalizes output (isLiked/isSaved/isFollowing) via auth.uid() internally,
-  // so a logged-in viewer must NEVER read or write the shared anonymous cache —
+  // so a logged-in viewer must NEVER read or write the shared anonymous cache  - 
   // otherwise their personalized feed poisons it for every anon visitor.
-  let user = null;
+  let user: { id: string } | null = null;
   if (!skipAuth) {
-    try {
-      user = await getCurrentUser(supabase);
-    } catch (err) {
-      console.error("[loadFeed] getCurrentUser failed but continuing:", err);
-      user = null; // Public page fallback
+    if (viewer === undefined) {
+      try {
+        user = await getCurrentUser(supabase);
+      } catch (err) {
+        console.error("[loadFeed] getCurrentUser failed but continuing:", err);
+        user = null; // Public page fallback
+      }
+    } else {
+      user = viewer;
     }
   }
 
   let creatorIds: string[] | null = null;
   if (tab === "following" && user) {
-    const { data: follows } = await supabase
-      .from("Follow")
-      .select("followingId")
-      .eq("followerId", user.id);
-    creatorIds = follows?.map((f) => f.followingId) ?? [];
+    const { data: followIds } = await supabase.rpc("get_my_following_ids");
+    const ids = Array.isArray(followIds)
+      ? (followIds as unknown[]).filter((id): id is string => typeof id === "string")
+      : [];
+    creatorIds = [...new Set(ids)].sort().slice(0, FOLLOWING_IDS_LIMIT);
     if (creatorIds.length === 0) return { videos: [], nextCursor: undefined, viewerId: user.id };
   }
 
@@ -126,17 +136,17 @@ export async function loadFeed(
     // RPC failure must THROW, never resolve empty: a resolved-empty result
     // would (a) render the "no videos yet" empty state instead of the retry
     // state, and (b) for anonymous visitors get written into the shared
-    // feed:anon cache for 60s — one Supabase blip would blank the feed for
+    // feed:anon cache for 60s  -  one Supabase blip would blank the feed for
     // every anon user. Callers catch and surface their error states.
     const { data, error } = await withTimeout(
       supabase.rpc("get_feed_videos", {
         p_limit: limit,
-        p_cursor_ts: cursorTs,
-        p_cursor_id: cursorId,
-        p_creator_id: creatorId ?? null,
-        p_category_slug: categorySlug ?? null,
-        p_creator_ids: creatorIds,
-        p_viewer_id: user?.id ?? null,
+        p_cursor_ts: cursorTs ?? undefined,
+        p_cursor_id: cursorId ?? undefined,
+        p_creator_id: creatorId ?? undefined,
+        p_category_slug: categorySlug ?? undefined,
+        p_creator_ids: creatorIds ?? undefined,
+        p_viewer_id: user?.id ?? undefined,
       }),
       8000
     );
@@ -144,8 +154,9 @@ export async function loadFeed(
       console.error("[loadFeed] RPC error:", error.message);
       throw new Error(`Feed RPC failed: ${error.message}`);
     }
-    const videos = Array.isArray(data?.videos) ? data.videos : [];
-    const nextCursor = data?.nextCursor ?? undefined;
+    const feedPayload = data as { videos?: unknown; nextCursor?: string } | null;
+    const videos = Array.isArray(feedPayload?.videos) ? feedPayload.videos : [];
+    const nextCursor = feedPayload?.nextCursor ?? undefined;
     return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
   };
 

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { apiCreator } from "@/features/feed/mappers";
+import { apiCreator, type RawCreator } from "@/features/feed/mappers";
+import { loadFeed } from "@/features/feed/loadFeed";
+import { getFlowState } from "@/lib/flow/server";
 import { PublicProfilePage } from "./ProfileClient";
 
 const fetchProfileByUsername = cache(async (username: string) => {
@@ -25,7 +27,7 @@ export async function generateMetadata({
     return { title: "User not found" };
   }
 
-  const creator = apiCreator(profile);
+  const creator = apiCreator(profile as unknown as RawCreator);
   const title = `${creator.displayName} (@${username})`;
   const description =
     creator.bio?.slice(0, 160) ||
@@ -60,8 +62,32 @@ export default async function UserProfilePage({
 }) {
   const { username } = await params;
   const profile = await fetchProfileByUsername(username);
+  const creator = profile ? apiCreator(profile as unknown as RawCreator) : null;
+
+  // The grid is the page's only real content, and /api/feed runs the exact same
+  // helper  -  resolving it here paints it in the SSR HTML instead of one round
+  // trip after hydration. null (RPC failure) falls back to the client fetch.
+  const initialVideos = creator
+    ? await loadFeed(new URLSearchParams({ creatorId: creator.id }))
+        .then((result) => result.videos)
+        .catch((err) => {
+          console.error(
+            "[u/username] loadFeed failed, deferring to the client fetch:",
+            err instanceof Error ? err.message : String(err)
+          );
+          return null;
+        })
+    : null;
+
+  // Request-cached: the (main) layout's enforceFlow() already resolved this.
+  const flow = await getFlowState();
 
   return (
-    <PublicProfilePage username={username} initialUser={profile ? apiCreator(profile) : null} />
+    <PublicProfilePage
+      username={username}
+      initialUser={creator}
+      initialVideos={initialVideos}
+      canUpload={flow.canUpload}
+    />
   );
 }

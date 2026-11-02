@@ -109,6 +109,8 @@ export async function cleanupBackendUser() {
   // whose username stays reserved forever (see helpers.cleanupE2eUser).
   try {
     await admin.from("User").delete().eq("id", userId);
-  } catch {}
+  } catch {
+    // The app-row purge runs before the auth delete on the next line; failing it leaves an orphaned profile but must not abort cleanup.
+  }
   await admin.auth.admin.deleteUser(userId).catch(() => {});
 }

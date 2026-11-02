@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import type { Comment, VideoPost } from "@/types";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { useComments } from "@/hooks/useComments";
 import { useBack } from "@/hooks/useBack";
 import { CommentsTopbar } from "./parts/CommentsTopbar";
 import { CommentsBody } from "./parts/CommentsBody";
 import { CommentsComposer } from "./parts/CommentsComposer";
 import "@/features/video/video.css";
+import { colors } from "@/design-system";
 
 export type Sort = "top" | "newest";
 
@@ -37,7 +38,18 @@ export function CommentsClient() {
 
   const [video, setVideo] = useState<VideoPost | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const { comments, loadError, sending, postComment, deleteComment } = useComments(id);
+  const {
+    comments,
+    loadError,
+    sending,
+    postComment,
+    deleteComment,
+    reload,
+    nextCursor,
+    loadingMore,
+    moreError,
+    loadMore,
+  } = useComments(id);
 
   useEffect(() => {
     fetch("/api/me")
@@ -94,7 +106,7 @@ export function CommentsClient() {
         author: { name, handle, avatarUrl: user?.image ?? "" },
         authorId: user?.id ?? undefined,
         body: c.text,
-        likes: 0,
+        likes: typeof c.likeCount === "number" ? c.likeCount : 0,
         createdAt: isoToAgo(c.createdAt),
         isCreator,
       };
@@ -160,6 +172,8 @@ export function CommentsClient() {
       />
       <CommentsBody
         loading={comments === null && !loadError}
+        error={loadError}
+        onRetry={reload}
         total={displayTotal}
         pinned={pinned}
         rest={rest}
@@ -167,11 +181,15 @@ export function CommentsClient() {
         currentUserId={currentUserId}
         onReply={startReply}
         onDelete={handleDelete}
+        hasMore={nextCursor !== null}
+        loadingMore={loadingMore}
+        moreError={moreError}
+        onLoadMore={loadMore}
       />
       {postError && (
         <div className="vp-cm-composer-wrap" style={{ paddingTop: 0 }}>
           <div className="vp-cm-composer-inner">
-            <p style={{ margin: "0 0 8px", fontSize: 12.5, color: "#E5484D" }}>{postError}</p>
+            <p style={{ margin: "0 0 8px", fontSize: 12.5, color: colors.error }}>{postError}</p>
           </div>
         </div>
       )}

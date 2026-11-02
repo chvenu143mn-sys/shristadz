@@ -34,7 +34,7 @@
 - If a single account is flooding reports: report rate limits already cap per-user/per-IP.
 
 ### Admin account compromise suspected
-1. Rotate `ADMIN_ACCESS_KEY` immediately (invalidates ALL gate cookies + MFA cookies — everyone re-unlocks via `/gate?key=...`).
+1. Rotate `ADMIN_ACCESS_KEY` immediately (invalidates ALL gate cookies + MFA cookies — everyone re-unlocks via the `/gate/unlock` form or `POST /gate` with an `Authorization: Bearer` header).
 2. Suspend the affected admin (Users page → role change, or direct SQL: `update "User" set role='SUSPENDED' where id='...'`).
 3. Review `admin_audit_log` for that admin's actions in the last 72h; reverse any malicious changes.
 4. Rotate Supabase service-role key if compromise depth is unknown.

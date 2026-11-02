@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { logAdminAction } from "@/lib/audit";
 
 export async function GET(request: NextRequest) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
   const { searchParams } = new URL(request.url);
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   const { data: pilots, error } = await query;
   if (error) {
     console.error("pilots list error", error);
-    return NextResponse.json({ error: "Failed to fetch pilots" }, { status: 500 });
+    return adminError(request, "Failed to fetch pilots", 500);
   }
 
   const ids = (pilots ?? []).map((p: any) => p.id);
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
   try {
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
     const brandName = String(body.brandName ?? body.brand_name ?? "").trim();
     const notes = body.notes ? String(body.notes).trim().slice(0, 500) : null;
     if (!brandUserId || !brandName) {
-      return NextResponse.json({ error: "brandUserId and brandName are required" }, { status: 400 });
+      return adminError(request, "brandUserId and brandName are required", 400);
     }
     const id = `pilot_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
     const { data, error } = await admin
@@ -82,6 +83,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ id: data.id }, { status: 201 });
   } catch (e) {
     console.error("pilots create error", e);
-    return NextResponse.json({ error: "Failed to create pilot" }, { status: 500 });
+    return adminError(request, "Failed to create pilot", 500);
   }
 }

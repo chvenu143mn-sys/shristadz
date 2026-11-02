@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, REPORT } from "@/lib/rate-limit";
-import { isValidGuid } from "@/lib/validate";
+import { clampLimit, isValidGuid } from "@/lib/validate";
 
 export async function POST(request: NextRequest) {
   try {
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { searchParams } = new URL(request.url);
     const cursor = searchParams.get("cursor");
-    const limit = Math.min(parseInt(searchParams.get("limit") || "20"), 50);
+    const limit = clampLimit(searchParams.get("limit"), 50);
 
     let query = supabase
       .from("Report")
@@ -113,7 +113,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       reports: data ?? [],
-      nextCursor: data.length === 50 ? `${data[49].createdAt}|${data[49].id}` : null,
+      nextCursor:
+        data.length === limit
+          ? `${data[data.length - 1].createdAt}|${data[data.length - 1].id}`
+          : null,
     });
   } catch (err) {
     if (err instanceof Error && err.message === "Unauthorized") {

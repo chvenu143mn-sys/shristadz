@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/Button";
+import { TriangleAlert } from "lucide-react";
+import { Button } from "@/lib/ui/Button";
 import "@/features/legal/legal.css";
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -11,8 +12,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     console.error("[global-error]", error);
   }, [error]);
   return (
-    <main className="lg-root" style={{ display: "flex", minHeight: "100dvh", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: 24, textAlign: "center" }}>
-      <img src="/illustrations/assets/error/error-generic.svg" alt="" width="120" height="120" aria-hidden="true" style={{ margin: 0 }} />
+    <main className="lg-root" style={{ display: "flex", minHeight: "100dvh", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: "24px 24px calc(24px + env(safe-area-inset-bottom))", textAlign: "center" }}>
+            <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" style={{ margin: 0 }} />
       <p aria-hidden="true" style={{ margin: 0, fontSize: 48, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.03em", color: "var(--lg-ink)" }}>
         500
       </p>

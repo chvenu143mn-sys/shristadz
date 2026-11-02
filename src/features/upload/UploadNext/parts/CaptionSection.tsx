@@ -32,6 +32,10 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
           ...(hashtags ?? []).filter((t) => !extracted.includes(t)),
         ]),
       );
+      const unchanged =
+        merged.length === (hashtags?.length ?? 0) &&
+        merged.every((tag, i) => tag === hashtags?.[i]);
+      if (unchanged) return;
       onHashtagsChange(merged);
     },
     [hashtags, onHashtagsChange],
@@ -73,11 +77,12 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
       <p className="up-section-hint">What is the video about? The per-product Good for / Skip if is inside each product.</p>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="up-field">
-          <label className="up-label">Caption — what is this video?</label>
+          <label className="up-label" htmlFor="up-caption">Caption  -  what is this video?</label>
           <textarea
+            id="up-caption"
             value={caption}
             onChange={(e) => onCaptionChange(e.target.value)}
-            placeholder="Name it plainly — what did you test, and what should viewers know?"
+            placeholder="Name it plainly  -  what did you test, and what should viewers know?"
             maxLength={280}
             rows={3}
             aria-label="Caption"
@@ -88,7 +93,7 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
 
         {onHashtagsChange && (
           <div className="up-field">
-            <label className="up-label">Hashtags</label>
+            <label className="up-label" htmlFor="up-hashtags">Hashtags</label>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
               {(hashtags ?? []).map((tag) => (
                 <span key={tag} className="up-hashtag-chip" style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", background: "var(--up-surface-2)", borderRadius: 9999, fontSize: 13 }}>
@@ -105,6 +110,7 @@ export function CaptionSection({ caption, onCaptionChange, hashtags, onHashtagsC
               ))}
               <div style={{ position: "relative" }}>
                 <input
+                  id="up-hashtags"
                   type="text"
                   value={inputValue}
                   onChange={(e) => {

@@ -4,24 +4,25 @@ import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
-// Following lists are public data keyed by user GUID — safe to share.
+// Following lists are public data keyed by user GUID  -  safe to share.
 const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
-// The /me shorthand resolves to a different user per session — never shared.
+// The /me shorthand resolves to a different user per session  -  never shared.
 const ME_CACHE = noStoreHeaders();
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const limit = await rateLimit({
-    key: `user-following:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
-    limit: 120,
-    windowMs: 60_000,
-  });
+  const [limit, supabase, { id }] = await Promise.all([
+    rateLimit({
+      key: `user-following:ip:${ipKey(request)}:${request.nextUrl.pathname}`,
+      limit: 120,
+      windowMs: 60_000,
+    }),
+    createClient(),
+    params,
+  ]);
   if (!limit.ok) return rateLimitedResponse(limit.retryAfterMs ?? 60_000);
-
-  const supabase = await createClient();
-  const { id } = await params;
   let userId = id;
   let isMe = false;
   if (id === "me") {
@@ -35,18 +36,24 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
+  const cursor = request.nextUrl.searchParams.get("cursor");
+  if (cursor && Number.isNaN(Date.parse(cursor))) {
+    return NextResponse.json({ error: "Invalid cursor" }, { status: 400 });
+  }
+
   const { data, error } = await supabase.rpc("get_following", {
     p_user_id: userId,
     p_limit: 50,
+    p_cursor: cursor ?? undefined,
   });
   if (error) {
     console.error("Following list error:", error);
     return NextResponse.json({ error: "Failed to load following" }, { status: 500 });
   }
 
-  const result = data as { items?: unknown[] } | null;
+  const result = data as { items?: unknown[]; nextCursor?: string | null } | null;
   return applyHeaders(
-    NextResponse.json({ users: result?.items ?? [] }),
+    NextResponse.json({ users: result?.items ?? [], nextCursor: result?.nextCursor ?? null }),
     isMe ? ME_CACHE : CACHE
   );
 }

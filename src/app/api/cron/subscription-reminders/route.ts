@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PAID_PLAN_IDS } from "@/lib/entitlements";
 import {
   daysUntilRenewal,
   notifySubscriptionEvent,
@@ -10,7 +11,6 @@ import {
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const PAID_PLANS = ["PRO", "GOLD", "ELITE"];
 const REMINDER_STATUSES = ["ACTIVE", "CANCELLED"];
 const WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     const { data: users, error } = await admin
       .from("User")
       .select('id, email, plan, "planStatus", "planRenewsAt"')
-      .in("plan", PAID_PLANS)
+      .in("plan", PAID_PLAN_IDS)
       .in("planStatus", REMINDER_STATUSES)
       .not("planRenewsAt", "is", null)
       .gt("planRenewsAt", new Date(now).toISOString())

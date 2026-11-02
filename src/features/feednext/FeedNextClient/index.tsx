@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedProvider } from "@/providers/feed-context";
 import type { FeedTab } from "@/features/feed/FeedController";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { FeedEmptyState, FeedErrorState, FeedLoadingState } from "../components/FeedStates";
 import { useFeedRuntime } from "./hooks/useFeedRuntime";
 import { FeedSnap } from "./parts/FeedSnap";
@@ -19,6 +19,7 @@ import { videoShareUrl } from "@/lib/share";
 import { buildShareContext } from "@/lib/shareCopy";
 import { formatPrice } from "@/utils/format";
 import { destinationDomain } from "@/lib/product-url";
+import { trackEvent } from "@/services/analytics";
 
 export type { SheetState };
 
@@ -29,6 +30,8 @@ type FeedContentProps = {
   targetVideoId?: string;
   initialTab: FeedTab;
   productIntent?: string;
+  /** Canonical creator capability (flow state). Gates the upload affordance. */
+  canUpload: boolean;
 };
 
 function FeedContent({
@@ -38,6 +41,7 @@ function FeedContent({
   targetVideoId,
   initialTab,
   productIntent,
+  canUpload,
 }: FeedContentProps) {
   const runtime = useFeedRuntime({
     initialVideos,
@@ -90,6 +94,11 @@ function FeedContent({
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
 
+  const interactionsRef = useRef(interactions);
+  useEffect(() => {
+    interactionsRef.current = interactions;
+  });
+
   useEffect(() => {
     if (sheet || shareVideo) return;
     const onKey = (e: KeyboardEvent) => {
@@ -128,7 +137,7 @@ function FeedContent({
         case "l":
         case "L": {
           const current = videos[liveIndex];
-          if (current) interactions.toggleLike(current);
+          if (current) interactionsRef.current.toggleLike(current);
           break;
         }
         case " ": {
@@ -158,7 +167,7 @@ function FeedContent({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sheet, shareVideo, videos, liveIndex, scrollToIndex, toggleSound, interactions, stage]);
+  }, [sheet, shareVideo, videos, liveIndex, scrollToIndex, toggleSound, stage.stageRef]);
 
   const closeSheet = useCallback(() => setSheet(null), []);
   const closeShare = useCallback(() => setShareVideo(null), []);
@@ -171,7 +180,7 @@ function FeedContent({
   const shareStore = shareProduct ? (shareProduct.storeName ?? destinationDomain(shareProduct.url) ?? null) : null;
 
   return (
-    <div className="fn-root">
+    <div className="fn-root" role="main" id="main" tabIndex={-1}>
       <SideNav />
       <div className="fn-stage" ref={stage.stageRef}>
         {error ? (
@@ -179,7 +188,7 @@ function FeedContent({
         ) : isLoading ? (
           <FeedLoadingState poster={mergedVideos[0]?.thumbnailUrl} />
         ) : videos.length === 0 ? (
-          <FeedEmptyState tab={initialTab} />
+          <FeedEmptyState tab={initialTab} canUpload={canUpload} />
         ) : (
           <>
             <FeedSnap
@@ -195,7 +204,10 @@ function FeedContent({
             sheetOpen={!!sheet || !!shareVideo}
             snapRef={snapRef}
             onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
-            onOpenProduct={(videoId, productId) => setSheet({ kind: "product", videoId, productId })}
+            onOpenProduct={(videoId, productId) => {
+              trackEvent({ name: "product_tap", properties: { videoId, productId, source: "dock" } });
+              setSheet({ kind: "product", videoId, productId });
+            }}
             onShareVideo={(video) => setShareVideo(video)}
             onToggleSound={toggleSound}
             onReportVideo={(video) => {
@@ -267,8 +279,11 @@ function FeedContent({
       </div>
       <FeedDesktopSide
         video={videos.length > 0 ? videos[liveIndex] : undefined}
-        onOpenProduct={() => {
-          if (videos[liveIndex]) setSheet({ kind: "product", videoId: videos[liveIndex].id });
+        onOpenProduct={(productId) => {
+          const live = videos[liveIndex];
+          if (!live) return;
+          trackEvent({ name: "product_tap", properties: { videoId: live.id, productId: productId ?? null, source: "rail" } });
+          setSheet({ kind: "product", videoId: live.id, productId });
         }}
       />
     </div>

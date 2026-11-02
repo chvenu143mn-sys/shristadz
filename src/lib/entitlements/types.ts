@@ -1,5 +1,17 @@
 export type PlanId = "FREE" | "PRO" | "GOLD" | "ELITE";
 
+/**
+ * The ladder, cheapest first. The runtime mirror of the union above: anything
+ * that iterates plans must read this instead of re-typing the list, or a new
+ * plan ships in some surfaces and not others.
+ */
+export const PLAN_ORDER = ["FREE", "PRO", "GOLD", "ELITE"] as const satisfies readonly PlanId[];
+
+export const PLAN_IDS: ReadonlySet<PlanId> = new Set<PlanId>(PLAN_ORDER);
+
+/** Everything above the free tier, in ladder order. */
+export const PAID_PLAN_IDS: readonly PlanId[] = PLAN_ORDER.filter((p) => p !== "FREE");
+
 export type PlanStatus =
   | "NONE"
   | "ACTIVE"
@@ -11,6 +23,7 @@ export type PlanStatus =
 
 export type Entitlements = {
   videoLimit: number;
+  dealLimit: number;
   analytics: boolean;
   maxResolution: "720p" | "1080p";
   priorityModeration: boolean;
@@ -28,6 +41,7 @@ export type Subscription = {
 export const PlanEntitlements: Record<PlanId, Entitlements> = {
   FREE: {
     videoLimit: 4,
+    dealLimit: 0,
     analytics: false,
     maxResolution: "720p",
     priorityModeration: false,
@@ -35,6 +49,7 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
   },
   PRO: {
     videoLimit: 20,
+    dealLimit: 10,
     analytics: true,
     maxResolution: "1080p",
     priorityModeration: true,
@@ -42,6 +57,7 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
   },
   GOLD: {
     videoLimit: 60,
+    dealLimit: 50,
     analytics: true,
     maxResolution: "1080p",
     priorityModeration: true,
@@ -49,6 +65,7 @@ export const PlanEntitlements: Record<PlanId, Entitlements> = {
   },
   ELITE: {
     videoLimit: 100,
+    dealLimit: 200,
     analytics: true,
     maxResolution: "1080p",
     priorityModeration: true,
@@ -61,7 +78,7 @@ export function planEntitlements(plan: PlanId): Entitlements {
 }
 
 export function isPlanId(value: unknown): value is PlanId {
-  return value === "FREE" || value === "PRO" || value === "GOLD" || value === "ELITE";
+  return typeof value === "string" && PLAN_IDS.has(value as PlanId);
 }
 
 /** Ordering of the ladder: a checkout may only move upward while ACTIVE. */

@@ -9,9 +9,9 @@ import { cachedJson, redis } from "@/lib/redis";
 
 const COMMENT_GET = { limit: 120, windowMs: 60_000 } as const;
 
-// Anonymous comment lists are viewer-independent — safe to share.
+// Anonymous comment lists are viewer-independent  -  safe to share.
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
-// Logged-in lists hide blocked users via auth.uid() — never shared.
+// Logged-in lists hide blocked users via auth.uid()  -  never shared.
 const USER_CACHE = noStoreHeaders();
 
 function fakeShadowComment(videoId: string, text: string, user: { id: string; name: string | null; username: string | null; image?: string | null }) {
@@ -33,14 +33,16 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const ipLimit = await rateLimit({ key: `comment-get:ip:${ipKey(request)}`, ...COMMENT_GET });
+    const [ipLimit, supabase, { id: videoId }] = await Promise.all([
+      rateLimit({ key: `comment-get:ip:${ipKey(request)}`, ...COMMENT_GET }),
+      createClient(),
+      params,
+    ]);
     if (!ipLimit.ok) return rateLimitedResponse(ipLimit.retryAfterMs ?? COMMENT_GET.windowMs);
-    const supabase = await createClient();
-    const { id: videoId } = await params;
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
     // get_public_video_comments hides comments from users the viewer has blocked
-    // (auth.uid() inside the RPC) — result is viewer-dependent, so the Redis key
+    // (auth.uid() inside the RPC)  -  result is viewer-dependent, so the Redis key
     // must be scoped per viewer, never shared.
     const {
       data: { user },
@@ -71,14 +73,15 @@ export async function GET(
 
       const { data, error } = await supabase.rpc("get_public_video_comments", {
         p_video_id: videoId,
-        p_cursor_ts: cursorTs,
-        p_cursor_id: cursorId,
+        p_cursor_ts: cursorTs ?? undefined,
+        p_cursor_id: cursorId ?? undefined,
         p_limit: limit,
       });
       if (error) throw error;
+      const page = data as { comments?: unknown; nextCursor?: unknown } | null;
       return {
-        comments: data?.comments ?? [],
-        nextCursor: data?.nextCursor ?? undefined,
+        comments: Array.isArray(page?.comments) ? page.comments : [],
+        nextCursor: typeof page?.nextCursor === "string" ? page.nextCursor : undefined,
       };
     };
 
@@ -91,7 +94,7 @@ export async function GET(
       fetchComments
     );
     if (!cached) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    // Anonymous comment lists are viewer-independent — safe to share.
+    // Anonymous comment lists are viewer-independent  -  safe to share.
     return applyHeaders(
       NextResponse.json(cached),
       viewerKey === "anon" ? ANON_CACHE : USER_CACHE
@@ -121,15 +124,29 @@ export async function POST(
 
     // Blocked users (either direction) cannot see or post on each other's
     // comment threads.
+    const { data: detail } = await supabase.rpc("get_video_detail", {
+      p_video_id: videoId,
+    });
+    if (!detail) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const detailRec = detail as Record<string, unknown>;
+    const detailCreator = detailRec["creator"] as { id?: unknown } | null;
+    const fallbackCreatorId =
+      typeof detailRec["creatorId"] === "string"
+        ? (detailRec["creatorId"] as string)
+        : typeof detailCreator?.id === "string"
+          ? detailCreator.id
+          : null;
+
     const { data: video } = await supabase
       .from("Video")
       .select("creatorId")
       .eq("id", videoId)
       .single();
-    if (!video?.creatorId) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const creatorId = video?.creatorId ?? fallbackCreatorId;
+    if (!creatorId) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const [blockedByCreator, creatorBlocked] = await Promise.all([
-      supabase.rpc("is_user_blocked", { p_blocker_id: video.creatorId, p_target_id: user.id }),
-      supabase.rpc("is_user_blocked", { p_blocker_id: user.id, p_target_id: video.creatorId }),
+      supabase.rpc("is_user_blocked", { p_blocker_id: creatorId, p_target_id: user.id }),
+      supabase.rpc("is_user_blocked", { p_blocker_id: user.id, p_target_id: creatorId }),
     ]);
     if (blockedByCreator.data || creatorBlocked.data) {
       return NextResponse.json({ error: "You can't comment here" }, { status: 403 });
@@ -181,7 +198,8 @@ export async function POST(
       throw error;
     }
 
-    const comment = data?.comment;
+    const created = data as { comment?: unknown } | null;
+    const comment = created?.comment;
     // Bump the per-video comment epoch so every viewer-scoped GET key
     // (video:comments:v1:<viewer>:<videoId>:<cursor>:<limit>) misses and refetches.
     await redis.incr(`video:comments:epoch:v1:${videoId}`);

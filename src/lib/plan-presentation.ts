@@ -1,4 +1,4 @@
-import type { Entitlements, PlanId } from "@/lib/entitlements";
+import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
 import type { BillingCycle } from "@/lib/pricing-types";
 
 /**
@@ -23,7 +23,7 @@ export const STANDARD_PRICE_PAISE: Record<PlanId, number | null> = {
 
 /**
  * Silver first-cycle intro price (offer-gated).
- * Lives here (not in `subscriptions.ts`) so client components can import it —
+ * Lives here (not in `subscriptions.ts`) so client components can import it  - 
  * that module is `server-only`. The payment catalog validates the discounted
  * first charge against it; presentation never displays it as the plan price.
  */
@@ -57,6 +57,25 @@ const PLAN_CADENCE: Record<PlanId, string> = {
   ELITE: "by invitation",
 };
 
+/** Subscription state as the customer reads it, not as the enum names it. */
+export const STATUS_LABELS: Record<PlanStatus, string> = {
+  NONE: "No plan",
+  ACTIVE: "Active",
+  PAST_DUE: "Payment due",
+  CANCELLED: "Cancelled",
+  EXPIRED: "Expired",
+  REFUNDED: "Refunded",
+  CHARGEBACK: "Disputed",
+};
+
+/** Identity framing, not feature framing: who you get to be on this tier. */
+export const TIER_FOR: Record<PlanId, string> = {
+  FREE: "For finding out whether people buy through your videos.",
+  PRO: "For creators who publish on a schedule and watch what converts.",
+  GOLD: "For creators who publish daily and decide from the numbers.",
+  ELITE: "For established creators working directly with brands.",
+};
+
 export function planDisplayName(plan: PlanId): string {
   return PLAN_NAMES[plan];
 }
@@ -68,7 +87,7 @@ export function featuresFor(e: Entitlements): string[] {
     `${e.maxResolution} uploads`,
     e.priorityModeration ? "Priority review queue" : "Standard review queue",
   ];
-  if (e.analytics) out.push("Full analytics — views, watch-through, and clicks");
+  if (e.analytics) out.push("Full analytics  -  views, watch-through, and clicks");
   if (e.verifiedBadge) out.push("Verified creator badge");
   else out.push("Product tags and store links");
   return out;

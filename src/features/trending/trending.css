@@ -24,12 +24,12 @@
 .tr-root * { box-sizing: border-box; }
 .tr-root button { font-family: inherit; }
 .tr-root a { color: inherit; text-decoration: none; }
-.tr-root :focus-visible { outline: 2px solid rgba(255,255,255,.28); outline-offset: 2px; }
+.tr-root :focus-visible { outline: 2px solid rgba(255,255,255,0.9); outline-offset: 2px; }
 
 .tr-shell { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 
 .tr-topbar {
-  position: sticky; top: 0; z-index: 20;
+  position: sticky; top: 0; z-index: var(--z-chrome);
   display: flex; align-items: center; gap: 8px;
   height: 56px; padding: 0 8px 0 4px;
   background: rgba(0,0,0,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
@@ -39,6 +39,9 @@
   display: flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; flex: none;
   border: 0; border-radius: 999px; background: transparent; color: var(--tr-ink-2); cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 .tr-backbtn:hover { background: var(--tr-surface-2); color: var(--tr-ink); }
 .tr-backbtn:active { transform: scale(0.97); }

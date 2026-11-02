@@ -123,6 +123,21 @@ export function DataTable<T>({
               <tr
                 key={rowKey(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
+                // Rows are the only path to a record, so they must be reachable
+                // without a pointer. The implicit row role is kept on purpose  - 
+                // overriding it with role="link" would break table navigation.
+                tabIndex={onRowClick ? 0 : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onRowClick(row);
+                        }
+                      }
+                    : undefined
+                }
+                aria-label={onRowClick ? `Open ${rowKey(row)}` : undefined}
                 style={virtual ? { height: rowHeight } : undefined}
                 className={cn(
                   "border-b border-line last:border-0 transition-colors duration-state ease-calm",

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Tag, TriangleAlert } from "lucide-react";
 import { apiVideo } from "@/features/feed/mappers";
+import { getFlowState } from "@/lib/flow/server";
 import "@/features/search/search.css";
 import "@/features/hashtags/hashtags-explore.css";
 
@@ -45,7 +47,7 @@ export async function generateMetadata({
   const { tag } = await params;
   const safeTag = tag.replace(/^#/, "");
   return {
-    title: `#${safeTag} · Videos on Getnayi`,
+    title: `#${safeTag} · Videos`,
     description: `Discover product reviews, demos, and tutorials tagged #${safeTag} on Getnayi.`,
   };
 }
@@ -78,6 +80,8 @@ export default async function HashtagPage({
   const { cursor, sort: rawSort } = await searchParams;
   const tag = rawTag.replace(/^#/, "").toLowerCase();
   const sort = rawSort === "recent" ? "recent" : "top";
+  // Request-cached: the (main) layout's enforceFlow() already resolved this.
+  const flow = await getFlowState();
 
   let videos: any[] = [];
   let nextCursor: string | null = null;
@@ -108,7 +112,7 @@ export default async function HashtagPage({
           <h1 className="sr-tag-title">#{tag}</h1>
         </div>
         <div className="sr-empty">
-          <img src="/illustrations/assets/error/error-generic.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <h3 className="sr-empty-title">Something went wrong</h3>
           <p className="sr-empty-sub">Couldn&apos;t load videos for #{tag}. Please try again.</p>
         </div>
@@ -162,14 +166,16 @@ export default async function HashtagPage({
 
       {mapped.length === 0 && !nextCursor && !error ? (
         <div className="sr-empty">
-          <img src="/illustrations/assets/empty/empty-tag.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <Tag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <h3 className="sr-empty-title">No videos yet</h3>
           <p className="sr-empty-sub">
             No videos have been tagged #{tag}. Be the first to post!
           </p>
-          <Link href="/upload" className="sr-tab active" style={{ marginTop: 16, width: "fit-content" }}>
-            Create a video
-          </Link>
+          {flow.canUpload ? (
+            <Link href="/upload" className="sr-tab active" style={{ marginTop: 16, width: "fit-content" }}>
+              Create a video
+            </Link>
+          ) : null}
         </div>
       ) : (
         <>

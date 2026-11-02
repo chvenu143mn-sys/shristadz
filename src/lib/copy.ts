@@ -4,7 +4,7 @@ export const COPY = {
   moreProductsSub: "Similar picks worth a look",
   askDoubt: "Ask your doubt",
   askDoubtPlaceholder: "How does this shade work on oily skin? Write your question...",
-  askDoubtEmpty: "No questions yet — ask the first one!",
+  askDoubtEmpty: "No questions yet  -  ask the first one!",
   categoryEmptyTitle: "Nothing here yet",
   categoryEmptySub: "No videos in this category yet. Share the first one.",
   categoryEmptyCta: "Upload a video",
@@ -15,5 +15,3 @@ export const COPY = {
   creatorsToFollow: "Creators to follow",
   top10: "Top 10 this week",
 } as const;
-
-export const HINGLISH = COPY;

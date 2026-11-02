@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass, textareaClass, selectClass, Toggle } from "@/components/admin/form";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { ArrowLeft, Plus, Eye } from "lucide-react";
@@ -39,7 +39,7 @@ type VersionRow = {
 const SEVERITIES = ["MINOR", "IMPORTANT", "MATERIAL", "CRITICAL"];
 
 function formatDate(value: string | null): string {
-  if (!value) return "—";
+  if (!value) return " - ";
   return new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
@@ -228,7 +228,7 @@ export default function LegalDocumentDetailPage() {
       </PageHeader>
 
       {error && (
-        <div className="mb-4 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-micro text-like">{error}</div>
+        <div className="mb-4 rounded-rsm border border-like/30 bg-like/10 px-3 py-2 text-micro text-error">{error}</div>
       )}
 
       {loading ? (
@@ -242,7 +242,7 @@ export default function LegalDocumentDetailPage() {
           )}
 
           {currentApproved && (
-            <div className="rounded-rmd border border-amber-400/30 bg-amber-400/5 px-4 py-3">
+            <div className="rounded-rmd border border-warning/30 bg-warning/5 px-4 py-3">
               <p className="text-label font-medium text-ink">
                 {currentApproved.version} is approved and ready to publish
               </p>
@@ -414,7 +414,7 @@ export default function LegalDocumentDetailPage() {
         {preview && (
           <div className="flex flex-col gap-3 px-5 pb-8">
             <h2 className="text-body font-semibold text-ink">
-              {document?.title} — {preview.version}
+              {document?.title}  -  {preview.version}
             </h2>
             <StatusBadge status={preview.status} />
             <p className="text-micro text-ink-3">

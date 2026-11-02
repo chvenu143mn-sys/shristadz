@@ -1,6 +1,6 @@
 "use client";
 
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 
 export function useShare() {
   const { toast } = useToast();

@@ -3,6 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import {
   MFA_COOKIE_BASE,
+  MFA_NOT_REQUIRED_COOKIE,
   MFA_PENDING_COOKIE,
   MFA_PENDING_TTL_SECONDS,
   MFA_VERIFIED_COOKIE,
@@ -24,9 +25,16 @@ export async function issuePendingMfaSession(userId: string): Promise<void> {
   });
 }
 
+/**
+ * Reads never throw: a missing MFA_SIGNING_SECRET (SEC-016 removed the
+ * service-role fallback that used to cover for it) must fail CLOSED  -  "no
+ * ticket"  -  rather than 500 every server component that consults the gate.
+ * Minting still throws, so a caller can never believe a ticket was issued.
+ */
+
 export async function readPendingMfaSession(): Promise<string | null> {
   const store = await cookies();
-  return verifyTicket(store.get(MFA_PENDING_COOKIE)?.value);
+  return verifyTicket(store.get(MFA_PENDING_COOKIE)?.value).catch(() => null);
 }
 
 export async function clearPendingMfaSession(): Promise<void> {
@@ -42,9 +50,19 @@ export async function issueVerifiedMfaSession(userId: string): Promise<void> {
 
 export async function readVerifiedMfaSession(userId: string): Promise<boolean> {
   const store = await cookies();
-  return (await verifyTicket(store.get(MFA_VERIFIED_COOKIE)?.value, userId)) !== null;
+  return (await verifyTicket(store.get(MFA_VERIFIED_COOKIE)?.value, userId).catch(() => null)) !== null;
 }
 
 export async function clearVerifiedMfaSession(): Promise<void> {
   (await cookies()).delete(MFA_VERIFIED_COOKIE);
+}
+
+/**
+ * Drop the cached "this session needs no second factor" proof. It is scoped to
+ * (sub, iat) so it cannot be carried into a later login, but leaving it in the
+ * browser across a sign-out still keeps second-factor state alive between
+ * sessions and lets the Edge gate skip the live read for the rest of its TTL.
+ */
+export async function clearNotRequiredMfaSession(): Promise<void> {
+  (await cookies()).delete(MFA_NOT_REQUIRED_COOKIE);
 }

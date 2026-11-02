@@ -1,8 +1,31 @@
 import { expect, test } from "@playwright/test";
-import { cleanupE2eUser, loginAsFreshUser } from "./helpers";
+import { cleanupE2eUser, loginAsFreshUser, seedFeedVideos, cleanupFeedFixture, type FeedFixture } from "./helpers";
 
 test.describe("Feed", () => {
   test.describe.configure({ timeout: 120_000 });
+
+  let fixture: FeedFixture | null = null;
+
+  test.beforeAll(async () => {
+    // TODO-019: tests C, D and G are data-dependent, so on an empty database
+    // they self-skipped and a green run proved nothing about deep-link
+    // resolution, the windowed player or first-slide priority. Seed first and
+    // drop the guest /api/feed cache (an earlier spec can have pinned an empty
+    // one for 60s); if seeding is impossible — no service-role env, no Category
+    // row — log it and let the guards keep their explicit skip reasons rather
+    // than failing the suite on a fixture problem.
+    try {
+      fixture = await seedFeedVideos();
+    } catch (err) {
+      console.warn(`[feed.spec] feed fixture not seeded, data-dependent guards will skip: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  });
+
+  test.afterAll(async () => {
+    if (!fixture) return;
+    await cleanupFeedFixture(fixture);
+    fixture = null;
+  });
 
   // TEST A — Anonymous Feed renders
   test("guest feed loads without auth blocking", async ({ page }) => {
@@ -14,10 +37,12 @@ test.describe("Feed", () => {
 
     // Should show the feed stage (or, with nothing published, its empty state).
     // feednext markup: .fn-root > .fn-stage > .fn-snap > .fn-slide
+    // Retrying locator: on a cold context the branded splash/boot can still be
+    // tearing down when domcontentloaded fires — an instant isVisible() raced
+    // it and read a black page (observed once as a false failure after 99 ok).
     const feedContent = page.locator(".fn-root").first();
     const emptyState = page.getByText("No videos yet");
-    const rendered = (await feedContent.isVisible().catch(() => false)) || (await emptyState.isVisible().catch(() => false));
-    expect(rendered).toBe(true);
+    await expect(feedContent.or(emptyState)).toBeVisible({ timeout: 30_000 });
   });
 
   // TEST B — Following tab redirects anonymous to login
@@ -48,12 +73,16 @@ test.describe("Feed", () => {
 
   // TEST C — Deep link resolution
   test("deep link /feed?v=VIDEO_ID resolves", async ({ page }) => {
-    // Note: This test assumes at least one published video exists
+    // beforeAll seeds three published videos; the guard below is the fallback
+    // for a run where seeding was impossible (no service-role env).
     const response = await page.request.get("/api/feed?viewerRequired=1");
     const data = await response.json();
     
     if (!data.videos?.length) {
-      test.skip();
+      test.skip(
+        true,
+        "NO FEED FIXTURE: /api/feed returned zero published videos, so deep-link resolution cannot be asserted. seedFeedVideos() in beforeAll either failed (see its [feed.spec] warning) or its rows were filtered out — do not trust this run as green."
+      );
       return;
     }
 
@@ -79,7 +108,10 @@ test.describe("Feed", () => {
     const count = await slides.count();
 
     if (count < 2) {
-      test.skip();
+      test.skip(
+        true,
+        "NO FEED FIXTURE: fewer than two slides rendered, so the windowed-player rule (liveIndex ± 1) cannot be asserted. beforeAll seeds three via seedFeedVideos() — reaching this skip means that seed failed (see its [feed.spec] warning) or fewer than two rows rendered."
+      );
       return;
     }
 
@@ -142,6 +174,19 @@ test.describe("Feed", () => {
 
   // TEST G — First video priority
   test("first video gets highest priority", async ({ page }) => {
+    // Same data guard as TEST C: with nothing published the feed correctly
+    // renders its empty state and there is no first video to prioritize.
+    const response = await page.request.get("/api/feed?viewerRequired=1");
+    const data = await response.json();
+
+    if (!data.videos?.length) {
+      test.skip(
+        true,
+        "NO FEED FIXTURE: /api/feed returned zero published videos, so there is no first slide to prioritise. beforeAll seeds three via seedFeedVideos() — reaching this skip means that seed failed (see its [feed.spec] warning) or its rows were filtered out of the feed."
+      );
+      return;
+    }
+
     await page.goto("/feed");
     await page.waitForTimeout(5000);
 

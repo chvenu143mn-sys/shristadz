@@ -1,4 +1,4 @@
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { formatPrice } from "@/utils/format";
 
 export type ShareContext = {
@@ -43,23 +43,14 @@ function pickSharePhrase(video: FeedVideo): string {
 export function buildShareContext(video: FeedVideo, url: string): ShareContext {
   const context = pickSharePhrase(video);
   const creatorName = video.creator.displayName || video.creator.name || video.creator.username || "Getnayi creator";
-  const product = video.products[0];
+  const product = video.products[0] as FeedVideo["products"][number] | undefined;
   const title = video.title || (product ? product.title : `Watch ${creatorName}'s video on Getnayi`) || "Getnayi video";
   const price = product?.price ? formatPrice(product.price) : undefined;
-  const mrp = (product as any)?.mrp ? formatPrice((product as any).mrp) : undefined;
-  const discount = (product as any)?.discountPercent ? `${Math.round(Number.parseFloat((product as any).discountPercent))}% off` : undefined;
-  const coupon = (product as any)?.couponCode ?? null;
+  const mrp = product?.mrp ? formatPrice(product.mrp) : undefined;
+  const discount = product?.discountPercent ? `${Math.round(Number.parseFloat(product.discountPercent))}% off` : undefined;
+  const coupon = product?.couponCode ?? null;
   const store = product?.storeName ?? undefined;
   const image = video.thumbnailUrl || product?.realImageUrl || product?.imageUrl || null;
   return { title, context, url, image, creatorName, productTitle: product?.title, price, mrp, discount, coupon, store };
 }
 
-export function buildWhatsAppPreview(video: FeedVideo, url: string): string {
-  const { context, title, price, mrp, discount, coupon, store } = buildShareContext(video, url);
-  const parts = [context, "", title];
-  const priceLine = [price && store ? `${price} · ${store}` : price || store, mrp ? `MRP ${mrp}` : null, discount, coupon ? `Coupon ${coupon}` : null].filter(Boolean).join(" · ");
-  if (priceLine) parts.push(priceLine);
-  parts.push("", "Watch the full video and shop confidently on Getnayi.");
-  parts.push(url);
-  return parts.join("\n");
-}

@@ -3,10 +3,15 @@ import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isMissingRelation } from "@/lib/missing-relation";
 
+// `userId` is the asker's stable internal account id and is never exposed
+// (SEC-018): this GET is public on every product page, and User.id is the join
+// key the admin API uses everywhere, so shipping it turns product Q&A into an
+// enumerable id oracle. Public reads go through the `product_questions_public`
+// view (migration 202610280003), which does not project the column; the
+// denormalised `username` column is what the UI renders.
 type QuestionRow = {
   id: string;
   productId: string;
-  userId: string;
   question: string;
   answer: string | null;
   createdAt: string;
@@ -28,8 +33,8 @@ export async function GET(
   const supabase = await createClient();
 
   const { data, error } = await supabase
-    .from("product_questions")
-    .select("id, productId, userId, question, answer, createdAt, username")
+    .from("product_questions_public")
+    .select("id, productId, question, answer, createdAt, username")
     .eq("productId", productId)
     .order("createdAt", { ascending: false })
     .limit(50);
@@ -83,7 +88,7 @@ export async function POST(
   const { data, error } = await supabase
     .from("product_questions")
     .insert(payload)
-    .select("id, productId, userId, question, answer, createdAt")
+    .select("id, productId, question, answer, createdAt")
     .single();
 
   if (error) {
@@ -91,7 +96,6 @@ export async function POST(
       const fallback: QuestionRow = {
         id: `tmp-${Date.now()}`,
         productId,
-        userId: user.id,
         question,
         answer: null,
         createdAt: new Date().toISOString(),

@@ -3,13 +3,17 @@
 
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { Share2, Heart } from "lucide-react";
+import { FileQuestion, Heart, Share2, ShoppingBag } from "lucide-react";
 import type { Brand, VideoPost } from "@/types";
 import { useShare } from "@/hooks/useShare";
 import { useFollow } from "@/hooks/useFollow";
 import { brandShareUrl } from "@/lib/share";
-import { Avatar } from "@/components/ui/Avatar";
-import { VerifiedBadge } from "@/components/ui/Badge";
+import { Avatar } from "@/lib/ui/Avatar";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
+import { optimizedImageUrl } from "@/lib/image";
+import { VerifiedBadge } from "@/lib/ui/Badge";
+import { formatCount } from "@/utils/format";
+import { PostDealSheet } from "./PostDealSheet";
 import "@/features/brand/brand.css";
 
 export default function BrandProfilePage({
@@ -35,7 +39,7 @@ export default function BrandProfilePage({
     return (
       <div className="br-root">
         <div className="br-notfound">
-          <img src="/illustrations/assets/error/error-notfound.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <FileQuestion size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="br-notfound-title">Brand not found</p>
           <button type="button" onClick={goBack} className="br-notfound-btn">
             Go back
@@ -54,6 +58,7 @@ export default function BrandProfilePage({
           </button>
           <span className="br-topbar-title">{brand.name}</span>
         </div>
+        {isOwn && <PostDealSheet />}
         <button
           type="button"
           aria-label="Share"
@@ -101,11 +106,11 @@ export default function BrandProfilePage({
 
       <div className="br-stats">
         <div className="br-stat">
-          <strong>{brand.followers}</strong>
+          <strong>{formatCount(Number(brand.followers) || 0)}</strong>
           <span>Followers</span>
         </div>
         <div className="br-stat">
-          <strong>{videos.length}+</strong>
+          <strong>{brand.postCount ?? videos.length}</strong>
           <span>Videos</span>
         </div>
       </div>
@@ -118,8 +123,7 @@ export default function BrandProfilePage({
       <div className="br-grid">
         {videos.map((v) => (
           <button key={v.id} type="button" onClick={() => router.push(`/feed?v=${v.id}`)} className="br-tile">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v.posterUrl} alt="" />
+            <OptimizedImage src={optimizedImageUrl(v.posterUrl, { width: 320 })} alt="" width={320} />
             <span className="br-tile-scrim">
               <span className="br-tile-title">{v.product.title}</span>
             </span>
@@ -129,9 +133,12 @@ export default function BrandProfilePage({
 
       {videos.length === 0 && (
         <div className="br-empty">
-          <img src="/illustrations/assets/empty/empty-products.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <ShoppingBag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="br-empty-title">No videos yet</p>
           <p className="br-empty-sub">Check back soon.</p>
+          <button type="button" className="br-empty-btn" onClick={() => router.push("/feed")}>
+            Back to feed
+          </button>
         </div>
       )}
     </div>

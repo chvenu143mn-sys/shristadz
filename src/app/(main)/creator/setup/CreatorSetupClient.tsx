@@ -13,7 +13,7 @@ const STEPS = ["Profile", "Category", "Ready"] as const;
 /**
  * Creator onboarding. Every step writes real state through
  * save_my_creator_profile(), which is auth-scoped and requires the CREATOR
- * role server-side — so this screen cannot be used to grant creator access to
+ * role server-side  -  so this screen cannot be used to grant creator access to
  * a normal account.
  */
 export default function CreatorSetupClient({
@@ -139,7 +139,7 @@ export default function CreatorSetupClient({
               </button>
             ))}
             {categories.length === 0 ? (
-              <p className="au-onboardingBodyText">No categories available yet — you can add one later.</p>
+              <p className="au-onboardingBodyText">No categories available yet  -  you can add one later.</p>
             ) : null}
           </div>
         )}

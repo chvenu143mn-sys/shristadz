@@ -1,11 +1,15 @@
-/* Stuck-user prompt (StuckUserDetector) — a floating card above the bottom
-   chrome on mobile, bottom-right of the content area on desktop. */
+/* Stuck-user prompt (StuckUserDetector) — hangs from the TOP of the viewport on
+   mobile (safe-area aware) so it can never sit over the app's bottom-anchored
+   primary CTAs (signup/onboarding sheets put their CTA at the bottom edge, and
+   a bottom-floating card used to swallow taps on them), and docks
+   bottom-right of the content area on tablet/desktop. */
 .stuck-card {
   position: fixed;
   left: 50%;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  top: calc(12px + env(safe-area-inset-top));
+  bottom: auto;
   transform: translateX(-50%);
-  z-index: 60;
+  z-index: var(--z-toast);
   width: min(420px, calc(100vw - 32px));
   padding: 16px;
   background: var(--color-surface2);

@@ -29,7 +29,7 @@ export function HashtagText({ text, className }: HashtagTextProps) {
             }}
             className="hashtag-link"
             style={{
-              color: "var(--brand, #1D9BF0)",
+              color: "var(--color-accent, #E8491D)",
               fontWeight: 600,
               background: "none",
               border: 0,

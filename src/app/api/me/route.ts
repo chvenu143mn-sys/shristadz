@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, requireAuth } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { isHttpUrl, isReservedUsername, normalizeText } from "@/lib/validate";
+import { isHttpUrl, isReservedUsername, normalizeText, USERNAME_PATTERN } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson, redis } from "@/lib/redis";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
@@ -27,12 +27,11 @@ function isAllowedAvatarUrl(value: string): boolean {
 
 export async function GET() {
   try {
-    const user = await getCurrentUser();
+    const [user, supabase] = await Promise.all([getCurrentUser(), createClient()]);
     // guest → 200 null (graceful, no console error); only PATCH 401s
     if (!user) {
       return applyHeaders(NextResponse.json(null, { status: 200 }), noStoreHeaders());
     }
-    const supabase = await createClient();
     const data = await cachedJson(`me:v1:${user.id}`, 15, async () => {
       const { data, error } = await supabase.rpc("get_me_data", {
         p_user_id: user.id,
@@ -70,7 +69,7 @@ export async function PATCH(request: Request) {
     const body = await request.json().catch(() => null);
     const { name, bio, image, username } = body ?? {};
 
-    const patch: Record<string, unknown> = {};
+    const patch: { name?: string; bio?: string; image?: string; username?: string } = {};
     if (typeof name === "string" && name.trim()) patch.name = normalizeText(name).slice(0, 60);
     if (typeof bio === "string") patch.bio = normalizeText(bio).slice(0, 150);
     if (typeof image === "string" && image.trim()) {
@@ -85,8 +84,8 @@ export async function PATCH(request: Request) {
     }
     if (typeof username === "string" && username.trim()) {
       const normalized = normalizeText(username).toLowerCase();
-      if (!/^[a-z0-9_]{3,20}$/.test(normalized)) {
-        return NextResponse.json({ error: "Username must be 3-20 chars (a-z, 0-9, _)" }, { status: 400 });
+      if (!USERNAME_PATTERN.test(normalized)) {
+        return NextResponse.json({ error: "Username must be 3-30 chars (a-z, 0-9, _)" }, { status: 400 });
       }
       if (isReservedUsername(normalized)) {
         return NextResponse.json({ error: "This username is reserved" }, { status: 400 });
@@ -105,6 +104,12 @@ export async function PATCH(request: Request) {
       .select("id, username, name, image, isVerified")
       .maybeSingle();
     if (error) {
+      // 23505 = unique_violation (User_username_key / User_username_unique):
+      // the availability check narrows this to a race, but the DB is the
+      // authority — surface it as a clear 409, not a generic 500.
+      if (error.code === "23505") {
+        return NextResponse.json({ error: "Username already taken" }, { status: 409 });
+      }
       console.error("Profile update error:", error);
       return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
     }

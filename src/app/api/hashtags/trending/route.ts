@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
 import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
@@ -8,6 +8,11 @@ import { withTimeout } from "@/lib/with-timeout";
 
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 60 });
 const USER_CACHE = noStoreHeaders();
+
+type TrendingHashtagsData = {
+  hashtags: { tag: string; videoCount: number; viewCount: number }[];
+  viewerId: string | null;
+};
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -22,8 +27,8 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") || "").slice(0, 100);
-    const limit = clampLimit(searchParams.get("limit"), 20, 50);
-    const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10));
+    const limit = clampLimit(searchParams.get("limit"), 50, 20);
+    const page = clampInt(searchParams.get("page"), 1);
     const offset = (page - 1) * limit;
 
     const {
@@ -32,21 +37,25 @@ export async function GET(request: NextRequest) {
     const viewerKey = user?.id ?? "anon";
 
     const rKey = cacheKey("hashtags:trending:v1", { page, viewer: q ? undefined : viewerKey, q, limit });
-    const result = await cachedJson<any>(rKey, 60, async () => {
+    const result = await cachedJson<TrendingHashtagsData>(rKey, 60, async () => {
       const { data, error } = await withTimeout(
         supabase.rpc("get_trending_hashtags", {
           p_limit: limit,
           p_offset: offset,
-          p_query: q || null,
+          p_query: q || undefined,
         }),
         8000,
         "get_trending_hashtags"
       );
       if (error) throw error;
-      return data ?? { hashtags: [], viewerId: null };
+      const shaped = data as Partial<TrendingHashtagsData> | null;
+      return {
+        hashtags: Array.isArray(shaped?.hashtags) ? shaped.hashtags : [],
+        viewerId: typeof shaped?.viewerId === "string" ? shaped.viewerId : null,
+      };
     });
 
-    const hashtags = (result?.hashtags ?? []) as Array<{ tag: string; videoCount: number; viewCount: number }>;
+    const hashtags = result?.hashtags ?? [];
 
     return applyHeaders(
       NextResponse.json({

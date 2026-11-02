@@ -1,15 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Avatar } from "@/components/ui/Avatar";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Avatar } from "@/lib/ui/Avatar";
+import { Badge } from "@/lib/ui/Badge";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { PLAN_ORDER } from "@/lib/plans";
+import { useAdminList } from "@/lib/useAdminList";
+import { useAdminAction } from "@/lib/useAdminAction";
 
 const filters = ["all", "active", "suspended"] as const;
 
@@ -20,6 +23,7 @@ type UserRow = {
   email: string;
   role: string;
   status: string;
+  purgeAt: string | null;
   isVerified: boolean;
   isAdmin: boolean;
   plan: string;
@@ -31,86 +35,63 @@ type UserRow = {
 };
 
 export default function UsersPage() {
-  const [rows, setRows] = useState<UserRow[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const [selected, setSelected] = useState<UserRow | null>(null);
   const [promoting, setPromoting] = useState<UserRow | null>(null);
   const [reason, setReason] = useState("");
-  const [promoteError, setPromoteError] = useState("");
-  const [promoteBusy, setPromoteBusy] = useState(false);
-  const [actionError, setActionError] = useState("");
-  const [actionBusyId, setActionBusyId] = useState("");
+  const [pendingSuspend, setPendingSuspend] = useState<UserRow | null>(null);
+  const [pendingPurge, setPendingPurge] = useState<UserRow | null>(null);
+  const [purgeInput, setPurgeInput] = useState("");
   const [planEditing, setPlanEditing] = useState<UserRow | null>(null);
   const [planChoice, setPlanChoice] = useState("PRO");
   const [planReason, setPlanReason] = useState("");
-  const [planBusy, setPlanBusy] = useState(false);
-  const [planError, setPlanError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (filter !== "all") params.set("suspended", filter === "suspended" ? "true" : "false");
-      if (query) params.set("q", query);
-      const res = await fetch(`/api/users?${params}`);
-      if (res.ok) {
-        const data = await res.json();
-        setRows(data.users ?? []);
-        setTotal(data.total ?? 0);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [filter, query]);
-
-  useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load]);
-
-  const update = useCallback(
-    async (id: string, role: string) => {
-      if (actionBusyId) return;
-      setActionBusyId(id);
-      setActionError("");
-      try {
-        const res = await fetch("/api/users", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, role }),
-        });
-        if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          setActionError(data?.error ?? "Request failed");
-          return;
-        }
-        load();
-      } catch (err) {
-        console.error(err);
-        setActionError("Request failed — check your connection and try again");
-      } finally {
-        setActionBusyId("");
-      }
+  const { rows, total, loading, refetch } = useAdminList<UserRow>({
+    path: "/api/users",
+    params: {
+      ...(filter !== "all" ? { suspended: filter === "suspended" ? "true" : "false" } : {}),
+      ...(query ? { q: query } : {}),
     },
-    [actionBusyId, load]
-  );
+    debounceMs: 250,
+    parse: (data) => ({ rows: data.users ?? [], total: data.total ?? 0 }),
+  });
 
-  const updatePlan = useCallback(async () => {
-    if (planBusy) return;
+  const action = useAdminAction();
+
+  const actionError = action.errors.role ?? "";
+  const planError = action.errors.plan ?? "";
+  const purgeError = action.errors.purge ?? "";
+  const promoteError = action.errors.promote ?? "";
+  const roleBusy = action.isBusy("role");
+  const planBusy = action.isBusy("plan");
+  const purgeBusy = action.isBusy("purge");
+  const promoteBusy = action.isBusy("promote");
+
+  const update = (id: string, role: string) =>
+    action.run("role", {
+      url: "/api/users",
+      init: {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, role }),
+      },
+      fallbackError: "Request failed",
+      networkError: "Request failed  -  check your connection and try again",
+      onSuccess: () => {
+        refetch();
+      },
+    });
+
+  const updatePlan = () => {
     if (!planEditing) return;
     if (planReason.trim().length < 3) {
-      setPlanError("Reason must be at least 3 characters");
+      action.setError("plan", "Reason must be at least 3 characters");
       return;
     }
-    setPlanBusy(true);
-    setPlanError("");
-    try {
-      const res = await fetch("/api/users", {
+    return action.run("plan", {
+      url: "/api/users",
+      init: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -118,52 +99,62 @@ export default function UsersPage() {
           plan: planChoice,
           reason: planReason.trim(),
         }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setPlanError(data?.error ?? "Request failed");
-        return;
-      }
-      setPlanEditing(null);
-      setPlanReason("");
-      load();
-    } catch (err) {
-      console.error(err);
-      setPlanError("Request failed — check your connection and try again");
-    } finally {
-      setPlanBusy(false);
-    }
-  }, [planEditing, planChoice, planReason, planBusy, load]);
+      },
+      fallbackError: "Request failed",
+      networkError: "Request failed  -  check your connection and try again",
+      onSuccess: () => {
+        setPlanEditing(null);
+        setPlanReason("");
+        refetch();
+      },
+    });
+  };
 
-  const requestPromotion = useCallback(async () => {
-    if (promoteBusy) return;
-    if (!promoting || reason.trim().length < 3) {
-      setPromoteError("Reason must be at least 3 characters");
+  const runPurge = () => {
+    if (!pendingPurge) return;
+    if (purgeInput.trim() !== "PURGE") {
+      action.setError("purge", "Type PURGE to confirm");
       return;
     }
-    setPromoteBusy(true);
-    setPromoteError("");
-    try {
-      const res = await fetch("/api/promotions", {
+    return action.run("purge", {
+      url: `/api/users/${pendingPurge.id}/purge`,
+      init: {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: pendingPurge.id }),
+      },
+      fallbackError: "Purge failed",
+      networkError: "Purge failed  -  check your connection and try again",
+      onSuccess: () => {
+        setPendingPurge(null);
+        setPurgeInput("");
+        setSelected(null);
+        refetch();
+      },
+    });
+  };
+
+  const requestPromotion = () => {
+    if (!promoting || reason.trim().length < 3) {
+      action.setError("promote", "Reason must be at least 3 characters");
+      return;
+    }
+    return action.run("promote", {
+      url: "/api/promotions",
+      init: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetUserId: promoting.id, reason: reason.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setPromoteError(data?.error ?? "Request failed");
-        return;
-      }
-      setPromoting(null);
-      setReason("");
-      load();
-    } catch (err) {
-      console.error(err);
-      setPromoteError("Request failed");
-    } finally {
-      setPromoteBusy(false);
-    }
-  }, [promoting, reason, promoteBusy, load]);
+      },
+      fallbackError: "Request failed",
+      networkError: "Request failed",
+      onSuccess: () => {
+        setPromoting(null);
+        setReason("");
+        refetch();
+      },
+    });
+  };
 
   const columns: Column<UserRow>[] = [
     {
@@ -216,7 +207,7 @@ export default function UsersPage() {
                 e.stopPropagation();
                 setPlanChoice(u.plan === "FREE" ? "PRO" : "FREE");
                 setPlanReason("");
-                setPlanError("");
+                action.setError("plan", null);
                 setPlanEditing(u);
               }}
             >
@@ -230,7 +221,7 @@ export default function UsersPage() {
               onClick={(e) => {
                 e.stopPropagation();
                 setReason("");
-                setPromoteError("");
+                action.setError("promote", null);
                 setPromoting(u);
               }}
             >
@@ -242,7 +233,11 @@ export default function UsersPage() {
             size="sm"
             onClick={(e) => {
               e.stopPropagation();
-              update(u.id, u.status === "active" ? "SUSPENDED" : "USER");
+              if (u.status === "active") {
+                setPendingSuspend(u);
+              } else {
+                update(u.id, "USER");
+              }
             }}
           >
             {u.status === "active" ? "Suspend" : "Reinstate"}
@@ -285,7 +280,7 @@ export default function UsersPage() {
       </div>
 
       {actionError && (
-        <p role="alert" className="rounded-rsm border border-line bg-surface-2 px-3 py-2 text-micro text-like">
+        <p role="alert" className="rounded-rsm border border-line bg-surface-2 px-3 py-2 text-micro text-error">
           {actionError}
         </p>
       )}
@@ -324,21 +319,48 @@ export default function UsersPage() {
               <Button
                 variant="primary"
                 fullWidth
-                disabled={actionBusyId !== ""}
+                disabled={roleBusy}
                 className={selected.status === "active" ? "bg-like hover:brightness-110" : ""}
                 onClick={() => {
-                  update(selected.id, selected.status === "active" ? "SUSPENDED" : "USER");
-                  setSelected(null);
+                  if (selected.status === "active") {
+                    setSelected(null);
+                    setPendingSuspend(selected);
+                  } else {
+                    update(selected.id, "USER");
+                    setSelected(null);
+                  }
                 }}
               >
                 {selected.status === "active" ? "Suspend user" : "Reinstate user"}
               </Button>
             </div>
+            {(selected.status === "deletion-pending" || selected.purgeAt != null) && (
+              <div className="rounded-rsm border border-like/30 bg-like/10 p-3">
+                <p className="text-micro text-ink-2">
+                  Pending deletion{selected.purgeAt ? ` · grace ends ${new Date(selected.purgeAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : ""}.
+                  Purge completes immediately only after the grace window expires.
+                </p>
+                <div className="pt-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-error hover:text-error"
+                    onClick={() => {
+                      setPurgeInput("");
+                      action.setError("purge", null);
+                      setPendingPurge(selected);
+                    }}
+                  >
+                    Purge now
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Sheet>
 
-      <Sheet open={!!planEditing} onOpenChange={() => { setPlanEditing(null); setPlanReason(""); setPlanError(""); }}>
+      <Sheet open={!!planEditing} onOpenChange={() => { setPlanEditing(null); setPlanReason(""); action.setError("plan", null); }}>
         {planEditing && (
           <div className="flex flex-col gap-4 px-5 pb-8">
             <div className="flex items-center gap-3">
@@ -364,7 +386,7 @@ export default function UsersPage() {
             <div className="flex flex-col gap-1.5 text-label">
               <span className="text-micro text-ink-3">New plan</span>
               <div className="flex gap-1.5">
-                {["FREE", "PRO", "GOLD", "ELITE"].map((p) => (
+                {PLAN_ORDER.map((p) => (
                   <button
                     key={p}
                     type="button"
@@ -395,7 +417,7 @@ export default function UsersPage() {
               <span className="text-micro text-ink-3">{planReason.trim().length}/500</span>
             </label>
 
-            {planError && <p className="text-label text-like">{planError}</p>}
+            {planError && <p className="text-label text-error">{planError}</p>}
 
             <Button variant="primary" fullWidth disabled={planBusy} onClick={updatePlan}>
               {planBusy
@@ -408,7 +430,7 @@ export default function UsersPage() {
         )}
       </Sheet>
 
-      <Sheet open={!!promoting} onOpenChange={() => { setPromoting(null); setReason(""); setPromoteError(""); }}>
+      <Sheet open={!!promoting} onOpenChange={() => { setPromoting(null); setReason(""); action.setError("promote", null); }}>
         {promoting && (
           <div className="flex flex-col gap-4 px-5 pb-8">
             <div className="flex items-center gap-3">
@@ -433,10 +455,82 @@ export default function UsersPage() {
               />
               <span className="text-micro text-ink-3">{reason.trim().length}/500</span>
             </label>
-            {promoteError && <p className="text-label text-like">{promoteError}</p>}
+            {promoteError && <p className="text-label text-error">{promoteError}</p>}
             <Button variant="primary" fullWidth disabled={promoteBusy} onClick={requestPromotion}>
               {promoteBusy ? "Sending…" : "Send promotion request"}
             </Button>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={!!pendingSuspend} onOpenChange={() => setPendingSuspend(null)}>
+        {pendingSuspend && (
+          <div style={{ padding: 20 }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Suspend this user?</h2>
+            <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+              {pendingSuspend.name} ({pendingSuspend.handle}) will lose access until reinstated. This is recorded in the audit log.
+            </p>
+            {actionError && (
+              <p role="alert" className="mt-2 text-micro text-error">{actionError}</p>
+            )}
+            <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+              <Button variant="secondary" fullWidth onClick={() => setPendingSuspend(null)}>
+                Keep user
+              </Button>
+              <Button
+                variant="primary"
+                fullWidth
+                className="bg-like text-white hover:brightness-110"
+                disabled={roleBusy}
+                onClick={() => {
+                  update(pendingSuspend.id, "SUSPENDED");
+                  setPendingSuspend(null);
+                }}
+              >
+                {roleBusy ? "Suspending…" : "Suspend"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={pendingPurge !== null} onOpenChange={(open) => { if (!open) setPendingPurge(null); }}>
+        {pendingPurge && (
+          <div style={{ padding: 20 }}>
+            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Purge {pendingPurge.name}?</h2>
+            <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+              This permanently anonymizes the account and deletes its data. Only valid after the
+              30-day grace window expires  -  purging early or active accounts is rejected.
+              This is recorded in the audit log.
+            </p>
+            <label className="flex flex-col gap-1.5 text-label" style={{ marginTop: 12 }}>
+              <span className="text-micro text-ink-3">Type PURGE to confirm</span>
+              <input
+                type="text"
+                value={purgeInput}
+                onChange={(e) => setPurgeInput(e.target.value)}
+                placeholder="PURGE"
+                autoComplete="off"
+                className="rounded-rsm border border-line bg-surface-2 p-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+              />
+            </label>
+            {purgeError && (
+              <p role="alert" className="mt-2 text-micro text-error">{purgeError}</p>
+            )}
+            <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+              <Button variant="secondary" fullWidth onClick={() => setPendingPurge(null)}>
+                Keep
+              </Button>
+              <Button
+                variant="primary"
+                fullWidth
+                className="bg-like text-white hover:brightness-110"
+                disabled={purgeBusy || purgeInput.trim() !== "PURGE"}
+                onClick={runPurge}
+              >
+                {purgeBusy ? "Purging…" : "Purge"}
+              </Button>
+            </div>
           </div>
         )}
       </Sheet>

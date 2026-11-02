@@ -5,7 +5,23 @@ export interface RateLimitStore {
   peek(key: string, limit: number, windowMs: number): Promise<RateLimitResult>;
 }
 
-const MAX_BUCKETS = 10_000;
+// Reads the REST config inline instead of importing `lib/redis.ts`. This module
+// is byte-identical in `src/lib/` and `apps/admin/src/lib/` (DEBT-003  -  one
+// shared body, enforced by `npm run verify:lib-fork`), so it must not depend on
+// a sibling module that only exists in the main app's tree. The three-line env
+// read is deliberately duplicated from `lib/redis.ts` for that reason.
+function redisRestConfig(): { url: string; token: string } {
+  return {
+    url: process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? "",
+    token: process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "",
+  };
+}
+
+const DEFAULT_MAX_BUCKETS = 10_000;
+const envMaxBuckets = Number.parseInt(process.env.RATE_LIMIT_MAX_BUCKETS ?? "", 10);
+const MAX_BUCKETS = Number.isInteger(envMaxBuckets) && envMaxBuckets > 0 ? envMaxBuckets : DEFAULT_MAX_BUCKETS;
+
+let evictionWarned = false;
 
 /** Sliding-window store backed by an in-memory Map. Matches the original rateLimit() behavior exactly. */
 export class MemoryStore implements RateLimitStore {
@@ -29,6 +45,13 @@ export class MemoryStore implements RateLimitStore {
     }
 
     if (this.buckets.size >= MAX_BUCKETS) {
+      if (!evictionWarned) {
+        evictionWarned = true;
+        console.warn(
+          `[rate-limit] MemoryStore hit the ${MAX_BUCKETS}-bucket cap; evicting oldest buckets. ` +
+            `Set UPSTASH_REDIS_REST_URL/TOKEN for shared limits, or raise RATE_LIMIT_MAX_BUCKETS.`
+        );
+      }
       let oldestKey: string | undefined;
       let oldestTs = Infinity;
       for (const [k, v] of this.buckets) {
@@ -146,9 +169,32 @@ export class RedisRESTStore implements RateLimitStore {
 /** Picks the store once at module load. Redis only when REST env vars are present. */
 let backendLogged = false;
 
+// MEDIUM-1 fix: in production, an in-memory rate limiter means limits are NOT
+// enforced globally across serverless instances  -  an abuse vector. Surface it
+// loudly (error log + one-shot ops webhook) instead of a single info/warn line.
+function alertMemoryFallback(): void {
+  const message =
+    "[rate-limit] CRITICAL: UPSTASH_REDIS_REST_URL/TOKEN unset  -  falling back to per-process " +
+    "in-memory rate limiting. Limits will NOT hold across serverless instances or cold starts.";
+  if (process.env.NODE_ENV !== "production") {
+    console.warn(`${message} (dev: this warning is expected without Upstash)`);
+    return;
+  }
+  console.error(message);
+  const url = process.env.ALERT_WEBHOOK_URL;
+  if (!url) return;
+  fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text: `🔴 *rate_limit_fallback*\n${message}`,
+    }),
+    signal: AbortSignal.timeout(3000),
+  }).catch(() => {});
+}
+
 export function createRateLimitStore(): RateLimitStore {
-  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  const { url, token } = redisRestConfig();
   if (url && token) {
     if (!backendLogged) {
       backendLogged = true;
@@ -158,7 +204,7 @@ export function createRateLimitStore(): RateLimitStore {
   }
   if (!backendLogged) {
     backendLogged = true;
-    console.warn("[rate-limit] WARNING: using in-memory MemoryStore rate limiter. Limits are per-process, not shared across instances or cold starts.");
+    alertMemoryFallback();
   }
   return new MemoryStore();
 }

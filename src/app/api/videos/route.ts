@@ -1,3 +1,4 @@
+import type { Json } from "@/types/database.types";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
@@ -10,6 +11,7 @@ import {
 import { detectAffiliate, isAllowedProductUrl, isKnownMarketplace, parseStore, sanitizeProductUrl } from "@/lib/product-url";
 import { apiError } from "@/lib/http";
 import { recordCommercialDisclosure } from "@/lib/legal";
+import { creatorApprovalRequired, isApprovedCreator, releaseVideoUpload } from "@/lib/entitlements";
 import { ipKey, rateLimit, rateLimitedResponse, PUBLISH } from "@/lib/rate-limit";
 
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -58,8 +60,6 @@ export async function POST(request: Request) {
       .slice(0, 5);
     const priceBand = String(formData.get("priceBand") ?? "").trim().toUpperCase();
     const audience = String(formData.get("audience") ?? "").trim().toLowerCase() === "followers" ? "followers" : "everyone";
-    const scheduledAtRaw = String(formData.get("scheduledAt") ?? "").trim();
-    const scheduledAt = scheduledAtRaw ? new Date(scheduledAtRaw).toISOString() : null;
 
     const hashtagsRaw = String(formData.get("hashtags") ?? "").trim();
     const pHashtags = hashtagsRaw
@@ -102,6 +102,16 @@ export async function POST(request: Request) {
         { error: { code: "UNAUTHORIZED", message: "Upload session not found for this account" } },
         { status: 403 }
       );
+    }
+
+    if (await creatorApprovalRequired()) {
+      if (!(await isApprovedCreator(user.id))) {
+        await releaseVideoUpload(user.id).catch(() => {});
+        return NextResponse.json(
+          { error: { code: "CREATOR_APPROVAL_REQUIRED", message: "Upload access requires an approved creator account. Check your application status in billing." } },
+          { status: 403 }
+        );
+      }
     }
 
     const DISCLOSURES = ["SELF_PURCHASED", "AFFILIATE", "PAID_PARTNERSHIP"] as const;
@@ -290,6 +300,7 @@ export async function POST(request: Request) {
 
     // Caption track (optional WebVTT) → Bunny Storage → captionUrl on the video row.
     let captionUrl: string | null = null;
+    let captionPath: string | null = null;
     const captions = formData.get("captions") as File | null;
     if (captions && captions.size > 0) {
       if (captions.size > MAX_CAPTION_BYTES) {
@@ -305,9 +316,11 @@ export async function POST(request: Request) {
         const looksLikeVtt = /^\s*WEBVTT/i.test(normalized) && /-->/.test(normalized);
         if (!looksLikeVtt) throw new Error("not vtt");
         const clean = `captions/${guid}.vtt`;
+        captionPath = clean;
         captionUrl = await uploadStorageFile(clean, new File([normalized], `${guid}.vtt`, { type: "text/vtt" }), "text/vtt");
       } catch {
         if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
+        if (captionPath) await deleteStorageFile(captionPath).catch(() => undefined);
         return NextResponse.json(
           { error: { code: "VALIDATION_ERROR", message: "Caption file must be a valid .vtt with timed cues" } },
           { status: 400 }
@@ -318,6 +331,7 @@ export async function POST(request: Request) {
     for (const img of [legacyImageUrl, legacyRealImageUrl]) {
       if (img && !isHttpsUrl(img)) {
         if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
+        if (captionPath) await deleteStorageFile(captionPath).catch(() => undefined);
         return NextResponse.json(
           { error: { code: "VALIDATION_ERROR", message: "Product image link must be secure (https)" } },
           { status: 400 }
@@ -332,32 +346,35 @@ export async function POST(request: Request) {
       p_thumbnail_url: thumbnailUrl ?? urls.thumbnail,
       p_category_slug: categorySlug,
       // legacy single-product params (ignored when p_products supplied)
-      p_product_title: pProducts ? null : legacyTitle || null,
-      p_product_url: pProducts ? null : legacyCleanUrl || null,
-      p_product_price: pProducts ? null : legacyPrice || null,
-      p_product_description: pProducts ? null : ((formData.get("productDescription") as string) ?? null),
-      p_product_image_url: legacyImageUrl,
-      p_product_real_image_url: legacyRealImageUrl,
+      p_product_title: pProducts ? undefined : legacyTitle || undefined,
+      p_product_url: pProducts ? undefined : legacyCleanUrl || undefined,
+      p_product_price: pProducts ? undefined : legacyPrice || undefined,
+      p_product_description: pProducts ? undefined : ((formData.get("productDescription") as string) ?? undefined),
+      p_product_image_url: legacyImageUrl ?? undefined,
+      p_product_real_image_url: legacyRealImageUrl ?? undefined,
       p_is_affiliate: pProducts ? false : detectAffiliate(String(formData.get("productUrl") ?? "") ?? ""),
-      p_disclosure: effectiveDisclosure || null,
-      p_good_for: pProducts ? null : goodFor || null,
-      p_skip_if: pProducts ? null : skipIf || null,
-      p_store_name: pProducts ? null : (legacyCleanUrl ? (parseStore(legacyCleanUrl)?.name ?? null) : null),
+      p_disclosure: effectiveDisclosure || undefined,
+      p_good_for: pProducts ? undefined : goodFor || undefined,
+      p_skip_if: pProducts ? undefined : skipIf || undefined,
+      p_store_name: pProducts ? undefined : (legacyCleanUrl ? (parseStore(legacyCleanUrl)?.name ?? undefined) : undefined),
       p_url_checked: pProducts ? false : (urlCheckedLegacy && isKnownMarketplace(legacyCleanUrl || "https://x.invalid/")),
       p_content_type: effectiveContentType,
       p_skin_types: skinTypes,
       p_concerns: concerns,
-      p_price_band: effectivePriceBand,
-      p_products: pProducts,
+      p_price_band: effectivePriceBand ?? undefined,
+      p_products: (pProducts ?? undefined) as unknown as Json | undefined,
       p_audience: audience,
-      p_caption_url: captionUrl,
-      p_hashtags: pHashtags.length > 0 ? pHashtags : null,
-      p_scheduled_at: scheduledAt ? new Date(scheduledAt) : null,
+      p_caption_url: captionUrl ?? undefined,
+      p_hashtags: pHashtags.length > 0 ? pHashtags : undefined,
+      // Scheduled publishing has no worker: a PENDING video with a
+      // scheduledAt would never flip to PUBLISHED, so nothing may set one.
+      p_scheduled_at: undefined,
     });
 
     if (error) {
       const msg = error.message;
       if (coverPath) await deleteStorageFile(coverPath).catch(() => undefined);
+      if (captionPath) await deleteStorageFile(captionPath).catch(() => undefined);
       if (msg.toLowerCase().includes("unknown category")) {
         return NextResponse.json(
           { error: { code: "VALIDATION_ERROR", message: "Unknown category" } },
@@ -373,13 +390,16 @@ export async function POST(request: Request) {
       throw error;
     }
 
+    const publishedVideo = data as { id?: unknown } | null;
+    const publishedVideoId = typeof publishedVideo?.id === "string" ? publishedVideo.id : undefined;
+
     if (
       (effectiveDisclosure === "PAID_PARTNERSHIP" || effectiveDisclosure === "AFFILIATE") &&
-      data?.id
+      publishedVideoId
     ) {
       try {
         await recordCommercialDisclosure(supabase, {
-          videoId: data.id,
+          videoId: publishedVideoId,
           disclosureType: effectiveDisclosure,
         });
       } catch (disclosureError) {
@@ -387,10 +407,10 @@ export async function POST(request: Request) {
       }
     }
 
-    if (pHashtags.length > 0 && data?.id) {
+    if (pHashtags.length > 0 && publishedVideoId) {
       try {
         await supabase.rpc("assign_tags_to_video", {
-          p_video_id: data.id,
+          p_video_id: publishedVideoId,
           p_tags: pHashtags,
         });
       } catch (tagErr: unknown) {
@@ -401,7 +421,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         data: {
-          id: data?.id,
+          id: publishedVideoId,
           guid,
           videoUrl: urls.hls,
           thumbnailUrl: urls.thumbnail,

@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Avatar } from "@/components/ui/Avatar";
-import { VerifiedBadge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Avatar } from "@/lib/ui/Avatar";
+import { VerifiedBadge } from "@/lib/ui/Badge";
+import { Button } from "@/lib/ui/Button";
 import { Search } from "lucide-react";
 
 type CreatorRow = {

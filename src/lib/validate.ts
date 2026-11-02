@@ -96,6 +96,21 @@ export function isReservedUsername(username: string): boolean {
   return RESERVED_USERNAMES.has(username.toLowerCase());
 }
 
+/**
+ * The one username bound. Every site that checks a handle  -  the availability
+ * probe, the profile save, the onboarding field and the profile lookup  -  must
+ * read these, or they drift apart: a handle that passes one check and is
+ * rejected by the next is a user who typed a valid name and lost it.
+ *
+ * 3–30 is set by live data, not taste: 4 of 18 real users already hold 21–30
+ * character handles, so a tighter save bound would strand them.
+ */
+export const USERNAME_MIN_LENGTH = 3;
+export const USERNAME_MAX_LENGTH = 30;
+export const USERNAME_PATTERN = new RegExp(
+  `^[a-z0-9_]{${USERNAME_MIN_LENGTH},${USERNAME_MAX_LENGTH}}$`,
+);
+
 export function normalizeText(value: string): string {
   return value.normalize("NFC").replace(/\s+/g, " ").trim();
 }

@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     | { ok: false; code: string; message: string },
   released: 0,
   bindOk: true,
+  todayUploads: 0,
 }));
 
 vi.mock("@/lib/session", () => ({
@@ -39,18 +40,18 @@ vi.mock("@/lib/rate-limit", () => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
+    // VideoUpload is the only table this route touches. It is read two ways:
+    // the idempotency lookup (.eq().eq().maybeSingle()) and the daily-cap count
+    // (.eq().gte()).
     from: (table: string) => {
-      if (table === "Video") {
-        return {
-          select: () => ({ eq: () => ({ gte: async () => ({ count: 0, error: null }) }) }),
-        };
-      }
+      if (table !== "VideoUpload") throw new Error(`unexpected table ${table}`);
       return {
         select: () => ({
           eq: () => ({
             eq: () => ({
               maybeSingle: async () => ({ data: mocks.uploadRow, error: null }),
             }),
+            gte: async () => ({ count: mocks.todayUploads, error: null }),
           }),
         }),
       };
@@ -82,6 +83,7 @@ describe("POST /api/videos/create-upload idempotency", () => {
     mocks.gate = { ok: true, remaining: 3 };
     mocks.released = 0;
     mocks.bindOk = true;
+    mocks.todayUploads = 0;
   });
 
   it("replays an existing pending key without minting a new video", async () => {
@@ -133,6 +135,24 @@ describe("POST /api/videos/create-upload entitlement gate", () => {
     mocks.gate = { ok: true, remaining: 3 };
     mocks.released = 0;
     mocks.bindOk = true;
+    mocks.todayUploads = 0;
+  });
+
+  it("429s once today's VideoUpload sessions hit the cap, before spending on Bunny", async () => {
+    // Regression (BUG-018): the cap counted published Video rows, which are
+    // only written by a later publish request  -  so the effective limit was 21
+    // and an abandoned-upload streak never counted at all.
+    mocks.todayUploads = 20;
+    const res = await post(base);
+    expect(res.status).toBe(429);
+    expect((await res.json()).error.code).toBe("DAILY_UPLOAD_LIMIT");
+    expect(mocks.createVideo).not.toHaveBeenCalled();
+  });
+
+  it("still allows the last slot below the cap", async () => {
+    mocks.todayUploads = 19;
+    const res = await post(base);
+    expect(res.status).toBe(200);
   });
 
   it("403s an unapproved creator and never mints a Bunny video", async () => {

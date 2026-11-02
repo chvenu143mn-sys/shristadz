@@ -30,8 +30,16 @@ if command -v gitleaks >/dev/null 2>&1; then
   fi
 else
   # Fallback pattern scan (gitleaks not installed)
+  #
+  # The PEM alternative matches only the header line — grep is line-based, so it
+  # cannot also require a key body — and therefore also matches code that STRIPS
+  # a PEM header, such as the FCM adapter's
+  # `pem.replace(/-----BEGIN PRIVATE KEY-----/, "")`. That is a routine false
+  # positive (seen 2026-10-31: it blocked a legitimate commit). A real header
+  # never sits inside a `.replace(/…/)` call, so the second grep drops that idiom
+  # only; a bare `-----BEGIN … PRIVATE KEY-----` line still blocks.
   PATTERN='(AIza[0-9A-Za-z_-]{20,}|sk-orca-[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|glpat-[A-Za-z0-9_-]{20,}|supabase\.co.*pass(word)?|postgresql://[^/@ ]+:[^@ ]+@|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
-  HITS=$(git diff --cached | grep -E "$PATTERN" | grep -v '^---' || true)
+  HITS=$(git diff --cached | grep -E "$PATTERN" | grep -Ev "replace\(/-{5}BEGIN" | grep -v '^---' || true)
   if [ -n "$HITS" ]; then
     echo "BLOCKED: staged diff looks like it contains credentials:" >&2
     echo "$HITS" | head -5 >&2
@@ -93,4 +101,56 @@ if [ -n "$TOKENS_STAGED" ]; then
     echo "WARNING: node not found — skipping token drift check." >&2
   fi
 fi
+# Cron plan guard. Vercel Hobby allows each cron at most once per day and —
+# worse — rejects the whole deployment with NO dashboard record when a
+# schedule is too frequent (Oct 2026: two pushes silently never deployed
+# after the Pro trial lapsed). tsc/eslint never look at vercel.json, so
+# this gate is the only local check. Set VERCEL_PLAN=pro only while the
+# team is really on Pro; default is hobby (strictest).
+CRON_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- 'vercel.json')
+if [ -n "$CRON_STAGED" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node scripts/verify-crons.mjs --staged
+    if [ $? -ne 0 ]; then
+      echo "BLOCKED: staged vercel.json has a cron schedule the current plan rejects (deployment would silently never appear). See docs/CRON_JOBS.md." >&2
+      exit 1
+    fi
+  else
+    echo "WARNING: node not found — skipping cron plan check." >&2
+  fi
+fi
+
+# lib-fork drift guard. apps/admin is a separate Vercel project that carries its
+# own copy of every src/lib module. Nothing used to enforce that they matched,
+# so the two rate-limiters drifted into three different x-forwarded-for trust
+# orders. Fails unless a module present in both lib trees is byte-identical, or
+# is listed with a written reason in scripts/verify-lib-fork.mjs.
+if command -v node >/dev/null 2>&1; then
+  node scripts/verify-lib-fork.mjs
+  if [ $? -ne 0 ]; then
+    echo "BLOCKED: src/lib and apps/admin/src/lib have drifted (DEBT-003)." >&2
+    exit 1
+  fi
+else
+  echo "WARNING: node not found — skipping lib-fork drift check." >&2
+fi
+
+# Rate-limit route-coverage guard. A new route.ts with no registry entry is
+# silently UNLIMITED at runtime (no policy -> no bucket), and nothing else
+# checks it: tsc only sees the registry, eslint never reads the route tree.
+# Runs on any staged API route or registry change.
+RL_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- \
+  'src/app/api/*' 'apps/admin/src/app/api/*' 'src/lib/rate-limit-registry.ts')
+if [ -n "$RL_STAGED" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node scripts/rate-limit-coverage.mjs --no-report
+    if [ $? -ne 0 ]; then
+      echo "BLOCKED: staged API route is not covered by the rate-limit registry." >&2
+      exit 1
+    fi
+  else
+    echo "WARNING: node not found — skipping rate-limit coverage check." >&2
+  fi
+fi
+
 exit 0

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Fetch the current subscription status for the authenticated user.
- * All data is derived from the database — the client cannot influence it.
+ * All data is derived from the database  -  the client cannot influence it.
  */
 export async function GET(request: Request) {
   const ip = ipKey(request);
@@ -31,10 +31,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const [subscription, quota] = await Promise.all([
-      getSubscription(user.id),
-      getRemainingVideoQuota(user.id),
-    ]);
+    // getRemainingVideoQuota re-reads the plan row when no subscription is
+    // passed, so pass the one already resolved here (PERF-003).
+    const subscription = await getSubscription(user.id);
+    const quota = await getRemainingVideoQuota(user.id, subscription);
 
     const entitlements = entitlementsFor(subscription);
 
@@ -66,6 +66,38 @@ export async function GET(request: Request) {
       );
     }
 
+    // Pending plan-change intent (written by plan-change route, cleared by the
+    // webhook when the new plan takes effect). Stale-clear after 7 days so a
+    // missed webhook cannot strand the banner forever. Best-effort: missing
+    // columns (migration unapplied) mean "no pending change", never a 500.
+    let pendingPlanChange: { toPlan: string; since: string } | null = null;
+    try {
+      const { createAdminClient } = await import("@/lib/supabase/admin");
+      const admin = createAdminClient();
+      const { data } = await admin
+        .from("User")
+        .select("pendingPlanChangeTo, pendingPlanChangeAt")
+        .eq("id", user.id)
+        .maybeSingle();
+      const to = (data as { pendingPlanChangeTo?: unknown } | null)?.pendingPlanChangeTo;
+      const at = (data as { pendingPlanChangeAt?: unknown } | null)?.pendingPlanChangeAt;
+      if (typeof to === "string" && to && typeof at === "string" && at) {
+        if (Date.now() - new Date(at).getTime() > 7 * 24 * 60 * 60 * 1000) {
+          await admin
+            .from("User")
+            .update({ pendingPlanChangeTo: null, pendingPlanChangeAt: null })
+            .eq("id", user.id);
+        } else {
+          pendingPlanChange = { toPlan: to, since: at };
+        }
+      }
+    } catch (err) {
+      console.error(
+        "[billing/status] pending-plan-change read failed:",
+        err instanceof Error ? err.message : String(err)
+      );
+    }
+
     return NextResponse.json({
       plan: subscription.plan,
       status: subscription.status,
@@ -85,6 +117,7 @@ export async function GET(request: Request) {
         remaining: quota.remaining,
       },
       pendingCheckout,
+      pendingPlanChange,
     });
   } catch (err) {
     console.error("[billing/status] Error:", err);

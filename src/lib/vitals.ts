@@ -1,3 +1,5 @@
+import { getConsentState } from "@/lib/consent-client";
+
 export type VitalRating = "good" | "needs-improvement" | "poor";
 
 export interface VitalMetric {
@@ -14,7 +16,8 @@ export interface VitalPayload extends VitalMetric {
   ts: number;
 }
 
-const reported = new Set<string>();
+const pending = new Map<string, VitalPayload>();
+const FIRST_ONLY = new Set<string>(["TTFB", "FCP"]);
 
 export function buildPayload(metric: VitalMetric): VitalPayload {
   return {
@@ -29,29 +32,37 @@ export function buildPayload(metric: VitalMetric): VitalPayload {
   };
 }
 
-export function reportWebVital(metric: VitalMetric): void {
-  const key = `${metric.name}:${metric.id}`;
-  if (reported.has(key)) return;
-  reported.add(key);
-
-  const payload = buildPayload(metric);
-  const enabled =
+function enabled(): boolean {
+  return (
     process.env.NODE_ENV === "production" ||
-    process.env.NEXT_PUBLIC_VITALS_DEBUG === "1";
+    process.env.NEXT_PUBLIC_VITALS_DEBUG === "1"
+  );
+}
 
-  if (!enabled) {
+export function reportWebVital(metric: VitalMetric): void {
+  const payload = buildPayload(metric);
+
+  if (!enabled()) {
     console.debug("[vital]", payload);
     return;
   }
 
-  const body = JSON.stringify(payload);
-  if (
-    typeof navigator !== "undefined" &&
-    typeof navigator.sendBeacon === "function"
-  ) {
+  if (FIRST_ONLY.has(payload.name) && pending.has(payload.name)) return;
+  pending.set(payload.name, payload);
+}
+
+export function flushVitals(): void {
+  if (pending.size === 0) return;
+
+  const body = JSON.stringify([...pending.values()]);
+  pending.clear();
+
+  if (getConsentState("ANALYTICS") !== "granted") return;
+  if (typeof navigator === "undefined") return;
+
+  if (typeof navigator.sendBeacon === "function") {
     const blob = new Blob([body], { type: "application/json" });
-    const ok = navigator.sendBeacon("/api/vitals", blob);
-    if (ok) return;
+    if (navigator.sendBeacon("/api/vitals", blob)) return;
   }
 
   void fetch("/api/vitals", {

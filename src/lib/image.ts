@@ -20,6 +20,7 @@ export type ImageOpts = {
   height?: number;
   fit?: ImageFit;
   quality?: number;
+  format?: string;
 };
 
 export function isImageCdnConfigured(): boolean {
@@ -50,6 +51,7 @@ function buildQuery(opts: ImageOpts): string {
     parts.push(`aspect_ratio=${opts.width / g}:${opts.height / g}`);
   }
   if (opts.quality) parts.push(`quality=${opts.quality}`);
+  parts.push(`format=${opts.format ?? "webp"}`);
   return parts.join("&");
 }
 

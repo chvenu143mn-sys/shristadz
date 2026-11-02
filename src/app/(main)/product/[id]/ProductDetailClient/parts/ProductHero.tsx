@@ -2,7 +2,7 @@
 
 import { Package } from "lucide-react";
 import type { ProductDetailProduct } from "@/features/products/productDetail";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 
 type ProductHeroProps = {
   product: ProductDetailProduct;

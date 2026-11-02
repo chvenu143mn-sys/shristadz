@@ -3,13 +3,14 @@
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { KeyRound, ChevronLeft } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import {
   abandonMfaChallenge,
   sendEmailMfaCode,
   verifyMfaChallenge,
 } from "@/lib/supabase/mfa-actions";
 import type { AuthResult } from "@/lib/supabase/actions";
+import { resetAnalytics } from "@/services/analytics";
 import "@/features/auth/auth.css";
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -95,7 +96,7 @@ export function MfaChallengeClient({
       setSent(true);
       setCooldown(RESEND_COOLDOWN_SECONDS);
       recordLastSent();
-      toast("Code sent — check your email");
+      toast("Code sent - check your email");
     } catch {
       toast("Something went wrong. Try again.");
     } finally {
@@ -104,6 +105,7 @@ export function MfaChallengeClient({
   }, [router, toast]);
 
   const signOut = useCallback(async () => {
+    resetAnalytics();
     await abandonMfaChallenge().catch(() => undefined);
     router.replace("/login");
     router.refresh();

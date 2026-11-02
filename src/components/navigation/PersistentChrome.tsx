@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { BottomNav } from "@/components/navigation/BottomNav";
 import "@/features/native/native.css";
@@ -23,6 +23,8 @@ const HIDE_ON = [
   /^\/forgot-password/,
   /^\/reset-password/,
   /^\/onboarding/,
+    /^\/temp-onboarding/,
+  /^\/temp-splash/,
   /^\/verify-email/,
   /^\/auth\//,
   /^\/admin/,
@@ -33,23 +35,13 @@ const HIDE_ON = [
 export function PersistentChrome() {
   const pathname = usePathname() ?? "/";
   const hidden = HIDE_ON.some((re) => re.test(pathname));
-  const [safeBottom, setSafeBottom] = useState<number | undefined>(undefined);
-
-  useEffect(() => {
-    const el = document.createElement("div");
-    el.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom)";
-    document.body.appendChild(el);
-    const bottom = parseFloat(getComputedStyle(el).paddingBottom) || 0;
-    el.remove();
-    if (bottom > 0) setSafeBottom(bottom);
-  }, []);
 
       // Publish measured chrome height for consumers (feed geometry + sheet clears).
   useEffect(() => {
     if (hidden) return;
     const publish = () => {
       // From 768px up the bottom nav is hidden (SideNav takes over) and the
-      // measured height of the display:none element is 0 — overlays anchor
+      // measured height of the display:none element is 0  -  overlays anchor
       // to the viewport bottom. On phones this measures the real nav.
       const el = document.querySelector(".chrome-bottom");
       const h = el ? Math.round(el.getBoundingClientRect().height) : 0;
@@ -75,8 +67,8 @@ export function PersistentChrome() {
   if (hidden) return null;
 
   return (
-    <div className="chrome-bottom ntv-tabbar">
-      <BottomNav variant="shell" safeBottom={safeBottom} />
+    <div className="chrome-bottom">
+      <BottomNav />
     </div>
   );
 }

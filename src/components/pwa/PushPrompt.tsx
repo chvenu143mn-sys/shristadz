@@ -22,6 +22,7 @@ import {
   subscribeToPush,
 } from "@/lib/push";
 import "@/features/ui/ui.css";
+import { colors } from "@/design-system";
 
 export function PushPrompt() {
   const [visible, setVisible] = useState(false);
@@ -156,7 +157,7 @@ export function PushPrompt() {
                   <Bell size={22} strokeWidth={2} aria-hidden="true" />
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <h2 style={{ fontSize: 17, fontWeight: 600, color: "#FFFFFF" }}>Never miss a thing</h2>
+                  <h2 style={{ fontSize: 17, fontWeight: 600, color: colors.ink }}>Never miss a thing</h2>
                   <p style={{ marginTop: 4, fontSize: 15, lineHeight: 1.4, color: "rgba(255,255,255,.72)" }}>
                     Get a notification when someone likes, comments or follows you.
                   </p>

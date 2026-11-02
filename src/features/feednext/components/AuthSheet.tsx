@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 import { X } from "lucide-react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import type { FeedIntent } from "../interactions";
 
 type AuthSheetProps = {
@@ -45,11 +47,13 @@ export function AuthSheet({ intent, videoId, onClose }: AuthSheetProps) {
   const copy = COPY[intent] ?? COPY.like;
   const redirect = videoId ? `/feed?v=${videoId}` : "/feed";
   const href = `/login?redirect=${encodeURIComponent(redirect)}`;
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(sheetRef, true);
 
   return (
     <>
       <div className="fn-sheet-scrim" onClick={onClose} aria-hidden />
-      <div className="fn-sheet" role="dialog" aria-modal="true" aria-label="Sign in">
+      <div className="fn-sheet" ref={sheetRef} role="dialog" aria-modal="true" aria-label="Sign in">
         <div className="fn-sheet-panel">
           <div className="fn-sheet-handle" aria-hidden />
           <div className="fn-sheet-header">

@@ -42,7 +42,7 @@ BEGIN
          cp."displayName" AS cp_display, cp."tagline" AS cp_tagline,
          cp."categoryId" AS cp_category, cp."socialLinks" AS cp_social,
          bp."brandName" AS bp_name, bp."description" AS bp_desc,
-         bp."logo" AS bp_logo, bp."website" AS bp_website, bp."categoryId" AS bp_category
+         bp."logo" AS bp_logo, bp."website" AS bp_website, bp."categoryId" AS bp_category, bp."isBrandVerified" AS bp_verified
   INTO v_user
   FROM public."User" u
   LEFT JOIN public."CreatorProfile" cp ON cp."userId" = u."id"
@@ -81,7 +81,7 @@ BEGIN
   END IF;
 
   IF v_user.bp_name IS NOT NULL THEN
-    v_brand := jsonb_build_object('brandName', v_user.bp_name, 'description', v_user.bp_desc, 'logo', v_user.bp_logo, 'website', v_user.bp_website, 'categoryId', v_user.bp_category);
+    v_brand := jsonb_build_object('brandName', v_user.bp_name, 'description', v_user.bp_desc, 'logo', v_user.bp_logo, 'website', v_user.bp_website, 'categoryId', v_user.bp_category, 'isBrandVerified', v_user.bp_verified);
   ELSE
     v_brand := NULL;
   END IF;
@@ -133,7 +133,7 @@ BEGIN
          cp."displayName" AS cp_display, cp."tagline" AS cp_tagline,
          cp."categoryId" AS cp_category, cp."socialLinks" AS cp_social,
          bp."brandName" AS bp_name, bp."description" AS bp_desc,
-         bp."logo" AS bp_logo, bp."website" AS bp_website, bp."categoryId" AS bp_category
+         bp."logo" AS bp_logo, bp."website" AS bp_website, bp."categoryId" AS bp_category, bp."isBrandVerified" AS bp_verified
   INTO v_user
   FROM public."User" u
   LEFT JOIN public."CreatorProfile" cp ON cp."userId" = u."id"
@@ -172,7 +172,7 @@ BEGIN
   END IF;
 
   IF v_user.bp_name IS NOT NULL THEN
-    v_brand := jsonb_build_object('brandName', v_user.bp_name, 'description', v_user.bp_desc, 'logo', v_user.bp_logo, 'website', v_user.bp_website, 'categoryId', v_user.bp_category);
+    v_brand := jsonb_build_object('brandName', v_user.bp_name, 'description', v_user.bp_desc, 'logo', v_user.bp_logo, 'website', v_user.bp_website, 'categoryId', v_user.bp_category, 'isBrandVerified', v_user.bp_verified);
   ELSE
     v_brand := NULL;
   END IF;

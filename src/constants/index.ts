@@ -1,22 +1,8 @@
-export const APP_CONFIG = {
-  name: "Getnayi",
-  tagline: "Discover. Learn. Shop confidently.",
-  apiUrl: process.env.NEXT_PUBLIC_API_URL ?? "",
-  maxCaptionLength: 280,
-  minTouchTarget: 44,
-  supportEmail: "support@Getnayi.app",
-} as const;
-
-export const NAV_ITEMS = [
-  { href: "/feed", label: "Feed" },
-  { href: "/search", label: "Search" },
-  { href: "/upload", label: "Create" },
-  { href: "/notifications", label: "Activity" },
-  { href: "/profile", label: "Profile" },
-] as const;
-
-export const CATEGORIES = [
-  { id: "all", label: "For You" },
+// Offline fallback only. The live category list is the DB (`Category`), read
+// through GET /api/categories  -  the brand application form hydrates from that
+// response. This list exists so the form has choices on the very first paint,
+// before the fetch resolves, and must never be treated as the source of truth.
+export const CATEGORIES_FALLBACK = [
   { id: "tech", label: "Tech" },
   { id: "home", label: "Home" },
   { id: "fashion", label: "Fashion" },

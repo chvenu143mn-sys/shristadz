@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 
 export async function GET(request: Request) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
@@ -86,19 +87,19 @@ export async function GET(request: Request) {
     return NextResponse.json({ flagged, openReports });
   } catch (error) {
     console.error("Admin moderation API error:", error);
-    return NextResponse.json({ error: "Failed to fetch moderation queue" }, { status: 500 });
+    return adminError(request, "Failed to fetch moderation queue", 500);
   }
 }
 
 export async function PATCH(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { id, status } = await request.json();
-    if (!id || !status) return NextResponse.json({ error: "id and status are required" }, { status: 400 });
+    if (!id || !status) return adminError(request, "id and status are required", 400);
     if (!isInSet(status, VIDEO_STATUSES)) {
-      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+      return adminError(request, "Invalid status", 400);
     }
     const nextStatus = status.toUpperCase();
     const { data: before } = await admin
@@ -109,7 +110,7 @@ export async function PATCH(request: NextRequest) {
     const { data: updated, error } = await admin.from("Video").update({ status: nextStatus }).eq("id", id).select("id");
     if (error) throw error;
     if (!updated || updated.length === 0) {
-      return NextResponse.json({ error: "Video not found" }, { status: 404 });
+      return adminError(request, "Video not found", 404);
     }
     await logAdminAction({
       action: "video.status.update",
@@ -137,6 +138,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Admin moderation update error:", error);
-    return NextResponse.json({ error: "Failed to update" }, { status: 500 });
+    return adminError(request, "Failed to update", 500);
   }
 }

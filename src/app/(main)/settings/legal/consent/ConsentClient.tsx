@@ -1,12 +1,16 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { ChevronLeft } from "lucide-react";
-import { useToast } from "@/components/ui/Toast";
+import { Check, ChevronLeft } from "lucide-react";
+import { useToast } from "@/lib/ui/Toast";
+import { useConsent } from "@/providers/consent-context";
+import type { ConsentPurpose } from "@/lib/consent-client";
+import { partitionLegalDocs, type PendingDoc } from "@/features/legal/consent-gate";
 import "@/features/settings/settings.css";
+import "@/features/legal/legal.css";
 
 type ConsentRow = {
   purpose: string;
@@ -15,42 +19,30 @@ type ConsentRow = {
   withdrawn_at: string | null;
 };
 
-const CONSENT_LABELS: Record<string, { label: string; description: string }> = {
-  MARKETING_EMAIL: {
-    label: "Marketing email",
-    description: "Promotional offers and updates by email",
-  },
-  MARKETING_SMS: {
-    label: "Marketing SMS",
-    description: "Text messages about offers and promotions",
-  },
-  MARKETING_PUSH: {
-    label: "Marketing push",
-    description: "Push notifications about offers and promotions",
-  },
-  PERSONALIZED_RECOMMENDATIONS: {
-    label: "Personalized recommendations",
-    description: "Customize your feed and product suggestions",
-  },
-  ANALYTICS: {
-    label: "Analytics",
-    description: "Help Getnayi understand how the app is used",
-  },
-  OPTIONAL_TRACKING: {
-    label: "Optional tracking",
-    description: "Cross-site tracking for measurement",
-  },
-  OTHER: {
-    label: "Other",
-    description: "Additional purposes",
-  },
+type AcceptedRow = {
+  documentId: string;
+  slug: string;
+  title: string;
+  version: string | null;
+  acceptedAt: string;
+};
+
+// Only these two purposes are real switches (the 5 dead purposes are hidden).
+const REAL_PURPOSES: ConsentPurpose[] = ["ANALYTICS", "OPTIONAL_TRACKING"];
+const PURPOSE_META: Record<ConsentPurpose, { label: string; description: string }> = {
+  ANALYTICS: { label: "Analytics", description: "Usage statistics that show what needs improving" },
+  OPTIONAL_TRACKING: { label: "Session replay", description: "Recorded sessions that help us fix bugs" },
 };
 
 export default function ConsentClient({ initialConsents }: { initialConsents: ConsentRow[] }) {
   const { toast } = useToast();
+  const { syncLocal } = useConsent();
   const [consents, setConsents] = useState<ConsentRow[]>(initialConsents);
-  const [withdrawing, setWithdrawing] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [needsAuth, setNeedsAuth] = useState(false);
+  const [pendingDocs, setPendingDocs] = useState<PendingDoc[]>([]);
+  const [acceptedDocs, setAcceptedDocs] = useState<AcceptedRow[]>([]);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -67,36 +59,94 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
     }
   }, []);
 
-  const granted = consents.filter((c) => c.status === "GRANTED");
-  const withdrawn = consents.filter((c) => c.status === "WITHDRAWN");
+  const refreshLegal = useCallback(async () => {
+    try {
+      const res = await fetch("/api/legal/status");
+      if (res.status === 401) return;
+      const json = await res.json().catch(() => null);
+      const docs = Array.isArray(json?.status?.documents) ? json.status.documents : [];
+      setPendingDocs(partitionLegalDocs(docs).blocking);
+      setAcceptedDocs(
+        Array.isArray(json?.acceptances)
+          ? json.acceptances.map((row: Record<string, unknown>) => ({
+              documentId: String(row.documentId ?? ""),
+              slug: String(row.slug ?? ""),
+              title: String(row.title ?? ""),
+              version: (row.version as string | null) ?? null,
+              acceptedAt: String(row.acceptedAt ?? ""),
+            }))
+          : []
+      );
+    } catch {
+      setPendingDocs([]);
+    }
+  }, []);
 
-  const withdraw = async (purpose: string) => {
-    setWithdrawing(purpose);
+  useEffect(() => {
+    void refreshLegal();
+  }, [refreshLegal]);
+
+  const update = async (purpose: string, next: boolean) => {
+    setBusy(purpose);
     try {
       const res = await fetch("/api/legal/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ purpose }),
+        body: JSON.stringify({ purpose, action: next ? "grant" : "withdraw" }),
       });
       if (res.status === 401) {
         setNeedsAuth(true);
         return;
       }
       if (!res.ok) {
-        toast("Could not withdraw consent. Try again.", "error");
+        toast(next ? "Could not grant consent. Try again." : "Could not withdraw consent. Try again.", "error");
         return;
       }
-      toast("Consent withdrawn");
+      // Gated purposes also live in the local store  -  mirror the confirmed
+      // server decision so the dialog state and SDK gating follow immediately.
+      if (purpose === "ANALYTICS" || purpose === "OPTIONAL_TRACKING") {
+        syncLocal(purpose as ConsentPurpose, next);
+      }
+      toast(next ? "Consent granted" : "Consent withdrawn");
+      router.refresh();
       await refresh();
     } catch {
-      toast("Could not withdraw consent. Try again.", "error");
+      toast(next ? "Could not grant consent. Try again." : "Could not withdraw consent. Try again.", "error");
     } finally {
-      setWithdrawing(null);
+      setBusy(null);
     }
   };
 
+  async function acceptDoc(doc: PendingDoc) {
+    setAcceptingId(doc.documentId);
+    try {
+      const res = await fetch("/api/legal/accept", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          documentId: doc.documentId,
+          versionId: doc.latestVersionId,
+          source: "SETTINGS",
+          acceptanceMethod: "BUTTON",
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        toast(body?.error ?? "Could not record your acceptance.", "error");
+        return;
+      }
+      toast("Policy accepted");
+      router.refresh();
+      await refreshLegal();
+    } catch {
+      toast("Could not record your acceptance.", "error");
+    } finally {
+      setAcceptingId(null);
+    }
+  }
+
 const router = useRouter();
-  const goBack = useBack();
+  const goBack = useBack("/settings");
 
   return (
     <div className="st-root">
@@ -123,55 +173,77 @@ const router = useRouter();
         ) : (
         <>
         <section className="st-section" style={{ marginTop: 24 }}>
-          <h2 className="st-section-head">Active consent</h2>
-          {granted.length === 0 ? (
-            <div className="st-card" style={{ margin: "0 16px", padding: "20px 16px" }}>
-              <p className="st-row-title">No active consents</p>
-              <p className="st-help" style={{ marginTop: 6 }}>
-                You have not granted any optional data uses. Core features and required legal agreements are unaffected.
-              </p>
-            </div>
-          ) : (
-            <div className="st-list">
-              {granted.map((c) => {
-                const meta = CONSENT_LABELS[c.purpose] ?? {
-                  label: c.purpose,
-                  description: "Consent for " + c.purpose,
-                };
-                return (
-                  <div key={c.purpose} className="st-consentRow">
-                    <div className="st-consentBody">
-                      <p className="st-consentTitle">{meta.label}</p>
-                      <p className="st-consentSub">{meta.description}</p>
-                    </div>
-                    <div className="st-consentAction">
-                      <button
-                        type="button"
-                        disabled={withdrawing === c.purpose}
-                        onClick={() => withdraw(c.purpose)}
-                        className="st-btn st-btn--ghost st-btn--sm"
-                        style={{ border: "1px solid var(--st-line)", background: "transparent" }}
-                      >
-                        {withdrawing === c.purpose ? "Withdrawing…" : "Withdraw"}
-                      </button>
-                    </div>
+          <h2 className="st-section-head">Tracking choices</h2>
+          <div className="st-list">
+            {REAL_PURPOSES.map((purpose) => {
+              const row = consents.find((c) => c.purpose === purpose);
+              const on = row?.status === "GRANTED";
+              return (
+                <div key={purpose} className="st-consentRow">
+                  <div className="st-consentBody">
+                    <p className="st-consentTitle">{PURPOSE_META[purpose].label}</p>
+                    <p className="st-consentSub">{PURPOSE_META[purpose].description}</p>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                  <div className="st-consentAction">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={PURPOSE_META[purpose].label}
+                      disabled={busy === purpose}
+                      onClick={() => void update(purpose, !on)}
+                      className={on ? "lg-toggle on" : "lg-toggle off"}
+                    >
+                      <span className="lg-toggleKnob">{on && <Check size={12} strokeWidth={3} />}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
 
-        {withdrawn.length > 0 && (
+        {pendingDocs.length > 0 && (
           <section className="st-section">
-            <h2 className="st-section-head">Withdrawn</h2>
+            <h2 className="st-section-head">Required policies</h2>
             <div className="st-list">
-              {withdrawn.map((c) => (
-                <div key={c.purpose} className="st-row st-row--static" style={{ justifyContent: "space-between" }}>
-                  <span className="st-row-sub" style={{ color: "var(--st-ink-3)", fontSize: 14 }}>
-                    {CONSENT_LABELS[c.purpose]?.label ?? c.purpose}
-                  </span>
-                  <span className="st-statusPill">Withdrawn</span>
+              {pendingDocs.map((doc) => (
+                <div key={doc.documentId} className="st-consentRow">
+                  <div className="st-consentBody">
+                    <p className="st-consentTitle">{doc.title}</p>
+                    <p className="st-consentSub">Not accepted yet  -  required to use Getnayi</p>
+                  </div>
+                  <div className="st-consentAction">
+                    <button
+                      type="button"
+                      disabled={acceptingId === doc.documentId}
+                      onClick={() => void acceptDoc(doc)}
+                      className="st-btn st-btn--primary st-btn--sm"
+                    >
+                      {acceptingId === doc.documentId ? "Accepting…" : "Accept"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {acceptedDocs.length > 0 && (
+          <section className="st-section">
+            <h2 className="st-section-head">Policies you&apos;ve accepted</h2>
+            <div className="st-list">
+              {acceptedDocs.map((row) => (
+                <div key={row.documentId + row.acceptedAt} className="st-row st-row--static">
+                  <div className="st-consentBody">
+                    <p className="st-consentTitle">
+                      {row.title} {row.version && <span className="st-consentSub">v{row.version}</span>}
+                    </p>
+                    <p className="st-consentSub">Accepted {new Date(row.acceptedAt).toLocaleDateString()}</p>
+                  </div>
+                  <a href={`/legal/${row.slug}`} className="st-linkBtn" target="_blank" rel="noreferrer">
+                    Read
+                  </a>
                 </div>
               ))}
             </div>

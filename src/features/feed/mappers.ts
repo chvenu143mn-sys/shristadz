@@ -1,10 +1,99 @@
 import type { FeedVideo } from "./FeedDataSource";
-import type { Brand, Category, Creator, Product, Comment, VideoPost } from "@/types";
-import { detectAffiliate } from "@/lib/product-url";
+import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
+import { detectAffiliate } from "@/lib/product-url.shared";
 
-export function transformApiVideo(apiVideo: any): FeedVideo {
+export type RawCreatorProfile = {
+  displayName?: string | null;
+  tagline?: string | null;
+};
+
+export type RawCreator = {
+  id: string;
+  username: string;
+  name?: string | null;
+  image?: string | null;
+  isVerified?: boolean | null;
+  isFollowing?: boolean | null;
+  followerCount?: number | null;
+  followingCount?: number | null;
+  videoCount?: number | string | null;
+  isPrivateAccount?: boolean | null;
+  creatorProfile?: RawCreatorProfile | null;
+};
+
+export type RawBrandProfile = {
+  brandName?: string | null;
+  logo?: string | null;
+  description?: string | null;
+  website?: string | null;
+  isBrandVerified?: boolean | null;
+};
+
+export type RawBrand = {
+  id: string;
+  username: string;
+  name?: string | null;
+  image?: string | null;
+  isVerified?: boolean | null;
+  followerCount?: number | null;
+  videoCount?: number | string | null;
+  brandProfile?: RawBrandProfile | null;
+};
+
+export type RawProduct = {
+  id: string;
+  title: string;
+  url: string;
+  price: string | null;
+  mrp?: string | null;
+  discountPercent?: string | null;
+  couponCode?: string | null;
+  clickCount?: number | string | null;
+  imageUrl: string | null;
+  realImageUrl?: string | null;
+  isAffiliate?: boolean | null;
+  storeName?: string | null;
+  goodFor?: string | null;
+  skipIf?: string | null;
+  urlCheckedAt?: string | null;
+};
+
+export type RawVideo = {
+  id: string;
+  title?: string | null;
+  description?: string | null;
+  videoUrl?: string | null;
+  embedUrl?: string | null;
+  thumbnailUrl?: string | null;
+  captionUrl?: string | null;
+  duration?: number | null;
+  contentType?: string | null;
+  disclosure?: string | null;
+  likeCount?: number | null;
+  commentCount?: number | null;
+  shareCount?: number | null;
+  saveCount?: number | null;
+  viewCount?: number | null;
+  isLiked?: boolean | null;
+  isSaved?: boolean | null;
+  createdAt?: string | null;
+  skinTypes?: unknown;
+  concerns?: unknown;
+  priceBand?: string | null;
+  category?: { slug?: string | null } | null;
+  creator?: RawCreator | null;
+  products?: RawProduct[] | null;
+};
+
+export type RawCategory = {
+  slug: string;
+  name: string;
+  imageUrl?: string | null;
+};
+
+export function transformApiVideo(apiVideo: RawVideo): FeedVideo {
   const creator = apiVideo.creator;
-  const products = (apiVideo.products ?? []).map((p: any) => ({
+  const products = (apiVideo.products ?? []).map((p) => ({
     id: p.id,
     title: p.title,
     url: p.url,
@@ -60,7 +149,7 @@ export function transformApiVideo(apiVideo: any): FeedVideo {
 }
 
 // Legacy API mappers for backward compatibility
-export function apiCreator(raw: any): Creator {
+export function apiCreator(raw: RawCreator): Creator {
   const profile = raw?.creatorProfile;
   return {
     id: raw.id,
@@ -73,10 +162,11 @@ export function apiCreator(raw: any): Creator {
     bio: profile?.tagline || "",
     socialLinks: [],
     isPrivateAccount: !!raw.isPrivateAccount,
+    postCount: raw?.videoCount == null ? undefined : Number(raw.videoCount) || 0,
   };
 }
 
-export function apiCreatorCard(raw: any): Creator {
+export function apiCreatorCard(raw: RawCreator): Creator {
   const profile = raw?.creatorProfile;
   return {
     id: raw.id,
@@ -92,7 +182,7 @@ export function apiCreatorCard(raw: any): Creator {
   };
 }
 
-export function apiBrandCard(raw: any): Brand {
+export function apiBrandCard(raw: RawBrand): Brand {
   const profile = raw?.brandProfile;
   return {
     id: raw.id,
@@ -103,11 +193,12 @@ export function apiBrandCard(raw: any): Brand {
     website: profile?.website || "",
     categories: [],
     followers: String(raw.followerCount ?? 0),
-    verified: !!raw.isVerified,
+    verified: !!profile?.isBrandVerified,
+    postCount: raw?.videoCount == null ? undefined : Number(raw.videoCount) || 0,
   };
 }
 
-export function apiProduct(raw: any, creatorRaw?: any): Product {
+export function apiProduct(raw: RawProduct, creatorRaw?: RawCreator | null): Product {
   const creator = creatorRaw?.creatorProfile;
   const url = raw.url || "";
   return {
@@ -126,13 +217,13 @@ export function apiProduct(raw: any, creatorRaw?: any): Product {
   };
 }
 
-export function apiVideo(raw: any): VideoPost {
+export function apiVideo(raw: RawVideo): VideoPost {
   const creator = raw.creator;
   const product = raw.products?.[0];
 
   return {
     id: raw.id,
-    creator: apiCreator(creator ?? {}),
+    creator: apiCreator(creator ?? ({} as RawCreator)),
     product: product ? apiProduct(product, creator) : {
       id: "",
       title: "",
@@ -174,24 +265,6 @@ export function apiVideo(raw: any): VideoPost {
   };
 }
 
-export function apiCategory(raw: any): Category {
+export function apiCategory(raw: RawCategory): Category {
   return { id: raw.slug, label: raw.name, imageUrl: raw.imageUrl ?? null };
-}
-
-export function apiComment(raw: any): Comment {
-  const user = raw.user ?? raw.author;
-  return {
-    id: raw.id,
-    author: {
-      name: user?.name || user?.username || "Unknown",
-      handle: user?.username || "",
-      avatarUrl: user?.image || "",
-    },
-    authorId: user?.id,
-    body: raw.text || raw.body || "",
-    likes: 0,
-    createdAt: raw.createdAt || "",
-    verified: !!user?.isVerified,
-    isCreator: !!raw.isCreator,
-  };
 }

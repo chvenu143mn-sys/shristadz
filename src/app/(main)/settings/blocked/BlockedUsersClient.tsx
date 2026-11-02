@@ -4,9 +4,9 @@ import { Search, X, UserX, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useMemo, useState } from "react";
-import { Avatar } from "@/components/ui/Avatar";
-import { Sheet } from "@/components/ui/Sheet";
-import { useToast } from "@/components/ui/Toast";
+import { Avatar } from "@/lib/ui/Avatar";
+import { Sheet } from "@/lib/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import "@/features/settings/settings.css";
 
@@ -36,7 +36,7 @@ function timeAgo(iso: string): string {
 
 export default function BlockedUsersClient({ initialBlocked }: { initialBlocked: BlockedUser[] }) {
   const router = useRouter();
-  const goBack = useBack();
+  const goBack = useBack("/settings");
   const { toast } = useToast();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 200);
@@ -59,8 +59,11 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
       });
       if (!res.ok) throw new Error("failed");
       setBlocked((prev) => prev.filter((u) => u.id !== pending.id));
+      // Settings renders blockedCount from the server, so drop the client
+      // router cache  -  otherwise going back shows the pre-unblock count.
+      router.refresh();
     } catch {
-      toast("Could not unblock — try again", "error");
+      toast("Could not unblock  -  try again", "error");
     } finally {
       setPending(null);
     }
@@ -99,7 +102,7 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
 
       {blocked.length === 0 ? (
         <div className="st-empty">
-          <img src="/illustrations/assets/empty/empty-blocked.svg" alt="" width="140" height="140" aria-hidden="true" />
+          <UserX size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <h2 className="st-emptyTitle">No blocked users</h2>
           <p className="st-emptySub st-emptySub--narrow">
             Users you block will appear here. They won&apos;t be able to message you or see your videos.

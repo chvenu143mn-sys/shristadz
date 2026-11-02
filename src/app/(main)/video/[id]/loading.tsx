@@ -1,8 +1,9 @@
-import { Skeleton } from "@/components/ui/Skeleton";
+import { Skeleton } from "@/lib/ui/Skeleton";
+import { colors } from "@/design-system";
 
 export default function VideoLoading() {
   return (
-    <div role="status" aria-label="Loading video" style={{ position: "relative", height: "100dvh", width: "100%", background: "#000000" }}>
+    <div role="status" aria-label="Loading video" style={{ position: "relative", height: "100dvh", width: "100%", background: colors.bg }}>
       <Skeleton className="absolute inset-0" rounded="rsm" />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 30, display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, padding: 16, paddingBottom: "calc(76px + env(safe-area-inset-bottom))" }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12 }}>

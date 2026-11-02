@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MFA email-code card — 83e8feb preview</title>
+<style>
+  :root{
+    --color-bg:#000000; --color-surface:#111318; --color-surface2:#18191F; --color-surface3:#23252d;
+    --color-ink:#FFFFFF; --color-ink2:#D7D9DE; --color-ink3:rgba(255,255,255,.56);
+    --color-line:rgba(255,255,255,.08); --color-line-strong:rgba(255,255,255,.16);
+    --color-accent-cta:#C93E17; --color-success:#30A46C; --color-error:#E5484D;
+    --font-geist-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  body{background:#000;color:var(--color-ink);font-family:var(--font-geist-sans);margin:0;padding:24px;}
+  h1{font-size:15px;margin:0 0 4px}
+  .sub{font-size:12px;color:var(--color-ink3);margin:0 0 16px}
+  .st-card{border:1px solid var(--color-line);background:var(--color-surface);border-radius:12px;overflow:hidden;padding:20px;max-width:560px;margin-bottom:16px}
+  .row{display:flex;align-items:center;gap:10px}
+  .ico{width:20px;height:20px;color:var(--color-success);font-weight:700}
+  .ico.off{color:var(--color-ink3)}
+  h3{font-size:13px;font-weight:600;margin:0}
+  .st-planStatus{display:inline-flex;align-items:center;flex:none;height:26px;padding:0 10px;border-radius:999px;font-size:11px;font-weight:600;background:var(--color-surface2);color:var(--color-ink3);margin-left:auto;gap:4px}
+  .st-planStatus--ok{color:var(--color-success)}
+  .st-help{font-size:12px;line-height:1.5;color:var(--color-ink3);margin:8px 0 0}
+  .status{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--color-success);margin:12px 0 0}
+  .st-actionsRow{display:flex;flex-direction:column-reverse;gap:8px;padding-top:16px}
+  @media(min-width:768px){.st-actionsRow{flex-direction:row;justify-content:flex-end}}
+  .st-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid transparent;font-size:13px;font-weight:700;cursor:pointer}
+  .st-btn--secondary{background:transparent;color:var(--color-ink);border-color:var(--color-line)}
+  .st-btn--destructive{background:var(--color-error);color:#fff}
+  .st-btn--primary{background:var(--color-accent-cta);color:#fff}
+  .st-field{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+  .st-label{font-size:12px;font-weight:500;color:var(--color-ink2)}
+  .st-input{width:100%;height:44px;padding:0 12px;border:1px solid var(--color-line);background:var(--color-surface);border-radius:12px;color:var(--color-ink);font-size:15px;box-sizing:border-box}
+  .tag{display:inline-block;font-size:11px;font-weight:700;color:var(--color-ink3);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px}
+  .old{opacity:.85;border-style:dashed}
+</style>
+</head>
+<body>
+<h1>Email-code card — what <code>83e8feb</code> changed</h1>
+<p class="sub">Same classes as <code>src/features/settings/MfaClient.tsx</code> + <code>settings.css</code> (<code>st-card / st-planStatus / st-btn</code>). Live <code>/settings</code> needs login, so this is a static render of the exact states.</p>
+
+<div class="tag">NEW — ON state (no code box, single Turn off)</div>
+<div class="st-card">
+  <div class="row"><span class="ico">✉</span><h3>Email code</h3><span class="st-planStatus st-planStatus--ok">✓ On</span></div>
+  <p class="st-help">Get a 6-digit code by email at sign-in. Works everywhere, nothing to install — a good backup for your authenticator app.</p>
+  <div class="row" style="align-items:flex-start;margin-top:12px"><span class="ico" style="margin-top:1px">✓</span><div><p style="font-size:13px;font-weight:600;margin:0">Email codes enabled</p><p class="st-help" style="margin-top:2px">A 6-digit verification code will be sent to your email address each time you sign in.</p></div></div>
+  <div class="st-actionsRow"><button class="st-btn st-btn--secondary">Turn off</button></div>
+</div>
+
+<div class="tag">NEW — ON → confirm turn off (no code asked)</div>
+<div class="st-card">
+  <div class="row"><span class="ico">✉</span><h3>Email code</h3><span class="st-planStatus st-planStatus--ok">✓ On</span></div>
+  <p class="st-help">Get a 6-digit code by email at sign-in. Works everywhere, nothing to install — a good backup for your authenticator app.</p>
+  <p style="font-size:13px;font-weight:600;margin:12px 0 0">Turn off email codes?</p>
+  <p class="st-help" style="margin-top:4px">Two-step verification will continue through your authenticator app. You can re-enable email codes at any time.</p>
+  <div class="st-actionsRow"><button class="st-btn st-btn--secondary">Keep enabled</button><button class="st-btn st-btn--destructive" style="background:var(--color-error);color:#fff">Turn off</button></div>
+</div>
+
+<div class="tag">OFF → after “Turn on / Send code” (this is the ONLY place the code box appears)</div>
+<div class="st-card">
+  <div class="row"><span class="ico off">✉</span><h3>Email code</h3><span class="st-planStatus">Off</span></div>
+  <p class="st-help">Get a 6-digit code by email at sign-in. Works everywhere, nothing to install — a good backup for your authenticator app.</p>
+  <label class="st-field"><span class="st-label">Enter the 6-digit code</span><input class="st-input" placeholder="000000" value="" /></label>
+  <div class="st-actionsRow"><button class="st-btn st-btn--secondary">Resend code</button><button class="st-btn st-btn--primary">Verify and turn on</button></div>
+</div>
+
+<div class="tag">OLD — ON state before fix (the confusing one you pasted)</div>
+<div class="st-card old">
+  <div class="row"><span class="ico">✉</span><h3>Email code</h3></div>
+  <p class="st-help">Get a 6-digit code by email at sign-in…</p>
+  <label class="st-field"><span class="st-label">Email code to confirm</span><input class="st-input" placeholder="000000" value="" /></label>
+  <div class="st-actionsRow"><button class="st-btn st-btn--secondary">Send code</button><button class="st-btn">Turn off email codes</button></div>
+</div>
+</body>
+</html>

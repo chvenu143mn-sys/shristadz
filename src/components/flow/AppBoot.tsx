@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AlertCircle, LogIn, RotateCw } from "lucide-react";
+import { colors, zIndex } from "@/design-system";
 
 /**
  * BOOT / RECOVERY LAYER
  *
  * The splash used to be purely cosmetic with no relationship to whether auth,
- * the profile, or route resolution had actually finished — so a slow or failed
+ * the profile, or route resolution had actually finished  -  so a slow or failed
  * read left the user staring at branding with no way forward.
  *
  * This layer gives the boot sequence a REAL state machine with an outcome on
@@ -23,9 +24,10 @@ import { AlertCircle, LogIn, RotateCw } from "lucide-react";
  * genuinely failed, so it never competes with page content or the splash.
  */
 
-const REQUEST_TIMEOUT_MS = 6_000;
-const RETRY_TIMEOUT_MS = 3_000;
-const HARD_TIMEOUT_MS = 9_000;
+const IS_DEV = process.env.NODE_ENV === "development";
+const REQUEST_TIMEOUT_MS = IS_DEV ? 30_000 : 6_000;
+const RETRY_TIMEOUT_MS = IS_DEV ? 30_000 : 3_000;
+const HARD_TIMEOUT_MS = IS_DEV ? 45_000 : 9_000;
 
 type BootPhase = "resolving" | "ready" | "failed";
 
@@ -43,6 +45,7 @@ export function AppBoot() {
   const [detail, setDetail] = useState<string | null>(null);
   const [status, setStatus] = useState<string>("AUTH_UNKNOWN");
   const ran = useRef(false);
+  const retryRef = useRef<HTMLButtonElement | null>(null);
 
   const retry = useCallback(() => {
     setDetail(null);
@@ -52,17 +55,29 @@ export function AppBoot() {
   }, []);
 
   useEffect(() => {
+    if (phase !== "failed") return;
+    const previous = document.activeElement as HTMLElement | null;
+    retryRef.current?.focus();
+    return () => previous?.focus?.();
+  }, [phase]);
+
+  useEffect(() => {
     // Cold start only: once boot has resolved, later navigations are governed
     // by the server guard, not by this safety net.
     if (ran.current) return;
     ran.current = true;
+
+    if (document.querySelector("[data-flow-guarded]")) {
+      setPhase("ready");
+      return;
+    }
 
     let cancelled = false;
     const controller = new AbortController();
 
     const hardStop = setTimeout(() => {
       if (cancelled) return;
-      console.error("[boot] hard timeout — resolution did not complete in", HARD_TIMEOUT_MS, "ms");
+      console.error("[boot] hard timeout  -  resolution did not complete in", HARD_TIMEOUT_MS, "ms");
       setPhase("failed");
       setDetail("This is taking longer than expected.");
     }, HARD_TIMEOUT_MS);
@@ -124,11 +139,13 @@ export function AppBoot() {
   return (
     <div
       role="alertdialog"
+      aria-modal="true"
       aria-labelledby="gn-boot-title"
+      aria-describedby="gn-boot-detail"
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 10000,
+        zIndex: zIndex.critical,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -136,19 +153,20 @@ export function AppBoot() {
         gap: 16,
         padding: 24,
         textAlign: "center",
-        background: "#000000",
+        background: colors.bg,
       }}
     >
-      <AlertCircle size={32} strokeWidth={1.75} color="#D7D9DE" aria-hidden />
-      <h1 id="gn-boot-title" style={{ fontSize: 20, fontWeight: 600, color: "#FFFFFF", margin: 0 }}>
+      <AlertCircle size={32} strokeWidth={1.75} color={colors.verified} aria-hidden />
+      <h1 id="gn-boot-title" style={{ fontSize: 20, fontWeight: 600, color: colors.ink, margin: 0 }}>
         We couldn&apos;t load your account
       </h1>
-      <p style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", margin: 0, maxWidth: 320 }}>
+      <p id="gn-boot-detail" style={{ fontSize: 14, color: "rgba(255,255,255,0.6)", margin: 0, maxWidth: 320 }}>
         {detail ?? "Something went wrong while checking your session."} Your data is safe.
       </p>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", marginTop: 4 }}>
         <button
           type="button"
+          ref={retryRef}
           onClick={retry}
           style={{
             display: "inline-flex",
@@ -157,8 +175,8 @@ export function AppBoot() {
             padding: "10px 18px",
             borderRadius: 12,
             border: "none",
-            background: "#FF6A00",
-            color: "#FFFFFF",
+            background: colors.accentCta,
+            color: colors.ink,
             fontSize: 14,
             fontWeight: 600,
             cursor: "pointer",
@@ -176,7 +194,7 @@ export function AppBoot() {
             padding: "10px 18px",
             borderRadius: 12,
             border: "1px solid rgba(255,255,255,0.18)",
-            color: "#FFFFFF",
+            color: colors.ink,
             fontSize: 14,
             fontWeight: 600,
             textDecoration: "none",
@@ -194,7 +212,7 @@ export function AppBoot() {
               padding: "10px 18px",
               borderRadius: 12,
               border: "1px solid rgba(255,255,255,0.18)",
-              color: "#FFFFFF",
+              color: colors.ink,
               fontSize: 14,
               fontWeight: 600,
               textDecoration: "none",

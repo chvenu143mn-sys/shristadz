@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import { Field, inputClass } from "@/components/admin/form";
 import { verifyMfa, type AdminAuthResult } from "@/lib/supabase/actions";
 
@@ -19,21 +19,20 @@ export default function AdminMfaPage() {
           </p>
         </div>
         <form action={formAction} className="flex flex-col gap-4" noValidate>
-          <Field label="Authenticator code" hint="Code expires every 30 seconds.">
+          <Field label="Authenticator code" hint="6-digit code, or a recovery code if you lost your device.">
             <input
               type="text"
               name="code"
-              inputMode="numeric"
+              inputMode="text"
               autoComplete="one-time-code"
-              pattern="[0-9]*"
-              maxLength={6}
+              maxLength={32}
               placeholder="000000"
               className={inputClass}
               required
               autoFocus
             />
           </Field>
-          {state.error && <p className="text-micro font-medium text-like">{state.error}</p>}
+          {state.error && <p className="text-micro font-medium text-error">{state.error}</p>}
           <Button type="submit" fullWidth disabled={pending}>
             {pending ? "Checking…" : "Verify and continue"}
           </Button>

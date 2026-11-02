@@ -34,7 +34,7 @@ const SECTIONS: Section[] = [
       "No harassment, hate speech, targeted abuse, or personal attacks toward anyone in videos or comments.",
       "Do not share private information about others, including addresses, phone numbers, or financial details.",
       "Critique products freely, but attack ideas, not people.",
-      "Report harassment instead of engaging with it — reports are reviewed by our moderation team.",
+      "Report harassment instead of engaging with it  -  reports are reviewed by our moderation team.",
     ],
   },
   {

@@ -2,7 +2,7 @@
 
 import { MessageCircle, Pin, TriangleAlert } from "lucide-react";
 import type { Comment } from "@/types";
-import { VirtualList } from "@/components/ui/VirtualList";
+import { VirtualList } from "@/lib/ui/VirtualList";
 import { CommentRow } from "./CommentRow";
 
 const controlStyle = {

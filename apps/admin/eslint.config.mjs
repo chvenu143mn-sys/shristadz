@@ -22,4 +22,11 @@ export default defineConfig([{
       "jsx-a11y/scope": "warn",
       "jsx-a11y/tabindex-no-positive": "warn",
     },
+}, {
+    rules: {
+      // TODO-018: see the note in the root eslint.config.mjs — same rule, same
+      // reasoning, `warn` so the pre-existing intentional swallows in the panel
+      // (health probes, scaling/storage probes) cannot fail the gate.
+      "no-empty": ["warn", { allowEmptyCatch: false }],
+    },
 }]);

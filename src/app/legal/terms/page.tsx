@@ -5,7 +5,16 @@ import "@/features/static/static.css";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "Getnayi Terms of Service - Acceptable Use, IP Rights, Privacy Commitment",
+  description:
+    "Read Getnayi's Terms of Service. Understand acceptable use, IP rights, privacy commitments, and user agreements for the video product discovery platform.",
+  keywords: ["terms of service", "user agreement", "privacy policy", "Getnayi terms", "platform terms"],
+  alternates: { canonical: "/legal/terms" },
+  openGraph: {
+    title: "Terms of Service | Getnayi",
+    description: "Getnayi's Terms of Service covering acceptable use, IP rights, and privacy commitments.",
+    type: "website",
+    siteName: "Getnayi",
+  },
 };
 
 export default function TermsPage() {

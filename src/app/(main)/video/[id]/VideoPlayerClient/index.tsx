@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { videoShareUrl } from "@/lib/share";
 import { useOptimisticLike } from "@/hooks/useOptimisticLike";
 import { useOptimisticSave } from "@/hooks/useOptimisticSave";
@@ -138,7 +138,9 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
       const key = `getnayi:wv:${post.id}`;
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // Same once-per-session view marker: a storage failure costs one duplicate beacon, never the player.
+    }
     enqueueEvent({ type: "view", targetId: post.id, at: Date.now() });
   }, [post.id]);
 
@@ -206,7 +208,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
         : rootRef.current?.querySelector<HTMLElement>(".vp-progress-fill");
     if (!fill) return;
     fillRef.current = fill;
-    fill.style.width = `${pendingPctRef.current}%`;
+    fill.style.transform = `scaleX(${pendingPctRef.current / 100})`;
   }, []);
 
   useEffect(() => {
@@ -228,7 +230,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
     progressRef.current = pendingPctRef.current;
     if (!paintRef.current) paintRef.current = requestAnimationFrame(paintProgress);
     const d = time - lastTRef.current;
-    // >6s jump = seek/stall — don't credit it as watched time.
+    // >6s jump = seek/stall  -  don't credit it as watched time.
     if (d > 0 && d <= 6) secAccRef.current += d;
     lastTRef.current = time;
     lastDurRef.current = duration;

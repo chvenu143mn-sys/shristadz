@@ -1,3 +1,6 @@
+import { suggestUsernames } from "@/features/auth/onboarding/suggestions";
+import type { UsernameAvailability } from "@/hooks/useUsernameAvailability";
+
 export type Draft = {
   name: string;
   username: string;
@@ -11,9 +14,12 @@ type EditFieldsFormProps = {
   set: <K extends keyof Draft>(key: K, value: Draft[K]) => void;
   dirty: boolean;
   onSave: () => void;
+  availability: UsernameAvailability;
 };
 
-export function EditFieldsForm({ draft, set, dirty, onSave }: EditFieldsFormProps) {
+export function EditFieldsForm({ draft, set, dirty, onSave, availability }: EditFieldsFormProps) {
+  const suggestions = availability.taken ? suggestUsernames(draft.username) : [];
+
   return (
     <form
       className="pf-edit-form"
@@ -49,6 +55,37 @@ export function EditFieldsForm({ draft, set, dirty, onSave }: EditFieldsFormProp
           spellCheck={false}
           className="pf-edit-input"
         />
+        {availability.message && (
+          <div
+            className={
+              availability.checking
+                ? "pf-edit-hint"
+                : availability.taken
+                  ? "pf-edit-hint pf-edit-hint--danger"
+                  : availability.available === true && draft.username.trim() !== ""
+                    ? "pf-edit-hint pf-edit-hint--ok"
+                    : "pf-edit-hint"
+            }
+            role="status"
+            aria-live="polite"
+          >
+            {availability.checking ? "Checking availability…" : availability.message}
+          </div>
+        )}
+        {suggestions.length > 0 && (
+          <div className="pf-edit-sugRow">
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className="pf-edit-sugChip"
+                onClick={() => set("username", s)}
+              >
+                @{s}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="pf-edit-field">

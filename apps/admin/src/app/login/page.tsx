@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/lib/ui/Button";
 import { Field, inputClass } from "@/components/admin/form";
-import { Turnstile } from "@/components/ui/Turnstile";
+import { Turnstile } from "@/lib/ui/Turnstile";
 import { signInAsAdmin, verifyLoginOtp, type AdminAuthResult } from "@/lib/supabase/actions";
 
 export default function AdminLoginPage() {

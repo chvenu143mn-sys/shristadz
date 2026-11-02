@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   });
   if (error) console.error("[referral] visit record failed:", error.message);
 
-  // Never reveal whether the code resolved — the client's only contract is that
+  // Never reveal whether the code resolved  -  the client's only contract is that
   // the capture attempt was accepted.
   return NextResponse.json({ ok: true });
 }

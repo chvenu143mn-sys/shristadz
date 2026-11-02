@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 
 type Row = {
   productId: string;
@@ -12,7 +12,7 @@ type Row = {
 };
 
 export async function GET(request: Request) {
-  const auth = await requireAdminOrResponse(request);
+  const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
   const admin = createAdminClient();
   try {
@@ -30,19 +30,26 @@ export async function GET(request: Request) {
       // Same ledger everywhere: Product impressions / Store clicks / Coupon copies
       // come from interaction_events, never from the legacy counters (the old
       // viewCount/clickCount columns had no writer and showed hardcoded zeros).
-      const { data: events } = await admin
-        .from("interaction_events")
-        .select("product_link_id, event_type")
-        .in("product_link_id", list.map((p) => p.id))
-        .in("event_type", ["product_impression", "store_click", "coupon_copy"])
-        .limit(20000);
+      // PERF-011: aggregated in SQL (admin_brand_event_counts) instead of
+      // streaming up to 20,000 event rows through this function.
+      const { data: counts, error: countsError } = await admin.rpc("admin_brand_event_counts", {
+        p_product_ids: list.map((p) => p.id),
+      });
 
-      for (const ev of (events as Array<{ product_link_id: string | null; event_type: string }> | null) ?? []) {
-        const agg = ev.product_link_id ? byProduct.get(ev.product_link_id) : undefined;
-        if (!agg) continue;
-        if (ev.event_type === "product_impression") agg.impressions += 1;
-        else if (ev.event_type === "store_click") agg.storeClicks += 1;
-        else if (ev.event_type === "coupon_copy") agg.couponCopies += 1;
+      if (!countsError) {
+        const tally = (counts ?? []) as Array<{
+          product_link_id: string;
+          event_type: string;
+          event_count: number;
+        }>;
+        for (const c of tally) {
+          const agg = byProduct.get(c.product_link_id);
+          if (!agg) continue;
+          const n = Number(c.event_count ?? 0);
+          if (c.event_type === "product_impression") agg.impressions = n;
+          else if (c.event_type === "store_click") agg.storeClicks = n;
+          else if (c.event_type === "coupon_copy") agg.couponCopies = n;
+        }
       }
     }
 

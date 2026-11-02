@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
 import { DEAL_STATUSES, isInSet, isAllowedProductUrl, normalizeText } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     await admin.rpc("expire_deals");
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
       return {
         id: d.id,
         title: d.title,
-        brand: brand?.name || brand?.username || "—",
+        brand: brand?.name || brand?.username || " - ",
         brandId: d.brandId,
         discount: d.discountPercent ?? null,
         status: d.status,
@@ -60,13 +61,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ deals: rows, total: count ?? rows.length });
   } catch (error) {
     console.error("Admin deals API error:", error);
-    return NextResponse.json({ error: "Failed to fetch deals" }, { status: 500 });
+    return adminError(request, "Failed to fetch deals", 500);
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const body = await request.json().catch(() => ({}));
@@ -75,11 +76,11 @@ export async function POST(request: NextRequest) {
     const url = typeof body.url === "string" ? body.url : "";
 
     if (title.length < 3 || title.length > 80) {
-      return NextResponse.json({ error: "Title must be 3-80 characters" }, { status: 400 });
+      return adminError(request, "Title must be 3-80 characters", 400);
     }
-    if (!brandId) return NextResponse.json({ error: "brandId is required" }, { status: 400 });
+    if (!brandId) return adminError(request, "brandId is required", 400);
     if (!isAllowedProductUrl(url)) {
-      return NextResponse.json({ error: "Deal url must be an approved store link" }, { status: 400 });
+      return adminError(request, "Deal url must be an approved store link", 400);
     }
 
     const status = typeof body.status === "string" && isInSet(body.status, DEAL_STATUSES)
@@ -118,6 +119,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, id: data.id });
   } catch (error) {
     console.error("Admin deal create error:", error);
-    return NextResponse.json({ error: "Failed to create deal" }, { status: 500 });
+    return adminError(request, "Failed to create deal", 500);
   }
 }

@@ -45,5 +45,7 @@ export function recordPushPromptDismissed() {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(PUSH_DISMISS_KEY, String(Date.now()));
-  } catch {}
+  } catch {
+    // Without storage we accept that the push prompt may be shown again.
+  }
 }

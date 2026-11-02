@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requireAdminOrResponse } from "@/lib/session";
+import { requireAdminWithRateLimit } from "@/lib/session";
+import { clampInt, clampLimit } from "@/lib/validate";
 
 const EXPIRED_DAYS = 30;
 
@@ -13,16 +15,14 @@ function isExpiredRow(row: { last_seen_at: string | null; created_at: string | n
 
 export async function GET(request: NextRequest) {
   try {
-    const auth = await requireAdminOrResponse(request);
+    const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") ?? searchParams.get("search") ?? "").trim();
     const statusFilter = (searchParams.get("status") ?? "all").toLowerCase();
-    const pageParam = parseInt(searchParams.get("page") ?? "1", 10);
-    const limitParam = parseInt(searchParams.get("limit") ?? "50", 10);
-    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
-    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 50;
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 50);
     const offset = (page - 1) * limit;
 
     const threshold = new Date(Date.now() - EXPIRED_DAYS * 24 * 60 * 60 * 1000);
@@ -131,17 +131,17 @@ export async function GET(request: NextRequest) {
         userId: r.user_id,
         user_id: r.user_id,
         user,
-        userLabel: user ? user.name ?? user.username ?? user.email ?? "Unknown" : r.user_id?.slice(0, 8) ?? "—",
-        handle: user ? `@${user.username}` : "—",
+        userLabel: user ? user.name ?? user.username ?? user.email ?? "Unknown" : r.user_id?.slice(0, 8) ?? " - ",
+        handle: user ? `@${user.username}` : " - ",
         endpoint: r.endpoint,
-        endpointShort: r.endpoint ? `${r.endpoint.slice(0, 42)}…` : "—",
+        endpointShort: r.endpoint ? `${r.endpoint.slice(0, 42)}…` : " - ",
         userAgent: r.user_agent ?? null,
         deviceName: r.device_name ?? null,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
         lastSeenAt: r.last_seen_at,
         revokedAt: r.revoked_at,
-        lastSeen: lastSeen ? new Date(lastSeen).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—",
+        lastSeen: lastSeen ? new Date(lastSeen).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : " - ",
         createdAtLabel: r.created_at
           ? new Date(r.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })
           : "",
@@ -181,6 +181,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Admin push-health API error:", error);
-    return NextResponse.json({ error: "Failed to fetch push health" }, { status: 500 });
+    return adminError(request, "Failed to fetch push health", 500);
   }
 }

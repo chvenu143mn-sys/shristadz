@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/lib/ui/Badge";
 import { StatCard } from "@/components/admin/StatCard";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
@@ -96,7 +96,7 @@ export default function PushHealthPage() {
       width: 160,
       render: (r) => (
         <span className="truncate text-ink-2" title={r.userAgent ?? ""}>
-          {r.deviceName ?? (r.userAgent ? r.userAgent.slice(0, 32) : "—")}
+          {r.deviceName ?? (r.userAgent ? r.userAgent.slice(0, 32) : " - ")}
         </span>
       ),
     },
@@ -119,19 +119,19 @@ export default function PushHealthPage() {
       key: "pref",
       header: "Pref",
       width: 80,
-      render: (r) => (r.pushPreference === false ? <Badge variant="muted">off</Badge> : <span className="text-ink-3">—</span>),
+      render: (r) => (r.pushPreference === false ? <Badge variant="muted">off</Badge> : <span className="text-ink-3"> - </span>),
     },
   ];
 
   return (
     <>
-      <PageHeader title="Push health" description="push_subscriptions (endpoint, revoked_at) + user_notification_preferences — healthy vs revoked vs expired" />
+      <PageHeader title="Push health" description="push_subscriptions (endpoint, revoked_at) + user_notification_preferences  -  healthy vs revoked vs expired" />
 
       <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-4">
-        <StatCard label="Total subscriptions" value={health ? String(health.total) : "—"} />
-        <StatCard label="Healthy (active)" value={health ? String(health.healthy) : "—"} />
-        <StatCard label="Revoked" value={health ? String(health.revoked) : "—"} />
-        <StatCard label="Expired (>30d)" value={health ? String(health.expired) : "—"} />
+        <StatCard label="Total subscriptions" value={health ? String(health.total) : " - "} />
+        <StatCard label="Healthy (active)" value={health ? String(health.healthy) : " - "} />
+        <StatCard label="Revoked" value={health ? String(health.revoked) : " - "} />
+        <StatCard label="Expired (>30d)" value={health ? String(health.expired) : " - "} />
       </div>
 
       <div className="flex flex-wrap items-center gap-3 pb-4">

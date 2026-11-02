@@ -8,7 +8,7 @@ import { useBack } from "@/hooks/useBack";
  * that POPS the entry it was reached from instead of pushing a duplicate.
  *
  * Why this exists: a page whose back control pushes (a plain <a>/<Link>, or
- * router.push) while the page it points back to uses useBack() traps the user —
+ * router.push) while the page it points back to uses useBack() traps the user  - 
  * the list page's Back pops to this page, this control pushes the list again,
  * and the two bounce between each other forever with no way out. Every back
  * control must pop; use this whenever the markup needs to stay an anchor.

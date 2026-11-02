@@ -4,9 +4,9 @@ import { getCurrentUser } from "@/lib/session";
 import { rateLimit, rateLimitedResponse, BILLING_VERIFY } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
 import { applyPlanEvent, configForPlan, findUserByPlanRef } from "@/lib/subscriptions";
+import { gateBillingPurchase } from "@/lib/billing-gate";
 import { cancelSubscriptionAtCycleEnd, getUserSubscriptionStatus } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { notifySubscriptionEvent } from "@/lib/subscription-alerts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ function safeEqualHex(a: string, b: string): boolean {
  * SECURITY: the client sends only what checkout.js returned
  * (`payment_id|subscription_id` HMAC proves Razorpay produced it for this
  * pair), then we re-fetch the subscription server-side and re-derive plan,
- * amounts and ownership from OUR catalog and session — never from the body.
+ * amounts and ownership from OUR catalog and session  -  never from the body.
  * The webhook remains the primary path; both funnel through
  * apply_plan_event(), so applying twice is a no-op (and we skip the apply
  * entirely when the webhook already bound this subscription, because
@@ -68,6 +68,30 @@ export async function POST(request: Request) {
       { error: { code: "INVALID_PAYLOAD", message: "Missing payment confirmation fields" } },
       { status: 400 }
     );
+  }
+
+  // Validate subscription ID format to prevent path injection. Underscore MUST be
+  // allowed: every real Razorpay subscription id is `sub_` + 12 alphanumerics, so
+  // excluding it rejected every genuine payment with a 400 before the signature
+  // was ever checked. This class still excludes '/', '?', '#', '.' and '%', which
+  // are the only characters that could alter the upstream URL path.
+  if (!/^[a-zA-Z0-9_-]+$/.test(subscriptionId)) {
+    await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
+      reason: "invalid_subscription_id_format",
+      userId: user.id,
+      subscriptionId,
+    }).catch(() => {});
+    return NextResponse.json({ error: "Invalid subscription ID format" }, { status: 400 });
+  }
+
+  // Require strict hex format (64 chars for SHA-256) before constant-time compare
+  // to prevent timing oracle on malformed inputs.
+  if (!/^[0-9a-f]{64}$/.test(signature)) {
+    await logSecurityEvent("webhook_signature_invalid", "main", "razorpay", {
+      reason: "verify_signature_format_invalid",
+      userId: user.id,
+    }).catch(() => {});
+    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
   const expected = createHmac("sha256", secret)
@@ -146,26 +170,42 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not your subscription" }, { status: 403 });
   }
 
-  // The customer was already on a different active plan: stop that old
-  // subscription at its cycle end so two plans never charge in parallel.
-  // Best-effort — activation must not fail if Razorpay is unreachable; the
-  // failure is logged for reconciliation instead.
+  // The customer was already on a different active plan. We must NOT cancel the
+  // old subscription before the new one is safely applied  -  otherwise a failed
+  // activation could leave the customer without the expected entitlement.
+  // Instead: apply the new plan first, then if it succeeded and there's a
+  // different active plan, schedule the old one to end at its cycle end
+  // (best-effort).
+  let oldPlanRef: string | null = null;
   if (dbStatus.planStatus === "ACTIVE" && dbStatus.planRef && dbStatus.planRef !== subscriptionId) {
-    const oldCancelled = await cancelSubscriptionAtCycleEnd(dbStatus.planRef);
-    if (!oldCancelled) {
-      await logSecurityEvent("subscription_activated", "main", user.id, {
-        reason: "old_plan_cycle_end_cancel_failed",
-        userId: user.id,
-        detail: dbStatus.planRef,
-      }).catch(() => {});
-    }
+    oldPlanRef = dbStatus.planRef;
   }
 
-  let activated = true;
+  let activated = false;
   if (!byRef) {
-    // Webhook has not bound this subscription yet — apply the same audited
+    // Webhook has not bound this subscription yet  -  apply the same audited
     // transition it would. If it races and fails, the webhook (primary path)
     // still activates; we report `activated: false` honestly.
+    //
+    // Approval gate (BUG-002) sits immediately before the write. Checkout is
+    // already gated, so this should be unreachable, but a subscription started
+    // before the gate was armed - or through Razorpay's hosted link, which
+    // never passes through our checkout - still lands here, and activating it
+    // would hand an unapproved account a paid plan whose uploads
+    // `gateVideoUpload` then refuses.
+    const gate = await gateBillingPurchase(user.id, user.role);
+    if (!gate.ok) {
+      await logSecurityEvent("plan_transition_rejected", "main", user.id, {
+        reason: gate.code,
+        source: "verify",
+        userId: user.id,
+        subscriptionId,
+      }).catch(() => {});
+      return NextResponse.json(
+        { error: { code: gate.code, message: gate.message } },
+        { status: 403 }
+      );
+    }
     try {
       await applyPlanEvent({
         userId: user.id,
@@ -177,9 +217,10 @@ export async function POST(request: Request) {
         providerRef: subscriptionId,
         meta: { razorpayPaymentId: paymentId },
       });
-      // Do NOT notify here — the webhook is the primary notification path.
+      // Do NOT notify here  -  the webhook is the primary notification path.
       // The verify endpoint is a fallback for the in-app checkout modal; sending
       // a notification here would duplicate the one the webhook fires.
+      activated = true;
     } catch (err) {
       activated = false;
       const message = err instanceof Error ? err.message : "unknown error";
@@ -189,17 +230,49 @@ export async function POST(request: Request) {
         detail: message,
       }).catch(() => {});
     }
+  } else {
+    // Webhook already bound this subscription  -  it is active. Treat as activated
+    // so we proceed to clear the pending row.
+    activated = true;
+  }
+
+  // Now that the new plan is active, schedule the old one to end at its cycle
+  // end so two plans never charge in parallel. Best-effort: if this fails,
+  // the old subscription will continue until manually reconciled. We only do
+  // this AFTER activation succeeds, preserving the invariant.
+  if (activated && oldPlanRef) {
+    const oldCancelled = await cancelSubscriptionAtCycleEnd(oldPlanRef);
+    if (!oldCancelled) {
+      await logSecurityEvent("subscription_activated", "main", user.id, {
+        reason: "old_plan_cycle_end_cancel_failed",
+        userId: user.id,
+        detail: oldPlanRef,
+      }).catch(() => {});
+    }
   }
 
   if (activated) {
     // Same equality guard as the webhook: only clear OUR pending row.
     const admin = createAdminClient();
-    await admin
+    const { error: clearError } = await admin
       .from("User")
       .update({ pendingSubscriptionId: null, pendingPlanId: null, pendingSinceAt: null })
       .eq("id", user.id)
       .eq("pendingSubscriptionId", subscriptionId);
+
+    if (clearError) {
+      await logSecurityEvent("subscription_activated", "main", user.id, {
+        reason: "pending_clear_failed",
+        userId: user.id,
+        detail: clearError.message,
+      }).catch(() => {});
+    }
   }
 
-  return NextResponse.json({ ok: true, activated, subscriptionStatus: subStatus });
+  return NextResponse.json({ 
+  ok: true, 
+  activated, 
+  subscriptionStatus: subStatus,
+  ...(activated === false && { message: "Payment confirmed but activation is pending" })
+});
 }

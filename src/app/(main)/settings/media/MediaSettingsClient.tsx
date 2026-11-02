@@ -4,8 +4,8 @@ import { BarChart3, ChevronLeft, Clapperboard, Eye, Heart, MessageCircle, Plus, 
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useCallback, useState } from "react";
-import { Sheet } from "@/components/ui/Sheet";
-import { useToast } from "@/components/ui/Toast";
+import { Sheet } from "@/lib/ui/Sheet";
+import { useToast } from "@/lib/ui/Toast";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
 
 import "@/features/settings/settings.css";
@@ -87,7 +87,9 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
           createdAt: typeof item.createdAt === "string" ? item.createdAt : null,
         }))
       );
-    } catch {}
+    } catch {
+      // This refetch is also driven by a realtime event, so a failure must not reject into the subscription handler; the previous rows stay.
+    }
   }, []);
 
   const throttledRefetch = useThrottledLive(refetch, 15_000);
@@ -115,7 +117,7 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
       toast("Video deleted");
       setPendingDelete(null);
     } catch {
-      toast("Couldn't delete — try again");
+      toast("Couldn't delete  -  try again");
     } finally {
       setDeleting(false);
     }

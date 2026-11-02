@@ -19,7 +19,15 @@ const PRECACHE_URLS = [
 function isAllowedUrl(url) {
   try {
     const parsed = new URL(url, self.location.origin);
-    if (parsed.origin !== self.location.origin) return false;
+    // Same-host only, but BOTH the apex and www are the same site: both serve
+    // the app (verified — no redirect between them), so a push built on
+    // https://www.getnayi.com must still be navigable from an apex-registered
+    // worker. Comparing full origins rejected that and silently dropped the
+    // target route, sending every tap to /activity instead of the video.
+    // Compare hostnames with a leading "www." stripped.
+    const normalize = (h) => h.toLowerCase().replace(/^www\./, "");
+    if (normalize(parsed.hostname) !== normalize(self.location.hostname)) return false;
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
     if (!parsed.pathname.startsWith("/")) return false;
     return ALLOWED_ROUTES.some((r) =>
       r === "/" ? parsed.pathname === "/" : parsed.pathname.startsWith(r)
@@ -34,20 +42,26 @@ const ALLOWED_ROUTES = [
   "/feed",
   "/discover",
   "/activity",
+  "/alerts",
   "/profile",
   "/settings",
+  "/security",
   "/legal",
   "/u/",
   "/video/",
+  "/product/",
   "/brand/",
-  "/category/",
   "/creator/",
+  "/category/",
+  "/h/",
   "/search",
   "/trending",
-  "/notifications",
+  "/saved",
+  "/pricing",
+  "/hashtags",
+  "/deals",
   "/offline",
   "/upload",
-  "/saved",
   "/onboarding",
 ];
 
@@ -102,7 +116,9 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(SHELL_CACHE);
       try {
         await cache.addAll(PRECACHE_URLS);
-      } catch {}
+      } catch {
+        // One missing precache URL must not block install; runtime caching covers the gap and the next activate retries.
+      }
       // NOTE: we deliberately do NOT pre-cache route HTML (e.g. /feed) here.
       // Cached HTML from a previous deploy references dead hashed chunks after
       // the next deploy, which booted users into a broken shell until they
@@ -118,7 +134,9 @@ self.addEventListener("activate", (event) => {
       if (self.registration.navigationPreload) {
         try {
           await self.registration.navigationPreload.enable();
-        } catch {}
+        } catch {
+          // Navigation preload is an optimisation that insecure contexts and older engines refuse — the plain fetch path still works.
+        }
       }
       const keys = await caches.keys();
       await Promise.all(
@@ -138,7 +156,9 @@ self.addEventListener("activate", (event) => {
             .filter((r) => r.mode === "navigate" || (r.destination || "") === "document")
             .map((r) => shell.delete(r))
         );
-      } catch {}
+      } catch {
+        // A stale shell entry we cannot delete is retried on the next activate; activation itself must still complete.
+      }
       await self.clients.claim();
     })()
   );
@@ -223,7 +243,9 @@ async function navigationHandler(event) {
     try {
       const offline = await caches.match("/offline");
       if (offline) return offline;
-    } catch {}
+    } catch {
+      // No offline page is cached yet — fall through to the network response instead of throwing out of respondWith.
+    }
     return new Response("Offline \u2014 connect to continue browsing Getnayi.", {
       status: 503,
       headers: { "Content-Type": "text/html" },
@@ -352,7 +374,9 @@ self.addEventListener("push", (event) => {
             body: JSON.stringify({ notificationId, eventType: "shown" }),
             keepalive: true,
           });
-        } catch {}
+        } catch {
+          // Shown-tracking is an analytics beacon; a dropped event must never affect notification delivery.
+        }
       }
     })()
   );
@@ -440,7 +464,9 @@ self.addEventListener("pushsubscriptionchange", (event) => {
             serverKey = bytes;
           }
         }
-      } catch {}
+      } catch {
+        // A bad or unfetchable VAPID key leaves serverKey null, which is exactly what the fallbackOptions branch below handles.
+      }
       const fallbackOptions =
         event.oldSubscription && event.oldSubscription.options
           ? event.oldSubscription.options

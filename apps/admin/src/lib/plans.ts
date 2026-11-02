@@ -1,9 +1,9 @@
 /**
  * The plan ladder, in one place for the admin app.
  *
- * The union used to be re-declared three times here — a local `PlanId` in the
+ * The union used to be re-declared three times here  -  a local `PlanId` in the
  * pricing console, a validation Set in /api/users, and an inline array in the
- * users panel — so the panel could offer a plan its own API rejected. Deriving
+ * users panel  -  so the panel could offer a plan its own API rejected. Deriving
  * the type from the list makes that unrepresentable.
  *
  * Keep in step with src/lib/entitlements/types.ts (PLAN_ORDER): the two apps

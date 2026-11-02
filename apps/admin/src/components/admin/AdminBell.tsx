@@ -102,7 +102,7 @@ export function AdminBell() {
               ))
             ) : (
               <p className="px-3 py-6 text-center text-label text-ink-3">
-                {data ? "All clear — nothing waiting." : "Loading…"}
+                {data ? "All clear  -  nothing waiting." : "Loading…"}
               </p>
             )}
           </div>

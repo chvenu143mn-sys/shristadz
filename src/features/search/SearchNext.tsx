@@ -11,9 +11,10 @@ import { apiErrorMessage } from "@/lib/api-error";
 import { openStoreLink } from "@/lib/open-store";
 import { isAllowedProductUrl, destinationDomain } from "@/lib/product-url";
 import { cn } from "@/utils/cn";
-import { VerifiedBadge } from "@/components/ui/Badge";
-import { OptimizedImage } from "@/components/ui/OptimizedImage";
+import { VerifiedBadge } from "@/lib/ui/Badge";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { optimizedImageUrl, responsiveSrcSet } from "@/lib/image";
+import { colors } from "@/design-system";
 
 const SEARCH_LIMIT = 16;
 const DEBOUNCE_MS = 300;
@@ -97,7 +98,9 @@ function useRecentSearches(): {
     try {
       const raw = localStorage.getItem(RECENT_STORAGE_KEY);
       if (raw) setQueries(JSON.parse(raw));
-    } catch {}
+    } catch {
+      // Unreadable or corrupt history starts the recents list empty.
+    }
   }, []);
 
   const persist = useCallback((next: string[]) => {
@@ -105,7 +108,9 @@ function useRecentSearches(): {
     setQueries(capped);
     try {
       localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(capped));
-    } catch {}
+    } catch {
+      // Recents are convenience only; a quota error must not fail the search itself.
+    }
   }, []);
 
   // A state updater must stay pure: React may re-invoke it (StrictMode,
@@ -242,7 +247,7 @@ function VideoCard({ v, query }: { v: VideoResult; query: string }) {
           sizes="(max-width: 768px) 50vw, 240px"
         />
       ) : (
-        <div className="sr-card-scrim" style={{ background: "#111318" }} />
+        <div className="sr-card-scrim" style={{ background: colors.surface }} />
       )}
       {duration && <span className="sr-card-duration">{duration}</span>}
       <div className="sr-card-meta">

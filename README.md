@@ -51,7 +51,7 @@ npm run verify:css      # CSS structural gate (pre-commit + CI)
 npm run verify:tokens   # design-token gate
 npm run verify:illustrations # no-custom-illustrations gate
 npm run test:visual     # screenshot-diff suite (compulsory after rendering changes)
-npm run pwa:brand       # regenerate PWA icons, favicons, splash screens, OG card
+# NOTE: `pwa:brand` is retired (DESIGN-003) — rasters ship as-is, do not regenerate
 ```
 
 ## Documentation

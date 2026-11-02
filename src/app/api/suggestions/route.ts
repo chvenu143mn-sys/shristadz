@@ -5,9 +5,9 @@ import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { cachedJson } from "@/lib/redis";
 
-// Anonymous suggestions are viewer-independent — safe to share.
+// Anonymous suggestions are viewer-independent  -  safe to share.
 const ANON_CACHE = sharedCacheHeaders({ ttlSeconds: 30, swrSeconds: 120 });
-// Logged-in suggestions exclude the viewer's follows — per-user, never shared.
+// Logged-in suggestions exclude the viewer's follows  -  per-user, never shared.
 const USER_CACHE = noStoreHeaders();
 const USER_CACHE_TTL_MS = 45_000;
 
@@ -53,10 +53,10 @@ export async function GET(request: NextRequest) {
     const user = session.user;
 
     if (!user) {
-      // Anonymous suggestions are viewer-independent — cacheable for everyone.
+      // Anonymous suggestions are viewer-independent  -  cacheable for everyone.
       const creators = await cachedJson("suggestions:anon:v1", 30, async () => {
         const { data, error } = await supabase.rpc("get_suggestions_data", {
-          p_exclude_ids: null,
+          p_exclude_ids: undefined,
           p_limit: 12,
         });
         if (error) throw error;
@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
     }
 
     const { data, error } = await supabase.rpc("get_suggestions_data", {
-      p_exclude_ids: excludeIds,
+      p_exclude_ids: excludeIds ?? undefined,
       p_limit: 12,
     });
     if (error) throw error;

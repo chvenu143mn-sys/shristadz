@@ -14,7 +14,8 @@ export default async function ConsentPage() {
 
   if (error) console.error("[settings/legal/consent] load failed:", error.message);
 
-  const rows = (data ?? []).map((c: Record<string, unknown>) => ({
+  const list = Array.isArray(data) ? (data as unknown as Record<string, unknown>[]) : [];
+  const rows = list.map((c: Record<string, unknown>) => ({
     purpose: String(c.purpose ?? ""),
     status: String(c.status ?? ""),
     granted_at: (c.granted_at as string | null) ?? null,

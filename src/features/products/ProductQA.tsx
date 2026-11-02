@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircle, Send, Loader2 } from "lucide-react";
 import { COPY } from "@/lib/copy";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { apiErrorMessage } from "@/lib/api-error";
 
 type QA = {
@@ -65,7 +65,7 @@ export function ProductQA({ productId }: { productId: string }) {
       const qa: QA | undefined = j.question ?? j.questions?.[0];
       if (qa) setQuestions((prev) => [qa, ...(prev ?? [])]);
       setValue("");
-      toast("Sawaal bhej diya — creator jawaab dega");
+      toast("Sawaal bhej diya  -  creator jawaab dega");
     } catch {
       toast("Network error", "error");
     } finally {
@@ -81,7 +81,7 @@ export function ProductQA({ productId }: { productId: string }) {
           <h2 className="text-label font-semibold text-ink-2">{COPY.askDoubt}</h2>
         </div>
         <p className="mt-1 text-caption text-ink-3">
-          Real doubt? Ask here — the creator or community will answer. No checkout here, just honest advice.
+          Real doubt? Ask here  -  the creator or community will answer. No checkout here, just honest advice.
         </p>
 
         <div className="mt-3 flex items-center gap-2">
@@ -126,7 +126,7 @@ export function ProductQA({ productId }: { productId: string }) {
                     <span className="font-semibold text-ink">Ans:</span> {q.answer}
                   </p>
                 ) : (
-                  <p className="mt-2 text-caption italic text-ink-3">Jawaab ka intezaar hai — creator reply karega</p>
+                  <p className="mt-2 text-caption italic text-ink-3">Jawaab ka intezaar hai  -  creator reply karega</p>
                 )}
               </div>
             ))

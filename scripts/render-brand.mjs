@@ -1,15 +1,36 @@
-// Getnayi brand asset pipeline.
+// Getnayi brand asset pipeline — RETIRED (see guard below).
 // One master mark (pure SVG geometry) -> every raster export rendered by
 // headless Chrome at EXACT pixel size via `chrome --headless --screenshot`.
 // No npm packages required. Nothing is ever upscaled.
 //
 // Usage: node scripts/render-brand.mjs
+//
+// RETIRED 2026-10-13 (DESIGN-003): this generator's GLYPH_PATH geometry
+// (single-path "g" from 8c7f228) no longer matches the shipped masters in
+// public/brand/ (three-path mark + outlined vector wordmark glyphs from
+// 6b1c8d2), and its splash/OG compositions (orb fields + system-font text)
+// no longer match the shipped *-master.svg compositions. Running it would
+// overwrite the correct masters and rasters with stale-geometry output.
+// It now refuses to run unless passed --allow-master-rewrite, which exists
+// only for a future full re-authoring of this script — never for routine use.
+// Rasters in public/icons/, public/splash/, favicons and the OG card are
+// shipped assets; they are already correct and must not be regenerated.
 
 import { execFileSync } from "node:child_process";
 import { writeFileSync, mkdirSync, readdirSync, existsSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
+
+if (!process.argv.includes("--allow-master-rewrite")) {
+  console.error(
+    "render-brand.mjs is retired: its glyph geometry and splash/OG compositions " +
+    "no longer match the shipped masters in public/brand/. Running it would " +
+    "overwrite correct assets with stale output (DESIGN-003). Rasters are shipped " +
+    "as-is; do not regenerate."
+  );
+  process.exit(1);
+}
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PUB = join(root, "public");

@@ -13,7 +13,9 @@ export function ReferralCapture() {
     if (!ref || ref.length < 4 || ref.length > 20) return;
     try {
       localStorage.setItem(REFERRAL_CODE_KEY, ref.toUpperCase());
-    } catch {}
+    } catch {
+      // Storing the referral param is attribution only; a storage failure in private mode must not block rendering.
+    }
     // The RPC is service_role-only (SEC-007); the capture goes through a server
     // route that carries the per-IP budget instead of straight to PostgREST.
     fetch("/api/referral/visit", {

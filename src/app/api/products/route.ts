@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   const products = await cachedJson(pKey, 120, async () => {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("get_products_data", {
-      p_q: q || null,
+      p_q: q || undefined,
       p_limit: 50,
     });
     if (error) throw error;

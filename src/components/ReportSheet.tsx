@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Flag, ChevronLeft, ChevronRight, ImagePlus, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
-import { Sheet } from "@/components/ui/Sheet";
-import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
 import { cn } from "@/utils/cn";
 import { REPORT_REASONS, getReportReasonLabel } from "@/lib/report-reasons";
-import { useToast } from "@/components/ui/Toast";
+import { useToast } from "@/lib/ui/Toast";
 import { apiErrorMessage } from "@/lib/api-error";
+import { colors } from "@/design-system";
 
 export type ReportableType = "video" | "comment" | "product" | "profile" | "creator" | "message";
 
@@ -119,7 +120,7 @@ export function ReportSheet({ open, onOpenChange, target }: ReportSheetProps) {
         return;
       }
       if (res.status === 409) {
-        // Already reported for this reason — treat as done, not a failure.
+        // Already reported for this reason  -  treat as done, not a failure.
         setStep(3);
         return;
       }
@@ -167,7 +168,7 @@ export function ReportSheet({ open, onOpenChange, target }: ReportSheetProps) {
             role="alert"
             className="mb-3 flex items-start gap-2 rounded-rmd border border-line bg-surface-2 px-3 py-2.5"
           >
-            <AlertCircle size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" style={{ color: "#E5484D" }} />
+            <AlertCircle size={16} strokeWidth={1.75} className="mt-0.5 shrink-0" style={{ color: colors.error }} />
             <span className="text-caption leading-relaxed text-ink-2">{error}</span>
           </div>
         )}

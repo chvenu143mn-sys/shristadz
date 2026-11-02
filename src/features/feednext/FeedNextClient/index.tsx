@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeedProvider } from "@/providers/feed-context";
 import type { FeedTab } from "@/features/feed/FeedController";
-import type { FeedVideo } from "@/features/feed/FeedDataSource";
+import type { FeedVideo } from "@/types/feed";
 import { FeedEmptyState, FeedErrorState, FeedLoadingState } from "../components/FeedStates";
 import { useFeedRuntime } from "./hooks/useFeedRuntime";
 import { FeedSnap } from "./parts/FeedSnap";
@@ -30,6 +30,8 @@ type FeedContentProps = {
   targetVideoId?: string;
   initialTab: FeedTab;
   productIntent?: string;
+  /** Canonical creator capability (flow state). Gates the upload affordance. */
+  canUpload: boolean;
 };
 
 function FeedContent({
@@ -39,6 +41,7 @@ function FeedContent({
   targetVideoId,
   initialTab,
   productIntent,
+  canUpload,
 }: FeedContentProps) {
   const runtime = useFeedRuntime({
     initialVideos,
@@ -185,7 +188,7 @@ function FeedContent({
         ) : isLoading ? (
           <FeedLoadingState poster={mergedVideos[0]?.thumbnailUrl} />
         ) : videos.length === 0 ? (
-          <FeedEmptyState tab={initialTab} />
+          <FeedEmptyState tab={initialTab} canUpload={canUpload} />
         ) : (
           <>
             <FeedSnap

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clearGateTicket } from "@/lib/session";
@@ -46,7 +46,7 @@ function mfaStepForCode(secret: string, code: string): number | null {
 
 async function mfaStepReplayed(userId: string, step: number): Promise<boolean> {
   // Distributed replay guard: a TOTP stepcode must never verify twice, on any
-  // instance. kvSetNX is atomic — false means this exact step was already
+  // instance. kvSetNX is atomic  -  false means this exact step was already
   // consumed within the window. Falls back to per-instance memory when KV is
   // unconfigured (same posture as the rate-limit store).
   return !(await kvSetNX(mfaStepKey(userId, step), "1", MFA_REPLAY_TTL_SECONDS));
@@ -72,7 +72,7 @@ export async function signInAsAdmin(
     return { error: "Sign-in protection is misconfigured. Contact an administrator." };
   }
 
-  const blockedForMs = await adminLoginRateLimit(email);
+  const blockedForMs = await adminLoginRateLimit(email, await headers());
   if (blockedForMs !== undefined) {
     await logSecurityEvent("rate_limit_blocked", "admin", maskEmail(email), {
       reason: "admin_login",
@@ -181,7 +181,7 @@ async function issueLoginOtp(email: string): Promise<AdminAuthResult> {
     });
     return {
       error: sent.skipped
-        ? "Email codes aren't set up. Complete the human check instead — or contact an administrator."
+        ? "Email codes aren't set up. Complete the human check instead  -  or contact an administrator."
         : "Couldn't send the code. Try again in a minute.",
     };
   }
@@ -289,7 +289,7 @@ export async function verifyMfa(
     const step = mfaStepForCode(profile.totpSecret, code);
     // Claim-then-verify ordering: the replay claim consumes the step even if
     // the subsequent verifyTotp fails (clock edge). A failed attempt therefore
-    // burns that 30s code — fail-closed, and the user simply waits for the
+    // burns that 30s code  -  fail-closed, and the user simply waits for the
     // next code. This matches the previous single-instance semantics.
     if (step === null || (await mfaStepReplayed(profile.id, step)) || !verifyTotp(profile.totpSecret, code)) {
       await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
@@ -321,11 +321,15 @@ export async function verifyMfa(
       return { error: "Could not verify the recovery code. Try again." };
     }
     
-    if (!result?.success) {
+    const resultRecord =
+      typeof result === "object" && result !== null && !Array.isArray(result)
+        ? (result as { success?: unknown; reason?: unknown })
+        : null;
+    if (!resultRecord?.success) {
       await logSecurityEvent("admin_login_failed", "admin", maskEmail(profile.email ?? ""), {
         id: profile.id,
         mfa: "recovery_code_invalid",
-        reason: result?.reason,
+        reason: typeof resultRecord?.reason === "string" ? resultRecord.reason : undefined,
       });
       return { error: "That code was already used or is invalid. Try again." };
     }
@@ -374,7 +378,7 @@ export async function beginMfaSetup(): Promise<
     .eq("id", user.id);
   if (saveErr) return { error: "Could not start MFA setup. Try again." };
 
-  return { secret, otpauthUrl: otpauthUri(secret, profile.email ?? user.email ?? ""), enabled: false };
+  return { secret, otpauthUrl: otpauthUri(secret, profile.email ?? user.email ?? "", "Getnayi Admin"), enabled: false };
 }
 
 export async function confirmMfaSetup(

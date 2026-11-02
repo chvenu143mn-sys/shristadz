@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { PageHeader } from "@/components/admin/PageHeader";
-import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Button } from "@/lib/ui/Button";
+import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { ArrowLeftRight, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { useAdminList } from "@/lib/useAdminList";
+import { useAdminAction } from "@/lib/useAdminAction";
 
 type CategoryRow = {
   id: string;
@@ -17,47 +19,34 @@ type CategoryRow = {
 };
 
 export default function CategoriesPage() {
-  const [categories, setCategories] = useState<CategoryRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<CategoryRow | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
-  const [error, setError] = useState("");
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [transferring, setTransferring] = useState<CategoryRow | null>(null);
   const [transferTarget, setTransferTarget] = useState("");
-  const [transferError, setTransferError] = useState("");
   const [transferNotice, setTransferNotice] = useState("");
   const [pendingDelete, setPendingDelete] = useState<CategoryRow | null>(null);
-  const [deleteError, setDeleteError] = useState("");
-  const [imageError, setImageError] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const load = useCallback(() => {
-    fetch("/api/categories")
-      .then((res) => {
-        setLoading(true);
-        return res.json();
-      })
-      .then((data) => setCategories(data.categories ?? []))
-      .catch((err) => {
-        console.error(err);
-        setError("Failed to load categories");
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { rows: categories, loading, refetch } = useAdminList<CategoryRow>({
+    path: "/api/categories",
+    loadingOnRefetch: false,
+    parse: (data) => ({ rows: data.categories ?? [] }),
+  });
+  const action = useAdminAction();
+  const busy = action.busy;
+  const error = action.errors.save ?? "";
+  const deleteError = action.errors.delete ?? "";
+  const transferError = action.errors.transfer ?? "";
+  const imageError = action.errors.image ?? "";
 
   function openAdd() {
     setEditing(null);
     setName("");
     setSlug("");
-    setError("");
+    action.setError("save", null);
     setSheetOpen(true);
   }
 
@@ -65,58 +54,44 @@ export default function CategoriesPage() {
     setEditing(cat);
     setName(cat.name);
     setSlug(cat.slug);
-    setError("");
+    action.setError("save", null);
     setSheetOpen(true);
   }
 
-  async function save() {
+  function save() {
     const trimmedName = name.trim();
     const trimmedSlug = slug.trim().toLowerCase();
-    if (!trimmedName) return setError("Name is required");
+    if (!trimmedName) return action.setError("save", "Name is required");
     if (!/^[a-z0-9-]{1,64}$/.test(trimmedSlug)) {
-      return setError("Slug must be lowercase letters, numbers, and hyphens");
+      return action.setError("save", "Slug must be lowercase letters, numbers, and hyphens");
     }
-    setBusy(true);
-    setError("");
-    try {
-      const res = await fetch(editing ? `/api/categories/${editing.id}` : "/api/categories", {
+    return action.run("save", {
+      url: editing ? `/api/categories/${editing.id}` : "/api/categories",
+      init: {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: trimmedName, slug: trimmedSlug }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data?.error ?? "Failed to save category");
-        return;
-      }
-      setSheetOpen(false);
-      load();
-    } catch (err) {
-      console.error(err);
-      setError("Failed to save category");
-    } finally {
-      setBusy(false);
-    }
+      },
+      fallbackError: "Failed to save category",
+      networkError: "Failed to save category",
+      onSuccess: () => {
+        setSheetOpen(false);
+        refetch();
+      },
+    });
   }
 
-  async function remove(cat: CategoryRow) {
-    setBusy(true);
-    setDeleteError("");
-    try {
-      const res = await fetch(`/api/categories/${cat.id}`, { method: "DELETE" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setDeleteError(data?.error ?? "Failed to delete category");
-        return;
-      }
-      setPendingDelete(null);
-      load();
-    } catch (err) {
-      console.error(err);
-      setDeleteError("Failed to delete category");
-    } finally {
-      setBusy(false);
-    }
+  function remove(cat: CategoryRow) {
+    return action.run("delete", {
+      url: `/api/categories/${cat.id}`,
+      init: { method: "DELETE" },
+      fallbackError: "Failed to delete category",
+      networkError: "Failed to delete category",
+      onSuccess: () => {
+        setPendingDelete(null);
+        refetch();
+      },
+    });
   }
 
   function pickImage(catId: string) {
@@ -130,61 +105,47 @@ export default function CategoriesPage() {
     event.target.value = "";
     if (!catId || !file) return;
     if (file.size > 5 * 1024 * 1024) {
-      setImageError("Image must be smaller than 5 MB");
+      action.setError("image", "Image must be smaller than 5 MB");
       return;
     }
-    setBusy(true);
-    setImageError("");
-    try {
-      const fd = new FormData();
-      fd.set("image", file);
-      const res = await fetch(`/api/categories/${catId}/image`, { method: "POST", body: fd });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setImageError(data?.error ?? "Failed to upload image");
-        return;
-      }
-      load();
-    } catch (err) {
-      console.error(err);
-      setImageError("Failed to upload image");
-    } finally {
-      setUploadingId(null);
-      setBusy(false);
-    }
+    const fd = new FormData();
+    fd.set("image", file);
+    await action.run("image", {
+      url: `/api/categories/${catId}/image`,
+      init: { method: "POST", body: fd },
+      fallbackError: "Failed to upload image",
+      networkError: "Failed to upload image",
+      onSuccess: () => {
+        refetch();
+      },
+    });
+    setUploadingId(null);
   }
 
   function openTransfer(cat: CategoryRow) {
     setTransferring(cat);
     setTransferTarget("");
-    setTransferError("");
+    action.setError("transfer", null);
     setTransferNotice("");
   }
 
-  async function runTransfer() {
+  function runTransfer() {
     if (!transferring || !transferTarget) return;
-    setBusy(true);
-    setTransferError("");
     setTransferNotice("");
-    try {
-      const res = await fetch(`/api/categories/${transferring.id}/transfer`, {
+    return action.run("transfer", {
+      url: `/api/categories/${transferring.id}/transfer`,
+      init: {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetId: transferTarget }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setTransferError(data?.error ?? "Failed to transfer videos");
-        return;
-      }
-      setTransferNotice(`Moved ${data.moved} video${data.moved === 1 ? "" : "s"} to ${data.targetName}`);
-      load();
-    } catch (err) {
-      console.error(err);
-      setTransferError("Failed to transfer videos");
-    } finally {
-      setBusy(false);
-    }
+      },
+      fallbackError: "Failed to transfer videos",
+      networkError: "Failed to transfer videos",
+      onSuccess: (data) => {
+        setTransferNotice(`Moved ${data.moved} video${data.moved === 1 ? "" : "s"} to ${data.targetName}`);
+        refetch();
+      },
+    });
   }
 
   return (
@@ -253,7 +214,7 @@ export default function CategoriesPage() {
               <button
                 type="button"
                 aria-label={`Delete ${cat.name}`}
-                onClick={() => { setDeleteError(""); setPendingDelete(cat); }}
+                onClick={() => { action.setError("delete", null); setPendingDelete(cat); }}
                 disabled={busy}
                 className="rounded-rsm p-2 text-ink-2 hover:bg-error/10 hover:text-error disabled:opacity-40 disabled:pointer-events-none"
               >
@@ -276,7 +237,7 @@ export default function CategoriesPage() {
               className={inputClass}
             />
           </Field>
-          <Field label="Slug" hint="Lowercase letters, numbers, and hyphens — used in URLs">
+          <Field label="Slug" hint="Lowercase letters, numbers, and hyphens  -  used in URLs">
             <input
               type="text"
               value={slug}

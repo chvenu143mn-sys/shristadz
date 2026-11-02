@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Fetch the current subscription status for the authenticated user.
- * All data is derived from the database — the client cannot influence it.
+ * All data is derived from the database  -  the client cannot influence it.
  */
 export async function GET(request: Request) {
   const ip = ipKey(request);
@@ -31,10 +31,10 @@ export async function GET(request: Request) {
       );
     }
 
-    const [subscription, quota] = await Promise.all([
-      getSubscription(user.id),
-      getRemainingVideoQuota(user.id),
-    ]);
+    // getRemainingVideoQuota re-reads the plan row when no subscription is
+    // passed, so pass the one already resolved here (PERF-003).
+    const subscription = await getSubscription(user.id);
+    const quota = await getRemainingVideoQuota(user.id, subscription);
 
     const entitlements = entitlementsFor(subscription);
 

@@ -81,7 +81,7 @@ export function VideoPlayerPageClient({
           <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <p className="vp-page-error-title">Something went wrong</p>
           <p className="vp-page-error-sub">
-            We couldn&apos;t load this video — check your connection.
+            We couldn&apos;t load this video  -  check your connection.
           </p>
           <button type="button" onClick={retry} className="vp-btn-back">
             Retry

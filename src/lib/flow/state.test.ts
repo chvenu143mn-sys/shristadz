@@ -29,6 +29,11 @@ describe("guest allowlist", () => {
     expect(isPublicPath("/deals")).toBe(true);
     expect(resolveDestination(guest, "/deals")).toBeNull();
   });
+
+  it("lets guests reach the public pricing page", () => {
+    expect(isPublicPath("/pricing")).toBe(true);
+    expect(resolveDestination(guest, "/pricing")).toBeNull();
+  });
 });
 
 describe("?intent=creator survives the login hop", () => {

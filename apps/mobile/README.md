@@ -45,7 +45,7 @@ first (see setup doc).
 - `src/features/notifications/deviceRegistration.ts` — RPC wrappers
 - `src/features/notifications/messaging.ts` — FCM lifecycle + local notifications
 - `src/features/notifications/deepLink.ts` — route resolution (never trusts a payload URL)
-- `src/features/notifications/preferences.ts` — preference RPCs
+- `src/features/notifications/preferences.ts` — preference RPCs + quiet-hours wrappers (`getQuietHours`/`setQuietHours`, mirroring web settings)
 - `src/features/notifications/notificationCenter.ts` — feed + mark-read
 - `index.js` — entry point with background message handler
 - `App.tsx` — minimal wiring/example (not the full app)

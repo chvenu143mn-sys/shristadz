@@ -29,4 +29,4 @@ Behavioral test in a rolled-back transaction: an approved campaign targeting 3 u
 ## Residual
 
 - Audience segments beyond all/specific/test (segment column reserved).
-- Campaign outcome analytics page (push opened/clicked per campaign) — data already flows to `get_notification_broadcast_stats`.
+- Campaign analytics page is implemented (admin /campaigns table shows Sent/Accepted/Opened/Clicked/In-app read per campaign via `get_campaign_stats`).

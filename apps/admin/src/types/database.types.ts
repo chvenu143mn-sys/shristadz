@@ -1873,6 +1873,11 @@ isOneToOne: false
               "emailOtpEnabled": boolean,"totpEnabled": boolean
             }[]
                            },
+"get_campaign_stats":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "accepted": bigint,"campaign_id": string,"clicked": bigint,"created_at": string,"deliveries": bigint,"failed": bigint,"inapp_read": bigint,"notifications": bigint,"opened": bigint,"status": string,"title": string
+            }[]
+                            },
 "get_my_quiet_hours":
 { Args: Record<PropertyKey, never>; Returns: Json
                             },

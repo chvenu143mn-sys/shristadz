@@ -36,8 +36,20 @@ function fmt(iso: string | null): string {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+type CampaignStats = {
+  campaign_id: string;
+  notifications: number;
+  inapp_read: number;
+  deliveries: number;
+  accepted: number;
+  failed: number;
+  opened: number;
+  clicked: number;
+};
+
 export default function CampaignsPage() {
   const [rows, setRows] = useState<CampaignRow[]>([]);
+  const [stats, setStats] = useState<Record<string, CampaignStats>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,8 +69,16 @@ export default function CampaignsPage() {
         const data = await res.json();
         setRows(data.campaigns ?? []);
       })
-      .catch(() => setError("Couldn't load campaigns"))
-      .finally(() => setLoading(false));
+      .catch(() => setError("Couldn't load campaigns"));
+    fetch("/api/campaigns/stats", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        const map: Record<string, CampaignStats> = {};
+        for (const s of (data.stats ?? []) as CampaignStats[]) map[s.campaign_id] = s;
+        setStats(map);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -112,13 +132,17 @@ export default function CampaignsPage() {
   }
 
   const columns: Column<CampaignRow>[] = [
-    { key: "title", header: "Title", width: 200, render: (r) => <span className="font-medium text-ink">{r.title}</span> },
-    { key: "audience", header: "Audience", width: 90, render: (r) => <span className="text-ink-2">{r.audience}</span> },
-    { key: "status", header: "Status", width: 130, render: (r) => <StatusBadge status={STATUS_TONE[r.status] ?? "pending"} /> },
-    { key: "schedule", header: "Scheduled", width: 160, render: (r) => <span className="text-ink-3">{fmt(r.schedule_at)}</span> },
-    { key: "created", header: "Created", width: 150, render: (r) => <span className="text-ink-3">{fmt(r.created_at)}</span> },
+    { key: "title", header: "Title", width: 180, render: (r) => <span className="font-medium text-ink">{r.title}</span> },
+    { key: "audience", header: "Audience", width: 80, render: (r) => <span className="text-ink-2">{r.audience}</span> },
+    { key: "status", header: "Status", width: 120, render: (r) => <StatusBadge status={STATUS_TONE[r.status] ?? "pending"} /> },
+    { key: "notifications", header: "Sent", width: 70, render: (r) => <span className="text-ink-2">{stats[r.id]?.notifications ?? 0}</span> },
+    { key: "accepted", header: "Accepted", width: 80, render: (r) => <span className="text-ink-2">{stats[r.id]?.accepted ?? 0}</span> },
+    { key: "opened", header: "Opened", width: 70, render: (r) => <span className="text-ink-2">{stats[r.id]?.opened ?? 0}</span> },
+    { key: "clicked", header: "Clicked", width: 70, render: (r) => <span className="text-ink-2">{stats[r.id]?.clicked ?? 0}</span> },
+    { key: "inapp", header: "In-app read", width: 80, render: (r) => <span className="text-ink-2">{stats[r.id]?.inapp_read ?? 0}</span> },
+    { key: "schedule", header: "Scheduled", width: 140, render: (r) => <span className="text-ink-3">{fmt(r.schedule_at)}</span> },
     {
-      key: "actions", header: "Actions", width: 280,
+      key: "actions", header: "Actions", width: 260,
       render: (r) => (
         <div className="flex gap-1.5">
           {["draft"].includes(r.status) && (

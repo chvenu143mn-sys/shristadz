@@ -1175,6 +1175,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { POST: adminWrite(20) },
   },
   {
+    pattern: "/api/campaigns/stats",
+    category: "read",
+    auth: "admin",
+    notes: "Campaign outcome analytics.",
+    defaults: { GET: adminRead(30) },
+  },
+  {
     pattern: "/api/health/detailed",
     category: "read",
     auth: "admin",

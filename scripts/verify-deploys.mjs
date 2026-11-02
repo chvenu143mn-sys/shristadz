@@ -25,6 +25,12 @@
 //
 // Exit code 0 = current / building / inconclusive (never a false alarm).
 // Exit code 1 = behind or no-deployment (production is genuinely stale).
+//
+// "building" requires a recent deployment FOR THE PUSHED COMMIT. It is not
+// inferred from the age of the newest production deployment  -  on 2026-11-02
+// Vercel re-deployed the OLD commit a minute before the check, which made the
+// naive version claim "likely still building" for a push that had no deployment
+// at all (a false negative). See src/lib/deploy-drift.test.ts.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -39,6 +45,7 @@ export function classifyDeployState({
   deployedSha,
   deployedIsAncestor,
   commitsBehind,
+  remoteShaDeploymentAgeMinutes,
   deployedAgeMinutes,
   freshnessWindowMinutes,
 }) {
@@ -54,11 +61,20 @@ export function classifyDeployState({
     // guess is the whole point  -  a false "behind" here would be noise.
     return { status: "inconclusive", ok: true, commitsBehind: 0 };
   }
-  const fresh =
-    typeof deployedAgeMinutes === "number" && deployedAgeMinutes <= freshnessWindowMinutes;
-  if (fresh) {
+  // "building" requires evidence that a deployment for the PUSHED commit exists
+  // and is in flight. Freshness of the newest production deployment is NOT that
+  // evidence: on 2026-11-02 Vercel re-deployed the old commit a minute before the
+  // check, and keying off its age made the guard claim "likely still building"
+  // for a push that had no deployment at all. That false negative is the bug
+  // this branch exists to avoid.
+  const remoteShaDeployIsFresh =
+    typeof remoteShaDeploymentAgeMinutes === "number" &&
+    remoteShaDeploymentAgeMinutes <= freshnessWindowMinutes;
+  if (remoteShaDeployIsFresh) {
     return { status: "building", ok: true, commitsBehind };
   }
+  // deployedAgeMinutes is retained for diagnostics only  -  it never decides.
+  void deployedAgeMinutes;
   return { status: "behind", ok: false, commitsBehind };
 }
 
@@ -161,6 +177,28 @@ async function resolveProductionDeployment(project, org, token) {
   return d ? { sha: (d.meta ?? {}).githubCommitSha ?? null, created: d.created ?? null } : null;
 }
 
+// Newest deployment (any target/state) created for a specific commit. This is
+// the signal that separates "a build of the pushed commit is in flight" from
+// "the stale commit happened to be re-deployed a minute ago".
+async function resolveDeploymentForSha(project, org, token, sha) {
+  const { status, body } = await vercelGet(
+    `/v6/deployments?app=${encodeURIComponent(project)}&limit=20&sha=${encodeURIComponent(sha)}&teamId=${encodeURIComponent(org)}`,
+    token
+  );
+  if (status !== 200) return null;
+  const deployments = body.deployments ?? [];
+  if (deployments.length === 0) return null;
+  // API returns newest first; pre-production/streaming records only keep a
+  // readyState, so treat anything not obviously terminal as still in flight.
+  const d = deployments[0];
+  const state = d.state ?? d.readyState ?? null;
+  return {
+    state,
+    created: d.created ?? null,
+    failed: state === "ERROR" || state === "CANCELED",
+  };
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   const asJson = argv.includes("--json");
@@ -213,11 +251,23 @@ async function main() {
   const deployedAgeMinutes =
     deployed?.created != null ? (Date.now() - deployed.created) / 60000 : null;
 
+  // Evidence used to distinguish "building" from "behind": does a deployment
+  // exist for the PUSHED commit, and how recent is it? Only a recent, non-failed
+  // deployment for remoteSha counts as "in flight".
+  let remoteShaDeploymentAgeMinutes = null;
+  if (deployed?.sha !== remoteSha) {
+    const forRemote = await resolveDeploymentForSha(project, org, token, remoteSha);
+    if (forRemote && !forRemote.failed && forRemote.created != null) {
+      remoteShaDeploymentAgeMinutes = (Date.now() - forRemote.created) / 60000;
+    }
+  }
+
   const result = classifyDeployState({
     remoteSha,
     deployedSha: deployed?.sha ?? null,
     deployedIsAncestor,
     commitsBehind,
+    remoteShaDeploymentAgeMinutes,
     deployedAgeMinutes,
     freshnessWindowMinutes,
   });

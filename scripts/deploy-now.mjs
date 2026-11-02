@@ -133,7 +133,17 @@ async function main() {
   });
 
   if (created.status >= 300) {
-    fail(`deployment creation failed (${created.status}): ${created.body?.error?.message}`);
+    const code = created.body?.error?.code ?? "";
+    const message = created.body?.error?.message ?? "(no message)";
+    if (created.status === 402 || code === "api-deployments-free-per-day") {
+      fail(
+        `deployment creation blocked by the Hobby deployment cap (${created.status}): ${message}\n` +
+          "  The git-source path is NOT exempt from the 100/day account limit.\n" +
+          "  Wait until old deployments age out of the rolling 24h window, then re-run.\n" +
+          "  See AGENTS.md > Deploy notes > Playbook (Last-resort)."
+      );
+    }
+    fail(`deployment creation failed (${created.status}): ${message}`);
   }
 
   const { id, url } = created.body;

@@ -21,6 +21,10 @@ describe("deploy drift classification", () => {
     deployedSha: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     deployedIsAncestor: true,
     commitsBehind: 0,
+    // Age of the newest deployment whose commit IS remoteSha (null = none).
+    // Deliberately NOT "age of the newest production deployment": on 2026-11-02
+    // Vercel re-deployed the OLD commit and the guard read that as "building".
+    remoteShaDeploymentAgeMinutes: null,
     deployedAgeMinutes: 600,
     freshnessWindowMinutes: 5,
   };
@@ -31,15 +35,42 @@ describe("deploy drift classification", () => {
     expect(r.ok).toBe(true);
   });
 
-  it("reports 'building' for a just-triggered deploy instead of crying wolf", () => {
+  it("reports 'building' only when a deployment for the PUSHED commit is in flight", () => {
     const r = classifyDeployState({
       ...base,
       deployedSha: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       commitsBehind: 1,
-      deployedAgeMinutes: 1,
+      remoteShaDeploymentAgeMinutes: 1,
     });
     expect(r.status).toBe("building");
     expect(r.ok).toBe(true);
+  });
+
+  it("reports 'behind' when a stale build is re-deployed and NO build of the pushed commit exists", () => {
+    // The 2026-11-02 false negative, reproduced: a fresh re-deploy of the OLD
+    // commit made the newest deployment "fresh" while the pushed commit had no
+    // deployment at all. Freshness alone must not mean "building".
+    const r = classifyDeployState({
+      ...base,
+      deployedSha: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      commitsBehind: 2,
+      remoteShaDeploymentAgeMinutes: null, // nothing built for the pushed commit
+      deployedAgeMinutes: 1, // yet something (the old commit) deployed 1 min ago
+    });
+    expect(r.status).toBe("behind");
+    expect(r.ok).toBe(false);
+    expect(r.commitsBehind).toBe(2);
+  });
+
+  it("reports 'behind' when a build of the pushed commit went stale without being aliased", () => {
+    const r = classifyDeployState({
+      ...base,
+      deployedSha: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      commitsBehind: 1,
+      remoteShaDeploymentAgeMinutes: 90,
+    });
+    expect(r.status).toBe("behind");
+    expect(r.ok).toBe(false);
   });
 
   it("reports 'behind' when a stale production build is missing pushed commits", () => {
@@ -47,6 +78,7 @@ describe("deploy drift classification", () => {
       ...base,
       deployedSha: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       commitsBehind: 6,
+      remoteShaDeploymentAgeMinutes: null,
       deployedAgeMinutes: 71,
     });
     expect(r.status).toBe("behind");

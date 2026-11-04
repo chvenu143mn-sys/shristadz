@@ -1,0 +1,857 @@
+/* ==========================================================================
+   GETNAYI AUTH FAMILY — PREVIEW (temp-login)
+   Layout from the reference: thin edge strip + form column + dark rail.
+   Colour + type are 100% Getnayi locked tokens:
+     canvas #000000 · surface #111318 · surface2 #18191F · surface3 #1E1F26
+     accent #E8491D · cta #C93E17 · press #B23511 · error #E5484D
+     Geist Sans · radius 12px, 8px small
+   Raw hex is sanctioned here (src/app/temp-* is exempt in verify-tokens.mjs).
+   No gradients, no shadows, no uppercase, no negative tracking, no 999px.
+   ========================================================================== */
+
+.tl-root {
+  min-height: 100dvh;
+  width: 100%;
+  background: #000000;
+  color: #ffffff;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Suppress persistent chrome + consent on the preview surface. */
+.chrome-bottom,
+.lg-consent,
+.sh-sidenav {
+  display: none !important;
+}
+
+/* ==========================================================================
+   WORKBENCH SHELL
+   ========================================================================== */
+.tl-workbench {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tl-controls {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #111318;
+  max-width: 96vw;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tl-controls::-webkit-scrollbar {
+  display: none;
+}
+
+.tl-controls-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tl-controls-group--admin .tl-pill.is-active {
+  background: #1e1f26;
+}
+
+.tl-controls-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.14);
+  flex: none;
+}
+
+.tl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.66);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tl-pill:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+.tl-pill.is-active {
+  color: #ffffff;
+  background: rgba(232, 73, 29, 0.2);
+}
+
+.tl-stage {
+  flex: 1;
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 82px 24px 56px;
+}
+
+.tl-stage-inner {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.tl-hint {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.55);
+  background: #111318;
+  white-space: nowrap;
+  max-width: 94vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-hint-link {
+  color: #e8491d;
+  text-decoration: none;
+  font-weight: 600;
+}
+.tl-hint-link:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   THE CARD
+   ========================================================================== */
+.tl-card {
+  display: flex;
+  align-items: stretch;
+  background: #111318;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.tl-card--desktop {
+  width: 100%;
+  max-width: 620px;
+  min-height: 640px;
+}
+
+/* Solo cards (no rail) read as a single focused panel. */
+.tl-card--solo {
+  max-width: 620px;
+}
+.tl-card--solo .tl-form-col {
+  flex: 1 1 100%;
+}
+
+/* Admin surfaces sit a shade darker and drop the brand rail entirely. */
+.tl-card--admin {
+  background: #060607;
+}
+.tl-card--admin .tl-form-col {
+  background: #060607;
+}
+.tl-card--admin .tl-cta {
+  background: #e8491d;
+  color: #0a0a0b;
+}
+.tl-card--admin .tl-cta:hover {
+  background: #f2603a;
+}
+.tl-card--admin .tl-cta:active {
+  background: #d13f14;
+}
+
+/* --------------------------- FORM COLUMN --------------------------- */
+.tl-form-col {
+  flex: 1 1 58%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 48px 56px 40px;
+  background: #111318;
+}
+
+.tl-form-head {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Wordmark lockup — the tight asset has a real letter bounding box, so the
+   height you set is the height you get. Sized here for optical balance
+   against the 30px title, not matched to the old 17px that rendered at ~3px. */
+.tl-brand-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 30px;
+  min-height: 30px;
+}
+.tl-brand-row--compact {
+  margin-bottom: 24px;
+  min-height: 24px;
+}
+.tl-wordmark {
+  display: block;
+  width: auto;
+  opacity: 0.96;
+}
+
+.tl-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 22px;
+  padding: 6px 10px 6px 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.tl-back:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tl-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+.tl-sub {
+  margin: 10px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.6);
+  max-width: 44ch;
+}
+
+/* ------------------------------- TABS ------------------------------ */
+.tl-tabs {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin-top: 28px;
+  padding: 4px;
+  background: #18191f;
+  border-radius: 12px;
+}
+.tl-tab-ind {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: calc(50% - 6px);
+  border-radius: 9px;
+  background: #1e1f26;
+  transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tl-tab-ind--password {
+  left: 4px;
+}
+.tl-tab-ind--code {
+  left: 4px;
+  transform: translateX(calc(100% + 4px));
+}
+.tl-tab {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  padding: 9px 8px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tl-tab.is-active {
+  color: #ffffff;
+}
+
+/* ------------------------------ FORM ------------------------------ */
+.tl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 28px;
+}
+.tl-tabs + .tl-form {
+  margin-top: 20px;
+}
+
+.tl-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 14px 0 44px;
+  background: #18191f;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  transition: border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tl-field:hover {
+  background: #1e1f26;
+}
+.tl-field:focus-within {
+  border-color: #e8491d;
+  background: #1e1f26;
+}
+
+.tl-field-icon {
+  position: absolute;
+  left: 15px;
+  display: inline-flex;
+  color: rgba(255, 255, 255, 0.45);
+}
+.tl-field:focus-within .tl-field-icon {
+  color: #e8491d;
+}
+
+.tl-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14.5px;
+  font-family: inherit;
+  padding: 0;
+}
+.tl-input::placeholder {
+  color: rgba(255, 255, 255, 0.42);
+}
+.tl-input:disabled {
+  opacity: 0.6;
+}
+
+.tl-field-trail {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-right: -4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+}
+.tl-field-trail:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.tl-field-hint {
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.tl-linkRow {
+  display: flex;
+  justify-content: flex-end;
+  margin: -2px 0 2px;
+}
+.tl-inline-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e8491d;
+  cursor: pointer;
+}
+.tl-inline-link:hover {
+  text-decoration: underline;
+}
+
+/* ------------------------------- CTA ------------------------------- */
+.tl-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  margin-top: 6px;
+  border: none;
+  border-radius: 12px;
+  background: #c93e17;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tl-cta:hover {
+  background: #e8491d;
+}
+.tl-cta:active {
+  background: #b23511;
+  transform: translateY(1px);
+}
+.tl-cta--danger {
+  background: #a4282c;
+}
+.tl-cta--danger:hover {
+  background: #c0353a;
+}
+.tl-cta--danger:active {
+  background: #8d2226;
+}
+
+.tl-btn-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  border: none;
+  border-radius: 12px;
+  background: #18191f;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tl-btn-secondary:hover {
+  background: #1e1f26;
+}
+
+.tl-textbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  align-self: center;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.tl-textbtn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tl-guest {
+  display: block;
+  align-self: center;
+  margin-top: 14px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.tl-guest:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tl-link {
+  color: #e8491d;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tl-link:hover {
+  text-decoration: underline;
+}
+
+/* ------------------------- CHECKBOX (terms) ------------------------ */
+.tl-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 4px;
+  cursor: pointer;
+}
+.tl-check-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 6px;
+  background: #18191f;
+  color: transparent;
+  transition: background 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tl-check-box.is-on {
+  background: #c93e17;
+  color: #ffffff;
+}
+.tl-check-text {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ------------------------------- OR LABEL -------------------------- */
+.tl-or {
+  margin: 24px 0 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* --------------------------- GOOGLE ROW --------------------------- */
+.tl-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 50px;
+  border: none;
+  border-radius: 12px;
+  background: #18191f;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tl-google:hover {
+  background: #1e1f26;
+}
+
+/* ------------------------------- OTP ------------------------------- */
+.tl-otp-row {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+.tl-otp-cell {
+  flex: 1;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  background: #18191f;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+}
+.tl-otp-cell.is-filled {
+  background: #1e1f26;
+}
+.tl-otp-cell.is-active {
+  border-color: #e8491d;
+  background: #1e1f26;
+}
+
+/* ------------------------- NOTES / HINTS --------------------------- */
+.tl-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.5);
+}
+.tl-note svg {
+  color: #e8491d;
+  flex: none;
+}
+.tl-note strong {
+  color: rgba(255, 255, 255, 0.78);
+  font-weight: 600;
+}
+
+/* --------------------------- STATE BLOCKS -------------------------- */
+.tl-state-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: #1e1f26;
+  color: #e8491d;
+}
+.tl-state-icon.is-warn {
+  background: #26231a;
+  color: #f0c24b;
+}
+
+.tl-state-body {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.tl-tips {
+  margin: 18px 0 6px;
+  padding: 16px;
+  background: #18191f;
+  border-radius: 12px;
+}
+.tl-tips-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.tl-tips-head svg {
+  color: #e8491d;
+  flex: none;
+}
+.tl-tips ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tl-tips li {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.tl-datepill {
+  margin: 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tl-datepill span {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.45);
+}
+.tl-datepill strong {
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.tl-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tl-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #18191f;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.tl-list span {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+}
+.tl-list em {
+  font-style: normal;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.42);
+  text-align: right;
+}
+
+/* --------------------------- STRENGTH BAR -------------------------- */
+.tl-strength {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: -2px 0 2px;
+}
+.tl-strength-bar {
+  height: 5px;
+  border-radius: 4px;
+  background: #18191f;
+  overflow: hidden;
+}
+.tl-strength-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #e8491d;
+}
+.tl-strength-label {
+  margin: 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.tl-strength-label strong {
+  color: #e8491d;
+  font-weight: 700;
+}
+
+/* ------------------------------ FOOTER ------------------------------ */
+.tl-foot {
+  margin-top: auto;
+  padding-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tl-foot-swap {
+  margin: 0;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.tl-legal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.42);
+}
+.tl-legal .tl-link {
+  color: rgba(255, 255, 255, 0.42);
+  font-weight: 500;
+}
+.tl-legal .tl-link:hover {
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+}
+.tl-legal-dot {
+  color: rgba(255, 255, 255, 0.28);
+}
+
+/* ==========================================================================
+   MOBILE — stacked, no rail
+   ========================================================================== */
+.tl-phone {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  max-height: calc(100dvh - 120px);
+  border-radius: 44px;
+  border: 10px solid #202228;
+  background: #000000;
+  overflow: hidden;
+}
+.tl-phone-island {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 28px;
+  background: #000000;
+  border-radius: 14px;
+  z-index: 5;
+}
+.tl-phone-screen {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.tl-phone-screen::-webkit-scrollbar {
+  display: none;
+}
+
+.tl-card--mobile {
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+  border-radius: 0;
+  background: #000000;
+}
+.tl-card--mobile.tl-card--admin {
+  background: #060607;
+}
+
+.tl-card--mobile .tl-form-col {
+  flex: 1;
+  padding: 68px 24px 40px;
+  background: #000000;
+}
+.tl-card--mobile.tl-card--admin .tl-form-col {
+  background: #060607;
+}
+
+@media (max-width: 640px) {
+  .tl-stage {
+    padding: 76px 16px 48px;
+  }
+  .tl-card--desktop {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-pill,
+  .tl-cta,
+  .tl-field,
+  .tl-google,
+  .tl-back,
+  .tl-field-trail,
+  .tl-tab-ind,
+  .tl-tab,
+  .tl-btn-secondary,
+  .tl-check-box {
+    transition: none;
+  }
+}

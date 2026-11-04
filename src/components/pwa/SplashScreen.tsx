@@ -202,7 +202,7 @@ export function SplashScreen() {
               fontFamily: "var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif",
               fontSize: "36px",
               fontWeight: 800,
-              letterSpacing: "-0.04em",
+              letterSpacing: "-0.02em",
               color: colors.ink,
               lineHeight: 1,
             }}

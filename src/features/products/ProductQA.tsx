@@ -126,7 +126,7 @@ export function ProductQA({ productId }: { productId: string }) {
                     <span className="font-semibold text-ink">Ans:</span> {q.answer}
                   </p>
                 ) : (
-                  <p className="mt-2 text-caption italic text-ink-3">Jawaab ka intezaar hai  -  creator reply karega</p>
+                  <p className="mt-2 text-caption text-ink-3">Jawaab ka intezaar hai - creator reply karega</p>
                 )}
               </div>
             ))

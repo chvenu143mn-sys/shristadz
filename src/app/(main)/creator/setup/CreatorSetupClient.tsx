@@ -201,7 +201,7 @@ export default function CreatorSetupClient({
         ) : null}
         <p className="au-onboardingStep" style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <Check size={14} strokeWidth={2} />
-          Step 1 of 3 saved when you finish
+          Your progress saves when you finish
         </p>
       </div>
     </AuthShell>

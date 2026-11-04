@@ -93,7 +93,6 @@ export default function CookiesClient() {
 
   return (
     <main className="lg-shell lg-narrow">
-      <p className="lg-eyebrow">Legal</p>
       <h1 className="lg-h1">Cookie Policy</h1>
       <p className="lg-sub">Your choices apply immediately and, when you&apos;re signed in, are stored on your account.</p>
       <p className="lg-caption">Last updated: August 2026</p>

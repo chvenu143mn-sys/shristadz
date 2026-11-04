@@ -103,7 +103,6 @@ export default function TermsClient() {
   const [openSection] = useState<string>("acceptable-use");
   return (
     <main className="lg-shell lg-narrow">
-      <p className="lg-eyebrow">Legal</p>
       <h1 className="lg-h1">Terms of Service</h1>
       <p className="lg-sub">Plain language summaries.</p>
       <p className="lg-caption">Last updated: August 2026</p>

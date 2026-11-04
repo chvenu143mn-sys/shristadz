@@ -104,7 +104,6 @@ export default function GuidelinesClient() {
   const [openSection] = useState<string>("authenticity");
   return (
     <main className="lg-shell lg-narrow">
-      <p className="lg-eyebrow">Legal</p>
       <h1 className="lg-h1">Community Guidelines</h1>
       <p className="lg-sub">How we keep Getnayi authentic, respectful, and safe.</p>
       <p className="lg-caption">Last updated: August 2026</p>

@@ -355,13 +355,13 @@ export default function BillingClient(props: BillingClientProps) {
         {exhausted ? (
           <section className="st-priceHero">
             <span className="st-priceEyebrow">Out of uploads</span>
-            <h2 className="st-priceH1">You&apos;ve used all your uploads this month.</h2>
+            <h2 className="st-priceH1">You&apos;ve used all your uploads this month</h2>
             <p className="st-priceSub">Free resets next month. {planDisplayName(props.config.targetPlan)} gives you {props.entitlements.videoLimit} videos a month.</p>
           </section>
         ) : isPaidLapsed ? (
           <section className="st-priceHero">
             <span className="st-priceEyebrow">Payment incomplete</span>
-            <h2 className="st-priceH1">Your paid features are paused.</h2>
+            <h2 className="st-priceH1">Your paid features are paused</h2>
             <p className="st-priceSub">Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.</p>
           </section>
         ) : isEntitled ? (

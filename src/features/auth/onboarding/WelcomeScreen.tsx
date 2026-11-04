@@ -40,7 +40,7 @@ export default function WelcomeScreen({
         )}
       </div>
       <div className="au-onbStage">
-        <h1 className="au-onbTitle">From video to product, one tap away.</h1>
+        <h1 className="au-onbTitle">From video to product, one tap away</h1>
         <p className="au-onbSub">
           Watch creators you trust and discover the products &amp; deals they love. No carts, no pressure.
         </p>

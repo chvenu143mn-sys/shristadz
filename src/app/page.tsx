@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Getnayi - Video Product Discovery & Shopping Platform",
   description:
-    "Getnayi is India's video-first social commerce platform. Discover products through authentic short-form video reviews, tutorials, and demos from real creators. Shop with confidence using honest disclosure labels.",
+    "Getnayi is India's video-first social commerce platform: creators post real product videos, viewers shop what they discover.",
   keywords: [
     "Getnayi",
     "video product discovery",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Getnayi - Video Product Discovery & Shopping Platform",
     description:
-      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on India's video-first shopping platform.",
+      "Getnayi: short product videos from real Indian creators, so you see products before you buy.",
     type: "website",
     siteName: "Getnayi",
     locale: "en_IN",
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Getnayi - Video Product Discovery & Shopping Platform",
     description:
-      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on India's video-first shopping platform.",
+      "Getnayi: short product videos from real Indian creators, so you see products before you buy.",
   },
 };
 

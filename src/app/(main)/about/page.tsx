@@ -6,7 +6,7 @@ import "@/features/static/static.css";
 export const metadata: Metadata = {
   title: "About Us - Video-First Product Discovery Platform",
   description:
-    "Learn about Getnayi, India's video-first social commerce platform. Discover products through authentic reviews, tutorials, and demos from real creators. Built for Indian shoppers.",
+    "Getnayi is India's video-first shopping platform: creators show real products in short videos.",
   keywords: [
     "about getnayi",
     "product discovery platform",
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "About Us - Video-First Product Discovery Platform | Getnayi",
     description:
-      "Learn about Getnayi, India's video-first social commerce platform built for Indian shoppers.",
+      "Getnayi connects Indian shoppers with creators' real product videos.",
     type: "website",
     siteName: "Getnayi",
   },

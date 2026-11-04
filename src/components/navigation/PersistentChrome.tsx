@@ -23,8 +23,6 @@ const HIDE_ON = [
   /^\/forgot-password/,
   /^\/reset-password/,
   /^\/onboarding/,
-    /^\/temp-onboarding/,
-  /^\/temp-splash/,
   /^\/verify-email/,
   /^\/auth\//,
   /^\/admin/,

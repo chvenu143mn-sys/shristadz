@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 const FAQ_ITEMS = [
   {
     q: "What is Getnayi?",
-    a: "Getnayi is a video-first social commerce platform for India. Creators publish short product reviews, tutorials, and demos  -  viewers discover products through real footage instead of photos.",
+    a: "Getnayi is India's video-first social commerce platform: creators publish short product reviews and demos, so you see real products before you buy.",
   },
   {
     q: "How do I upload a video?",

@@ -34,12 +34,12 @@ export const metadata: Metadata = {
     template: "%s | Getnayi",
   },
   description:
-    "Getnayi is India's video-first social commerce platform. Discover products through authentic short-form video reviews, tutorials, and demos from real creators. Shop with confidence using honest disclosure labels.",
+    "Getnayi is India's video-first social commerce platform: creators post real product videos, viewers shop what they discover.",
   manifest: "/manifest.json",
   openGraph: {
     title: "Getnayi - Product Discovery Through Video Reviews",
     description:
-      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on Getnayi.",
+      "Getnayi: short product videos from real Indian creators, so you see products before you buy.",
     type: "website",
     siteName: "Getnayi",
     locale: "en_IN",
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Getnayi - Product Discovery Through Video Reviews",
     description:
-      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on Getnayi.",
+      "Getnayi: short product videos from real Indian creators, so you see products before you buy.",
     images: ["/social/og-image.png"],
   },
   appleWebApp: {

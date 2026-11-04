@@ -516,7 +516,7 @@
 }
 .st-priceH1{
   margin:16px 0 0;
-  font-size:34px;font-weight:700;letter-spacing:-0.04em;line-height:1.06;
+  font-size:34px;font-weight:700;letter-spacing:-0.02em;line-height:1.06;
   color:var(--st-ink);text-wrap:balance;
 }
 .st-priceSub{
@@ -568,7 +568,7 @@
   margin:18px 0 0;
 }
 .st-priceNum{
-  font-size:32px;font-weight:700;letter-spacing:-0.04em;
+  font-size:32px;font-weight:700;letter-spacing:-0.02em;
   color:var(--st-ink);font-variant-numeric:tabular-nums;line-height:1;
 }
 .st-priceTier--target .st-priceNum{font-size:42px}
@@ -743,7 +743,7 @@
   background:var(--st-surface);padding:20px 18px;
 }
 .st-priceCurrentTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.st-priceCurrentName{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.03em;color:var(--st-ink)}
+.st-priceCurrentName{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.02em;color:var(--st-ink)}
 .st-priceCurrentMeta{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--st-ink-3)}
 .st-priceBar{margin-top:22px;height:6px;border-radius:999px;background:var(--st-surface-3);overflow:hidden}
 .st-priceBarFill{height:100%;border-radius:999px;background:var(--st-ink);transform-origin:left;animation:gn-grow 700ms var(--ease-calm) both}

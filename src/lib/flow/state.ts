@@ -262,7 +262,7 @@ export function resolveDestination(state: FlowState, pathname: string): string |
 
   // Onboarding has been removed entirely — username is collected at signup and
   // content preferences are optional. Redirect any legacy /onboarding access to /feed.
-  if (path === "/onboarding" || path === "/temp-onboarding" || path === "/temp-splash") {
+  if (path === "/onboarding") {
     return "/feed";
   }
 

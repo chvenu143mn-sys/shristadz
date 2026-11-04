@@ -1087,7 +1087,7 @@
   gap: 4px;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: var(--au-radius-pill);
+  border-radius: var(--au-radius);
   border: 1px solid var(--au-line);
   background: var(--au-surface);
   color: var(--au-ink-2);
@@ -1131,7 +1131,7 @@
 
 .au-onbBarFill {
   height: 100%;
-  background: linear-gradient(90deg, var(--au-accent-press), var(--au-accent));
+  background: var(--au-accent);
   border-radius: var(--au-radius-pill);
   box-shadow: 0 0 8px rgba(232, 73, 29, 0.45);
   transition: transform 300ms var(--ease-calm);
@@ -1953,7 +1953,7 @@
 
 .au-onbMode--sel {
   border-color: var(--au-accent);
-  background: linear-gradient(135deg, var(--au-accent-soft) 0%, var(--au-surface) 100%);
+  background: var(--au-accent-soft);
   box-shadow: 0 0 0 1px rgba(232, 73, 29, 0.3);
 }
 

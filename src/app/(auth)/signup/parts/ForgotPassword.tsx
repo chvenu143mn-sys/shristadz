@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, ChevronLeft, Mail } from "lucide-react";
 import { resetPassword } from "@/lib/supabase/actions";
 import Link from "next/link";
-import { EMAIL_RE, Field } from "@/features/auth/AuthShared";
+import { EMAIL_RE, Field, AuthBrand } from "@/features/auth/AuthShared";
 
 export function ForgotPassword({ onBack }: { onBack: () => void }) {
   const [email, setEmail] = useState("");
@@ -45,6 +45,7 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">
+            <AuthBrand />
             <h1 className="au-title">{sent ? "Check your email" : "Forgot password"}</h1>
             {!sent && <p className="au-sub">Enter the email on your account and we&apos;ll send you a reset link.</p>}
           </div>

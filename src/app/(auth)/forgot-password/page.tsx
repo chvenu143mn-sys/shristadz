@@ -7,6 +7,7 @@ import { Mail, ChevronLeft } from "lucide-react";
 
 import { resetPassword } from "@/lib/supabase/actions";
 import { useBack } from "@/hooks/useBack";
+import { AuthBrand } from "@/features/auth/AuthShared";
 import "@/features/auth/auth.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -60,6 +61,7 @@ function ForgotPasswordForm() {
     return (
       <main className="au-root">
         <div className="au-centerStack">
+          <AuthBrand />
           <h1 className="au-centerTitle">Check your email</h1>
           <p className="au-centerSub">
             If an account exists for <span style={{ color: "var(--au-ink)", fontWeight: 600 }}>{email}</span>,
@@ -84,8 +86,9 @@ function ForgotPasswordForm() {
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">
+            <AuthBrand />
             <h1 className="au-title">Forgot password</h1>
-            <p className="au-sub">Enter the email tied to your account.</p>
+            <p className="au-sub">Enter the email on your account and we&apos;ll send a reset link.</p>
           </div>
           {linkErrorCopy && (
             <p className="au-fieldError" role="alert" style={{ marginBottom: 12 }}>

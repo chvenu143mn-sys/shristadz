@@ -1,5 +1,17 @@
 import { cn } from "@/utils/cn";
 
+export function AdminBrand({ height = 26 }: { height?: number }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/brand/getnayi-wordmark-tight.svg"
+      alt="Getnayi"
+      className="mx-auto mb-5 block"
+      style={{ height }}
+    />
+  );
+}
+
 type FieldProps = {
   label: string;
   children: React.ReactNode;

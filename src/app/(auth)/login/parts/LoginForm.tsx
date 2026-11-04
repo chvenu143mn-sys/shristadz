@@ -10,7 +10,7 @@ import { Turnstile } from "@/lib/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle, verifyLoginOtp } from "@/lib/supabase/actions";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { isSafeRedirectPath } from "@/lib/redirect";
-import { claimReferral, EMAIL_RE, Field, GoogleIcon } from "@/features/auth/AuthShared";
+import { claimReferral, EMAIL_RE, Field, GoogleIcon, AuthBrand } from "@/features/auth/AuthShared";
 
 import { AuthFooter } from "./AuthFooter";
 
@@ -163,6 +163,7 @@ export function LoginForm() {
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">
+            <AuthBrand />
             <h1 className="au-title">Welcome back</h1>
             <p className="au-sub">
               {deleteIntent ? "Sign in to verify your identity and manage account deletion." : "Sign in to save videos, follow creators, and shop."}
@@ -229,7 +230,7 @@ export function LoginForm() {
           {otpStep && (
             <form onSubmit={submitOtp} noValidate className="au-form" style={{ marginTop: 16 }}>
               <p className="au-sub" role="status">
-                The human check couldn&apos;t load, so we emailed a 6-digit code to {email.trim() || "your inbox"}. It expires in 5 minutes.
+                The automated security check couldn&apos;t load, so we emailed a 6-digit code to {email.trim() || "your inbox"}. It expires in 5 minutes.
               </p>
               <Field
                 icon={<Mail size={20} strokeWidth={1.75} />}
@@ -264,7 +265,7 @@ export function LoginForm() {
 
           <div className="au-divider">
             <span className="au-dividerLine" />
-            <span className="au-dividerText">OR</span>
+            <span className="au-dividerText">or continue with</span>
             <span className="au-dividerLine" />
           </div>
 

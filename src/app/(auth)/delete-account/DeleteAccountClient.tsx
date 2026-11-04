@@ -8,6 +8,7 @@ import { useToast } from "@/lib/ui/Toast";
 import { requestAccountDeletion, cancelAccountDeletion } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
+import { AuthBrand } from "@/features/auth/AuthShared";
 import "@/features/auth/auth.css";
 
 export default function DeleteAccountClient({
@@ -49,7 +50,7 @@ export default function DeleteAccountClient({
       setError(res.error ?? "Couldn't cancel. Try again.");
       return;
     }
-    toast("Deletion cancelled  -  your account is back");
+    toast("Deletion cancelled. Your account is back");
     router.refresh();
   }
 
@@ -69,6 +70,7 @@ export default function DeleteAccountClient({
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">
+            <AuthBrand />
             <h1 className="au-title">Delete account</h1>
             <p className="au-sub">
               {stage === "info"
@@ -81,22 +83,22 @@ export default function DeleteAccountClient({
             <section className="au-card">
               <div className="au-form">
                 <p className="au-sub" style={{ textAlign: "left" }}>
-                  Deleting is permanent after a 30-day grace window  -  until then everything can come back.
+                  Deleting is permanent after 30 days. Until then everything can come back.
                 </p>
                 <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, lineHeight: 1.6, color: "var(--au-ink-2)" }}>
-                  <li><strong>Profile</strong>  -  permanently removed.</li>
-                  <li><strong>Videos</strong>  -  deleted, including files on our CDN.</li>
-                  <li><strong>Followers, likes, saves, comments</strong>  -  removed.</li>
-                  <li><strong>Notifications &amp; devices</strong>  -  cleared.</li>
-                  <li><strong>Creator / brand info</strong>  -  removed.</li>
+                  <li><strong>Profile</strong> permanently removed.</li>
+                  <li><strong>Videos</strong> removed permanently.</li>
+                  <li><strong>Followers, likes, saves, comments</strong> removed.</li>
+                  <li><strong>Notifications &amp; devices</strong> cleared.</li>
+                  <li><strong>Creator / brand info</strong> removed.</li>
                 </ul>
                 <p className="au-caption" style={{ marginTop: 0, textAlign: "left" }}>
-                  Some records  -  security, legal and financial  -  are retained where the law requires,
+                  Some records, such as security, legal and financial, are retained where the law requires,
                   and no longer identify you. See our <Link href="/privacy" className="au-link">privacy policy</Link>.
                 </p>
                 <p className="au-caption" style={{ marginTop: 0, textAlign: "left" }}>
                   Only need quiet instead? <Link href="/settings/notifications" className="au-link">Pause notifications</Link> or
-                  deactivate from <strong>Settings → Account</strong>  -  both are reversible and keep your videos.
+                  deactivate from <strong>Settings → Account</strong>. Both are reversible and keep your videos.
                 </p>
                 {error && <p className="au-error" role="alert">{error}</p>}
                 <Link href="/settings/account" className="au-btn au-btn--secondary">Keep my account</Link>
@@ -114,7 +116,7 @@ export default function DeleteAccountClient({
                   <CalendarClock size={22} strokeWidth={1.75} style={{ color: "var(--au-ink-2)", flex: "none" }} />
                   <p className="au-sub" style={{ textAlign: "left", margin: 0 }}>
                     Permanent deletion date: <strong>{purgeDate ?? "in 30 days"}</strong>. Until then you can
-                    cancel and everything comes back  -  videos, followers, all of it.
+                    cancel and everything comes back: videos, followers, all of it.
                   </p>
                 </div>
                 {error && <p className="au-error" role="alert">{error}</p>}
@@ -125,7 +127,7 @@ export default function DeleteAccountClient({
                   Sign out for now
                 </button>
                 <p className="au-caption" style={{ textAlign: "left" }}>
-                  Continue deletion simply by doing nothing  -  after the date above the account is permanently removed.
+                  Continue deletion simply by doing nothing. After the date above, the account is permanently removed.
                 </p>
               </div>
             </section>

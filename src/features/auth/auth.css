@@ -1993,3 +1993,102 @@
   border-color: var(--au-accent);
   color: var(--color-ink);
 }
+
+/* ==========================================================================
+   AUTH V2 — ported from /temp-login preview (2026-11-04)
+   Removes flagged slop patterns from the shared au-* primitives:
+   no pill radii on controls, no negative tracking, no letter-spaced
+   uppercase labels, no focus glow shadows, accent border instead.
+   ========================================================================== */
+
+.au-title {
+  letter-spacing: 0;
+}
+
+.au-dividerText {
+  letter-spacing: 0;
+  font-size: 12px;
+}
+
+.au-link {
+  font-size: 13px;
+}
+
+.au-backBtn,
+.au-iconBtn,
+.au-otpLanePlay {
+  border-radius: 12px;
+}
+
+.au-strengthSeg {
+  border-radius: 4px;
+}
+
+.au-sugChip {
+  border-radius: 12px;
+}
+
+.au-otpCell--active {
+  border-color: var(--au-accent);
+  box-shadow: none;
+}
+
+.au-otpShell .au-fieldBox:focus-within {
+  border-color: var(--au-accent);
+}
+
+.au-otpResend {
+  color: var(--au-accent);
+}
+
+.au-fieldBox:focus-within {
+  border-color: var(--au-accent);
+}
+
+.au-fieldBox--error {
+  border-color: var(--au-danger);
+}
+
+.au-btn--primary,
+.au-btn--secondary,
+.au-btn--danger,
+.au-btn--ghost {
+  border-radius: 12px;
+}
+
+.au-checkboxBox {
+  border-radius: 6px;
+}
+
+.au-verifyBadge {
+  border-radius: 16px;
+}
+
+.au-verifyCard {
+  border-radius: 12px;
+  border-color: var(--au-line);
+}
+
+.au-card {
+  border-radius: 12px;
+}
+
+.au-centerStack {
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  text-align: center;
+}
+
+.au-brandWordmark {
+  display: block;
+  margin: 0 auto 20px;
+  max-width: 100%;
+}
+
+.au-header .au-brandWordmark {
+  margin-bottom: 22px;
+}

@@ -9,6 +9,7 @@ import { updatePassword } from "@/lib/supabase/actions";
 import { firstUnmetRule, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { useBack } from "@/hooks/useBack";
+import { AuthBrand } from "@/features/auth/AuthShared";
 import "@/features/auth/auth.css";
 
 type Strength = { score: 0 | 1 | 2 | 3 | 4; label: string; color: string };
@@ -99,6 +100,7 @@ function ResetPasswordForm() {
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">
+            <AuthBrand />
             <h1 className="au-title">New password</h1>
             <p className="au-sub">At least 8 characters, up to 128. Longer is stronger.</p>
           </div>
@@ -145,7 +147,7 @@ function ResetPasswordForm() {
                   {strength.label && (
                     <>
                       <strong>{strength.label}</strong>
-                        {strength.score < 4 && "  -  add letters, numbers, and symbols."}
+                        {strength.score < 4 && " Add letters, numbers, and symbols."}
                     </>
                   )}
                 </p>

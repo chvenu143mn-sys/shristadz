@@ -118,3 +118,20 @@ export function GoogleIcon() {
     </svg>
   );
 }
+
+/**
+ * The Getnayi wordmark lockup (letters only, no mark alongside it). Uses the
+ * tight asset whose viewBox matches the letter bounding box, so the height you
+ * set is the height you get.
+ */
+export function AuthBrand({ height = 26 }: { height?: number }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/brand/getnayi-wordmark-tight.svg"
+      alt="Getnayi"
+      className="au-brandWordmark"
+      style={{ height }}
+    />
+  );
+}

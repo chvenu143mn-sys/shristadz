@@ -12,7 +12,7 @@ import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
 import { SignupFormFields } from "./SignupFormFields";
-import { claimReferral, EMAIL_RE, GoogleIcon } from "@/features/auth/AuthShared";
+import { claimReferral, EMAIL_RE, GoogleIcon, AuthBrand } from "@/features/auth/AuthShared";
 import { useUsernameAvailability } from "@/hooks/useUsernameAvailability";
 import { recordSignupAcceptances } from "@/features/legal/signup-acceptances";
 import { trackEvent } from "@/services/analytics";
@@ -141,6 +141,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">
+            <AuthBrand />
             <h1 className="au-title">Create account</h1>
             <p className="au-sub">Join Getnayi to discover products worth your money.</p>
           </div>
@@ -173,7 +174,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
 
           <div className="au-divider">
             <span className="au-dividerLine" />
-            <span className="au-dividerText">OR</span>
+            <span className="au-dividerText">or sign up with</span>
             <span className="au-dividerLine" />
           </div>
 

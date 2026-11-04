@@ -68,9 +68,9 @@ describe("MfaChallengeClient code input", () => {
     expect(input).toHaveValue("987654");
   });
 
-  it("keeps word characters and hyphens and caps recovery codes at 24 characters", () => {
+  it("keeps word characters and hyphens and caps backup codes at 24 characters", () => {
     renderMfa();
-    fireEvent.click(screen.getByRole("button", { name: /use a recovery code/i }));
+    fireEvent.click(screen.getByRole("button", { name: /use a backup code/i }));
     const input = screen.getByLabelText("Recovery code");
     fireEvent.change(input, { target: { value: "AB!cd ef-gh" } });
     expect(input).toHaveValue("ABcdef-gh");
@@ -78,13 +78,13 @@ describe("MfaChallengeClient code input", () => {
     expect(input).toHaveValue("a".repeat(24));
   });
 
-  it("clears the entered code when toggling between OTP and recovery mode", () => {
+  it("clears the entered code when toggling between OTP and backup mode", () => {
     renderMfa();
     const otpInput = screen.getByLabelText("Verification code");
     fireEvent.change(otpInput, { target: { value: "123456" } });
     expect(otpInput).toHaveValue("123456");
 
-    fireEvent.click(screen.getByRole("button", { name: /use a recovery code/i }));
+    fireEvent.click(screen.getByRole("button", { name: /use a backup code/i }));
     expect(screen.getByLabelText("Recovery code")).toHaveValue("");
 
     fireEvent.change(screen.getByLabelText("Recovery code"), { target: { value: "abcd1234" } });
@@ -103,9 +103,9 @@ describe("MfaChallengeClient code input", () => {
     expect(submit).toBeEnabled();
   });
 
-  it("applies the same six-character gate in recovery mode", () => {
+  it("applies the same six-character gate in backup mode", () => {
     renderMfa();
-    fireEvent.click(screen.getByRole("button", { name: /use a recovery code/i }));
+    fireEvent.click(screen.getByRole("button", { name: /use a backup code/i }));
     const submit = screen.getByRole("button", { name: "Verify and continue" });
     const input = screen.getByLabelText("Recovery code");
     expect(submit).toBeDisabled();
@@ -276,7 +276,7 @@ describe("MfaChallengeClient verify + header copy", () => {
     expect(replaceMock).not.toHaveBeenCalled();
   });
 
-  it("hides a stale server error when switching between code and recovery modes", async () => {
+  it("hides a stale server error when switching between code and backup modes", async () => {
     verifyMfaChallengeMock.mockResolvedValueOnce({ error: "That code isn't valid" });
     renderMfa();
     fireEvent.change(screen.getByLabelText("Verification code"), { target: { value: "123456" } });
@@ -284,7 +284,7 @@ describe("MfaChallengeClient verify + header copy", () => {
     await act(async () => {});
     expect(screen.getByRole("alert")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /use a recovery code/i }));
+    fireEvent.click(screen.getByRole("button", { name: /use a backup code/i }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /use a 6-digit code instead/i }));

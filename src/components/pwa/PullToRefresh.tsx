@@ -8,6 +8,8 @@ const THRESHOLD = 72;
 const MAX_PULL = 96;
 
 const BLOCKED_ROUTES = [
+  // Gesture-conflict surfaces: these own vertical touch (snap feed, video
+  // swipe, upload gestures) or are non-content chrome (auth, admin, offline).
   /^\/feed/,
   /^\/video\//,
   /^\/upload/,
@@ -19,16 +21,6 @@ const BLOCKED_ROUTES = [
   /^\/auth\//,
   /^\/admin/,
   /^\/offline/,
-  /^\/settings/,
-  /^\/deals/,
-  /^\/activity/,
-  /^\/alerts/,
-  /^\/profile/,
-  /^\/help/,
-  /^\/contact/,
-  /^\/about/,
-  /^\/legal/,
-  /^\/saved/,
 ];
 
 export function PullToRefresh() {

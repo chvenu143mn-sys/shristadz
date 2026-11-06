@@ -109,7 +109,7 @@ export default async function ActivityPage() {
   }
 
   return (
-    <div style={{ maxWidth: 720, margin: "0 auto", padding: "28px 20px 80px", color: C.ink }}>
+    <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
       <ActivityClient initial={notifications} initialNextCursor={nextCursor} userId={user?.id ?? null} />
     </div>
   );

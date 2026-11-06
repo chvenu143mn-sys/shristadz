@@ -142,6 +142,7 @@ const PUBLIC_PREFIXES = [
   "/auth/",
   "/api/",
   "/_next/",
+  "/preview/",
 ];
 
 /**

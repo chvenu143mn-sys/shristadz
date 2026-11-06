@@ -29,6 +29,7 @@ jobs:
       - run: npm run lint
       - run: npm run verify:css
       - run: npm run verify:illustrations
+      - run: npm run verify:routes
       - run: npm run verify:tokens
       - run: npm run verify:crons
       - run: npm run verify:lib-fork

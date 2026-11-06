@@ -23,6 +23,7 @@
     "verify:lib-fork": "node scripts/verify-lib-fork.mjs",
     "verify:css": "node scripts/verify-css.mjs",
     "verify:illustrations": "node scripts/verify-illustrations.mjs",
+    "verify:routes": "node scripts/verify-routes.mjs",
     "verify:tokens": "node scripts/verify-tokens.mjs",
     "test:edge": "vitest run --config tests/edge-runtime/vitest.config.ts",
     "verify:rate-limits": "node scripts/rate-limit-coverage.mjs",

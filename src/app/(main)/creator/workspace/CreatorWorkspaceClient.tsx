@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
-import { Upload, BarChart3, Settings, FileText, Clock, ChevronRight, Activity, ChevronLeft } from "lucide-react";
+import { Upload, BarChart3, Settings, FileText, Clock, ChevronRight, Activity, ChevronLeft, Lock } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
 import { Avatar } from "@/lib/ui/Avatar";
 import { WorkspaceAnalytics } from "./WorkspaceAnalytics";
 import { Entitlements } from "@/lib/entitlements/types";
+import { colors as C, radius as R } from "@/design-system";
+import { showFreeUpsell } from "./workspace-upsell";
 import "@/features/auth/auth.css";
 import "./workspace.css";
 
@@ -90,15 +92,59 @@ export default function CreatorWorkspaceClient({
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
               <Avatar src={user.image ?? undefined} alt={user.name ?? user.username} size={40} />
               <div>
-                <h1 className="au-title" style={{ textAlign: "left", marginBottom: 0 }}>
+                <h1 className="au-title" style={{ textAlign: "left", marginBottom: 0, fontSize: 30, fontWeight: 750, letterSpacing: "-0.02em" }}>
                   {user.name ?? user.username}
                 </h1>
-                <p className="au-sub" style={{ textAlign: "left", marginTop: 4 }}>
+                <p className="au-sub" style={{ textAlign: "left", marginTop: 4, fontSize: 15, color: C.ink3 }}>
                   @{user.username} · {subscription.plan} plan
                 </p>
               </div>
             </div>
           </div>
+
+          {showFreeUpsell(subscription.plan) && (
+            <div
+              role="status"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 16,
+                flexWrap: "wrap",
+                padding: "16px 20px",
+                marginBottom: 20,
+                borderRadius: R.rlg,
+                border: `1px solid ${C.lineStrong}`,
+                background: C.surface,
+              }}
+            >
+              <div>
+                <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: C.ink }}>You are on the Free plan</p>
+                <p style={{ margin: "4px 0 0", fontSize: 14, color: C.ink3 }}>
+                  Upgrade to Silver or Gold for analytics, higher upload limits and priority review.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push("/settings/billing?intent=creator")}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: 44,
+                  padding: "0 20px",
+                  borderRadius: R.rmd,
+                  border: "1px solid transparent",
+                  background: C.accentCta,
+                  color: C.accentInk,
+                  fontWeight: 650,
+                  fontSize: 15,
+                  cursor: "pointer",
+                }}
+              >
+                View plans
+              </button>
+            </div>
+          )}
 
           <div className="wk-tabs" role="tablist" aria-label="Workspace sections">
             <button
@@ -117,8 +163,17 @@ export default function CreatorWorkspaceClient({
               onClick={() => setActiveTab("analytics")}
               className="wk-tabsBtn"
               disabled={!entitlements.analytics}
+              style={!entitlements.analytics ? { opacity: 0.75 } : undefined}
             >
-              Analytics
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                Analytics
+                {!entitlements.analytics && (
+                  <>
+                    <Lock size={13} strokeWidth={2} aria-hidden />
+                    <span style={{ fontSize: 12, opacity: 0.9 }}>(upgrade)</span>
+                  </>
+                )}
+              </span>
             </button>
           </div>
 

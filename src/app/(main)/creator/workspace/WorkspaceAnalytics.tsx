@@ -29,6 +29,7 @@ import type { FullAnalytics } from "@/lib/analytics/payload";
 import { RANGE_IDS, type RangeId } from "@/lib/analytics/range";
 import { fillIstDaySeries } from "@/lib/analytics/series";
 import { DeltaSpan, InlineEmpty } from "./parts/AnalyticsStates";
+import { colors as C } from "@/design-system";
 import "./workspace.css";
 
 type DayRow = FullAnalytics["daily"][number];
@@ -255,7 +256,7 @@ export function WorkspaceAnalytics({ quota, subscription }: Props) {
     >
       <div className="wk-head">
         <div>
-          <h2 className="wk-title">Analytics</h2>
+          <h2 className="wk-title" style={{ fontSize: 28, fontWeight: 750, letterSpacing: "-0.02em", color: C.ink }}>Analytics</h2>
           <p className="wk-caption">{rangeText}</p>
         </div>
         <div className="wk-headTools">

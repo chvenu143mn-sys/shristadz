@@ -40,14 +40,7 @@ export function FeedEmptyState({
   tab: "for-you" | "following";
   canUpload: boolean;
 }) {
-  // The upload action is a creator affordance, not a generic empty-state action.
-  // It used to render for everyone: a normal user, a pending applicant or a
-  // brand saw "Upload a video", clicked it, and was redirected to
-  // /become-creator by the upload route. Show it only to a viewer the route
-  // would actually admit (CREATOR/ADMIN, or a BRAND with an APPROVED creator
-  // application  -  plan is irrelevant), and give everyone else honest copy
-  // instead of a dead end.
-  const showUpload = tab === "for-you" && canUpload;
+  const plan = feedEmptyPlan(tab, canUpload);
   return (
     <div className="fn-state">
       <Video size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" style={{ marginBottom: 8 }} />
@@ -55,23 +48,48 @@ export function FeedEmptyState({
         No videos yet
       </p>
       <p className="fn-state-sub" style={{ margin: 0 }}>
-        {tab === "following"
-          ? "Follow some creators to see their videos here."
-          : showUpload
-            ? "Be the first to upload a product video."
-            : "Check back soon  -  new product reviews are on the way."}
+        {plan.sub}
       </p>
-      {showUpload ? (
-        <Link href="/upload" className="fn-state-btn fn-state-btn--primary">
+      {plan.href ? (
+        <Link href={plan.href} className={`fn-state-btn${plan.primary ? " fn-state-btn--primary" : ""}`}>
           <Compass size={16} strokeWidth={2} aria-hidden />
-          Upload a video
-        </Link>
-      ) : tab === "following" ? (
-        <Link href="/discover" className="fn-state-btn">
-          <Compass size={16} strokeWidth={2} aria-hidden />
-          Find creators
+          {plan.label}
         </Link>
       ) : null}
     </div>
   );
+}
+
+/**
+ * Pure copy/action selection for the feed empty state. Kept as a pure function
+ * so the per-tab, permission-aware contract is unit-testable without rendering.
+ */
+export function feedEmptyPlan(tab: "for-you" | "following", canUpload: boolean): {
+  sub: string;
+  label: string | null;
+  href: string | null;
+  primary: boolean;
+} {
+  if (tab === "following") {
+    return {
+      sub: "Follow some creators to see their videos here.",
+      label: "Find creators",
+      href: "/discover",
+      primary: false,
+    };
+  }
+  if (canUpload) {
+    return {
+      sub: "Be the first to upload a product video.",
+      label: "Upload a video",
+      href: "/upload",
+      primary: true,
+    };
+  }
+  return {
+    sub: "New product reviews are on the way.",
+    label: "See trending videos",
+    href: "/trending",
+    primary: false,
+  };
 }

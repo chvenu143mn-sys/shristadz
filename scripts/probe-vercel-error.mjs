@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+const base = "https://getnayi-staged-preview-pfol3yuzq-getnayiofficial-9747s-projects.vercel.app";
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on("console", (m) => { if (m.type() === "error") errors.push("CONSOLE: " + m.text().slice(0, 500)); });
+page.on("pageerror", (e) => errors.push("PAGEERR: " + String(e).slice(0, 700)));
+await page.goto(base + "/preview/search", { waitUntil: "domcontentloaded", timeout: 90000 });
+await page.waitForTimeout(3000);
+const body = await page.evaluate(() => document.body.innerText.slice(0, 200));
+console.log(JSON.stringify({ body, errors }, null, 1));
+await browser.close();

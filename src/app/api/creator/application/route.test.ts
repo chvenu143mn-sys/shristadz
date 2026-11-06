@@ -94,18 +94,27 @@ describe("POST /api/creator/application — validation", () => {
     const res = await post(MINIMAL);
     expect(res.status).toBe(200);
     expect(mocks.rpcCalls).toHaveLength(1);
-    // New structured fields default to null/[] without breaking the call.
-    expect(mocks.rpcCalls[0].args.p_audience_size).toBeNull();
-    expect(mocks.rpcCalls[0].args.p_content_formats).toEqual([]);
+    const pd = mocks.rpcCalls[0].args.p_data as Record<string, unknown>;
+    expect(pd.p_user_id).toBe("u1");
+    expect(pd.p_display_name).toBe("Priya Creates");
+    expect(pd.p_tagline).toBe("Beauty reviews");
+    // Absent optional fields are NOT sent (preserve/default contract).
+    expect("p_audience_size" in pd).toBe(false);
+    expect("p_content_formats" in pd).toBe(false);
+    expect("p_motivation" in pd).toBe(false);
   });
 });
 
-describe("POST /api/creator/application — new fields map to the RPC", () => {
+describe("POST /api/creator/application — new fields map to the RPC (presence-aware)", () => {
   beforeEach(() => {
     mocks.user = { id: "u1", email: "creator@example.com" };
     mocks.rpcCalls = [];
     mocks.rpcResult = { data: [{ applicationId: "a1" }], error: null };
   });
+
+  function rpcArgs() {
+    return mocks.rpcCalls[0].args.p_data as Record<string, unknown>;
+  }
 
   it("passes every screening field through", async () => {
     const body = {
@@ -131,29 +140,54 @@ describe("POST /api/creator/application — new fields map to the RPC", () => {
     expect(res.status).toBe(200);
     expect(mocks.rpcCalls).toHaveLength(1);
     expect(mocks.rpcCalls[0].name).toBe("submit_creator_application_v2");
-    const args = mocks.rpcCalls[0].args;
-    expect(args.p_user_id).toBe("u1");
-    expect(args.p_audience_size).toBe("10k-50k");
-    expect(args.p_content_languages).toEqual(["english", "hindi"]);
-    expect(args.p_content_formats).toEqual(["short_video", "other"]);
-    expect(args.p_publish_frequency).toBe("weekly");
-    expect(args.p_product_experience).toBe("Affiliate content for 2 years");
-    expect(args.p_motivation).toBe("Reach Indian shoppers");
-    expect(args.p_equipment).toBe("iPhone 14");
+    const pd = rpcArgs();
+    expect(pd.p_user_id).toBe("u1");
+    expect(pd.p_audience_size).toBe("10k-50k");
+    expect(pd.p_content_languages).toEqual(["english", "hindi"]);
+    expect(pd.p_content_formats).toEqual(["short_video", "other"]);
+    expect(pd.p_publish_frequency).toBe("weekly");
+    expect(pd.p_product_experience).toBe("Affiliate content for 2 years");
+    expect(pd.p_motivation).toBe("Reach Indian shoppers");
+    expect(pd.p_equipment).toBe("iPhone 14");
+    expect(pd.p_portfolio_urls).toEqual(["https://example.com/work"]);
   });
 
-  it("handles a partial submission: only some screening fields", async () => {
+  it("handles a partial submission: omitted keys are not sent", async () => {
     const res = await post({
       displayName: "Partial Creator",
       audienceSize: "0-10k",
       contentFormats: ["other"],
     });
     expect(res.status).toBe(200);
-    const args = mocks.rpcCalls[0].args;
-    expect(args.p_audience_size).toBe("0-10k");
-    expect(args.p_content_formats).toEqual(["other"]);
-    expect(args.p_content_languages).toEqual([]);
-    expect(args.p_publish_frequency).toBeNull();
-    expect(args.p_motivation).toBeNull();
+    const pd = rpcArgs();
+    expect(pd.p_audience_size).toBe("0-10k");
+    expect(pd.p_content_formats).toEqual(["other"]);
+    expect("p_content_languages" in pd).toBe(false);
+    expect("p_publish_frequency" in pd).toBe(false);
+    expect("p_motivation" in pd).toBe(false);
+    expect("p_equipment" in pd).toBe(false);
+  });
+
+  it("sends blank strings as explicit clears (null)", async () => {
+    const res = await post({ displayName: "AB", tagline: "", motivation: "  " });
+    expect(res.status).toBe(200);
+    const pd = rpcArgs();
+    expect(pd.p_tagline).toBeNull();
+    expect(pd.p_motivation).toBeNull();
+  });
+
+  it("sends explicit null arrays as clears", async () => {
+    const res = await post({ displayName: "AB", contentLanguages: null, portfolioUrls: null });
+    expect(res.status).toBe(200);
+    const pd = rpcArgs();
+    expect(pd.p_content_languages).toBeNull();
+    expect(pd.p_portfolio_urls).toBeNull();
+  });
+
+  it("sends empty arrays as provided ([]), not omitted", async () => {
+    const res = await post({ displayName: "AB", contentLanguages: [] });
+    expect(res.status).toBe(200);
+    const pd = rpcArgs();
+    expect(pd.p_content_languages).toEqual([]);
   });
 });

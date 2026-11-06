@@ -1849,7 +1849,7 @@ isOneToOne: false
                            },
 "get_my_creator_application":
 { Args: Record<PropertyKey, never>; Returns: {
-              "bio": string,"categoryId": string,"categoryName": string,"contentSampleUrl": string,"createdAt": string,"displayName": string,"id": string,"instagramHandle": string,"rejectionReason": string,"reviewedAt": string,"status": string,"tagline": string,"updatedAt": string,"websiteUrl": string,"youtubeHandle": string
+              "audienceSize": string | null,"bio": string | null,"categoryId": string | null,"categoryName": string | null,"contentFormats": string[] | null,"contentLanguages": string[] | null,"contentSampleType": string | null,"contentSampleUrl": string | null,"createdAt": string,"displayName": string,"equipment": string | null,"id": string,"instagramHandle": string | null,"motivation": string | null,"portfolioUrls": string[] | null,"productExperience": string | null,"publishFrequency": string | null,"rejectionReason": string | null,"reviewedAt": string | null,"status": string,"tagline": string | null,"updatedAt": string,"websiteUrl": string | null,"youtubeHandle": string | null
             }[]
                            },
 "get_my_elite_grant":
@@ -2187,11 +2187,8 @@ isOneToOne: false
 "submit_brand_application":
 { Args: { "p_brand_name": string,"p_category": string,"p_contact_email": string,"p_pitch": string,"p_user_id": string,"p_website": string }; Returns: Json
                            },
-"submit_creator_application":
-{ Args: { "p_audience_size"?: string | null,"p_bio"?: string | null,"p_category_id"?: string | null,"p_content_formats"?: (string)[] | null,"p_content_languages"?: (string)[] | null,"p_content_sample_type"?: string | null,"p_content_sample_url"?: string | null,"p_display_name": string,"p_equipment"?: string | null,"p_instagram_handle"?: string | null,"p_motivation"?: string | null,"p_portfolio_urls"?: (string)[] | null,"p_product_experience"?: string | null,"p_publish_frequency"?: string | null,"p_tagline"?: string | null,"p_user_id": string,"p_website_url"?: string | null,"p_youtube_handle"?: string | null }; Returns: Json
-                           },
 "submit_creator_application_v2":
-{ Args: { "p_audience_size"?: string | null,"p_bio"?: string | null,"p_category_id"?: string | null,"p_content_formats"?: (string)[] | null,"p_content_languages"?: (string)[] | null,"p_content_sample_type"?: string | null,"p_content_sample_url"?: string | null,"p_display_name": string,"p_equipment"?: string | null,"p_instagram_handle"?: string | null,"p_motivation"?: string | null,"p_portfolio_urls"?: (string)[] | null,"p_product_experience"?: string | null,"p_publish_frequency"?: string | null,"p_tagline"?: string | null,"p_user_id": string,"p_website_url"?: string | null,"p_youtube_handle"?: string | null }; Returns: Json
+{ Args: { "p_data": Json }; Returns: Json
                            },
 "submit_elite_request":
 { Args: { "p_note"?: string }; Returns: Json

@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
 import { validateCreatorApplicationFields } from "@/lib/applications";
+import type { Json } from "@/types/database.types";
 
 export async function GET(request: Request) {
   try {
@@ -53,26 +54,37 @@ export async function POST(request: Request) {
     const v = validated.value;
     const supabase = await createClient();
 
-    const { data, error } = await supabase.rpc("submit_creator_application_v2", {
+    // Presence-aware RPC payload: only keys the client sent are included.
+    // Omitted = preserve (resubmission) / default (first submission); blank or
+    // explicit null = clear; value = update.
+    const p_data: Json = {
       p_user_id: user.id,
       p_display_name: v.displayName,
-      p_tagline: v.tagline,
-      p_bio: v.bio,
-      p_category_id: v.categoryId,
-      p_instagram_handle: v.instagramHandle,
-      p_youtube_handle: v.youtubeHandle,
-      p_website_url: v.websiteUrl,
-      p_content_sample_url: v.contentSampleUrl,
-      p_content_sample_type: v.contentSampleType,
-      p_portfolio_urls: v.portfolioUrls,
-      p_audience_size: v.audienceSize,
-      p_content_languages: v.contentLanguages,
-      p_content_formats: v.contentFormats,
-      p_publish_frequency: v.publishFrequency,
-      p_product_experience: v.productExperience,
-      p_motivation: v.motivation,
-      p_equipment: v.equipment,
-    });
+    };
+    const FIELD_TO_PARAM: Record<string, string> = {
+      tagline: "p_tagline",
+      bio: "p_bio",
+      categoryId: "p_category_id",
+      instagramHandle: "p_instagram_handle",
+      youtubeHandle: "p_youtube_handle",
+      websiteUrl: "p_website_url",
+      contentSampleUrl: "p_content_sample_url",
+      contentSampleType: "p_content_sample_type",
+      portfolioUrls: "p_portfolio_urls",
+      audienceSize: "p_audience_size",
+      contentLanguages: "p_content_languages",
+      contentFormats: "p_content_formats",
+      publishFrequency: "p_publish_frequency",
+      productExperience: "p_product_experience",
+      motivation: "p_motivation",
+      equipment: "p_equipment",
+    };
+    for (const [field, param] of Object.entries(FIELD_TO_PARAM)) {
+      const value = v[field as keyof typeof v];
+      if (value !== undefined) (p_data as Record<string, unknown>)[param] = value;
+    }
+
+    const { data, error } = await supabase.rpc("submit_creator_application_v2", { p_data });
 
     if (error) {
       console.error("[creator/application] submit error:", error);

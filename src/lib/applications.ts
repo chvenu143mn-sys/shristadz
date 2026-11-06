@@ -90,27 +90,27 @@ const CREATOR_FREQUENCY_ERROR = "Choose a valid publishing frequency.";
 const CREATOR_FIELD_TOO_LONG = (label: string, max: number) =>
   `${label} must be ${max} characters or less.`;
 
-export type CreatorApplicationFields = {
+export type CreatorApplicationPatch = {
   displayName: string;
-  tagline: string | null;
-  bio: string | null;
-  categoryId: string | null;
-  instagramHandle: string | null;
-  youtubeHandle: string | null;
-  websiteUrl: string | null;
-  contentSampleUrl: string | null;
-  contentSampleType: string | null;
-  portfolioUrls: string[];
-  audienceSize: string | null;
-  contentLanguages: string[];
-  contentFormats: string[];
-  publishFrequency: string | null;
-  productExperience: string | null;
-  motivation: string | null;
-  equipment: string | null;
+  tagline?: string | null;
+  bio?: string | null;
+  categoryId?: string | null;
+  instagramHandle?: string | null;
+  youtubeHandle?: string | null;
+  websiteUrl?: string | null;
+  contentSampleUrl?: string | null;
+  contentSampleType?: string | null;
+  portfolioUrls?: string[] | null;
+  audienceSize?: string | null;
+  contentLanguages?: string[] | null;
+  contentFormats?: string[] | null;
+  publishFrequency?: string | null;
+  productExperience?: string | null;
+  motivation?: string | null;
+  equipment?: string | null;
 };
 
-export type CreatorFieldsResult = { ok: true; value: CreatorApplicationFields } | { ok: false; error: string };
+export type CreatorFieldsResult = { ok: true; value: CreatorApplicationPatch } | { ok: false; error: string };
 
 function textOrNull(raw: unknown): string | null {
   const v = text(raw);
@@ -130,105 +130,126 @@ function stringList(raw: unknown, maxItems: number): { ok: true; value: string[]
   return { ok: true, value: values };
 }
 
+/** Like stringList, but an explicit null stays null (clear) instead of []. */
+function listOrNull(raw: unknown, maxItems: number): { ok: true; value: string[] | null } | { ok: false; error: string } {
+  if (raw === null) return { ok: true, value: null };
+  const list = stringList(raw, maxItems);
+  if (!list.ok) return list;
+  return { ok: true, value: list.value };
+}
+
 function inAllowlist<T extends string>(value: string | null, list: readonly T[]): value is T {
   return value !== null && (list as readonly string[]).includes(value);
 }
 
 /**
- * Validate the full creator-application field set. Returns normalized values or
- * the first failure. Controlled fields (audience size, formats, languages,
- * frequency) are allowlist-checked; free-text fields are length-capped.
+ * Validate the creator-application field set and return a PRESENCE-AWARE
+ * patch. Only keys present in the input appear in the result, which is the
+ * resubmission contract: omitted = preserve, explicit null/blank = clear,
+ * supplied = update.
  */
 export function validateCreatorApplicationFields(raw: unknown): CreatorFieldsResult {
   if (typeof raw !== "object" || raw === null) {
     return { ok: false, error: "Invalid application payload." };
   }
   const input = raw as Record<string, unknown>;
+  const has = (k: string): boolean => k in input;
 
   const displayNameCheck = validateCreatorDisplayName(input.displayName);
   if (!displayNameCheck.ok) return displayNameCheck;
 
-  const tagline = textOrNull(input.tagline);
-  const bio = textOrNull(input.bio);
-  const categoryId = textOrNull(input.categoryId);
-  const instagramHandle = textOrNull(input.instagramHandle);
-  const youtubeHandle = textOrNull(input.youtubeHandle);
-  const websiteUrl = textOrNull(input.websiteUrl);
-  const contentSampleUrl = textOrNull(input.contentSampleUrl);
-  const contentSampleType = textOrNull(input.contentSampleType);
+  const out: CreatorApplicationPatch = { displayName: displayNameCheck.value };
+
+  if (has("tagline")) out.tagline = textOrNull(input.tagline);
+  if (has("bio")) out.bio = textOrNull(input.bio);
+  if (has("categoryId")) out.categoryId = textOrNull(input.categoryId);
+  if (has("instagramHandle")) out.instagramHandle = textOrNull(input.instagramHandle);
+  if (has("youtubeHandle")) out.youtubeHandle = textOrNull(input.youtubeHandle);
+  if (has("websiteUrl")) out.websiteUrl = textOrNull(input.websiteUrl);
+  if (has("contentSampleUrl")) out.contentSampleUrl = textOrNull(input.contentSampleUrl);
+  if (has("contentSampleType")) out.contentSampleType = textOrNull(input.contentSampleType);
 
   for (const [label, value, hi] of [
-    ["Tagline", tagline, CREATOR_APPLICATION_LIMITS.tagline[1]],
-    ["Bio", bio, CREATOR_APPLICATION_LIMITS.bio[1]],
-    ["Instagram handle", instagramHandle, CREATOR_APPLICATION_LIMITS.instagramHandle[1]],
-    ["YouTube handle", youtubeHandle, CREATOR_APPLICATION_LIMITS.youtubeHandle[1]],
-    ["Website URL", websiteUrl, CREATOR_APPLICATION_LIMITS.websiteUrl[1]],
-    ["Content sample URL", contentSampleUrl, CREATOR_APPLICATION_LIMITS.contentSampleUrl[1]],
+    ["Tagline", out.tagline, CREATOR_APPLICATION_LIMITS.tagline[1]],
+    ["Bio", out.bio, CREATOR_APPLICATION_LIMITS.bio[1]],
+    ["Instagram handle", out.instagramHandle, CREATOR_APPLICATION_LIMITS.instagramHandle[1]],
+    ["YouTube handle", out.youtubeHandle, CREATOR_APPLICATION_LIMITS.youtubeHandle[1]],
+    ["Website URL", out.websiteUrl, CREATOR_APPLICATION_LIMITS.websiteUrl[1]],
+    ["Content sample URL", out.contentSampleUrl, CREATOR_APPLICATION_LIMITS.contentSampleUrl[1]],
   ] as const) {
-    if (value !== null && value.length > hi) return { ok: false, error: CREATOR_FIELD_TOO_LONG(label, hi) };
+    if (value !== null && value !== undefined && value.length > hi) {
+      return { ok: false, error: CREATOR_FIELD_TOO_LONG(label, hi) };
+    }
   }
 
-  const audienceSize = textOrNull(input.audienceSize);
-  if (audienceSize !== null && !inAllowlist(audienceSize, CREATOR_AUDIENCE_SIZES)) {
-    return { ok: false, error: CREATOR_AUDIENCE_ERROR };
+  if (has("audienceSize")) {
+    const audienceSize = textOrNull(input.audienceSize);
+    if (audienceSize !== null && !inAllowlist(audienceSize, CREATOR_AUDIENCE_SIZES)) {
+      return { ok: false, error: CREATOR_AUDIENCE_ERROR };
+    }
+    out.audienceSize = audienceSize;
   }
 
-  const contentFormats = stringList(input.contentFormats, 6);
-  if (!contentFormats.ok) return contentFormats;
-  if (contentFormats.value.some((f) => !inAllowlist(f, CREATOR_CONTENT_FORMATS))) {
-    return { ok: false, error: CREATOR_FORMATS_ERROR };
+  if (has("contentFormats")) {
+    const formats = listOrNull(input.contentFormats, 6);
+    if (!formats.ok) return formats;
+    if (formats.value !== null && formats.value.some((f) => !inAllowlist(f, CREATOR_CONTENT_FORMATS))) {
+      return { ok: false, error: CREATOR_FORMATS_ERROR };
+    }
+    out.contentFormats = formats.value;
   }
 
-  const contentLanguages = stringList(input.contentLanguages, 6);
-  if (!contentLanguages.ok) return contentLanguages;
-  if (contentLanguages.value.some((l) => !inAllowlist(l, CREATOR_LANGUAGES))) {
-    return { ok: false, error: CREATOR_LANGUAGE_ERROR };
+  if (has("contentLanguages")) {
+    const languages = listOrNull(input.contentLanguages, 6);
+    if (!languages.ok) return languages;
+    if (languages.value !== null && languages.value.some((l) => !inAllowlist(l, CREATOR_LANGUAGES))) {
+      return { ok: false, error: CREATOR_LANGUAGE_ERROR };
+    }
+    out.contentLanguages = languages.value;
   }
 
-  const publishFrequency = textOrNull(input.publishFrequency);
-  if (publishFrequency !== null && !inAllowlist(publishFrequency, CREATOR_PUBLISH_FREQUENCIES)) {
-    return { ok: false, error: CREATOR_FREQUENCY_ERROR };
+  if (has("publishFrequency")) {
+    const publishFrequency = textOrNull(input.publishFrequency);
+    if (publishFrequency !== null && !inAllowlist(publishFrequency, CREATOR_PUBLISH_FREQUENCIES)) {
+      return { ok: false, error: CREATOR_FREQUENCY_ERROR };
+    }
+    out.publishFrequency = publishFrequency;
   }
 
-  const productExperience = textOrNull(input.productExperience);
-  const motivation = textOrNull(input.motivation);
-  const equipment = textOrNull(input.equipment);
-  for (const [label, value, hi] of [
-    ["Product experience", productExperience, CREATOR_APPLICATION_LIMITS.productExperience[1]],
-    ["Motivation", motivation, CREATOR_APPLICATION_LIMITS.motivation[1]],
-    ["Equipment", equipment, CREATOR_APPLICATION_LIMITS.equipment[1]],
-  ] as const) {
-    if (value !== null && value.length > hi) return { ok: false, error: CREATOR_FIELD_TOO_LONG(label, hi) };
+  if (has("productExperience")) {
+    const productExperience = textOrNull(input.productExperience);
+    if (productExperience !== null && productExperience.length > CREATOR_APPLICATION_LIMITS.productExperience[1]) {
+      return { ok: false, error: CREATOR_FIELD_TOO_LONG("Product experience", CREATOR_APPLICATION_LIMITS.productExperience[1]) };
+    }
+    out.productExperience = productExperience;
   }
 
-  const portfolio = stringList(input.portfolioUrls, 10);
-  if (!portfolio.ok) return portfolio;
-  if (portfolio.value.some((u) => u.length > 200)) {
-    return { ok: false, error: "Portfolio URLs must be 200 characters or less." };
+  if (has("motivation")) {
+    const motivation = textOrNull(input.motivation);
+    if (motivation !== null && motivation.length > CREATOR_APPLICATION_LIMITS.motivation[1]) {
+      return { ok: false, error: CREATOR_FIELD_TOO_LONG("Motivation", CREATOR_APPLICATION_LIMITS.motivation[1]) };
+    }
+    out.motivation = motivation;
   }
 
-  return {
-    ok: true,
-    value: {
-      displayName: displayNameCheck.value,
-      tagline,
-      bio,
-      categoryId,
-      instagramHandle,
-      youtubeHandle,
-      websiteUrl,
-      contentSampleUrl,
-      contentSampleType,
-      portfolioUrls: portfolio.value,
-      audienceSize,
-      contentLanguages: contentLanguages.value,
-      contentFormats: contentFormats.value,
-      publishFrequency,
-      productExperience,
-      motivation,
-      equipment,
-    },
-  };
+  if (has("equipment")) {
+    const equipment = textOrNull(input.equipment);
+    if (equipment !== null && equipment.length > CREATOR_APPLICATION_LIMITS.equipment[1]) {
+      return { ok: false, error: CREATOR_FIELD_TOO_LONG("Equipment", CREATOR_APPLICATION_LIMITS.equipment[1]) };
+    }
+    out.equipment = equipment;
+  }
+
+  if (has("portfolioUrls")) {
+    const portfolio = listOrNull(input.portfolioUrls, 10);
+    if (!portfolio.ok) return portfolio;
+    if (portfolio.value !== null && portfolio.value.some((u) => u.length > 200)) {
+      return { ok: false, error: "Portfolio URLs must be 200 characters or less." };
+    }
+    out.portfolioUrls = portfolio.value;
+  }
+
+  return { ok: true, value: out };
 }
 
 const CREATOR_DISPLAY_NAME_MIN_ERROR = "Display name must be at least 2 characters.";

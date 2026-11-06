@@ -27,6 +27,15 @@ type ExistingApplication = {
   youtubeHandle?: string | null;
   websiteUrl?: string | null;
   contentSampleUrl?: string | null;
+  contentSampleType?: string | null;
+  portfolioUrls?: string[] | null;
+  audienceSize?: string | null;
+  contentLanguages?: string[] | null;
+  contentFormats?: string[] | null;
+  publishFrequency?: string | null;
+  productExperience?: string | null;
+  motivation?: string | null;
+  equipment?: string | null;
 };
 export function CreatorApplication({
   subscriptionPlan,

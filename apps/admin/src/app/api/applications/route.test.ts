@@ -66,6 +66,11 @@ const CREATOR_ROWS = [
   {
     id: "c1", userId: "u2", status: "REVIEW",
     displayName: "Ravi", tagline: null, bio: null, categoryId: null,
+    instagramHandle: null, youtubeHandle: null, websiteUrl: null,
+    contentSampleUrl: null, contentSampleType: null,
+    portfolioUrls: ["https://example.com/work"], audienceSize: "10k-50k",
+    contentLanguages: ["english"], contentFormats: ["short_video"],
+    publishFrequency: "weekly", productExperience: "2y", motivation: "grow", equipment: "iPhone",
     rejectionReason: null, createdAt: "2026-10-05",
   },
   {
@@ -100,7 +105,17 @@ describe("GET /api/applications  -  dual-kind queue merge (Task 11)", () => {
       category: "Beauty",
       contactEmail: "a@x.test",
     });
-    expect(body.applications[1].payload).toMatchObject({ displayName: "Ravi" });
+    expect(body.applications[1].payload).toMatchObject({
+      displayName: "Ravi",
+      portfolioUrls: ["https://example.com/work"],
+      audienceSize: "10k-50k",
+      contentLanguages: ["english"],
+      contentFormats: ["short_video"],
+      publishFrequency: "weekly",
+      productExperience: "2y",
+      motivation: "grow",
+      equipment: "iPhone",
+    });
     expect(body.applications[1].rejectionReason).toBeNull();
   });
 

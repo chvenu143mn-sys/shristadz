@@ -3,6 +3,7 @@ import { loadTrending } from "@/features/discover/loadTrending";
 import { apiVideo, apiCreatorCard, apiBrandCard, apiProduct } from "@/features/feed/mappers";
 import { TrendingNext } from "@/features/trending/TrendingNext";
 import "@/features/trending/trending.css";
+import { colors as C } from "@/design-system";
 
 export const dynamic = "force-dynamic";
 
@@ -44,18 +45,20 @@ export default async function TrendingPage() {
     loadError = true;
   }
   return (
-    <TrendingNext
-      loadError={loadError}
-      videos={data.videos.map(apiVideo)}
-      products={data.products.map((p) => {
-        const mapped = apiProduct(
-          { id: p.id, title: p.title, url: p.url, price: p.price, imageUrl: p.imageUrl },
-          null
-        );
-        return { ...mapped, brand: p.brand, videoId: p.videoId };
-      })}
-      creators={data.topCreators.map(apiCreatorCard)}
-      brands={data.topBrands.map(apiBrandCard)}
-    />
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "24px 20px 80px", color: C.ink }}>
+      <TrendingNext
+        loadError={loadError}
+        videos={data.videos.map(apiVideo)}
+        products={data.products.map((p) => {
+          const mapped = apiProduct(
+            { id: p.id, title: p.title, url: p.url, price: p.price, imageUrl: p.imageUrl },
+            null
+          );
+          return { ...mapped, brand: p.brand, videoId: p.videoId };
+        })}
+        creators={data.topCreators.map(apiCreatorCard)}
+        brands={data.topBrands.map(apiBrandCard)}
+      />
+    </div>
   );
 }

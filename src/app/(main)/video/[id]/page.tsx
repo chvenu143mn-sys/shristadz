@@ -6,6 +6,7 @@ import { videoShareUrl } from "@/lib/share";
 import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { VideoPlayerPageClient } from "./VideoPlayerPageClient";
 import { cache } from "react";
+import { colors as C } from "@/design-system";
 
 function signDetailUrls(raw: Record<string, unknown>): Record<string, unknown> {
   if (!isStreamConfigured()) return raw;
@@ -103,5 +104,9 @@ export default async function VideoPlayerPage({
     loadVideo(id).catch(() => null),
     loadSocialProof(id).catch(() => null),
   ]);
-  return <VideoPlayerPageClient key={id} id={id} initialVideo={initialVideo} socialProof={socialProof} />;
+  return (
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "28px 20px 80px", color: C.ink }}>
+      <VideoPlayerPageClient key={id} id={id} initialVideo={initialVideo} socialProof={socialProof} />
+    </div>
+  );
 }

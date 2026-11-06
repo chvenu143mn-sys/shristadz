@@ -34,7 +34,7 @@ describe("brandState (spec §10  -  8 cases over 7 labels)", () => {
     expect(s.label).toBe("Approved  -  Complete your brand profile");
   });
   it("BRAND, APPROVED application, profile complete -> ACTIVE", () => {
-    expect(brandState("BRAND", app("APPROVED"), true)).toMatchObject({ state: "ACTIVE", href: undefined });
+    expect(brandState("BRAND", app("APPROVED"), true)).toMatchObject({ state: "ACTIVE", href: "/brand/manage" });
   });
   it("SUSPENDED -> SUSPENDED regardless", () => {
     expect(brandState("SUSPENDED", null, true).state).toBe("SUSPENDED");

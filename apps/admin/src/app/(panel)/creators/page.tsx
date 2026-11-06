@@ -17,6 +17,7 @@ type CreatorRow = {
   videos: number;
   status: string;
   verified: boolean;
+  converted?: boolean;
   joined: string;
 };
 
@@ -76,7 +77,14 @@ export default function CreatorsPage() {
               {c.name}
               {c.verified && <VerifiedBadge size={13} />}
             </p>
-            <p className="text-micro text-ink-3">{c.handle}</p>
+            <p className="flex items-center gap-1 text-micro text-ink-3">
+              {c.handle}
+              {c.converted && (
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                  converted brand
+                </span>
+              )}
+            </p>
           </div>
         </div>
       ),

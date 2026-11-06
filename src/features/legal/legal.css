@@ -27,7 +27,7 @@
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding: 24px 20px 40px;
 }
 
 .lg-narrow { max-width: 640px; }
@@ -61,7 +61,7 @@
   color: var(--lg-ink-3);
 }
 
-.lg-stack { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+.lg-stack { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
 
 .lg-card {
   padding: 20px;

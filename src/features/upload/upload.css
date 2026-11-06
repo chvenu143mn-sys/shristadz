@@ -54,7 +54,7 @@
 .up-shell{max-width:720px;margin:0 auto;padding:0 16px}
 .up-pagePad{padding:16px 0 0}
 
-.up-steps{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto;padding:12px 16px 0;list-style:none}
+.up-steps{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto;padding:8px 16px 0;list-style:none}
 .up-step{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
 .up-step-btn{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;font:inherit}
 .up-step-dot{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:999px;border:1px solid var(--up-line-strong);font-size:11px;font-weight:700;color:var(--up-ink-3);font-variant-numeric:tabular-nums}
@@ -64,7 +64,7 @@
 .up-step[data-state="done"] .up-step-label,.up-step[data-state="current"] .up-step-label{color:var(--up-ink)}
 .up-step-line{flex:1;height:1px;background:var(--up-line);min-width:8px}
 
-.up-section{padding-top:20px}
+.up-section{padding-top:16px}
 .up-section-label{
   margin:0 0 4px;
   font-size:13px;font-weight:600;
@@ -74,7 +74,7 @@
   margin:0 0 12px;
   font-size:12px;line-height:1.5;color:var(--up-ink-3);
 }
-.up-divider{height:1px;background:var(--up-line);margin-top:20px}
+.up-divider{height:1px;background:var(--up-line);margin-top:16px}
 
 .up-dropzone{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
@@ -364,7 +364,7 @@
 .up-successCard{
   display:flex;flex-direction:column;align-items:center;gap:6px;
   width:100%;max-width:360px;
-  padding:32px 24px 28px;
+  padding:24px 20px 24px;
   border:1px solid var(--up-line);
   border-radius:16px;
   background:var(--up-surface);
@@ -372,7 +372,7 @@
 }
 .up-successBadge{
   display:flex;align-items:center;justify-content:center;
-  width:64px;height:64px;margin-bottom:10px;
+  width:56px;height:56px;margin-bottom:10px;
   border-radius:50%;
   background:var(--up-accent-cta);color:var(--color-ink);
   animation:up-successPop 420ms var(--ease-spring);

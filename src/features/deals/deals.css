@@ -47,7 +47,7 @@
 .dl-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
 
 .dl-chips {
-  display: flex; gap: 8px; padding: 12px 16px;
+  display: flex; gap: 8px; padding: 8px 16px;
   overflow-x: auto; scrollbar-width: none;
   position: sticky; top: 56px; z-index: var(--z-chrome);
   background: var(--dl-bg); border-bottom: 1px solid var(--dl-line);
@@ -63,7 +63,7 @@
 
 .dl-grid {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px; padding: 16px 0;
+  gap: 12px; padding: 12px 0;
 }
 .dl-card {
   display: flex; flex-direction: column; text-align: left;
@@ -104,20 +104,21 @@
   font-size: 13px; font-weight: 700; cursor: pointer;
 }
 .dl-empty {
-  margin: 24px 0; padding: 32px 20px; text-align: center;
+  margin: 16px 0 0; padding: 24px 16px; text-align: center;
   border: 1px solid var(--dl-line); border-radius: var(--dl-radius);
   background: var(--dl-surface);
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: calc(100dvh - 160px);
 }
 .dl-empty-title { font-size: 15px; font-weight: 700; color: var(--dl-ink); }
 .dl-empty-sub { font-size: 13px; color: var(--dl-ink-3); line-height: 1.5; max-width: 320px; }
-.dl-error { margin: 24px 0; padding: 24px; border: 1px solid var(--dl-line); border-radius: var(--dl-radius); text-align: center; }
+.dl-error { margin: 16px 0; padding: 20px; border: 1px solid var(--dl-line); border-radius: var(--dl-radius); text-align: center; }
 .dl-retry {
   margin-top: 12px; height: 36px; padding: 0 18px; border: 1px solid var(--color-line-strong);
   border-radius: var(--dl-radius); background: transparent; color: var(--dl-ink);
   font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.dl-skeleton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px 0; }
+.dl-skeleton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px 0; }
 .dl-sk-card { aspect-ratio: 0.78; border-radius: var(--dl-radius); background: var(--dl-surface); border: 1px solid var(--dl-line); }
 
 @media (min-width: 768px) {

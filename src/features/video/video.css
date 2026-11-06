@@ -255,10 +255,10 @@
 }
 .vp-cm-sortbtn--active { background: var(--color-ink); color: var(--color-bg); }
 .vp-cm-body { flex: 1; display: flex; flex-direction: column; padding: 16px 12px 0; min-height: 0; }
-.vp-cm-loading { display: flex; align-items: center; justify-content: center; padding: 64px 0; font-size: 12px; color: var(--cm-ink-3); }
+.vp-cm-loading { display: flex; align-items: center; justify-content: center; padding: 32px 0; font-size: 12px; color: var(--cm-ink-3); }
 .vp-cm-empty {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 64px 16px; text-align: center;
+  padding: 32px 16px; text-align: center;
 }
 .vp-cm-empty-icon { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; background: var(--cm-surface-2); color: var(--cm-ink-3); }
 .vp-cm-empty-title { margin-top: 16px; font-size: 16px; font-weight: 700; color: var(--cm-ink); }

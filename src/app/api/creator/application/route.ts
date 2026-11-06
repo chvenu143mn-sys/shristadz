@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     const v = validated.value;
     const supabase = await createClient();
 
-    const { data, error } = await supabase.rpc("submit_creator_application", {
+    const { data, error } = await supabase.rpc("submit_creator_application_v2", {
       p_user_id: user.id,
       p_display_name: v.displayName,
       p_tagline: v.tagline,

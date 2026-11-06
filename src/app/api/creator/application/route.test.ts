@@ -130,7 +130,7 @@ describe("POST /api/creator/application — new fields map to the RPC", () => {
     const res = await post(body);
     expect(res.status).toBe(200);
     expect(mocks.rpcCalls).toHaveLength(1);
-    expect(mocks.rpcCalls[0].name).toBe("submit_creator_application");
+    expect(mocks.rpcCalls[0].name).toBe("submit_creator_application_v2");
     const args = mocks.rpcCalls[0].args;
     expect(args.p_user_id).toBe("u1");
     expect(args.p_audience_size).toBe("10k-50k");

@@ -1,8 +1,8 @@
 # PRODUCTION RELEASE PLAN — Creator application RPC (IDOR + presence-aware v2)
 
-- **Branch:** `feat/creator-application-fields`
-- **Relevant commit:** `23291c0f`
-- **Status:** PLAN ONLY — no production SQL executed, nothing deployed.
+- **Branch:** `feat/creator-application-fields` → **merged to `main` `8b7f809e` (#135)**
+- **Relevant commits:** `23291c0f` (RPC), `72b84fa2` (plan-change PATCH), `c232ed80` (premium SaaS journey)
+- **Status:** ✅ EXECUTED — main + admin production deployments current on `8b7f809e3`; `GET /api/version` digest changed; login renders; admin gate 404 (protected).
 
 ---
 

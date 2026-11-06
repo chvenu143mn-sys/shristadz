@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getFlowState } from "@/lib/flow/server";
 import { isPublicPath, normalizePath, postAuthDestination } from "@/lib/flow/state";
 import { LoginClient } from "./LoginClient";
+import { colors as C } from "@/design-system";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,10 @@ export default async function LoginPage({
     redirect(target);
   }
 
-  return <LoginClient />;
+  return (
+    <div style={{ maxWidth: 420, margin: "0 auto", padding: "10vh 20px 80px", color: C.ink }}>
+      <LoginClient />
+    </div>
+  );
 }
 

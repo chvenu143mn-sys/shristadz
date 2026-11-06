@@ -59,5 +59,6 @@ export default async function TrendingPage() {
         creators={data.topCreators.map(apiCreatorCard)}
         brands={data.topBrands.map(apiBrandCard)}
       />
+    </div>
   );
 }

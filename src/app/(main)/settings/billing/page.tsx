@@ -20,6 +20,7 @@ import {
 } from "@/lib/account-paths";
 import { INTRO_OFFERS, STANDARD_PRICE_PAISE, toPlanOffer, type PlanOffer } from "@/lib/plan-presentation";
 import BillingClient from "./BillingClient";
+import CreatorJourney from "@/features/settings/CreatorJourney";
 
 export const dynamic = "force-dynamic";
 
@@ -172,6 +173,22 @@ export default async function BillingPage({
     }),
     brand: brandState(paths.role, paths.brandApplication, paths.brandProfileComplete),
   };
+
+  // The creator journey is a distinct, premium surface: apply → review →
+  // plan (Free entry / paid upgrades). Non-creator intents keep BillingClient.
+  if (intent === "creator") {
+    return (
+      <CreatorJourney
+        subscription={subscription}
+        quota={quota}
+        plans={plans}
+        approved={approved}
+        creatorPath={application.creator}
+        isCreator={isCreator}
+        prefill={{ name: user!.name ?? null, email: user!.email }}
+      />
+    );
+  }
 
   return (
     <BillingClient

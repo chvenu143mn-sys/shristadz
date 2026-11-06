@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { brandState, getAccountPaths } from "@/lib/account-paths";
 import { hasCreatorCapability } from "@/lib/entitlements";
+import { colors as C, radius as R } from "@/design-system";
 import { BrandApplicationClient, type BrandApplicationView } from "./BrandApplicationClient";
 
 export const dynamic = "force-dynamic";
@@ -46,18 +47,60 @@ export default async function BrandApplicationPage({
   const { data: categoriesData, error: categoriesError } = await supabase.from("Category").select("id, slug, name").order("name");
   const categories: Category[] = categoriesError ? [] : (Array.isArray(categoriesData) ? categoriesData : []);
 
+  const VIEW_TITLE: Record<BrandApplicationView, string> = {
+    intro: "Become a brand",
+    form: "Apply to become a brand",
+    pending: "Brand application under review",
+    "needs-changes": "Application needs changes",
+    approved: "Your brand is live",
+    "not-eligible": "Brand application",
+  };
+  const statusChip =
+    view === "pending"
+      ? { label: "Under review", color: C.ink4 }
+      : view === "needs-changes"
+        ? { label: "Needs changes", color: C.save }
+        : view === "approved"
+          ? { label: "Active", color: C.success }
+          : null;
+
   return (
-    <BrandApplicationClient
-      view={view}
-      application={application}
-      email={user.email}
-      categories={categories}
-      initial={{
-        brandRow,
-        creatorCapability,
-        rejectionReason: paths.brandApplication?.rejectionReason ?? null,
-        brandProfileComplete: paths.brandProfileComplete,
-      }}
-    />
+    <div style={{ width: "100%", maxWidth: 1440, margin: "0 auto", padding: "48px 40px 32px" }}>
+      <h1 style={{ fontSize: 36, lineHeight: 1.15, fontWeight: 750, letterSpacing: "-0.025em", color: C.ink, margin: "0 0 12px" }}>
+        {VIEW_TITLE[view]}
+      </h1>
+      {statusChip && (
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "8px 16px",
+            borderRadius: R.full,
+            border: `1px solid ${C.lineStrong}`,
+            fontSize: 14,
+            fontWeight: 600,
+            color: C.ink2,
+            background: C.surface,
+            marginBottom: 24,
+          }}
+        >
+          <span aria-hidden style={{ width: 8, height: 8, borderRadius: R.full, background: statusChip.color }} />
+          {statusChip.label}
+        </span>
+      )}
+      <BrandApplicationClient
+        view={view}
+        application={application}
+        email={user.email}
+        categories={categories}
+        initial={{
+          brandRow,
+          creatorCapability,
+          rejectionReason: paths.brandApplication?.rejectionReason ?? null,
+          brandProfileComplete: paths.brandProfileComplete,
+        }}
+      />
+    </div>
   );
 }

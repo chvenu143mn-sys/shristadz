@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   },
   resolveCalls: [] as { planId: string; cycle?: string }[],
   resolveResult: null as null | { razorpayPlanId: string },
-  fetchCalls: [] as { url: string; body: Record<string, unknown> }[],
+  fetchCalls: [] as { url: string; method: string; body: Record<string, unknown> }[],
 }));
 
 vi.mock("@/lib/session", () => ({ getCurrentUser: async () => mocks.user }));
@@ -75,8 +75,12 @@ beforeEach(() => {
   vi.stubEnv("RAZORPAY_KEY_SECRET", "test_secret");
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: unknown, init?: { body?: string }) => {
-      mocks.fetchCalls.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+    vi.fn(async (url: unknown, init?: { method?: string; body?: string }) => {
+      mocks.fetchCalls.push({
+        url: String(url),
+        method: String(init?.method ?? ""),
+        body: JSON.parse(String(init?.body)),
+      });
       return { ok: true, json: async () => ({ id: "sub_x" }) };
     })
   );
@@ -126,6 +130,28 @@ describe("POST /api/billing/plan-change  -  billing cycle (F6)", () => {
     const res = await post({ toPlanId: "GOLD" });
     expect(res.status).toBe(200);
     expect(mocks.resolveCalls).toContainEqual({ planId: "GOLD", cycle: "monthly" });
+  });
+});
+
+// Razorpay's subscription update endpoint is PATCH /v1/subscriptions/:id with
+// only updatable fields (plan_id, quantity, remaining_count, schedule_change_at)
+// in the body. A POST or extra fields (e.g. notes) returns 404/400 — this was
+// a live defect reproduced on staging (release blocker, fixed here).
+describe("POST /api/billing/plan-change  -  Razorpay API contract (release)", () => {
+  it("calls PATCH /v1/subscriptions/{ref} with plan_id only", async () => {
+    const res = await post({ toPlanId: "GOLD" });
+    expect(res.status).toBe(200);
+    expect(mocks.fetchCalls).toHaveLength(1);
+    const call = mocks.fetchCalls[0];
+    expect(call.method).toBe("PATCH");
+    expect(call.url).toBe("https://api.razorpay.com/v1/subscriptions/sub_L5xQRjmOL2UZdK");
+    expect(call.body).toEqual({ plan_id: "plan_GOLD_Y" });
+  });
+
+  it("never sends notes or user-derived fields to Razorpay", async () => {
+    await post({ toPlanId: "GOLD" });
+    expect(mocks.fetchCalls[0].body).not.toHaveProperty("notes");
+    expect(mocks.fetchCalls[0].body).not.toHaveProperty("getnayi_user_id");
   });
 });
 

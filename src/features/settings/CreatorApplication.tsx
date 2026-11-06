@@ -10,7 +10,7 @@ import {
   planDisplayName,
   type PlanOffer,
 } from "@/lib/plan-presentation";
-import { validateCreatorDisplayName } from "@/lib/applications";
+import { validateCreatorApplicationFields, CREATOR_AUDIENCE_SIZES, CREATOR_CONTENT_FORMATS, CREATOR_PUBLISH_FREQUENCIES, CREATOR_LANGUAGES } from "@/lib/applications";
 
 import "@/features/settings/billing.css";
 
@@ -27,6 +27,15 @@ type ExistingApplication = {
   youtubeHandle?: string | null;
   websiteUrl?: string | null;
   contentSampleUrl?: string | null;
+  contentSampleType?: string | null;
+  portfolioUrls?: string[] | null;
+  audienceSize?: string | null;
+  contentLanguages?: string[] | null;
+  contentFormats?: string[] | null;
+  publishFrequency?: string | null;
+  productExperience?: string | null;
+  motivation?: string | null;
+  equipment?: string | null;
 };
 export function CreatorApplication({
   subscriptionPlan,
@@ -72,6 +81,13 @@ export function CreatorApplication({
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [contentSampleUrl, setContentSampleUrl] = useState("");
   const [contentSampleType, setContentSampleType] = useState<string | null>(null);
+  const [audienceSize, setAudienceSize] = useState<string | null>(null);
+  const [contentLanguages, setContentLanguages] = useState<string[]>([]);
+  const [contentFormats, setContentFormats] = useState<string[]>([]);
+  const [publishFrequency, setPublishFrequency] = useState<string | null>(null);
+  const [productExperience, setProductExperience] = useState("");
+  const [motivation, setMotivation] = useState("");
+  const [equipment, setEquipment] = useState("");
 
   useEffect(() => {
     async function loadApplication() {
@@ -90,6 +106,14 @@ export function CreatorApplication({
             setYoutubeHandle(json.application.youtubeHandle ?? "");
             setWebsiteUrl(json.application.websiteUrl ?? "");
             setContentSampleUrl(json.application.contentSampleUrl ?? "");
+            setContentSampleType(json.application.contentSampleType ?? null);
+            setAudienceSize(json.application.audienceSize ?? null);
+            setContentLanguages(Array.isArray(json.application.contentLanguages) ? json.application.contentLanguages : []);
+            setContentFormats(Array.isArray(json.application.contentFormats) ? json.application.contentFormats : []);
+            setPublishFrequency(json.application.publishFrequency ?? null);
+            setProductExperience(json.application.productExperience ?? "");
+            setMotivation(json.application.motivation ?? "");
+            setEquipment(json.application.equipment ?? "");
             setPhase("plan");
             if (json.application.status === "APPROVED") {
               setPhase("submitted");
@@ -177,11 +201,30 @@ export function CreatorApplication({
   };
 
   const handleApply = async () => {
-    const nameCheck = validateCreatorDisplayName(displayName);
-    if (!nameCheck.ok) {
-      setError(nameCheck.error);
+    const check = validateCreatorApplicationFields({
+      displayName,
+      tagline,
+      bio,
+      categoryId,
+      instagramHandle,
+      youtubeHandle,
+      websiteUrl,
+      contentSampleUrl,
+      contentSampleType,
+      portfolioUrls: [],
+      audienceSize,
+      contentLanguages,
+      contentFormats,
+      publishFrequency,
+      productExperience,
+      motivation,
+      equipment,
+    });
+    if (!check.ok) {
+      setError(check.error);
       return;
     }
+    const v = check.value;
 
     setSubmitting(true);
     setError(null);
@@ -191,15 +234,22 @@ export function CreatorApplication({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          displayName: displayName.trim(),
-          tagline: tagline.trim() || null,
-          bio: bio.trim() || null,
-          categoryId: categoryId || null,
-          instagramHandle: instagramHandle.trim() || null,
-          youtubeHandle: youtubeHandle.trim() || null,
-          websiteUrl: websiteUrl.trim() || null,
-          contentSampleUrl: contentSampleUrl.trim() || null,
-          contentSampleType: contentSampleType,
+          displayName: v.displayName,
+          tagline: v.tagline,
+          bio: v.bio,
+          categoryId: v.categoryId,
+          instagramHandle: v.instagramHandle,
+          youtubeHandle: v.youtubeHandle,
+          websiteUrl: v.websiteUrl,
+          contentSampleUrl: v.contentSampleUrl,
+          contentSampleType: v.contentSampleType,
+          audienceSize: v.audienceSize,
+          contentLanguages: v.contentLanguages,
+          contentFormats: v.contentFormats,
+          publishFrequency: v.publishFrequency,
+          productExperience: v.productExperience,
+          motivation: v.motivation,
+          equipment: v.equipment,
         }),
       });
 
@@ -416,6 +466,115 @@ export function CreatorApplication({
               <option value="haul">Haul</option>
               <option value="demo">Demo/tutorial</option>
             </select>
+          </div>
+
+          <div className="au-caption" style={{ marginTop: 4, marginBottom: 0 }}>
+            Audience &amp; reach
+          </div>
+
+          <div className="au-field">
+            <select
+              className="au-fieldBox"
+              value={audienceSize || ""}
+              onChange={(e) => setAudienceSize(e.target.value || null)}
+            >
+              <option value="">Audience size (optional)</option>
+              {CREATOR_AUDIENCE_SIZES.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="au-field">
+            <span className="au-caption" style={{ marginBottom: 4 }}>Content languages (optional)</span>
+            <div className="au-chipRow" style={{ flexWrap: "wrap", gap: 8 }}>
+              {CREATOR_LANGUAGES.map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  onClick={() =>
+                    setContentLanguages((prev) =>
+                      prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang]
+                    )
+                  }
+                  className={contentLanguages.includes(lang) ? "au-chip au-chip--active" : "au-chip"}
+                >
+                  {lang}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="au-field">
+            <span className="au-caption" style={{ marginBottom: 4 }}>Content formats (optional)</span>
+            <div className="au-chipRow" style={{ flexWrap: "wrap", gap: 8 }}>
+              {CREATOR_CONTENT_FORMATS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() =>
+                    setContentFormats((prev) =>
+                      prev.includes(f) ? prev.filter((x) => x !== f) : [...prev, f]
+                    )
+                  }
+                  className={contentFormats.includes(f) ? "au-chip au-chip--active" : "au-chip"}
+                >
+                  {f.replace(/_/g, " ")}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="au-field">
+            <select
+              className="au-fieldBox"
+              value={publishFrequency || ""}
+              onChange={(e) => setPublishFrequency(e.target.value || null)}
+            >
+              <option value="">Publishing frequency (optional)</option>
+              {CREATOR_PUBLISH_FREQUENCIES.map((f) => (
+                <option key={f} value={f}>{f}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="au-caption" style={{ marginTop: 4, marginBottom: 0 }}>
+            Experience &amp; background
+          </div>
+
+          <div className="au-field">
+            <textarea
+              className="au-fieldBox"
+              placeholder="Previous product-content experience (optional)"
+              value={productExperience}
+              onChange={(e) => setProductExperience(e.target.value)}
+              rows={2}
+              maxLength={500}
+              style={{ resize: "vertical" }}
+            />
+          </div>
+
+          <div className="au-field">
+            <textarea
+              className="au-fieldBox"
+              placeholder="Why do you want to create on Getnayi? (optional)"
+              value={motivation}
+              onChange={(e) => setMotivation(e.target.value)}
+              rows={2}
+              maxLength={500}
+              style={{ resize: "vertical" }}
+            />
+          </div>
+
+          <div className="au-field">
+            <input
+              type="text"
+              className="au-fieldBox"
+              placeholder="Equipment you use (optional)"
+              value={equipment}
+              onChange={(e) => setEquipment(e.target.value)}
+              maxLength={300}
+            />
           </div>
         </div>
 

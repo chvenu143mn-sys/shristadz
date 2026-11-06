@@ -307,7 +307,7 @@ test.describe("Application RPC authorization", () => {
     if (errors.length) throw new Error(`[cleanup] ${errors.length} error(s):\n- ${errors.join("\n- ")}`);
   });
 
-  test("submit_creator_application cannot be called for ANOTHER user (IDOR fix)", async ({ context, request }) => {
+  test("submit_creator_application_v2 cannot be called for ANOTHER user (IDOR pin)", async ({ context, request }) => {
     await loginAsFreshUser(context);
     const victim = (await service().auth.admin.createUser({
       email: `e2e-victim-${Date.now()}@getnayi.test`, password: "E2e-Pass-1x!", email_confirm: true,
@@ -315,11 +315,11 @@ test.describe("Application RPC authorization", () => {
     victimId = victim.id;
     const token = await accessTokenFrom(context);
     const res = await request.post(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/submit_creator_application`,
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/submit_creator_application_v2`,
       {
         headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: `Bearer ${token}`,
                    "Content-Type": "application/json" },
-        data: { p_user_id: victim.id, p_display_name: "stolen identity" },
+        data: { p_data: { p_user_id: victim.id, p_display_name: "stolen identity" } },
       }
     );
     expect(res.status()).toBeGreaterThanOrEqual(400);           // RED today: succeeds

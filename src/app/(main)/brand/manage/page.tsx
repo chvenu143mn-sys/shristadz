@@ -36,7 +36,7 @@ export default async function BrandManagePage() {
       </section>
 
       <section style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-        <Link href={`/brand/${user.id}`} style={{ display: "inline-flex", alignItems: "center", minHeight: 46, padding: "0 22px", borderRadius: R.rmd, background: C.accentCta, color: "#FFFFFF", fontWeight: 650, fontSize: 15, textDecoration: "none" }}>
+        <Link href={`/brand/${user.id}`} style={{ display: "inline-flex", alignItems: "center", minHeight: 46, padding: "0 22px", borderRadius: R.rmd, background: C.accentCta, color: C.accentInk, fontWeight: 650, fontSize: 15, textDecoration: "none" }}>
           View public profile
         </Link>
         <Link href="/deals" style={{ display: "inline-flex", alignItems: "center", minHeight: 46, padding: "0 22px", borderRadius: R.rmd, border: `1px solid ${C.lineStrong}`, color: C.ink, fontWeight: 650, fontSize: 15, textDecoration: "none" }}>

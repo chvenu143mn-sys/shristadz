@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-06 (final update 2026-11-06)
 - **Branch:** `feat/creator-application-fields`
-- **Commits:** `3954eb00` (implementation) → `e6af37d6` (PGRST203 fix) → worktree edits (uncommitted)
+- **Commits:** `3954eb00` (implementation) → `e6af37d6` (PGRST203 fix) → `23291c0f` (release-ready commit: pinned v2 + presence semantics + screening-field passthrough + tests/docs)
 - **Mode:** isolated staging only; production untouched; nothing pushed.
 
 ---
@@ -172,9 +172,12 @@ Screenshots: `outputs/staging-creator-billing-active.png`, `staging-creator-uplo
   updates made).
 - **Razorpay card entry:** cross-origin iframe, cannot be automated; manual
   procedure provided (P1).
-- **`plan-change` to Gold with synthetic subscription id:** upstream Razorpay
-  404 expected; requires a real test subscription (created by the manual card step)
-  to complete.
+- **`plan-change` to Gold (500):** root-caused as an **application defect**, not
+  a fixture artifact — the route calls `POST /v1/subscriptions/{ref}` while
+  Razorpay's update endpoint is `PATCH /v1/subscriptions/:id` (404 “no Route
+  matched”, reproduced against the API), and the body sends `notes`, which is
+  not an updatable field. Fix recommended in
+  `docs/release/PRODUCTION_RELEASE_PLAN_2026-11-06.md` (§10.1).
 
 ## Risk notes
 

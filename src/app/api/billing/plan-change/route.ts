@@ -169,7 +169,7 @@ const resolved = resolveRazorpayPlan(toPlanId, currentCycle);
       const response = await fetch(
         `https://api.razorpay.com/v1/subscriptions/${subscription.providerRef}`,
         {
-          method: "POST",
+          method: "PATCH",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Basic ${auth}`,
@@ -177,10 +177,6 @@ const resolved = resolveRazorpayPlan(toPlanId, currentCycle);
           },
           body: JSON.stringify({
             plan_id: targetRazorpayPlanId,
-            notes: {
-              getnayi_user_id: user.id,
-              getnayi_plan_change: `${subscription.plan}_to_${toPlanId}`,
-            },
           }),
         }
       );

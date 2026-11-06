@@ -56,7 +56,7 @@ export default function BrandProfilePage({
           <button type="button" onClick={goBack} className="br-backbtn" aria-label="Back">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
-          <span className="br-topbar-title">{brand.name}</span>
+          <span className="br-topbar-title" style={{ fontSize: 20, fontWeight: 750, letterSpacing: "-0.015em" }}>{brand.name}</span>
         </div>
         {isOwn && <PostDealSheet />}
         <button

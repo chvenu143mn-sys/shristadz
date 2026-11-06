@@ -92,10 +92,10 @@ export default function CreatorWorkspaceClient({
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
               <Avatar src={user.image ?? undefined} alt={user.name ?? user.username} size={40} />
               <div>
-                <h1 className="au-title" style={{ textAlign: "left", marginBottom: 0 }}>
+                <h1 className="au-title" style={{ textAlign: "left", marginBottom: 0, fontSize: 30, fontWeight: 750, letterSpacing: "-0.02em" }}>
                   {user.name ?? user.username}
                 </h1>
-                <p className="au-sub" style={{ textAlign: "left", marginTop: 4 }}>
+                <p className="au-sub" style={{ textAlign: "left", marginTop: 4, fontSize: 15, color: C.ink3 }}>
                   @{user.username} · {subscription.plan} plan
                 </p>
               </div>

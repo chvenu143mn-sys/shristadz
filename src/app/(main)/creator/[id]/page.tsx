@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
 import { apiCreator, apiVideo, type RawCreator, type RawVideo } from "@/features/feed/mappers";
 import CreatorClient from "./CreatorClient";
+import { colors as C } from "@/design-system";
 
 export const dynamic = "force-dynamic";
 
@@ -36,11 +37,13 @@ export default async function CreatorProfilePage({ params }: { params: Promise<{
   const initialFollowing = Boolean((creator as { isFollowing?: unknown } | null)?.isFollowing);
 
   return (
-    <CreatorClient
-      creator={apiCreator(creator as unknown as RawCreator)}
-      videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
-      viewerId={viewer?.id ?? null}
-      initialFollowing={initialFollowing}
-    />
+    <div style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 20px 80px", color: C.ink }}>
+      <CreatorClient
+        creator={apiCreator(creator as unknown as RawCreator)}
+        videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
+        viewerId={viewer?.id ?? null}
+        initialFollowing={initialFollowing}
+      />
+    </div>
   );
 }

@@ -102,6 +102,51 @@ export default function CreatorWorkspaceClient({
             </div>
           </div>
 
+          {/* Approved first-run banner: merge of creator hub into workspace */}
+          {!creatorSetupComplete && (
+            <div
+              role="status"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 16,
+                flexWrap: "wrap",
+                padding: "16px 20px",
+                marginBottom: 20,
+                borderRadius: R.rlg,
+                border: `1px solid ${C.lineStrong}`,
+                background: C.surface,
+              }}
+            >
+              <div>
+                <p style={{ margin: 0, fontSize: 16, fontWeight: 700, color: C.ink }}>You are approved. One more step.</p>
+                <p style={{ margin: "4px 0 0", fontSize: 14, color: C.ink3 }}>
+                  Finish your creator profile to unlock your full workspace.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push("/creator/setup")}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: 44,
+                  padding: "0 20px",
+                  borderRadius: R.rmd,
+                  border: "1px solid transparent",
+                  background: C.accentCta,
+                  color: C.accentInk,
+                  fontWeight: 650,
+                  fontSize: 15,
+                  cursor: "pointer",
+                }}
+              >
+                Continue setup
+              </button>
+            </div>
+          )}
+
           {showFreeUpsell(subscription.plan) && (
             <div
               role="status"

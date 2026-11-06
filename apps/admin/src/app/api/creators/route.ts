@@ -18,14 +18,29 @@ export async function GET(request: NextRequest) {
         id, name, username, role, isVerified, followerCount, videoCount, createdAt,
         creatorProfile:CreatorProfile(displayName, tagline)
       `)
-      .eq("role", "CREATOR")
+      .in("role", ["CREATOR", "BRAND"])
       .order("followerCount", { ascending: false })
-      .limit(200);
+      .limit(500);
     if (error) throw error;
+
+    // Converted brands: role=BRAND with an APPROVED creator application
+    // (SP1 creator capability). They are creators for UI purposes.
+    const ids = (users ?? []).map((u: any) => u.id);
+    let approvedMap = new Map<string, boolean>();
+    if (ids.length > 0) {
+      const { data: apps, error: appsErr } = await admin
+        .from("CreatorApplication")
+        .select("userId")
+        .eq("status", "APPROVED")
+        .in("userId", ids);
+      if (appsErr) throw appsErr;
+      approvedMap = new Map((apps ?? []).map((a: any) => [a.userId, true]));
+    }
 
     const rows = (users ?? [])
       .map((u: any) => {
         const profile = Array.isArray(u.creatorProfile) ? u.creatorProfile?.[0] : u.creatorProfile;
+        const converted = u.role === "BRAND" && approvedMap.has(u.id);
         return {
           id: u.id,
           name: profile?.displayName || u.name || u.username,
@@ -34,10 +49,12 @@ export async function GET(request: NextRequest) {
           videos: u.videoCount ?? 0,
           status: u.role === "SUSPENDED" ? "suspended" : "active",
           verified: u.isVerified,
+          converted,
           joined: u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
         };
       })
-      .filter((c) => !q || c.name.toLowerCase().includes(q) || c.handle.toLowerCase().includes(q));
+      .filter((c: any) => c.converted || c.status !== "suspended")
+      .filter((c: any) => !q || c.name.toLowerCase().includes(q) || c.handle.toLowerCase().includes(q));
 
     return NextResponse.json({ creators: rows, total: rows.length });
   } catch (error) {

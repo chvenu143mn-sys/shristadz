@@ -8,6 +8,7 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { FileCheck2, Search } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { groupApplicationPayload, type ApplicationFieldGroup } from "@/lib/application-fields";
 
 const kindFilters = ["all", "brand", "creator", "elite"] as const;
 const statusFilters = ["all", "pending", "review", "approved", "rejected", "requested"] as const;
@@ -347,14 +348,29 @@ export default function ApplicationsPage() {
                 </div>
               )}
             </dl>
-            <dl className="mt-5 space-y-2 text-label">
-              {Object.entries(sheetRow.payload).map(([key, value]) => (
-                <div key={key} className="flex justify-between gap-4">
-                  <dt className="text-ink-3">{key}</dt>
-                  <dd className="max-w-[60%] break-words text-right text-ink">{value ?? " - "}</dd>
+            {(() => {
+              const groups: ApplicationFieldGroup[] = groupApplicationPayload(
+                sheetRow.payload,
+                sheetRow.kind === "brand" ? "brand" : "creator"
+              );
+              return groups.map((group) => (
+                <div key={group.label} className="mt-5">
+                  <h3 className="text-micro font-semibold uppercase tracking-wide text-ink-3">
+                    {group.label}
+                  </h3>
+                  <dl className="mt-2 space-y-2 text-label">
+                    {group.fields.map((field) => (
+                      <div key={field.key} className="flex justify-between gap-4">
+                        <dt className="text-ink-3">{field.label}</dt>
+                        <dd className="max-w-[60%] break-words text-right text-ink">
+                          {field.value || " - "}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
-              ))}
-            </dl>
+              ));
+            })()}
             <label className="mt-5 block">
               <span className="text-micro text-ink-3">Feedback to applicant (required to reject)</span>
               <textarea

@@ -297,6 +297,41 @@ export function resolveDestination(state: FlowState, pathname: string): string |
 export const CREATOR_BILLING_PATH = "/settings/billing?intent=creator";
 
 /**
+ * The creator-journey status ladder, pure and unit-testable.
+ *
+ * This is the one place that decides whether an authenticated user with creator
+ * capability is awaiting a subscription, awaiting setup, or active. Extracted
+ * from getFlowState so every legal transition can be tested without mocking
+ * RPCs. Admins skip the two creator gates (they are never made to subscribe or
+ * finish setup) but an admin who IS an entitled, set-up creator still resolves
+ * to CREATOR_ACTIVE.
+ *
+ * Transition rules (one status per user):
+ *   - no capability            -> ONBOARDING_COMPLETE (consumer)
+ *   - capability, not entitled -> CREATOR_SUBSCRIPTION_REQUIRED
+ *   - capability, entitled, not set up -> CREATOR_SETUP_REQUIRED
+ *   - capability, entitled, set up      -> CREATOR_ACTIVE
+ * An approved application alone (capability) NEVER bypasses the subscription
+ * requirement: the ladder is sequential and there is no direct path from
+ * "approved" to "active" without a paid, ACTIVE subscription.
+ */
+export function resolveCreatorJourneyStatus(input: {
+  hasCapability: boolean;
+  subscriptionEntitled: boolean;
+  creatorSetupComplete: boolean;
+  isAdminAccount: boolean;
+}): FlowStatus {
+  if (!input.hasCapability) return "ONBOARDING_COMPLETE";
+  if (!input.subscriptionEntitled) {
+    return input.isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SUBSCRIPTION_REQUIRED";
+  }
+  if (!input.creatorSetupComplete) {
+    return input.isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
+  }
+  return "CREATOR_ACTIVE";
+}
+
+/**
  * The one place that answers "where does this authenticated user belong?".
  * Every other redirect target in the app is derived from this, so the creator
  * journey (become creator -> plan & billing -> creator setup -> workspace) has

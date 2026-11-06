@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
-import { validateCreatorDisplayName } from "@/lib/applications";
+import { validateCreatorApplicationFields } from "@/lib/applications";
 
 export async function GET(request: Request) {
   try {
@@ -42,45 +42,36 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}));
 
-    const {
-      displayName,
-      tagline,
-      bio,
-      categoryId,
-      instagramHandle,
-      youtubeHandle,
-      websiteUrl,
-      contentSampleUrl,
-      contentSampleType,
-      portfolioUrls,
-    } = body;
-
-    const displayNameCheck = validateCreatorDisplayName(displayName);
-    if (!displayNameCheck.ok) {
+    const validated = validateCreatorApplicationFields(body);
+    if (!validated.ok) {
       return NextResponse.json(
-        { error: { code: "VALIDATION", message: displayNameCheck.error } },
+        { error: { code: "VALIDATION", message: validated.error } },
         { status: 400 }
       );
     }
 
-    const portfolio = Array.isArray(portfolioUrls)
-      ? portfolioUrls.filter((u: unknown) => typeof u === "string" && u.length > 0).slice(0, 10)
-      : [];
-
+    const v = validated.value;
     const supabase = await createClient();
 
     const { data, error } = await supabase.rpc("submit_creator_application", {
       p_user_id: user.id,
-      p_display_name: displayNameCheck.value,
-      p_tagline: tagline ?? null,
-      p_bio: bio ?? null,
-      p_category_id: categoryId ?? null,
-      p_instagram_handle: instagramHandle ?? null,
-      p_youtube_handle: youtubeHandle ?? null,
-      p_website_url: websiteUrl ?? null,
-      p_content_sample_url: contentSampleUrl ?? null,
-      p_content_sample_type: contentSampleType ?? null,
-      p_portfolio_urls: portfolio,
+      p_display_name: v.displayName,
+      p_tagline: v.tagline,
+      p_bio: v.bio,
+      p_category_id: v.categoryId,
+      p_instagram_handle: v.instagramHandle,
+      p_youtube_handle: v.youtubeHandle,
+      p_website_url: v.websiteUrl,
+      p_content_sample_url: v.contentSampleUrl,
+      p_content_sample_type: v.contentSampleType,
+      p_portfolio_urls: v.portfolioUrls,
+      p_audience_size: v.audienceSize,
+      p_content_languages: v.contentLanguages,
+      p_content_formats: v.contentFormats,
+      p_publish_frequency: v.publishFrequency,
+      p_product_experience: v.productExperience,
+      p_motivation: v.motivation,
+      p_equipment: v.equipment,
     });
 
     if (error) {

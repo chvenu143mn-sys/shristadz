@@ -1,0 +1,159 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { POST } from "./route";
+
+const mocks = vi.hoisted(() => ({
+  user: null as null | { id: string; email: string },
+  rpcResult: { data: [{ applicationId: "a1" }], error: null } as {
+    data: unknown;
+    error: { message: string } | null;
+  },
+  rpcCalls: [] as { name: string; args: Record<string, unknown> }[],
+}));
+
+vi.mock("@/lib/session", () => ({ getCurrentUser: async () => mocks.user }));
+
+vi.mock("@/lib/rate-limit", () => ({
+  ipKey: () => "1.2.3.4",
+  rateLimit: async () => ({ ok: true }),
+  rateLimitedResponse: (_ms: number, msg: string) =>
+    new Response(JSON.stringify({ error: { message: msg } }), { status: 429 }),
+  SIGNUP: { limit: 3, windowMs: 60_000 },
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    rpc: async (name: string, args: Record<string, unknown>) => {
+      mocks.rpcCalls.push({ name, args });
+      return mocks.rpcResult;
+    },
+  }),
+}));
+
+function post(body: Record<string, unknown>) {
+  return POST(
+    new Request("http://localhost/api/creator/application", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  );
+}
+
+const MINIMAL = {
+  displayName: "Priya Creates",
+  tagline: "Beauty reviews",
+};
+
+describe("POST /api/creator/application — validation", () => {
+  beforeEach(() => {
+    mocks.user = { id: "u1", email: "creator@example.com" };
+    mocks.rpcCalls = [];
+    mocks.rpcResult = { data: [{ applicationId: "a1" }], error: null };
+  });
+
+  it("401s without a session", async () => {
+    mocks.user = null;
+    const res = await post(MINIMAL);
+    expect(res.status).toBe(401);
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+
+  it("400s on invalid audienceSize", async () => {
+    const res = await post({ ...MINIMAL, audienceSize: "1billion" });
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.error.code).toBe("VALIDATION");
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+
+  it("400s on an unlisted content format", async () => {
+    const res = await post({ ...MINIMAL, contentFormats: ["meme"] });
+    expect(res.status).toBe(400);
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+
+  it("400s on an unlisted content language", async () => {
+    const res = await post({ ...MINIMAL, contentLanguages: ["klingon"] });
+    expect(res.status).toBe(400);
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+
+  it("400s on an unlisted publish frequency", async () => {
+    const res = await post({ ...MINIMAL, publishFrequency: "hourly" });
+    expect(res.status).toBe(400);
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+
+  it("400s when a free-text field exceeds its cap", async () => {
+    const res = await post({ ...MINIMAL, motivation: "x".repeat(501) });
+    expect(res.status).toBe(400);
+    expect(mocks.rpcCalls).toHaveLength(0);
+  });
+
+  it("accepts an old-style submission (back-compat): only original fields", async () => {
+    const res = await post(MINIMAL);
+    expect(res.status).toBe(200);
+    expect(mocks.rpcCalls).toHaveLength(1);
+    // New structured fields default to null/[] without breaking the call.
+    expect(mocks.rpcCalls[0].args.p_audience_size).toBeNull();
+    expect(mocks.rpcCalls[0].args.p_content_formats).toEqual([]);
+  });
+});
+
+describe("POST /api/creator/application — new fields map to the RPC", () => {
+  beforeEach(() => {
+    mocks.user = { id: "u1", email: "creator@example.com" };
+    mocks.rpcCalls = [];
+    mocks.rpcResult = { data: [{ applicationId: "a1" }], error: null };
+  });
+
+  it("passes every screening field through", async () => {
+    const body = {
+      displayName: "Priya Creates",
+      tagline: "Beauty reviews",
+      bio: "5 years of beauty content",
+      categoryId: "cat_1",
+      instagramHandle: "@priya",
+      youtubeHandle: "priya",
+      websiteUrl: "https://priya.example",
+      contentSampleUrl: "https://youtu.be/abc",
+      contentSampleType: "video",
+      portfolioUrls: ["https://example.com/work"],
+      audienceSize: "10k-50k",
+      contentLanguages: ["english", "hindi"],
+      contentFormats: ["short_video", "other"],
+      publishFrequency: "weekly",
+      productExperience: "Affiliate content for 2 years",
+      motivation: "Reach Indian shoppers",
+      equipment: "iPhone 14",
+    };
+    const res = await post(body);
+    expect(res.status).toBe(200);
+    expect(mocks.rpcCalls).toHaveLength(1);
+    expect(mocks.rpcCalls[0].name).toBe("submit_creator_application");
+    const args = mocks.rpcCalls[0].args;
+    expect(args.p_user_id).toBe("u1");
+    expect(args.p_audience_size).toBe("10k-50k");
+    expect(args.p_content_languages).toEqual(["english", "hindi"]);
+    expect(args.p_content_formats).toEqual(["short_video", "other"]);
+    expect(args.p_publish_frequency).toBe("weekly");
+    expect(args.p_product_experience).toBe("Affiliate content for 2 years");
+    expect(args.p_motivation).toBe("Reach Indian shoppers");
+    expect(args.p_equipment).toBe("iPhone 14");
+  });
+
+  it("handles a partial submission: only some screening fields", async () => {
+    const res = await post({
+      displayName: "Partial Creator",
+      audienceSize: "0-10k",
+      contentFormats: ["other"],
+    });
+    expect(res.status).toBe(200);
+    const args = mocks.rpcCalls[0].args;
+    expect(args.p_audience_size).toBe("0-10k");
+    expect(args.p_content_formats).toEqual(["other"]);
+    expect(args.p_content_languages).toEqual([]);
+    expect(args.p_publish_frequency).toBeNull();
+    expect(args.p_motivation).toBeNull();
+  });
+});

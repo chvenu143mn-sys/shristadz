@@ -9,6 +9,7 @@ import { readVerifiedMfaSession } from "@/lib/mfa-session";
 import { beginRenderTiming } from "@/lib/server-timing-render";
 import {
   INITIAL_FLOW_STATE,
+  resolveCreatorJourneyStatus,
   resolveDestination,
   type FlowState,
   type FlowStatus,
@@ -399,10 +400,12 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     // they must keep the upload affordance; conversely a free-plan creator
     // resolves to a "required" status but is still allowed to upload.
     canUpload = hasCapability;
-    if (!hasCapability) status = "ONBOARDING_COMPLETE";
-    else if (!subscriptionEntitled) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SUBSCRIPTION_REQUIRED";
-    else if (!creatorSetupComplete) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
-    else status = "CREATOR_ACTIVE";
+    status = resolveCreatorJourneyStatus({
+      hasCapability,
+      subscriptionEntitled,
+      creatorSetupComplete,
+      isAdminAccount,
+    });
   }
   timing?.mark("flow_gate_done", "flow state fully resolved");
 

@@ -997,6 +997,27 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     notes: "CMS media library read/add.",
     defaults: { GET: adminRead(60), POST: adminWrite(20) },
   },
+  {
+    pattern: "/api/cms/media/[id]",
+    category: "write",
+    auth: "admin",
+    notes: "CMS media delete.",
+    defaults: { DELETE: adminRead(10) },
+  },
+  {
+    pattern: "/api/cms/pages",
+    category: "read",
+    auth: "admin",
+    notes: "CMS SEO pages list (GET) and create (POST).",
+    defaults: { GET: adminRead(60), POST: adminWrite(20) },
+  },
+  {
+    pattern: "/api/cms/pages/[id]",
+    category: "write",
+    auth: "admin",
+    notes: "CMS SEO page update (PATCH) and delete (DELETE).",
+    defaults: { PATCH: adminWrite(20), DELETE: adminRead(10) },
+  },
 
   /* users */
   {
@@ -1575,6 +1596,9 @@ export type AdminRateLimitKey =
   | "me-change-password"
   | "cms"
   | "cms-id"
+  | "cms-media-id"
+  | "cms-pages"
+  | "cms-pages-id"
   | "webhooks";
 
 /* -------------------------------------------------------------------------- */

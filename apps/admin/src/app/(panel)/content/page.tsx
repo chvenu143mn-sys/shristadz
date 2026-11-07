@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
-import { Plus, Search, Trash2, History, Send, Check } from "lucide-react";
+import { Plus, Search, Trash2, History, Send, Check, Link2 } from "lucide-react";
 
 type Entry = {
   id: string;
@@ -27,34 +27,84 @@ type Version = {
   created_at: string;
 };
 
-type Setting = { key: string; value: string; description: string | null; updated_at: string };
+type CmsPage = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  robots: string;
+  is_active: boolean;
+  updated_at: string;
+};
 
-const TABS = ["Content", "Settings", "Media"] as const;
+type MediaRow = {
+  id: string;
+  url: string;
+  alt: string | null;
+  media_type: string;
+  filename: string | null;
+  created_at: string;
+};
+
+const TABS = ["Content", "Site settings", "SEO pages", "Media"] as const;
 type Tab = (typeof TABS)[number];
+
+// Plain-English labels for the technical type values.
+const TYPE_LABELS: Record<string, string> = {
+  text: "Short text",
+  textarea: "Long text",
+  link: "Link",
+  image: "Image URL",
+  richtext: "Formatted text",
+};
+const TYPE_OPTIONS = ["text", "textarea", "link", "image", "richtext"];
+
+// Friendly labels for well-known site settings (keys live in cms_content so
+// published values flow to the public site through the normal RPC).
+const SETTING_LABELS: Record<string, string> = {
+  "site.name": "Site name",
+  "site.tagline": "Tagline",
+  "site.copyright": "Copyright line",
+  "contact.support_email": "Support email",
+  "seo.default_title": "Default page title (SEO)",
+  "seo.default_description": "Default page description (SEO)",
+};
+const SETTING_PREFIXES = ["site.", "seo.", "contact."];
+const ROBOTS_OPTIONS = ["index,follow", "noindex,nofollow", "index,nofollow", "noindex,follow"];
 
 export default function CmsAdminPage() {
   const [tab, setTab] = useState<Tab>("Content");
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [settings, setSettings] = useState<Setting[]>([]);
-  const [media, setMedia] = useState<{ id: string; url: string; alt: string | null; media_type: string; filename: string | null; created_at: string }[]>([]);
+  const [pages, setPages] = useState<CmsPage[]>([]);
+  const [media, setMedia] = useState<MediaRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [pageFilter, setPageFilter] = useState("");
+  const [sortBy, setSortBy] = useState<"key" | "updated">("key");
   const [error, setError] = useState<string | null>(null);
+
   const [editing, setEditing] = useState<Entry | null>(null);
   const [creating, setCreating] = useState(false);
   const [versionsFor, setVersionsFor] = useState<Entry | null>(null);
   const [versions, setVersions] = useState<Version[]>([]);
-  const [settingDraft, setSettingDraft] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
-  const loadEntries = useCallback(async (q = "") => {
-    setLoading(true);
-    setError(null);
+  const [settingDraft, setSettingDraft] = useState<Record<string, string>>({});
+  const [pageForm, setPageForm] = useState<CmsPage | "new" | null>(null);
+  const [mediaForm, setMediaForm] = useState({ url: "", alt: "", mediaType: "image" as string, filename: "" });
+
+  const loadEntries = useCallback(async (q = "", pageId = "") => {
     try {
-      const res = await fetch(`/api/content?limit=2000${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+      const params = new URLSearchParams({ limit: "2000" });
+      if (q) params.set("q", q);
+      if (pageId) params.set("pageId", pageId);
+      const res = await fetch(`/api/content?${params}`);
       if (!res.ok) throw new Error("failed");
       const json = await res.json();
       setEntries(json.entries ?? []);
+      setError(null);
     } catch {
       setError("Failed to load CMS content");
     } finally {
@@ -62,15 +112,12 @@ export default function CmsAdminPage() {
     }
   }, []);
 
-  const loadSettings = useCallback(async () => {
+  const loadPages = useCallback(async () => {
     try {
-      const res = await fetch("/api/cms/settings");
+      const res = await fetch("/api/cms/pages");
       if (!res.ok) return;
       const json = await res.json();
-      setSettings(json.settings ?? []);
-      const drafts: Record<string, string> = {};
-      for (const s of json.settings ?? []) drafts[s.key] = s.value;
-      setSettingDraft(drafts);
+      setPages(json.pages ?? []);
     } catch { /* keep defaults */ }
   }, []);
 
@@ -84,25 +131,45 @@ export default function CmsAdminPage() {
   }, []);
 
   useEffect(() => {
+    // Initial data fetch on mount (async setState only — see loadEntries).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadEntries();
-    void loadSettings();
+    void loadPages();
     void loadMedia();
-  }, [loadEntries, loadSettings, loadMedia]);
+  }, [loadEntries, loadPages, loadMedia]);
 
-  async function save(entry: { key: string; value: string; description: string; contentType: string; pageId: string }) {
+  useEffect(() => {
+    // Refetch when the filter/sort changes (async setState only).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadEntries(query, pageFilter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageFilter, sortBy]);
+
+  const pageName = (id: string | null): string => {
+    if (!id) return "";
+    return pages.find((p) => p.id === id)?.slug ?? "";
+  };
+
+  const sortedEntries = useMemo(() => {
+    const list = [...entries];
+    if (sortBy === "updated") list.sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
+    return list;
+  }, [entries, sortBy]);
+
+  async function save(input: { id?: string; key: string; value: string; description: string; contentType: string; pageId: string }) {
     setBusy(true);
     setError(null);
     try {
       const res = await fetch("/api/content", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(entry),
+        body: JSON.stringify(input),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Save failed");
       setEditing(null);
       setCreating(false);
-      await loadEntries(query);
+      await loadEntries(query, pageFilter);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed");
     } finally {
@@ -111,17 +178,17 @@ export default function CmsAdminPage() {
   }
 
   async function publish(entry: Entry, withConfirm = true) {
-    if (withConfirm && !window.confirm(`Publish "${entry.key}"? This replaces the live value.`)) return;
+    if (withConfirm && !window.confirm(`Publish “${entry.key}” to the live site? This replaces the current published text.`)) return;
     setBusy(true);
     try {
-      const summary = withConfirm ? window.prompt("Change summary (optional):") ?? "" : "";
+      const summary = withConfirm ? window.prompt("What changed? (optional):") ?? "" : "";
       const res = await fetch(`/api/content/${entry.id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ summary }),
       });
       if (!res.ok) throw new Error("publish failed");
-      await loadEntries(query);
+      await loadEntries(query, pageFilter);
     } catch {
       setError("Failed to publish");
     } finally {
@@ -130,12 +197,12 @@ export default function CmsAdminPage() {
   }
 
   async function remove(entry: Entry) {
-    if (!window.confirm(`Delete content entry "${entry.key}"?`)) return;
+    if (!window.confirm(`Delete “${entry.key}”? This cannot be undone.`)) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/content/${entry.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("delete failed");
-      await loadEntries(query);
+      await loadEntries(query, pageFilter);
     } catch {
       setError("Failed to delete entry");
     } finally {
@@ -166,7 +233,7 @@ export default function CmsAdminPage() {
       });
       if (!res.ok) throw new Error("rollback failed");
       setVersionsFor(null);
-      await loadEntries(query);
+      await loadEntries(query, pageFilter);
     } catch {
       setError("Failed to roll back");
     } finally {
@@ -174,19 +241,113 @@ export default function CmsAdminPage() {
     }
   }
 
-  async function saveSettings() {
+  // ── Site settings (backed by cms_content so they go live) ─────────────
+  const settingEntries = useMemo(
+    () =>
+      entries.filter((e) => SETTING_PREFIXES.some((p) => e.key.startsWith(p))),
+    [entries]
+  );
+
+  async function saveSettingDrafts() {
+    setBusy(true);
+    setError(null);
+    try {
+      for (const s of settingEntries) {
+        const value = settingDraft[s.key] ?? s.draft_value;
+        if (value === s.draft_value) continue;
+        const res = await fetch("/api/content", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: s.id, key: s.key, value, description: s.description ?? "", contentType: s.content_type, pageId: s.page_id ?? "" }),
+        });
+        if (!res.ok) {
+          const json = await res.json().catch(() => ({}));
+          throw new Error(json.error ?? "Save failed");
+        }
+      }
+      await loadEntries(query, pageFilter);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to save settings");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // ── SEO pages ─────────────────────────────────────────────────────────
+  async function savePage(form: CmsPage) {
+    setBusy(true);
+    setError(null);
+    try {
+      const isEdit = !!form.id;
+      const res = await fetch(isEdit ? `/api/cms/pages/${form.id}` : "/api/cms/pages", {
+        method: isEdit ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug: form.slug,
+          title: form.title,
+          description: form.description ?? "",
+          seo_title: form.seo_title ?? "",
+          seo_description: form.seo_description ?? "",
+          robots: form.robots,
+          is_active: form.is_active,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Save failed");
+      setPageForm(null);
+      await loadPages();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to save page");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removePage(page: CmsPage) {
+    if (!window.confirm(`Delete page “${page.slug}”? Content attached to it stays (it just loses the page link).`)) return;
     setBusy(true);
     try {
-      const res = await fetch("/api/cms/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ settings: settingDraft }),
-      });
-      if (!res.ok) throw new Error("save failed");
-      await loadSettings();
-      setError(null);
+      const res = await fetch(`/api/cms/pages/${page.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("delete failed");
+      await loadPages();
     } catch {
-      setError("Failed to save settings");
+      setError("Failed to delete page");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // ── Media ─────────────────────────────────────────────────────────────
+  async function addMedia(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/cms/media", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(mediaForm),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Failed");
+      setMediaForm({ url: "", alt: "", mediaType: "image", filename: "" });
+      await loadMedia();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add media");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeMedia(row: MediaRow) {
+    if (!window.confirm("Delete this media item?")) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/cms/media/${row.id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("delete failed");
+      await loadMedia();
+    } catch {
+      setError("Failed to delete media");
     } finally {
       setBusy(false);
     }
@@ -194,10 +355,15 @@ export default function CmsAdminPage() {
 
   return (
     <>
-      <PageHeader title="CMS" description="Change user-facing text, settings and media live — no redeploy.">
+      <PageHeader title="CMS" description="Change what the site says — text, site settings, SEO pages and media — without redeploying.">
         {tab === "Content" && (
           <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus size={15} /> New entry
+            <Plus size={15} /> Add text
+          </Button>
+        )}
+        {tab === "SEO pages" && (
+          <Button size="sm" onClick={() => setPageForm("new")}>
+            <Plus size={15} /> Add page
           </Button>
         )}
       </PageHeader>
@@ -221,16 +387,28 @@ export default function CmsAdminPage() {
 
       {tab === "Content" && (
         <>
-          <div className="mb-4 flex max-w-xl items-center gap-2 rounded-full border border-line bg-surface px-3 py-2">
-            <Search size={15} className="text-ink-3" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") void loadEntries(query); }}
-              placeholder="Search keys…"
-              className="w-full bg-transparent text-label text-ink outline-none placeholder:text-ink-3"
-            />
-            <Button size="sm" variant="secondary" onClick={() => void loadEntries(query)}>Search</Button>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <div className="flex max-w-xl flex-1 items-center gap-2 rounded-full border border-line bg-surface px-3 py-2">
+              <Search size={15} className="text-ink-3" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { setLoading(true); void loadEntries(query, pageFilter); } }}
+                placeholder="Search name or description…"
+                className="w-full bg-transparent text-label text-ink outline-none placeholder:text-ink-3"
+              />
+              <Button size="sm" variant="secondary" onClick={() => { setLoading(true); void loadEntries(query, pageFilter); }}>Search</Button>
+            </div>
+            <select value={pageFilter} onChange={(e) => setPageFilter(e.target.value)} className={`${inputClass} w-auto`}>
+              <option value="">All pages</option>
+              {pages.map((p) => (
+                <option key={p.id} value={p.id}>{p.slug}</option>
+              ))}
+            </select>
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as "key" | "updated")} className={`${inputClass} w-auto`}>
+              <option value="key">Sort by name</option>
+              <option value="updated">Sort by updated</option>
+            </select>
           </div>
 
           {loading ? (
@@ -240,48 +418,60 @@ export default function CmsAdminPage() {
               <table className="w-full text-left text-label">
                 <thead>
                   <tr className="border-b border-line text-micro text-ink-3">
-                    <th className="px-4 py-2 font-medium">Key</th>
+                    <th className="px-4 py-2 font-medium">Name</th>
                     <th className="px-4 py-2 font-medium">Draft</th>
-                    <th className="px-4 py-2 font-medium">Published</th>
+                    <th className="px-4 py-2 font-medium">Live</th>
                     <th className="px-4 py-2 font-medium">Updated</th>
                     <th className="px-4 py-2" />
                   </tr>
                 </thead>
                 <tbody>
-                  {entries.map((e) => (
-                    <tr key={e.id} className="border-b border-line last:border-0 hover:bg-white/4">
-                      <td className="px-4 py-2 font-mono text-micro text-ink-2">{e.key}</td>
-                      <td className="max-w-xs px-4 py-2 text-micro text-ink-3">
-                        <span className="line-clamp-2 whitespace-pre-wrap">{e.draft_value || "—"}</span>
-                      </td>
-                      <td className="max-w-xs px-4 py-2 text-micro text-ink-2">
-                        <span className="line-clamp-2 whitespace-pre-wrap">{e.published_value || "—"}</span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2 text-micro text-ink-3">
-                        {e.updated_at ? new Date(e.updated_at).toLocaleString() : ""}
-                      </td>
-                      <td className="px-4 py-2">
-                        <div className="flex items-center gap-1.5">
-                          <Button size="sm" variant="secondary" onClick={() => setEditing(e)} disabled={busy}>Edit</Button>
-                          {e.draft_value && e.draft_value !== e.published_value && (
-                            <Button size="sm" onClick={() => void publish(e)} disabled={busy}>
-                              <Send size={13} /> Publish
-                            </Button>
-                          )}
-                          <button type="button" aria-label="Versions" onClick={() => void openVersions(e)} disabled={busy}
-                            className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-ink disabled:opacity-40">
-                            <History size={15} />
-                          </button>
-                          <button type="button" aria-label={`Delete ${e.key}`} onClick={() => void remove(e)} disabled={busy}
-                            className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-error disabled:opacity-40">
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {entries.length === 0 && (
-                    <tr><td colSpan={5} className="px-4 py-8 text-center text-micro text-ink-3">No content found</td></tr>
+                  {sortedEntries.map((e) => {
+                    const hasDraft = e.draft_value && e.draft_value !== e.published_value;
+                    return (
+                      <tr key={e.id} className="border-b border-line last:border-0 hover:bg-white/4">
+                        <td className="px-4 py-2">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-micro font-medium text-ink">{e.description || e.key}</span>
+                            <span className="font-mono text-[11px] text-ink-3">{e.key}</span>
+                            <span className="flex items-center gap-1 text-[11px] text-ink-3">
+                              {pageName(e.page_id) && <><Link2 size={11} /> {pageName(e.page_id)}</>}
+                              <span className="rounded-full bg-white/8 px-2 py-px text-[10px]">{TYPE_LABELS[e.content_type] ?? e.content_type}</span>
+                            </span>
+                          </div>
+                        </td>
+                        <td className="max-w-xs px-4 py-2 text-micro text-ink-3">
+                          <span className="line-clamp-2 whitespace-pre-wrap">{e.draft_value || "—"}</span>
+                        </td>
+                        <td className="max-w-xs px-4 py-2 text-micro text-ink-2">
+                          <span className="line-clamp-2 whitespace-pre-wrap">{e.published_value || "—"}</span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2 text-micro text-ink-3">
+                          {e.updated_at ? new Date(e.updated_at).toLocaleString() : ""}
+                        </td>
+                        <td className="px-4 py-2">
+                          <div className="flex items-center gap-1.5">
+                            <Button size="sm" variant="secondary" onClick={() => setEditing(e)} disabled={busy}>Edit</Button>
+                            {hasDraft && (
+                              <Button size="sm" onClick={() => void publish(e)} disabled={busy}>
+                                <Send size={13} /> Publish to site
+                              </Button>
+                            )}
+                            <button type="button" aria-label="Version history" onClick={() => void openVersions(e)} disabled={busy}
+                              className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-ink disabled:opacity-40">
+                              <History size={15} />
+                            </button>
+                            <button type="button" aria-label={`Delete ${e.key}`} onClick={() => void remove(e)} disabled={busy}
+                              className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-error disabled:opacity-40">
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {sortedEntries.length === 0 && (
+                    <tr><td colSpan={5} className="px-4 py-8 text-center text-micro text-ink-3">No content found. Try a different search.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -290,79 +480,164 @@ export default function CmsAdminPage() {
         </>
       )}
 
-      {tab === "Settings" && (
+      {tab === "Site settings" && (
         <div className="max-w-2xl rounded-rmd border border-line bg-surface p-4">
-          {settings.length === 0 && <p className="pb-3 text-micro text-ink-3">No global settings yet.</p>}
-          {settings.map((s) => (
-            <label key={s.key} className="mb-3 block">
-              <span className="mb-1 block font-mono text-micro text-ink-2">{s.key}</span>
-              {s.description && <span className="mb-1 block text-micro text-ink-3">{s.description}</span>}
-              <input
-                type="text"
-                value={settingDraft[s.key] ?? ""}
-                onChange={(e) => setSettingDraft((p) => ({ ...p, [s.key]: e.target.value }))}
-                className={inputClass}
-              />
-            </label>
-          ))}
-          <Button onClick={() => void saveSettings()} disabled={busy}>
-            {busy ? "Saving…" : "Save global settings"}
-          </Button>
+          <p className="mb-4 text-micro text-ink-3">
+            These settings are saved as normal content — publish a row to make it live on the site.
+          </p>
+          {settingEntries.length === 0 && <p className="pb-3 text-micro text-ink-3">No site settings yet.</p>}
+          {settingEntries.map((s) => {
+            const label = SETTING_LABELS[s.key] ?? s.key;
+            return (
+              <div key={s.id} className="mb-4 rounded-rsm border border-line bg-surface-2 p-3">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="text-label font-medium text-ink">{label}</span>
+                  {s.draft_value && s.draft_value !== s.published_value && (
+                    <Button size="sm" onClick={() => void publish(s, false)} disabled={busy}>
+                      <Send size={13} /> Publish to site
+                    </Button>
+                  )}
+                </div>
+                <div className="mb-1 flex items-center gap-2">
+                  <span className="font-mono text-[11px] text-ink-3">{s.key}</span>
+                  {s.description && <span className="text-[11px] text-ink-3">— {s.description}</span>}
+                </div>
+                <input
+                  type="text"
+                  value={settingDraft[s.key] ?? s.draft_value}
+                  onChange={(e) => setSettingDraft((p) => ({ ...p, [s.key]: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+            );
+          })}
+          <div className="flex items-center gap-2">
+            <Button onClick={() => void saveSettingDrafts()} disabled={busy}>
+              {busy ? "Saving…" : "Save drafts"}
+            </Button>
+            <span className="text-micro text-ink-3">Saving a draft does not change the live site.</span>
+          </div>
         </div>
       )}
 
-      {tab === "Media" && (
+      {tab === "SEO pages" && (
         <div className="overflow-hidden rounded-rmd border border-line bg-surface">
           <table className="w-full text-left text-label">
             <thead>
               <tr className="border-b border-line text-micro text-ink-3">
-                <th className="px-4 py-2 font-medium">Preview</th>
-                <th className="px-4 py-2 font-medium">URL</th>
-                <th className="px-4 py-2 font-medium">Alt</th>
-                <th className="px-4 py-2 font-medium">Type</th>
-                <th className="px-4 py-2 font-medium">Uploaded</th>
+                <th className="px-4 py-2 font-medium">Slug</th>
+                <th className="px-4 py-2 font-medium">Page title</th>
+                <th className="px-4 py-2 font-medium">SEO title</th>
+                <th className="px-4 py-2 font-medium">Robots</th>
+                <th className="px-4 py-2 font-medium">Active</th>
+                <th className="px-4 py-2" />
               </tr>
             </thead>
             <tbody>
-              {media.map((m) => (
-                <tr key={m.id} className="border-b border-line last:border-0">
+              {pages.map((p) => (
+                <tr key={p.id} className="border-b border-line last:border-0 hover:bg-white/4">
+                  <td className="px-4 py-2 font-mono text-micro text-ink-2">{p.slug}</td>
+                  <td className="px-4 py-2 text-micro text-ink">{p.title || "—"}</td>
+                  <td className="max-w-xs truncate px-4 py-2 text-micro text-ink-3">{p.seo_title || "—"}</td>
+                  <td className="px-4 py-2 text-micro text-ink-3">{p.robots}</td>
+                  <td className="px-4 py-2 text-micro text-ink-3">{p.is_active ? "Yes" : "No"}</td>
                   <td className="px-4 py-2">
-                    {m.media_type === "image" ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={m.url} alt={m.alt ?? ""} className="h-10 w-10 rounded object-cover" />
-                    ) : (
-                      <span className="text-micro text-ink-3">{m.media_type}</span>
-                    )}
-                  </td>
-                  <td className="max-w-xs truncate px-4 py-2 font-mono text-micro text-ink-2">{m.url}</td>
-                  <td className="px-4 py-2 text-micro text-ink-3">{m.alt ?? ""}</td>
-                  <td className="px-4 py-2 text-micro text-ink-3">{m.media_type}</td>
-                  <td className="whitespace-nowrap px-4 py-2 text-micro text-ink-3">
-                    {m.created_at ? new Date(m.created_at).toLocaleString() : ""}
+                    <div className="flex items-center gap-1.5">
+                      <Button size="sm" variant="secondary" onClick={() => setPageForm(p)} disabled={busy}>Edit</Button>
+                      <button type="button" aria-label={`Delete ${p.slug}`} onClick={() => void removePage(p)} disabled={busy}
+                        className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-error disabled:opacity-40">
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
-              {media.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-micro text-ink-3">
-                  No media yet — uploads land here.
-                </td></tr>
+              {pages.length === 0 && (
+                <tr><td colSpan={6} className="px-4 py-8 text-center text-micro text-ink-3">No SEO pages yet — add one to control a page’s title and description.</td></tr>
               )}
             </tbody>
           </table>
         </div>
       )}
 
-      {/* Edit / create sheet */}
+      {tab === "Media" && (
+        <div className="flex flex-col gap-4">
+          <form onSubmit={addMedia} className="flex flex-wrap items-end gap-3 rounded-rmd border border-line bg-surface p-4">
+            <Field label="Image or file URL">
+              <input type="url" required value={mediaForm.url} onChange={(e) => setMediaForm((p) => ({ ...p, url: e.target.value }))}
+                placeholder="https://…" className={inputClass} />
+            </Field>
+            <Field label="Alt text (optional)">
+              <input type="text" value={mediaForm.alt} onChange={(e) => setMediaForm((p) => ({ ...p, alt: e.target.value }))} className={inputClass} />
+            </Field>
+            <Field label="Type">
+              <select value={mediaForm.mediaType} onChange={(e) => setMediaForm((p) => ({ ...p, mediaType: e.target.value }))} className={inputClass}>
+                <option value="image">Image</option>
+                <option value="video">Video</option>
+                <option value="document">Document</option>
+              </select>
+            </Field>
+            <Button type="submit" disabled={busy}>{busy ? "Adding…" : "Add media"}</Button>
+          </form>
+
+          <div className="overflow-hidden rounded-rmd border border-line bg-surface">
+            <table className="w-full text-left text-label">
+              <thead>
+                <tr className="border-b border-line text-micro text-ink-3">
+                  <th className="px-4 py-2 font-medium">Preview</th>
+                  <th className="px-4 py-2 font-medium">URL</th>
+                  <th className="px-4 py-2 font-medium">Alt</th>
+                  <th className="px-4 py-2 font-medium">Type</th>
+                  <th className="px-4 py-2 font-medium">Added</th>
+                  <th className="px-4 py-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {media.map((m) => (
+                  <tr key={m.id} className="border-b border-line last:border-0">
+                    <td className="px-4 py-2">
+                      {m.media_type === "image" ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={m.url} alt={m.alt ?? ""} className="h-10 w-10 rounded object-cover" />
+                      ) : (
+                        <span className="text-micro text-ink-3">{m.media_type}</span>
+                      )}
+                    </td>
+                    <td className="max-w-xs truncate px-4 py-2 font-mono text-micro text-ink-2">{m.url}</td>
+                    <td className="px-4 py-2 text-micro text-ink-3">{m.alt ?? ""}</td>
+                    <td className="px-4 py-2 text-micro text-ink-3">{m.media_type}</td>
+                    <td className="whitespace-nowrap px-4 py-2 text-micro text-ink-3">
+                      {m.created_at ? new Date(m.created_at).toLocaleString() : ""}
+                    </td>
+                    <td className="px-4 py-2">
+                      <button type="button" aria-label="Delete media" onClick={() => void removeMedia(m)} disabled={busy}
+                        className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-error disabled:opacity-40">
+                        <Trash2 size={15} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {media.length === 0 && (
+                  <tr><td colSpan={6} className="px-4 py-8 text-center text-micro text-ink-3">No media yet — add an image, video or document URL above.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Edit / create content sheet */}
       <Sheet open={!!editing || creating} onOpenChange={() => { setEditing(null); setCreating(false); }}>
         {creating && (
-          <ContentForm key="new" title="New content entry" onSave={save} busy={busy} />
+          <ContentForm key="new" title="Add new text" pages={pages} onSave={save} busy={busy} />
         )}
         {editing && (
           <ContentForm
             key={editing.id}
-            title={`Edit ${editing.key}`}
-            initial={{ key: editing.key, value: editing.draft_value, description: editing.description ?? "", contentType: editing.content_type, pageId: editing.page_id ?? "" }}
+            title="Edit text"
+            initial={{ id: editing.id, key: editing.key, value: editing.draft_value, description: editing.description ?? "", contentType: editing.content_type, pageId: editing.page_id ?? "" }}
             fixedKey
+            pages={pages}
             onSave={save}
             busy={busy}
           />
@@ -373,7 +648,7 @@ export default function CmsAdminPage() {
       <Sheet open={!!versionsFor} onOpenChange={() => setVersionsFor(null)}>
         {versionsFor && (
           <div className="flex flex-col gap-3 px-5 pb-8">
-            <h2 className="text-body font-semibold text-ink">Versions — {versionsFor.key}</h2>
+            <h2 className="text-body font-semibold text-ink">Version history — {versionsFor.description || versionsFor.key}</h2>
             {versions.length === 0 && <p className="text-micro text-ink-3">No published versions yet.</p>}
             {versions.map((v) => (
               <div key={v.id} className="rounded-rsm border border-line bg-surface-2 p-3">
@@ -383,7 +658,7 @@ export default function CmsAdminPage() {
                     {v.change_summary ? ` · ${v.change_summary}` : ""}
                   </span>
                   <Button size="sm" variant="secondary" onClick={() => void rollback(v)} disabled={busy}>
-                    <Check size={13} /> Restore
+                    <Check size={13} /> Restore this version
                   </Button>
                 </div>
                 <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-micro text-ink-2">{v.published}</p>
@@ -392,63 +667,147 @@ export default function CmsAdminPage() {
           </div>
         )}
       </Sheet>
+
+      {/* Page create/edit sheet */}
+      <Sheet open={pageForm !== null} onOpenChange={() => setPageForm(null)}>
+        {pageForm && <PageForm key={typeof pageForm === "string" ? "new" : pageForm.id} initial={pageForm} onSave={savePage} busy={busy} />}
+      </Sheet>
     </>
   );
 }
 
-function ContentForm({ title, initial, fixedKey, onSave, busy }: {
+function ContentForm({ title, initial, fixedKey, pages, onSave, busy }: {
   title: string;
-  initial?: { key: string; value: string; description: string; contentType: string; pageId: string };
+  initial?: { id?: string; key: string; value: string; description: string; contentType: string; pageId: string };
   fixedKey?: boolean;
-  onSave: (v: { key: string; value: string; description: string; contentType: string; pageId: string }) => void;
+  pages: CmsPage[];
+  onSave: (v: { id?: string; key: string; value: string; description: string; contentType: string; pageId: string }) => void;
   busy: boolean;
 }) {
   const [key, setKey] = useState(initial?.key ?? "");
   const [value, setValue] = useState(initial?.value ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [contentType, setContentType] = useState(initial?.contentType ?? "text");
+  const [pageId, setPageId] = useState(initial?.pageId ?? "");
   const [localError, setLocalError] = useState<string | null>(null);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^[a-z0-9][a-z0-9._-]{2,120}$/.test(key)) {
-      setLocalError("Key must be lowercase letters, numbers, . _ - (min 3 chars).");
+      setLocalError("Name must be lowercase letters and numbers, with dots, underscores or dashes (at least 3 characters).");
       return;
     }
     if (!value.trim()) {
-      setLocalError("Value cannot be empty.");
+      setLocalError("Text cannot be empty.");
       return;
     }
     setLocalError(null);
-    onSave({ key, value, description, contentType, pageId: "" });
+    onSave({ id: initial?.id, key, value, description, contentType, pageId });
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 px-5 pb-8">
       <h2 className="text-body font-semibold text-ink">{title}</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Content key" hint="e.g. home.hero.title">
-          <input type="text" value={key} onChange={(e) => setKey(e.target.value)} readOnly={fixedKey}
-            className={fixedKey ? `${inputClass} opacity-60` : inputClass} />
-        </Field>
-        <Field label="Type">
-          <select value={contentType} onChange={(e) => setContentType(e.target.value)} className={inputClass}>
-            <option value="text">text</option>
-            <option value="textarea">textarea</option>
-            <option value="link">link</option>
-            <option value="image">image URL</option>
-          </select>
-        </Field>
-      </div>
-      <Field label="Value">
+      <Field label="Name (technical ID)" hint="e.g. home.hero.title — lowercase, dots or dashes">
+        <input type="text" value={key} onChange={(e) => setKey(e.target.value)} readOnly={fixedKey}
+          className={fixedKey ? `${inputClass} opacity-60` : inputClass} />
+      </Field>
+      <Field label="Kind of text">
+        <select value={contentType} onChange={(e) => setContentType(e.target.value)} className={inputClass}>
+          {TYPE_OPTIONS.map((t) => (
+            <option key={t} value={t}>{TYPE_LABELS[t]}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Text">
         <textarea value={value} onChange={(e) => setValue(e.target.value)} rows={5} className={textareaClass} />
       </Field>
-      <Field label="Description (admin note)">
+      <Field label="Where does this text appear? (admin note)">
         <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="SEO page (optional)">
+        <select value={pageId} onChange={(e) => setPageId(e.target.value)} className={inputClass}>
+          <option value="">None — general content</option>
+          {pages.map((p) => (
+            <option key={p.id} value={p.id}>{p.slug}</option>
+          ))}
+        </select>
       </Field>
       {localError && <p className="text-micro text-error">{localError}</p>}
       <Button fullWidth type="submit" disabled={busy}>
-        {busy ? "Saving…" : "Save draft"}
+        {busy ? "Saving…" : "Save as draft"}
+      </Button>
+    </form>
+  );
+}
+
+function PageForm({ initial, onSave, busy }: {
+  initial: CmsPage | "new";
+  onSave: (v: CmsPage) => void;
+  busy: boolean;
+}) {
+  const isNew = initial === "new";
+  const [slug, setSlug] = useState(isNew ? "" : (initial as CmsPage).slug);
+  const [title, setTitle] = useState(isNew ? "" : (initial as CmsPage).title);
+  const [description, setDescription] = useState(isNew ? "" : ((initial as CmsPage).description ?? ""));
+  const [seoTitle, setSeoTitle] = useState(isNew ? "" : ((initial as CmsPage).seo_title ?? ""));
+  const [seoDescription, setSeoDescription] = useState(isNew ? "" : ((initial as CmsPage).seo_description ?? ""));
+  const [robots, setRobots] = useState(isNew ? "index,follow" : (initial as CmsPage).robots);
+  const [active, setActive] = useState(isNew ? true : (initial as CmsPage).is_active);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^[a-z0-9][a-z0-9/-]{0,120}$/.test(slug)) {
+      setLocalError("Slug must be lowercase letters, numbers, / or dashes.");
+      return;
+    }
+    setLocalError(null);
+    onSave({
+      id: isNew ? "" : (initial as CmsPage).id,
+      slug,
+      title,
+      description,
+      seo_title: seoTitle,
+      seo_description: seoDescription,
+      robots,
+      is_active: active,
+      updated_at: "",
+    } as CmsPage);
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4 px-5 pb-8">
+      <h2 className="text-body font-semibold text-ink">{isNew ? "Add SEO page" : `Edit page — ${(initial as CmsPage).slug}`}</h2>
+      <Field label="Slug" hint="e.g. about, legal/terms — the URL path">
+        <input type="text" value={slug} onChange={(e) => setSlug(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="Page title (shown on the page)">
+        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="Short description">
+        <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="SEO title (browser tab / search results)">
+        <input type="text" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="SEO description (search results)">
+        <textarea value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} rows={3} className={textareaClass} />
+      </Field>
+      <Field label="Search engine indexing">
+        <select value={robots} onChange={(e) => setRobots(e.target.value)} className={inputClass}>
+          {ROBOTS_OPTIONS.map((r) => (
+            <option key={r} value={r}>{r}</option>
+          ))}
+        </select>
+      </Field>
+      <label className="flex items-center gap-2 text-label text-ink">
+        <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+        Page is active (used by the site)
+      </label>
+      {localError && <p className="text-micro text-error">{localError}</p>}
+      <Button fullWidth type="submit" disabled={busy}>
+        {busy ? "Saving…" : "Save page"}
       </Button>
     </form>
   );

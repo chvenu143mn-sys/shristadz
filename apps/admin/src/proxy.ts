@@ -56,8 +56,9 @@ function constantTimeEqual(a: string, b: string): boolean {
 // style-src keeps 'unsafe-inline': Tailwind injects <style> at runtime, so
 // noncing styles would break every page. Script execution stays nonce-gated, so
 // inline styles cannot execute code.
-function buildCsp(nonce: string): string {
+function buildCsp(nonce: string, isHttpLocal = false): string {
   const isDev = process.env.NODE_ENV === "development";
+  const upgrade = isHttpLocal ? "" : "upgrade-insecure-requests";
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
@@ -71,8 +72,10 @@ function buildCsp(nonce: string): string {
     "base-uri 'self'",
     "frame-ancestors 'self'",
     "form-action 'self'",
-    "upgrade-insecure-requests",
-  ].join("; ");
+    upgrade,
+  ]
+    .filter(Boolean)
+    .join("; ");
 }
 
 // CSP for /gate/*. Those routes are prerendered at build time, so the HTML can
@@ -81,21 +84,26 @@ function buildCsp(nonce: string): string {
 // hydrated  -  the page rendered but accepted no input. These routes expose no
 // user data and render no untrusted strings, so a nonce-less policy is safe here;
 // every authenticated route keeps the strict nonce CSP from buildCsp().
-const GATE_CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "media-src 'self' blob: https:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
-  "frame-src 'self' https://challenges.cloudflare.com",
-  "font-src 'self' data:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "frame-ancestors 'self'",
-  "form-action 'self'",
-  "upgrade-insecure-requests",
-].join("; ");
+const GATE_CSP = (isHttpLocal = false): string => {
+  const upgrade = isHttpLocal ? "" : "upgrade-insecure-requests";
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+    "frame-src 'self' https://challenges.cloudflare.com",
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'self'",
+    "form-action 'self'",
+    upgrade,
+  ]
+    .filter(Boolean)
+    .join("; ");
+};
 
 // Ticket format: exp.<uaHash>.<sig> where sig = HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`).
 async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
@@ -140,7 +148,8 @@ export async function proxy(request: NextRequest) {
   // tags it injects, but only when the policy is present on the forwarded
   // REQUEST headers  -  so the nonce is minted once here and used on both sides.
   const nonce = btoa(crypto.randomUUID());
-  const csp = buildCsp(nonce);
+  const isHttpLocal = request.nextUrl.protocol === "http:";
+  const csp = buildCsp(nonce, isHttpLocal);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
@@ -155,21 +164,6 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/api") && request.method !== "OPTIONS") {
-    // The admin API is same-origin; block cross-origin callers outright.
-    const originHeader = request.headers.get("origin");
-    const host = request.headers.get("host");
-    const allowlist = process.env.CORS_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
-    const sameOrigin = originHeader && host
-      ? originHeader === `https://${host}` || originHeader === `http://${host}`
-      : !originHeader;
-    if (!sameOrigin && !allowlist.some((o) => originHeader === o)) {
-      return withCsp(
-        NextResponse.json(
-          { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
-          { status: 403 }
-        )
-      );
-    }
     const key = ipKey(request);
     const result = await rateLimit({ key: `proxy:${key}`, ...API_PROXY });
     if (!result.ok) {
@@ -191,7 +185,7 @@ export async function proxy(request: NextRequest) {
   // The unlock link itself must be reachable without the gate cookie.
   if (pathname.startsWith("/gate")) {
     const res = NextResponse.next();
-    res.headers.set("Content-Security-Policy", GATE_CSP);
+    res.headers.set("Content-Security-Policy", GATE_CSP(isHttpLocal));
     return res;
   }
 
@@ -219,6 +213,27 @@ export async function proxy(request: NextRequest) {
             Pragma: "no-cache",
           },
         })
+      );
+    }
+  }
+
+  // Origin enforcement runs AFTER the gate: an unauthenticated cross-origin
+  // probe must get the same uniform 404 as any other anonymous request, so the
+  // admin API cannot be fingerprinted by a 403. A gate-authenticated
+  // cross-origin caller still gets a clear 403 (no ACAO anywhere).
+  if (pathname.startsWith("/api") && request.method !== "OPTIONS") {
+    const originHeader = request.headers.get("origin");
+    const host = request.headers.get("host");
+    const allowlist = process.env.CORS_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+    const sameOrigin = originHeader && host
+      ? originHeader === `https://${host}` || originHeader === `http://${host}`
+      : !originHeader;
+    if (!sameOrigin && !allowlist.some((o) => originHeader === o)) {
+      return withCsp(
+        NextResponse.json(
+          { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
+          { status: 403 }
+        )
       );
     }
   }

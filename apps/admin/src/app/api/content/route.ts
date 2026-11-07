@@ -35,6 +35,7 @@ export async function PUT(request: NextRequest) {
     const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const body = await request.json().catch(() => null);
+    const id = typeof body?.id === "string" && body.id ? body.id : null;
     const key = body?.key;
     const draftValue = typeof body?.value === "string" ? body.value : "";
     const description = typeof body?.description === "string" ? body.description.trim() || null : null;
@@ -49,14 +50,40 @@ export async function PUT(request: NextRequest) {
     }
 
     const admin = createAdminClient();
+    const base = { key, draft_value: draftValue, description, content_type: contentType, page_id: pageId, updated_at: new Date().toISOString() };
+
+    if (id) {
+      // Editing an existing entry: update by id (key uniqueness still enforced
+      // by the DB, so a key collision surfaces as a 409 below).
+      const { data, error } = await (admin.from("cms_content" as any) as any)
+        .update(base)
+        .eq("id", id)
+        .select("id, key, page_id, content_type, draft_value, published_value, description, updated_at")
+        .single();
+      if (error) throw error;
+
+      await logAdminAction({
+        action: "UPDATE_CMS_DRAFT",
+        resourceType: "cms_content",
+        resourceId: data.id,
+        after: { key: data.key, contentType: data.content_type, draftChanged: true },
+        request,
+      });
+
+      return NextResponse.json({ entry: data });
+    }
+
+    // Creating a new entry: insert only if the key is free. ignoreDuplicates
+    // makes the upsert a no-op on conflict, so the 409 path is deterministic
+    // instead of relying on the DB error text.
     const { data, error } = await (admin.from("cms_content" as any) as any)
-      .upsert(
-        { key, draft_value: draftValue, description, content_type: contentType, page_id: pageId, updated_at: new Date().toISOString() },
-        { onConflict: "key" }
-      )
+      .upsert(base, { onConflict: "key", ignoreDuplicates: true })
       .select("id, key, page_id, content_type, draft_value, published_value, description, updated_at")
-      .single();
+      .maybeSingle();
     if (error) throw error;
+    if (!data) {
+      return adminError(request, "That content key already exists", 409);
+    }
 
     await logAdminAction({
       action: "UPDATE_CMS_DRAFT",

@@ -723,3 +723,12 @@ insert into public.cms_content (key, published_value, description) values
   ('auth.strength.strong', 'Strong', 'Password strength label'),
   ('auth.strength.add_chars', 'Add letters, numbers, and symbols.', 'Password strength hint')
 on conflict (key) do nothing;
+
+insert into public.cms_content (key, published_value, description) values
+  ('site.name', 'Getnayi', 'Site name (used in browser tab and page titles)'),
+  ('site.tagline', 'Video-first product discovery', 'Tagline'),
+  ('site.copyright', '© Getnayi', 'Footer copyright line'),
+  ('contact.support_email', 'support@getnayi.com', 'Support email address'),
+  ('seo.default_title', 'Getnayi — Product Discovery Through Video Reviews', 'Default browser-tab title'),
+  ('seo.default_description', 'Shop what you discover through real product videos.', 'Default page description')
+on conflict (key) do nothing;

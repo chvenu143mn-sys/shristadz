@@ -28,9 +28,29 @@ export async function PUT(request: NextRequest) {
     if (typeof settings !== "object" || settings === null || Array.isArray(settings)) {
       return adminError(request, "settings object required", 400);
     }
-    const rows = Object.entries(settings)
-      .filter(([k, v]) => KEY_RE.test(k) && typeof v === "string" && (v as string).length <= 5000)
-      .map(([key, value]) => ({ key, value: value as string, updated_at: new Date().toISOString() }));
+
+    // Validate EVERY entry up front; any invalid pair rejects the whole save
+    // (no silent dropping).
+    const invalid: string[] = [];
+    const rows: { key: string; value: string; updated_at: string }[] = [];
+    for (const [key, value] of Object.entries(settings)) {
+      if (!KEY_RE.test(key)) {
+        invalid.push(`${key} (invalid name)`);
+        continue;
+      }
+      if (typeof value !== "string") {
+        invalid.push(`${key} (must be text)`);
+        continue;
+      }
+      if ((value as string).length > 5000) {
+        invalid.push(`${key} (over 5000 characters)`);
+        continue;
+      }
+      rows.push({ key, value: value as string, updated_at: new Date().toISOString() });
+    }
+    if (invalid.length > 0) {
+      return adminError(request, `Invalid settings: ${invalid.join(", ")}`, 400);
+    }
     if (rows.length === 0) return adminError(request, "No valid settings provided", 400);
 
     const admin = createAdminClient();

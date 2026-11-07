@@ -39,7 +39,7 @@ const CATEGORIES: CookieCategory[] = [
   {
     id: "replay",
     name: "Session replay",
-    description: "Recorded sessions that help us fix bugs. Set only after you allow session replay.",
+    description: "Recorded sessions that help us fix bugs. Set only after you allow session replay. Session replay is currently disabled app-wide; you will be notified if this changes.",
     locked: false,
     purpose: "OPTIONAL_TRACKING",
     cookies: [

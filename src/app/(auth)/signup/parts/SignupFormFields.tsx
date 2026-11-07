@@ -105,9 +105,9 @@ export function SignupFormFields({
         maxLength={30}
         helper={
           availability.checking
-            ? "Checking availability…"
+            ? t["auth.availability.checking"]
             : availability.message ||
-              (username && USERNAME_PATTERN.test(username) ? "Checking availability…" : t["auth.username_hint"])
+              (username && USERNAME_PATTERN.test(username) ? t["auth.availability.checking"] : t["auth.username_hint"])
         }
         helperTone={
           !errors.username && !availability.checking

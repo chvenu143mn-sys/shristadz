@@ -40,22 +40,26 @@ function ForgotPasswordForm() {
     "auth.forgot.back_to_signin": "Back to sign in",
     "auth.remembered": "Remembered it?",
     "auth.sign_in": "Sign in",
+    "auth.error.email_invalid": "That doesn't look like a valid email address.",
+    "auth.error.link_expired": "That reset link has expired. Request a new one below.",
+    "auth.error.link_incomplete": "That reset link is incomplete. Request a new one below.",
+    "auth.error.link_failed": "That reset link did not work. Request a new one below.",
   });
   const linkError = searchParams.get("error");
   const linkErrorCopy =
     linkError === "expired"
-      ? "That reset link has expired. Request a new one below."
+      ? t["auth.error.link_expired"]
       : linkError === "missing_code"
-        ? "That reset link is incomplete. Request a new one below."
+        ? t["auth.error.link_incomplete"]
         : linkError
-          ? "That reset link did not work. Request a new one below."
+          ? t["auth.error.link_failed"]
           : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!EMAIL_RE.test(trimmed)) {
-      setError("That doesn't look like a valid email address.");
+      setError(t["auth.error.email_invalid"]);
       return;
     }
     setError(null);

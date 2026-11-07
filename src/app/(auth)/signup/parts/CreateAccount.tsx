@@ -52,6 +52,16 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     "auth.signup.or_sign_up": "or sign up with",
     "auth.google_continue": "Continue with Google",
     "auth.forgot_link": "Forgot password?",
+    "auth.error.name_required": "Enter your name.",
+    "auth.error.username_required": "Choose a username.",
+    "auth.error.username_pattern": "Lowercase, numbers, underscores only (3-30 chars).",
+    "auth.error.username_taken": "That username is already taken.",
+    "auth.error.email_required": "Enter your email address.",
+    "auth.error.email_invalid": "That doesn't look like a valid email address.",
+    "auth.error.passwords_mismatch": "Passwords don't match.",
+    "auth.error.terms_required": "Agree to the Terms and Privacy Policy to continue.",
+    "auth.toast.check_inbox": "Check your inbox to continue.",
+    "auth.toast.welcome": "Welcome to Getnayi",
   });
 
   const clearError = (key: keyof typeof errors) =>
@@ -60,17 +70,17 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const next: typeof errors = {};
-    if (!name.trim()) next.name = "Enter your name.";
-    if (!username.trim()) next.username = "Choose a username.";
-    else if (!USERNAME_PATTERN.test(username.trim().toLowerCase())) next.username = "Lowercase, numbers, underscores only (3-30 chars).";
-    else if (availability.taken) next.username = availability.message || "That username is already taken.";
-    if (!email.trim()) next.email = "Enter your email address.";
-    else if (!EMAIL_RE.test(email.trim())) next.email = "That doesn't look like a valid email address.";
+    if (!name.trim()) next.name = t["auth.error.name_required"];
+    if (!username.trim()) next.username = t["auth.error.username_required"];
+    else if (!USERNAME_PATTERN.test(username.trim().toLowerCase())) next.username = t["auth.error.username_pattern"];
+    else if (availability.taken) next.username = availability.message || t["auth.error.username_taken"];
+    if (!email.trim()) next.email = t["auth.error.email_required"];
+    else if (!EMAIL_RE.test(email.trim())) next.email = t["auth.error.email_invalid"];
     const unmetPw = firstUnmetRule(password);
     if (unmetPw) next.password = unmetPw;
     else if (isCommonPassword(password)) next.password = COMMON_PASSWORD_ERROR;
-    if (confirm !== password) next.confirm = "Passwords don't match.";
-    if (!terms) next.terms = "Agree to the Terms and Privacy Policy to continue.";
+    if (confirm !== password) next.confirm = t["auth.error.passwords_mismatch"];
+    if (!terms) next.terms = t["auth.error.terms_required"];
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     setLoading(true);
@@ -94,7 +104,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       // The server deliberately hides whether this email already has an
       // account (no enumeration), so the copy here  -  pulled from the result  - 
       // stays true in both cases instead of implying a new account was made.
-      toast(result.error || "Check your inbox to continue.");
+      toast(result.error || t["auth.toast.check_inbox"]);
       router.replace("/auth/verify-email");
       return;
     }
@@ -107,7 +117,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
       if (terms) void recordSignupAcceptances();
       void claimReferral(refParam);
       trackEvent({ name: "signup_completed", properties: { method: "email" } });
-      toast("Welcome to Getnayi");
+      toast(t["auth.toast.welcome"]);
       // Username was collected at signup, so the user goes straight to /feed.
       const destination = await resolvePostAuthDestination(null);
       router.replace(destination);

@@ -689,3 +689,37 @@ insert into public.cms_content (key, published_value, description) values
   ('settings.note_default_help', 'Tap Enable, then allow notifications in the browser prompt.', 'Notifications help'),
   ('settings.note_devices', '{count} active device{plural}', 'Notifications device count (template)')
 on conflict (key) do nothing;
+
+insert into public.cms_content (key, published_value, description) values
+  ('auth.error.email_required', 'Enter your email address.', 'Form validation'),
+  ('auth.error.email_invalid', 'That doesn''t look like a valid email address.', 'Form validation'),
+  ('auth.error.password_required', 'Enter your password.', 'Form validation'),
+  ('auth.error.otp_format', 'Enter the 6-digit code from your email.', 'Form validation'),
+  ('auth.error.name_required', 'Enter your name.', 'Form validation'),
+  ('auth.error.username_required', 'Choose a username.', 'Form validation'),
+  ('auth.error.username_pattern', 'Lowercase, numbers, underscores only (3-30 chars).', 'Form validation'),
+  ('auth.error.username_taken', 'That username is already taken.', 'Form validation'),
+  ('auth.error.passwords_mismatch', 'Passwords don''t match.', 'Form validation'),
+  ('auth.error.terms_required', 'Agree to the Terms and Privacy Policy to continue.', 'Form validation'),
+  ('auth.error.new_password_same', 'New password must be different from your current one.', 'Form validation'),
+  ('auth.error.password_common', 'That password is too common. Try something less guessable.', 'Form validation'),
+  ('auth.error.link_expired', 'That reset link has expired. Request a new one below.', 'Reset link error'),
+  ('auth.error.link_incomplete', 'That reset link is incomplete. Request a new one below.', 'Reset link error'),
+  ('auth.error.link_failed', 'That reset link did not work. Request a new one below.', 'Reset link error'),
+  ('auth.otp.body', 'The automated security check couldn''t load, so we emailed a 6-digit code to {email}. It expires in 5 minutes.', 'OTP status (template)'),
+  ('auth.otp.inbox', 'your inbox', 'OTP status fallback'),
+  ('auth.toast.email_verified', 'Email verified - sign in to continue.', 'Toast'),
+  ('auth.toast.otp_sent', 'Check your email for a sign-in code', 'Toast'),
+  ('auth.toast.verify', 'Verify it''s you to continue', 'Toast'),
+  ('auth.toast.welcome_back', 'Welcome back', 'Toast'),
+  ('auth.toast.guest', 'Browsing as guest', 'Toast'),
+  ('auth.toast.check_inbox', 'Check your inbox to continue.', 'Toast'),
+  ('auth.toast.welcome', 'Welcome to Getnayi', 'Toast'),
+  ('auth.availability.checking', 'Checking availability…', 'Username availability state'),
+  ('auth.strength.too_common', 'Too common', 'Password strength label'),
+  ('auth.strength.weak', 'Weak', 'Password strength label'),
+  ('auth.strength.fair', 'Fair', 'Password strength label'),
+  ('auth.strength.good', 'Good', 'Password strength label'),
+  ('auth.strength.strong', 'Strong', 'Password strength label'),
+  ('auth.strength.add_chars', 'Add letters, numbers, and symbols.', 'Password strength hint')
+on conflict (key) do nothing;

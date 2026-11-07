@@ -25,16 +25,18 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
     "auth.already_have": "Already have an account?",
     "auth.remembered": "Remembered it?",
     "auth.sign_in": "Sign in",
+    "auth.error.email_required": "Enter your email address.",
+    "auth.error.email_invalid": "That doesn't look like a valid email address.",
   });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) {
-      setError("Enter your email address.");
+      setError(t["auth.error.email_required"]);
       return;
     }
     if (!EMAIL_RE.test(email.trim())) {
-      setError("That doesn't look like a valid email address.");
+      setError(t["auth.error.email_invalid"]);
       return;
     }
     setError(undefined);

@@ -24,21 +24,21 @@ const COMMON = new Set([
   "welcome123",
 ]);
 
-type Strength = { score: 0 | 1 | 2 | 3 | 4; label: string };
+type Strength = { score: 0 | 1 | 2 | 3 | 4; key: string };
 
 function assess(pw: string): Strength {
-  if (!pw) return { score: 0, label: "" };
-  if (COMMON.has(pw.toLowerCase())) return { score: 1, label: "Too common" };
+  if (!pw) return { score: 0, key: "" };
+  if (COMMON.has(pw.toLowerCase())) return { score: 1, key: "auth.strength.too_common" };
   let pts = 0;
   if (pw.length >= 8) pts++;
   if (pw.length >= 16) pts++;
   if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) pts++;
   if (/\d/.test(pw)) pts++;
   if (/[^A-Za-z0-9]/.test(pw)) pts++;
-  if (pts <= 1) return { score: 1, label: "Weak" };
-  if (pts === 2) return { score: 2, label: "Fair" };
-  if (pts === 3 || pts === 4) return { score: 3, label: "Good" };
-  return { score: 4, label: "Strong" };
+  if (pts <= 1) return { score: 1, key: "auth.strength.weak" };
+  if (pts === 2) return { score: 2, key: "auth.strength.fair" };
+  if (pts === 3 || pts === 4) return { score: 3, key: "auth.strength.good" };
+  return { score: 4, key: "auth.strength.strong" };
 }
 
 function PasswordField({
@@ -106,6 +106,14 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
     "settings.security_change_help": "After changing your password, you'll be signed out on all devices.",
     "settings.security_update_password": "Update password",
     "settings.security_updating": "Updating…",
+    "auth.error.password_common": "That password is too common. Try something less guessable.",
+    "auth.error.passwords_mismatch": "New passwords don't match.",
+    "auth.error.new_password_same": "New password must be different from your current one.",
+    "auth.strength.too_common": "Too common",
+    "auth.strength.weak": "Weak",
+    "auth.strength.fair": "Fair",
+    "auth.strength.good": "Good",
+    "auth.strength.strong": "Strong",
   });
 
   const strength = assess(next);
@@ -119,15 +127,15 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
       return;
     }
     if (COMMON.has(next.toLowerCase())) {
-      setError("That password is too common. Try something less guessable.");
+      setError(t["auth.error.password_common"]);
       return;
     }
     if (next !== confirm) {
-      setError("New passwords don't match.");
+      setError(t["auth.error.passwords_mismatch"]);
       return;
     }
     if (next === current) {
-      setError("New password must be different from your current one.");
+      setError(t["auth.error.new_password_same"]);
       return;
     }
     setError(null);
@@ -193,7 +201,7 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
                         />
                       ))}
                     </div>
-                    <p className="st-strengthLabel">{strength.label}</p>
+                    <p className="st-strengthLabel">{strength.key ? t[strength.key] : ""}</p>
                     <PasswordChecklist password={next} />
                   </div>
                 )}

@@ -44,6 +44,17 @@ export function LoginForm() {
     "auth.google_continue": "Continue with Google",
     "auth.login.guest": "Continue as guest",
     "auth.back_label": "Back",
+    "auth.error.email_required": "Enter your email address.",
+    "auth.error.email_invalid": "That doesn't look like a valid email address.",
+    "auth.error.password_required": "Enter your password.",
+    "auth.error.otp_format": "Enter the 6-digit code from your email.",
+    "auth.otp.body": "The automated security check couldn't load, so we emailed a 6-digit code to {email}. It expires in 5 minutes.",
+    "auth.otp.inbox": "your inbox",
+    "auth.toast.email_verified": "Email verified - sign in to continue.",
+    "auth.toast.otp_sent": "Check your email for a sign-in code",
+    "auth.toast.verify": "Verify it's you to continue",
+    "auth.toast.welcome_back": "Welcome back",
+    "auth.toast.guest": "Browsing as guest",
   });
 
   const rawRedirect = searchParams.get("redirect") ?? searchParams.get("next") ?? "/feed";
@@ -62,16 +73,16 @@ export function LoginForm() {
       setErrors({ form: "Password updated - sign in with your new password." });
     }
     if (searchParams.get("verified") === "1") {
-      toast("Email verified - sign in to continue.");
+      toast(t["auth.toast.email_verified"]);
     }
   }, [searchParams, toast]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const next: { email?: string; password?: string } = {};
-    if (!email.trim()) next.email = "Enter your email address.";
-    else if (!EMAIL_RE.test(email.trim())) next.email = "That doesn't look like a valid email address.";
-    if (!password) next.password = "Enter your password.";
+    if (!email.trim()) next.email = t["auth.error.email_required"];
+    else if (!EMAIL_RE.test(email.trim())) next.email = t["auth.error.email_invalid"];
+    if (!password) next.password = t["auth.error.password_required"];
     setErrors(next);
     if (next.email || next.password) return;
     setLoading(true);
@@ -90,7 +101,7 @@ export function LoginForm() {
       // the password was correct - a code is on its way to the inbox.
       setOtpStep(true);
       setOtp("");
-      toast("Check your email for a sign-in code");
+      toast(t["auth.toast.otp_sent"]);
       return;
     }
     if (result?.success) {
@@ -98,13 +109,13 @@ export function LoginForm() {
         // Never sign the client store in before the second factor clears; the
         // challenge page owns the hand-off. Carry the original destination so
         // the user still lands where they were headed after verifying.
-        toast("Verify it's you to continue");
+        toast(t["auth.toast.verify"]);
         router.replace(`/login/mfa?redirect=${encodeURIComponent(redirect)}`);
         return;
       }
       signIn(email.split("@")[0]);
       void claimReferral(null);
-      toast("Welcome back");
+      toast(t["auth.toast.welcome_back"]);
       // The destination is decided by authoritative server state, never by the
       // local `onboarded` flag (which is what forced re-onboarding on a fresh
       // browser and caused the duplicate login screens).
@@ -117,7 +128,7 @@ export function LoginForm() {
   const submitOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(otp.trim())) {
-      setErrors({ form: "Enter the 6-digit code from your email." });
+      setErrors({ form: t["auth.error.otp_format"] });
       return;
     }
     setOtpLoading(true);
@@ -133,13 +144,13 @@ export function LoginForm() {
     }
     if (result?.success) {
       if (result.mfaRequired) {
-        toast("Verify it's you to continue");
+        toast(t["auth.toast.verify"]);
         router.replace(`/login/mfa?redirect=${encodeURIComponent(redirect)}`);
         return;
       }
       signIn(email.split("@")[0]);
       void claimReferral(null);
-      toast("Welcome back");
+      toast(t["auth.toast.welcome_back"]);
       const destination = await resolvePostAuthDestination(redirect);
       router.replace(destination);
       router.refresh();
@@ -157,7 +168,7 @@ export function LoginForm() {
 
   const guest = () => {
     continueAsGuest();
-    toast("Browsing as guest");
+    toast(t["auth.toast.guest"]);
     router.replace("/feed");
   };
 
@@ -248,7 +259,7 @@ export function LoginForm() {
           {otpStep && (
             <form onSubmit={submitOtp} noValidate className="au-form" style={{ marginTop: 16 }}>
               <p className="au-sub" role="status">
-                The automated security check couldn&apos;t load, so we emailed a 6-digit code to {email.trim() || "your inbox"}. It expires in 5 minutes.
+                {t["auth.otp.body"].replace("{email}", email.trim() || t["auth.otp.inbox"])}
               </p>
               <Field
                 icon={<Mail size={20} strokeWidth={1.75} />}

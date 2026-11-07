@@ -258,8 +258,7 @@ export default function AccountControlClient({
     });
     setBusy(false);
     if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      setError(body?.error === "Unauthorized" ? "Enter your password to continue." : "That password is incorrect.");
+      setError(res.status === 401 ? "Enter your password to continue." : "That password is incorrect.");
       return;
     }
     setStage({ s: "delete-final" });

@@ -178,6 +178,7 @@ describe("MfaChallengeClient send flow", () => {
   it("backs off into the countdown when the server rate-limits the send", async () => {
     sendEmailMfaCodeMock.mockResolvedValueOnce({
       error: "Too many codes requested. Wait a few minutes and try again.",
+      cooldown: true,
     });
     renderMfa({ emailEnabled: true, totpEnabled: false });
     await act(async () => {});

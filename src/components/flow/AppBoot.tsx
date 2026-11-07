@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AlertCircle, LogIn, RotateCw } from "lucide-react";
 import { colors, zIndex } from "@/design-system";
+import { apiErrorMessage } from "@/lib/api-error";
 
 /**
  * BOOT / RECOVERY LAYER
@@ -99,7 +100,9 @@ export function AppBoot() {
         if (data.status === "AUTH_ERROR") {
           console.error("[boot] authoritative state read failed:", data.error);
           setPhase("failed");
-          setDetail(data.error ?? "We couldn't load your account.");
+          // state.error must remain human-safe; apiErrorMessage is the last
+          // line of defense so a future raw error can never print verbatim.
+          setDetail(apiErrorMessage(data.error, "We couldn't load your account."));
           return;
         }
 

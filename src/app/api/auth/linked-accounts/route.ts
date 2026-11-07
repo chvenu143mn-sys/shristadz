@@ -69,7 +69,8 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
-    return NextResponse.json({ error: error.message ?? "Could not link account" }, { status: 400 });
+    console.error("[auth/linked-accounts] linkIdentity failed:", error.message);
+    return NextResponse.json({ error: "Could not link this account. Try again." }, { status: 400 });
   }
 
   redirect(data.url ?? `${origin}/settings/account`);
@@ -107,7 +108,8 @@ export async function DELETE(request: NextRequest) {
 
   const { error } = await supabase.auth.unlinkIdentity(identity);
   if (error) {
-    return NextResponse.json({ error: error.message ?? "Could not unlink" }, { status: 500 });
+    console.error("[auth/linked-accounts] unlinkIdentity failed:", error.message);
+    return NextResponse.json({ error: "Could not unlink this account. Try again." }, { status: 500 });
   }
 
   void logSecurityEvent("identity_unlinked", "main", user.id, {

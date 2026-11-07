@@ -42,6 +42,8 @@ export type AuthResult = {
   otpRequired?: boolean;
   /** Server-decided post-auth destination (only when success). */
   redirectTo?: string;
+  /** True when the server applied a resend cooldown (MFA email codes). */
+  cooldown?: boolean;
 };
 
 function getSiteUrl(): string {

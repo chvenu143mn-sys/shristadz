@@ -89,7 +89,7 @@ export function MfaChallengeClient({
       }
       if (result?.error) {
         toast(result.error);
-        if (result.error.includes("Too many")) {
+        if (result.cooldown) {
           setSent(true);
           setCooldown(RESEND_COOLDOWN_SECONDS);
         }

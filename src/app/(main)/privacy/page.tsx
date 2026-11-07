@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { getContent } from "@/lib/content";
 import "@/features/static/static.css";
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const SECTIONS: { heading: string; paragraphs: string[] }[] = [
+const FALLBACK_SECTIONS: { heading: string; paragraphs: string[] }[] = [
   {
     heading: "What we collect",
     paragraphs: [
@@ -45,7 +46,16 @@ const SECTIONS: { heading: string; paragraphs: string[] }[] = [
   },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const sections = await Promise.all(
+    FALLBACK_SECTIONS.map(async (sb, i) => {
+      const heading = await getContent(`privacy.section.${i + 1}.heading`, sb.heading);
+      const paragraphs = await Promise.all(
+        sb.paragraphs.map((p, j) => getContent(`privacy.section.${i + 1}.para.${j + 1}`, p))
+      );
+      return { heading, paragraphs };
+    })
+  );
   return (
     <div className="stc-root">
       <header className="stc-topbar">
@@ -71,7 +81,7 @@ export default function PrivacyPage() {
           <h1 className="stc-h1">Privacy policy</h1>
           <p className="stc-lead">Plain language, no dark patterns. Last updated August 2026.</p>
           <div className="stc-stack">
-            {SECTIONS.map((s) => (
+            {sections.map((s) => (
               <section key={s.heading} className="stc-card">
                 <div className="stc-cardPad">
                   <h2 className="stc-cardTitle">{s.heading}</h2>

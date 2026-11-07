@@ -56,3 +56,27 @@ insert into public.cms_global_settings (key, value, description) values
   ('seo.default_title', 'Getnayi — Product Discovery Through Video Reviews', 'Default SEO title'),
   ('seo.default_description', 'Shop what you discover through real product videos.', 'Default SEO description')
 on conflict (key) do update set value = excluded.value, updated_at = now();
+
+insert into public.cms_content (key, published_value, description) values
+  ('footer.copyright', '© Getnayi', 'Footer copyright'),
+  ('footer.terms_label', 'Terms', 'Footer link label'),
+  ('footer.privacy_label', 'Privacy', 'Footer link label'),
+  ('footer.cookies_label', 'Cookie Settings', 'Footer link label'),
+  ('privacy.section.1.heading', 'What we collect', 'Privacy section heading'),
+  ('privacy.section.1.para.1', 'Account basics: your email, display name, username, and profile photo if you add one.', 'Privacy paragraph'),
+  ('privacy.section.1.para.2', 'Why we ask for your email: we verify it at signup and use it for account security — password resets, two-step verification codes, and important notices about your account.', 'Privacy paragraph'),
+  ('privacy.section.1.para.3', 'Your content: videos you upload, product links you attach, likes, comments, and follows.', 'Privacy paragraph'),
+  ('privacy.section.1.para.4', 'Usage data: page views, video playback events, and crash diagnostics so we can fix problems.', 'Privacy paragraph'),
+  ('privacy.section.2.heading', 'How we use it', 'Privacy section heading'),
+  ('privacy.section.2.para.1', 'To run the service: show your feed, attribute your uploads, and personalize what you see.', 'Privacy paragraph'),
+  ('privacy.section.2.para.2', 'To keep Getnayi safe: rate limiting, abuse detection, and moderation of reported content.', 'Privacy paragraph'),
+  ('privacy.section.2.para.3', 'To protect your account: security emails such as password changes, verification links, and sign-in codes.', 'Privacy paragraph'),
+  ('privacy.section.2.para.4', 'We never sell your personal data.', 'Privacy paragraph'),
+  ('privacy.section.3.heading', 'Payments', 'Privacy section heading'),
+  ('privacy.section.3.para.1', 'Phase 1 has no in-app checkout. Product links take you to external stores, and any purchase you make there is governed by that store''s policies. Payment details never touch our servers.', 'Privacy paragraph'),
+  ('privacy.section.4.heading', 'Your choices', 'Privacy section heading'),
+  ('privacy.section.4.para.1', 'Delete your account anytime from Settings → Account, or request an export or erasure by emailing privacy@getnayi.com.', 'Privacy paragraph'),
+  ('privacy.section.4.para.2', 'Deletion has a 30-day grace window: your profile and content are hidden immediately and permanently removed when the window closes. You can cancel anytime during the window.', 'Privacy paragraph'),
+  ('privacy.section.4.para.3', 'Where the law requires it — for security, legal or financial record-keeping — limited records are retained under our retention policy. They no longer identify you personally.', 'Privacy paragraph'),
+  ('privacy.section.4.para.4', 'Cookie choices: essential session cookies keep you signed in; analytics cookies are optional.', 'Privacy paragraph')
+on conflict (key) do nothing;

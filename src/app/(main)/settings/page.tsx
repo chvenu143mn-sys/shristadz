@@ -71,7 +71,7 @@ export default async function SettingsPage() {
   });
 
   return (
-    <div style={{ maxWidth: 760, margin: "0 auto", padding: "28px 20px 80px", color: C.ink }}>
+    <div style={{ maxWidth: 760, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
       <SettingsClient
         me={{
           id: user.id,

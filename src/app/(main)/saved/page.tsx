@@ -36,7 +36,7 @@ export default async function SavedPage() {
   }
 
   return (
-    <div style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 20px 80px", color: C.ink }}>
+    <div style={{ maxWidth: 1080, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
       <SavedClient initialVideos={initialVideos} initialNextCursor={initialNextCursor} />
     </div>
   );

@@ -20,7 +20,7 @@ export default async function BrandManagePage() {
   const row = brandState(paths.role, paths.brandApplication, paths.brandProfileComplete);
 
   return (
-    <main style={{ maxWidth: 960, margin: "0 auto", padding: "40px 24px 96px", color: C.ink }}>
+    <main style={{ maxWidth: 960, margin: "0 auto", padding: "16px 20px 48px", color: C.ink }}>
       <h1 style={{ fontSize: 32, lineHeight: 1.15, fontWeight: 750, letterSpacing: "-0.025em", margin: "0 0 6px" }}>
         Brand manage
       </h1>

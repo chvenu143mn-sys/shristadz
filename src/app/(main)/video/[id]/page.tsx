@@ -105,7 +105,7 @@ export default async function VideoPlayerPage({
     loadSocialProof(id).catch(() => null),
   ]);
   return (
-    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "28px 20px 80px", color: C.ink }}>
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
       <VideoPlayerPageClient key={id} id={id} initialVideo={initialVideo} socialProof={socialProof} />
     </div>
   );

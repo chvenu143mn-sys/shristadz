@@ -2,6 +2,7 @@
 
 import { Download, Check } from "lucide-react";
 import { useConsent } from "@/providers/consent-context";
+import { useContent } from "@/lib/use-content";
 import "@/features/legal/legal.css";
 
 type CookieCategory = {
@@ -97,9 +98,35 @@ export default function CookiesClient() {
   const isEnabled = (category: CookieCategory) =>
     category.locked ? true : category.purpose ? isOn(category.purpose) : false;
 
+  const { entries: t } = useContent({
+    "cookiepolicy.title": "Cookie Policy",
+    "cookiepolicy.subtitle": "Your choices apply immediately and, when you're signed in, are stored on your account.",
+    "cookiepolicy.pendingVersionNote": "A published Cookie & Tracking Policy version will be shown here when approved.",
+    "cookiepolicy.category.essential.name": "Strictly necessary",
+    "cookiepolicy.category.essential.desc": "Required for the app to work. Always on.",
+    "cookiepolicy.category.analytics.name": "Analytics",
+    "cookiepolicy.category.analytics.desc": "Usage statistics that show what needs improving. Set only after you allow analytics.",
+    "cookiepolicy.category.replay.name": "Session replay",
+    "cookiepolicy.category.replay.desc": "Recorded sessions that help us fix bugs. Set only after you allow session replay. Session replay is currently disabled app-wide; you will be notified if this changes.",
+    "cookiepolicy.category.local.name": "Local storage (consent)",
+    "cookiepolicy.category.local.desc": "Stored in your browser only — never sent to a third party.",
+    "cookiepolicy.disabledTag": "Disabled",
+    "cookiepolicy.otherStorage.title": "Other browser storage",
+    "cookiepolicy.otherStorage.intro": "Getnayi also stores certain preferences and application information in your browser, such as recent searches, installation status and consent preferences. These technologies are separate from HTTP cookies. Their use depends on their purpose and applicable privacy requirements.",
+    "cookiepolicy.export": "Export Settings",
+    "cookiepolicy.faq.title": "Frequently Asked Questions",
+    "cookiepolicy.questions.title": "Questions?",
+    "cookiepolicy.questions.body": "Contact privacy@getnayi.com for cookie-related inquiries.",
+  });
+
+  const categoryName = (category: CookieCategory) =>
+    t[`cookiepolicy.category.${category.id}.name`] ?? category.name;
+  const categoryDesc = (category: CookieCategory) =>
+    t[`cookiepolicy.category.${category.id}.desc`] ?? category.description;
+
   const exportSettings = () => {
     const data = CATEGORIES.map((category) => ({
-      category: category.name,
+      category: categoryName(category),
       enabled: isEnabled(category),
       cookies: category.cookies,
     }));
@@ -114,26 +141,26 @@ export default function CookiesClient() {
 
   return (
     <main className="lg-shell lg-narrow">
-      <h1 className="lg-h1">Cookie Policy</h1>
-      <p className="lg-sub">Your choices apply immediately and, when you&apos;re signed in, are stored on your account.</p>
-      <p className="lg-caption">A published Cookie &amp; Tracking Policy version will be shown here when approved.</p>
+      <h1 className="lg-h1">{t["cookiepolicy.title"]}</h1>
+      <p className="lg-sub">{t["cookiepolicy.subtitle"]}</p>
+      <p className="lg-caption">{t["cookiepolicy.pendingVersionNote"]}</p>
 
       <div className="lg-stack">
         {CATEGORIES.map((category) => (
           <div key={category.id} className="lg-card">
             <div className="lg-cardHead">
               <div>
-                <h2 className="lg-cardTitle">{category.name}</h2>
-                {!isEnabled(category) && <span style={{ fontSize: 12, color: "var(--lg-ink-3)" }}>Disabled</span>}
+                <h2 className="lg-cardTitle">{categoryName(category)}</h2>
+                {!isEnabled(category) && <span style={{ fontSize: 12, color: "var(--lg-ink-3)" }}>{t["cookiepolicy.disabledTag"]}</span>}
               </div>
               <Toggle
                 checked={isEnabled(category)}
                 onChange={() => category.purpose && toggle(category.purpose)}
                 disabled={category.locked}
-                label={`${category.name} cookies`}
+                label={`${categoryName(category)} cookies`}
               />
             </div>
-            <p className="lg-cardDesc">{category.description}</p>
+            <p className="lg-cardDesc">{categoryDesc(category)}</p>
             <div className="lg-tableWrap">
               <table className="lg-table">
                 <thead>
@@ -159,11 +186,9 @@ export default function CookiesClient() {
       </div>
 
       <div className="lg-card" style={{ marginTop: 24 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>Other browser storage</h3>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>{t["cookiepolicy.otherStorage.title"]}</h3>
         <p className="lg-cardDesc" style={{ marginBottom: 12 }}>
-          Getnayi also stores certain preferences and application information in your browser, such as recent
-          searches, installation status and consent preferences. These technologies are separate from HTTP
-          cookies. Their use depends on their purpose and applicable privacy requirements.
+          {t["cookiepolicy.otherStorage.intro"]}
         </p>
         <div className="lg-tableWrap">
           <table className="lg-table">
@@ -189,12 +214,12 @@ export default function CookiesClient() {
 
       <div className="lg-btnStack">
         <button type="button" onClick={exportSettings} className="lg-btn lg-btn--secondary">
-          <Download size={16} /> Export Settings
+          <Download size={16} /> {t["cookiepolicy.export"]}
         </button>
       </div>
 
       <div className="lg-card" style={{ marginTop: 32 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 12 }}>Frequently Asked Questions</h3>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 12 }}>{t["cookiepolicy.faq.title"]}</h3>
         <div className="lg-faq">
           <div className="lg-faqItem">
             <h4 className="lg-faqQ">What are cookies?</h4>
@@ -212,9 +237,9 @@ export default function CookiesClient() {
       </div>
 
       <div className="lg-card" style={{ marginTop: 24 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>Questions?</h3>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>{t["cookiepolicy.questions.title"]}</h3>
         <p className="lg-cardDesc">
-          Contact <a href="mailto:privacy@getnayi.com" className="lg-link">privacy@getnayi.com</a> for cookie-related inquiries.
+          {t["cookiepolicy.questions.body"]}
         </p>
       </div>
     </main>

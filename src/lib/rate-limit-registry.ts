@@ -544,6 +544,13 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     notes: "Policy acceptance status.",
     defaults: { GET: userRead(30) },
   },
+  {
+    pattern: "/api/content",
+    category: "read",
+    auth: "public",
+    notes: "Published CMS content (batch read).",
+    defaults: { GET: read(120) },
+  },
 
   /* markdown (agent rewrite target) */
   {
@@ -952,6 +959,43 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     auth: "admin",
     notes: "Rate-limit policy management API (this console).",
     defaults: { GET: adminRead(60), POST: adminWrite(20), DELETE: adminRead(10) },
+  },
+
+  /* cms */
+  {
+    pattern: "/api/content",
+    category: "write",
+    auth: "admin",
+    notes: "CMS content list + upsert drafts.",
+    defaults: { GET: adminRead(60), PUT: adminWrite(20) },
+  },
+  {
+    pattern: "/api/content/[id]",
+    category: "write",
+    auth: "admin",
+    notes: "CMS content delete + publish.",
+    defaults: { DELETE: adminWrite(20), POST: adminWrite(20) },
+  },
+  {
+    pattern: "/api/content/[id]/versions",
+    category: "write",
+    auth: "admin",
+    notes: "CMS version history + rollback.",
+    defaults: { GET: adminRead(60), POST: adminWrite(20) },
+  },
+  {
+    pattern: "/api/cms/settings",
+    category: "write",
+    auth: "admin",
+    notes: "CMS global settings read/update.",
+    defaults: { GET: adminRead(60), PUT: adminWrite(20) },
+  },
+  {
+    pattern: "/api/cms/media",
+    category: "write",
+    auth: "admin",
+    notes: "CMS media library read/add.",
+    defaults: { GET: adminRead(60), POST: adminWrite(20) },
   },
 
   /* users */

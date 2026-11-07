@@ -68,12 +68,13 @@ describe("consent provider race conditions", () => {
     });
     // Let microtasks queue both requests, then resolve in order.
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    expect(df.calls.length).toBeGreaterThanOrEqual(2);
+    const consentCalls = df.calls.filter((c) => c.url.includes("/api/legal/consent"));
+    expect(consentCalls.length).toBeGreaterThanOrEqual(2);
     df.flush(0); df.flush(1);
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     const stored = JSON.parse(window.localStorage.getItem("getnayi-consent:ANALYTICS") ?? "{}");
     expect(stored.state).toBe("declined"); // latest decision wins locally
-    const bodies = df.calls.map((c) => { try { return JSON.parse(String(c.init?.body)); } catch { return null; } });
+    const bodies = consentCalls.map((c) => { try { return JSON.parse(String(c.init?.body)); } catch { return null; } });
     expect(bodies[0]?.action).toBe("grant");
     expect(bodies[1]?.action).toBe("withdraw");
   });
@@ -93,12 +94,13 @@ describe("consent provider race conditions", () => {
       ctx!.decide(true);
     });
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
-    expect(df.calls.length).toBeGreaterThanOrEqual(2);
+    const consentCalls = df.calls.filter((c) => c.url.includes("/api/legal/consent"));
+    expect(consentCalls.length).toBeGreaterThanOrEqual(2);
     df.flush(0); df.flush(1);
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     const stored = JSON.parse(window.localStorage.getItem("getnayi-consent:ANALYTICS") ?? "{}");
     expect(stored.state).toBe("granted");
-    const bodies = df.calls.map((c) => { try { return JSON.parse(String(c.init?.body)); } catch { return null; } });
+    const bodies = consentCalls.map((c) => { try { return JSON.parse(String(c.init?.body)); } catch { return null; } });
     expect(bodies[0]?.action).toBe("withdraw");
     expect(bodies[1]?.action).toBe("grant");
   });

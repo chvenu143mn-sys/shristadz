@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import { useConsent, type ConsentContextValue } from "@/providers/consent-context";
 import type { StatusPayload } from "@/providers/consent-provider";
 import { hasSessionCookie } from "@/lib/flow/client-role";
+import { useContent } from "@/lib/use-content";
 import {
   canSavePreferences,
   partitionLegalDocs,
@@ -16,20 +17,37 @@ import {
 } from "./consent-gate";
 import { CONSENT_PURPOSES, type ConsentPurpose } from "@/lib/consent-client";
 
-const NECESSARY = [
-  {
-    title: "Sign-in & security",
-    reason: "Keeps you signed in and blocks fake accounts.",
-  },
-  {
-    title: "Remembering your choices",
-    reason: "Stores exactly the cookie choices you make here.",
-  },
-  {
-    title: "Keeping the app running",
-    reason: "Supports essential page functionality and video playback. Your viewing history is saved to your account.",
-  },
+const NECESSARY_KEYS = [
+  { titleKey: "consent.necessary.signin.title", reasonKey: "consent.necessary.signin.reason" },
+  { titleKey: "consent.necessary.choices.title", reasonKey: "consent.necessary.choices.reason" },
+  { titleKey: "consent.necessary.running.title", reasonKey: "consent.necessary.running.reason" },
 ] as const;
+
+const CONTENT_FALLBACKS: Record<string, string> = {
+  "consent.dialog.title": "Your privacy choices",
+  "consent.dialog.intro":
+    "We use cookies and similar tools to run Getnayi and understand how it is used. Choose what you allow — you can change this any time in Settings.",
+  "consent.necessary.signin.title": "Sign-in & security",
+  "consent.necessary.signin.reason": "Keeps you signed in and blocks fake accounts.",
+  "consent.necessary.choices.title": "Remembering your choices",
+  "consent.necessary.choices.reason": "Stores exactly the cookie choices you make here.",
+  "consent.necessary.running.title": "Keeping the app running",
+  "consent.necessary.running.reason": "Supports essential page functionality and video playback. Your viewing history is saved to your account.",
+  "consent.necessary.locked": "Strictly necessary — always on",
+  "consent.pref.analytics": "Analytics",
+  "consent.pref.replay": "Session replay",
+  "consent.actions.acceptAll": "Accept all",
+  "consent.actions.saveChoices": "Save choices",
+  "consent.actions.rejectAll": "Reject all",
+  "consent.fine.settings": "Settings",
+  "consent.fine.privacyPolicy": "Privacy policy",
+  "consent.fine.separator": "·",
+  "consent.close.label": "Close",
+  "consent.notice.guest": "Your choice could not be saved permanently on this device. It applies only for this session.",
+  "consent.notice.authenticated": "Your choice was saved to your account, but could not be stored on this device.",
+  "consent.notice.failed": "Your choice could not be saved. Optional tracking remains disabled.",
+  "consent.error.save": "Could not record your choices. Please try again.",
+};
 
 export function PreferencesDialog() {
   const { states, decide, setPurpose, legalStatus, persistServer } = useConsent() as ConsentContextValue & {
@@ -37,6 +55,7 @@ export function PreferencesDialog() {
   };
   const pathname = usePathname();
   const analyticsEnabled = Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY);
+  const { entries: t } = useContent(CONTENT_FALLBACKS);
 
   const [armed, setArmed] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -185,7 +204,7 @@ export function PreferencesDialog() {
         });
         if (!res.ok) {
           const body = (await res.json().catch(() => null)) as { error?: string } | null;
-          throw new Error(body?.error ?? "Could not record your choices. Please try again.");
+          throw new Error(body?.error ?? t["consent.error.save"]);
         }
       }
 
@@ -206,7 +225,7 @@ export function PreferencesDialog() {
       }
       applyOutcome(persisted, actions);
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : "Could not save your choices. Please try again.");
+      setError(err instanceof Error && err.message ? err.message : t["consent.error.save"]);
     } finally {
       setSaving(false);
     }
@@ -232,39 +251,36 @@ export function PreferencesDialog() {
       )}
       <div className="lg-consent lg-dialog" ref={rootRef} role="dialog" aria-modal="true" aria-labelledby="lg-dialog-title" aria-describedby="lg-dialog-intro">
         <div className="lg-dialogHead">
-          <p className="lg-dialogTitle" id="lg-dialog-title">Your privacy choices</p>
+          <p className="lg-dialogTitle" id="lg-dialog-title">{t["consent.dialog.title"]}</p>
           {blocking.length === 0 && (
             <button
               type="button"
               className="lg-dialogClose"
-              aria-label="Close"
+              aria-label={t["consent.close.label"]}
               onClick={() => setDismissed(true)}
             >
               &times;
             </button>
           )}
         </div>
-        <p className="lg-dialogIntro" id="lg-dialog-intro">
-          We use cookies and similar tools to run Getnayi and understand how it is used. Choose
-          what you allow  -  you can change this any time in Settings.
-        </p>
+        <p className="lg-dialogIntro" id="lg-dialog-intro">{t["consent.dialog.intro"]}</p>
 
       <div className="lg-dialogBody">
         <div className="lg-dialogSection">
           <p className="lg-dialogSectionTitle">What we use</p>
           <ul className="lg-necessary">
-            {NECESSARY.map((item) => (
-              <li key={item.title} className="lg-necessaryItem">
-                <span className="lg-necessaryTitle">{item.title}</span>
-                <span className="lg-necessaryReason">{item.reason}</span>
+            {NECESSARY_KEYS.map((item) => (
+              <li key={item.titleKey} className="lg-necessaryItem">
+                <span className="lg-necessaryTitle">{t[item.titleKey]}</span>
+                <span className="lg-necessaryReason">{t[item.reasonKey]}</span>
               </li>
             ))}
           </ul>
-          <p className="lg-dialogLocked">Strictly necessary  -  always on</p>
+          <p className="lg-dialogLocked">{t["consent.necessary.locked"]}</p>
 
           <div className="lg-prefRow">
             <span className="lg-prefLabel" id="lg-pref-analytics">
-              Analytics
+              {t["consent.pref.analytics"]}
             </span>
             <button
               type="button"
@@ -367,9 +383,9 @@ export function PreferencesDialog() {
 
         {notice && (
           <p className="lg-dialogError" role="status">
-            {notice === "A" && "Your choice could not be saved permanently on this device. It applies only for this session."}
-            {notice === "B" && "Your choice was saved to your account, but could not be stored on this device."}
-            {notice === "C" && "Your choice could not be saved. Optional tracking remains disabled."}
+            {notice === "A" && t["consent.notice.guest"]}
+            {notice === "B" && t["consent.notice.authenticated"]}
+            {notice === "C" && t["consent.notice.failed"]}
           </p>
         )}
       </div>
@@ -382,7 +398,7 @@ export function PreferencesDialog() {
           data-lg-primary
           onClick={() => void save("all")}
         >
-          Accept all
+          {t["consent.actions.acceptAll"]}
         </button>
         <button
           type="button"
@@ -390,7 +406,7 @@ export function PreferencesDialog() {
           disabled={saving || !canSavePreferences(blocking, ticked)}
           onClick={() => void save("choices")}
         >
-          Save choices
+          {t["consent.actions.saveChoices"]}
         </button>
         <button
           type="button"
@@ -398,16 +414,16 @@ export function PreferencesDialog() {
           disabled={saving}
           onClick={rejectAll}
         >
-          Reject all
+          {t["consent.actions.rejectAll"]}
         </button>
       </div>
       <p className="lg-dialogFine">
         <Link href="/settings/legal/consent" className="lg-consentLink">
-          Settings
+          {t["consent.fine.settings"]}
         </Link>{" "}
-        &middot;{" "}
+        {t["consent.fine.separator"]}{" "}
         <Link href="/legal/privacy-policy" className="lg-consentLink">
-          Privacy policy
+          {t["consent.fine.privacyPolicy"]}
         </Link>
       </p>
       </div>

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import {
   requestAccountDeletion,
   cancelAccountDeletion,
@@ -398,6 +399,7 @@ export default function AccountControlClient({
                   name="password"
                   className="st-input"
                   placeholder="Your password"
+                  {...MASK_SENSITIVE_FIELDS}
                 />
               </label>
             </div>
@@ -474,6 +476,7 @@ export default function AccountControlClient({
                   name="export-password"
                   className="st-input"
                   placeholder="Your password"
+                  {...MASK_SENSITIVE_FIELDS}
                 />
               </label>
             </div>

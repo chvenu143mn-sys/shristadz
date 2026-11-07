@@ -295,6 +295,8 @@ describe("PreferencesDialog", () => {
       decide: vi.fn(),
       setPurpose: vi.fn(),
       syncLocal: vi.fn(),
+      awaitServerPersist: async () => true,
+      persistServer: async () => true,
       legalStatus: {
         status: {
           documents: [blockingDoc],
@@ -438,10 +440,49 @@ describe("PreferencesDialog", () => {
     });
 
     await renderDialog();
+    // This case is a guest: clear the session marker the suite's beforeEach sets.
+    document.cookie = "gn_authed=; Max-Age=-1";
     fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
     await screen.findByRole("status");
-    expect(screen.getByText(/this session only/)).toBeTruthy();
+    expect(screen.getByText(/applies only for this session/)).toBeTruthy();
     // Dialog stays open so the limitation is actionable, not silently dropped.
+    expect(screen.getByRole("dialog", { name: "Your privacy choices" })).toBeTruthy();
+  });
+
+  it("shows the authenticated account notice when localStorage fails but server save succeeds", async () => {
+    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        { match: (u) => u.includes("/api/legal/status"), handle: () => ({ status: 200, body: { status: { documents: [], pendingRequirements: [], pendingNotifications: [], hasBlockingReacceptance: false }, acceptances: [] } }) },
+        { match: (u) => u.includes("/api/legal/consent"), handle: () => ({ status: 200, body: { ok: true } }) },
+      ])
+    );
+
+    await renderDialog();
+    // Session marker is set by beforeEach → treated as authenticated.
+    fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
+    await screen.findByText(/saved to your account/);
+    expect(screen.getByText(/could not be stored on this device/)).toBeTruthy();
+  });
+
+  it("shows the disabled-tracking notice when both local and server persistence fail", async () => {
+    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        { match: (u) => u.includes("/api/legal/status"), handle: () => ({ status: 200, body: { status: { documents: [], pendingRequirements: [], pendingNotifications: [], hasBlockingReacceptance: false }, acceptances: [] } }) },
+        { match: (u) => u.includes("/api/legal/consent"), handle: () => ({ status: 403, body: { error: "forbidden" } }) },
+      ])
+    );
+
+    await renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
+    await screen.findByText(/Optional tracking remains disabled/, {}, { timeout: 7000 });
     expect(screen.getByRole("dialog", { name: "Your privacy choices" })).toBeTruthy();
   });
 });

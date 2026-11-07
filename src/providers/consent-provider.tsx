@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   CONSENT_PURPOSES,
   getConsentRecord,
@@ -50,23 +50,39 @@ function requestLegalStatus(): Promise<StatusPayload> {
 // Best-effort persistence: guests get a 401 (their choice lives locally),
 // logged-in users land in user_consents. One retry covers the login race
 // (session cookie not yet set on the first attempt) and transient blips.
-// Never throws, never blocks the UI.
-function persist(purpose: ConsentPurpose | ConsentPurpose[], grant: boolean, attempt = 0): void {
+// Resolves true only when the server confirms the write (2xx).
+async function persist(
+  purpose: ConsentPurpose | ConsentPurpose[],
+  grant: boolean,
+  attempt = 0
+): Promise<boolean> {
   const action = grant ? "grant" : "withdraw";
   const payload = Array.isArray(purpose) ? { purposes: purpose, action } : { purpose, action };
-  void fetch("/api/legal/consent", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  })
-    .then((res) => {
-      if (!res.ok && attempt === 0) {
-        setTimeout(() => persist(purpose, grant, 1), 2000);
-      }
-    })
-    .catch(() => {
-      if (attempt === 0) setTimeout(() => persist(purpose, grant, 1), 2000);
+  const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  try {
+    const res = await fetch("/api/legal/consent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
     });
+    if (!res.ok) {
+      // Retry only server-side/transient failures (5xx). 4xx (e.g. guest
+      // 401) is definitive — retrying adds latency without changing the
+      // outcome.
+      if (attempt === 0 && res.status >= 500) {
+        await delay(2000);
+        return persist(purpose, grant, 1);
+      }
+      return false;
+    }
+    return true;
+  } catch {
+    if (attempt === 0) {
+      await delay(2000);
+      return persist(purpose, grant, 1);
+    }
+    return false;
+  }
 }
 
 /**
@@ -87,6 +103,30 @@ function isoNow(): string {
 export function ConsentProvider({ children }: { children: React.ReactNode }) {
   const [states, setStates] = useState<Record<ConsentPurpose, ConsentState>>(() => snapshotConsent());
   const [legalStatus, setLegalStatus] = useState<StatusPayload | undefined>(undefined);
+  const persistPromises = useRef<Promise<boolean>[]>([]);
+
+  const schedulePersist = useCallback((purpose: ConsentPurpose | ConsentPurpose[], grant: boolean) => {
+    persistPromises.current.push(persist(purpose, grant));
+  }, []);
+
+  /** Resolve the outcome of all pending server writes. True = server confirmed. */
+  const awaitServerPersist = useCallback(async (): Promise<boolean> => {
+    const pending = persistPromises.current;
+    persistPromises.current = [];
+    if (pending.length === 0) return true;
+    const results = await Promise.all(pending);
+    return results.every(Boolean);
+  }, []);
+
+  /**
+   * Attempt a server write explicitly (used when local persistence failed so the
+   * UI can report the true outcome). Returns true only on a confirmed 2xx.
+   */
+  const persistServer = useCallback(
+    (purpose: ConsentPurpose | ConsentPurpose[], grant: boolean): Promise<boolean> =>
+      persist(purpose, grant),
+    []
+  );
 
   useEffect(() => {
     void applyAnalyticsConsent();
@@ -197,10 +237,10 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
       const next: ConsentState = grant ? "granted" : "declined";
       if (snapshotConsent()[purpose] === next) return true;
       const ok = setConsentState(purpose, next, { timestamp: isoNow(), policyVersion });
-      if (ok) persist(purpose, grant);
+      if (ok) schedulePersist(purpose, grant);
       return ok;
     },
-    [policyVersion]
+    [policyVersion, schedulePersist]
   );
 
   const decide = useCallback((grant: boolean): boolean => {
@@ -212,13 +252,13 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
       const ok = setConsentState(purpose, next, { timestamp: isoNow(), policyVersion });
       if (!ok) allOk = false;
     }
-    if (allOk) persist(changed, grant);
+    if (allOk) schedulePersist(changed, grant);
     return allOk;
-  }, [policyVersion]);
+  }, [policyVersion, schedulePersist]);
 
   const value = useMemo<ConsentContextValue & { legalStatus: StatusPayload | undefined }>(
-    () => ({ states, policyVersion, decide, setPurpose, syncLocal, legalStatus }),
-    [states, policyVersion, decide, setPurpose, syncLocal, legalStatus]
+    () => ({ states, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, legalStatus }),
+    [states, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, legalStatus]
   );
 
   return (

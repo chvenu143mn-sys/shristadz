@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 
 /**
  * Resend the signup confirmation link. Never reveals whether the address has
@@ -43,6 +44,7 @@ export function VerifyEmailResend() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
+        {...MASK_SENSITIVE_FIELDS}
       />
       <button type="submit" className="au-btn au-btn--secondary" disabled={state === "busy"}>
         {state === "busy" ? "Sending..." : "Resend confirmation link"}

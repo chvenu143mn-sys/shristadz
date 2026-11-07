@@ -177,7 +177,7 @@ test.describe("Consent persistence hardening (guest)", () => {
     await expect(banner).toBeVisible({ timeout: 20_000 });
     await banner.getByRole("button", { name: "Accept all" }).click();
     await expect(page.locator(".lg-consent [role='status']")).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/this session only/)).toBeVisible();
+    await expect(page.getByText(/applies only for this session/)).toBeVisible();
     // Dialog remains open (choice not silently recorded as saved).
     await expect(banner).toBeVisible();
   });
@@ -433,5 +433,48 @@ test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {
       await signIn.click();
       await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });
     });
+  });
+});
+
+test.describe("Consent privacy hardening (session replay independence + masking)", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  const RECORDING_RE = /\/rec\//;
+
+  test("sensitive auth fields carry PostHog + Clarity masking attributes", async ({ page }) => {
+    await page.goto("/login", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    const maskAttrs = await page.evaluate(() => {
+      const pick = (name: string) => {
+        const el = document.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+        return el
+          ? { ph: el.hasAttribute("data-ph-no-capture"), clarity: el.hasAttribute("data-clarity-mask") }
+          : null;
+      };
+      return { email: pick("email"), password: pick("password") };
+    });
+    expect(maskAttrs.password).toEqual({ ph: true, clarity: true });
+    expect(maskAttrs.email).toEqual({ ph: true, clarity: true });
+
+    await page.goto("/reset-password", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    const reset = await page.evaluate(() => {
+      const el = document.querySelector<HTMLInputElement>('input[name="new-password"]');
+      return el ? { ph: el.hasAttribute("data-ph-no-capture"), clarity: el.hasAttribute("data-clarity-mask") } : null;
+    });
+    expect(reset).toEqual({ ph: true, clarity: true });
+  });
+
+  test("guest storage failure shows the session-only notice", async ({ page }) => {
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = function () {
+        throw new DOMException("quota", "QuotaExceededError");
+      };
+    });
+    await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    const banner = page.locator(".lg-consent");
+    await expect(banner).toBeVisible({ timeout: 20_000 });
+    await banner.getByRole("button", { name: "Accept all" }).click();
+    await expect(page.locator(".lg-consent [role='status']")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/applies only for this session/)).toBeVisible();
+    await expect(banner).toBeVisible();
   });
 });

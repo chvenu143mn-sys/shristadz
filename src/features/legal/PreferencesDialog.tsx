@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useConsent, type ConsentContextValue } from "@/providers/consent-context";
 import type { StatusPayload } from "@/providers/consent-provider";
+import { hasSessionCookie } from "@/lib/flow/client-role";
 import {
   canSavePreferences,
   partitionLegalDocs,
@@ -14,6 +15,7 @@ import {
   type LegalStatusDoc,
   type PendingDoc,
 } from "./consent-gate";
+import { CONSENT_PURPOSES, type ConsentPurpose } from "@/lib/consent-client";
 
 const NECESSARY = [
   {
@@ -26,12 +28,12 @@ const NECESSARY = [
   },
   {
     title: "Keeping the app running",
-    reason: "Loads the page, plays videos and remembers what you watched.",
+    reason: "Supports essential page functionality and video playback. Your viewing history is saved to your account.",
   },
 ] as const;
 
 export function PreferencesDialog() {
-  const { states, decide, setPurpose, legalStatus } = useConsent() as ConsentContextValue & {
+  const { states, decide, setPurpose, legalStatus, persistServer } = useConsent() as ConsentContextValue & {
     legalStatus: StatusPayload | undefined;
   };
   const pathname = usePathname();
@@ -44,7 +46,7 @@ export function PreferencesDialog() {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [storageNotice, setStorageNotice] = useState(false);
+  const [notice, setNotice] = useState<"A" | "B" | "C" | null>(null);
 
   // Brief delay so the dialog never competes with first paint / splash.
   useEffect(() => {
@@ -148,6 +150,25 @@ export function PreferencesDialog() {
     });
   };
 
+  const applyOutcome = (localOk: boolean, actions: { purpose: ConsentPurpose; grant: boolean }[]) => {
+    if (localOk) {
+      setNotice(null);
+      setDismissed(true);
+      return;
+    }
+    // Local persistence failed — determine the truth before messaging so we
+    // never claim account persistence the server did not confirm.
+    void (async () => {
+      const results = await Promise.all(actions.map((a) => persistServer(a.purpose, a.grant)));
+      const serverOk = results.every(Boolean);
+      if (hasSessionCookie()) {
+        setNotice(serverOk ? "B" : "C");
+      } else {
+        setNotice("A");
+      }
+    })();
+  };
+
   const save = async (mode: "all" | "choices") => {
     setSaving(true);
     setError(null);
@@ -176,18 +197,19 @@ export function PreferencesDialog() {
       const grantAnalytics = mode === "all" ? true : analytics;
       const grantReplay = mode === "all" ? true : replay;
       let persisted = true;
+      let actions: { purpose: ConsentPurpose; grant: boolean }[] = [];
       if (grantAnalytics === grantReplay) {
         persisted = decide(grantAnalytics);
+        actions = CONSENT_PURPOSES.map((purpose) => ({ purpose, grant: grantAnalytics }));
       } else {
-        persisted = setPurpose("ANALYTICS", grantAnalytics) && setPurpose("OPTIONAL_TRACKING", grantReplay);
+        persisted =
+          setPurpose("ANALYTICS", grantAnalytics) && setPurpose("OPTIONAL_TRACKING", grantReplay);
+        actions = [
+          { purpose: "ANALYTICS", grant: grantAnalytics },
+          { purpose: "OPTIONAL_TRACKING", grant: grantReplay },
+        ];
       }
-      if (!persisted) {
-        // Keep the dialog open so the user can see and respond to the
-        // storage-failure notice instead of silently losing their choice.
-        setStorageNotice(true);
-        return;
-      }
-      setDismissed(true);
+      applyOutcome(persisted, actions);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : "Could not save your choices. Please try again.");
     } finally {
@@ -196,12 +218,7 @@ export function PreferencesDialog() {
   };
 
   const rejectAll = () => {
-    const persisted = decide(false);
-    if (!persisted) {
-      setStorageNotice(true);
-      return;
-    }
-    setDismissed(true);
+    applyOutcome(decide(false), CONSENT_PURPOSES.map((purpose) => ({ purpose, grant: false })));
   };
 
   const dismiss = () => {
@@ -355,9 +372,11 @@ export function PreferencesDialog() {
           </p>
         )}
 
-        {storageNotice && (
+        {notice && (
           <p className="lg-dialogError" role="status">
-            Your privacy choice applies for this session only — this browser could not store it permanently.
+            {notice === "A" && "Your choice could not be saved permanently on this device. It applies only for this session."}
+            {notice === "B" && "Your choice was saved to your account, but could not be stored on this device."}
+            {notice === "C" && "Your choice could not be saved. Optional tracking remains disabled."}
           </p>
         )}
       </div>

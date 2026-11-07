@@ -76,6 +76,7 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
                   if (error) setError(undefined);
                 }}
                 error={error}
+                maskSensitive
               />
               <button type="submit" disabled={loading} className="au-btn au-btn--primary au-btnCenter" style={{ marginTop: "8px" }}>
                 {loading ? "Sending link..." : "Send reset link"}

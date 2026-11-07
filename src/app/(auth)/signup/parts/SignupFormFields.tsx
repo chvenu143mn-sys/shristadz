@@ -146,6 +146,7 @@ export function SignupFormFields({
           clearError("email");
         }}
         error={errors.email}
+        maskSensitive
       />
       <Field
         icon={<Lock size={20} strokeWidth={1.75} />}
@@ -160,6 +161,7 @@ export function SignupFormFields({
           if (errors.confirm && v === confirm) clearError("confirm");
         }}
         error={errors.password}
+        maskSensitive
         trailing={
           <button
             type="button"
@@ -184,6 +186,7 @@ export function SignupFormFields({
           clearError("confirm");
         }}
         error={errors.confirm}
+        maskSensitive
         trailing={
           <button
             type="button"

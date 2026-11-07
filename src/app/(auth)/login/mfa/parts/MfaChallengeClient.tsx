@@ -4,6 +4,7 @@ import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation";
 import { KeyRound, ChevronLeft } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import {
   abandonMfaChallenge,
   sendEmailMfaCode,
@@ -200,6 +201,7 @@ export function MfaChallengeClient({
                   aria-label="Recovery code"
                   value={code}
                   onChange={(e) => onCodeChange(e.target.value)}
+                  {...MASK_SENSITIVE_FIELDS}
                 />
               </div>
             ) : (
@@ -230,6 +232,7 @@ export function MfaChallengeClient({
                   onChange={(e) => onCodeChange(e.target.value)}
                   onFocus={() => setFocused(true)}
                   onBlur={() => setFocused(false)}
+                  {...MASK_SENSITIVE_FIELDS}
                 />
               </div>
             )}

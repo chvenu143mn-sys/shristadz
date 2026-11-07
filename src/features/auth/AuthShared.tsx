@@ -26,6 +26,8 @@ export async function claimReferral(paramRef: string | null) {
   }
 }
 
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
+
 export function Field({
   icon,
   type,
@@ -39,6 +41,7 @@ export function Field({
   helper,
   helperTone,
   maxLength,
+  maskSensitive,
 }: {
   icon: React.ReactNode;
   type: string;
@@ -52,6 +55,8 @@ export function Field({
   helper?: string;
   helperTone?: "ok" | "danger";
   maxLength?: number;
+  /** Apply session-replay masking attrs (PostHog + Clarity) to this field. */
+  maskSensitive?: boolean;
 }) {
   const errorId = error ? `au-field-error-${placeholder}` : undefined;
   return (
@@ -69,6 +74,7 @@ export function Field({
           aria-describedby={errorId}
           spellCheck={false}
           maxLength={maxLength}
+          {...(maskSensitive ? MASK_SENSITIVE_FIELDS : {})}
           onChange={(e) => onChange(e.target.value)}
           className="au-input"
         />

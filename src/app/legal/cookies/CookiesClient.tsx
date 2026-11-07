@@ -49,15 +49,27 @@ const CATEGORIES: CookieCategory[] = [
   },
   {
     id: "local",
-    name: "Local storage",
+    name: "Local storage (consent)",
     description: "Stored in your browser only  -  never sent to a third party.",
     locked: true,
     purpose: null,
     cookies: [
-      { name: "getnayi-consent:*", purpose: "Your privacy choices", expiration: "Until cleared", provider: "Getnayi" },
-      { name: "getnayi-pwa-installed", purpose: "Remembers that you installed the app", expiration: "Until cleared", provider: "Getnayi" },
+      { name: "getnayi-consent:ANALYTICS", purpose: "Whether you allowed analytics", expiration: "Until cleared", provider: "Getnayi" },
+      { name: "getnayi-consent:OPTIONAL_TRACKING", purpose: "Whether you allowed session replay", expiration: "Until cleared", provider: "Getnayi" },
     ],
   },
+];
+
+// Verified first-party browser storage that is NOT an HTTP cookie. Kept
+// separate from cookie categories because it is not sent with requests.
+const OTHER_BROWSER_STORAGE: { name: string; kind: string; purpose: string }[] = [
+  { name: "getnayi-pwa-installed", kind: "localStorage", purpose: "Remembers that you installed the app" },
+  { name: "getnayi-pwa-dismissed-at", kind: "localStorage", purpose: "Stores when you last dismissed the install prompt" },
+  { name: "getnayi:ref-code", kind: "localStorage", purpose: "Keeps a referral code you arrived with" },
+  { name: "getnayi:search-history", kind: "localStorage", purpose: "Recent searches on your device" },
+  { name: "getnayi:build", kind: "localStorage", purpose: "Detects app updates" },
+  { name: "getnayi:splash-shown", kind: "sessionStorage", purpose: "Shows the launch screen only once per tab" },
+  { name: "getnayi:comment-draft:<videoId>", kind: "sessionStorage", purpose: "Keeps an unsent comment draft" },
 ];
 
 function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: () => void; disabled?: boolean; label: string }) {
@@ -95,7 +107,7 @@ export default function CookiesClient() {
     <main className="lg-shell lg-narrow">
       <h1 className="lg-h1">Cookie Policy</h1>
       <p className="lg-sub">Your choices apply immediately and, when you&apos;re signed in, are stored on your account.</p>
-      <p className="lg-caption">Last updated: August 2026</p>
+      <p className="lg-caption">A published Cookie &amp; Tracking Policy version will be shown here when approved.</p>
 
       <div className="lg-stack">
         {CATEGORIES.map((category) => (
@@ -135,6 +147,35 @@ export default function CookiesClient() {
             </div>
           </div>
         ))}
+      </div>
+
+      <div className="lg-card" style={{ marginTop: 24 }}>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>Other browser storage</h3>
+        <p className="lg-cardDesc" style={{ marginBottom: 12 }}>
+          Getnayi also stores certain preferences and application information in your browser, such as recent
+          searches, installation status and consent preferences. These technologies are separate from HTTP
+          cookies. Their use depends on their purpose and applicable privacy requirements.
+        </p>
+        <div className="lg-tableWrap">
+          <table className="lg-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              {OTHER_BROWSER_STORAGE.map((row, idx) => (
+                <tr key={idx}>
+                  <td>{row.name}</td>
+                  <td>{row.kind}</td>
+                  <td>{row.purpose}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="lg-btnStack">

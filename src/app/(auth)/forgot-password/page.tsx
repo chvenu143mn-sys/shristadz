@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Mail, ChevronLeft } from "lucide-react";
 
 import { resetPassword } from "@/lib/supabase/actions";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import { useBack } from "@/hooks/useBack";
 import { AuthBrand } from "@/features/auth/AuthShared";
 import "@/features/auth/auth.css";
@@ -113,6 +114,7 @@ function ForgotPasswordForm() {
                   }}
                   aria-invalid={!!error}
                   spellCheck={false}
+                  {...MASK_SENSITIVE_FIELDS}
                   className="au-input"
                 />
               </div>

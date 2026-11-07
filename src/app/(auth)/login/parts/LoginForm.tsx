@@ -183,6 +183,7 @@ export function LoginForm() {
                 if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
               }}
               error={errors.email}
+              maskSensitive
             />
             <Field
               icon={<Lock size={20} strokeWidth={1.75} />}
@@ -196,6 +197,7 @@ export function LoginForm() {
                 if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
               }}
               error={errors.password}
+              maskSensitive
               trailing={
                 <button
                   type="button"
@@ -240,6 +242,7 @@ export function LoginForm() {
                 name="otp"
                 value={otp}
                 onChange={(v) => setOtp(v.replace(/\D/g, "").slice(0, 6))}
+                maskSensitive
               />
               {errors.form && <p className="au-error" role="alert">{errors.form}</p>}
               <button

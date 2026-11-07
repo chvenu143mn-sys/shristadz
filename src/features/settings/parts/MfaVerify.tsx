@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 
 export function MfaVerify({
   secret,
@@ -30,7 +31,7 @@ export function MfaVerify({
       <p className="st-help">
         Add this secret to your authenticator app (Google Authenticator, 1Password, Authy…), then enter the 6-digit code to confirm.
       </p>
-      <div className="mt-3 rounded-rsm border border-line bg-bg p-3">
+      <div className="mt-3 rounded-rsm border border-line bg-bg p-3" {...MASK_SENSITIVE_FIELDS}>
         <code className="block break-all font-mono text-micro text-ink">{secret}</code>
         <button type="button" className="st-btn st-btn--ghost st-btn--sm mt-2" onClick={onCopySecret}>
           {copying ? <Check size={14} className="text-success" /> : <Copy size={14} />}
@@ -38,7 +39,7 @@ export function MfaVerify({
         </button>
       </div>
       {otpauthUrl && (
-        <p className="st-help mt-2 break-all">
+        <p className="st-help mt-2 break-all" {...MASK_SENSITIVE_FIELDS}>
           Manual entry: <code className="text-ink-2">{otpauthUrl}</code>
         </p>
       )}
@@ -54,6 +55,7 @@ export function MfaVerify({
           maxLength={6}
           placeholder="000000"
           className="st-input"
+          {...MASK_SENSITIVE_FIELDS}
         />
       </label>
       <div className="st-actionsRow">

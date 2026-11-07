@@ -8,6 +8,7 @@ import { Lock, Eye, EyeOff, ChevronLeft } from "lucide-react";
 import { updatePassword } from "@/lib/supabase/actions";
 import { firstUnmetRule, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import { useBack } from "@/hooks/useBack";
 import { AuthBrand } from "@/features/auth/AuthShared";
 import "@/features/auth/auth.css";
@@ -120,6 +121,7 @@ function ResetPasswordForm() {
                     setPassword(e.target.value);
                     if (error) setError(null);
                   }}
+                  {...MASK_SENSITIVE_FIELDS}
                   className="au-input"
                 />
                 <button
@@ -169,6 +171,7 @@ function ResetPasswordForm() {
                     setConfirm(e.target.value);
                     if (error) setError(null);
                   }}
+                  {...MASK_SENSITIVE_FIELDS}
                   className="au-input"
                 />
               </div>

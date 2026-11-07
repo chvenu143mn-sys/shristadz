@@ -13,6 +13,10 @@ export type ConsentContextValue = {
   setPurpose: (purpose: ConsentPurpose, grant: boolean) => boolean;
   /** Apply a server-confirmed decision to the local store only (no re-POST). */
   syncLocal: (purpose: ConsentPurpose, grant: boolean, timestamp?: string) => boolean;
+  /** Resolve whether pending server writes were confirmed (true when none pending). */
+  awaitServerPersist: () => Promise<boolean>;
+  /** Attempt a server write explicitly and report whether the server confirmed. */
+  persistServer: (purpose: ConsentPurpose | ConsentPurpose[], grant: boolean) => Promise<boolean>;
 };
 
 export const ConsentContext = createContext<ConsentContextValue | null>(null);

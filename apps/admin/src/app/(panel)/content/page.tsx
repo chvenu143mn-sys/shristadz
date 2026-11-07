@@ -15,6 +15,7 @@ type Entry = {
   draft_value: string;
   published_value: string;
   description: string | null;
+  friendly_name: string | null;
   updated_at: string;
 };
 
@@ -368,7 +369,7 @@ export default function CmsAdminPage() {
     return list;
   }, [entries, sortBy]);
 
-  async function save(input: { id?: string; key: string; value: string; description: string; contentType: string; pageId: string }) {
+  async function save(input: { id?: string; key: string; value: string; description: string; friendlyName?: string; contentType: string; pageId: string }) {
     setBusy(true);
     setError(null);
     try {
@@ -470,7 +471,7 @@ export default function CmsAdminPage() {
         const res = await fetch("/api/content", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: s.id, key: s.key, value, description: s.description ?? "", contentType: s.content_type, pageId: s.page_id ?? "" }),
+          body: JSON.stringify({ id: s.id, key: s.key, value, description: s.description ?? "", friendlyName: s.friendly_name ?? "", contentType: s.content_type, pageId: s.page_id ?? "" }),
         });
         if (!res.ok) {
           const json = await res.json().catch(() => ({}));
@@ -644,13 +645,13 @@ export default function CmsAdminPage() {
                       <tr key={e.id} className="border-b border-line last:border-0 hover:bg-white/4">
                         <td className="px-4 py-2">
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-micro font-medium text-ink">{friendlyForKey(e.key)}</span>
+                            <span className="text-micro font-medium text-ink">{e.friendly_name || e.description || friendlyForKey(e.key)}</span>
                             <span className="font-mono text-[11px] text-ink-3">{e.key}</span>
                             <span className="flex items-center gap-1 text-[11px] text-ink-3">
                               {pageName(e.page_id) && <><Link2 size={11} /> {pageName(e.page_id)}</>}
                               <span className="rounded-full bg-white/8 px-2 py-px text-[10px]">{TYPE_LABELS[e.content_type] ?? e.content_type}</span>
                             </span>
-                            {e.description && (
+                            {e.description && e.description !== (e.friendly_name || e.description || friendlyForKey(e.key)) && (
                               <span className="line-clamp-1 text-[11px] italic text-ink-3">{e.description}</span>
                             )}
                           </div>
@@ -706,7 +707,7 @@ export default function CmsAdminPage() {
           </p>
           {settingEntries.length === 0 && <p className="pb-3 text-micro text-ink-3">No site settings yet.</p>}
           {settingEntries.map((s) => {
-            const label = SETTING_LABELS[s.key] ?? s.key;
+            const label = s.friendly_name || SETTING_LABELS[s.key] || friendlyForKey(s.key);
             return (
               <div key={s.id} className="mb-4 rounded-rsm border border-line bg-surface-2 p-3">
                 <div className="mb-1 flex items-center justify-between gap-2">
@@ -860,7 +861,7 @@ export default function CmsAdminPage() {
           <ContentForm
             key={editing.id}
             title="Edit text"
-            initial={{ id: editing.id, key: editing.key, value: editing.draft_value, description: editing.description ?? "", contentType: editing.content_type, pageId: editing.page_id ?? "" }}
+            initial={{ id: editing.id, key: editing.key, value: editing.draft_value, description: editing.description ?? "", friendlyName: editing.friendly_name ?? "", contentType: editing.content_type, pageId: editing.page_id ?? "" }}
             fixedKey
             pages={pages}
             onSave={save}
@@ -878,9 +879,13 @@ export default function CmsAdminPage() {
               <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-3">Technical name</p>
               <p className="break-all font-mono text-micro text-ink-2">{infoFor.entry.key}</p>
             </div>
-            {infoFor.entry.description && (
+          <div className="rounded-rsm border border-line bg-surface-2 p-3">
+            <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-3">What it is</p>
+            <p className="text-micro text-ink">{infoFor.entry.friendly_name || friendlyForKey(infoFor.entry.key)}</p>
+          </div>
+            {infoFor.entry.description && infoFor.entry.description !== (infoFor.entry.friendly_name || friendlyForKey(infoFor.entry.key)) && (
               <div className="rounded-rsm border border-line bg-surface-2 p-3">
-                <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-3">What it is</p>
+                <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-3">{"Where it's used"}</p>
                 <p className="text-micro text-ink">{infoFor.entry.description}</p>
               </div>
             )}
@@ -944,15 +949,16 @@ export default function CmsAdminPage() {
 
 function ContentForm({ title, initial, fixedKey, pages, onSave, busy }: {
   title: string;
-  initial?: { id?: string; key: string; value: string; description: string; contentType: string; pageId: string };
+  initial?: { id?: string; key: string; value: string; description: string; friendlyName?: string; contentType: string; pageId: string };
   fixedKey?: boolean;
   pages: CmsPage[];
-  onSave: (v: { id?: string; key: string; value: string; description: string; contentType: string; pageId: string }) => void;
+  onSave: (v: { id?: string; key: string; value: string; description: string; friendlyName?: string; contentType: string; pageId: string }) => void;
   busy: boolean;
 }) {
   const [key, setKey] = useState(initial?.key ?? "");
   const [value, setValue] = useState(initial?.value ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
+  const [friendlyName, setFriendlyName] = useState(initial?.friendlyName ?? "");
   const [contentType, setContentType] = useState(initial?.contentType ?? "text");
   const [pageId, setPageId] = useState(initial?.pageId ?? "");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -968,7 +974,7 @@ function ContentForm({ title, initial, fixedKey, pages, onSave, busy }: {
       return;
     }
     setLocalError(null);
-    onSave({ id: initial?.id, key, value, description, contentType, pageId });
+    onSave({ id: initial?.id, key, value, description, friendlyName, contentType, pageId });
   };
 
   return (
@@ -987,6 +993,9 @@ function ContentForm({ title, initial, fixedKey, pages, onSave, busy }: {
       </Field>
       <Field label="Text">
         <textarea value={value} onChange={(e) => setValue(e.target.value)} rows={5} className={textareaClass} />
+      </Field>
+      <Field label="What is this? (plain-English name)" hint="Shown in the list instead of the technical name — e.g. “Back button”">
+        <input type="text" value={friendlyName} onChange={(e) => setFriendlyName(e.target.value)} className={inputClass} />
       </Field>
       <Field label="Where does this text appear? (admin note)">
         <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className={inputClass} />

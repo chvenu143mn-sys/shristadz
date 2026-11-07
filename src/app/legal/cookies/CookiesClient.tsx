@@ -101,7 +101,7 @@ export default function CookiesClient() {
   const { entries: t } = useContent({
     "cookiepolicy.title": "Cookie Policy",
     "cookiepolicy.subtitle": "Your choices apply immediately and, when you're signed in, are stored on your account.",
-    "cookiepolicy.pendingVersionNote": "A published Cookie & Tracking Policy version will be shown here when approved.",
+    "cookiepolicy.pending_version_note": "A published Cookie & Tracking Policy version will be shown here when approved.",
     "cookiepolicy.category.essential.name": "Strictly necessary",
     "cookiepolicy.category.essential.desc": "Required for the app to work. Always on.",
     "cookiepolicy.category.analytics.name": "Analytics",
@@ -110,9 +110,9 @@ export default function CookiesClient() {
     "cookiepolicy.category.replay.desc": "Recorded sessions that help us fix bugs. Set only after you allow session replay. Session replay is currently disabled app-wide; you will be notified if this changes.",
     "cookiepolicy.category.local.name": "Local storage (consent)",
     "cookiepolicy.category.local.desc": "Stored in your browser only — never sent to a third party.",
-    "cookiepolicy.disabledTag": "Disabled",
-    "cookiepolicy.otherStorage.title": "Other browser storage",
-    "cookiepolicy.otherStorage.intro": "Getnayi also stores certain preferences and application information in your browser, such as recent searches, installation status and consent preferences. These technologies are separate from HTTP cookies. Their use depends on their purpose and applicable privacy requirements.",
+    "cookiepolicy.disabled_tag": "Disabled",
+    "cookiepolicy.other_storage.title": "Other browser storage",
+    "cookiepolicy.other_storage.intro": "Getnayi also stores certain preferences and application information in your browser, such as recent searches, installation status and consent preferences. These technologies are separate from HTTP cookies. Their use depends on their purpose and applicable privacy requirements.",
     "cookiepolicy.export": "Export Settings",
     "cookiepolicy.faq.title": "Frequently Asked Questions",
     "cookiepolicy.questions.title": "Questions?",
@@ -143,7 +143,7 @@ export default function CookiesClient() {
     <main className="lg-shell lg-narrow">
       <h1 className="lg-h1">{t["cookiepolicy.title"]}</h1>
       <p className="lg-sub">{t["cookiepolicy.subtitle"]}</p>
-      <p className="lg-caption">{t["cookiepolicy.pendingVersionNote"]}</p>
+      <p className="lg-caption">{t["cookiepolicy.pending_version_note"]}</p>
 
       <div className="lg-stack">
         {CATEGORIES.map((category) => (
@@ -151,7 +151,7 @@ export default function CookiesClient() {
             <div className="lg-cardHead">
               <div>
                 <h2 className="lg-cardTitle">{categoryName(category)}</h2>
-                {!isEnabled(category) && <span style={{ fontSize: 12, color: "var(--lg-ink-3)" }}>{t["cookiepolicy.disabledTag"]}</span>}
+                {!isEnabled(category) && <span style={{ fontSize: 12, color: "var(--lg-ink-3)" }}>{t["cookiepolicy.disabled_tag"]}</span>}
               </div>
               <Toggle
                 checked={isEnabled(category)}
@@ -186,9 +186,9 @@ export default function CookiesClient() {
       </div>
 
       <div className="lg-card" style={{ marginTop: 24 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>{t["cookiepolicy.otherStorage.title"]}</h3>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>{t["cookiepolicy.other_storage.title"]}</h3>
         <p className="lg-cardDesc" style={{ marginBottom: 12 }}>
-          {t["cookiepolicy.otherStorage.intro"]}
+          {t["cookiepolicy.other_storage.intro"]}
         </p>
         <div className="lg-tableWrap">
           <table className="lg-table">

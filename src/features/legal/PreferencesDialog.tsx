@@ -36,11 +36,11 @@ const CONTENT_FALLBACKS: Record<string, string> = {
   "consent.necessary.locked": "Strictly necessary — always on",
   "consent.pref.analytics": "Analytics",
   "consent.pref.replay": "Session replay",
-  "consent.actions.acceptAll": "Accept all",
-  "consent.actions.saveChoices": "Save choices",
-  "consent.actions.rejectAll": "Reject all",
+  "consent.actions.accept_all": "Accept all",
+  "consent.actions.save_choices": "Save choices",
+  "consent.actions.reject_all": "Reject all",
   "consent.fine.settings": "Settings",
-  "consent.fine.privacyPolicy": "Privacy policy",
+  "consent.fine.privacy_policy": "Privacy policy",
   "consent.fine.separator": "·",
   "consent.close.label": "Close",
   "consent.notice.guest": "Your choice could not be saved permanently on this device. It applies only for this session.",
@@ -398,7 +398,7 @@ export function PreferencesDialog() {
           data-lg-primary
           onClick={() => void save("all")}
         >
-          {t["consent.actions.acceptAll"]}
+          {t["consent.actions.accept_all"]}
         </button>
         <button
           type="button"
@@ -406,7 +406,7 @@ export function PreferencesDialog() {
           disabled={saving || !canSavePreferences(blocking, ticked)}
           onClick={() => void save("choices")}
         >
-          {t["consent.actions.saveChoices"]}
+          {t["consent.actions.save_choices"]}
         </button>
         <button
           type="button"
@@ -414,7 +414,7 @@ export function PreferencesDialog() {
           disabled={saving}
           onClick={rejectAll}
         >
-          {t["consent.actions.rejectAll"]}
+          {t["consent.actions.reject_all"]}
         </button>
       </div>
       <p className="lg-dialogFine">
@@ -423,7 +423,7 @@ export function PreferencesDialog() {
         </Link>{" "}
         {t["consent.fine.separator"]}{" "}
         <Link href="/legal/privacy-policy" className="lg-consentLink">
-          {t["consent.fine.privacyPolicy"]}
+          {t["consent.fine.privacy_policy"]}
         </Link>
       </p>
       </div>

@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import GuidelinesClient from "./GuidelinesClient";
 import { UniversalBack } from "@/features/legal/UniversalBack";
+import { getCmsPageMeta } from "@/lib/page-meta";
 import "@/features/static/static.css";
 
-export const metadata: Metadata = {
-  title: "Community Guidelines",
-  description: "Getnayi Community Guidelines - How we keep the community authentic and safe",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getCmsPageMeta("legal/guidelines");
+  return {
+    title: cms.title ?? "Community Guidelines",
+    description:
+      cms.description ?? "Getnayi Community Guidelines - How we keep the community authentic and safe",
+  };
+}
 
 export default function GuidelinesPage() {
   return (

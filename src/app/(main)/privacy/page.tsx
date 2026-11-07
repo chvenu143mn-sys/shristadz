@@ -2,13 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { getContent } from "@/lib/content";
+import { getCmsPageMeta } from "@/lib/page-meta";
 import "@/features/static/static.css";
 
-export const metadata: Metadata = {
-  title: "Privacy policy",
-  description: "How Getnayi collects, uses, and protects your data  -  written in plain language.",
-  alternates: { canonical: "/privacy" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getCmsPageMeta("privacy");
+  return {
+    title: cms.title ?? "Privacy policy",
+    description:
+      cms.description ?? "How Getnayi collects, uses, and protects your data - written in plain language.",
+    alternates: { canonical: "/privacy" },
+  };
+}
 
 const FALLBACK_SECTIONS: { heading: string; paragraphs: string[] }[] = [
   {

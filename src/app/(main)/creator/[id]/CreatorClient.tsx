@@ -15,6 +15,7 @@ import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { optimizedImageUrl } from "@/lib/image";
 import { VerifiedBadge } from "@/lib/ui/Badge";
 import { openExternalUrl } from "@/lib/external-link";
+import { useContent } from "@/lib/use-content";
 import "@/features/creator/creator.css";
 
 export default function CreatorProfilePage({
@@ -29,6 +30,11 @@ export default function CreatorProfilePage({
   initialFollowing: boolean;
 }) {
   const router = useRouter();
+  const { entries: t } = useContent({
+    "states.creator_empty_title": "No videos yet",
+    "states.creator_empty_sub": "Check back soon.",
+    "states.creator_back_feed": "Back to feed",
+  });
   const goBack = useBack();
   const share = useShare();
   const { toast } = useToast();
@@ -152,10 +158,10 @@ export default function CreatorProfilePage({
       {videos.length === 0 && (
         <div className="cr-empty">
           <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="cr-empty-title">No videos yet</p>
-          <p className="cr-empty-sub">Check back soon.</p>
+          <p className="cr-empty-title">{t["states.creator_empty_title"]}</p>
+          <p className="cr-empty-sub">{t["states.creator_empty_sub"]}</p>
           <button type="button" className="cr-empty-btn" onClick={() => router.push("/feed")}>
-            Back to feed
+            {t["states.creator_back_feed"]}
           </button>
         </div>
       )}

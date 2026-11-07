@@ -5,6 +5,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { Providers } from "@/providers";
 import { siteUrl } from "@/lib/site";
+import { getContent } from "@/lib/content";
 import { VitalsReporter } from "@/components/VitalsReporter";
 import { AppUpdater } from "@/components/pwa/AppUpdater";
 import { PwaPrompts } from "@/components/pwa/PwaPrompts";
@@ -26,52 +27,59 @@ import "@/features/native/native.css";
 // /legal/*). Do not add `dynamic = "force-static"` anywhere.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
-  title: {
-    default: "Getnayi - Product Discovery Through Video Reviews",
-    template: "%s | Getnayi",
-  },
-  description:
-    "Getnayi is India's video-first social commerce platform: creators post real product videos, viewers shop what they discover.",
-  manifest: "/manifest.json",
-  openGraph: {
-    title: "Getnayi - Product Discovery Through Video Reviews",
-    description:
-      "Getnayi: short product videos from real Indian creators, so you see products before you buy.",
-    type: "website",
-    siteName: "Getnayi",
-    locale: "en_IN",
-    images: [{ url: "/social/og-image.png", width: 1200, height: 630, alt: "Getnayi - Product Discovery Through Video Reviews" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Getnayi - Product Discovery Through Video Reviews",
-    description:
-      "Getnayi: short product videos from real Indian creators, so you see products before you buy.",
-    images: ["/social/og-image.png"],
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Getnayi",
-  },
-  icons: {
-    icon: [
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    shortcut: ["/favicon-48x48.png"],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-  },
-  other: {
-    "mobile-web-app-capable": "yes",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const [siteName, defaultTitle, defaultDescription] = await Promise.all([
+    getContent("site.name", "Getnayi"),
+    getContent("seo.default_title", "Getnayi - Product Discovery Through Video Reviews"),
+    getContent(
+      "seo.default_description",
+      "Getnayi is India's video-first social commerce platform: creators post real product videos, viewers shop what they discover."
+    ),
+  ]);
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: {
+      default: defaultTitle,
+      template: `%s | ${siteName}`,
+    },
+    description: defaultDescription,
+    manifest: "/manifest.json",
+    openGraph: {
+      title: defaultTitle,
+      description: defaultDescription,
+      type: "website",
+      siteName,
+      locale: "en_IN",
+      images: [{ url: "/social/og-image.png", width: 1200, height: 630, alt: defaultTitle }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: defaultTitle,
+      description: defaultDescription,
+      images: ["/social/og-image.png"],
+    },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "black-translucent",
+      title: siteName,
+    },
+    icons: {
+      icon: [
+        { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+        { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+        { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+        { url: "/favicon.svg", type: "image/svg+xml" },
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      shortcut: ["/favicon-48x48.png"],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
+    other: {
+      "mobile-web-app-capable": "yes",
+    },
+  };
+}
 
 const geistSans = Geist({
   subsets: ["latin"],

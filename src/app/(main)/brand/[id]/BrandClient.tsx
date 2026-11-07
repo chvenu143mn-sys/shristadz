@@ -14,6 +14,7 @@ import { optimizedImageUrl } from "@/lib/image";
 import { VerifiedBadge } from "@/lib/ui/Badge";
 import { formatCount } from "@/utils/format";
 import { PostDealSheet } from "./PostDealSheet";
+import { useContent } from "@/lib/use-content";
 import "@/features/brand/brand.css";
 
 export default function BrandProfilePage({
@@ -28,6 +29,11 @@ export default function BrandProfilePage({
   initialFollowing: boolean;
 }) {
   const router = useRouter();
+  const { entries: t } = useContent({
+    "states.brand_empty_title": "No videos yet",
+    "states.brand_empty_sub": "Check back soon.",
+    "states.brand_back_feed": "Back to feed",
+  });
   const goBack = useBack();
   const share = useShare();
   const { following, toggle, isOwn, busy } = useFollow(brand?.id, {
@@ -134,10 +140,10 @@ export default function BrandProfilePage({
       {videos.length === 0 && (
         <div className="br-empty">
           <ShoppingBag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="br-empty-title">No videos yet</p>
-          <p className="br-empty-sub">Check back soon.</p>
+          <p className="br-empty-title">{t["states.brand_empty_title"]}</p>
+          <p className="br-empty-sub">{t["states.brand_empty_sub"]}</p>
           <button type="button" className="br-empty-btn" onClick={() => router.push("/feed")}>
-            Back to feed
+            {t["states.brand_back_feed"]}
           </button>
         </div>
       )}

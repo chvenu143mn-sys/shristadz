@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
-import { Plus, Search, Trash2, History, Send, Check, Link2 } from "lucide-react";
+import { Plus, Search, Trash2, History, Send, Check, Link2, Info } from "lucide-react";
 
 type Entry = {
   id: string;
@@ -74,6 +74,217 @@ const SETTING_LABELS: Record<string, string> = {
 const SETTING_PREFIXES = ["site.", "seo.", "contact."];
 const ROBOTS_OPTIONS = ["index,follow", "noindex,nofollow", "index,nofollow", "noindex,follow"];
 
+// ── Human-readable names (the CMS is used by non-engineers) ────────────────
+// First segment → where the text lives.
+const SECTION_WORDS: Record<string, string> = {
+  consent: "Privacy choices",
+  cookiepolicy: "Cookie policy",
+  privacy: "Privacy page",
+  legal: "Legal pages",
+  terms: "Terms of Service",
+  guidelines: "Community guidelines",
+  about: "About page",
+  contact: "Contact page",
+  help: "Help center",
+  footer: "Footer",
+  nav: "Navigation",
+  states: "Empty & error states",
+  product: "Product page",
+  authsheet: "Sign-in prompt",
+  auth: "Sign-in & account",
+  billing: "Plans & billing",
+  settings: "Settings",
+  site: "Site-wide",
+  seo: "SEO",
+  media: "Your videos",
+  category: "Categories",
+  ui: "Interface",
+};
+
+// Later segments → everyday words.
+const TOKEN_WORDS: Record<string, string> = {
+  title: "Title",
+  subtitle: "Subtitle",
+  head: "Heading",
+  heading: "Heading",
+  body: "Text",
+  intro: "Intro",
+  lead: "Intro paragraph",
+  footnote: "Footnote",
+  caption: "Caption",
+  hint: "Hint",
+  placeholder: "Placeholder",
+  label: "Label",
+  sub: "Subtext",
+  desc: "Description",
+  description: "Description",
+  summary: "Summary",
+  cta: "Button",
+  action: "Button",
+  button: "Button",
+  link: "Link",
+  q: "Question",
+  a: "Answer",
+  answer: "Answer",
+  question: "Question",
+  empty: "Empty state",
+  error: "Error message",
+  loading: "Loading state",
+  retry: "Retry",
+  save: "Save",
+  saved: "Saved",
+  delete: "Delete",
+  cancel: "Cancel",
+  publish: "Publish",
+  verify: "Verify",
+  back: "Back",
+  close: "Close",
+  confirm: "Confirm",
+  continue: "Continue",
+  skip: "Skip",
+  create: "Create",
+  update: "Update",
+  sending: "Sending",
+  signing: "Signing in",
+  connecting: "Connecting",
+  checking: "Checking",
+  weak: "Weak",
+  fair: "Fair",
+  good: "Good",
+  strong: "Strong",
+  common: "Common",
+  required: "Required",
+  invalid: "Invalid",
+  taken: "Taken",
+  available: "Available",
+  expired: "Expired",
+  incomplete: "Incomplete",
+  failed: "Failed",
+  essential: "Essential",
+  necessary: "Necessary",
+  analytics: "Analytics",
+  replay: "Session replay",
+  tracking: "Tracking",
+  accept: "Accept",
+  reject: "Reject",
+  granted: "Granted",
+  withdrawn: "Withdrawn",
+  session: "Session",
+  account: "Account",
+  email: "Email",
+  password: "Password",
+  username: "Username",
+  name: "Name",
+  guest: "Guest",
+  google: "Google",
+  otp: "Security code",
+  code: "Code",
+  resend: "Resend",
+  quota: "Upload allowance",
+  uploads: "Uploads",
+  video: "Video",
+  videos: "Videos",
+  month: "Month",
+  year: "Year",
+  annual: "Annual",
+  monthly: "Monthly",
+  plan: "Plan",
+  plans: "Plans",
+  free: "Free",
+  pro: "Pro",
+  gold: "Gold",
+  elite: "Elite",
+  feature: "Feature",
+  features: "Features",
+  price: "Price",
+  prices: "Prices",
+  savings: "Savings",
+  discount: "Discount",
+  renewal: "Renewal",
+  renews: "Renews",
+  cancellation: "Cancellation",
+  subscription: "Subscription",
+  checkout: "Checkout",
+  payment: "Payment",
+  payments: "Payments",
+  dunning: "Payment reminder",
+  paused: "Paused",
+  lapsed: "Lapsed",
+  reactivate: "Reactivate",
+  deactivate: "Deactivate",
+  deletion: "Deletion",
+  export: "Export",
+  verified: "Verified",
+  notifications: "Notifications",
+  notification: "Notification",
+  push: "Push",
+  browser: "Browser",
+  devices: "Devices",
+  device: "Device",
+  enable: "Enable",
+  disable: "Disable",
+  blocked: "Blocked",
+  unblock: "Unblock",
+  search: "Search",
+  results: "Results",
+  fact: "Fact",
+  section: "Section",
+  para: "Paragraph",
+  step: "Step",
+  trusted: "Trust",
+  privacy: "Privacy",
+  security: "Security",
+  feedback: "Feedback",
+  quiet: "Quiet hours",
+  note: "Notifications",
+  app: "Application",
+  compare: "Compare",
+  settings: "Settings",
+  social: "Social",
+  shopping: "Shopping",
+  creator: "Creator",
+  brand: "Brand",
+  likes: "Likes",
+  comments: "Comments",
+  followers: "Followers",
+  mentions: "Mentions",
+  updates: "Updates",
+  alerts: "Alerts",
+  drops: "Drops",
+  opportunities: "Opportunities",
+  platform: "Platform",
+};
+
+function humanizeToken(token: string): string {
+  const known = TOKEN_WORDS[token];
+  if (known) return known;
+  return token
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/**
+ * Turn a technical content key into a readable name.
+ * e.g. `about.fact.1.label` → “About page — Fact 1 — Label”
+ */
+function friendlyForKey(key: string): string {
+  const parts = key.split(".");
+  if (parts.length === 0) return key;
+  const first = SECTION_WORDS[parts[0]!] ?? humanizeToken(parts[0]!);
+  const rest: string[] = [];
+  for (let i = 1; i < parts.length; i++) {
+    const part = parts[i]!;
+    if (/^\d+$/.test(part)) {
+      const prev = rest[rest.length - 1] ?? "";
+      rest.push(`${prev} ${part}`.trim());
+    } else {
+      rest.push(humanizeToken(part));
+    }
+  }
+  return [first, ...rest].join(" — ");
+}
+
 export default function CmsAdminPage() {
   const [tab, setTab] = useState<Tab>("Content");
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -94,6 +305,7 @@ export default function CmsAdminPage() {
   const [settingDraft, setSettingDraft] = useState<Record<string, string>>({});
   const [pageForm, setPageForm] = useState<CmsPage | "new" | null>(null);
   const [mediaForm, setMediaForm] = useState({ url: "", alt: "", mediaType: "image" as string, filename: "" });
+  const [infoFor, setInfoFor] = useState<{ kind: "entry"; entry: Entry } | { kind: "setting"; entry: Entry } | null>(null);
 
   const loadEntries = useCallback(async (q = "", pageId = "") => {
     try {
@@ -432,12 +644,15 @@ export default function CmsAdminPage() {
                       <tr key={e.id} className="border-b border-line last:border-0 hover:bg-white/4">
                         <td className="px-4 py-2">
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-micro font-medium text-ink">{e.description || e.key}</span>
+                            <span className="text-micro font-medium text-ink">{friendlyForKey(e.key)}</span>
                             <span className="font-mono text-[11px] text-ink-3">{e.key}</span>
                             <span className="flex items-center gap-1 text-[11px] text-ink-3">
                               {pageName(e.page_id) && <><Link2 size={11} /> {pageName(e.page_id)}</>}
                               <span className="rounded-full bg-white/8 px-2 py-px text-[10px]">{TYPE_LABELS[e.content_type] ?? e.content_type}</span>
                             </span>
+                            {e.description && (
+                              <span className="line-clamp-1 text-[11px] italic text-ink-3">{e.description}</span>
+                            )}
                           </div>
                         </td>
                         <td className="max-w-xs px-4 py-2 text-micro text-ink-3">
@@ -451,6 +666,10 @@ export default function CmsAdminPage() {
                         </td>
                         <td className="px-4 py-2">
                           <div className="flex items-center gap-1.5">
+                            <button type="button" aria-label={`What is ${friendlyForKey(e.key)}?`} onClick={() => setInfoFor({ kind: "entry", entry: e })}
+                              className="rounded-full p-2 text-ink-3 hover:bg-white/8 hover:text-ink">
+                              <Info size={15} />
+                            </button>
                             <Button size="sm" variant="secondary" onClick={() => setEditing(e)} disabled={busy}>Edit</Button>
                             {hasDraft && (
                               <Button size="sm" onClick={() => void publish(e)} disabled={busy}>
@@ -491,7 +710,13 @@ export default function CmsAdminPage() {
             return (
               <div key={s.id} className="mb-4 rounded-rsm border border-line bg-surface-2 p-3">
                 <div className="mb-1 flex items-center justify-between gap-2">
-                  <span className="text-label font-medium text-ink">{label}</span>
+                  <span className="flex items-center gap-1.5">
+                    <button type="button" aria-label={`What is ${label}?`} onClick={() => setInfoFor({ kind: "setting", entry: s })}
+                      className="rounded-full p-1 text-ink-3 hover:bg-white/8 hover:text-ink">
+                      <Info size={13} />
+                    </button>
+                    <span className="text-label font-medium text-ink">{label}</span>
+                  </span>
                   {s.draft_value && s.draft_value !== s.published_value && (
                     <Button size="sm" onClick={() => void publish(s, false)} disabled={busy}>
                       <Send size={13} /> Publish to site
@@ -644,11 +869,52 @@ export default function CmsAdminPage() {
         )}
       </Sheet>
 
+      {/* About-this-text sheet */}
+      <Sheet open={infoFor !== null} onOpenChange={() => setInfoFor(null)}>
+        {infoFor && (
+          <div className="flex flex-col gap-3 px-5 pb-8">
+            <h2 className="text-body font-semibold text-ink">{friendlyForKey(infoFor.entry.key)}</h2>
+            <div className="rounded-rsm border border-line bg-surface-2 p-3">
+              <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-3">Technical name</p>
+              <p className="break-all font-mono text-micro text-ink-2">{infoFor.entry.key}</p>
+            </div>
+            {infoFor.entry.description && (
+              <div className="rounded-rsm border border-line bg-surface-2 p-3">
+                <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-3">What it is</p>
+                <p className="text-micro text-ink">{infoFor.entry.description}</p>
+              </div>
+            )}
+            <div className="rounded-rsm border border-line bg-surface-2 p-3">
+              <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-3">Kind</p>
+              <p className="text-micro text-ink">{TYPE_LABELS[infoFor.entry.content_type] ?? infoFor.entry.content_type}</p>
+            </div>
+            {pageName(infoFor.entry.page_id) && (
+              <div className="rounded-rsm border border-line bg-surface-2 p-3">
+                <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-3">Used on page</p>
+                <p className="text-micro text-ink">{pageName(infoFor.entry.page_id)}</p>
+              </div>
+            )}
+            <div className="rounded-rsm border border-line bg-surface-2 p-3">
+              <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-3">Current state</p>
+              <p className="text-micro text-ink">
+                {infoFor.entry.published_value ? "Live on the site" : "Not published yet"}
+                {infoFor.entry.draft_value && infoFor.entry.draft_value !== infoFor.entry.published_value
+                  ? " — has an unsaved draft"
+                  : ""}
+              </p>
+            </div>
+            {infoFor.entry.updated_at && (
+              <p className="text-micro text-ink-3">Last updated {new Date(infoFor.entry.updated_at).toLocaleString()}</p>
+            )}
+          </div>
+        )}
+      </Sheet>
+
       {/* Versions sheet */}
       <Sheet open={!!versionsFor} onOpenChange={() => setVersionsFor(null)}>
         {versionsFor && (
           <div className="flex flex-col gap-3 px-5 pb-8">
-            <h2 className="text-body font-semibold text-ink">Version history — {versionsFor.description || versionsFor.key}</h2>
+            <h2 className="text-body font-semibold text-ink">Version history — {friendlyForKey(versionsFor.key)}</h2>
             {versions.length === 0 && <p className="text-micro text-ink-3">No published versions yet.</p>}
             {versions.map((v) => (
               <div key={v.id} className="rounded-rsm border border-line bg-surface-2 p-3">

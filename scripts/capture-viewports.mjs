@@ -1,4 +1,4 @@
-// Independent Playwright screenshot script (fixes fixed-viewport limitation).
+﻿// Independent Playwright screenshot script (fixes fixed-viewport limitation).
 // Usage: node scripts/capture-viewports.mjs <url> <outDir> <label>
 // Captures at 390x844, 430x932, 768x1024, 1440x900 and validates PNG dimensions.
 import { chromium } from "playwright";
@@ -37,7 +37,7 @@ try {
     await page.waitForTimeout(2500);
     if (consent === "consent") {
       const clicked = await page.evaluate(() => {
-        const b = [...document.querySelectorAll("button")].find((x) => /Only necessary/i.test(x.textContent || ""));
+        const b = [...document.querySelectorAll("button")].find((x) => /Reject all/i.test(x.textContent || ""));
         if (b) { b.click(); return true; }
         return false;
       });

@@ -74,6 +74,15 @@ export default async function SettingsLegalPage() {
                 <ChevronRight size={18} strokeWidth={1.75} />
               </span>
             </Link>
+            <Link href="/legal/cookies" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Cookie Policy &amp; settings</span>
+                <span className="st-row-sub">See what cookies are used and change your choices</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
           </div>
         </section>
 

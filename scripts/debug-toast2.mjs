@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+﻿import { chromium } from "playwright";
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
@@ -9,7 +9,7 @@ page.on("pageerror", (e) => consoleErrors.push("PAGEERR " + String(e).slice(0, 2
 await page.goto("http://localhost:3000/preview/auth", { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1800);
 await page.evaluate(() => {
-  const b = [...document.querySelectorAll("button")].find((x) => /Only necessary/i.test(x.textContent || ""));
+  const b = [...document.querySelectorAll("button")].find((x) => /Reject all/i.test(x.textContent || ""));
   if (b) b.click();
 });
 await page.waitForTimeout(700);

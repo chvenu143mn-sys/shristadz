@@ -9,6 +9,13 @@ export function AuthFooter() {
           Sign in
         </Link>
       </p>
+      <p className="au-legalRow">
+        <Link href="/legal/terms">Terms</Link>
+        <span className="au-legalDot" aria-hidden="true">·</span>
+        <Link href="/privacy">Privacy</Link>
+        <span className="au-legalDot" aria-hidden="true">·</span>
+        <Link href="/legal/cookies">Cookies</Link>
+      </p>
     </div>
   );
 }

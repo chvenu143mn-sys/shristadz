@@ -1,4 +1,4 @@
-// Structural verification + capture for all /preview pages.
+﻿// Structural verification + capture for all /preview pages.
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
@@ -41,7 +41,7 @@ try {
       await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
       await page.waitForTimeout(1400);
       await page.evaluate(() => {
-        const b = [...document.querySelectorAll("button")].find((x) => /Only necessary/i.test(x.textContent || ""));
+        const b = [...document.querySelectorAll("button")].find((x) => /Reject all/i.test(x.textContent || ""));
         if (b) b.click();
       });
       await page.waitForTimeout(1200);

@@ -1,4 +1,4 @@
-// Feed network instrumentation: logs /api/feed status, body, console errors.
+﻿// Feed network instrumentation: logs /api/feed status, body, console errors.
 import { chromium } from "playwright";
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -16,7 +16,7 @@ page.on("pageerror", (e) => findings.pageErrors.push(String(e).slice(0, 200)));
 await page.goto("http://localhost:3000/feed", { waitUntil: "domcontentloaded", timeout: 60000 });
 await page.waitForTimeout(2000);
 await page.evaluate(() => {
-  const b = [...document.querySelectorAll("button")].find((x) => /Only necessary/i.test(x.textContent || ""));
+  const b = [...document.querySelectorAll("button")].find((x) => /Reject all/i.test(x.textContent || ""));
   if (b) b.click();
 });
 await page.waitForTimeout(4000);

@@ -107,7 +107,7 @@ describe("PreferencesDialog", () => {
     expect(screen.getByRole("switch", { name: "Analytics" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Session replay" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Accept all" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Only necessary" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reject all" })).toBeTruthy();
     expect(screen.queryByText("Policies to accept")).toBeNull();
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
   });
@@ -291,6 +291,7 @@ describe("PreferencesDialog", () => {
 
     const value: ConsentContextValue & { legalStatus: StatusPayload | undefined } = {
       states: { ANALYTICS: "unknown", OPTIONAL_TRACKING: "unknown" },
+      policyVersion: null,
       decide: vi.fn(),
       setPurpose: vi.fn(),
       syncLocal: vi.fn(),
@@ -317,5 +318,130 @@ describe("PreferencesDialog", () => {
       String(call[0]).includes("/api/legal/status")
     );
     expect(statusCalls).toHaveLength(0);
+  });
+
+  it("Escape dismisses a tracking-only dialog without recording consent", async () => {
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        { match: (u) => u.includes("/api/legal/status"), handle: () => ({ status: 401, body: {} }) },
+        consentRoute(),
+      ])
+    );
+
+    await renderDialog();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
+    );
+    expect(window.localStorage.getItem("getnayi-consent:ANALYTICS")).toBeNull();
+    expect(window.localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING")).toBeNull();
+  });
+
+  it("Escape does NOT dismiss when a blocking legal document is pending", async () => {
+    vi.stubGlobal("fetch", makeFetch([statusRoute([blockingDoc]), consentRoute()]));
+
+    await renderDialog();
+    await screen.findByText("Policies to accept");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(screen.getByRole("dialog", { name: "Your privacy choices" })).toBeTruthy();
+  });
+
+  it("backdrop click dismisses a tracking-only dialog without recording consent", async () => {
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        { match: (u) => u.includes("/api/legal/status"), handle: () => ({ status: 401, body: {} }) },
+        consentRoute(),
+      ])
+    );
+
+    await renderDialog();
+    const backdrop = document.querySelector(".lg-consentBackdrop");
+    expect(backdrop).toBeTruthy();
+    fireEvent.click(backdrop as Element);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
+    );
+    expect(window.localStorage.getItem("getnayi-consent:ANALYTICS")).toBeNull();
+  });
+
+  it("no backdrop is rendered when a blocking legal document is pending", async () => {
+    vi.stubGlobal("fetch", makeFetch([statusRoute([blockingDoc]), consentRoute()]));
+
+    await renderDialog();
+    await screen.findByText("Policies to accept");
+    expect(document.querySelector(".lg-consentBackdrop")).toBeNull();
+  });
+
+  it("focus is restored to the triggering control on dismiss", async () => {
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        { match: (u) => u.includes("/api/legal/status"), handle: () => ({ status: 401, body: {} }) },
+        consentRoute(),
+      ])
+    );
+
+    const opener = document.createElement("button");
+    opener.textContent = "Opener";
+    document.body.appendChild(opener);
+    opener.focus();
+
+    await renderDialog();
+    expect(document.activeElement).not.toBe(opener);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
+    );
+    expect(document.activeElement).toBe(opener);
+    document.body.removeChild(opener);
+  });
+
+  it("Reject all persists declines for both purposes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        { match: (u) => u.includes("/api/legal/status"), handle: () => ({ status: 401, body: {} }) },
+        consentRoute(),
+      ])
+    );
+
+    await renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Reject all" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
+    );
+    const analytics = JSON.parse(window.localStorage.getItem("getnayi-consent:ANALYTICS") ?? "{}");
+    expect(analytics.state).toBe("declined");
+    expect(typeof analytics.timestamp).toBe("string");
+    expect(analytics.policyVersion).toBeNull();
+    const replay = JSON.parse(window.localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING") ?? "{}");
+    expect(replay.state).toBe("declined");
+    expect(typeof replay.timestamp).toBe("string");
+  });
+
+  it("shows a storage-failure notice when localStorage cannot persist", async () => {
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        { match: (u) => u.includes("/api/legal/status"), handle: () => ({ status: 401, body: {} }) },
+        consentRoute(),
+      ])
+    );
+    vi.spyOn(window.localStorage, "setItem").mockImplementation(() => {
+      throw new DOMException("quota", "QuotaExceededError");
+    });
+
+    await renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
+    await screen.findByRole("status");
+    expect(screen.getByText(/this session only/)).toBeTruthy();
+    // Dialog stays open so the limitation is actionable, not silently dropped.
+    expect(screen.getByRole("dialog", { name: "Your privacy choices" })).toBeTruthy();
   });
 });

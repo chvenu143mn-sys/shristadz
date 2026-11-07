@@ -58,6 +58,16 @@ export default function PrivacyPage() {
       </header>
       <div className="stc-shell">
         <div className="stc-pagePad">
+          <p className="stc-caption" style={{ marginTop: 16 }}>
+            <Link href="/legal/cookies" style={{ color: "var(--stc-accent)", fontWeight: 600 }}>
+              Manage your cookie &amp; tracking preferences
+            </Link>
+          </p>
+          <p className="stc-caption" style={{ marginTop: 4 }}>
+            <Link href="/settings/legal/consent" style={{ color: "var(--stc-accent)", fontWeight: 600 }}>
+              Privacy &amp; consent settings (signed in)
+            </Link>
+          </p>
           <h1 className="stc-h1">Privacy policy</h1>
           <p className="stc-lead">Plain language, no dark patterns. Last updated August 2026.</p>
           <div className="stc-stack">

@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+﻿import { chromium } from "playwright";
 import fs from "node:fs";
 const OUT = "outputs/preview-shots";
 fs.mkdirSync(OUT, { recursive: true });
@@ -6,7 +6,7 @@ const browser = await chromium.launch();
 
 async function dismiss(page) {
   await page.evaluate(() => {
-    const b = [...document.querySelectorAll("button")].find((x) => /Only necessary/i.test(x.textContent || ""));
+    const b = [...document.querySelectorAll("button")].find((x) => /Reject all/i.test(x.textContent || ""));
     if (b) b.click();
   });
   await page.waitForTimeout(700);

@@ -1,11 +1,11 @@
-import { chromium } from "playwright";
+﻿import { chromium } from "playwright";
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
 
 async function dismissConsent(page) {
   await page.evaluate(() => {
-    const b = [...document.querySelectorAll("button")].find((x) => /Only necessary/i.test(x.textContent || ""));
+    const b = [...document.querySelectorAll("button")].find((x) => /Reject all/i.test(x.textContent || ""));
     if (b) b.click();
   });
   await page.waitForTimeout(600);

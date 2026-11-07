@@ -44,6 +44,7 @@ export function PreferencesDialog() {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [storageNotice, setStorageNotice] = useState(false);
 
   // Brief delay so the dialog never competes with first paint / splash.
   useEffect(() => {
@@ -72,6 +73,11 @@ export function PreferencesDialog() {
     [documents]
   );
 
+  // Dismissal is only permitted when no blocking legal document is pending —
+  // mandatory legal acceptance must never be bypassed via Escape or backdrop
+  // click (same policy as the Close button visibility).
+  const canDismiss = blocking.length === 0;
+
   const show = shouldShowPreferences({
     armed,
     dismissed,
@@ -98,6 +104,37 @@ export function PreferencesDialog() {
       previous?.focus?.();
     };
   }, [show]);
+
+  // Escape + focus trap. Escape only dismisses when dismissal is permitted
+  // (no blocking legal documents); otherwise it is inert so mandatory legal
+  // acceptance cannot be bypassed. Focus stays inside the dialog.
+  useEffect(() => {
+    if (!show) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (canDismiss) setDismissed(true);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const root = rootRef.current;
+      if (!root) return;
+      const focusable = root.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [show, canDismiss]);
 
   if (!show) return null;
 
@@ -138,11 +175,17 @@ export function PreferencesDialog() {
 
       const grantAnalytics = mode === "all" ? true : analytics;
       const grantReplay = mode === "all" ? true : replay;
+      let persisted = true;
       if (grantAnalytics === grantReplay) {
-        decide(grantAnalytics);
+        persisted = decide(grantAnalytics);
       } else {
-        setPurpose("ANALYTICS", grantAnalytics);
-        setPurpose("OPTIONAL_TRACKING", grantReplay);
+        persisted = setPurpose("ANALYTICS", grantAnalytics) && setPurpose("OPTIONAL_TRACKING", grantReplay);
+      }
+      if (!persisted) {
+        // Keep the dialog open so the user can see and respond to the
+        // storage-failure notice instead of silently losing their choice.
+        setStorageNotice(true);
+        return;
       }
       setDismissed(true);
     } catch (err) {
@@ -152,25 +195,47 @@ export function PreferencesDialog() {
     }
   };
 
+  const rejectAll = () => {
+    const persisted = decide(false);
+    if (!persisted) {
+      setStorageNotice(true);
+      return;
+    }
+    setDismissed(true);
+  };
+
+  const dismiss = () => {
+    if (!canDismiss) return;
+    setDismissed(true);
+  };
+
   return (
-    <div className="lg-consent lg-dialog" ref={rootRef} role="dialog" aria-modal="true" aria-labelledby="lg-dialog-title">
-      <div className="lg-dialogHead">
-        <p className="lg-dialogTitle" id="lg-dialog-title">Your privacy choices</p>
-        {blocking.length === 0 && (
-          <button
-            type="button"
-            className="lg-dialogClose"
-            aria-label="Close"
-            onClick={() => setDismissed(true)}
-          >
-            &times;
-          </button>
-        )}
-      </div>
-      <p className="lg-dialogIntro">
-        We use cookies and similar tools to run Getnayi and understand how it is used. Choose
-        what you allow  -  you can change this any time in Settings.
-      </p>
+    <>
+      {canDismiss && (
+        <div
+          className="lg-consentBackdrop"
+          aria-hidden="true"
+          onClick={dismiss}
+        />
+      )}
+      <div className="lg-consent lg-dialog" ref={rootRef} role="dialog" aria-modal="true" aria-labelledby="lg-dialog-title" aria-describedby="lg-dialog-intro">
+        <div className="lg-dialogHead">
+          <p className="lg-dialogTitle" id="lg-dialog-title">Your privacy choices</p>
+          {blocking.length === 0 && (
+            <button
+              type="button"
+              className="lg-dialogClose"
+              aria-label="Close"
+              onClick={() => setDismissed(true)}
+            >
+              &times;
+            </button>
+          )}
+        </div>
+        <p className="lg-dialogIntro" id="lg-dialog-intro">
+          We use cookies and similar tools to run Getnayi and understand how it is used. Choose
+          what you allow  -  you can change this any time in Settings.
+        </p>
 
       <div className="lg-dialogBody">
         <div className="lg-dialogSection">
@@ -289,6 +354,12 @@ export function PreferencesDialog() {
             {error}
           </p>
         )}
+
+        {storageNotice && (
+          <p className="lg-dialogError" role="status">
+            Your privacy choice applies for this session only — this browser could not store it permanently.
+          </p>
+        )}
       </div>
 
       <div className="lg-consentActions lg-dialogActions">
@@ -313,9 +384,9 @@ export function PreferencesDialog() {
           type="button"
           className="lg-btn lg-btn--secondary lg-consentBtn"
           disabled={saving}
-          onClick={() => decide(false)}
+          onClick={rejectAll}
         >
-          Only necessary
+          Reject all
         </button>
       </div>
       <p className="lg-dialogFine">
@@ -327,6 +398,7 @@ export function PreferencesDialog() {
           Privacy policy
         </Link>
       </p>
-    </div>
+      </div>
+    </>
   );
 }

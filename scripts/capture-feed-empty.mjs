@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+﻿import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -25,7 +25,7 @@ try {
       await page.goto("http://localhost:3000/feed", { waitUntil: "domcontentloaded", timeout: 60000 });
       await page.waitForTimeout(2000);
       await page.evaluate(() => {
-        const b = [...document.querySelectorAll("button")].find((x) => /Only necessary/i.test(x.textContent || ""));
+        const b = [...document.querySelectorAll("button")].find((x) => /Reject all/i.test(x.textContent || ""));
         if (b) b.click();
       });
       await page.waitForTimeout(2500);

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { grantConsent, isConsentPurpose, withdrawConsent } from "@/lib/legal";
+import { invalidateStatusCache } from "@/lib/legal-status-cache";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
 export async function GET() {
@@ -57,6 +58,9 @@ export async function POST(request: NextRequest) {
         action === "grant" ? grantConsent(supabase, purpose) : withdrawConsent(supabase, purpose)
       )
     );
+    // Consent changes affect the legal status surface (blocking reacceptance vs
+    // opted-out state), so drop this user's cached status read.
+    invalidateStatusCache(request);
     if (purposes.length === 1) return NextResponse.json(results[0]);
     return NextResponse.json({ ok: results.every((result) => result.ok) });
   } catch (error) {

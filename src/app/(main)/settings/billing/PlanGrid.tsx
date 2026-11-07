@@ -6,6 +6,7 @@ import { PlanRank } from "@/lib/entitlements/types";
 import { planDisplayName, annualPerMonth, rupees, TIER_FOR } from "@/lib/plan-presentation";
 import type { PlanOffer } from "@/lib/plan-presentation";
 import type { BillingCycle } from "@/lib/pricing-types";
+import { useContent } from "@/lib/use-content";
 
 interface PlanGridProps {
   plans: PlanOffer[];
@@ -60,6 +61,22 @@ export function PlanGrid({
     ? plans.filter((p) => p.id !== "ELITE" && PlanRank[p.id] >= PlanRank[plan])
     : plans.filter((p) => p.id !== "ELITE");
 
+  const { entries: t } = useContent({
+    "billing.current": "Current",
+    "billing.per_year": "per year",
+    "billing.per_month_hint": "≈ {amount}/month",
+    "billing.save_annual": "Save {percent}% vs paying monthly",
+    "billing.save_launch": "Save {percent}% at the launch price",
+    "billing.intro_hint": "First month {first} via UPI AutoPay, then {then}/month",
+    "billing.annual_discount": "{percent}% off - two months free",
+    "billing.starting": "Starting…",
+    "billing.updating": "Updating…",
+    "billing.switch_to": "Switch to {plan}",
+    "billing.invite_only": "By invitation only",
+    "billing.included_every": "Included on every account",
+    "billing.included_current": "Included in your current plan",
+  });
+
   return (
     <div className="st-priceGrid">
       {displayPlans.map((card) => {
@@ -77,17 +94,17 @@ export function PlanGrid({
 
         const showAnnual = useAnnual && card.annualPricePaise !== null && card.annualPricePaise !== undefined;
         const amount = showAnnual ? rupees(card.annualPricePaise!) : card.price;
-        const per = showAnnual ? "per year" : card.cadence;
+        const per = showAnnual ? t["billing.per_year"] : card.cadence;
         const perMonthHint =
           showAnnual && card.annualPricePaise
-            ? `≈ ${rupees(annualPerMonth(card.annualPricePaise))}/month`
+            ? t["billing.per_month_hint"].replace("{amount}", rupees(annualPerMonth(card.annualPricePaise)))
             : null;
 
         const saveLabel =
           showAnnual && card.annualSavePercent !== null
-            ? `Save ${card.annualSavePercent}% vs paying monthly`
+            ? t["billing.save_annual"].replace("{percent}", String(card.annualSavePercent))
             : !showAnnual && card.savePercent !== null
-              ? `Save ${card.savePercent}% at the launch price`
+              ? t["billing.save_launch"].replace("{percent}", String(card.savePercent))
               : null;
 
         const isCheckingOut = isCheckingOutCard(card.id);
@@ -113,7 +130,7 @@ export function PlanGrid({
               <h3 className="st-priceTierName">{card.nameOverride ?? card.name}</h3>
               {isCurrent && (
                 <span className="st-planStatus st-planStatus--ok" style={{ fontSize: 11, height: 22 }}>
-                  Current
+                  {t["billing.current"]}
                 </span>
               )}
             </div>
@@ -129,7 +146,9 @@ export function PlanGrid({
             {perMonthHint && <p className="st-pricePerMonth">{perMonthHint}</p>}
             {!showAnnual && !isCurrent && introHints[card.id] && (
               <p className="st-priceIntro" style={{ margin: "9px 0 0" }}>
-                First month {rupees(introHints[card.id]!.firstPaise)} via UPI AutoPay, then {rupees(introHints[card.id]!.thenPaise)}/month
+                {t["billing.intro_hint"]
+                  .replace("{first}", rupees(introHints[card.id]!.firstPaise))
+                  .replace("{then}", rupees(introHints[card.id]!.thenPaise))}
               </p>
             )}
             {saveLabel && (
@@ -139,7 +158,7 @@ export function PlanGrid({
             )}
             {showAnnual && card.annualSavePercent !== null && !isCurrent && (
               <span className="st-priceSave st-priceSave--annual">
-                {card.annualSavePercent}% off  -  two months free
+                {t["billing.annual_discount"].replace("{percent}", String(card.annualSavePercent))}
               </span>
             )}
 
@@ -164,11 +183,11 @@ export function PlanGrid({
                   className="st-btn st-btn--primary"
                 >
                   {isCheckingOut
-                    ? "Starting…"
+                    ? t["billing.starting"]
                     : planChangePlan === card.id
-                      ? "Updating…"
+                      ? t["billing.updating"]
                       : isEntitled
-                        ? `Switch to ${card.nameOverride ?? card.name}`
+                        ? t["billing.switch_to"].replace("{plan}", card.nameOverride ?? card.name)
                         : config.ctaLabel}
                 </button>
                 {isTarget && (
@@ -181,10 +200,10 @@ export function PlanGrid({
               !isCurrent && (
                 <p className="st-priceTierNote" style={{ marginTop: "auto", paddingTop: 22 }}>
                   {card.id === "ELITE"
-                    ? "By invitation only"
+                    ? t["billing.invite_only"]
                     : card.id === "FREE"
-                      ? "Included on every account"
-                      : "Included in your current plan"}
+                      ? t["billing.included_every"]
+                      : t["billing.included_current"]}
                 </p>
               )
             )}

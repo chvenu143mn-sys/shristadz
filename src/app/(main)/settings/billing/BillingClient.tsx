@@ -12,6 +12,7 @@ import type { BillingCycle } from "@/lib/pricing-types";
 import { colors } from "@/design-system";
 import { RazorpayWindow, loadCheckoutJs } from "@/lib/razorpay-checkout";
 import { PurchaseStateBanner } from "./PurchaseStateBanner";
+import { useContent } from "@/lib/use-content";
 import { ApplicationChecklist } from "./ApplicationChecklist";
 import { ReadOnlyPlans } from "./ReadOnlyPlans";
 import type { BrandPathRow, CreatorPathRow } from "@/lib/account-paths";
@@ -69,7 +70,7 @@ type PurchaseState =
   | { kind: "success"; plan: PlanId; status: "confirmed" | "mandate" }
   | { kind: "payment_failed" };
 
-const FAQ: { q: string; a: string }[] = [
+const FALLBACK_FAQ: { q: string; a: string }[] = [
   { q: "Can I cancel whenever I want?", a: "Yes. No lock-in, no cancellation fee. Turn off auto-renew and your plan runs to the end of the period you already paid for." },
   { q: "How does the monthly payment work?", a: "You approve a UPI AutoPay mandate once, and Razorpay charges the same amount each cycle. Your plan never lapses because you forgot to renew." },
   { q: "What happens when I use my monthly uploads?", a: "Uploads pause until your allowance resets next month. Nothing is deleted. You can upgrade any time to raise the limit immediately." },
@@ -77,10 +78,10 @@ const FAQ: { q: string; a: string }[] = [
   { q: "Is my payment information safe?", a: "Razorpay processes the payment and holds your card and UPI details. Card numbers never reach Getnayi's servers." },
 ];
 
-const TRUST_ITEMS: { icon: React.ReactNode; label: string }[] = [
-  { icon: <Shield size={14} strokeWidth={2} />, label: "Payments secured by Razorpay" },
-  { icon: <Smartphone size={14} strokeWidth={2} />, label: "UPI AutoPay, cards, netbanking" },
-  { icon: <CalendarX size={14} strokeWidth={2} />, label: "Cancel anytime" },
+const TRUST_ITEMS: { icon: React.ReactNode; label: string; key: string }[] = [
+  { icon: <Shield size={14} strokeWidth={2} />, label: "Payments secured by Razorpay", key: "razorpay" },
+  { icon: <Smartphone size={14} strokeWidth={2} />, label: "UPI AutoPay, cards, netbanking", key: "upi" },
+  { icon: <CalendarX size={14} strokeWidth={2} />, label: "Cancel anytime", key: "cancel" },
 ];
 
 function formatDate(iso: string): string {
@@ -93,6 +94,44 @@ export default function BillingClient(props: BillingClientProps) {
   const router = useRouter();
   const { toast } = useToast();
   const goBack = useBack("/settings");
+  const { entries: t } = useContent({
+    "billing.back_settings": "Back to settings",
+    "billing.title_creator": "Creator & billing",
+    "billing.title_plan": "Plan & billing",
+    "billing.pending_title": "Checkout already in progress",
+    "billing.pending_text": "You already have a checkout open {plan}. Finish it in the payment window, or start again once it expires - an abandoned checkout clears itself after 30 minutes.",
+    "billing.planchange_title": "Plan change scheduled",
+    "billing.planchange_text": "Switching to {plan}{effective} Your current plan stays active until then.",
+    "billing.planchange_effective": " - effective {date}.",
+    "billing.planchange_effective_none": ".",
+    "billing.exhausted_eyebrow": "Out of uploads",
+    "billing.exhausted_title": "You've used all your uploads this month",
+    "billing.exhausted_sub": "Free resets next month. {plan} gives you {limit} videos a month.",
+    "billing.lapsed_eyebrow": "Payment incomplete",
+    "billing.lapsed_title": "Your paid features are paused",
+    "billing.lapsed_sub": "Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.",
+    "billing.dunning_title": "We couldn't take your payment",
+    "billing.dunning_text_prefix": "Your plan is paused, not cancelled. Retry the payment or update your mandate and your analytics, priority review and upload allowance come straight back - nothing was deleted. Stuck? Email ",
+    "billing.dunning_text_suffix": ".",
+    "billing.dunning_retry": "Retry payment",
+    "billing.dunning_email": "Email support",
+    "billing.monthly": "Monthly",
+    "billing.yearly": "Yearly",
+    "billing.trust_razorpay": "Payments secured by Razorpay",
+    "billing.trust_upi": "UPI AutoPay, cards, netbanking",
+    "billing.trust_cancel": "Cancel anytime",
+    "billing.footnote": "Access unlocks as soon as your payment is confirmed, and stays active until the end of the period you paid for. Razorpay processes the payment; card details never reach our servers.",
+    "billing.faq.1.q": "Can I cancel whenever I want?",
+    "billing.faq.1.a": "Yes. No lock-in, no cancellation fee. Turn off auto-renew and your plan runs to the end of the period you already paid for.",
+    "billing.faq.2.q": "How does the monthly payment work?",
+    "billing.faq.2.a": "You approve a UPI AutoPay mandate once, and Razorpay charges the same amount each cycle. Your plan never lapses because you forgot to renew.",
+    "billing.faq.3.q": "What happens when I use my monthly uploads?",
+    "billing.faq.3.a": "Uploads pause until your allowance resets next month. Nothing is deleted. You can upgrade any time to raise the limit immediately.",
+    "billing.faq.4.q": "Do I need to pay to sell through your videos?",
+    "billing.faq.4.a": "No. Product tags and store links work on every plan, including Free. Paying raises how much you can publish and unlocks analytics.",
+    "billing.faq.5.q": "Is my payment information safe?",
+    "billing.faq.5.a": "Razorpay processes the payment and holds your card and UPI details. Card numbers never reach Getnayi's servers.",
+  });
 
   // Stable identity: CreatorApplication lists onSubmitted in a useEffect dep
   // array, so an inline arrow would refetch on every cycle/purchaseState change.
@@ -129,7 +168,7 @@ export default function BillingClient(props: BillingClientProps) {
   );
   const isHighest = isEntitled && PlanRank[plan] >= highestRank;
 
-  const title = props.isCreator || props.intent === "creator" ? "Creator & billing" : "Plan & billing";
+  const title = props.isCreator || props.intent === "creator" ? t["billing.title_creator"] : t["billing.title_plan"];
 
   // A failed renewal must always leave a way forward. Prefer the hosted
   // mandate-update page; fall back to email when it is not configured, so the
@@ -298,7 +337,7 @@ export default function BillingClient(props: BillingClientProps) {
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" onClick={goBack} aria-label="Back to settings" className="st-backbtn">
+          <button type="button" onClick={goBack} aria-label={t["billing.back_settings"]} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           <h1 className="st-topbar-title">{title}</h1>
@@ -317,14 +356,14 @@ export default function BillingClient(props: BillingClientProps) {
               <Clock size={18} strokeWidth={2} aria-hidden />
             </div>
             <div className="st-processingBody">
-              <h2 className="st-processingTitle">Checkout already in progress</h2>
+              <h2 className="st-processingTitle">{t["billing.pending_title"]}</h2>
               <p className="st-processingText">
-                You already have a checkout open
-                {props.pendingCheckout.planId
-                  ? ` for ${planDisplayName(props.pendingCheckout.planId as PlanId)}`
-                  : ""}
-                . Finish it in the payment window, or start again once it expires  -  an abandoned
-                checkout clears itself after 30 minutes.
+                {t["billing.pending_text"].replace(
+                  "{plan}",
+                  props.pendingCheckout.planId
+                    ? ` for ${planDisplayName(props.pendingCheckout.planId as PlanId)}`
+                    : ""
+                )}
               </p>
             </div>
           </section>
@@ -339,14 +378,21 @@ export default function BillingClient(props: BillingClientProps) {
               <Clock size={18} strokeWidth={2} aria-hidden />
             </div>
             <div className="st-processingBody">
-              <h2 className="st-processingTitle">Plan change scheduled</h2>
+              <h2 className="st-processingTitle">{t["billing.planchange_title"]}</h2>
               <p className="st-processingText">
-                Switching to{" "}
-                {isPlanId(pendingPlanChange.toPlan)
-                  ? planDisplayName(pendingPlanChange.toPlan)
-                  : pendingPlanChange.toPlan}
-                {renewsAt ? ` -  effective ${formatDate(renewsAt)}.` : "."} Your current plan
-                stays active until then.
+                {t["billing.planchange_text"]
+                  .replace(
+                    "{plan}",
+                    isPlanId(pendingPlanChange.toPlan)
+                      ? planDisplayName(pendingPlanChange.toPlan)
+                      : pendingPlanChange.toPlan
+                  )
+                  .replace(
+                    "{effective}",
+                    renewsAt
+                      ? t["billing.planchange_effective"].replace("{date}", formatDate(renewsAt))
+                      : t["billing.planchange_effective_none"]
+                  )}
               </p>
             </div>
           </section>
@@ -354,15 +400,19 @@ export default function BillingClient(props: BillingClientProps) {
 
         {exhausted ? (
           <section className="st-priceHero">
-            <span className="st-priceEyebrow">Out of uploads</span>
-            <h2 className="st-priceH1">You&apos;ve used all your uploads this month</h2>
-            <p className="st-priceSub">Free resets next month. {planDisplayName(props.config.targetPlan)} gives you {props.entitlements.videoLimit} videos a month.</p>
+            <span className="st-priceEyebrow">{t["billing.exhausted_eyebrow"]}</span>
+            <h2 className="st-priceH1">{t["billing.exhausted_title"]}</h2>
+            <p className="st-priceSub">
+              {t["billing.exhausted_sub"]
+                .replace("{plan}", planDisplayName(props.config.targetPlan))
+                .replace("{limit}", String(props.entitlements.videoLimit))}
+            </p>
           </section>
         ) : isPaidLapsed ? (
           <section className="st-priceHero">
-            <span className="st-priceEyebrow">Payment incomplete</span>
-            <h2 className="st-priceH1">Your paid features are paused</h2>
-            <p className="st-priceSub">Nothing was deleted. Reactivate and your analytics, priority review and upload allowance come straight back.</p>
+            <span className="st-priceEyebrow">{t["billing.lapsed_eyebrow"]}</span>
+            <h2 className="st-priceH1">{t["billing.lapsed_title"]}</h2>
+            <p className="st-priceSub">{t["billing.lapsed_sub"]}</p>
           </section>
         ) : isEntitled ? (
           null
@@ -385,12 +435,11 @@ export default function BillingClient(props: BillingClientProps) {
               <CreditCard size={20} strokeWidth={2} aria-hidden />
             </div>
             <div className="st-dunBody">
-              <h2 className="st-dunTitle">We couldn&apos;t take your payment</h2>
+              <h2 className="st-dunTitle">{t["billing.dunning_title"]}</h2>
               <p className="st-dunText">
-                Your plan is paused, not cancelled. Retry the payment or update your mandate and
-                your analytics, priority review and upload allowance come straight back  -  nothing
-                was deleted. Stuck? Email{" "}
-                <a href={`mailto:${dunning.supportEmail}`}>{dunning.supportEmail}</a>.
+                {t["billing.dunning_text_prefix"]}
+                <a href={`mailto:${dunning.supportEmail}`}>{dunning.supportEmail}</a>
+                {t["billing.dunning_text_suffix"]}
               </p>
               <div className="st-dunActions">
                 <a
@@ -400,7 +449,7 @@ export default function BillingClient(props: BillingClientProps) {
                     ? { target: "_blank", rel: "noopener noreferrer" }
                     : {})}
                 >
-                  {dunning.retryUrl ? "Retry payment" : "Email support"}
+                  {dunning.retryUrl ? t["billing.dunning_retry"] : t["billing.dunning_email"]}
                 </a>
               </div>
             </div>
@@ -441,14 +490,14 @@ export default function BillingClient(props: BillingClientProps) {
                 className={`st-cycleBtn ${cycle === "monthly" ? "st-cycleBtn--on" : ""}`}
                 onClick={() => setCycle("monthly")}
               >
-                Monthly
+                {t["billing.monthly"]}
               </button>
               <button
                 type="button"
                 className={`st-cycleBtn ${cycle === "annual" ? "st-cycleBtn--on" : ""}`}
                 onClick={() => setCycle("annual")}
               >
-                Yearly
+                {t["billing.yearly"]}
                 {props.plans.find((p) => p.id === props.config.targetPlan)?.annualSavePercent && (
                   <span className="st-cycleSave">
                     −{props.plans.find((p) => p.id === props.config.targetPlan)?.annualSavePercent ?? 0}%
@@ -508,7 +557,7 @@ export default function BillingClient(props: BillingClientProps) {
         <div className="st-offerTrust">
           {TRUST_ITEMS.map((item) => (
             <span key={item.label} className="st-offerTrustItem">
-              {item.icon} {item.label}
+              {item.icon} {t[`billing.trust_${item.key}`] ?? item.label}
             </span>
           ))}
         </div>
@@ -530,16 +579,14 @@ export default function BillingClient(props: BillingClientProps) {
             material rather than an invitation to check out. */}
         {!purchaseInFlight && !props.approved && <ReadOnlyPlans plans={props.plans} />}
 
-        <p className="st-footnote">
-          Access unlocks as soon as your payment is confirmed, and stays active until the end of the period you paid for. Razorpay processes the payment; card details never reach our servers.
-        </p>
+        <p className="st-footnote">{t["billing.footnote"]}</p>
 
         {/* FAQ */}
         <section className="st-faq">
-          {FAQ.map((item) => (
+          {FALLBACK_FAQ.map((item, i) => (
             <details key={item.q} className="st-faqItem">
-              <summary className="st-faqQ">{item.q}</summary>
-              <p className="st-faqA">{item.a}</p>
+              <summary className="st-faqQ">{t[`billing.faq.${i + 1}.q`]}</summary>
+              <p className="st-faqA">{t[`billing.faq.${i + 1}.a`]}</p>
             </details>
           ))}
         </section>

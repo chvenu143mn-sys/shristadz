@@ -24,7 +24,12 @@ export function useContent(
       .then((res) => (res.ok ? res.json() : Promise.resolve({ entries: {} })))
       .then((json) => {
         if (!cancelled) {
-          setLoaded((json as { entries?: Record<string, string> }).entries ?? {});
+          const incoming = (json as { entries?: unknown })?.entries;
+          if (incoming && typeof incoming === "object" && !Array.isArray(incoming)) {
+            setLoaded(incoming as Record<string, string>);
+          } else {
+            setLoaded({});
+          }
           setReady(true);
         }
       })

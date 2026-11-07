@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import type { PlanId } from "@/lib/entitlements/types";
 import type { PlanOffer } from "@/lib/plan-presentation";
+import { useContent } from "@/lib/use-content";
 
 interface ComparisonTableProps {
   plans: PlanOffer[];
@@ -10,16 +11,25 @@ interface ComparisonTableProps {
 }
 
 export function ComparisonTable({ plans, currentPlan }: ComparisonTableProps) {
+  const { entries: t } = useContent({
+    "billing.compare_head": "Compare plans in detail",
+    "billing.compare_feature": "Feature",
+    "billing.compare_videos": "Videos per month",
+    "billing.compare_quality": "Max upload quality",
+    "billing.compare_priority": "Priority review",
+    "billing.compare_analytics": "Creator analytics",
+    "billing.compare_verified": "Verified badge",
+  });
   const visiblePlans = plans.filter((p) => p.id !== "ELITE");
 
   return (
     <div className="st-cmp">
-      <h3 className="st-cmpHead">Compare plans in detail</h3>
+      <h3 className="st-cmpHead">{t["billing.compare_head"]}</h3>
       <div className="st-cmpScroll">
         <table className="st-cmpTable">
           <thead>
             <tr>
-              <th scope="col">Feature</th>
+              <th scope="col">{t["billing.compare_feature"]}</th>
               {visiblePlans.map((c) => (
                 <th key={c.id} scope="col" className={c.id === currentPlan ? "st-cmpCurrent" : ""}>
                   {c.nameOverride ?? c.name}
@@ -29,7 +39,7 @@ export function ComparisonTable({ plans, currentPlan }: ComparisonTableProps) {
           </thead>
           <tbody>
             <tr>
-              <th scope="row">Videos per month</th>
+              <th scope="row">{t["billing.compare_videos"]}</th>
               {visiblePlans.map((c) => (
                 <td key={c.id} className={c.id === currentPlan ? "st-cmpCurrent" : ""}>
                   {c.videoLimit.toLocaleString("en-IN")}
@@ -37,7 +47,7 @@ export function ComparisonTable({ plans, currentPlan }: ComparisonTableProps) {
               ))}
             </tr>
             <tr>
-              <th scope="row">Max upload quality</th>
+              <th scope="row">{t["billing.compare_quality"]}</th>
               {visiblePlans.map((c) => (
                 <td key={c.id} className={c.id === currentPlan ? "st-cmpCurrent" : ""}>
                   {c.maxResolution}
@@ -45,7 +55,7 @@ export function ComparisonTable({ plans, currentPlan }: ComparisonTableProps) {
               ))}
             </tr>
             <tr>
-              <th scope="row">Priority review</th>
+              <th scope="row">{t["billing.compare_priority"]}</th>
               {visiblePlans.map((c) => (
                 <td key={c.id} className={c.id === currentPlan ? "st-cmpCurrent" : ""}>
                   <Mark on={c.priorityModeration} />
@@ -53,7 +63,7 @@ export function ComparisonTable({ plans, currentPlan }: ComparisonTableProps) {
               ))}
             </tr>
             <tr>
-              <th scope="row">Creator analytics</th>
+              <th scope="row">{t["billing.compare_analytics"]}</th>
               {visiblePlans.map((c) => (
                 <td key={c.id} className={c.id === currentPlan ? "st-cmpCurrent" : ""}>
                   <Mark on={c.analytics} />
@@ -61,7 +71,7 @@ export function ComparisonTable({ plans, currentPlan }: ComparisonTableProps) {
               ))}
             </tr>
             <tr>
-              <th scope="row">Verified badge</th>
+              <th scope="row">{t["billing.compare_verified"]}</th>
               {visiblePlans.map((c) => (
                 <td key={c.id} className={c.id === currentPlan ? "st-cmpCurrent" : ""}>
                   <Mark on={c.verifiedBadge} />

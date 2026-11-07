@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useContent } from "@/lib/use-content";
 
 interface EliteSwitchDialogProps {
   open: boolean;
@@ -26,7 +27,29 @@ export function EliteSwitchDialog({
   busy = false,
 }: EliteSwitchDialogProps) {
   const [acknowledged, setAcknowledged] = useState(false);
+  const { entries: t } = useContent({
+    "billing.elite_switch_title": "Switch to Elite?",
+    "billing.elite_switch_body": "You are currently on {plan}. Switching gives you Elite for {until}.",
+    "billing.elite_switch_until_granted": "the granted period",
+    "billing.elite_switch_warn":
+      "{plan} will no longer be available. You will not be able to switch back, and any remaining {plan} time is not refunded or carried over.",
+    "billing.elite_switch_check": "I understand {plan} will be given up.",
+    "billing.elite_switch_keep": "Keep {plan}",
+    "billing.elite_switch_confirm": "Switch to Elite",
+    "billing.elite_switching": "Switching…",
+  });
   if (!open) return null;
+
+  const until = validUntil
+    ? new Date(validUntil).toLocaleDateString("en-IN")
+    : t["billing.elite_switch_until_granted"];
+
+  const body = t["billing.elite_switch_body"]
+    .replace("{plan}", currentPlanName)
+    .replace("{until}", until);
+  const warn = t["billing.elite_switch_warn"].replaceAll("{plan}", currentPlanName);
+  const check = t["billing.elite_switch_check"].replace("{plan}", currentPlanName);
+  const keep = t["billing.elite_switch_keep"].replace("{plan}", currentPlanName);
 
   return (
     <div className="sub-dlgOverlay" role="presentation" onClick={busy ? undefined : onCancel}>
@@ -39,17 +62,15 @@ export function EliteSwitchDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <h3 id="elite-switch-title" className="sub-dlgTitle">
-          Switch to Elite?
+          {t["billing.elite_switch_title"]}
         </h3>
 
         <div id="elite-switch-body" className="sub-dlgBody">
           <p className="sub-dlgText">
-            You are currently on <strong>{currentPlanName}</strong>. Switching gives you Elite for
-            {validUntil ? ` until ${new Date(validUntil).toLocaleDateString("en-IN")}` : " the granted period"}.
+            {body}
           </p>
           <p className="sub-dlgWarn">
-            {currentPlanName} will no longer be available. You will not be able to switch back, and
-            any remaining {currentPlanName} time is not refunded or carried over.
+            {warn}
           </p>
         </div>
 
@@ -60,7 +81,7 @@ export function EliteSwitchDialog({
             onChange={(e) => setAcknowledged(e.target.checked)}
             disabled={busy}
           />
-          <span>I understand {currentPlanName} will be given up.</span>
+          <span>{check}</span>
         </label>
 
         <div className="sub-dlgActions">
@@ -70,7 +91,7 @@ export function EliteSwitchDialog({
             onClick={onCancel}
             disabled={busy}
           >
-            Keep {currentPlanName}
+            {keep}
           </button>
           <button
             type="button"
@@ -78,7 +99,7 @@ export function EliteSwitchDialog({
             onClick={onConfirm}
             disabled={!acknowledged || busy}
           >
-            {busy ? "Switching…" : "Switch to Elite"}
+            {busy ? t["billing.elite_switching"] : t["billing.elite_switch_confirm"]}
           </button>
         </div>
       </div>

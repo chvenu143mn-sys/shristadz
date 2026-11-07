@@ -201,13 +201,16 @@ test.describe("Application RPC authorization", () => {
     // admin accounts), and only fixture-owned rows get the userId deletes.
     const fixtureIds = [mainUid, victimId, adminId, ...extraUserIds].filter((v): v is string => Boolean(v));
 
-    // 1) CreatorProfile first: its FKs on "userId"/"categoryId" block both the
-    //    Category delete below and cleanupE2eUser()'s User-row delete.
+    // 1) CreatorProfile + BrandProfile first: their FKs on "userId"/"categoryId"
+    //    block both the Category delete below and cleanupE2eUser()'s User-row
+    //    delete. BrandProfile does not cascade on User delete.
     if (mainUid) {
       await deleteRows(`CreatorProfile (main ${mainUid})`, svc.from("CreatorProfile").delete().eq("userId", mainUid), errors);
+      await deleteRows(`BrandProfile (main ${mainUid})`, svc.from("BrandProfile").delete().eq("userId", mainUid), errors);
     }
     if (victimId) {
       await deleteRows(`CreatorProfile (victim ${victimId})`, svc.from("CreatorProfile").delete().eq("userId", victimId), errors);
+      await deleteRows(`BrandProfile (victim ${victimId})`, svc.from("BrandProfile").delete().eq("userId", victimId), errors);
     }
 
     // 2) seeded Category — unblocked once no CreatorProfile references it.
@@ -353,6 +356,88 @@ test.describe("Application RPC authorization", () => {
     );
     expect(res.ok()).toBe(true);                               // RED today: 403 'Creator role required'
     const { data } = await service().from("CreatorProfile").select("id").eq("userId", uid).maybeSingle();
+    expect(data).toBeTruthy();
+  });
+
+  test("save_my_creator_profile allows ADMIN role (canonical hasCreatorCapability)", async ({ context, request }) => {
+    await loginAsFreshUser(context);
+    const uid = lastE2eUserId()!;
+    await setUserRole(uid, "ADMIN");
+    // CreatorProfile."categoryId" is NOT NULL, so the fixture supplies a real
+    // category; the requirement under test is the ADMIN capability branch.
+    const slug = `e2e-cat-${Date.now()}`;
+    const { data: category, error: catError } = await service()
+      .from("Category")
+      .insert({ id: slug, name: "E2E Category", slug })
+      .select("id")
+      .single();
+    if (catError || !category) throw new Error(`Category seed failed: ${catError?.message}`);
+    seededCategoryId = category.id;
+    const token = await accessTokenFrom(context);
+    const res = await request.post(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/save_my_creator_profile`,
+      {
+        headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: `Bearer ${token}` },
+        data: { p_display_name: "Admin Creator", p_category_id: category.id },
+      }
+    );
+    expect(res.ok()).toBe(true);
+    const { data } = await service().from("CreatorProfile").select("id").eq("userId", uid).maybeSingle();
+    expect(data).toBeTruthy();
+  });
+
+  /** Cookie-authenticated multipart submit to /api/brand/profile (reads request.formData()). */
+  async function submitBrandProfile(
+    context: import("@playwright/test").BrowserContext,
+    request: import("@playwright/test").APIRequestContext,
+    body: Record<string, string>
+  ) {
+    const cookies = await context.cookies();
+    const authCookie = cookies.find((c) => c.name.includes("auth-token"));
+    return request.post("/api/brand/profile", {
+      headers: { cookie: authCookie ? `${authCookie.name}=${authCookie.value}` : "" },
+      multipart: body,
+    });
+  }
+
+  // §14: a brand profile is only meaningful for BRAND accounts; USER/CREATOR/
+  // ADMIN must be rejected (ADMIN can never be approved by review_brand_
+  // application, so no profile row should exist for any of them).
+  for (const role of ["USER", "CREATOR", "ADMIN"] as const) {
+    test(`POST /api/brand/profile rejects ${role}`, async ({ context, request }) => {
+      await loginAsFreshUser(context);
+      const uid = lastE2eUserId()!;
+      await setUserRole(uid, role);
+      const res = await submitBrandProfile(context, request, {
+        brandName: "Squatter Brand",
+        category: "beauty",
+        website: "https://e2e-sec.test",
+      });
+      expect(res.status()).toBe(403);
+      const { data } = await service().from("BrandProfile").select("id").eq("userId", uid).maybeSingle();
+      expect(data).toBeNull();
+    });
+  }
+
+  test("POST /api/brand/profile accepts BRAND and writes the row", async ({ context, request }) => {
+    await loginAsFreshUser(context);
+    const uid = lastE2eUserId()!;
+    await setUserRole(uid, "BRAND");
+    const slug = `e2e-cat-${Date.now()}`;
+    const { data: category, error: catError } = await service()
+      .from("Category")
+      .insert({ id: slug, name: "E2E Category", slug })
+      .select("id")
+      .single();
+    if (catError || !category) throw new Error(`Category seed failed: ${catError?.message}`);
+    seededCategoryId = category.id;
+    const res = await submitBrandProfile(context, request, {
+      brandName: `E2E Brand ${Date.now()}`,
+      category: slug,
+      website: "https://e2e-sec.test",
+    });
+    expect(res.ok()).toBe(true);
+    const { data } = await service().from("BrandProfile").select("id").eq("userId", uid).maybeSingle();
     expect(data).toBeTruthy();
   });
 

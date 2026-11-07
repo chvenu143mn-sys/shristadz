@@ -11,6 +11,7 @@ import type { ConsentPurpose } from "@/lib/consent-client";
 import { partitionLegalDocs, type PendingDoc } from "@/features/legal/consent-gate";
 import "@/features/settings/settings.css";
 import "@/features/legal/legal.css";
+import { useContent } from "@/lib/use-content";
 
 type ConsentRow = {
   purpose: string;
@@ -29,9 +30,9 @@ type AcceptedRow = {
 
 // Only these two purposes are real switches (the 5 dead purposes are hidden).
 const REAL_PURPOSES: ConsentPurpose[] = ["ANALYTICS", "OPTIONAL_TRACKING"];
-const PURPOSE_META: Record<ConsentPurpose, { label: string; description: string }> = {
-  ANALYTICS: { label: "Analytics", description: "Usage statistics that show what needs improving" },
-  OPTIONAL_TRACKING: { label: "Session replay", description: "Recorded sessions that help us fix bugs" },
+const PURPOSE_META: Record<ConsentPurpose, { labelKey: string; descriptionKey: string }> = {
+  ANALYTICS: { labelKey: "settings.consent_purpose_analytics", descriptionKey: "settings.consent_purpose_analytics_desc" },
+  OPTIONAL_TRACKING: { labelKey: "settings.consent_purpose_replay", descriptionKey: "settings.consent_purpose_replay_desc" },
 };
 
 export default function ConsentClient({ initialConsents }: { initialConsents: ConsentRow[] }) {
@@ -43,6 +44,26 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
   const [pendingDocs, setPendingDocs] = useState<PendingDoc[]>([]);
   const [acceptedDocs, setAcceptedDocs] = useState<AcceptedRow[]>([]);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const { entries: t } = useContent({
+    "ui.back_label": "Back",
+    "settings.consent_topbar": "Privacy & consent",
+    "settings.consent_signin_title": "Sign in to manage consent",
+    "settings.consent_signin_sub": "Your session expired. Sign in again to view privacy choices.",
+    "auth.sign_in": "Sign in",
+    "settings.consent_tracking_head": "Tracking choices",
+    "settings.consent_purpose_analytics": "Analytics",
+    "settings.consent_purpose_analytics_desc": "Usage statistics that show what needs improving",
+    "settings.consent_purpose_replay": "Session replay",
+    "settings.consent_purpose_replay_desc": "Recorded sessions that help us fix bugs",
+    "settings.consent_required_head": "Required policies",
+    "settings.consent_required_sub": "Not accepted yet - required to use Getnayi",
+    "settings.consent_accept": "Accept",
+    "settings.consent_accepting": "Accepting…",
+    "settings.consent_accepted_head": "Policies you've accepted",
+    "settings.consent_accepted_at": "Accepted {date}",
+    "settings.consent_read": "Read",
+    "settings.consent_footnote": "Withdrawing consent stops the related data use going forward. It does not affect how Getnayi processes data before your withdrawal.",
+  });
 
   const refresh = useCallback(async () => {
     try {
@@ -152,28 +173,28 @@ const router = useRouter();
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn" style={{ display: "flex" }}>
+          <button type="button" aria-label={t["ui.back_label"]} onClick={() => goBack()} className="st-backbtn" style={{ display: "flex" }}>
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <h1 className="st-topbar-title">Privacy & consent</h1>
+          <h1 className="st-topbar-title">{t["settings.consent_topbar"]}</h1>
         </div>
       </header>
 
       <div className="st-shell" style={{ padding: 0 }}>
         {needsAuth ? (
           <div className="st-card" style={{ margin: "24px 16px 0", padding: "20px 16px", textAlign: "center" }}>
-            <p className="st-row-title">Sign in to manage consent</p>
+            <p className="st-row-title">{t["settings.consent_signin_title"]}</p>
             <p className="st-help" style={{ marginTop: 6 }}>
-              Your session expired. Sign in again to view privacy choices.
+              {t["settings.consent_signin_sub"]}
             </p>
             <Link href="/login?redirect=%2Fsettings%2Flegal%2Fconsent" className="st-btn st-btn--primary" style={{ marginTop: 12, display: "inline-block" }}>
-              Sign in
+              {t["auth.sign_in"]}
             </Link>
           </div>
         ) : (
         <>
         <section className="st-section" style={{ marginTop: 24 }}>
-          <h2 className="st-section-head">Tracking choices</h2>
+          <h2 className="st-section-head">{t["settings.consent_tracking_head"]}</h2>
           <div className="st-list">
             {REAL_PURPOSES.map((purpose) => {
               const row = consents.find((c) => c.purpose === purpose);
@@ -181,15 +202,15 @@ const router = useRouter();
               return (
                 <div key={purpose} className="st-consentRow">
                   <div className="st-consentBody">
-                    <p className="st-consentTitle">{PURPOSE_META[purpose].label}</p>
-                    <p className="st-consentSub">{PURPOSE_META[purpose].description}</p>
+                    <p className="st-consentTitle">{t[PURPOSE_META[purpose].labelKey]}</p>
+                    <p className="st-consentSub">{t[PURPOSE_META[purpose].descriptionKey]}</p>
                   </div>
                   <div className="st-consentAction">
                     <button
                       type="button"
                       role="switch"
                       aria-checked={on}
-                      aria-label={PURPOSE_META[purpose].label}
+                      aria-label={t[PURPOSE_META[purpose].labelKey]}
                       disabled={busy === purpose}
                       onClick={() => void update(purpose, !on)}
                       className={on ? "lg-toggle on" : "lg-toggle off"}
@@ -205,13 +226,13 @@ const router = useRouter();
 
         {pendingDocs.length > 0 && (
           <section className="st-section">
-            <h2 className="st-section-head">Required policies</h2>
+            <h2 className="st-section-head">{t["settings.consent_required_head"]}</h2>
             <div className="st-list">
               {pendingDocs.map((doc) => (
                 <div key={doc.documentId} className="st-consentRow">
                   <div className="st-consentBody">
                     <p className="st-consentTitle">{doc.title}</p>
-                    <p className="st-consentSub">Not accepted yet  -  required to use Getnayi</p>
+                    <p className="st-consentSub">{t["settings.consent_required_sub"]}</p>
                   </div>
                   <div className="st-consentAction">
                     <button
@@ -220,7 +241,7 @@ const router = useRouter();
                       onClick={() => void acceptDoc(doc)}
                       className="st-btn st-btn--primary st-btn--sm"
                     >
-                      {acceptingId === doc.documentId ? "Accepting…" : "Accept"}
+                      {acceptingId === doc.documentId ? t["settings.consent_accepting"] : t["settings.consent_accept"]}
                     </button>
                   </div>
                 </div>
@@ -231,7 +252,7 @@ const router = useRouter();
 
         {acceptedDocs.length > 0 && (
           <section className="st-section">
-            <h2 className="st-section-head">Policies you&apos;ve accepted</h2>
+            <h2 className="st-section-head">{t["settings.consent_accepted_head"]}</h2>
             <div className="st-list">
               {acceptedDocs.map((row) => (
                 <div key={row.documentId + row.acceptedAt} className="st-row st-row--static">
@@ -239,10 +260,10 @@ const router = useRouter();
                     <p className="st-consentTitle">
                       {row.title}
                     </p>
-                    <p className="st-consentSub">Accepted {new Date(row.acceptedAt).toLocaleDateString()}</p>
+                    <p className="st-consentSub">{t["settings.consent_accepted_at"].replace("{date}", new Date(row.acceptedAt).toLocaleDateString())}</p>
                   </div>
                   <a href={`/legal/${row.slug}`} className="st-linkBtn" target="_blank" rel="noreferrer">
-                    Read
+                    {t["settings.consent_read"]}
                   </a>
                 </div>
               ))}
@@ -250,10 +271,7 @@ const router = useRouter();
           </section>
         )}
 
-        <p className="st-footnote">
-          Withdrawing consent stops the related data use going forward. It does not affect how Getnayi processes data before
-          your withdrawal.
-        </p>
+        <p className="st-footnote">{t["settings.consent_footnote"]}</p>
         </>
         )}
       </div>

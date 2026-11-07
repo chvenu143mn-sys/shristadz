@@ -9,6 +9,7 @@ import { MfaClient } from "@/features/settings/MfaClient";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { firstUnmetRule } from "@/lib/password-policy";
 import "@/features/settings/settings.css";
+import { useContent } from "@/lib/use-content";
 
 const COMMON = new Set([
   "password",
@@ -54,6 +55,10 @@ function PasswordField({
   name: string;
 }) {
   const [show, setShow] = useState(false);
+  const { entries: t } = useContent({
+    "auth.show_password": "Show password",
+    "auth.hide_password": "Hide password",
+  });
   return (
     <label className="st-field">
       <span className="st-label">{label}</span>
@@ -68,7 +73,7 @@ function PasswordField({
         />
         <button
           type="button"
-          aria-label={show ? "Hide password" : "Show password"}
+          aria-label={show ? t["auth.hide_password"] : t["auth.show_password"]}
           onClick={() => setShow(!show)}
           className="st-inputAction"
         >
@@ -89,6 +94,19 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const { entries: t } = useContent({
+    "ui.back_label": "Back",
+    "settings.security_topbar": "Security",
+    "settings.security_password_head": "Password",
+    "settings.security_google_only": "You sign in with Google",
+    "settings.security_google_help": "Your password is managed by Google. If you want a separate Getnayi password, reset the password for this email and sign in with it.",
+    "settings.security_current_password": "Current password",
+    "settings.security_new_password": "New password",
+    "settings.security_confirm_password": "Confirm new password",
+    "settings.security_change_help": "After changing your password, you'll be signed out on all devices.",
+    "settings.security_update_password": "Update password",
+    "settings.security_updating": "Updating…",
+  });
 
   const strength = assess(next);
   const bars = strength.score;
@@ -142,30 +160,29 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
+          <button type="button" aria-label={t["ui.back_label"]} onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <h1 className="st-topbar-title">Security</h1>
+          <h1 className="st-topbar-title">{t["settings.security_topbar"]}</h1>
         </div>
       </header>
 
       <div className="st-shell" style={{ maxWidth: 480 }}>
         <section className="st-section" style={{ marginTop: 24 }}>
-          <h2 className="st-section-head">Password</h2>
+          <h2 className="st-section-head">{t["settings.security_password_head"]}</h2>
 
           {isGoogleOnly ? (
             <div className="st-card" style={{ padding: 16 }}>
-              <p className="st-row-title">You sign in with Google</p>
+              <p className="st-row-title">{t["settings.security_google_only"]}</p>
               <p className="st-help" style={{ marginTop: 6 }}>
-                Your password is managed by Google. If you want a separate Getnayi password, reset the password for this
-                email and sign in with it.
+                {t["settings.security_google_help"]}
               </p>
             </div>
           ) : (
             <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 8 }}>
-              <PasswordField label="Current password" value={current} onChange={setCurrent} autoComplete="current-password" name="current-password" />
+              <PasswordField label={t["settings.security_current_password"]} value={current} onChange={setCurrent} autoComplete="current-password" name="current-password" />
               <div>
-                <PasswordField label="New password" value={next} onChange={setNext} autoComplete="new-password" name="new-password" />
+                <PasswordField label={t["settings.security_new_password"]} value={next} onChange={setNext} autoComplete="new-password" name="new-password" />
                 {next && (
                   <div className="st-strength">
                     <div className="st-strengthBars">
@@ -181,9 +198,9 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
                   </div>
                 )}
               </div>
-              <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm} autoComplete="new-password" name="confirm-password" />
+              <PasswordField label={t["settings.security_confirm_password"]} value={confirm} onChange={setConfirm} autoComplete="new-password" name="confirm-password" />
 
-              <p className="st-help">After changing your password, you&rsquo;ll be signed out on all devices.</p>
+              <p className="st-help">{t["settings.security_change_help"]}</p>
 
               {error && (
                 <p className="st-error" role="alert">
@@ -199,7 +216,7 @@ export function SecurityClient({ isGoogleOnly }: { isGoogleOnly: boolean }) {
               )}
 
               <button type="submit" className="st-btn st-btn--primary st-btn--full" disabled={loading || !!success}>
-                {loading ? "Updating…" : "Update password"}
+                {loading ? t["settings.security_updating"] : t["settings.security_update_password"]}
               </button>
             </form>
           )}

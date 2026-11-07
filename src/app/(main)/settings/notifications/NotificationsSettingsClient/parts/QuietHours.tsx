@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useContent } from "@/lib/use-content";
 import "@/features/settings/settings.css";
 
 export type QuietHoursState = {
@@ -22,13 +23,13 @@ const DEFAULT_STATE: QuietHoursState = {
 };
 
 const DAYS = [
-  { value: 0, label: "Sun" },
-  { value: 1, label: "Mon" },
-  { value: 2, label: "Tue" },
-  { value: 3, label: "Wed" },
-  { value: 4, label: "Thu" },
-  { value: 5, label: "Fri" },
-  { value: 6, label: "Sat" },
+  { value: 0, key: "sun" },
+  { value: 1, key: "mon" },
+  { value: 2, key: "tue" },
+  { value: 3, key: "wed" },
+  { value: 4, key: "thu" },
+  { value: 5, key: "fri" },
+  { value: 6, key: "sat" },
 ];
 
 function toTime(minute: number): string {
@@ -48,6 +49,35 @@ export function QuietHoursSection() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const { entries: t } = useContent({
+    "settings.quiet_head": "Quiet Hours",
+    "settings.quiet_title": "Do not disturb",
+    "settings.quiet_sub": "Defer non-essential notifications between the times below.",
+    "settings.quiet_on": "On",
+    "settings.quiet_off": "Off",
+    "settings.quiet_from": "From",
+    "settings.quiet_to": "To",
+    "settings.quiet_day_sun": "Sun",
+    "settings.quiet_day_mon": "Mon",
+    "settings.quiet_day_tue": "Tue",
+    "settings.quiet_day_wed": "Wed",
+    "settings.quiet_day_thu": "Thu",
+    "settings.quiet_day_fri": "Fri",
+    "settings.quiet_day_sat": "Sat",
+    "settings.quiet_never_deferred": "Security and account alerts are never deferred.",
+    "settings.quiet_save": "Save quiet hours",
+    "settings.quiet_saving": "Saving…",
+    "settings.quiet_saved": "Saved",
+  });
+  const dayLabel: Record<string, string> = {
+    sun: t["settings.quiet_day_sun"],
+    mon: t["settings.quiet_day_mon"],
+    tue: t["settings.quiet_day_tue"],
+    wed: t["settings.quiet_day_wed"],
+    thu: t["settings.quiet_day_thu"],
+    fri: t["settings.quiet_day_fri"],
+    sat: t["settings.quiet_day_sat"],
+  };
 
   const load = useCallback(async () => {
     try {
@@ -103,13 +133,13 @@ export function QuietHoursSection() {
 
   return (
     <div className="st-section" style={{ marginTop: 0 }}>
-      <h2 className="st-section-head st-section-head--upper">Quiet Hours</h2>
+      <h2 className="st-section-head st-section-head--upper">{t["settings.quiet_head"]}</h2>
       <div className="st-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <p className="st-row-title">Do not disturb</p>
+            <p className="st-row-title">{t["settings.quiet_title"]}</p>
             <p style={{ fontSize: 12, color: "var(--st-ink-3)" }}>
-              Defer non-essential notifications between the times below.
+              {t["settings.quiet_sub"]}
             </p>
           </div>
           <button
@@ -118,7 +148,7 @@ export function QuietHoursSection() {
             aria-pressed={state.enabled}
             className={`st-btn st-btn--pill ${state.enabled ? "st-btn--primary" : "st-btn--secondary"}`}
           >
-            {state.enabled ? "On" : "Off"}
+            {state.enabled ? t["settings.quiet_on"] : t["settings.quiet_off"]}
           </button>
         </div>
 
@@ -126,7 +156,7 @@ export function QuietHoursSection() {
           <>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-                From
+                {t["settings.quiet_from"]}
                 <input
                   type="time"
                   value={toTime(state.startMinute)}
@@ -136,7 +166,7 @@ export function QuietHoursSection() {
                 />
               </label>
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-                To
+                {t["settings.quiet_to"]}
                 <input
                   type="time"
                   value={toTime(state.endMinute)}
@@ -157,22 +187,22 @@ export function QuietHoursSection() {
                   className={`st-btn st-btn--pill ${state.days.includes(d.value) ? "st-btn--primary" : "st-btn--secondary"}`}
                   style={{ minWidth: 46 }}
                 >
-                  {d.label}
+                  {dayLabel[d.key]}
                 </button>
               ))}
             </div>
 
             <p style={{ fontSize: 12, color: "var(--st-ink-3)" }}>
-              Security and account alerts are never deferred.
+              {t["settings.quiet_never_deferred"]}
             </p>
           </>
         )}
 
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <button type="button" onClick={save} disabled={saving} className="st-btn st-btn--primary st-btn--pill">
-            {saving ? "Saving…" : "Save quiet hours"}
+            {saving ? t["settings.quiet_saving"] : t["settings.quiet_save"]}
           </button>
-          {saved && <span style={{ fontSize: 12, color: "var(--st-success)" }}>Saved</span>}
+          {saved && <span style={{ fontSize: 12, color: "var(--st-success)" }}>{t["settings.quiet_saved"]}</span>}
           {error && <span style={{ fontSize: 12, color: "var(--st-error)" }}>{error}</span>}
         </div>
       </div>

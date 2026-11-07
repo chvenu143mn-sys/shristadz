@@ -8,6 +8,7 @@ import { Avatar } from "@/lib/ui/Avatar";
 import { Sheet } from "@/lib/ui/Sheet";
 import { useToast } from "@/lib/ui/Toast";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useContent } from "@/lib/use-content";
 import "@/features/settings/settings.css";
 
 type BlockedUser = {
@@ -38,6 +39,20 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
   const router = useRouter();
   const goBack = useBack("/settings");
   const { toast } = useToast();
+  const { entries: t } = useContent({
+    "ui.back_label": "Back",
+    "settings.blocked_topbar": "Blocked users",
+    "settings.blocked_search_placeholder": "Search blocked users",
+    "settings.blocked_clear": "Clear search",
+    "settings.blocked_empty_title": "No blocked users",
+    "settings.blocked_empty_sub": "Users you block will appear here. They won't be able to message you or see your videos.",
+    "settings.blocked_no_results": "No results for “{query}”",
+    "settings.blocked_try_other": "Try a different name or username",
+    "settings.blocked_unblock": "Unblock",
+    "settings.blocked_sheet_title": "Unblock @{username}?",
+    "settings.blocked_sheet_text": "They'll be able to message you and see your videos again.",
+    "settings.cancel": "Cancel",
+  });
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 200);
   const [blocked, setBlocked] = useState<BlockedUser[]>(initialBlocked);
@@ -73,10 +88,10 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
+          <button type="button" aria-label={t["ui.back_label"]} onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <h1 className="st-topbar-title">Blocked users</h1>
+          <h1 className="st-topbar-title">{t["settings.blocked_topbar"]}</h1>
         </div>
       </header>
 
@@ -89,11 +104,11 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search blocked users"
+            placeholder={t["settings.blocked_search_placeholder"]}
             className="st-searchInput"
           />
           {query.length > 0 && (
-            <button type="button" aria-label="Clear search" onClick={() => setQuery("")} className="st-searchClear">
+            <button type="button" aria-label={t["settings.blocked_clear"]} onClick={() => setQuery("")} className="st-searchClear">
               <X size={16} strokeWidth={2} />
             </button>
           )}
@@ -103,18 +118,18 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
       {blocked.length === 0 ? (
         <div className="st-empty">
           <UserX size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <h2 className="st-emptyTitle">No blocked users</h2>
+          <h2 className="st-emptyTitle">{t["settings.blocked_empty_title"]}</h2>
           <p className="st-emptySub st-emptySub--narrow">
-            Users you block will appear here. They won&apos;t be able to message you or see your videos.
+            {t["settings.blocked_empty_sub"]}
           </p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="st-empty" style={{ paddingTop: 48 }}>
           <p className="st-row-title" style={{ textAlign: "center" }}>
-            No results for &ldquo;{query}&rdquo;
+            {t["settings.blocked_no_results"].replace("{query}", query)}
           </p>
           <p className="st-help" style={{ marginTop: 6 }}>
-            Try a different name or username
+            {t["settings.blocked_try_other"]}
           </p>
         </div>
       ) : (
@@ -135,7 +150,7 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
                   className="st-btn st-btn--secondary st-btn--pill"
                   style={{ padding: "0 16px" }}
                 >
-                  Unblock
+                  {t["settings.blocked_unblock"]}
                 </button>
               </div>
             ))}
@@ -149,16 +164,16 @@ export default function BlockedUsersClient({ initialBlocked }: { initialBlocked:
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
               <Avatar src={pending.avatarUrl} alt={pending.name} size={64} />
               <h3 className="st-sheetTitle" style={{ marginTop: 12 }}>
-                Unblock @{pending.username}?
+                {t["settings.blocked_sheet_title"].replace("{username}", pending.username)}
               </h3>
-              <p className="st-sheetText">They&rsquo;ll be able to message you and see your videos again.</p>
+              <p className="st-sheetText">{t["settings.blocked_sheet_text"]}</p>
             </div>
             <div className="st-sheetActions">
               <button type="button" className="st-btn st-btn--secondary st-btn--full" onClick={() => setPending(null)}>
-                Cancel
+                {t["settings.cancel"]}
               </button>
               <button type="button" className="st-btn st-btn--primary st-btn--full" onClick={confirmUnblock}>
-                Unblock
+                {t["settings.blocked_unblock"]}
               </button>
             </div>
           </div>

@@ -18,6 +18,7 @@ import { ToggleGroup } from "./parts/ToggleGroup";
 import { QuietHoursSection } from "./parts/QuietHours";
 import type { NotificationPreferences } from "./parts/ToggleGroup";
 import "@/features/settings/settings.css";
+import { useContent } from "@/lib/use-content";
 
 type Props = {
   user: { id: string; email?: string | null };
@@ -27,33 +28,33 @@ type Props = {
 
 const SECTIONS = [
   {
-    label: "Social",
+    labelKey: "settings.note_section_social",
     fields: [
-      { key: "likes" as const, label: "Likes" },
-      { key: "comments" as const, label: "Comments" },
-      { key: "followers" as const, label: "New followers" },
-      { key: "mentions" as const, label: "Mentions" },
+      { key: "likes" as const, labelKey: "settings.note_likes" },
+      { key: "comments" as const, labelKey: "settings.note_comments" },
+      { key: "followers" as const, labelKey: "settings.note_new_followers" },
+      { key: "mentions" as const, labelKey: "settings.note_mentions" },
     ],
   },
   {
-    label: "Shopping",
+    labelKey: "settings.note_section_shopping",
     fields: [
-      { key: "product_updates" as const, label: "Product updates" },
-      { key: "price_drops" as const, label: "Price drops" },
+      { key: "product_updates" as const, labelKey: "settings.note_product_updates" },
+      { key: "price_drops" as const, labelKey: "settings.note_price_drops" },
     ],
   },
   {
-    label: "Creator",
+    labelKey: "settings.note_section_creator",
     fields: [
-      { key: "creator_updates" as const, label: "Creator updates" },
-      { key: "brand_opportunities" as const, label: "Brand opportunities" },
+      { key: "creator_updates" as const, labelKey: "settings.note_creator_updates" },
+      { key: "brand_opportunities" as const, labelKey: "settings.note_brand_opportunities" },
     ],
   },
   {
-    label: "Getnayi",
+    labelKey: "settings.note_section_getnayi",
     fields: [
-      { key: "platform_updates" as const, label: "Platform updates" },
-      { key: "security_alerts" as const, label: "Security alerts" },
+      { key: "platform_updates" as const, labelKey: "settings.note_platform_updates" },
+      { key: "security_alerts" as const, labelKey: "settings.note_security_alerts" },
     ],
   },
 ];
@@ -75,6 +76,40 @@ export function NotificationsSettingsClient({
   const [saving, setSaving] = useState(false);
   const [pushSaving, setPushSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { entries: t } = useContent({
+    "ui.back_label": "Back",
+    "settings.note_topbar": "Notifications",
+    "settings.note_intro": "Choose what you get notified about.",
+    "settings.note_section_social": "Social",
+    "settings.note_likes": "Likes",
+    "settings.note_comments": "Comments",
+    "settings.note_new_followers": "New followers",
+    "settings.note_mentions": "Mentions",
+    "settings.note_section_shopping": "Shopping",
+    "settings.note_product_updates": "Product updates",
+    "settings.note_price_drops": "Price drops",
+    "settings.note_section_creator": "Creator",
+    "settings.note_creator_updates": "Creator updates",
+    "settings.note_brand_opportunities": "Brand opportunities",
+    "settings.note_section_getnayi": "Getnayi",
+    "settings.note_platform_updates": "Platform updates",
+    "settings.note_security_alerts": "Security alerts",
+    "settings.note_push_head": "Push Notifications",
+    "settings.note_browser_push": "Browser push",
+    "settings.note_perm_enabled": "Enabled",
+    "settings.note_perm_blocked": "Blocked",
+    "settings.note_perm_unsupported": "Not supported",
+    "settings.note_perm_not_yet": "Not yet enabled",
+    "settings.note_unsupported": "Unsupported",
+    "settings.note_blocked_browser": "Blocked by browser",
+    "settings.note_enable": "Enable",
+    "settings.note_enabling": "Enabling…",
+    "settings.note_disable": "Disable",
+    "settings.note_disabling": "Disabling…",
+    "settings.note_blocked_help": "Notifications are blocked by your browser. Open browser settings to enable them.",
+    "settings.note_default_help": "Tap Enable, then allow notifications in the browser prompt.",
+    "settings.note_devices": "{count} active device{plural}",
+  });
 
   // Preload VAPID key + service worker on mount so the Enable tap path is
   // synchronous (Chrome Android drops user-activation across awaits).
@@ -170,12 +205,12 @@ export function NotificationsSettingsClient({
 
   const permissionLabel =
     pushPermission === "granted"
-      ? "Enabled"
+      ? t["settings.note_perm_enabled"]
       : pushPermission === "denied"
-        ? "Blocked"
+        ? t["settings.note_perm_blocked"]
         : pushPermission === "unsupported"
-          ? "Not supported"
-          : "Not yet enabled";
+          ? t["settings.note_perm_unsupported"]
+          : t["settings.note_perm_not_yet"];
 
   const permissionColor =
     pushPermission === "granted"
@@ -203,22 +238,25 @@ export function NotificationsSettingsClient({
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn" style={{ display: "flex" }}>
+          <button type="button" aria-label={t["ui.back_label"]} onClick={() => goBack()} className="st-backbtn" style={{ display: "flex" }}>
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <h1 className="st-topbar-title">Notifications</h1>
+          <h1 className="st-topbar-title">{t["settings.note_topbar"]}</h1>
         </div>
       </header>
 
       <div className="st-shell" style={{ paddingTop: 16, paddingBottom: 24, display: "flex", flexDirection: "column", gap: 24 }}>
-        <p className="st-help">Choose what you get notified about.</p>
+        <p className="st-help">{t["settings.note_intro"]}</p>
 
         {error && <div className="st-errorBox">{error}</div>}
 
         {SECTIONS.map((section) => (
           <ToggleGroup
-            key={section.label}
-            section={section}
+            key={section.labelKey}
+            section={{
+              label: t[section.labelKey],
+              fields: section.fields.map((f) => ({ key: f.key, label: t[f.labelKey] })),
+            }}
             prefs={prefs}
             updatePref={updatePref}
             saving={saving}
@@ -228,20 +266,20 @@ export function NotificationsSettingsClient({
         <QuietHoursSection />
 
         <div className="st-section" style={{ marginTop: 0 }}>
-          <h2 className="st-section-head st-section-head--upper">Push Notifications</h2>
+          <h2 className="st-section-head st-section-head--upper">{t["settings.note_push_head"]}</h2>
           <div className="st-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <p className="st-row-title">Browser push</p>
+                <p className="st-row-title">{t["settings.note_browser_push"]}</p>
                 <p style={{ fontSize: 12, color: permissionColor }}>{permissionLabel}</p>
               </div>
               {!pushSupported ? (
-                <span className="st-help">Unsupported</span>
+                <span className="st-help">{t["settings.note_unsupported"]}</span>
               ) : pushPermission === "denied" ? (
-                <span style={{ fontSize: 12, color: "var(--st-error)" }}>Blocked by browser</span>
+                <span style={{ fontSize: 12, color: "var(--st-error)" }}>{t["settings.note_blocked_browser"]}</span>
               ) : subscriptionCount > 0 || pushPermission === "granted" ? (
                 <button type="button" onClick={handleDisablePush} disabled={pushSaving} className="st-btn st-btn--secondary st-btn--pill">
-                  {pushSaving ? "Disabling…" : "Disable"}
+                  {pushSaving ? t["settings.note_disabling"] : t["settings.note_disable"]}
                 </button>
               ) : (
                 <button
@@ -250,19 +288,21 @@ export function NotificationsSettingsClient({
                   disabled={pushSaving}
                   className="st-btn st-btn--primary st-btn--pill"
                 >
-                  {pushSaving ? "Enabling…" : "Enable"}
+                  {pushSaving ? t["settings.note_enabling"] : t["settings.note_enable"]}
                 </button>
               )}
             </div>
             {pushPermission === "denied" && (
-              <p className="st-help">Notifications are blocked by your browser. Open browser settings to enable them.</p>
+              <p className="st-help">{t["settings.note_blocked_help"]}</p>
             )}
             {pushPermission === "default" && (
-              <p className="st-help">Tap Enable, then allow notifications in the browser prompt.</p>
+              <p className="st-help">{t["settings.note_default_help"]}</p>
             )}
             {pushPermission === "granted" && subscriptionCount > 0 && (
               <p className="st-help">
-                {subscriptionCount} active device{subscriptionCount !== 1 ? "s" : ""}
+                {t["settings.note_devices"]
+                  .replace("{count}", String(subscriptionCount))
+                  .replace("{plural}", subscriptionCount !== 1 ? "s" : "")}
               </p>
             )}
           </div>

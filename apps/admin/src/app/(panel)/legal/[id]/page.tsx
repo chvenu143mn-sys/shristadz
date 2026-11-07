@@ -356,7 +356,7 @@ export default function LegalDocumentDetailPage() {
             <Field label="Content" hint="Markdown. At least 200 characters before publish is enforced.">
               <textarea name="content" required rows={10} defaultValue={editDraft.content} className={textareaClass} />
             </Field>
-            <Button fullWidth disabled={busy === "save"}>
+            <Button fullWidth type="submit" disabled={busy === "save"}>
               {busy === "save" ? "Saving…" : "Save draft"}
             </Button>
           </form>
@@ -389,21 +389,22 @@ export default function LegalDocumentDetailPage() {
               <p className="text-label font-medium text-ink">Notify via</p>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">In-app notification</span>
-                <Toggle defaultChecked />
+                <Toggle name="in_app" defaultChecked />
               </label>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">Email</span>
-                <Toggle />
+                <Toggle name="email" />
               </label>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">Push</span>
-                <Toggle />
+                <Toggle name="push" />
               </label>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">SMS</span>
-                <Toggle />
+                <Toggle name="sms" />
               </label>
-            </div>            <Button fullWidth disabled={busy === `${publishTarget.id}:PUBLISH`}>
+            </div>
+            <Button fullWidth type="submit" disabled={busy === `${publishTarget.id}:PUBLISH`}>
               {busy === `${publishTarget.id}:PUBLISH` ? "Publishing…" : `Publish ${publishTarget.version}`}
             </Button>
           </form>
@@ -459,7 +460,7 @@ export default function LegalDocumentDetailPage() {
           <Field label="Content" hint="Markdown. At least 200 characters.">
             <textarea name="content" required rows={10} className={textareaClass} />
           </Field>
-          <Button fullWidth disabled={busy === "create"}>
+          <Button fullWidth type="submit" disabled={busy === "create"}>
             {busy === "create" ? "Creating…" : "Create version"}
           </Button>
         </form>

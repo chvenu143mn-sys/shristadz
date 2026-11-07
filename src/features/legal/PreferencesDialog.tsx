@@ -11,7 +11,6 @@ import {
   canSavePreferences,
   partitionLegalDocs,
   shouldShowPreferences,
-  versionLabel,
   type LegalStatusDoc,
   type PendingDoc,
 } from "./consent-gate";
@@ -70,10 +69,6 @@ export function PreferencesDialog() {
   const policyUpdatePending = Boolean(legalStatus?.status?.hasBlockingReacceptance);
 
   const { blocking, optional, accepted } = useMemo(() => partitionLegalDocs(documents), [documents]);
-  const versionById = useMemo(
-    () => new Map((documents ?? []).map((doc) => [doc.documentId, doc.latestVersion])),
-    [documents]
-  );
 
   // Dismissal is only permitted when no blocking legal document is pending —
   // mandatory legal acceptance must never be bypassed via Escape or backdrop
@@ -319,8 +314,7 @@ export function PreferencesDialog() {
                       onChange={() => toggleTick(doc.documentId)}
                     />
                     <span>
-                      {doc.title}{" "}
-                      <span className="lg-docVer">{versionLabel(versionById.get(doc.documentId))}</span>
+                      {doc.title}
                     </span>
                   </label>
                 </li>
@@ -343,8 +337,7 @@ export function PreferencesDialog() {
                       onChange={() => toggleTick(doc.documentId)}
                     />
                     <span>
-                      {doc.title}{" "}
-                      <span className="lg-docVer">{versionLabel(versionById.get(doc.documentId))}</span>
+                      {doc.title}
                     </span>
                   </label>
                 </li>
@@ -359,7 +352,7 @@ export function PreferencesDialog() {
             <ul className="lg-acceptedList">
               {accepted.map((doc) => (
                 <li key={doc.slug}>
-                  {doc.title} <span className="lg-docVer">{versionLabel(doc.version)}</span>
+                  {doc.title}
                 </li>
               ))}
             </ul>

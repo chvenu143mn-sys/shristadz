@@ -237,7 +237,7 @@ const router = useRouter();
                 <div key={row.documentId + row.acceptedAt} className="st-row st-row--static">
                   <div className="st-consentBody">
                     <p className="st-consentTitle">
-                      {row.title} {row.version && <span className="st-consentSub">v{row.version}</span>}
+                      {row.title}
                     </p>
                     <p className="st-consentSub">Accepted {new Date(row.acceptedAt).toLocaleDateString()}</p>
                   </div>

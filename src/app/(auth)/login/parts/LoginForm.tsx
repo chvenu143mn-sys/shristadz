@@ -13,6 +13,7 @@ import { isSafeRedirectPath } from "@/lib/redirect";
 import { claimReferral, EMAIL_RE, Field, GoogleIcon, AuthBrand } from "@/features/auth/AuthShared";
 
 import { AuthFooter } from "./AuthFooter";
+import { useContent } from "@/lib/use-content";
 
 export function LoginForm() {
   const [showPw, setShowPw] = useState(false);
@@ -29,6 +30,21 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const { signIn, continueAsGuest } = useApp();
   const { toast } = useToast();
+  const { entries: t } = useContent({
+    "auth.login.title": "Welcome back",
+    "auth.login.subtitle": "Sign in to save videos, follow creators, and shop.",
+    "auth.login.subtitle_delete": "Sign in to verify your identity and manage account deletion.",
+    "auth.email_placeholder": "Email",
+    "auth.password_placeholder": "Password",
+    "auth.show_password": "Show password",
+    "auth.hide_password": "Hide password",
+    "auth.forgot_link": "Forgot password?",
+    "auth.login.sign_in": "Sign in",
+    "auth.login.or_continue": "or continue with",
+    "auth.google_continue": "Continue with Google",
+    "auth.login.guest": "Continue as guest",
+    "auth.back_label": "Back",
+  });
 
   const rawRedirect = searchParams.get("redirect") ?? searchParams.get("next") ?? "/feed";
   const redirect = isSafeRedirectPath(rawRedirect) ? rawRedirect : "/feed";
@@ -156,7 +172,7 @@ export function LoginForm() {
   return (
     <main className="au-root">
       <div className="au-backRow">
-        <button type="button" onClick={back} aria-label="Back" className="au-backBtn">
+        <button type="button" onClick={back} aria-label={t["auth.back_label"]} className="au-backBtn">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
       </div>
@@ -164,9 +180,9 @@ export function LoginForm() {
         <div className="au-shell">
           <div className="au-header">
             <AuthBrand />
-            <h1 className="au-title">Welcome back</h1>
+            <h1 className="au-title">{t["auth.login.title"]}</h1>
             <p className="au-sub">
-              {deleteIntent ? "Sign in to verify your identity and manage account deletion." : "Sign in to save videos, follow creators, and shop."}
+              {deleteIntent ? t["auth.login.subtitle_delete"] : t["auth.login.subtitle"]}
             </p>
           </div>
 
@@ -174,7 +190,7 @@ export function LoginForm() {
             <Field
               icon={<Mail size={20} strokeWidth={1.75} />}
               type="email"
-              placeholder="Email"
+              placeholder={t["auth.email_placeholder"]}
               autoComplete="email"
               name="email"
               value={email}
@@ -188,7 +204,7 @@ export function LoginForm() {
             <Field
               icon={<Lock size={20} strokeWidth={1.75} />}
               type={showPw ? "text" : "password"}
-              placeholder="Password"
+              placeholder={t["auth.password_placeholder"]}
               autoComplete="current-password"
               name="password"
               value={password}
@@ -202,7 +218,7 @@ export function LoginForm() {
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
-                  aria-label={showPw ? "Hide password" : "Show password"}
+                  aria-label={showPw ? t["auth.hide_password"] : t["auth.show_password"]}
                   className="au-iconBtn"
                 >
                   {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
@@ -212,7 +228,7 @@ export function LoginForm() {
 
             <div className="au-linkRow">
               <Link href="/forgot-password" className="au-link au-linkMuted">
-                Forgot password?
+                {t["auth.forgot_link"]}
               </Link>
             </div>
 
@@ -225,7 +241,7 @@ export function LoginForm() {
               disabled={loading || googleLoading || otpStep}
               className="au-btn au-btn--primary au-btnCenter"
             >
-              {loading ? "Signing in..." : "Sign in"}
+              {loading ? "Signing in..." : t["auth.login.sign_in"]}
             </button>
           </form>
 
@@ -268,7 +284,7 @@ export function LoginForm() {
 
           <div className="au-divider">
             <span className="au-dividerLine" />
-            <span className="au-dividerText">or continue with</span>
+            <span className="au-dividerText">{t["auth.login.or_continue"]}</span>
             <span className="au-dividerLine" />
           </div>
 
@@ -280,12 +296,12 @@ export function LoginForm() {
             style={{ gap: "10px" }}
           >
             <GoogleIcon />
-            {googleLoading ? "Connecting..." : "Continue with Google"}
+            {googleLoading ? "Connecting..." : t["auth.google_continue"]}
           </button>
 
           <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
             <button type="button" onClick={guest} className="au-link au-linkMuted">
-              Continue as guest
+              {t["auth.login.guest"]}
             </button>
           </div>
 

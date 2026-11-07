@@ -1,28 +1,39 @@
+"use client";
+
 import Link from "next/link";
+import { useContent } from "@/lib/use-content";
 
 export function AuthFooter() {
+  const { entries: t } = useContent({
+    "auth.login.new_here": "New to Getnayi?",
+    "auth.login.create_account": "Create an account",
+    "footer.terms_label": "Terms",
+    "footer.privacy_label": "Privacy",
+    "auth.guidelines_label": "Community Guidelines",
+    "auth.cookies_label": "Cookies",
+  });
   return (
     <div className="au-footer">
       <p className="au-footerText">
-        New to Getnayi?{" "}
+        {t["auth.login.new_here"]}{" "}
         <Link href="/signup" className="au-link">
-          Create an account
+          {t["auth.login.create_account"]}
         </Link>
       </p>
       <p className="au-legalRow">
-        <Link href="/legal/terms">Terms</Link>
+        <Link href="/legal/terms">{t["footer.terms_label"]}</Link>
         <span className="au-legalDot" aria-hidden="true">
           ·
         </span>
-        <Link href="/privacy">Privacy</Link>
+        <Link href="/privacy">{t["footer.privacy_label"]}</Link>
         <span className="au-legalDot" aria-hidden="true">
           ·
         </span>
-        <Link href="/legal/guidelines">Community Guidelines</Link>
+        <Link href="/legal/guidelines">{t["auth.guidelines_label"]}</Link>
         <span className="au-legalDot" aria-hidden="true">
           ·
         </span>
-        <Link href="/legal/cookies">Cookies</Link>
+        <Link href="/legal/cookies">{t["auth.cookies_label"]}</Link>
       </p>
     </div>
   );

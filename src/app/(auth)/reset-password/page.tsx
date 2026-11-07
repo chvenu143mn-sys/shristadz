@@ -11,6 +11,7 @@ import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import { useBack } from "@/hooks/useBack";
 import { AuthBrand } from "@/features/auth/AuthShared";
+import { useContent } from "@/lib/use-content";
 import "@/features/auth/auth.css";
 
 type Strength = { score: 0 | 1 | 2 | 3 | 4; label: string; color: string };
@@ -40,6 +41,21 @@ function ResetPasswordForm() {
   const [signedOut, setSignedOut] = useState(false);
   const router = useRouter();
   const goBack = useBack("/login");
+  const { entries: t } = useContent({
+    "auth.back_label": "Back",
+    "auth.reset.title": "New password",
+    "auth.reset.subtitle": "At least 8 characters, up to 128. Longer is stronger.",
+    "auth.reset.new_password_placeholder": "New password",
+    "auth.reset.confirm_placeholder": "Confirm password",
+    "auth.show_password": "Show password",
+    "auth.hide_password": "Hide password",
+    "auth.reset.update_button": "Update password",
+    "auth.reset.done_title": "Password updated",
+    "auth.reset.done_signed_out": "Please sign in with your new password.",
+    "auth.reset.done_taking_back": "Taking you back to the feed...",
+    "auth.reset.done_continue_signin": "Continue to sign in",
+    "auth.reset.done_continue_feed": "Continue to feed",
+  });
 
   const strength = assess(password);
 
@@ -81,10 +97,10 @@ function ResetPasswordForm() {
     return (
       <main className="au-root">
         <div className="au-centerStack">
-          <h1 className="au-centerTitle">Password updated</h1>
-          <p className="au-centerSub">{signedOut ? "Please sign in with your new password." : "Taking you back to the feed..."}</p>
+          <h1 className="au-centerTitle">{t["auth.reset.done_title"]}</h1>
+          <p className="au-centerSub">{signedOut ? t["auth.reset.done_signed_out"] : t["auth.reset.done_taking_back"]}</p>
           <Link href={signedOut ? "/login" : "/feed"} className="au-link" style={{ marginTop: "16px" }}>
-            {signedOut ? "Continue to sign in" : "Continue to feed"}
+            {signedOut ? t["auth.reset.done_continue_signin"] : t["auth.reset.done_continue_feed"]}
           </Link>
         </div>
       </main>
@@ -94,7 +110,7 @@ function ResetPasswordForm() {
   return (
     <main className="au-root">
       <div className="au-backRow">
-        <button type="button" onClick={goBack} aria-label="Back" className="au-backBtn">
+        <button type="button" onClick={goBack} aria-label={t["auth.back_label"]} className="au-backBtn">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
       </div>
@@ -102,8 +118,8 @@ function ResetPasswordForm() {
         <div className="au-shell">
           <div className="au-header">
             <AuthBrand />
-            <h1 className="au-title">New password</h1>
-            <p className="au-sub">At least 8 characters, up to 128. Longer is stronger.</p>
+            <h1 className="au-title">{t["auth.reset.title"]}</h1>
+            <p className="au-sub">{t["auth.reset.subtitle"]}</p>
           </div>
           <form onSubmit={submit} noValidate className="au-form">
             <div className="au-field">
@@ -113,7 +129,7 @@ function ResetPasswordForm() {
                 </span>
                 <input
                   type={showPw ? "text" : "password"}
-                  placeholder="New password"
+                  placeholder={t["auth.reset.new_password_placeholder"]}
                   autoComplete="new-password"
                   name="new-password"
                   value={password}
@@ -127,7 +143,7 @@ function ResetPasswordForm() {
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
-                  aria-label={showPw ? "Hide password" : "Show password"}
+                  aria-label={showPw ? t["auth.hide_password"] : t["auth.show_password"]}
                   className="au-iconBtn"
                 >
                   {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
@@ -163,7 +179,7 @@ function ResetPasswordForm() {
                 </span>
                 <input
                   type={showPw ? "text" : "password"}
-                  placeholder="Confirm password"
+                  placeholder={t["auth.reset.confirm_placeholder"]}
                   autoComplete="new-password"
                   name="confirm-password"
                   value={confirm}
@@ -178,7 +194,7 @@ function ResetPasswordForm() {
             </div>
             {error && <p className="au-error" role="alert">{error}</p>}
             <button type="submit" disabled={loading} className="au-btn au-btn--primary">
-              {loading ? "Updating..." : "Update password"}
+              {loading ? "Updating..." : t["auth.reset.update_button"]}
             </button>
           </form>
         </div>

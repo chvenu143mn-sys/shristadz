@@ -11,6 +11,7 @@ import { USERNAME_PATTERN } from "@/lib/validate";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
+import { useContent } from "@/lib/use-content";
 import { SignupFormFields } from "./SignupFormFields";
 import { claimReferral, EMAIL_RE, GoogleIcon, AuthBrand } from "@/features/auth/AuthShared";
 import { useUsernameAvailability } from "@/hooks/useUsernameAvailability";
@@ -44,6 +45,14 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const { signIn } = useApp();
   const { toast } = useToast();
   const availability = useUsernameAvailability(username);
+  const { entries: t } = useContent({
+    "auth.back_label": "Back",
+    "auth.signup.title": "Create account",
+    "auth.signup.subtitle": "Join Getnayi to discover products worth your money.",
+    "auth.signup.or_sign_up": "or sign up with",
+    "auth.google_continue": "Continue with Google",
+    "auth.forgot_link": "Forgot password?",
+  });
 
   const clearError = (key: keyof typeof errors) =>
     setErrors((p) => (p[key] ? { ...p, [key]: undefined } : p));
@@ -134,7 +143,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   return (
     <main className="au-root">
       <div className="au-backRow">
-        <button type="button" onClick={back} aria-label="Back" className="au-backBtn">
+        <button type="button" onClick={back} aria-label={t["auth.back_label"]} className="au-backBtn">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
       </div>
@@ -142,8 +151,8 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
         <div className="au-shell">
           <div className="au-header">
             <AuthBrand />
-            <h1 className="au-title">Create account</h1>
-            <p className="au-sub">Join Getnayi to discover products worth your money.</p>
+            <h1 className="au-title">{t["auth.signup.title"]}</h1>
+            <p className="au-sub">{t["auth.signup.subtitle"]}</p>
           </div>
 
           <SignupFormFields
@@ -170,11 +179,12 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
             clearError={clearError}
             submit={submit}
             setTurnstileToken={setTurnstileToken}
+            t={t}
           />
 
           <div className="au-divider">
             <span className="au-dividerLine" />
-            <span className="au-dividerText">or sign up with</span>
+            <span className="au-dividerText">{t["auth.signup.or_sign_up"]}</span>
             <span className="au-dividerLine" />
           </div>
 
@@ -186,11 +196,11 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
             style={{ borderRadius: "999px", gap: "10px" }}
           >
             <GoogleIcon />
-            {googleLoading ? "Connecting..." : "Continue with Google"}
+            {googleLoading ? "Connecting..." : t["auth.google_continue"]}
           </button>
 
           <button type="button" onClick={onForgot} className="au-link" style={{ marginTop: "16px" }}>
-            Forgot password?
+            {t["auth.forgot_link"]}
           </button>
 
           <AuthFooter />

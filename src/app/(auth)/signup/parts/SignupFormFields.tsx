@@ -44,6 +44,7 @@ export function SignupFormFields({
   clearError,
   submit,
   setTurnstileToken,
+  t,
 }: {
   name: string;
   username: string;
@@ -68,6 +69,7 @@ export function SignupFormFields({
   clearError: (key: keyof SignupFormErrors) => void;
   submit: (e: React.FormEvent) => void;
   setTurnstileToken: (token: string | null) => void;
+  t: Record<string, string>;
 }) {
   const suggestions =
     !errors.username && availability.taken ? suggestUsernames(username) : [];
@@ -77,7 +79,7 @@ export function SignupFormFields({
       <Field
         icon={<User size={20} strokeWidth={1.75} />}
         type="text"
-        placeholder="Name"
+        placeholder={t["auth.name_placeholder"]}
         autoComplete="name"
         name="name"
         value={name}
@@ -90,7 +92,7 @@ export function SignupFormFields({
       <Field
         icon={<AtSign size={20} strokeWidth={1.75} />}
         type="text"
-        placeholder="Username"
+        placeholder={t["auth.username_placeholder"]}
         autoComplete="username"
         name="username"
         value={username}
@@ -105,7 +107,7 @@ export function SignupFormFields({
           availability.checking
             ? "Checking availability…"
             : availability.message ||
-              (username && USERNAME_PATTERN.test(username) ? "Checking availability…" : "Unique handle for your profile")
+              (username && USERNAME_PATTERN.test(username) ? "Checking availability…" : t["auth.username_hint"])
         }
         helperTone={
           !errors.username && !availability.checking
@@ -137,7 +139,7 @@ export function SignupFormFields({
       <Field
         icon={<Mail size={20} strokeWidth={1.75} />}
         type="email"
-        placeholder="Email"
+        placeholder={t["auth.email_placeholder"]}
         autoComplete="email"
         name="email"
         value={email}
@@ -151,7 +153,7 @@ export function SignupFormFields({
       <Field
         icon={<Lock size={20} strokeWidth={1.75} />}
         type={showPw ? "text" : "password"}
-        placeholder="Password"
+        placeholder={t["auth.password_placeholder"]}
         autoComplete="new-password"
         name="password"
         value={password}
@@ -166,7 +168,7 @@ export function SignupFormFields({
           <button
             type="button"
             onClick={() => setShowPw((v) => !v)}
-            aria-label={showPw ? "Hide password" : "Show password"}
+            aria-label={showPw ? t["auth.hide_password"] : t["auth.show_password"]}
             className="au-iconBtn"
           >
             {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
@@ -177,7 +179,7 @@ export function SignupFormFields({
       <Field
         icon={<Lock size={20} strokeWidth={1.75} />}
         type={showConfirm ? "text" : "password"}
-        placeholder="Confirm password"
+        placeholder={t["auth.confirm_password_placeholder"]}
         autoComplete="new-password"
         name="confirm-password"
         value={confirm}
@@ -191,7 +193,7 @@ export function SignupFormFields({
           <button
             type="button"
             onClick={() => setShowConfirm((v) => !v)}
-            aria-label={showConfirm ? "Hide password" : "Show password"}
+            aria-label={showConfirm ? t["auth.hide_password"] : t["auth.show_password"]}
             className="au-iconBtn"
           >
             {showConfirm ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
@@ -232,13 +234,13 @@ export function SignupFormFields({
             {terms && <Check size={16} strokeWidth={2} />}
           </span>
           <span className="au-checkboxText">
-            I agree to the{" "}
+            {t["auth.terms_prefix"]}
             <Link href="/legal/terms" onClick={(e) => e.stopPropagation()}>
-              Terms of Service
-            </Link>{" "}
-            and{" "}
+              {t["auth.terms_service"]}
+            </Link>
+            {t["auth.terms_and"]}
             <Link href="/privacy" onClick={(e) => e.stopPropagation()}>
-              Privacy Policy
+              {t["auth.terms_privacy"]}
             </Link>
           </span>
         </label>
@@ -255,7 +257,7 @@ export function SignupFormFields({
         className="au-btn au-btn--primary au-btnCenter"
         style={{ marginTop: "8px" }}
       >
-        {loading ? "Creating account..." : "Create account"}
+        {loading ? "Creating account..." : t["auth.signup.create_button"]}
       </button>
     </form>
   );

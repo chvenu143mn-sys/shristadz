@@ -9,6 +9,7 @@ import { resetPassword } from "@/lib/supabase/actions";
 import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import { useBack } from "@/hooks/useBack";
 import { AuthBrand } from "@/features/auth/AuthShared";
+import { useContent } from "@/lib/use-content";
 import "@/features/auth/auth.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -28,6 +29,18 @@ function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
   const searchParams = useSearchParams();
   const goBack = useBack("/login");
+  const { entries: t } = useContent({
+    "auth.back_label": "Back",
+    "auth.forgot.title": "Forgot password",
+    "auth.forgot.subtitle": "Enter the email on your account and we'll send a reset link.",
+    "auth.email_placeholder": "Email",
+    "auth.forgot.send_button": "Send reset link",
+    "auth.forgot.sent_title": "Check your email",
+    "auth.forgot.expires_caption": "The link expires in 1 hour.",
+    "auth.forgot.back_to_signin": "Back to sign in",
+    "auth.remembered": "Remembered it?",
+    "auth.sign_in": "Sign in",
+  });
   const linkError = searchParams.get("error");
   const linkErrorCopy =
     linkError === "expired"
@@ -63,14 +76,14 @@ function ForgotPasswordForm() {
       <main className="au-root">
         <div className="au-centerStack">
           <AuthBrand />
-          <h1 className="au-centerTitle">Check your email</h1>
+          <h1 className="au-centerTitle">{t["auth.forgot.sent_title"]}</h1>
           <p className="au-centerSub">
             If an account exists for <span style={{ color: "var(--au-ink)", fontWeight: 600 }}>{email}</span>,
             we&apos;ve sent password reset instructions. Please check your inbox.
           </p>
-          <p className="au-caption">The link expires in 1 hour.</p>
+          <p className="au-caption">{t["auth.forgot.expires_caption"]}</p>
           <Link href="/login" className="au-link" style={{ marginTop: "16px" }}>
-            Back to sign in
+            {t["auth.forgot.back_to_signin"]}
           </Link>
         </div>
       </main>
@@ -80,7 +93,7 @@ function ForgotPasswordForm() {
   return (
     <main className="au-root">
       <div className="au-backRow">
-        <button type="button" onClick={goBack} aria-label="Back" className="au-backBtn">
+        <button type="button" onClick={goBack} aria-label={t["auth.back_label"]} className="au-backBtn">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
       </div>
@@ -88,8 +101,8 @@ function ForgotPasswordForm() {
         <div className="au-shell">
           <div className="au-header">
             <AuthBrand />
-            <h1 className="au-title">Forgot password</h1>
-            <p className="au-sub">Enter the email on your account and we&apos;ll send a reset link.</p>
+            <h1 className="au-title">{t["auth.forgot.title"]}</h1>
+            <p className="au-sub">{t["auth.forgot.subtitle"]}</p>
           </div>
           {linkErrorCopy && (
             <p className="au-fieldError" role="alert" style={{ marginBottom: 12 }}>
@@ -104,8 +117,8 @@ function ForgotPasswordForm() {
                 </span>
                 <input
                   type="email"
-                  placeholder="Email"
-                  aria-label="Email"
+                  placeholder={t["auth.email_placeholder"]}
+                  aria-label={t["auth.email_placeholder"]}
                   autoComplete="email"
                   value={email}
                   onChange={(e) => {
@@ -121,14 +134,14 @@ function ForgotPasswordForm() {
               {error && <p className="au-fieldError" role="alert">{error}</p>}
             </div>
             <button type="submit" disabled={loading} className="au-btn au-btn--primary">
-              {loading ? "Sending..." : "Send reset link"}
+              {loading ? "Sending..." : t["auth.forgot.send_button"]}
             </button>
           </form>
           <div className="au-footer">
             <p className="au-footerText">
-              Remembered it?{" "}
+              {t["auth.remembered"]}{" "}
               <Link href="/login" className="au-link">
-                Sign in
+                {t["auth.sign_in"]}
               </Link>
             </p>
           </div>

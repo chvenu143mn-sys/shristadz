@@ -69,7 +69,16 @@ const OTHER_BROWSER_STORAGE: { name: string; kind: string; purpose: string }[] =
   { name: "getnayi:search-history", kind: "localStorage", purpose: "Recent searches on your device" },
   { name: "getnayi:build", kind: "localStorage", purpose: "Detects app updates" },
   { name: "getnayi:splash-shown", kind: "sessionStorage", purpose: "Shows the launch screen only once per tab" },
+  { name: "getnayi:ob-selections", kind: "sessionStorage", purpose: "Remember your onboarding category selections during a session" },
+  { name: "getnayi:profile-complete-dismissed", kind: "sessionStorage", purpose: "Suppresses the profile completion card for the session" },
+  { name: "getnayi:selfheal", kind: "sessionStorage", purpose: "App self-heal flag (per session)" },
+  { name: "getnayi:app-updated", kind: "sessionStorage", purpose: "Flags the post-update message once per session" },
+  { name: "getnayi-mfa-last-sent", kind: "sessionStorage", purpose: "Cooldown tracking for MFA code resend" },
+  { name: "getnayi:feed-cache", kind: "sessionStorage", purpose: "Temporary feed cache for instant back-navigation" },
   { name: "getnayi:comment-draft:<videoId>", kind: "sessionStorage", purpose: "Keeps an unsent comment draft" },
+  { name: "getnayi:pi:<videoId>:<productId>", kind: "sessionStorage", purpose: "One-shot product impression flags (per session)" },
+  { name: "getnayi:pv:<userId>", kind: "sessionStorage", purpose: "One-shot profile visit flag (per session)" },
+  { name: "getnayi:wv:<postId>", kind: "sessionStorage", purpose: "One-shot watch flag (per session)" },
 ];
 
 function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: () => void; disabled?: boolean; label: string }) {

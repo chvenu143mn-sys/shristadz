@@ -35,7 +35,7 @@ export function OptimizedImage({
 
   const img = (
     // eslint-disable-next-line @next/next/no-img-element
-    <img loading="lazy" decoding="async" src={src}
+    <img src={src}
       alt={alt}
       width={width}
       height={height}

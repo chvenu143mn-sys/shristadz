@@ -70,6 +70,34 @@ const nextConfig = {
     // CSP is set per-request by src/middleware.ts (nonce-based, so script-src
     // no longer needs 'unsafe-inline'). It is NOT set here: a static header
     // would conflict with the per-request nonce.
+    //
+    // Anonymous HTML caching (Phase B): public, non-personalized pages get a
+    // shared edge cache (60s + stale-while-revalidate). `Vary: Cookie` keys
+    // the cache by the viewer's cookies, so each logged-in user has their own
+    // variant (never reused) while guests (no cookie) share one cached copy —
+    // the middleware cannot set Cache-Control here, Next.js dynamic SSR
+    // overrides it, so this config-level header is the authoritative path.
+    const ANON_HTML_CACHE_SOURCES = [
+      "/",
+      "/about",
+      "/contact",
+      "/help",
+      "/privacy",
+      "/legal/:path*",
+      "/discover",
+      "/trending",
+      "/pricing",
+      "/category/:path*",
+      "/h/:path*",
+      "/best/:path*",
+    ];
+    const anonCacheHeaders = ANON_HTML_CACHE_SOURCES.map((source) => ({
+      source,
+      headers: [
+        { key: "Cache-Control", value: "public, s-maxage=60, stale-while-revalidate=300" },
+        { key: "Vary", value: "Cookie" },
+      ],
+    }));
     return [
       {
         source: "/:path*",
@@ -82,6 +110,7 @@ const nextConfig = {
           { key: "Cross-Origin-Resource-Policy", value: "same-site" },
         ],
       },
+      ...anonCacheHeaders,
     ];
   },
 };

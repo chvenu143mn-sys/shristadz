@@ -145,42 +145,6 @@ function acceptsMarkdown(request: NextRequest): boolean {
 
 const ASSET_EXT_RE = /\.(?:png|jpe?g|gif|webp|avif|ico|svg|css|js|mjs|map|json|woff2?|ttf|otf|mp4|webm|mp3|pdf|txt|xml|webmanifest)$/i;
 
-// Anonymous HTML cache (Phase B): public, non-personalized pages may be served
-// from the CDN/edge cache for 60s (stale-while-revalidate 300s), so the first
-// visitor's HTML render is shared with everyone else instead of re-rendering
-// per request. Only applied to sessionless GET requests for the allowlist
-// below. Authenticated/personalized routes are never cached.
-// Trade-off (documented in docs/reports/cold-start-industry-report.md): the
-// cached variant carries the CSP nonce of the render that produced it for at
-// most 60s, then revalidates.
-const ANON_HTML_CACHE_ALLOWLIST = [
-  "/about",
-  "/contact",
-  "/help",
-  "/privacy",
-  "/legal",
-  "/discover",
-  "/trending",
-  "/pricing",
-  "/feed",
-  "/category",
-  "/h",
-  "/best",
-];
-const ANON_HTML_CACHE_HEADER = "public, s-maxage=60, stale-while-revalidate=300";
-
-function maybeCacheAnonHtml(request: NextRequest, response: NextResponse): NextResponse {
-  if (request.method !== "GET") return response;
-  if (request.cookies.getAll().some((c) => SESSION_COOKIE_RE.test(c.name))) return response;
-  const { pathname } = request.nextUrl;
-  const allowed = ANON_HTML_CACHE_ALLOWLIST.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`)
-  );
-  if (!allowed) return response;
-  response.headers.set("Cache-Control", ANON_HTML_CACHE_HEADER);
-  return response;
-}
-
 function wantsMarkdown(request: NextRequest, pathname: string): boolean {
   if (request.method !== "GET") return false;
   if (pathname.startsWith("/api/")) return false;
@@ -822,7 +786,7 @@ export async function middleware(request: NextRequest) {
   }
   response.headers.set("Vary", Array.from(varyParts).join(", "));
   response.headers.set("x-gn-rid", rid);
-  return respond(maybeCacheAnonHtml(request, response), authCookies);
+  return respond(response, authCookies);
 }
 
 export const config = {

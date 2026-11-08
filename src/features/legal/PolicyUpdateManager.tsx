@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Button } from "@/lib/ui/Button";
 import { useLegalStatus, type StatusPayload } from "@/providers/consent-provider";
+import { partitionLegalDocs, shouldShowPreferences } from "./consent-gate";
 import type {
   LegalPendingRequirement,
   LegalPendingNotification,
@@ -65,6 +67,7 @@ function buildQueue(status: NonNullable<StatusPayload["status"]>): QueueItem[] {
 
 export function PolicyUpdateManager() {
   const legalStatus = useLegalStatus();
+  const pathname = usePathname();
   const [queue, setQueue] = useState<QueueItem[]>([]);
   // Versions the server has ruled it will never accept (superseded, not yet
   // effective, closed). Dropping from the queue alone loses that decision the
@@ -97,13 +100,42 @@ export function PolicyUpdateManager() {
   useEffect(() => {
     if (legalStatus === undefined) return;
     if (legalStatus.status) {
-      setQueue(buildQueue(legalStatus.status).filter((item) => !dropped.has(item.versionId)));
+      // A user who never accepted any version of a document has nothing to be
+      // "updated" from — reacceptance requirements and update notifications
+      // only apply to users with a prior acceptance (server-enforced too, but
+      // this keeps the UI honest if a stale payload arrives).
+      const docs = legalStatus.status.documents ?? [];
+      const firstTimeDocIds = new Set(
+        docs.filter((d) => d.status === "NOT_ACCEPTED").map((d) => d.documentId)
+      );
+      setQueue(
+        buildQueue(legalStatus.status).filter(
+          (item) => !dropped.has(item.versionId) && !firstTimeDocIds.has(item.documentId)
+        )
+      );
       setBlocking(legalStatus.status.hasBlockingReacceptance);
     }
     setLoading(false);
   }, [legalStatus, dropped]);
 
   if (loading || closed || !current) return null;
+
+  // Never stack this dialog on top of the consent dialog. When the consent
+  // dialog is due (blocking first-time acceptances, or undecided tracking on
+  // a configured analytics key) it owns the screen — update notices wait.
+  const docs = legalStatus?.status?.documents ?? [];
+  const { blocking: blockingDocs } = partitionLegalDocs(docs);
+  const consentShowing = shouldShowPreferences({
+    armed: true,
+    dismissed: false,
+    pathname: pathname ?? "",
+    analyticsEnabled: Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY),
+    trackingDecided: true,
+    blockingCount: blockingDocs.length,
+    policyUpdatePending: Boolean(legalStatus?.status?.hasBlockingReacceptance),
+    stateResolved: legalStatus !== undefined,
+  });
+  if (consentShowing) return null;
 
   const handleDismiss = () => {
     if (blocking) return;

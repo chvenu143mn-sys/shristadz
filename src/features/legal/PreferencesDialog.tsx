@@ -330,7 +330,8 @@ export function PreferencesDialog() {
                       onChange={() => toggleTick(doc.documentId)}
                     />
                     <span>
-                      {doc.title}
+                      {doc.title}{" "}
+                      <span className="lg-docRequired">Required</span>
                     </span>
                   </label>
                 </li>
@@ -417,6 +418,11 @@ export function PreferencesDialog() {
           {t["consent.actions.reject_all"]}
         </button>
       </div>
+      {blocking.length > 0 && !canSavePreferences(blocking, ticked) && (
+        <p className="lg-dialogHint" role="note">
+          Tick the required policies above to enable “Save choices” — or choose “Accept all”.
+        </p>
+      )}
       <p className="lg-dialogFine">
         <Link href="/settings/legal/consent" className="lg-consentLink">
           {t["consent.fine.settings"]}

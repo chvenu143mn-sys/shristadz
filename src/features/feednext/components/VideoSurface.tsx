@@ -344,7 +344,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
         </video>
       ) : poster ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster} alt="" className="fn-video" aria-hidden />
+        <img loading="lazy" decoding="async" src={poster} alt="" className="fn-video" aria-hidden />
       ) : (
         <div className="fn-video" style={{ background: "var(--fn-surface-2)" }} aria-hidden />
       )}
@@ -352,7 +352,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
         <div className="fn-video-fallback">
           {poster && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={poster} alt="" className="fn-loading-poster" />
+            <img loading="lazy" decoding="async" src={poster} alt="" className="fn-loading-poster" />
           )}
           <span>Video unavailable</span>
         </div>

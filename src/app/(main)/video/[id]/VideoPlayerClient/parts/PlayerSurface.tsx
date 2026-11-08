@@ -34,7 +34,7 @@ export function PlayerSurface({
     <>
       {videoError ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={post.posterUrl || undefined} alt={post.caption} className="vp-poster" />
+        <img loading="lazy" decoding="async" src={post.posterUrl || undefined} alt={post.caption} className="vp-poster" />
       ) : (
         // eslint-disable-next-line jsx-a11y/media-has-caption -- the caption track is conditional on captionSrc
         <video

@@ -163,8 +163,7 @@ export function CommentsSheet({
                 <div key={comment.id} className="fn-comment">
                   {comment.user.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={comment.user.image}
+                    <img loading="lazy" decoding="async" src={comment.user.image}
                       alt=""
                       className="fn-avatar"
                       width={32}

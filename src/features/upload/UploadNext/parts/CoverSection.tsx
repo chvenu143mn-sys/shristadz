@@ -16,7 +16,7 @@ export function CoverSection({
         <div className="up-coverRow">
           <div className="up-coverThumb">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={coverPreview} alt="" />
+            <img loading="lazy" decoding="async" src={coverPreview} alt="" />
           </div>
           <button type="button" onClick={onPickCover} className="up-btn up-btn--secondary up-btn--pill">
             <Camera size={14} strokeWidth={1.75} />

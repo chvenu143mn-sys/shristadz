@@ -24,7 +24,7 @@ export function ProfileHeader({ me, displayName, handle, bio, counts, onStatSele
       <div className="pf-identity">
         <div className="pf-avatar" aria-hidden>
           {me?.image ? (
-            <img src={me.image} alt={displayName} />
+            <img loading="lazy" decoding="async" src={me.image} alt={displayName} />
           ) : (
             <span>{displayName.slice(0, 1).toUpperCase()}</span>
           )}

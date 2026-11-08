@@ -12,7 +12,7 @@ export function FeedLoadingState({ poster }: { poster?: string | null }) {
     <div className="fn-state" role="status" aria-label={t["states.feed_loading_label"]}>
       {poster ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={poster} alt="" className="fn-loading-poster" />
+        <img loading="lazy" decoding="async" src={poster} alt="" className="fn-loading-poster" />
       ) : null}
       <div className="fn-spinner" />
     </div>

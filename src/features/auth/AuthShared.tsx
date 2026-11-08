@@ -133,8 +133,7 @@ export function GoogleIcon() {
 export function AuthBrand({ height = 26 }: { height?: number }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/brand/getnayi-wordmark-tight.svg"
+    <img loading="lazy" decoding="async" src="/brand/getnayi-wordmark-tight.svg"
       alt="Getnayi"
       className="au-brandWordmark"
       style={{ height }}

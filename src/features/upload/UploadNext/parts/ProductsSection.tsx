@@ -29,7 +29,7 @@ export function ProductsSection({
               <span className="up-productThumb" style={{ width: 56, height: 56, borderRadius: 8, overflow: "hidden", background: "var(--up-surface-2)", flex: "none", display: "grid", placeItems: "center" }}>
                 {p.imageUrl || p.realImageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.realImageUrl || p.imageUrl || ""} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <img loading="lazy" decoding="async" src={p.realImageUrl || p.imageUrl || ""} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                 ) : (
                   <Tag size={20} strokeWidth={1.75} />
                 )}

@@ -186,8 +186,7 @@ export function VideoAnalyticsView({ analytics }: { analytics: VideoAnalytics })
         <div className="st-card-pad" style={{ display: "flex", gap: 12, alignItems: "center" }}>
           {video.thumbnailUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={video.thumbnailUrl}
+            <img loading="lazy" decoding="async" src={video.thumbnailUrl}
               alt=""
               style={{ width: 56, height: 72, borderRadius: 8, objectFit: "cover", flex: "none" }}
             />

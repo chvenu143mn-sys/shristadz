@@ -1,0 +1,33 @@
+{
+  "packageId": "com.getnayi.android",
+  "host": "www.getnayi.com",
+  "name": "Getnayi",
+  "launcherName": "Getnayi",
+  "display": "standalone",
+  "themeColor": "#000000",
+  "navigationColor": "#000000",
+  "backgroundColor": "#000000",
+  "startUrl": "/feed?source=twa",
+  "iconUrl": "https://www.getnayi.com/icons/icon-512.png",
+  "maskableIconUrl": "https://www.getnayi.com/icons/icon-512-maskable.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "../android-key/android.keystore",
+    "alias": "getnayi"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://www.getnayi.com/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableNotifications": true
+}

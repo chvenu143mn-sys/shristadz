@@ -912,6 +912,14 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: read(60) },
   },
 
+  {
+    pattern: "/api/warm-status",
+    category: "read",
+    auth: "public",
+    notes: "Warmer status read (GET) + warmer self-announce (POST).",
+    defaults: { GET: read(120), POST: ipWrite(30) },
+  },
+
   /* webhooks — provider retries need headroom; signatures are the auth */
   {
     pattern: "/api/webhooks/bunny",
@@ -919,8 +927,7 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     auth: "public",
     notes: "Bunny Stream webhook. Signature/IP allowlist is the auth.",
     defaults: { POST: ipWrite(120) },
-  },
-  {
+  },  {
     pattern: "/api/webhooks/razorpay",
     category: "webhook",
     auth: "public",

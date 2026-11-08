@@ -17,6 +17,7 @@
     "test:e2e:creator": "playwright test tests/e2e/creator-onboarding.spec.ts",
     "test:visual": "playwright test --config=visual/playwright.visual.config.ts",
     "test:visual:update": "playwright test --config=visual/playwright.visual.config.ts --update-snapshots",
+    "test:perf": "node scripts/perf-audit.mjs --url=https://www.getnayi.com",
     "verify:crons": "node scripts/verify-crons.mjs",
     "verify:deploys": "node scripts/verify-deploys.mjs",
     "deploy:now": "node scripts/deploy-now.mjs",

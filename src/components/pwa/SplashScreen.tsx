@@ -28,8 +28,8 @@ export function SplashScreen() {
       return;
     }
 
-    const FLOOR_MS = 600;
-    const CAP_MS = 1400;
+    const FLOOR_MS = 250;
+    const CAP_MS = 900;
     const startedAt = Date.now();
     let done = false;
     let loadTimer: number | undefined;
@@ -58,7 +58,7 @@ export function SplashScreen() {
       setTimeout(() => {
         setVisible(false);
         sessionStorage.setItem("getnayi:splash-shown", "1");
-      }, 420);
+      }, 300);
     };
 
     const floorTimer = window.setTimeout(() => {
@@ -101,7 +101,7 @@ export function SplashScreen() {
         background: colors.bg,
         overflow: "hidden",
         opacity: fading ? 0 : 1,
-        transition: fading ? "opacity 420ms cubic-bezier(0.16, 1, 0.3, 1)" : undefined,
+        transition: fading ? "opacity 300ms cubic-bezier(0.16, 1, 0.3, 1)" : undefined,
         pointerEvents: "none",
         userSelect: "none",
         WebkitUserSelect: "none",

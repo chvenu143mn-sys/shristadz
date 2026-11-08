@@ -73,6 +73,15 @@ export function AppBoot() {
       return;
     }
 
+    // Guests have no session to resolve — there is no destination decision and
+    // no account load. Skip the extra cold-function round-trip entirely so a
+    // first-time visitor becomes interactive immediately.
+    const hasSessionCookie = /(?:^|;\s*)sb-[^;]*auth-token=/.test(document.cookie);
+    if (!hasSessionCookie) {
+      setPhase("ready");
+      return;
+    }
+
     let cancelled = false;
     const controller = new AbortController();
 

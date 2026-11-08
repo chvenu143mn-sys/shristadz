@@ -11,6 +11,7 @@ import { AppUpdater } from "@/components/pwa/AppUpdater";
 import { PwaPrompts } from "@/components/pwa/PwaPrompts";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
+import { ColdStartWarm } from "@/components/ColdStartWarm";
 import { PwaSelfHeal } from "@/components/pwa/PwaSelfHeal";
 import { PullToRefresh } from "@/components/pwa/PullToRefresh";
 import { PersistentChrome } from "@/components/navigation/PersistentChrome";
@@ -185,6 +186,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`dark ${geistSans.variable}`}>
       <head>
+        {(() => {
+          const origins: string[] = [];
+          const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+          if (supabaseUrl) {
+            try {
+              origins.push(new URL(supabaseUrl).origin);
+            } catch {
+              // ignore malformed env
+            }
+          }
+          // Bunny Stream + storage CDN origins (media heavy, worth early connect).
+          origins.push("https://shristyz.b-cdn.net", "https://vz-7dd18b9a-902.b-cdn.net");
+          return origins.map((o) => (
+            <link key={o} rel="preconnect" href={o} crossOrigin="anonymous" />
+          ));
+        })()}
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         {SPLASH_SCREENS.map(({ size, width, height, ratio }) => (
           <link
@@ -210,6 +227,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ReticleDev token={process.env.RETICLE_TOKEN} root={process.env.RETICLE_ROOT} />
         ) : null}
         <SplashScreen />
+        <ColdStartWarm />
         <Providers>
           {children}
           <RouteTransition />

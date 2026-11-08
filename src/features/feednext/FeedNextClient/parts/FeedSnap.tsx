@@ -6,6 +6,7 @@ import type { FeedGeometry } from "../../geometry";
 import type { FeedAuthState, FeedInteractions } from "../../interactions";
 import { VideoSlide } from "../../components/VideoSlide";
 import { EndCard } from "../../components/EndCard";
+import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 
 type FeedSnapProps = {
   videos: FeedVideo[];
@@ -101,13 +102,10 @@ export function FeedSnap({
                 // are never in the viewport: defer the poster fetch and the
                 // decode. Pre-load they already paint .fn-video's own background,
                 // so the first visible frame is unchanged.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <OptimizedImage
                   src={video.thumbnailUrl}
                   alt=""
                   className="fn-video"
-                  loading="lazy"
-                  decoding="async"
                   aria-hidden
                 />
               ) : (

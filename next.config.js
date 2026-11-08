@@ -71,33 +71,12 @@ const nextConfig = {
     // no longer needs 'unsafe-inline'). It is NOT set here: a static header
     // would conflict with the per-request nonce.
     //
-    // Anonymous HTML caching (Phase B): public, non-personalized pages get a
-    // shared edge cache (60s + stale-while-revalidate). `Vary: Cookie` keys
-    // the cache by the viewer's cookies, so each logged-in user has their own
-    // variant (never reused) while guests (no cookie) share one cached copy —
-    // the middleware cannot set Cache-Control here, Next.js dynamic SSR
-    // overrides it, so this config-level header is the authoritative path.
-    const ANON_HTML_CACHE_SOURCES = [
-      "/",
-      "/about",
-      "/contact",
-      "/help",
-      "/privacy",
-      "/legal/:path*",
-      "/discover",
-      "/trending",
-      "/pricing",
-      "/category/:path*",
-      "/h/:path*",
-      "/best/:path*",
-    ];
-    const anonCacheHeaders = ANON_HTML_CACHE_SOURCES.map((source) => ({
-      source,
-      headers: [
-        { key: "Cache-Control", value: "public, s-maxage=60, stale-while-revalidate=300" },
-        { key: "Vary", value: "Cookie" },
-      ],
-    }));
+    // NOTE (2026-11-08): anonymous HTML edge-caching (public s-maxage) was
+    // attempted here and in middleware, but Next.js dynamic SSR always emits
+    // `Cache-Control: private, no-cache, no-store…` last, overriding both.
+    // Edge-caching would require ISR/static generation, which conflicts with
+    // the per-request CSP nonce. Cold-start mitigation therefore relies on
+    // Phase A + warmers (+ Pro minimum-instances if chosen).
     return [
       {
         source: "/:path*",
@@ -110,7 +89,6 @@ const nextConfig = {
           { key: "Cross-Origin-Resource-Policy", value: "same-site" },
         ],
       },
-      ...anonCacheHeaders,
     ];
   },
 };

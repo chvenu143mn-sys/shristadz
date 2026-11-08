@@ -45,7 +45,6 @@
     "posthog-js": "^1.435.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "tailwind-merge": "^3.6.0",
     "tldts": "^7.4.11",
     "tus-js-client": "^4.3.1"
   },

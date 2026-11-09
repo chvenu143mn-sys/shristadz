@@ -36,10 +36,14 @@ begin
     return new;
   end if;
 
-  from_google := exists (
-    select 1 from auth.identities i
-    where i.user_id = new.id and i.provider = 'google'
-  );
+  -- Detect Google from USER METADATA, not auth.identities: the
+  -- AFTER INSERT trigger on auth.users fires BEFORE the identity row exists
+  -- (verified: identity.created_at > user.created_at), so a lookup there is
+  -- always empty at trigger time and Google users would never be flagged.
+  -- Google populates raw_user_meta_data.provider = 'google' / iss =
+  -- accounts.google.com at user creation.
+  from_google := coalesce(new.raw_user_meta_data->>'provider', '') = 'google'
+    or coalesce(new.raw_user_meta_data->>'iss', '') like '%accounts.google.com%';
 
   base_username := lower(regexp_replace(split_part(new.email, '@', 1), '[^a-z0-9_]', '', 'g'));
   if base_username = '' then

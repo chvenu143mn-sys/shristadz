@@ -13,6 +13,7 @@ ios/
 
 # EAS
 .expo-shared/
+eas.json
 
 # Env secrets — never commit
 .env

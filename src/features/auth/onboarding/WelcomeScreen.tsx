@@ -26,6 +26,7 @@ export default function WelcomeScreen({
             alt="Getnayi"
             width={36}
             height={36}
+            decoding="async"
             onError={() => setMarkState(2)}
           />
         ) : (
@@ -35,6 +36,7 @@ export default function WelcomeScreen({
             alt="Getnayi"
             width={84}
             height={22}
+            decoding="async"
             onError={() => setMarkState(1)}
           />
         )}
@@ -55,6 +57,8 @@ export default function WelcomeScreen({
                   className="au-onbLaneAva"
                   src={c.imageUrl}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => {
                     e.currentTarget.style.display = "none";
                   }}

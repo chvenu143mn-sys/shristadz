@@ -76,6 +76,7 @@ export default function InterestsScreen({
                   src={c.imageUrl ?? undefined}
                   alt=""
                   loading="lazy"
+                  decoding="async"
                   onError={() => setBroken((b) => ({ ...b, [c.slug]: true }))}
                 />
               ) : null}

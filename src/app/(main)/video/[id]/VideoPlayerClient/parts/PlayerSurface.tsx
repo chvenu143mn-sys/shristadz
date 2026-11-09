@@ -40,6 +40,7 @@ export function PlayerSurface({
         <video
           ref={videoRef}
           className="vp-video"
+          preload="metadata"
           poster={post.posterUrl || undefined}
           aria-label={post.caption ? `Video: ${post.caption}` : "Video"}
           tabIndex={0}

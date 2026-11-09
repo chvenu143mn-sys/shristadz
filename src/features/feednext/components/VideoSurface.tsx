@@ -334,6 +334,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
           playsInline
           loop
           muted
+          preload="none"
           poster={poster ?? undefined}
           onClick={togglePlay}
           aria-label={label ?? "Product video"}

@@ -20,7 +20,7 @@ export function useContent(
   useEffect(() => {
     if (keys.length === 0) return;
     let cancelled = false;
-    fetch(`/api/content?keys=${encodeURIComponent(keys.slice(0, MAX_KEYS).join(","))}`, { cache: "no-store" })
+    fetch(`/api/content?keys=${encodeURIComponent(keys.slice(0, MAX_KEYS).join(","))}`)
       .then((res) => (res.ok ? res.json() : Promise.resolve({ entries: {} })))
       .then((json) => {
         if (!cancelled) {

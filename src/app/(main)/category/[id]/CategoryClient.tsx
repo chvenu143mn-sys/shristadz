@@ -92,7 +92,7 @@ export default function CategoryClient({
           </button>
           {category.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={category.imageUrl} alt="" className="ct-topbar-img" />
+            <img src={category.imageUrl} alt="" decoding="async" className="ct-topbar-img" />
           )}
           <span className="ct-topbar-title">{category.label}</span>
         </div>

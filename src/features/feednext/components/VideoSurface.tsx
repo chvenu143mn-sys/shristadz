@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Captions, Pause, Play } from "lucide-react";
 import { sendFeedEvents } from "../interactions";
 import { recordVideoWatched } from "@/lib/pwa/engagement";
-import { trackFirstWatch } from "@/services/analytics";
+import { trackFirstWatch, trackEvent } from "@/services/analytics";
 import { createHlsConfig } from "@/lib/hls-config";
+import { createPlaybackMetrics, REBUFFER_EVENT_THRESHOLD_MS } from "../playback/PlaybackMetrics";
 
 function currentDur(v: HTMLVideoElement | null): number | undefined {
   return v && Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : undefined;
@@ -36,6 +37,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
   const hlsRef = useRef<import("hls.js").default | null>(null);
   const attachedSourceRef = useRef<string | null>(null);
   const attachingRef = useRef(false);
+  const metricsRef = useRef(createPlaybackMetrics());
+  const firstFrameSentRef = useRef(false);
+  const stallSentRef = useRef(false);
   const startedRef = useRef(false);
   const pausedByUserRef = useRef(false);
   const blockedRef = useRef(false);
@@ -87,7 +91,11 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       setFailed(false);
       setBuffering(false);
       setCcOn(false);
+      metricsRef.current = createPlaybackMetrics();
+      firstFrameSentRef.current = false;
+      stallSentRef.current = false;
     } else {
+      metricsRef.current.noteStallEnd();
       startedRef.current = false;
       const sec = Math.round(secAccRef.current);
       if ((!progressSentRef.current && pctRef.current > 0.02) || sec >= 1) {
@@ -158,6 +166,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
           hls.destroy();
           hlsRef.current = null;
           setFailed(true);
+          trackEvent({ name: "video_error", properties: { videoId, type: data.type } });
         };
         switch (data.type) {
           case HlsCtor.ErrorTypes.NETWORK_ERROR:
@@ -294,13 +303,36 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       if (!video.paused && d > 0 && d <= 6) secAccRef.current += d;
       lastTRef.current = t; // loop reset: currentTime drops to 0, next delta starts fresh
     };
-    const onWaiting = () => setBuffering(true);
-    const onStalled = () => setBuffering(true);
-    const onPlaying = () => setBuffering(false);
-    const onCanPlay = () => setBuffering(false);
+    const onWaiting = () => {
+      setBuffering(true);
+      metricsRef.current.noteStallStart();
+    };
+    const onStalled = () => {
+      setBuffering(true);
+      metricsRef.current.noteStallStart();
+    };
+    const onPlaying = () => {
+      setBuffering(false);
+      metricsRef.current.noteStallEnd();
+      metricsRef.current.noteFirstFrame();
+      const firstFrameMs = metricsRef.current.firstFrameMs();
+      if (firstFrameMs !== null && !firstFrameSentRef.current) {
+        firstFrameSentRef.current = true;
+        trackEvent({ name: "video_first_frame", properties: { videoId, ms: firstFrameMs } });
+      }
+      if (!stallSentRef.current && metricsRef.current.totalStallMs() >= REBUFFER_EVENT_THRESHOLD_MS) {
+        stallSentRef.current = true;
+        trackEvent({ name: "video_rebuffer", properties: { videoId, ms: metricsRef.current.totalStallMs() } });
+      }
+    };
+    const onCanPlay = () => {
+      setBuffering(false);
+      metricsRef.current.noteStallEnd();
+    };
     const onError = () => {
       setBuffering(false);
       setFailed(true);
+      trackEvent({ name: "video_error", properties: { videoId, type: "media-element" } });
     };
     video.addEventListener("timeupdate", onTimeUpdate);
     video.addEventListener("waiting", onWaiting);

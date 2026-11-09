@@ -135,7 +135,7 @@ export function PerDealAnalytics({ dealId }: { dealId: string }) {
               {lifetime.length >= 2 ? (
                 <>
                   <svg viewBox="0 0 560 150" width="100%" style={{ display: "block" }}>
-                    <g stroke="#292929" strokeWidth={1}>
+                    <g stroke={C.line} strokeWidth={1}>
                       <line x1="0" y1="50" x2="560" y2="50" /><line x1="0" y1="100" x2="560" y2="100" />
                     </g>
                     <polyline

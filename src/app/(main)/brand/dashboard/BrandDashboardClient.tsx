@@ -240,7 +240,7 @@ export function BrandDashboardClient() {
                       href={`/brand/deals/${d.deal_id}/analytics?range=${range}`}
                       className="flex items-center gap-4 rounded-rmd border border-line bg-surface p-4 transition-colors hover:bg-surface-2"
                     >
-                      <div className="h-10 w-10 rounded-r border border-line" style={{ background: "linear-gradient(135deg,#22262E,#14161B)" }} />
+                      <div className="h-10 w-10 rounded-r border border-line" style={{ background: `linear-gradient(135deg, ${C.surface3}, ${C.surface})` }} />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-label font-semibold text-ink">{d.title}</div>
                         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-ink-4">

@@ -75,7 +75,7 @@ export function C01_feed() {
 
 // ——— C02 Video detail ———
 export function C02_video() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('', { back: true }),
     g('stage', [
@@ -116,7 +116,7 @@ export function C02_video() {
 
 // ——— C03 Comments page ———
 export function C03_comments() {
-  let y = F.TOP;
+  const y = F.TOP;
   const row = (i, name, text, time, liked) => [
     avatar(F.M + 18, y + 92 + i * 88, 32, name[0].toUpperCase()),
     t(F.M + 44, y + 84 + i * 88, name, { k: 'c', weight: 600, fill: C.ink2 }),
@@ -142,7 +142,7 @@ export function C03_comments() {
 // ——— C04 Share sheet (state) ———
 export function C04_shareSheet() {
   const opts = [['Send to', ['ananya.reviews', 'rahul.k', 'priya_shop']], []];
-  let y = F.TOP;
+  const y = F.TOP;
   const c = L.sheetFrame('Share', [
     g('contacts', opts[0][1].map((n, i) => [
       avatar(F.M + 24 + i * 88, y + 120, 32, n[0].toUpperCase()),
@@ -165,7 +165,7 @@ export function C04_shareSheet() {
 
 // ——— C05 Upload ———
 export function C05_upload() {
-  let y = F.TOP;
+  const y = F.TOP;
   const stepChip = (x, label, on, done) => [
     r(x, y + 68, 24, 24, { rx: 8, fill: done ? C.ok : on ? C.acc : C.s2, stroke: on || done ? 'none' : C.l1 }),
     done ? ic('check', x + 6, y + 74, { size: 12, stroke: C.ink1, sw: 3 }) : t(x + 12, y + 85, '', { k: 'm2', fill: C.ink1, anchor: 'middle', x: x + 12 }),
@@ -227,7 +227,7 @@ export function C06_uploadSuccess() {
 
 // ——— C07 Own profile ———
 export function C07_profile() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     g('hdr', [t(F.M, y + 30, 'Profile', { k: 'tLg' }), ic('gear', F.W - F.M - 24, y + 8, { size: 24, stroke: C.ink2 })].join('')),
     g('ident', [avatar(F.M + 40, y + 106, 80, 'S', { stroke: 'rgba(255,255,255,0.2)', sw: 2 }), t(F.M + 100, y + 82, 'Shristy', { k: 'tLg' }), t(F.M + 100, y + 106, '@shristy', { k: 'c', fill: C.ink3 }), r(F.M + 100, y + 122, 58, 22, { rx: R.pill, fill: C.s2 }), t(F.M + 129, y + 137, 'FREE', { size: 10, weight: 700, fill: C.ink3, anchor: 'middle', x: F.M + 129, tab: true })].join('')),
@@ -252,7 +252,7 @@ export function C07_profile() {
 
 // ——— C08 Edit profile ———
 export function C08_editProfile() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Edit profile', { action: t(F.W - F.M - 20, y + 70, 'Save', { k: 'c', weight: 700, fill: C.acc, anchor: 'end', x: F.W - F.M - 20 }) }),
     g('ava', [avatar(F.W / 2, y + 140, 84, 'S'), circ(F.W / 2 + 26, y + 166, 18, { fill: C.cta }), ic('camera', F.W / 2 + 19, y + 159, { size: 14, stroke: C.ink1 })].join('')),
@@ -271,7 +271,7 @@ export function C08_editProfile() {
 
 // ——— C09/C10 followers/following ———
 function peopleList(title, names, cta) {
-  let y = F.TOP;
+  const y = F.TOP;
   const rows = names.map((n, i) => [
     avatar(F.M + 22, y + 116 + i * 76, 40, n[0].toUpperCase()),
     t(F.M + 52, y + 108 + i * 76, n, { k: 'b', weight: 600 }),
@@ -286,7 +286,7 @@ export const C10_following = () => peopleList('C10 · Profile · Following 386',
 
 // ——— C11 Public profile ———
 export function C11_publicProfile() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('@ananya.reviews'),
     g('ident', [avatar(F.M + 40, y + 116, 80, 'A', { stroke: 'rgba(255,255,255,0.2)', sw: 2 }), t(F.M + 100, y + 92, 'Ananya', { k: 'tLg' }), g('vb', [t(F.M + 168, y + 92, '', {}), ic('badge', F.M + 166, y + 76, { size: 17, stroke: C.ver })].join('')), t(F.M + 100, y + 116, '@ananya.reviews', { k: 'c', fill: C.ink3 }), t(F.M + 100, y + 138, 'Creator · Fashion & home finds', { k: 'c', fill: C.ink2 })].join('')),
@@ -306,7 +306,7 @@ export function C11_publicProfile() {
 
 // ——— C12 Creator workspace ———
 export function C12_creatorWorkspace() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Creator workspace'),
     g('metric', [
@@ -353,7 +353,7 @@ export function C13_becomeCreator() {
 
 // ——— C14 Creator setup ———
 export function C14_creatorSetup() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Creator setup'),
     t(F.M, y + 84, 'Set up your creator profile', { k: 'd' }),
@@ -374,7 +374,7 @@ export function C14_creatorSetup() {
 
 // ——— C15 Brand application ———
 export function C15_brandApplication() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Brand application'),
     t(F.M, y + 84, 'Feature your brand on Getnayi', { k: 'd' }),
@@ -395,7 +395,7 @@ export function C15_brandApplication() {
 
 // ——— C16 Brand profile ———
 export function C16_brandProfile() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Studio Aram'),
     g('ident', [r(F.M, y + 76, 80, 80, { rx: R.md, fill: C.s2, stroke: C.l1 }), t(F.M + 40, y + 126, 'SA', { size: 26, weight: 700, fill: C.ink2, anchor: 'middle', x: F.M + 40 }), g('vb', [ic('badge', F.M + 92, y + 84, { size: 18, stroke: C.ver })].join('')), t(F.M + 118, y + 92, 'Studio Aram', { k: 'tLg' }), t(F.M + 118, y + 116, 'Brand · Home & Decor', { k: 'c', fill: C.ink3 })].join('')),

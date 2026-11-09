@@ -432,7 +432,7 @@ export function WorkspaceAnalyticsV2({ quota, subscription }: Props) {
 
               <Card title="Follower growth" meta={rangeText}>
                 <svg viewBox="0 0 340 90" width="100%" style={{ display: "block" }}>
-                  <g stroke="#292929" strokeWidth={1}><line x1="0" y1="30" x2="340" y2="30" /><line x1="0" y1="60" x2="340" y2="60" /></g>
+                  <g stroke={C.line} strokeWidth={1}><line x1="0" y1="30" x2="340" y2="30" /><line x1="0" y1="60" x2="340" y2="60" /></g>
                   <polyline
                     points={(() => {
                       const s = insights.dailyFollows;

@@ -3,7 +3,7 @@ const { F, C, R, t, r, ic, g, btn, line, topBar, bottomNav, homeBar, listRow, se
 
 // ——— E01 Settings hub ———
 export function E01_settings() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     g('hdr', [t(F.M, y + 30, 'Settings', { k: 'tLg' })].join('')),
     g('me', [avatar(F.M + 28, y + 92, 44, 'S'), t(F.M + 64, y + 84, 'Shristy', { k: 'b', weight: 600 }), t(F.M + 64, y + 104, '@shristy · FREE plan', { k: 'c', fill: C.ink3 }), ic('chevR', F.W - F.M - 26, y + 80, { size: 22, stroke: C.ink4 })].join('')),
@@ -25,7 +25,7 @@ export function E01_settings() {
 
 // ——— E02 Account ———
 export function E02_account() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Account'),
     g('card', [avatar(F.W / 2, y + 130, 56, 'S'), t(F.W / 2, y + 212, 'Shristy', { k: 'tLg', anchor: 'middle', x: F.W / 2 }), t(F.W / 2, y + 236, 'you@example.com', { k: 'c', fill: C.ink3, anchor: 'middle', x: F.W / 2 })].join('')),
@@ -46,7 +46,7 @@ export function E02_account() {
 
 // ——— E03 Billing ———
 export function E03_billing() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Plan & billing'),
     g('current', [
@@ -75,7 +75,7 @@ export function E03_billing() {
 
 // ——— E04 Notifications ———
 export function E04_notifications() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Notifications'),
     sectionLabel(y + 80, 'Activity'),
@@ -95,7 +95,7 @@ export function E04_notifications() {
 
 // ——— E05 Privacy ———
 export function E05_privacy() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Privacy'),
     sectionLabel(y + 80, 'Visibility'),
@@ -114,7 +114,7 @@ export function E05_privacy() {
 
 // ——— E06 Security ———
 export function E06_security() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Security'),
     sectionLabel(y + 80, 'Sign-in'),
@@ -141,7 +141,7 @@ export function E06_security() {
 
 // ——— E07 Media (your videos) ———
 export function E07_media() {
-  let y = F.TOP;
+  const y = F.TOP;
   const cw = (F.W - F.M * 2) / 3 - 4;
   const c = [
     topBar('Your videos'),
@@ -169,7 +169,7 @@ export function E07_media() {
 
 // ——— E08 Media analytics ———
 export function E08_analytics() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Video analytics'),
     g('head', [L.thumbPlaceholder(F.M, y + 76, 64, { rx: R.sm, icon: 'play' }), t(F.M + 80, y + 96, 'Linen shirt review', { k: 't', weight: 600 }), t(F.M + 80, y + 118, 'Published 5 days ago', { k: 'c', fill: C.ink3 })].join('')),
@@ -195,7 +195,7 @@ export function E08_analytics() {
 
 // ——— E09 Blocked ———
 export function E09_blocked() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Blocked accounts'),
     ...[0, 1].map(i => [
@@ -214,7 +214,7 @@ export function E09_blocked() {
 
 // ——— E10 Feedback ———
 export function E10_feedback() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Send feedback'),
     t(F.M, y + 84, 'Tell us what you think', { k: 'd' }),
@@ -240,7 +240,7 @@ export function E10_feedback() {
 
 // ——— E11 Legal ———
 export function E11_legal() {
-  let y = F.TOP;
+  const y = F.TOP;
   const docs = [['Terms of Service', 'file'], ['Privacy Policy', 'shield'], ['Cookie Policy', 'info'], ['Community Guidelines', 'users'], ['Content & Copyright', 'badge'], ['Subscription & Refunds', 'card'], ['Grievance Policy', 'flag']];
   const c = [
     topBar('Legal'),
@@ -258,7 +258,7 @@ export function E11_legal() {
 
 // ——— E12 Consent center ———
 export function E12_consent() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Privacy & consent'),
     g('intro', [

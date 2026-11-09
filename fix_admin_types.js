@@ -1,14 +1,14 @@
 const fs = require('fs');
 
 const filePath = 'apps/admin/src/types/database.types.ts';
-let content = fs.readFileSync(filePath, 'utf8');
+const content = fs.readFileSync(filePath, 'utf8');
 
 // Normalize to LF
-let normalized = content.replace(/\r\n/g, '\n');
+const normalized = content.replace(/\r\n/g, '\n');
 const lines = normalized.split('\n');
 
 // Find apply_plan_event line
-let applyPlanEventIdx = lines.findIndex(l => l.includes('"apply_plan_event":'));
+const applyPlanEventIdx = lines.findIndex(l => l.includes('"apply_plan_event":'));
 
 if (applyPlanEventIdx === -1) {
   console.log('apply_plan_event not found');
@@ -16,7 +16,7 @@ if (applyPlanEventIdx === -1) {
 }
 
 // Find the closing }, after apply_plan_event
-let closingIdx = lines.findIndex((l, i) => i > applyPlanEventIdx && l.trim() === '},');
+const closingIdx = lines.findIndex((l, i) => i > applyPlanEventIdx && l.trim() === '},');
 
 if (closingIdx === -1) {
   console.log('Closing }, not found after apply_plan_event');

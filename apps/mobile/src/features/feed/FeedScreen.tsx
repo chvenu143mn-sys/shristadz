@@ -18,6 +18,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useVideoPlayer, VideoView } from "expo-video";
 
 import { fetchFeedPage, type FeedTab, type FeedVideo } from "./api";
 import { FEED_LIST_INITIAL_STATE, feedListReducer } from "./feedList";
@@ -79,7 +80,7 @@ export function FeedScreen({ tab = "for-you" }: FeedScreenProps) {
       style={styles.list}
       data={state.videos}
       keyExtractor={(video) => video.id}
-      renderItem={({ item }) => <VideoCell video={item} />}
+      renderItem={({ item, index }) => <VideoCell video={item} active={index === 0} />}
       pagingEnabled
       initialNumToRender={2}
       windowSize={3}
@@ -107,20 +108,31 @@ export function FeedScreen({ tab = "for-you" }: FeedScreenProps) {
   );
 }
 
-function VideoCell({ video }: { video: FeedVideo }) {
+function VideoCell({ video, active }: { video: FeedVideo; active: boolean }) {
+  // Only the active cell owns a native player; inactive cells stay on the
+  // thumbnail (unlimited players = memory/bandwidth blowup). HLS renditions
+  // play natively via expo-video; preload futures can be added later via
+  // `player.preload()` when the next cell becomes active.
+  const player = useVideoPlayer(active ? { uri: video.videoUrl } : null, (p) => {
+    p.loop = true;
+    p.muted = true;
+  });
+
   return (
     <View style={styles.cell}>
-      <ImageBackground source={{ uri: video.thumbnailUrl }} style={styles.thumbnail} resizeMode="cover">
-        {/* NATIVE PLAYER: swap in expo-video <VideoView player={...}/> here (HLS renditions; expo-video players are preloaded before attach). */}
-        <View style={styles.overlay}>
-          <Text style={styles.title} numberOfLines={2}>
-            {video.title}
-          </Text>
-          <Text style={styles.creator} numberOfLines={1}>
-            @{video.creator.username}
-          </Text>
-        </View>
-      </ImageBackground>
+      {active ? (
+        <VideoView player={player} style={styles.thumbnail} contentFit="cover" nativeControls={false} />
+      ) : (
+        <ImageBackground source={{ uri: video.thumbnailUrl }} style={styles.thumbnail} resizeMode="cover" />
+      )}
+      <View style={styles.overlay}>
+        <Text style={styles.title} numberOfLines={2}>
+          {video.title}
+        </Text>
+        <Text style={styles.creator} numberOfLines={1}>
+          @{video.creator.username}
+        </Text>
+      </View>
     </View>
   );
 }

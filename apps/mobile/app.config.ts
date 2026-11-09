@@ -23,7 +23,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
 
   name: "Getnayi",
-  slug: "getnayi-mobile",
+  slug: "getnayi",
   version: "0.1.0",
   orientation: "portrait",
   scheme: "getnayi",

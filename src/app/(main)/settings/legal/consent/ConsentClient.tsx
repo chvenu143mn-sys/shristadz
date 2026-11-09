@@ -91,7 +91,7 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
       const json = await res.json().catch(() => null);
       const docs = Array.isArray(json?.status?.documents) ? json.status.documents : [];
       const partition = partitionLegalDocs(docs);
-      setPendingDocs(partition.blocking);
+      setPendingDocs(partition.blockingContracts);
       setRejectedDocs(
         docs
           .filter((d: { status?: string; latestVersionId?: string | null }) => d.status === "REJECTED" && d.latestVersionId)

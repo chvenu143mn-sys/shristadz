@@ -122,4 +122,41 @@ describe("consent provider race conditions", () => {
     const stored = JSON.parse(window.localStorage.getItem("getnayi-consent:ANALYTICS") ?? "{}");
     expect(stored.state).toBe("granted"); // local stands; no stale server rollback
   });
+
+  it("a server DENIED consent row merges to local declined (server truth wins)", async () => {
+    document.cookie = "sb-test-auth-token=abc"; // signed in
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: RequestInfo | URL): Promise<Response> => {
+        const u = String(url);
+        if (u.includes("/api/legal/consent")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: [{ purpose: "ANALYTICS", status: "DENIED", updated_at: new Date().toISOString() }],
+            }),
+          } as Response;
+        }
+        if (u.includes("/api/legal/status")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              status: { documents: [], pendingRequirements: [], pendingNotifications: [], hasBlockingReacceptance: false },
+            }),
+          } as Response;
+        }
+        return { ok: true, status: 200, json: async () => ({ id: "u1", isMinor: false }) } as Response;
+      })
+    );
+    render(
+      <ConsentProvider>
+        <Probe onReady={() => {}} />
+      </ConsentProvider>
+    );
+    await act(async () => { await new Promise((r) => setTimeout(r, 1200)); });
+    const stored = JSON.parse(window.localStorage.getItem("getnayi-consent:ANALYTICS") ?? "{}");
+    expect(stored.state).toBe("declined");
+  });
 });

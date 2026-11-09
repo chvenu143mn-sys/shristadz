@@ -15,6 +15,7 @@ import { hasSessionCookie } from "@/lib/flow/client-role";
 import type { LegalPendingNotification, LegalPendingRequirement } from "@/lib/legal";
 import type { LegalStatusDoc } from "@/features/legal/consent-gate";
 import { PreferencesDialog } from "@/features/legal/PreferencesDialog";
+import { DeclinedContractBanner } from "@/features/legal/DeclinedContractBanner";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { applyAnalyticsConsent } from "@/services/analytics";
 
@@ -24,6 +25,7 @@ export type StatusPayload = {
     pendingRequirements: LegalPendingRequirement[];
     pendingNotifications: LegalPendingNotification[];
     hasBlockingReacceptance: boolean;
+    hasDeclinedRequiredContract: boolean;
   } | null;
 };
 
@@ -204,7 +206,7 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
             for (const purpose of CONSENT_PURPOSES) {
               const row = byPurpose.get(purpose);
               const status = row?.status;
-              if (status === "GRANTED" || status === "WITHDRAWN") {
+              if (status === "GRANTED" || status === "WITHDRAWN" || status === "DENIED") {
                 const serverState: ConsentState = status === "GRANTED" ? "granted" : "declined";
                 const local = getConsentRecord(purpose);
                 // Timestamp-aware merge: never let a stale server record
@@ -302,6 +304,7 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     <ConsentContext.Provider value={value}>
       {children}
       <PreferencesDialog />
+      <DeclinedContractBanner />
       <AnalyticsTracker />
     </ConsentContext.Provider>
   );

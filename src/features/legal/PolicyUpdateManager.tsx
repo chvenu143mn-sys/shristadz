@@ -124,7 +124,7 @@ export function PolicyUpdateManager() {
   // dialog is due (blocking first-time acceptances, or undecided tracking on
   // a configured analytics key) it owns the screen — update notices wait.
   const docs = legalStatus?.status?.documents ?? [];
-  const { blocking: blockingDocs } = partitionLegalDocs(docs);
+  const { blockingContracts: blockingDocs } = partitionLegalDocs(docs);
   const consentShowing = shouldShowPreferences({
     armed: true,
     dismissed: false,

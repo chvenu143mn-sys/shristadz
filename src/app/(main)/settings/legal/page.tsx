@@ -114,6 +114,15 @@ export default async function SettingsLegalPage() {
                 <ChevronRight size={18} strokeWidth={1.75} />
               </span>
             </Link>
+            <Link href="/settings/legal/history" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Decision history</span>
+                <span className="st-row-sub">Every acceptance, notice view, and consent change</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
             <Link href="/settings/account" className="st-row">
               <span className="st-row-body">
                 <span className="st-row-title">Delete your account</span>

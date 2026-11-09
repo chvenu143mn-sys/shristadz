@@ -1626,8 +1626,14 @@ isOneToOne: false
 "brand_dashboard_stats":
 { Args: { "p_since": string,"p_user_id": string }; Returns: Json
                             },
+"brand_deal_stats":
+{ Args: { "p_since": string,"p_user_id": string }; Returns: Json
+                            },
 "cancel_notification_campaign":
 { Args: { "p_campaign_id": string }; Returns: boolean
+                            },
+"creator_insights":
+{ Args: { "p_days"?: number,"p_user_id": string }; Returns: Json
                             },
 "create_notification_campaign":
 { Args: { "p_audience"?: string,"p_batch_size"?: number,"p_body": string,"p_destination"?: string,"p_expires_at"?: string,"p_schedule_at"?: string,"p_throttle_ms"?: number,"p_timezone"?: string,"p_title": string,"p_user_ids"?: (string)[] }; Returns: string

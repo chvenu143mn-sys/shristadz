@@ -97,7 +97,20 @@ Redesign the **creator analytics** surface and build a new **user-facing brand d
 | Designer-approved look diverges from locked tokens | All components consume `src/design-system` tokens only; `verify:tokens` gate |
 | Main app render regressions | `test:visual` gate; new routes/static pages get baselines only after intentional design approval |
 
-## 10. Open decisions (resolve in plan)
+## 11. Scope expansion (2026-11-09, user-approved)
+
+- **New surfaces added:** per-video analytics redesign (existing route `/settings/media/[id]/analytics`), new All-Videos analytics view, new per-deal analytics, new All-Deals analytics view (brand-facing).
+- **Insight additions (light/medium backend, existing tables only):**
+  1. Audience retention curve per video (watch_progress buckets)
+  2. Follower growth over time (follow events per day)
+  3. Best time-to-post (hour-of-day view distribution)
+  4. Period compare side-by-side (previous-window daily series)
+  5. Recency / last-24h pulse card
+  6. Returning-shopper rate (brand)
+  7. Per-deal lifetime curve (views/opens by day since publish)
+- **Removed from scope (user decision):** revenue/earnings analytics, notification-driven traffic attribution, geo/device splits (need new tracking + business decision).
+
+## 12. Open decisions (resolve in plan)
 
 - Brand range set: 7D / 30D / 90D only (lock in plan; RPC supports arbitrary `p_since`).
 - Preview flag mechanism: query param vs env flag (recommend env flag `NEXT_PUBLIC_ANALYTICS_PREVIEW` + direct-URL brand route).

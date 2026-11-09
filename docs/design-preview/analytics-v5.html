@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Getnayi Analytics — Preview v5 (per-deal + all deals + insight additions)</title>
+<style>
+  :root{--bg:#000;--s:#111318;--s2:#18191F;--s3:#1E1F26;--line:#292929;--line2:#3C3C3C;--ink:#fff;--i2:#B8B8B8;--i3:#A0A0A0;--i4:#5D5D5D;--accent:#E8491D;--cta:#C93E17;--ok:#30A46C;--err:#E5484D;--font:'Geist',ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;padding:40px 32px 90px}
+  .head{max-width:1280px;margin:0 auto 36px}
+  .head h1{font-size:28px;font-weight:750;letter-spacing:-0.02em}
+  .head p{color:var(--i3);font-size:14px;margin-top:8px;max-width:800px;line-height:1.55}
+  .badge{display:inline-block;background:rgba(232,73,29,.14);color:#F2A98F;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;margin-bottom:14px}
+  .section{max-width:1280px;margin:0 auto 60px}
+  .st{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
+  .st h2{font-size:18px;font-weight:700}
+  .st span{color:var(--i4);font-size:13px}
+  .frames{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  .frame{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+  .fl{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:#050507}
+  .fl b{font-size:13px;font-weight:650}
+  .fl em{font-style:normal;font-size:12px;color:var(--i4)}
+  .f-mobile{width:390px;height:820px;overflow:hidden}
+  .f-desktop{width:1080px;height:780px;overflow:hidden}
+  .scroll{height:100%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+  .shell{display:flex;height:100%;flex-direction:column;background:var(--bg)}
+  .shell.row{flex-direction:row}
+  .dsnav{width:232px;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;gap:4px}
+  .dslogo{display:flex;align-items:center;gap:10px;padding:4px 10px 16px}
+  .mark{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+  .ds-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;color:var(--i3);font-size:13.5px;font-weight:500}
+  .ds-item.active{background:rgba(255,255,255,.06);color:var(--ink)}
+  .ds-item.active svg{color:var(--accent)}
+  .ds-item svg{width:16px;height:16px;color:var(--i4)}
+  .mbnav{display:flex;border-top:1px solid var(--line);background:#0B0C0F}
+  .mbnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 9px;background:none;border:0;color:var(--i4);font-family:var(--font);font-size:10px;font-weight:550}
+  .mbnav button.active{color:var(--ink)}
+  .mbnav button.active svg{color:var(--accent)}
+  .mbnav svg{width:20px;height:20px}
+  .dst{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;border-bottom:1px solid var(--line)}
+  .crumb{font-size:13px;color:var(--i3)}
+  .crumb b{color:var(--i2);font-weight:600}
+  .avatar{width:30px;height:30px;border-radius:999px;background:linear-gradient(135deg,#2A2E38,#171A20);border:1px solid var(--line2)}
+  .mbt{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 4px}
+  .mbt h1{font-size:20px;font-weight:750;letter-spacing:-0.02em}
+  .mbt .ic{color:var(--i3)}
+  .mbt svg{width:20px;height:20px}
+  .content{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+  .content.m{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:14px;padding-bottom:12px}
+  .card{background:var(--s);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .card h3{font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+  .hint{font-size:12px;color:var(--i4);font-weight:500}
+  .seg{display:inline-flex;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;color:var(--i3);font-family:var(--font);font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:8px}
+  .seg button.active{background:var(--ink);color:#000}
+  .btn{display:inline-flex;align-items:center;gap:6px;background:var(--cta);color:#fff;border:0;border-radius:10px;font-family:var(--font);font-size:13px;font-weight:650;padding:8px 14px}
+  .btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--i2)}
+  .btn svg{width:14px;height:14px}
+  .kpi{background:var(--s);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .kpi .l{font-size:12px;color:var(--i3);font-weight:550;display:flex;align-items:center;justify-content:space-between}
+  .kpi .v{font-size:26px;font-weight:750;letter-spacing:-0.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+  .kpi .d{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:650;margin-top:6px}
+  .up{color:var(--ok)} .dn{color:var(--err)} .flat{color:var(--i4)}
+  .kpi .h{font-size:11px;color:var(--i4);margin-top:5px}
+  .kpis4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .strip{display:flex;gap:10px;overflow-x:auto;padding:4px 16px 12px;scrollbar-width:none}
+  .mkpi{min-width:132px;background:var(--s);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .mkpi .l{font-size:11px;color:var(--i3);font-weight:550}
+  .mkpi .v{font-size:20px;font-weight:750;margin-top:4px;font-variant-numeric:tabular-nums}
+  .mkpi .d{font-size:11px;font-weight:650;margin-top:4px}
+  .table{width:100%;border-collapse:collapse;font-size:13px}
+  .table th{text-align:left;font-size:11.5px;font-weight:600;color:var(--i4);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .table td{padding:11px 10px;border-bottom:1px solid rgba(41,41,41,.5);color:var(--i2)}
+  .table tr:last-child td{border-bottom:0}
+  .table td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .table th.num{text-align:right}
+  .thumb{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#22262E,#14161B);border:1px solid var(--line)}
+  .track{height:8px;border-radius:99px;background:var(--s3);overflow:hidden}
+  .track i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+  .chip{font-size:11px;color:var(--i3);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+  .lifetime{display:flex;align-items:flex-end;gap:2px;height:110px}
+  .lifetime div{flex:1;background:var(--accent);border-radius:3px 3px 0 0}
+  .pulse{background:linear-gradient(180deg,var(--s2),var(--s));border:1px solid var(--line);border-radius:12px;padding:14px}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <span class="badge">Preview v5 · per-deal + all-deals analytics &amp; insight additions</span>
+  <h1>Deal analytics + new insight cards</h1>
+  <p>Per-deal analytics (for a brand's deal) and an All-Deals aggregate view, plus the dashboard additions: recency pulse, follower growth, best-time-to-post, period compare, returning-shopper.</p>
+</div>
+
+<!-- ── PER-DEAL ────────────────────────────────────────── -->
+<div class="section">
+  <div class="st"><h2>Per-Deal Analytics</h2><span>brand-facing</span></div>
+  <div class="frames">
+    <div class="frame">
+      <div class="fl"><b>Per-deal · Mobile</b><em>390 × 820</em></div>
+      <div class="f-mobile"><div class="scroll"><div class="shell">
+        <div class="mbt">
+          <button style="background:none;border:0;color:var(--ink);font-family:var(--font);font-size:16px;cursor:pointer">←</button>
+          <h1>Deal analytics</h1>
+          <div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;padding:6px 16px 4px">
+          <div class="thumb" style="width:52px;height:52px;border-radius:10px"></div>
+          <div style="min-width:0"><div style="font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Summer glow — 20% off</div><div style="font-size:12px;color:var(--i4);margin-top:2px">Published Oct 24 · Silk pressed powder · ACTIVE</div></div>
+        </div>
+        <div style="padding:8px 16px"><div class="seg"><button>7D</button><button class="active">30D</button><button>All time</button></div></div>
+        <div class="strip">
+          <div class="mkpi"><div class="l">Impressions</div><div class="v">9.2k</div><div class="d up">▲ 14%</div></div>
+          <div class="mkpi"><div class="l">Opens</div><div class="v">1,208</div><div class="d up">▲ 9%</div></div>
+          <div class="mkpi"><div class="l">Store clicks</div><div class="v">724</div><div class="d up">▲ 6%</div></div>
+          <div class="mkpi"><div class="l">Coupons</div><div class="v">198</div><div class="d up">▲ 22%</div></div>
+          <div class="mkpi"><div class="l">Click rate</div><div class="v">7.9%</div><div class="d dn">▼ 0.5pt</div></div>
+          <div class="mkpi"><div class="l">Save rate</div><div class="v">27.3%</div><div class="d up">▲ 1.9pt</div></div>
+        </div>
+        <div style="padding:0 16px">
+          <div class="card" style="padding:14px">
+            <h3>Lifetime curve <span class="hint">since publish</span></h3>
+            <div class="lifetime">
+              <div style="height:42%"></div><div style="height:58%"></div><div style="height:82%"></div><div style="height:100%"></div><div style="height:92%"></div><div style="height:78%"></div><div style="height:70%"></div><div style="height:66%"></div><div style="height:58%"></div><div style="height:52%"></div><div style="height:48%"></div><div style="height:44%"></div><div style="height:42%"></div><div style="height:40%"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:var(--i4)"><span>Day 1</span><span>Day 5</span><span>Day 10</span><span>Day 15</span></div>
+            <div style="margin-top:10px;font-size:12.5px;color:var(--i3)">Peak on day 4 — deals decay ~60% by day 15.</div>
+          </div>
+        </div>
+        <div style="padding:0 16px">
+          <div class="card" style="padding:14px">
+            <h3>Conversion <span class="hint">views → saves</span></h3>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Impressions</span><span style="font-weight:700;color:var(--ink)">9.2k</span></div><div class="track"><i style="width:100%"></i></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Opens</span><span style="font-weight:700;color:var(--ink)">1,208</span></div><div class="track"><i style="width:13%"></i></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Store clicks</span><span style="font-weight:700;color:var(--ink)">724</span></div><div class="track"><i style="width:8%"></i></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Coupon copies</span><span style="font-weight:700;color:var(--ink)">198</span></div><div class="track"><i style="width:2%"></i></div></div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:0 16px 20px">
+          <div class="card" style="padding:14px">
+            <h3>Where impressions came from</h3>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Feed</span><span style="color:var(--i4)">5.1k · 55%</span></div><div class="track"><i style="width:55%"></i></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Search</span><span style="color:var(--i4)">2.3k · 25%</span></div><div class="track"><i style="width:25%"></i></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Profile</span><span style="color:var(--i4)">1.1k · 12%</span></div><div class="track"><i style="width:12%"></i></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Share</span><span style="color:var(--i4)">740 · 8%</span></div><div class="track"><i style="width:8%"></i></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="mbnav">
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search</button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Post</button>
+          <button class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9 12 4l9 5v11H3z"/><path d="M7 21v-8h10v8"/></svg>Brand</button>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="frame">
+      <div class="fl"><b>Per-deal · Desktop</b><em>1080 × 780</em></div>
+      <div class="f-desktop"><div class="scroll"><div class="shell row">
+        <div class="dsnav">
+          <div class="dslogo"><div class="mark">G</div><span style="font-weight:650;font-size:14px">Getnayi</span></div>
+          <div class="ds-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Feed</div>
+          <div class="ds-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Discover</div>
+          <div class="ds-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Upload</div>
+          <div class="ds-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9 12 4l9 5v11H3z"/><path d="M7 21v-8h10v8"/></svg>Brand</div>
+          <div style="flex:1"></div>
+          <div class="ds-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z"/><path d="M12 16v-4M12 8h.01"/></svg>Help</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column">
+          <div class="dst">
+            <div class="crumb">Brand / Deals / <b>Summer glow — 20% off</b></div>
+            <div style="display:flex;align-items:center;gap:14px"><div class="seg"><button>7D</button><button class="active">30D</button><button>All time</button></div><a class="btn ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>CSV</a><div class="avatar"></div></div>
+          </div>
+          <div class="content">
+            <div style="display:flex;gap:14px;align-items:center">
+              <div class="thumb" style="width:64px;height:64px;border-radius:12px"></div>
+              <div><div style="font-size:20px;font-weight:750;letter-spacing:-0.01em;color:var(--ink)">Summer glow — 20% off</div><div style="color:var(--i4);font-size:13px;margin-top:3px">Published Oct 24 · Silk pressed powder · ACTIVE · ends Nov 30</div></div>
+            </div>
+            <div class="kpis4">
+              <div class="kpi"><div class="l">Impressions <span class="d up">▲ 14%</span></div><div class="v">9,210</div><div class="h">vs 8,079</div></div>
+              <div class="kpi"><div class="l">Opens <span class="d up">▲ 9%</span></div><div class="v">1,208</div><div class="h">13.1% open rate</div></div>
+              <div class="kpi"><div class="l">Store clicks <span class="d up">▲ 6%</span></div><div class="v">724</div><div class="h">7.9% click rate</div></div>
+              <div class="kpi"><div class="l">Coupon copies <span class="d up">▲ 22%</span></div><div class="v">198</div><div class="h">27.3% of clicks</div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.6fr 1fr;gap:20px">
+              <div class="card">
+                <h3>Lifetime curve <span class="hint">views/opens by day since publish</span></h3>
+                <div style="display:flex;gap:3px;align-items:flex-end;height:150px">
+                  <div style="flex:1;height:42%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:58%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:82%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:100%;background:var(--cta);border-radius:3px 3px 0 0"></div><div style="flex:1;height:92%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:78%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:70%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:66%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:58%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:52%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:48%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:44%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:42%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:40%;background:var(--accent);border-radius:3px 3px 0 0"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--i4)"><span>Day 1</span><span>Day 5</span><span>Day 10</span><span>Day 15</span></div>
+                <div style="margin-top:10px;font-size:12.5px;color:var(--i3)">Peak on day 4 — deals decay ~60% by day 15. Best posting cadence: weekly.</div>
+              </div>
+              <div class="card">
+                <h3>Conversion</h3>
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span style="color:var(--i2)">Impressions</span><span style="font-weight:700;color:var(--ink)">9.2k</span></div><div class="track"><i style="width:100%"></i></div></div>
+                  <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span style="color:var(--i2)">Opens</span><span style="font-weight:700;color:var(--ink)">1,208</span></div><div class="track"><i style="width:13%"></i></div></div>
+                  <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span style="color:var(--i2)">Store clicks</span><span style="font-weight:700;color:var(--ink)">724</span></div><div class="track"><i style="width:8%"></i></div></div>
+                  <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span style="color:var(--i2)">Coupon copies</span><span style="font-weight:700;color:var(--ink)">198</span></div><div class="track"><i style="width:2%"></i></div></div>
+                </div>
+                <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px;font-size:12.5px;color:var(--i3)">Click → save rate 27.3% · returning shoppers 34%</div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Where impressions came from</h3>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Feed</span><span style="color:var(--i4)">5.1k · 55%</span></div><div class="track"><i style="width:55%"></i></div></div>
+                <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Search</span><span style="color:var(--i4)">2.3k · 25%</span></div><div class="track"><i style="width:25%"></i></div></div>
+                <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Profile</span><span style="color:var(--i4)">1.1k · 12%</span></div><div class="track"><i style="width:12%"></i></div></div>
+                <div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--i2)">Share</span><span style="color:var(--i4)">740 · 8%</span></div><div class="track"><i style="width:8%"></i></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ALL DEALS ────────────────────────────────────────── -->
+<div class="section">
+  <div class="st"><h2>All Deals Analytics</h2><span>brand-facing · new</span></div>
+  <div class="frames">
+    <div class="frame">
+      <div class="fl"><b>All deals · Mobile</b><em>390 × 820</em></div>
+      <div class="f-mobile"><div class="scroll"><div class="shell">
+        <div class="mbt"><h1>All deals</h1><div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-9-9" stroke-linecap="round"/><path d="M21 3v6h-6"/></svg></div></div>
+        <div style="padding:8px 16px"><div class="seg"><button>30D</button><button class="active">90D</button><button>All time</button></div></div>
+        <div class="strip">
+          <div class="mkpi"><div class="l">Total impressions</div><div class="v">134k</div><div class="d up">▲ 18%</div></div>
+          <div class="mkpi"><div class="l">Opens</div><div class="v">16.4k</div><div class="d up">▲ 11%</div></div>
+          <div class="mkpi"><div class="l">Store clicks</div><div class="v">8.1k</div><div class="d up">▲ 9%</div></div>
+          <div class="mkpi"><div class="l">Coupons</div><div class="v">1,740</div><div class="d up">▲ 21%</div></div>
+          <div class="mkpi"><div class="l">Avg click rate</div><div class="v">6.0%</div><div class="d dn">▼ 0.3pt</div></div>
+        </div>
+        <div style="padding:0 16px">
+          <div class="card" style="padding:14px">
+            <h3>Filter by status</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:4px"><span class="chip" style="background:var(--ink);color:#000;border-color:var(--ink)">All</span><span class="chip">Active</span><span class="chip">Ended</span><span class="chip">Draft</span></div>
+          </div>
+        </div>
+        <div style="padding:0 16px 20px">
+          <div class="card" style="padding:6px 14px 14px">
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <a style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none">
+                <div class="thumb"></div>
+                <div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Summer glow — 20% off</div><div style="display:flex;align-items:center;gap:8px;margin-top:5px"><svg viewBox="0 0 60 16" width="60" height="16" style="display:block"><polyline points="0,12 8,10 12,12 20,7 24,10 32,5 36,8 44,4 48,7 56,3 60,5" fill="none" stroke="#E8491D" stroke-width="1.6"/></svg><span class="chip" style="color:var(--ok)">Active</span></div></div>
+                <div style="text-align:right"><div style="font-size:15px;font-weight:750;color:var(--ink)">9.2k</div><div style="font-size:11px;color:var(--i4)">1,208 opens</div></div>
+              </a>
+              <a style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none">
+                <div class="thumb"></div>
+                <div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Diwali picks — sitewide</div><div style="display:flex;align-items:center;gap:8px;margin-top:5px"><svg viewBox="0 0 60 16" width="60" height="16" style="display:block"><polyline points="0,11 8,9 12,12 20,7 24,10 32,5 36,8 44,4 48,7 56,3 60,5" fill="none" stroke="#E8491D" stroke-width="1.6"/></svg><span class="chip" style="color:var(--i4)">Ended</span></div></div>
+                <div style="text-align:right"><div style="font-size:15px;font-weight:750;color:var(--ink)">7.4k</div><div style="font-size:11px;color:var(--i4)">1,051 opens</div></div>
+              </a>
+              <a style="display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none">
+                <div class="thumb"></div>
+                <div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Winter edit — new in</div><div style="display:flex;align-items:center;gap:8px;margin-top:5px"><svg viewBox="0 0 60 16" width="60" height="16" style="display:block"><polyline points="0,13 8,11 12,13 20,9 24,11 32,7 36,9 44,5 48,7 56,3 60,5" fill="none" stroke="#E8491D" stroke-width="1.6"/></svg><span class="chip" style="color:var(--i4)">Ended</span></div></div>
+                <div style="text-align:right"><div style="font-size:15px;font-weight:750;color:var(--ink)">5.8k</div><div style="font-size:11px;color:var(--i4)">876 opens</div></div>
+              </a>
+              <a style="display:flex;gap:12px;align-items:center;padding:10px 0;text-decoration:none">
+                <div class="thumb"></div>
+                <div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Buy 2 get 1 — lipsticks</div><div style="display:flex;align-items:center;gap:8px;margin-top:5px"><svg viewBox="0 0 60 16" width="60" height="16" style="display:block"><polyline points="0,12 8,10 12,12 20,8 24,10 32,7 36,9 44,5 48,7 56,4 60,6" fill="none" stroke="#E8491D" stroke-width="1.6"/></svg><span class="chip" style="color:var(--i3)">Draft</span></div></div>
+                <div style="text-align:right"><div style="font-size:15px;font-weight:750;color:var(--ink)">0</div><div style="font-size:11px;color:var(--i4)">not live</div></div>
+              </a>
+            </div>
+            <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:center">
+              <a class="btn ghost" style="width:100%;justify-content:center">View all 12 deals</a>
+            </div>
+          </div>
+        </div>
+        <div class="mbnav">
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search</button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Post</button>
+          <button class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9 12 4l9 5v11H3z"/><path d="M7 21v-8h10v8"/></svg>Brand</button>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="frame">
+      <div class="fl"><b>All deals · Desktop</b><em>1080 × 780</em></div>
+      <div class="f-desktop"><div class="scroll"><div class="shell row">
+        <div class="dsnav">
+          <div class="dslogo"><div class="mark">G</div><span style="font-weight:650;font-size:14px">Getnayi</span></div>
+          <div class="ds-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Feed</div>
+          <div class="ds-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Discover</div>
+          <div class="ds-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Upload</div>
+          <div class="ds-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9 12 4l9 5v11H3z"/><path d="M7 21v-8h10v8"/></svg>Brand</div>
+          <div style="flex:1"></div>
+          <div class="ds-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z"/><path d="M12 16v-4M12 8h.01"/></svg>Help</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column">
+          <div class="dst">
+            <div class="crumb">Brand / <b>All Deals</b></div>
+            <div style="display:flex;align-items:center;gap:14px"><div class="seg"><button>30D</button><button class="active">90D</button><button>All time</button></div><a class="btn ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>CSV</a><div class="avatar"></div></div>
+          </div>
+          <div class="content">
+            <div><h1 style="font-size:24px;font-weight:750;letter-spacing:-0.02em">All deals</h1><p style="color:var(--i4);font-size:13px;margin-top:4px">12 deals · 90 days · click a row for per-deal analytics</p></div>
+            <div class="kpis4">
+              <div class="kpi"><div class="l">Total impressions <span class="d up">▲ 18%</span></div><div class="v">134,500</div><div class="h">vs 114k</div></div>
+              <div class="kpi"><div class="l">Opens <span class="d up">▲ 11%</span></div><div class="v">16,420</div><div class="h">12.2% open rate</div></div>
+              <div class="kpi"><div class="l">Store clicks <span class="d up">▲ 9%</span></div><div class="v">8,140</div><div class="h">6.0% click rate</div></div>
+              <div class="kpi"><div class="l">Coupon copies <span class="d up">▲ 21%</span></div><div class="v">1,740</div><div class="h">vs 1,438</div></div>
+            </div>
+            <div class="card" style="padding:0">
+              <h3 style="padding:16px 18px 0">All deals <span class="hint">status: all</span></h3>
+              <div style="padding:8px 18px 0;display:flex;gap:4px;flex-wrap:wrap"><span class="chip" style="background:var(--ink);color:#000;border-color:var(--ink)">All</span><span class="chip">Active</span><span class="chip">Ended</span><span class="chip">Draft</span></div>
+              <table class="table">
+                <thead><tr><th>Deal</th><th>Trend (90d)</th><th class="num">Impressions</th><th class="num">Opens</th><th class="num">Clicks</th><th class="num">Coupons</th><th class="num">Click rate</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td style="display:flex;align-items:center;gap:10px"><div class="thumb"></div><span style="font-weight:600;color:var(--ink)">Summer glow — 20% off</span></td><td><svg viewBox="0 0 90 24" width="90" height="24" style="display:block"><polyline points="0,18 10,18 16,10 26,14 32,8 42,12 48,6 58,9 64,4 74,7 80,3 90,5" fill="none" stroke="#E8491D" stroke-width="1.8"/></svg></td><td class="num">9,210</td><td class="num">1,208</td><td class="num">724</td><td class="num">198</td><td class="num">7.9%</td><td><span class="chip" style="color:var(--ok)">Active</span></td></tr>
+                  <tr><td style="display:flex;align-items:center;gap:10px"><div class="thumb"></div><span style="font-weight:600;color:var(--ink)">Diwali picks — sitewide</span></td><td><svg viewBox="0 0 90 24" width="90" height="24" style="display:block"><polyline points="0,17 10,15 16,18 26,12 32,15 42,9 48,12 58,7 64,10 74,5 80,8 90,4" fill="none" stroke="#E8491D" stroke-width="1.8"/></svg></td><td class="num">7,410</td><td class="num">1,051</td><td class="num">602</td><td class="num">164</td><td class="num">8.1%</td><td><span class="chip" style="color:var(--i4)">Ended</span></td></tr>
+                  <tr><td style="display:flex;align-items:center;gap:10px"><div class="thumb"></div><span style="font-weight:600;color:var(--ink)">Winter edit — new in</span></td><td><svg viewBox="0 0 90 24" width="90" height="24" style="display:block"><polyline points="0,19 10,17 16,19 26,14 32,16 42,11 48,13 58,9 64,11 74,7 80,9 90,5" fill="none" stroke="#E8491D" stroke-width="1.8"/></svg></td><td class="num">5,830</td><td class="num">876</td><td class="num">431</td><td class="num">92</td><td class="num">7.4%</td><td><span class="chip" style="color:var(--i4)">Ended</span></td></tr>
+                  <tr><td style="display:flex;align-items:center;gap:10px"><div class="thumb"></div><span style="font-weight:600;color:var(--ink)">Buy 2 get 1 — lipsticks</span></td><td><svg viewBox="0 0 90 24" width="90" height="24" style="display:block"><polyline points="0,18 10,16 16,18 26,13 32,15 42,10 48,12 58,8 64,10 74,6 80,8 90,4" fill="none" stroke="#E8491D" stroke-width="1.8"/></svg></td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">—</td><td><span class="chip" style="color:var(--i3)">Draft</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── INSIGHT ADDITIONS ────────────────────────────────── -->
+<div class="section">
+  <div class="st"><h2>Insight additions to dashboards</h2><span>recency · follower growth · best time · period compare · returning shoppers</span></div>
+  <div class="frames">
+    <div class="frame">
+      <div class="fl"><b>Creator dashboard · additions</b><em>390 × 820</em></div>
+      <div class="f-mobile"><div class="scroll"><div class="shell">
+        <div class="mbt"><h1>Analytics</h1><div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-9-9" stroke-linecap="round"/><path d="M21 3v6h-6"/></svg></div></div>
+        <div style="padding:8px 16px"><div class="seg"><button>Today</button><button class="active">30 days</button><button>90 days</button></div></div>
+        <div style="padding:0 16px">
+          <div class="pulse">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div><div style="font-size:11px;color:var(--i4);font-weight:600;text-transform:uppercase;letter-spacing:.04em">Last 24 hours</div><div style="display:flex;gap:14px;margin-top:6px"><div><div style="font-size:18px;font-weight:750;color:var(--ink)">1,204</div><div style="font-size:10.5px;color:var(--i4)">views</div></div><div><div style="font-size:18px;font-weight:750;color:var(--ink)">96</div><div style="font-size:10.5px;color:var(--i4)">engagements</div></div><div><div style="font-size:18px;font-weight:750;color:var(--ink)">31</div><div style="font-size:10.5px;color:var(--i4)">opens</div></div><div><div style="font-size:18px;font-weight:750;color:var(--ink)">12</div><div style="font-size:10.5px;color:var(--i4)">clicks</div></div></div></div>
+              <span class="chip" style="color:var(--ok)">live</span>
+            </div>
+          </div>
+        </div>
+        <div style="padding:0 16px">
+          <div class="card" style="padding:14px">
+            <h3>Follower growth <span class="hint">30 days</span></h3>
+            <svg viewBox="0 0 340 90" width="100%" style="display:block">
+              <g stroke="#292929" stroke-width="1"><line x1="0" y1="30" x2="340" y2="30"/><line x1="0" y1="60" x2="340" y2="60"/></g>
+              <path d="M0,68 L20,66 L40,67 L60,64 L80,62 L100,60 L120,58 L140,55 L160,52 L180,49 L200,45 L220,41 L240,38 L260,34 L280,30 L300,26 L320,22 L340,18" fill="none" stroke="#E8491D" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10.5px;color:var(--i4)"><span>Oct 10</span><span>Nov 8</span></div>
+            <div style="margin-top:8px;font-size:12.5px;color:var(--i3)">+342 followers this period · 28.4% visit→follow</div>
+          </div>
+        </div>
+        <div style="padding:0 16px">
+          <div class="card" style="padding:14px">
+            <h3>Best time to post <span class="hint">views by hour</span></h3>
+            <div style="display:flex;align-items:flex-end;gap:3px;height:80px">
+              <div style="flex:1;height:28%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:22%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:20%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:26%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:34%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:42%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:50%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:62%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:74%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:100%;background:var(--cta);border-radius:3px 3px 0 0"></div><div style="flex:1;height:86%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:70%;background:var(--accent);border-radius:3px 3px 0 0"></div><div style="flex:1;height:56%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:44%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div><div style="flex:1;height:36%;background:var(--accent);opacity:.5;border-radius:3px 3px 0 0"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10.5px;color:var(--i4)"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>11p</span></div>
+            <div style="margin-top:8px;font-size:12.5px;color:var(--i3)">Peak 7–8 PM — post 30 min before.</div>
+          </div>
+        </div>
+        <div style="padding:0 16px 20px">
+          <div class="card" style="padding:14px">
+            <h3>Compare periods</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px"><span class="chip" style="background:var(--ink);color:#000;border-color:var(--ink)">This period</span><span class="chip">Previous</span><span class="chip">Overlay</span></div>
+            <svg viewBox="0 0 340 100" width="100%" style="display:block">
+              <g stroke="#292929" stroke-width="1"><line x1="0" y1="33" x2="340" y2="33"/><line x1="0" y1="66" x2="340" y2="66"/></g>
+              <path d="M0,72 L20,68 L40,70 L60,60 L80,64 L100,54 L120,58 L140,48 L160,52 L180,42 L200,46 L220,36 L240,40 L260,30 L280,34 L300,24 L320,28 L340,18" fill="none" stroke="#E8491D" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M0,80 L20,78 L40,79 L60,73 L80,75 L100,69 L120,71 L140,65 L160,67 L180,61 L200,63 L220,57 L240,59 L260,53 L280,55 L300,49 L320,51 L340,45" fill="none" stroke="#5D5D5D" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"/>
+              <g font-size="10" fill="#5D5D5D"><text x="14" y="26" fill="#E8491D">This</text><text x="64" y="26">Previous</text></g>
+            </svg>
+          </div>
+        </div>
+        <div class="mbnav">
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search</button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Post</button>
+          <button class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 8v13h16V8z"/><path d="M9 21v-7h6v7"/></svg>Profile</button>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="frame">
+      <div class="fl"><b>Brand dashboard · additions</b><em>390 × 820</em></div>
+      <div class="f-mobile"><div class="scroll"><div class="shell">
+        <div class="mbt"><h1>Brand dashboard</h1><div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-9-9" stroke-linecap="round"/><path d="M21 3v6h-6"/></svg></div></div>
+        <div style="padding:8px 16px"><div class="seg"><button>7D</button><button class="active">30D</button><button>90D</button></div></div>
+        <div class="strip">
+          <div class="mkpi"><div class="l">Impressions</div><div class="v">48.2k</div><div class="d up">▲ 12%</div></div>
+          <div class="mkpi"><div class="l">Product opens</div><div class="v">6.1k</div><div class="d up">▲ 8.3%</div></div>
+          <div class="mkpi"><div class="l">Returning shoppers</div><div class="v">34%</div><div class="d up">▲ 2.1pt</div></div>
+          <div class="mkpi"><div class="l">Store clicks</div><div class="v">2.3k</div><div class="d up">▲ 7.1%</div></div>
+          <div class="mkpi"><div class="l">Coupon copies</div><div class="v">512</div><div class="d up">▲ 22.4%</div></div>
+        </div>
+        <div style="padding:0 16px">
+          <div class="pulse">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div><div style="font-size:11px;color:var(--i4);font-weight:600;text-transform:uppercase;letter-spacing:.04em">Last 24 hours</div><div style="display:flex;gap:14px;margin-top:6px"><div><div style="font-size:18px;font-weight:750;color:var(--ink)">3,842</div><div style="font-size:10.5px;color:var(--i4)">impressions</div></div><div><div style="font-size:18px;font-weight:750;color:var(--ink)">488</div><div style="font-size:10.5px;color:var(--i4)">opens</div></div><div><div style="font-size:18px;font-weight:750;color:var(--ink)">176</div><div style="font-size:10.5px;color:var(--i4)">clicks</div></div><div><div style="font-size:18px;font-weight:750;color:var(--ink)">41</div><div style="font-size:10.5px;color:var(--i4)">coupons</div></div></div></div>
+              <span class="chip" style="color:var(--ok)">live</span>
+            </div>
+          </div>
+        </div>
+        <div style="padding:0 16px">
+          <div class="card" style="padding:14px">
+            <h3>Returning shoppers <span class="hint">30 days</span></h3>
+            <div style="display:flex;align-items:center;gap:16px">
+              <div style="position:relative;width:84px;height:84px">
+                <svg viewBox="0 0 84 84" width="84" height="84">
+                  <circle cx="42" cy="42" r="36" fill="none" stroke="#292929" stroke-width="10"/>
+                  <circle cx="42" cy="42" r="36" fill="none" stroke="#E8491D" stroke-width="10" stroke-dasharray="226" stroke-dashoffset="149" transform="rotate(-90 42 42)"/>
+                </svg>
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:750;color:var(--ink)">34%</div>
+              </div>
+              <div style="font-size:12.5px;color:var(--i3);line-height:1.6">2,089 of 6,143 opens came from viewers who opened a product before.<br><span style="color:var(--ok);font-weight:650">▲ 2.1pt</span> vs previous period</div>
+            </div>
+          </div>
+        </div>
+        <div style="padding:0 16px 20px">
+          <div class="card" style="padding:14px">
+            <h3>Deal lifetime benchmark</h3>
+            <div style="font-size:12.5px;color:var(--i3);line-height:1.6">Peak engagement on <b style="color:var(--ink)">day 4</b> after publishing. Your best performers post <b style="color:var(--ink)">weekly</b>.</div>
+            <div style="display:flex;gap:4px;margin-top:10px">
+              <span class="chip" style="color:var(--i3)">avg peak day 4</span>
+              <span class="chip" style="color:var(--i3)">decay ~60% by day 15</span>
+            </div>
+          </div>
+        </div>
+        <div class="mbnav">
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search</button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Post</button>
+          <button class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9 12 4l9 5v11H3z"/><path d="M7 21v-8h10v8"/></svg>Brand</button>
+        </div>
+      </div></div></div>
+    </div>
+  </div>
+</div>
+
+<div style="max-width:1280px;margin:0 auto;padding-top:8px;border-top:1px solid var(--line)">
+  <p style="color:var(--i4);font-size:13px;line-height:1.6">Preview v5 — per-deal analytics, all-deals analytics, and the new insight cards (recency pulse, follower growth, best time-to-post, period compare, returning shoppers). Data illustrative.</p>
+</div>
+</body>
+</html>

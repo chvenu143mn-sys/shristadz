@@ -316,8 +316,29 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     notes: "Brand dashboard analytics (ownership-guarded RPC).",
     defaults: { GET: userRead(60) },
   },
+  {
+    pattern: "/api/brand/deals-analytics",
+    category: "analytics",
+    auth: "authenticated",
+    notes: "Brand all-deals analytics.",
+    defaults: { GET: userRead(60) },
+  },
+  {
+    pattern: "/api/brand/deals/[id]/analytics",
+    category: "analytics",
+    auth: "authenticated",
+    notes: "Brand per-deal analytics.",
+    defaults: { GET: userRead(60) },
+  },
 
   /* creator */
+  {
+    pattern: "/api/creator/analytics/insights",
+    category: "analytics",
+    auth: "authenticated",
+    notes: "Creator insight cards (pulse, follower growth, best time).",
+    defaults: { GET: userRead(60) },
+  },
   {
     pattern: "/api/creator/analytics",
     category: "analytics",

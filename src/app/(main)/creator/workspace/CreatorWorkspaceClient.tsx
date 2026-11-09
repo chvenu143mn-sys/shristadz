@@ -212,12 +212,12 @@ export default function CreatorWorkspaceClient({
               aria-selected={activeTab === "analytics"}
               onClick={() => setActiveTab("analytics")}
               className="wk-tabsBtn"
-              disabled={!entitlements.analytics}
-              style={!entitlements.analytics ? { opacity: 0.75 } : undefined}
+              disabled={!entitlements.analytics && !analyticsPreview}
+              style={!entitlements.analytics && !analyticsPreview ? { opacity: 0.75 } : undefined}
             >
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                 Analytics
-                {!entitlements.analytics && (
+                {!entitlements.analytics && !analyticsPreview && (
                   <>
                     <Lock size={13} strokeWidth={2} aria-hidden />
                     <span style={{ fontSize: 12, opacity: 0.9 }}>(upgrade)</span>
@@ -331,7 +331,7 @@ export default function CreatorWorkspaceClient({
           )}
 
           {activeTab === "analytics" &&
-            (entitlements.analytics ? (
+            (entitlements.analytics || analyticsPreview ? (
               analyticsPreview ? (
                 <WorkspaceAnalyticsV2 quota={quota} subscription={subscription} />
               ) : (

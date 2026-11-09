@@ -28,6 +28,7 @@ import type { FullAnalytics } from "@/lib/analytics/payload";
 import { RANGE_IDS, type RangeId } from "@/lib/analytics/range";
 import { fillIstDaySeries } from "@/lib/analytics/series";
 import { colors as C } from "@/design-system";
+import { AllVideos } from "./AllVideos";
 
 type DayRow = FullAnalytics["daily"][number];
 
@@ -191,14 +192,27 @@ export function WorkspaceAnalyticsV2({ quota, subscription }: Props) {
   const [metric, setMetric] = useState<ChartMetricKey>("views");
   const [topMetric, setTopMetric] = useState<TopMetricKey>("views");
   const [daySel, setDaySel] = useState<string | null>(null);
+  const [section, setSection] = useState<"overview" | "videos">("overview");
+  const [insights, setInsights] = useState<{
+    last24h: { views: number; engagements: number; opens: number; clicks: number };
+    dailyFollows: Array<{ day: string; follows: number }>;
+    hourlyViews: Array<{ hour: number; views: number }>;
+  } | null>(null);
 
   const load = useCallback(async () => {
     setStatus("loading");
     try {
-      const res = await fetch(`/api/creator/analytics?range=${rangeId}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = (await res.json()) as { analytics: FullAnalytics };
+      const [mainRes, insightsRes] = await Promise.all([
+        fetch(`/api/creator/analytics?range=${rangeId}`, { cache: "no-store" }),
+        fetch(`/api/creator/analytics/insights?range=${rangeId}`, { cache: "no-store" }),
+      ]);
+      if (!mainRes.ok) throw new Error(`HTTP ${mainRes.status}`);
+      const json = (await mainRes.json()) as { analytics: FullAnalytics };
       setData(json.analytics);
+      if (insightsRes.ok) {
+        const ij = (await insightsRes.json()) as { insights: typeof insights };
+        setInsights(ij.insights);
+      }
       setDaySel(null);
       setStatus("ready");
     } catch {
@@ -280,6 +294,44 @@ export function WorkspaceAnalyticsV2({ quota, subscription }: Props) {
 
   const viewerTotal = (data?.viewers.newViewers ?? 0) + (data?.viewers.returningViewers ?? 0);
 
+  if (section === "videos" && data) {
+    return (
+      <div className="flex flex-col gap-5" aria-busy={status === "loading"}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[28px] font-bold tracking-tight text-ink">Analytics</h2>
+            <p className="mt-1 text-label text-ink-3">{data.range.label}</p>
+          </div>
+          <a
+            className="inline-flex items-center gap-1.5 rounded-rmd border border-line-strong px-3.5 py-2 text-label font-semibold text-ink-2 hover:text-ink"
+            href={`/api/creator/analytics/export?range=${rangeId}`}
+          >
+            <Download size={14} /> CSV
+          </a>
+        </div>
+        <div className="overflow-x-auto pb-1">
+          <Seg options={RANGE_BUTTONS} value={rangeId} onChange={(v) => setRangeId(v)} />
+        </div>
+        <div className="flex items-center gap-1 border-b border-line pb-3">
+          {(["overview", "videos"] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSection(s)}
+              className={`rounded-rmd px-3.5 py-1.5 text-label font-semibold transition-colors ${
+                section === s ? "" : "text-ink-3 hover:text-ink"
+              }`}
+              style={section === s ? { background: C.accentSoft, color: C.accent } : undefined}
+            >
+              {s === "overview" ? "Overview" : "All videos"}
+            </button>
+          ))}
+        </div>
+        <AllVideos data={data} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5" aria-busy={status === "loading"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -300,6 +352,22 @@ export function WorkspaceAnalyticsV2({ quota, subscription }: Props) {
 
       <div className="overflow-x-auto pb-1">
         <Seg options={RANGE_BUTTONS} value={rangeId} onChange={(v) => setRangeId(v)} />
+      </div>
+
+      <div className="flex items-center gap-1 border-b border-line pb-3">
+        {(["overview", "videos"] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setSection(s)}
+            className={`rounded-rmd px-3.5 py-1.5 text-label font-semibold transition-colors ${
+              section === s ? "" : "text-ink-3 hover:text-ink"
+            }`}
+            style={section === s ? { background: C.accentSoft, color: C.accent } : undefined}
+          >
+            {s === "overview" ? "Overview" : "All videos"}
+          </button>
+        ))}
       </div>
 
       {status === "loading" && !data && (
@@ -344,6 +412,76 @@ export function WorkspaceAnalyticsV2({ quota, subscription }: Props) {
               </div>
             ))}
           </div>
+
+          {insights && (
+            <>
+              <div className="rounded-rmd border border-line bg-surface-2 px-4 py-3.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-micro font-semibold uppercase tracking-[0.04em] text-ink-4">Last 24 hours</div>
+                    <div className="mt-2 flex gap-5">
+                      <div><div className="text-[18px] font-bold text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(insights.last24h.views)}</div><div className="text-[10.5px] text-ink-4">views</div></div>
+                      <div><div className="text-[18px] font-bold text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(insights.last24h.engagements)}</div><div className="text-[10.5px] text-ink-4">engagements</div></div>
+                      <div><div className="text-[18px] font-bold text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(insights.last24h.opens)}</div><div className="text-[10.5px] text-ink-4">opens</div></div>
+                      <div><div className="text-[18px] font-bold text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(insights.last24h.clicks)}</div><div className="text-[10.5px] text-ink-4">clicks</div></div>
+                    </div>
+                  </div>
+                  <span className="rounded-full border border-line px-2.5 py-1 text-micro font-semibold text-ok">live</span>
+                </div>
+              </div>
+
+              <Card title="Follower growth" meta={rangeText}>
+                <svg viewBox="0 0 340 90" width="100%" style={{ display: "block" }}>
+                  <g stroke="#292929" strokeWidth={1}><line x1="0" y1="30" x2="340" y2="30" /><line x1="0" y1="60" x2="340" y2="60" /></g>
+                  <polyline
+                    points={(() => {
+                      const s = insights.dailyFollows;
+                      if (s.length < 2) return "";
+                      const max = Math.max(1, ...s.map((r) => r.follows));
+                      return s.map((r, i) => `${(i / (s.length - 1)) * 340},${86 - (r.follows / max) * 62}`).join(" ");
+                    })()}
+                    fill="none"
+                    stroke={C.accent}
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <div className="mt-1 flex justify-between text-[10.5px] text-ink-4">
+                  <span>{insights.dailyFollows[0]?.day ?? "start"}</span>
+                  <span>{insights.dailyFollows[insights.dailyFollows.length - 1]?.day ?? "now"}</span>
+                </div>
+                <div className="mt-2 text-[12.5px] text-ink-3">
+                  +{insights.dailyFollows.reduce((s, r) => s + r.follows, 0)} follows in this period
+                </div>
+              </Card>
+
+              <Card title="Best time to post" meta="views by hour">
+                <div className="flex items-end gap-[3px] h-20">
+                  {Array.from({ length: 24 }, (_, h) => {
+                    const v = insights.hourlyViews.find((r) => r.hour === h)?.views ?? 0;
+                    const max = Math.max(1, ...insights.hourlyViews.map((r) => r.views));
+                    const peak = v === max && v > 0;
+                    return (
+                      <div
+                        key={h}
+                        className="flex-1 rounded-t-[3px]"
+                        style={{ height: `${Math.max(6, Math.round((v / max) * 100))}%`, background: peak ? C.accentCta : C.accent, opacity: v === 0 ? 0.35 : 1 }}
+                        title={`${h}:00 — ${v} views`}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="mt-1 flex justify-between text-[10.5px] text-ink-4"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>11p</span></div>
+                <div className="mt-2 text-[12.5px] text-ink-3">
+                  {(() => {
+                    const max = Math.max(0, ...insights.hourlyViews.map((r) => r.views));
+                    const peak = insights.hourlyViews.find((r) => r.views === max && max > 0);
+                    return peak ? <>Peak {peak.hour}:00–{peak.hour + 1}:00 — post 30 min before.</> : <>Not enough views yet this period.</>;
+                  })()}
+                </div>
+              </Card>
+            </>
+          )}
 
           <Card title="Engagements" meta="share of views">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

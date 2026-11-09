@@ -6,6 +6,31 @@ import { colors as C } from "@/design-system";
 
 type BrandRange = "d7" | "d30" | "d90";
 
+type DealStats = {
+  deal_id: string;
+  title: string;
+  status: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  published_at: string;
+  impressions: number;
+  opens: number;
+  clicks: number;
+  coupons: number;
+  lifetime: Array<{ day_offset: number; impressions: number; opens: number }>;
+};
+
+type DealsPayload = {
+  overall: {
+    impressions: number;
+    opens: number;
+    clicks: number;
+    coupons: number;
+    returningShopperPct: number;
+  };
+  deals: DealStats[];
+};
+
 type Dashboard = {
   totals: { impressions: number; opens: number; storeClicks: number; couponCopies: number };
   prevTotals: { impressions: number; opens: number; storeClicks: number; couponCopies: number };
@@ -92,15 +117,23 @@ function Kpi({ label, value, delta, icon }: { label: string; value: string; delt
 export function BrandDashboardClient() {
   const [range, setRange] = useState<BrandRange>("d30");
   const [data, setData] = useState<Dashboard | null>(null);
+  const [deals, setDeals] = useState<DealsPayload | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [section, setSection] = useState<"dashboard" | "deals">("dashboard");
+  const [dealFilter, setDealFilter] = useState<"all" | "active" | "ended" | "draft">("all");
 
   const load = useCallback(async () => {
     setStatus("loading");
     try {
-      const res = await fetch(`/api/brand/dashboard?range=${range}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const [res, dealsRes] = await Promise.all([
+        fetch(`/api/brand/dashboard?range=${range}`, { cache: "no-store" }),
+        fetch(`/api/brand/deals-analytics?range=${range}`, { cache: "no-store" }),
+      ]);
+      if (!res.ok || !dealsRes.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as { dashboard: Dashboard };
+      const dj = (await dealsRes.json()) as { deals: DealsPayload };
       setData(json.dashboard);
+      setDeals(dj.deals);
       setStatus("ready");
     } catch {
       setStatus("error");
@@ -138,6 +171,22 @@ export function BrandDashboardClient() {
         </div>
       </div>
 
+      <div className="flex items-center gap-1 border-b border-line pb-3">
+        {(["dashboard", "deals"] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => setSection(s)}
+            className={`rounded-rmd px-3.5 py-1.5 text-label font-semibold transition-colors ${
+              section === s ? "" : "text-ink-3 hover:text-ink"
+            }`}
+            style={section === s ? { background: C.accentSoft, color: C.accent } : undefined}
+          >
+            {s === "dashboard" ? "Dashboard" : "All deals"}
+          </button>
+        ))}
+      </div>
+
       {status === "loading" && (
         <div className="flex items-center gap-2 rounded-rmd border border-line bg-surface px-4 py-6 text-label text-ink-3">
           <RefreshCw size={15} className="animate-spin" /> Loading brand analytics…
@@ -163,7 +212,57 @@ export function BrandDashboardClient() {
             <Kpi label="Coupon copies" value={fmt(totals.couponCopies)} delta={pct(totals.couponCopies, prev?.couponCopies ?? 0)} icon={<Copy size={15} />} />
           </div>
 
-          {data.daily.length === 0 && data.products.length === 0 ? (
+          {section === "deals" ? (
+            <div className="flex flex-col gap-5">
+              <div>
+                <h2 className="text-[24px] font-bold tracking-tight text-ink">All deals</h2>
+                <p className="mt-1 text-label text-ink-3">{deals?.deals.length ?? 0} deals · tap a deal for per-deal analytics</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(["all", "active", "ended", "draft"] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setDealFilter(f)}
+                    className={`rounded-full px-3.5 py-1.5 text-label font-semibold transition-colors ${dealFilter === f ? "" : "border border-line text-ink-3 hover:text-ink"}`}
+                    style={dealFilter === f ? { background: C.ink, color: C.bg } : undefined}
+                  >
+                    {f === "all" ? "All" : f[0].toUpperCase() + f.slice(1)}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-col gap-3">
+                {(deals?.deals ?? [])
+                  .filter((d) => dealFilter === "all" || d.status.toLowerCase() === dealFilter)
+                  .map((d) => (
+                    <a
+                      key={d.deal_id}
+                      href={`/brand/deals/${d.deal_id}/analytics?range=${range}`}
+                      className="flex items-center gap-4 rounded-rmd border border-line bg-surface p-4 transition-colors hover:bg-surface-2"
+                    >
+                      <div className="h-10 w-10 rounded-r border border-line" style={{ background: "linear-gradient(135deg,#22262E,#14161B)" }} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-label font-semibold text-ink">{d.title}</div>
+                        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-ink-4">
+                          <span>{fmt(d.impressions)} impressions</span>
+                          <span>{fmt(d.opens)} opens</span>
+                          <span>{fmt(d.clicks)} clicks</span>
+                          <span>{fmt(d.coupons)} coupons</span>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <span className={`rounded-full border border-line px-2.5 py-1 text-micro font-semibold ${d.status.toLowerCase() === "active" ? "text-ok" : "text-ink-4"}`}>
+                          {d.status}
+                        </span>
+                      </div>
+                    </a>
+                  ))}
+              </div>
+              {(deals?.deals ?? []).filter((d) => dealFilter === "all" || d.status.toLowerCase() === dealFilter).length === 0 && (
+                <div className="rounded-rmd border border-line bg-surface px-5 py-10 text-center text-caption text-ink-4">No deals match this filter.</div>
+              )}
+            </div>
+          ) : data.daily.length === 0 && data.products.length === 0 ? (
             <div className="rounded-rmd border border-line bg-surface px-5 py-10 text-center">
               <p className="text-label text-ink-2">No product activity in this period yet</p>
               <p className="mt-1 text-caption text-ink-4">When viewers interact with your tagged products, it will show up here.</p>
@@ -216,6 +315,10 @@ export function BrandDashboardClient() {
                       <span className="font-semibold text-ink tabular-nums">
                         {totals.opens > 0 ? Math.round((100 * totals.storeClicks) / totals.opens * 10) / 10 : 0}%
                       </span>
+                    </div>
+                    <div className="flex items-center justify-between text-label">
+                      <span className="text-ink-2">Returning shoppers</span>
+                      <span className="font-semibold text-ink tabular-nums">{deals?.overall.returningShopperPct ?? 0}%</span>
                     </div>
                   </div>
                 </div>

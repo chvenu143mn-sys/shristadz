@@ -7,6 +7,8 @@ interface NetworkInformationLike {
   saveData?: boolean;
   effectiveType?: string;
   downlink?: number;
+  addEventListener?: (type: "change", listener: () => void) => void;
+  removeEventListener?: (type: "change", listener: () => void) => void;
 }
 
 export function useNetworkQuality(): { dataSaver: boolean; network: NetworkQuality } {

@@ -5,9 +5,9 @@ import { Captions, Pause, Play } from "lucide-react";
 import { sendFeedEvents } from "../interactions";
 import { recordVideoWatched } from "@/lib/pwa/engagement";
 import { trackFirstWatch, trackEvent } from "@/services/analytics";
-import { createHlsConfig } from "@/lib/hls-config";
 import { createPlaybackMetrics, REBUFFER_EVENT_THRESHOLD_MS } from "../playback/PlaybackMetrics";
 import { reportPlayback } from "../preload/playback-state";
+import { createHlsSession, type HlsFatalResult, type HlsSession } from "../playback/PlaybackManager";
 
 function currentDur(v: HTMLVideoElement | null): number | undefined {
   return v && Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : undefined;
@@ -35,9 +35,9 @@ type VideoSurfaceProps = {
 
 export function VideoSurface({ videoId, src, poster, captionSrc, label, active, shouldMount, preheat, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const hlsRef = useRef<import("hls.js").default | null>(null);
+  const sessionRef = useRef<HlsSession | null>(null);
   const attachedSourceRef = useRef<string | null>(null);
-  const attachingRef = useRef(false);
+  const pendingAttachRef = useRef(false);
   // Playback metrics are anchored at the engagement (active flip), not at
   // mount: firstFrameMs measures from when the slide became the active one,
   // so preheat lead time is not counted as cold-start latency.
@@ -49,8 +49,6 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
   const startedRef = useRef(false);
   const pausedByUserRef = useRef(false);
   const blockedRef = useRef(false);
-  const netRetryRef = useRef(0);
-  const mediaRetryRef = useRef(0);
   const pctRef = useRef(0);
   const progressSentRef = useRef(false);
   const secAccRef = useRef(0);
@@ -151,68 +149,28 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
   // (shouldMount false) unmounts the <video> before the media effect's cleanup
   // can run, so this always releases a live HLS instance on unmount.
   useEffect(() => () => {
-    if (hlsRef.current) {
-      hlsRef.current.destroy();
-      hlsRef.current = null;
-    }
+    sessionRef.current?.destroy();
+    sessionRef.current = null;
   }, []);
 
-  const attachHls = useCallback(
-    (video: HTMLVideoElement, url: string, HlsCtor: typeof import("hls.js").default) => {
-      if (!HlsCtor.isSupported()) {
-        setFailed(true);
-        return;
+  const handleFatal = useCallback(
+    (result: HlsFatalResult) => {
+      setFailed(true);
+      reportPlayback(false);
+      if (!reportedErrorRef.current) {
+        reportedErrorRef.current = true;
+        trackEvent({
+          name: "video_error",
+          properties: {
+            videoId,
+            type: result.type,
+            ...(result.code !== undefined ? { code: result.code } : {}),
+            ...(result.details !== undefined ? { details: result.details } : {}),
+          },
+        });
       }
-      netRetryRef.current = 0;
-      mediaRetryRef.current = 0;
-      const hls = new HlsCtor(createHlsConfig());
-      hls.loadSource(url);
-      hls.attachMedia(video);
-      hls.on(HlsCtor.Events.ERROR, (_event, data) => {
-        if (!data.fatal) return;
-        const fail = () => {
-          hls.destroy();
-          hlsRef.current = null;
-          setFailed(true);
-          reportPlayback(false);
-          if (!reportedErrorRef.current) {
-            reportedErrorRef.current = true;
-            trackEvent({
-              name: "video_error",
-              properties: {
-                videoId,
-                type: data.type,
-                ...(data.response?.code !== undefined ? { code: data.response.code } : {}),
-                ...(data.details !== undefined ? { details: data.details } : {}),
-              },
-            });
-          }
-        };
-        switch (data.type) {
-          case HlsCtor.ErrorTypes.NETWORK_ERROR:
-            if (netRetryRef.current < 3) {
-              netRetryRef.current += 1;
-              hls.startLoad();
-            } else {
-              fail();
-            }
-            break;
-          case HlsCtor.ErrorTypes.MEDIA_ERROR:
-            if (mediaRetryRef.current < 2) {
-              mediaRetryRef.current += 1;
-              hls.recoverMediaError();
-            } else {
-              fail();
-            }
-            break;
-          default:
-            fail();
-            break;
-        }
-      });
-      hlsRef.current = hls;
     },
-    []
+    [videoId]
   );
 
   useEffect(() => {
@@ -223,10 +181,8 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     engagedSrcRef.current = engage ? src : null;
 
     const teardown = () => {
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
+      sessionRef.current?.destroy();
+      sessionRef.current = null;
       attachedSourceRef.current = null;
     };
 
@@ -245,28 +201,36 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     // Keep silent while preheating; the sound effect governs playback.
     video.muted = true;
 
-    // hls.js is 569KB decoded / 179KB on the wire and only needed when an HLS
-    // stream actually attaches  -  load it on demand so non-video first views
-    // (settings-class pages prefetch the feed) never download the player.
+    // Centralized PlaybackManager owns the hls.js instance, retry policy and
+    // fatal handling; this component only guards which source is wanted.
     const attach = () => {
-      if (attachedSourceRef.current === src || attachingRef.current) return;
+      if (attachedSourceRef.current === src || pendingAttachRef.current) return;
       if (isHls) {
-        attachingRef.current = true;
+        pendingAttachRef.current = true;
         void (async () => {
           try {
-            const HlsCtor = (await import("hls.js")).default;
+            const session = await createHlsSession({
+              video,
+              src,
+              onFatal: handleFatal,
+            });
             // Cancel only when the slide stopped wanting this source (left the
             // window, or switched slides). A preheat -> active flip keeps
-            // engagedSrcRef === src, so the in-flight import still attaches.
-            if (engagedSrcRef.current !== src) return;
-            if (HlsCtor.isSupported()) {
-              attachHls(video, src, HlsCtor);
-            } else {
-              video.src = src;
+            // engagedSrcRef === src, so the in-flight session still attaches.
+            if (engagedSrcRef.current !== src) {
+              session?.destroy();
+              return;
             }
-            attachedSourceRef.current = src;
+            if (session) {
+              sessionRef.current = session;
+              attachedSourceRef.current = src;
+            } else {
+              // MSE/HLS unsupported: fall back to the native source.
+              video.src = src;
+              attachedSourceRef.current = src;
+            }
           } finally {
-            attachingRef.current = false;
+            pendingAttachRef.current = false;
           }
         })();
       } else {
@@ -382,7 +346,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       video.removeEventListener("error", onError);
       if (attachedSourceRef.current !== src) teardown();
     };
-  }, [active, preheat, shouldMount, src, isHls, attachHls, onAutoplayBlocked]);
+  }, [active, preheat, shouldMount, src, isHls, handleFatal, onAutoplayBlocked]);
 
   // blockedRef only guards the one-shot muted replay in tryPlay: an autoplay
   // block flips it, but it must not veto the sound prop, or the speaker toggle

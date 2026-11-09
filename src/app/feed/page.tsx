@@ -95,14 +95,20 @@ export default async function FeedPage({
   // not performed twice per cold request (session + feed).
   let viewerForFeed: { id: string } | null = null;
   if (tab === "following" || hasSession) {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (tab === "following" && !user) {
-      redirect(`/login?redirect=${encodeURIComponent("/feed?tab=following")}`);
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (tab === "following" && !user) {
+        redirect(`/login?redirect=${encodeURIComponent("/feed?tab=following")}`);
+      }
+      viewerForFeed = user ? { id: user.id } : null;
+    } catch {
+      // Session lookup must never crash the feed render; loadFeed already
+      // tolerates a null viewer (anonymous fallback).
+      viewerForFeed = null;
     }
-    viewerForFeed = user ? { id: user.id } : null;
   }
 
   const fallback = { videos: [], viewerId: null, nextCursor: undefined };

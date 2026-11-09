@@ -1,9 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { Download, Check } from "lucide-react";
 import { useConsent } from "@/providers/consent-context";
 import { useContent } from "@/lib/use-content";
 import "@/features/legal/legal.css";
+
+type CookiesClientProps = {
+  policyVersion: string | null;
+  policyEffective: string | null;
+};
 
 type CookieCategory = {
   id: string;
@@ -90,7 +96,7 @@ function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onCh
   );
 }
 
-export default function CookiesClient() {
+export default function CookiesClient({ policyVersion, policyEffective }: CookiesClientProps) {
   const { states, setPurpose } = useConsent();
 
   const isOn = (purpose: "ANALYTICS" | "OPTIONAL_TRACKING") => states[purpose] === "granted";
@@ -143,7 +149,17 @@ export default function CookiesClient() {
     <main className="lg-shell lg-narrow">
       <h1 className="lg-h1">{t["cookiepolicy.title"]}</h1>
       <p className="lg-sub">{t["cookiepolicy.subtitle"]}</p>
-      <p className="lg-caption">{t["cookiepolicy.pending_version_note"]}</p>
+      {policyVersion ? (
+        <p className="lg-caption">
+          Cookie &amp; Tracking Policy · Version {policyVersion}
+          {policyEffective ? ` · Effective ${policyEffective}` : ""} ·{" "}
+          <Link href="/legal/cookie-tracking-policy" className="lg-link">
+            Read the full policy
+          </Link>
+        </p>
+      ) : (
+        <p className="lg-caption">{t["cookiepolicy.pending_version_note"]}</p>
+      )}
 
       <div className="lg-stack">
         {CATEGORIES.map((category) => (

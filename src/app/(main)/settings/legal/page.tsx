@@ -49,8 +49,15 @@ export default async function SettingsLegalPage() {
                   <span className="st-row-body">
                     <span className="st-row-title">{doc.title}</span>
                     <span className="st-legalMeta">
-                      {AUDIENCE_LABELS[doc.audience] ?? doc.audience}
-                      {doc.effectiveAt ? ` · ${doc.effectiveAt}` : ""}
+                      {AUDIENCE_LABELS[doc.audience] ?? doc.audience} · v
+                      {doc.latestVersion.replace("v", "")}
+                      {doc.effectiveAt
+                        ? ` · ${new Date(doc.effectiveAt).toLocaleDateString("en-US", {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          })}`
+                        : ""}
                     </span>
                   </span>
                   <span className="st-chevron">

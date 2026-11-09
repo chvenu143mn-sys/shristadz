@@ -9,6 +9,7 @@ import { useOptimisticSave } from "@/hooks/useOptimisticSave";
 import { useBack } from "@/hooks/useBack";
 import { enqueueEvent } from "@/lib/batch-events";
 import { trackFirstWatch } from "@/services/analytics";
+import { createHlsConfig } from "@/lib/hls-config";
 import type { SocialProof } from "../VideoPlayerPageClient";
 import { PlayerSurface } from "./parts/PlayerSurface";
 import { PlayerOverlay } from "./parts/PlayerOverlay";
@@ -66,7 +67,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
         const Hls = (await import("hls.js")).default;
         if (!mounted) return;
         if (Hls.isSupported()) {
-          const hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 10 });
+          const hls = new Hls(createHlsConfig({ lowLatencyMode: true, backBufferLength: 10 }));
           hlsRef.current = hls;
           hls.loadSource(hlsUrl);
           hls.attachMedia(video);

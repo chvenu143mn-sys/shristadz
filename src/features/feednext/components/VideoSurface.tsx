@@ -5,6 +5,7 @@ import { Captions, Pause, Play } from "lucide-react";
 import { sendFeedEvents } from "../interactions";
 import { recordVideoWatched } from "@/lib/pwa/engagement";
 import { trackFirstWatch } from "@/services/analytics";
+import { createHlsConfig } from "@/lib/hls-config";
 
 function currentDur(v: HTMLVideoElement | null): number | undefined {
   return v && Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : undefined;
@@ -22,13 +23,19 @@ type VideoSurfaceProps = {
    *  the poster image. Old/low-end phones cannot decode many HLS streams at
    *  once  -  this keeps scrolling smooth everywhere (TikTok mounts ~3). */
   shouldMount: boolean;
+  /** Attach this slide's source without playing (TikTok-style next-video
+   *  preheat) so the flip to active starts from a warm player. Gated by
+   *  shouldPreloadNext in FeedSnap; never plays on its own. */
+  preheat?: boolean;
   soundOn: boolean;
   onAutoplayBlocked: () => void;
 };
 
-export function VideoSurface({ videoId, src, poster, captionSrc, label, active, shouldMount, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
+export function VideoSurface({ videoId, src, poster, captionSrc, label, active, shouldMount, preheat, soundOn, onAutoplayBlocked }: VideoSurfaceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<import("hls.js").default | null>(null);
+  const attachedSourceRef = useRef<string | null>(null);
+  const attachingRef = useRef(false);
   const startedRef = useRef(false);
   const pausedByUserRef = useRef(false);
   const blockedRef = useRef(false);
@@ -124,6 +131,16 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     if (flashTimer.current) clearTimeout(flashTimer.current);
   }, []);
 
+  // Unmount-level safety net: a slide that leaves the rendered window entirely
+  // (shouldMount false) unmounts the <video> before the media effect's cleanup
+  // can run, so this always releases a live HLS instance on unmount.
+  useEffect(() => () => {
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+  }, []);
+
   const attachHls = useCallback(
     (video: HTMLVideoElement, url: string, HlsCtor: typeof import("hls.js").default) => {
       if (!HlsCtor.isSupported()) {
@@ -132,7 +149,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       }
       netRetryRef.current = 0;
       mediaRetryRef.current = 0;
-      const hls = new HlsCtor({ enableWorker: true, lowLatencyMode: false, backBufferLength: 90 });
+      const hls = new HlsCtor(createHlsConfig());
       hls.loadSource(url);
       hls.attachMedia(video);
       hls.on(HlsCtor.Events.ERROR, (_event, data) => {
@@ -171,47 +188,72 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !src) return;
+    if (!src) return;
 
-    const cleanup = () => {
+    const engage = !!video && shouldMount && (active || preheat);
+
+    const teardown = () => {
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
       }
+      attachedSourceRef.current = null;
     };
 
-    if (!active) {
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-      cleanup();
-      return cleanup;
+    if (!engage) {
+      // The <video> may already be unmounted (ref null) by the time this runs  - 
+      // teardown must still release the HLS instance.
+      video?.pause?.();
+      video?.removeAttribute?.("src");
+      video?.load?.();
+      teardown();
+      return;
     }
-    if (!shouldMount) return;
 
-    // Initial load: show the spinner until the first playable frame fires
-    // canplay/playing. Failed attaches clear it via onError/fail paths.
-    setBuffering(true);
     video.playsInline = true;
     video.preload = "auto";
+    // Keep silent while preheating; the sound effect governs playback.
+    video.muted = true;
 
     // hls.js is 569KB decoded / 179KB on the wire and only needed when an HLS
     // stream actually attaches  -  load it on demand so non-video first views
     // (settings-class pages prefetch the feed) never download the player.
     let cancelled = false;
-    if (isHls) {
-      void (async () => {
-        const HlsCtor = (await import("hls.js")).default;
-        if (cancelled) return;
-        if (HlsCtor.isSupported()) {
-          attachHls(video, src, HlsCtor);
-        } else {
-          video.src = src;
-        }
-      })();
-    } else {
-      video.src = src;
+    const attach = () => {
+      if (attachedSourceRef.current === src || attachingRef.current) return;
+      if (isHls) {
+        attachingRef.current = true;
+        void (async () => {
+          try {
+            const HlsCtor = (await import("hls.js")).default;
+            if (cancelled) return;
+            if (HlsCtor.isSupported()) {
+              attachHls(video, src, HlsCtor);
+            } else {
+              video.src = src;
+            }
+            attachedSourceRef.current = src;
+          } finally {
+            attachingRef.current = false;
+          }
+        })();
+      } else {
+        video.src = src;
+        attachedSourceRef.current = src;
+      }
+    };
+    attach();
+
+    if (!active) {
+      return () => {
+        cancelled = true;
+        if (attachedSourceRef.current !== src) teardown();
+      };
     }
+
+    // Initial load: show the spinner until the first playable frame fires
+    // canplay/playing. Failed attaches clear it via onError/fail paths.
+    setBuffering(true);
 
     const tryPlay = async () => {
       if (startedRef.current || pausedByUserRef.current) return;
@@ -275,9 +317,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("canplay", onCanPlay);
       video.removeEventListener("error", onError);
-      cleanup();
+      if (attachedSourceRef.current !== src) teardown();
     };
-  }, [active, src, isHls, attachHls, onAutoplayBlocked]);
+  }, [active, preheat, shouldMount, src, isHls, attachHls, onAutoplayBlocked]);
 
   // blockedRef only guards the one-shot muted replay in tryPlay: an autoplay
   // block flips it, but it must not veto the sound prop, or the speaker toggle

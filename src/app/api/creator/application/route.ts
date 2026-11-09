@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
 import { validateCreatorApplicationFields } from "@/lib/applications";
+import { getServiceLegalRequirements } from "@/lib/legal";
 import type { Json } from "@/types/database.types";
 
 export async function GET(request: Request) {
@@ -53,6 +54,21 @@ export async function POST(request: Request) {
 
     const v = validated.value;
     const supabase = await createClient();
+
+    const serviceReqs = await getServiceLegalRequirements(supabase, "CREATOR_ONBOARDING");
+    const pendingLegal = serviceReqs.filter((d) => d.status === "NOT_ACCEPTED");
+    if (pendingLegal.length > 0) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "LEGAL_REQUIREMENT_PENDING",
+            message: "Accept the required policies before continuing",
+            documents: pendingLegal,
+          },
+        },
+        { status: 409 }
+      );
+    }
 
     // Presence-aware RPC payload: only keys the client sent are included.
     // Omitted = preserve (resubmission) / default (first submission); blank or

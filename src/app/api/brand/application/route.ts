@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email";
 import { mapSubmitError, validateBrandApplication } from "@/lib/applications";
+import { getServiceLegalRequirements } from "@/lib/legal";
 import { siteUrl } from "@/lib/site";
 
 const FRIENDLY_RPC_ERROR =
@@ -72,6 +73,20 @@ export async function POST(request: Request) {
     const v = validated.value;
 
     const supabase = await createClient();
+    const serviceReqs = await getServiceLegalRequirements(supabase, "BRAND_ONBOARDING");
+    const pendingLegal = serviceReqs.filter((d) => d.status === "NOT_ACCEPTED");
+    if (pendingLegal.length > 0) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "LEGAL_REQUIREMENT_PENDING",
+            message: "Accept the required policies before continuing",
+            documents: pendingLegal,
+          },
+        },
+        { status: 409 }
+      );
+    }
     const { data, error } = await supabase.rpc("submit_brand_application", {
       p_user_id: user.id,
       p_brand_name: v.brandName,

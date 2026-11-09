@@ -11,6 +11,8 @@ import {
   type CheckoutResult,
 } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { getServiceLegalRequirements } from "@/lib/legal";
 import { gateBillingPurchase } from "@/lib/billing-gate";
 import type { PlanId } from "@/lib/entitlements";
 import { isPlanId, planRank } from "@/lib/entitlements/types";
@@ -240,6 +242,25 @@ export async function POST(request: Request) {
         planId: typeof body === "object" && body ? (body.planId as string) : undefined,
       }).catch(() => {});
       return NextResponse.json({ error: { code: gate.code, message: gate.message } }, { status: 403 });
+    }
+
+    // Legal requirement gate (config-gated). Enforcement is server-side only:
+    // unpublished/disabled service requirements return nothing and never lock
+    // out users (see service_legal_enforcement).
+    const legalSupabase = await createClient();
+    const serviceReqs = await getServiceLegalRequirements(legalSupabase, "SUBSCRIPTION");
+    const pendingLegal = serviceReqs.filter((d) => d.status === "NOT_ACCEPTED");
+    if (pendingLegal.length > 0) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "LEGAL_REQUIREMENT_PENDING",
+            message: "Accept the required policies before continuing",
+            documents: pendingLegal,
+          },
+        },
+        { status: 409 }
+      );
     }
 
     // Validate request body

@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   }[],
 }));
 
+const legalMocks = vi.hoisted(() => ({ serviceReqs: [] as unknown[] }));
+
 // Razorpay subscription ids are `sub_` + 12 alphanumerics. The route rejects
 // anything shorter than 10 chars, so fixtures must use a realistic length.
 const REAL_SUB_ID = "sub_L5xQRjmOL2UZdK";
@@ -54,6 +56,14 @@ vi.mock("@/lib/supabase/admin", () => ({
   }),
 }));
 
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ rpc: async () => ({ data: [], error: null }) }),
+}));
+
+vi.mock("@/lib/legal", () => ({
+  getServiceLegalRequirements: async () => legalMocks.serviceReqs,
+}));
+
 function post(body: Record<string, unknown>) {
   return POST(
     new Request("http://localhost/api/billing/checkout", {
@@ -77,6 +87,7 @@ beforeEach(() => {
   mocks.status = { planStatus: "NONE", plan: "FREE", pendingSubscriptionId: null };
   mocks.hasPending = false;
   mocks.fetchCalls = [];
+  legalMocks.serviceReqs = [];
 
   vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_key");
   vi.stubEnv("RAZORPAY_KEY_SECRET", "test_secret");
@@ -109,6 +120,33 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+describe("POST /api/billing/checkout — legal requirement gate", () => {
+  it("409s with LEGAL_REQUIREMENT_PENDING when an enabled, unmet requirement exists", async () => {
+    legalMocks.serviceReqs = [
+      {
+        documentId: "d1",
+        slug: "subscription-refund-policy",
+        title: "Subscription & Refund Policy",
+        category: "TRANSACTIONAL",
+        latestVersionId: "v1",
+        latestVersion: "1.0",
+        status: "NOT_ACCEPTED",
+      },
+    ];
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.error.code).toBe("LEGAL_REQUIREMENT_PENDING");
+    expect(mocks.fetchCalls).toHaveLength(0); // no Razorpay call was made
+  });
+
+  it("proceeds when no requirement is pending", async () => {
+    legalMocks.serviceReqs = [];
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+    expect(res.status).toBe(200);
+  });
 });
 
 describe("POST /api/billing/checkout (subscriptions v2)", () => {

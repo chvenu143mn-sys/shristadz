@@ -51,10 +51,44 @@ describe("POST /api/brand/application", () => {
   });
 
   it("maps friendly RPC errors to 409 with the message", async () => {
-    h.rpc.mockResolvedValueOnce({ data: null, error: { message: "A review is already in progress for your application." } });
+    h.rpc.mockReset();
+    let n = 0;
+    h.rpc.mockImplementation(async () => {
+      n += 1;
+      if (n === 2) {
+        return { data: null, error: { message: "A review is already in progress for your application." } };
+      }
+      return { data: [], error: null }; // service requirements gate passes
+    });
     const res = await POST(req(payload));
     expect(res.status).toBe(409);
     expect((await res.json()).error).toMatch(/already in progress/);
+  });
+
+  it("409s with LEGAL_REQUIREMENT_PENDING when an enabled, unmet requirement exists", async () => {
+    const pending = [{
+      documentId: "d1", slug: "brand-seller-agreement", title: "Brand & Seller Agreement",
+      category: "CONTRACT", latestVersionId: "v1", latestVersion: "1.0", status: "NOT_ACCEPTED",
+    }];
+    h.rpc.mockImplementation(async (name: string) =>
+      name === "get_service_legal_requirements"
+        ? { data: pending, error: null }
+        : { data: { applicationId: "a1", status: "PENDING" }, error: null });
+    const res = await POST(req(payload));
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.error.code).toBe("LEGAL_REQUIREMENT_PENDING");
+    expect(body.error.documents).toHaveLength(1);
+    expect(h.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("proceeds when no requirement is pending (config missing or already accepted)", async () => {
+    h.rpc.mockImplementation(async (name: string) =>
+      name === "get_service_legal_requirements"
+        ? { data: [], error: null }
+        : { data: { applicationId: "a1", status: "PENDING" }, error: null });
+    const res = await POST(req(payload));
+    expect(res.status).toBe(201);
   });
 
   it("429s when rate-limited", async () => {

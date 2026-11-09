@@ -20,9 +20,15 @@ type EnforcementRow = {
   slug?: string;
 };
 
+type AdminDocumentRow = {
+  id: string;
+  title: string;
+  category?: string;
+};
+
 export default function LegalEnforcementPage() {
   const [rows, setRows] = useState<EnforcementRow[]>([]);
-  const [documents, setDocuments] = useState<Array<{ id: string; title: string }>>([]);
+  const [documents, setDocuments] = useState<AdminDocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,9 +114,11 @@ export default function LegalEnforcementPage() {
           onChange={(e) => setDraft((d) => ({ ...d, documentId: e.target.value }))}
         >
           <option value="">Select a legal document</option>
-          {documents.map((d) => (
-            <option key={d.id} value={d.id}>{d.title}</option>
-          ))}
+          {documents
+            .filter((d) => d.category !== "NOTICE")
+            .map((d) => (
+              <option key={d.id} value={d.id}>{d.title}</option>
+            ))}
         </select>
         <label className="flex items-center gap-2 text-label text-ink">
           <input type="checkbox" checked={draft.enabled} onChange={(e) => setDraft((d) => ({ ...d, enabled: e.target.checked }))} />

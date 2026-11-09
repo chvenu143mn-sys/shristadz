@@ -176,13 +176,21 @@ CREATE TABLE IF NOT EXISTS public.service_legal_enforcement (
 CREATE OR REPLACE FUNCTION public.service_enforcement_guard()
 RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public', 'pg_temp' AS $$
 BEGIN
-  IF NEW.enabled AND NOT EXISTS (
-    SELECT 1 FROM public.legal_document_versions vv
-    WHERE vv.document_id = NEW.document_id
-      AND vv.status = 'PUBLISHED'
-      AND (vv.effective_at IS NULL OR vv.effective_at <= now())
-  ) THEN
-    RAISE EXCEPTION 'cannot enable enforcement: document has no published effective version';
+  IF NEW.enabled THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.legal_document_versions vv
+      WHERE vv.document_id = NEW.document_id
+        AND vv.status = 'PUBLISHED'
+        AND (vv.effective_at IS NULL OR vv.effective_at <= now())
+    ) THEN
+      RAISE EXCEPTION 'cannot enable enforcement: document has no published effective version';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM public.legal_documents d
+      WHERE d.id = NEW.document_id AND d.category = 'NOTICE'
+    ) THEN
+      RAISE EXCEPTION 'cannot enable enforcement for a notice document';
+    END IF;
   END IF;
   NEW.updated_at := now();
   RETURN NEW;
@@ -249,8 +257,13 @@ DECLARE
   v_uid text := auth.uid()::text;
   v_policy uuid := coalesce(p_policy_version_id, public.current_cookie_policy_version());
   v_updated int;
+  v_birth date;
 BEGIN
   IF v_uid IS NULL OR v_uid = '' THEN RAISE EXCEPTION 'unauthenticated'; END IF;
+  SELECT "birthDate" INTO v_birth FROM "User" WHERE id = v_uid;
+  IF v_birth IS NOT NULL AND age(v_birth) < interval '18 years' THEN
+    RAISE EXCEPTION 'minors cannot grant consent';
+  END IF;
   IF p_purpose IS NULL OR p_purpose NOT IN (
     'PERSONALIZED_RECOMMENDATIONS','MARKETING_EMAIL','MARKETING_SMS','MARKETING_PUSH',
     'ANALYTICS','OPTIONAL_TRACKING','OTHER'

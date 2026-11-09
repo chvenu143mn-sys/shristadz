@@ -21,6 +21,8 @@ const DOCUMENT_TYPES = [
 
 const AUDIENCES = ["ALL_USERS", "USER", "CREATOR", "INFLUENCER", "BRAND", "SELLER", "AFFILIATE"];
 
+const CATEGORIES = ["CONTRACT", "NOTICE", "OPTIONAL_CONSENT", "TRANSACTIONAL"];
+
 export async function GET(request: Request) {
   try {
     const auth = await requireAdminWithRateLimit(request);
@@ -29,7 +31,7 @@ export async function GET(request: Request) {
     const admin = createAdminClient();
     const { data: documents, error } = await admin
       .from("legal_documents")
-      .select("id, slug, title, document_type, audience, is_required, requires_acceptance, default_reacceptance_behavior, is_active, created_at, updated_at")
+      .select("id, slug, title, document_type, category, audience, is_required, requires_acceptance, default_reacceptance_behavior, is_active, created_at, updated_at")
       .order("title", { ascending: true });
     if (error) throw error;
 
@@ -84,6 +86,7 @@ export async function POST(request: Request) {
     const title = typeof body?.title === "string" ? body.title.trim() : "";
     const slug = typeof body?.slug === "string" ? body.slug.trim().toLowerCase() : "";
     const documentType = body?.documentType;
+    const category = CATEGORIES.includes(body?.category) ? body.category : "CONTRACT";
     const audience = body?.audience ?? "ALL_USERS";
     const description = typeof body?.description === "string" ? body.description.trim() : null;
     const isRequired = body?.isRequired !== false;
@@ -124,6 +127,7 @@ export async function POST(request: Request) {
         slug,
         title,
         document_type: documentType,
+        category,
         audience,
         description,
         is_required: isRequired,
@@ -133,7 +137,7 @@ export async function POST(request: Request) {
         created_by: actorId,
         updated_by: actorId,
       })
-      .select("id, slug, title, document_type, audience")
+      .select("id, slug, title, document_type, category, audience")
       .single();
     if (docError) {
       if (docError.code === "23505") {

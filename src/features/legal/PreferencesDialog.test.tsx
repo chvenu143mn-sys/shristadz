@@ -63,6 +63,7 @@ function statusRoute(documents: unknown[]): Route {
           pendingRequirements: [],
           pendingNotifications: [],
           hasBlockingReacceptance: false,
+          hasDeclinedRequiredContract: false,
         },
         acceptances: [],
       },
@@ -498,6 +499,20 @@ describe("PreferencesDialog", () => {
     const review = banner.querySelector('a[href="/settings/legal/consent"]');
     expect(review).toBeTruthy();
     expect(banner.querySelector('a[href="/settings/account"]')).toBeTruthy();
+  });
+
+  it("does not trap the user when the only blocking contract was declined", async () => {
+    const rejectedDoc = { ...blockingDoc, status: "REJECTED" };
+    vi.stubGlobal("fetch", makeFetch([statusRoute([rejectedDoc]), consentRoute()]));
+
+    // Tracking is undecided, so the dialog legitimately shows for tracking
+    // choices — but the declined contract must not disable dismissal.
+    await renderDialog();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
+    );
   });
 
   it("renders notices as an informational review list with an Acknowledge action", async () => {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
-import { grantConsent, isConsentPurpose, withdrawConsent } from "@/lib/legal";
+import { grantConsent, isConsentPurpose, withdrawConsent, denyConsent } from "@/lib/legal";
 import { invalidateStatusCache } from "@/lib/legal-status-cache";
 import { applyHeaders, noStoreHeaders } from "@/lib/http";
 
@@ -49,14 +49,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Valid purpose required" }, { status: 400 });
     }
 
-    if (action !== "grant" && action !== "withdraw") {
+    if (action !== "grant" && action !== "withdraw" && action !== "deny") {
       return NextResponse.json({ error: "Valid action required" }, { status: 400 });
     }
 
     const results = await Promise.all(
-      purposes.map((purpose) =>
-        action === "grant" ? grantConsent(supabase, purpose) : withdrawConsent(supabase, purpose)
-      )
+      purposes.map((purpose) => {
+        if (action === "grant") return grantConsent(supabase, purpose);
+        if (action === "deny") return denyConsent(supabase, purpose);
+        return withdrawConsent(supabase, purpose);
+      })
     );
     // Consent changes affect the legal status surface (blocking reacceptance vs
     // opted-out state), so drop this user's cached status read.

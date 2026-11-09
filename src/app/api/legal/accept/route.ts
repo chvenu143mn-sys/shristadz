@@ -40,6 +40,11 @@ const LEGAL_GUARD_RESPONSES: Record<string, { status: number; code: string; erro
     code: "DOCUMENT_CLOSED",
     error: "That document is no longer accepting acceptances",
   },
+  "document is a notice; use acknowledge_notice": {
+    status: 409,
+    code: "DOCUMENT_IS_A_NOTICE",
+    error: "That document is a notice — acknowledge it instead",
+  },
   "document does not apply to this account": {
     status: 403,
     code: "DOCUMENT_NOT_APPLICABLE",

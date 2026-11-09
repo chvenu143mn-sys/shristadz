@@ -1326,14 +1326,14 @@ isOneToOne: false
                   ]
                 },"user_agreement_acceptances": {
                   Row: {
-                    "acceptance_method": string,"accepted_at": string,"document_id": string,"document_version_id": string,"id": string,"ip_address": string | null,"source": string,"user_agent": string | null,"user_id": string
+                    "acceptance_method": string,"accepted_at": string,"decision": string,"decided_at": string,"document_id": string,"document_version_id": string,"id": string,"ip_address": string | null,"source": string,"user_agent": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "acceptance_method"?: string,"accepted_at"?: string,"document_id": string,"document_version_id": string,"id"?: string,"ip_address"?: string | null,"source"?: string,"user_agent"?: string | null,"user_id": string
+                    "acceptance_method"?: string,"accepted_at"?: string,"decision"?: string,"decided_at"?: string,"document_id": string,"document_version_id": string,"id"?: string,"ip_address"?: string | null,"source"?: string,"user_agent"?: string | null,"user_id": string
                   }
                   Update: {
-                    "acceptance_method"?: string,"accepted_at"?: string,"document_id"?: string,"document_version_id"?: string,"id"?: string,"ip_address"?: string | null,"source"?: string,"user_agent"?: string | null,"user_id"?: string
+                    "acceptance_method"?: string,"accepted_at"?: string,"decision"?: string,"decided_at"?: string,"document_id"?: string,"document_version_id"?: string,"id"?: string,"ip_address"?: string | null,"source"?: string,"user_agent"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {

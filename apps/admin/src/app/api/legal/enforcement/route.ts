@@ -68,11 +68,14 @@ export async function PUT(request: Request) {
     const admin = createAdminClient();
     const { data: doc, error: docError } = await admin
       .from("legal_documents")
-      .select("id, title")
+      .select("id, title, category")
       .eq("id", documentId)
       .single();
     if (docError) {
       return adminError(request, "Document not found", 404);
+    }
+    if (doc.category === "NOTICE") {
+      return adminError(request, "Notices cannot be enforced as service requirements", 400);
     }
 
     const { data: inserted, error } = await admin

@@ -110,11 +110,13 @@ export function PreferencesDialog() {
     [notices, justAcknowledged]
   );
 
-  // Dismissal is only permitted when no blocking contract is pending —
-  // mandatory legal acceptance must never be bypassed via Escape or backdrop
-  // click. Notices never block. A previously DECLINED contract is handled by
-  // the DeclinedContractBanner, not by re-opening this wall on every load.
-  const canDismiss = blockingContracts.length === 0;
+  // Dismissal is only permitted when no *undecided* blocking contract is
+  // pending — mandatory legal acceptance must never be bypassed via Escape or
+  // backdrop click. Notices never block. A previously DECLINED contract is
+  // handled by the DeclinedContractBanner, not by re-opening this wall on
+  // every load, and it never traps the user in this dialog.
+  const pendingBlocking = blockingContracts.filter((doc) => !doc.rejected);
+  const canDismiss = pendingBlocking.length === 0;
 
   const show = shouldShowPreferences({
     armed,
@@ -122,7 +124,7 @@ export function PreferencesDialog() {
     pathname: pathname ?? "",
     analyticsEnabled,
     trackingDecided,
-    blockingCount: blockingContracts.filter((doc) => !doc.rejected).length,
+    blockingCount: pendingBlocking.length,
     policyUpdatePending,
     // Only ever consider showing AFTER the status payload has been fetched  - 
     // an undecided-looking gate before that is just "not loaded yet".
@@ -351,11 +353,12 @@ export function PreferencesDialog() {
         )
       );
 
-    // With required contracts pending, "Reject all" declines tracking but must
-    // NOT dismiss the mandatory acceptance wall (same asymmetry regulators
-    // fined Google/Meta for). The dialog stays open until the contracts are
-    // handled; without blocking contracts it behaves as before and dismisses.
-    if (blockingContracts.length > 0) {
+    // With *undecided* required contracts pending, "Reject all" declines
+    // tracking but must NOT dismiss the mandatory acceptance wall (same
+    // asymmetry regulators fined Google/Meta for). Declined contracts never
+    // trap the user here. Without undecided blocking contracts it behaves as
+    // before and dismisses.
+    if (pendingBlocking.length > 0) {
       if (!localOk) {
         void persistActions().then((rs) => setNotice(rs.every((r) => r.ok) ? "B" : "C"));
       }
@@ -384,7 +387,7 @@ export function PreferencesDialog() {
       <div className="lg-consent lg-dialog" ref={rootRef} role="dialog" aria-modal="true" aria-labelledby="lg-dialog-title" aria-describedby="lg-dialog-intro">
         <div className="lg-dialogHead">
           <p className="lg-dialogTitle" id="lg-dialog-title">{t["consent.dialog.title"]}</p>
-          {blockingContracts.length === 0 && (
+          {canDismiss && (
             <button
               type="button"
               className="lg-dialogClose"

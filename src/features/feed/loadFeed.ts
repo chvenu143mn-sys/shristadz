@@ -5,6 +5,7 @@ import { clampLimit } from "@/lib/validate";
 import { isStreamConfigured, signedEmbedUrl, signedStreamUrl } from "@/lib/bunny";
 import { cachedJson } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
+import { signFeedCursor, verifyFeedCursor } from "@/lib/feed-cursor";
 
 const FOLLOWING_IDS_LIMIT = 100;
 
@@ -124,9 +125,12 @@ export async function loadFeed(
   let cursorTs: string | null = null;
   let cursorId: string | null = null;
   if (cursor) {
-    const [ts, id] = cursor.split("|");
-    cursorTs = ts || null;
-    cursorId = id || null;
+    const decoded = verifyFeedCursor(cursor);
+    if (decoded) {
+      const [ts, id] = decoded.split("|");
+      cursorTs = ts || null;
+      cursorId = id || null;
+    }
   }
 
   const isAnonFeed = !user && !cursor && !creatorId && !categorySlug && !creatorIds && !skipAuth;
@@ -156,7 +160,8 @@ export async function loadFeed(
     }
     const feedPayload = data as { videos?: unknown; nextCursor?: string } | null;
     const videos = Array.isArray(feedPayload?.videos) ? feedPayload.videos : [];
-    const nextCursor = feedPayload?.nextCursor ?? undefined;
+    const rawCursor = feedPayload?.nextCursor ?? undefined;
+    const nextCursor = typeof rawCursor === "string" && rawCursor.length > 0 ? signFeedCursor(rawCursor) : undefined;
     return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
   };
 

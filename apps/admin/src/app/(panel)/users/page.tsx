@@ -386,7 +386,7 @@ export default function UsersPage() {
             <div className="flex flex-col gap-1.5 text-label">
               <span className="text-micro text-ink-3">New plan</span>
               <div className="flex gap-1.5">
-                {PLAN_ORDER.map((p) => (
+                {PLAN_ORDER.filter((p) => p !== "ELITE").map((p) => (
                   <button
                     key={p}
                     type="button"

@@ -308,6 +308,15 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: read(120) },
   },
 
+  /* brand */
+  {
+    pattern: "/api/brand/dashboard",
+    category: "analytics",
+    auth: "authenticated",
+    notes: "Brand dashboard analytics (ownership-guarded RPC).",
+    defaults: { GET: userRead(60) },
+  },
+
   /* creator */
   {
     pattern: "/api/creator/analytics",

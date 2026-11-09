@@ -1623,6 +1623,9 @@ isOneToOne: false
 "approve_notification_campaign":
 { Args: { "p_campaign_id": string }; Returns: boolean
                             },
+"brand_dashboard_stats":
+{ Args: { "p_since": string,"p_user_id": string }; Returns: Json
+                            },
 "cancel_notification_campaign":
 { Args: { "p_campaign_id": string }; Returns: boolean
                             },

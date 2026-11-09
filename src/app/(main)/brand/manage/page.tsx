@@ -39,6 +39,11 @@ export default async function BrandManagePage() {
         <Link href={`/brand/${user.id}`} style={{ display: "inline-flex", alignItems: "center", minHeight: 46, padding: "0 22px", borderRadius: R.rmd, background: C.accentCta, color: C.accentInk, fontWeight: 650, fontSize: 15, textDecoration: "none" }}>
           View public profile
         </Link>
+        {process.env.NEXT_PUBLIC_ANALYTICS_PREVIEW === "true" && (
+          <Link href="/brand/dashboard" style={{ display: "inline-flex", alignItems: "center", minHeight: 46, padding: "0 22px", borderRadius: R.rmd, border: `1px solid ${C.accent}`, color: C.accent, fontWeight: 650, fontSize: 15, textDecoration: "none" }}>
+            Preview analytics dashboard
+          </Link>
+        )}
         <Link href="/deals" style={{ display: "inline-flex", alignItems: "center", minHeight: 46, padding: "0 22px", borderRadius: R.rmd, border: `1px solid ${C.lineStrong}`, color: C.ink, fontWeight: 650, fontSize: 15, textDecoration: "none" }}>
           Deals
         </Link>

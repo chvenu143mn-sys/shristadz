@@ -7,6 +7,7 @@ import { Upload, BarChart3, Settings, FileText, Clock, ChevronRight, Activity, C
 import { useToast } from "@/lib/ui/Toast";
 import { Avatar } from "@/lib/ui/Avatar";
 import { WorkspaceAnalytics } from "./WorkspaceAnalytics";
+import { WorkspaceAnalyticsV2 } from "./WorkspaceAnalyticsV2";
 import { Entitlements } from "@/lib/entitlements/types";
 import { colors as C, radius as R } from "@/design-system";
 import { showFreeUpsell } from "./workspace-upsell";
@@ -43,6 +44,10 @@ export default function CreatorWorkspaceClient({
   const router = useRouter();
   const { toast } = useToast();
   const goBack = useBack("/feed");
+
+  // Design preview: NEXT_PUBLIC_ANALYTICS_PREVIEW=true swaps in the V2
+  // analytics layout. The flag is build-time only and never ships in prod.
+  const analyticsPreview = process.env.NEXT_PUBLIC_ANALYTICS_PREVIEW === "true";
 
   const [activeTab, setActiveTab] = useState<"overview" | "analytics">("overview");
 
@@ -327,7 +332,11 @@ export default function CreatorWorkspaceClient({
 
           {activeTab === "analytics" &&
             (entitlements.analytics ? (
-              <WorkspaceAnalytics quota={quota} subscription={subscription} />
+              analyticsPreview ? (
+                <WorkspaceAnalyticsV2 quota={quota} subscription={subscription} />
+              ) : (
+                <WorkspaceAnalytics quota={quota} subscription={subscription} />
+              )
             ) : (
               <div className="wk-panel wk-state" role="status">
                 <BarChart3 size={28} className="wk-stateIcon" aria-hidden />

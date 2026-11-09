@@ -30,6 +30,11 @@ describe("feed-cursor signing", () => {
     expect(verifyFeedCursor("a.b", KEY)).toBeNull();
   });
 
+  it("round-trips ranked cursors that carry a score segment", () => {
+    const raw = "2026-11-09T10:00:00Z|abc-123|0.817234";
+    expect(verifyFeedCursor(signFeedCursor(raw, KEY), KEY)).toBe(raw);
+  });
+
   it("legacy mode: no secret passes raw cursors through", () => {
     const raw = "2026-11-09T10:00:00Z|abc-123";
     expect(signFeedCursor(raw, "")).toBe(raw);

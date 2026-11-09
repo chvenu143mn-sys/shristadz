@@ -1819,6 +1819,9 @@ isOneToOne: false
 "get_feed_videos":
 { Args: { "p_category_slug"?: string,"p_creator_id"?: string,"p_creator_ids"?: (string)[],"p_cursor_id"?: string,"p_cursor_ts"?: string,"p_limit"?: number,"p_viewer_id"?: string }; Returns: Json
                            },
+"get_feed_videos_ranked":
+{ Args: { "p_category_slug"?: string,"p_creator_id"?: string,"p_creator_ids"?: (string)[],"p_cursor_id"?: string,"p_cursor_score"?: number,"p_cursor_ts"?: string,"p_limit"?: number,"p_viewer_id"?: string }; Returns: Json
+                           },
 "get_followers":
 { Args: { "p_cursor"?: string,"p_limit"?: number,"p_user_id": string }; Returns: Json
                            },

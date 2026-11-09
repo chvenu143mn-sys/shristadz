@@ -52,6 +52,20 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     "auth.signup.or_sign_up": "or sign up with",
     "auth.google_continue": "Continue with Google",
     "auth.forgot_link": "Forgot password?",
+    "auth.name_placeholder": "Full name",
+    "auth.username_placeholder": "Username",
+    "auth.username_hint": "Lowercase, numbers, underscores (3-30 chars)",
+    "auth.email_placeholder": "Email address",
+    "auth.password_placeholder": "Password",
+    "auth.confirm_password_placeholder": "Confirm password",
+    "auth.signup.create_button": "Create Account",
+    "auth.terms_prefix": "I agree to the ",
+    "auth.terms_service": "Terms of Service",
+    "auth.terms_and": " and the ",
+    "auth.terms_privacy": "Privacy Policy",
+    "auth.availability.checking": "Checking availability…",
+    "auth.show_password": "Show password",
+    "auth.hide_password": "Hide password",
     "auth.error.name_required": "Enter your name.",
     "auth.error.username_required": "Choose a username.",
     "auth.error.username_pattern": "Lowercase, numbers, underscores only (3-30 chars).",
@@ -60,7 +74,6 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     "auth.error.email_invalid": "That doesn't look like a valid email address.",
     "auth.error.passwords_mismatch": "Passwords don't match.",
     "auth.error.terms_required": "Agree to the Terms and Privacy Policy to continue.",
-    "auth.toast.check_inbox": "Check your inbox to continue.",
     "auth.toast.welcome": "Welcome to Getnayi",
   });
 
@@ -101,11 +114,10 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
           // Referral attribution is best-effort: private-mode or quota-blocked storage must not block email signup.
         }
       }
-      // The server deliberately hides whether this email already has an
-      // account (no enumeration), so the copy here  -  pulled from the result  - 
-      // stays true in both cases instead of implying a new account was made.
-      toast(result.error || t["auth.toast.check_inbox"]);
-      router.replace("/auth/verify-email");
+      // GoTrue accepted the request; delivery is asynchronous. Route to the
+      // verify screen (preserving the email) which explains next steps and
+      // offers resend — never claim a particular email was delivered.
+      router.replace(`/auth/verify-email?email=${encodeURIComponent(email.trim())}`);
       return;
     }
     if (result?.error) {

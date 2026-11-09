@@ -204,6 +204,23 @@
   color: var(--au-ink-3);
 }
 
+/* Dark-theme autofill: override the browser's default yellow/white fill so
+   typed/autofilled text stays visible on the dark canvas. */
+.au-input:-webkit-autofill,
+.au-input:-webkit-autofill:hover,
+.au-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--au-ink);
+  -webkit-box-shadow: 0 0 0 1000px transparent inset;
+  caret-color: var(--au-ink);
+  transition: background-color 9999s ease-out 0s;
+}
+
+.au-verifySuccess {
+  color: var(--au-ink);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .au-iconBtn {
   flex: none;
   display: flex;

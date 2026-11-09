@@ -11,7 +11,12 @@ export const metadata: Metadata = {
   description: "Verify your email address to activate your Getnayi account.",
 };
 
-export default function VerifyEmailPage() {
+export default async function VerifyEmailPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string }>;
+}) {
+  const { email } = await searchParams;
   return (
     <VerifyEmailGate>
       <main className="au-verifyRoot">
@@ -22,7 +27,13 @@ export default function VerifyEmailPage() {
           <AuthBrand />
           <h1 className="au-verifyTitle">Check your email</h1>
           <p className="au-verifySub">
-            If this address is new to Getnayi, we sent a confirmation link. Open it to finish setting up your account.
+            {email ? (
+              <>
+                We sent a confirmation link to <strong>{email}</strong>. Open it to finish setting up your account.
+              </>
+            ) : (
+              <>If this address is new to Getnayi, we sent a confirmation link. Open it to finish setting up your account.</>
+            )}{" "}
             Already have one here? Just sign in.
           </p>
 
@@ -50,7 +61,7 @@ export default function VerifyEmailPage() {
             </Link>
           </div>
 
-          <VerifyEmailResend />
+          <VerifyEmailResend initialEmail={email} />
 
           <div className="au-verifySupport">
             <h3 className="au-verifySupportHead">

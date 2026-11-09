@@ -1834,8 +1834,14 @@ isOneToOne: false
 "get_legal_document":
 { Args: { "p_slug": string }; Returns: Json
                            },
+"complete_google_profile":
+{ Args: { "p_name": string, "p_username": string }; Returns: Json
+                           },
 "get_me_data":
 { Args: { "p_user_id": string }; Returns: Json
+                           },
+"needs_profile_setup":
+{ Args: Record<string, never>; Returns: boolean
                            },
 "get_my_account_paths":
 { Args: Record<PropertyKey, never>; Returns: Json

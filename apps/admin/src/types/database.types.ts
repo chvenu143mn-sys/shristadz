@@ -644,14 +644,14 @@ isOneToOne: false
                   ]
                 },"legal_document_versions": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"change_severity": string,"change_summary": string | null,"content": string,"created_at": string,"created_by": string | null,"document_id": string,"effective_at": string | null,"id": string,"major_version": number,"minor_version": number,"published_at": string | null,"published_by": string | null,"requires_notification": boolean,"requires_reacceptance": boolean,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"superseded_at": string | null,"updated_at": string,"version": string | null
+                    "approved_at": string | null,"approved_by": string | null,"change_severity": string,"change_summary": string | null,"content": string,"content_hash": string | null,"created_at": string,"created_by": string | null,"document_id": string,"effective_at": string | null,"id": string,"major_version": number,"minor_version": number,"published_at": string | null,"published_by": string | null,"requires_notification": boolean,"requires_reacceptance": boolean,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"superseded_at": string | null,"updated_at": string,"version": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"change_severity"?: string,"change_summary"?: string | null,"content"?: string,"created_at"?: string,"created_by"?: string | null,"document_id": string,"effective_at"?: string | null,"id"?: string,"major_version"?: number,"minor_version"?: number,"published_at"?: string | null,"published_by"?: string | null,"requires_notification"?: boolean,"requires_reacceptance"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"superseded_at"?: string | null,"updated_at"?: string,"version"?: never
+                    "approved_at"?: string | null,"approved_by"?: string | null,"change_severity"?: string,"change_summary"?: string | null,"content"?: string,"content_hash"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_id": string,"effective_at"?: string | null,"id"?: string,"major_version"?: number,"minor_version"?: number,"published_at"?: string | null,"published_by"?: string | null,"requires_notification"?: boolean,"requires_reacceptance"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"superseded_at"?: string | null,"updated_at"?: string,"version"?: never
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"change_severity"?: string,"change_summary"?: string | null,"content"?: string,"created_at"?: string,"created_by"?: string | null,"document_id"?: string,"effective_at"?: string | null,"id"?: string,"major_version"?: number,"minor_version"?: number,"published_at"?: string | null,"published_by"?: string | null,"requires_notification"?: boolean,"requires_reacceptance"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"superseded_at"?: string | null,"updated_at"?: string,"version"?: never
+                    "approved_at"?: string | null,"approved_by"?: string | null,"change_severity"?: string,"change_summary"?: string | null,"content"?: string,"content_hash"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_id"?: string,"effective_at"?: string | null,"id"?: string,"major_version"?: number,"minor_version"?: number,"published_at"?: string | null,"published_by"?: string | null,"requires_notification"?: boolean,"requires_reacceptance"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"superseded_at"?: string | null,"updated_at"?: string,"version"?: never
                   }
                   Relationships: [
                     {
@@ -688,14 +688,14 @@ isOneToOne: false
                   ]
                 },"legal_documents": {
                   Row: {
-                    "audience": string,"created_at": string,"created_by": string | null,"default_reacceptance_behavior": string,"description": string | null,"document_type": string,"id": string,"is_active": boolean,"is_required": boolean,"requires_acceptance": boolean,"slug": string,"title": string,"updated_at": string,"updated_by": string | null
+                    "audience": string,"category": string,"created_at": string,"created_by": string | null,"default_reacceptance_behavior": string,"description": string | null,"document_type": string,"id": string,"is_active": boolean,"is_required": boolean,"requires_acceptance": boolean,"slug": string,"title": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "audience"?: string,"created_at"?: string,"created_by"?: string | null,"default_reacceptance_behavior"?: string,"description"?: string | null,"document_type": string,"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"requires_acceptance"?: boolean,"slug": string,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                    "audience"?: string,"category"?: string,"created_at"?: string,"created_by"?: string | null,"default_reacceptance_behavior"?: string,"description"?: string | null,"document_type": string,"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"requires_acceptance"?: boolean,"slug": string,"title": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "audience"?: string,"created_at"?: string,"created_by"?: string | null,"default_reacceptance_behavior"?: string,"description"?: string | null,"document_type"?: string,"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"requires_acceptance"?: boolean,"slug"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "audience"?: string,"category"?: string,"created_at"?: string,"created_by"?: string | null,"default_reacceptance_behavior"?: string,"description"?: string | null,"document_type"?: string,"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"requires_acceptance"?: boolean,"slug"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1358,14 +1358,14 @@ isOneToOne: false
                   ]
                 },"user_consents": {
                   Row: {
-                    "granted_at": string,"id": string,"purpose": string,"status": string,"updated_at": string,"user_id": string,"withdrawn_at": string | null
+                    "denied_at": string | null,"granted_at": string,"id": string,"policy_version_id": string | null,"purpose": string,"status": string,"updated_at": string,"user_id": string,"withdrawn_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "granted_at"?: string,"id"?: string,"purpose": string,"status"?: string,"updated_at"?: string,"user_id": string,"withdrawn_at"?: string | null
+                    "denied_at"?: string | null,"granted_at"?: string,"id"?: string,"policy_version_id"?: string | null,"purpose": string,"status"?: string,"updated_at"?: string,"user_id": string,"withdrawn_at"?: string | null
                   }
                   Update: {
-                    "granted_at"?: string,"id"?: string,"purpose"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string,"withdrawn_at"?: string | null
+                    "denied_at"?: string | null,"granted_at"?: string,"id"?: string,"policy_version_id"?: string | null,"purpose"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string,"withdrawn_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -1375,6 +1375,46 @@ isOneToOne: false
       referencedRelation: "User"
       referencedColumns: ["id"]
     }
+                  ]
+                },"service_legal_enforcement": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"document_id": string,"enabled": boolean,"service": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"document_id": string,"enabled"?: boolean,"service": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"document_id"?: string,"enabled"?: boolean,"service"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"user_legal_history": {
+                  Row: {
+                    "acceptance_method": string,"category": string | null,"content_hash": string | null,"created_at": string,"decision": string | null,"document_id": string | null,"document_version_id": string | null,"event_scope": string,"id": number,"ip_address": string | null,"policy_version_id": string | null,"purpose": string | null,"record_type": string,"request_key": string | null,"source": string,"status": string | null,"user_agent": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acceptance_method": string,"category"?: string | null,"content_hash"?: string | null,"created_at"?: string,"decision"?: string | null,"document_id"?: string | null,"document_version_id"?: string | null,"id"?: number,"ip_address"?: string | null,"policy_version_id"?: string | null,"purpose"?: string | null,"record_type": string,"request_key"?: string | null,"source": string,"status"?: string | null,"user_agent"?: string | null,"user_id": string
+                  }
+                  Update: never
+                  Relationships: [
+                    
+                  ]
+                },"user_notice_acknowledgements": {
+                  Row: {
+                    "ack_method": string | null,"ack_source": string | null,"acknowledged_at": string | null,"document_id": string,"document_version_id": string,"first_presented_at": string | null,"last_presented_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ack_method"?: string | null,"ack_source"?: string | null,"acknowledged_at"?: string | null,"document_id": string,"document_version_id": string,"first_presented_at"?: string | null,"last_presented_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "ack_method"?: string | null,"ack_source"?: string | null,"acknowledged_at"?: string | null,"last_presented_at"?: string | null
+                  }
+                  Relationships: [
+                    
                   ]
                 },"user_notification_preferences": {
                   Row: {
@@ -1653,7 +1693,7 @@ isOneToOne: false
 { Args: { "p_campaign_id": string }; Returns: boolean
                             },
 "accept_legal_version":
-{ Args: { "p_acceptance_method"?: string,"p_document_id": string,"p_source"?: string,"p_version_id": string }; Returns: Json
+{ Args: { "p_acceptance_method"?: string,"p_document_id": string,"p_request_id"?: string | null,"p_source"?: string,"p_version_id": string }; Returns: Json
                            },
 "acknowledge_legal_update":
 { Args: { "p_notification_id": string }; Returns: Json
@@ -2054,7 +2094,7 @@ isOneToOne: false
 { Args: { "p_since"?: string }; Returns: Json
                            },
 "grant_consent":
-{ Args: { "p_purpose": string }; Returns: Json
+{ Args: { "p_policy_version_id"?: string | null,"p_purpose": string,"p_request_id"?: string | null }; Returns: Json
                            },
 "increment_share_count":
 { Args: { "p_video_id": string }; Returns: Json
@@ -2260,13 +2300,31 @@ isOneToOne: false
 { Args: { "p_event_type": string,"p_notification_id": string,"p_user_id": string }; Returns: boolean
                             },
 "reject_legal_policy":
-{ Args: { "p_document_id": string,"p_version_id": string,"p_source"?: string,"p_acceptance_method"?: string }; Returns: Json
+{ Args: { "p_acceptance_method"?: string,"p_document_id": string,"p_request_id"?: string | null,"p_source"?: string,"p_version_id": string }; Returns: Json
                              },
 "sync_my_signup_birth_date":
 { Args: Record<PropertyKey, never>; Returns: boolean
                              },
 "withdraw_consent":
-{ Args: { "p_purpose": string }; Returns: Json
+{ Args: { "p_policy_version_id"?: string | null,"p_purpose": string,"p_request_id"?: string | null }; Returns: Json
+                           },
+"deny_consent":
+{ Args: { "p_policy_version_id"?: string | null,"p_purpose": string,"p_request_id"?: string | null }; Returns: Json
+                           },
+"current_cookie_policy_version":
+{ Args: Record<PropertyKey, never>; Returns: string | null
+                           },
+"mark_notice_presented":
+{ Args: { "p_request_id"?: string | null,"p_version_id": string }; Returns: Json
+                           },
+"get_my_legal_history":
+{ Args: { "p_limit"?: number,"p_offset"?: number }; Returns: Json
+                           },
+"get_service_legal_requirements":
+{ Args: { "p_service": string }; Returns: Json
+                           },
+"acknowledge_notice":
+{ Args: { "p_acceptance_method"?: string,"p_document_id": string,"p_request_id"?: string | null,"p_source"?: string,"p_version_id": string }; Returns: Json
                            }
           }
           Enums: {

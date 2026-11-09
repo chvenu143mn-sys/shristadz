@@ -85,24 +85,28 @@ export default async function FeedPage({
     );
   }
 
-  if (tab === "following") {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      redirect(`/login?redirect=${encodeURIComponent("/feed?tab=following")}`);
-    }
-  }
-
   const hasSession = await requestHasSession();
   const flow = await getFlowState();
 
   const feedParams = new URLSearchParams();
   if (tab === "following") feedParams.set("tab", "following");
 
+  // Resolve the viewer once and hand it to loadFeed so the RPC user lookup is
+  // not performed twice per cold request (session + feed).
+  let viewerForFeed: { id: string } | null = null;
+  if (tab === "following" || hasSession) {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (tab === "following" && !user) {
+      redirect(`/login?redirect=${encodeURIComponent("/feed?tab=following")}`);
+    }
+    viewerForFeed = user ? { id: user.id } : null;
+  }
+
   const fallback = { videos: [], viewerId: null, nextCursor: undefined };
-  const { videos, viewerId, nextCursor } = (await loadFeed(feedParams, !hasSession).catch((err) => {
+  const { videos, viewerId, nextCursor } = (await loadFeed(feedParams, !hasSession, viewerForFeed).catch((err) => {
     console.error("[feed/page] loadFeed failed, rendering empty:", err instanceof Error ? err.message : String(err));
     return fallback;
   })) ?? fallback;

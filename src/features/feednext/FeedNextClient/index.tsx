@@ -85,7 +85,7 @@ function FeedContent({
 
   const [sheet, setSheet] = useState<SheetState>(null);
   const [shareVideo, setShareVideo] = useState<FeedVideo | null>(null);
-  const feedPlaying = useSyncExternalStore<boolean>(subscribePlayback, getPlayback);
+  const feedPlaying = useSyncExternalStore<boolean>(subscribePlayback, getPlayback, () => false);
 
   useEffect(() => {
     if (!sheet) return;

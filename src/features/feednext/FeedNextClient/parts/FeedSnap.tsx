@@ -59,7 +59,7 @@ export function FeedSnap({
   onAutoplayBlocked,
 }: FeedSnapProps) {
   const { dataSaver, network } = useNetworkQuality();
-  const sufficientlyBuffered = useSyncExternalStore<boolean>(subscribeForwardBuffer, getForwardBuffer);
+  const sufficientlyBuffered = useSyncExternalStore<boolean>(subscribeForwardBuffer, getForwardBuffer, () => false);
   const preloadNext = shouldPreloadNext({
     hasNext: videos.length > liveIndex + 1,
     isPlaying,

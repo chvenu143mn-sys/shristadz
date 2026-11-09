@@ -57,6 +57,11 @@ describe("areSlidePropsEqual", () => {
     expect(areSlidePropsEqual(prev, { ...baseProps(), shouldMountVideo: false })).toBe(false);
   });
 
+  it("re-renders when preheat flips", () => {
+    const prev = { ...baseProps(), preheat: false };
+    expect(areSlidePropsEqual(prev, { ...prev, preheat: true })).toBe(false);
+  });
+
   it("re-renders on like/save/comment count changes", () => {
     const prev = baseProps();
     expect(areSlidePropsEqual(prev, { ...baseProps(), videoState: { ...prev.videoState, liked: true, likeCount: 11 } })).toBe(false);

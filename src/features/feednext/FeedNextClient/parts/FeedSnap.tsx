@@ -7,6 +7,8 @@ import type { FeedAuthState, FeedInteractions } from "../../interactions";
 import { VideoSlide } from "../../components/VideoSlide";
 import { EndCard } from "../../components/EndCard";
 import { OptimizedImage } from "@/lib/ui/OptimizedImage";
+import { shouldPreloadNext } from "../../preload/PreloadPolicy";
+import { useNetworkQuality } from "../../preload/useNetworkQuality";
 
 type FeedSnapProps = {
   videos: FeedVideo[];
@@ -49,6 +51,14 @@ export function FeedSnap({
   onWatchAgain,
   onAutoplayBlocked,
 }: FeedSnapProps) {
+  const { dataSaver, network } = useNetworkQuality();
+  const preloadNext = shouldPreloadNext({
+    hasNext: videos.length > liveIndex + 1,
+    isPlaying: true,
+    dataSaver,
+    network,
+  });
+
   useEffect(() => {
     const next = videos[liveIndex + 1];
     const after = videos[liveIndex + 2];
@@ -72,6 +82,7 @@ export function FeedSnap({
               index={index}
               active={index === liveIndex}
               shouldMountVideo={Math.abs(index - liveIndex) <= 1}
+              preheat={index === liveIndex + 1 && preloadNext}
               geometry={video.products.length > 0 ? geomWithProduct : geomNoProduct}
               soundOn={soundOn}
               viewerId={viewerId}

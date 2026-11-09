@@ -7,6 +7,9 @@
 let playing = false;
 const listeners = new Set<(v: boolean) => void>();
 
+let forwardBufferReady = false;
+const bufferListeners = new Set<(v: boolean) => void>();
+
 export function reportPlayback(v: boolean): void {
   if (playing === v) return;
   playing = v;
@@ -21,5 +24,22 @@ export function subscribePlayback(cb: (v: boolean) => void): () => void {
   listeners.add(cb);
   return () => {
     listeners.delete(cb);
+  };
+}
+
+export function reportForwardBuffer(v: boolean): void {
+  if (forwardBufferReady === v) return;
+  forwardBufferReady = v;
+  for (const l of [...bufferListeners]) l(v);
+}
+
+export function getForwardBuffer(): boolean {
+  return forwardBufferReady;
+}
+
+export function subscribeForwardBuffer(cb: (v: boolean) => void): () => void {
+  bufferListeners.add(cb);
+  return () => {
+    bufferListeners.delete(cb);
   };
 }

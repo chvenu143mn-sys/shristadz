@@ -107,8 +107,9 @@ describe("VideoSurface telemetry", () => {
     await act(async () => {
       video?.dispatchEvent(new Event("error"));
     });
-    expect(trackEvent).toHaveBeenCalledTimes(1);
-    expect(trackEvent).toHaveBeenCalledWith({
+    const errors = vi.mocked(trackEvent).mock.calls.filter((c) => c[0].name === "video_error");
+    expect(errors).toHaveLength(1);
+    expect(errors[0][0]).toEqual({
       name: "video_error",
       properties: { videoId: "v1", type: "mediaError", code: 403, details: "banned" },
     });

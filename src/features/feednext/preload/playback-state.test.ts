@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getPlayback, reportPlayback, subscribePlayback } from "./playback-state";
+import {
+  getForwardBuffer,
+  getPlayback,
+  reportForwardBuffer,
+  reportPlayback,
+  subscribeForwardBuffer,
+  subscribePlayback,
+} from "./playback-state";
 
 afterEach(() => {
   reportPlayback(false);
+  reportForwardBuffer(false);
 });
 
 describe("playback-state", () => {
@@ -24,5 +32,15 @@ describe("playback-state", () => {
     unsubscribe();
     reportPlayback(false);
     expect(seen).toEqual([true]);
+  });
+  it("tracks forward-buffer readiness separately", () => {
+    expect(getForwardBuffer()).toBe(false);
+    reportForwardBuffer(true);
+    expect(getForwardBuffer()).toBe(true);
+    const seen: boolean[] = [];
+    const unsubscribe = subscribeForwardBuffer((v) => seen.push(v));
+    reportForwardBuffer(false);
+    expect(seen).toEqual([false]);
+    unsubscribe();
   });
 });

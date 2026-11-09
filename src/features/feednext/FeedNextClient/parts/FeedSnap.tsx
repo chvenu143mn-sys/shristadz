@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
 import type { FeedVideo } from "@/types/feed";
 import type { FeedGeometry } from "../../geometry";
 import type { FeedAuthState, FeedInteractions } from "../../interactions";
+import { createThrottled } from "@/lib/throttle";
+import { trackEvent } from "@/services/analytics";
 import { VideoSlide } from "../../components/VideoSlide";
 import { EndCard } from "../../components/EndCard";
 import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { shouldPreloadNext } from "../../preload/PreloadPolicy";
 import { useNetworkQuality } from "../../preload/useNetworkQuality";
+import { getForwardBuffer, subscribeForwardBuffer } from "../../preload/playback-state";
 
 type FeedSnapProps = {
   videos: FeedVideo[];
@@ -56,12 +59,37 @@ export function FeedSnap({
   onAutoplayBlocked,
 }: FeedSnapProps) {
   const { dataSaver, network } = useNetworkQuality();
+  const sufficientlyBuffered = useSyncExternalStore<boolean>(subscribeForwardBuffer, getForwardBuffer);
   const preloadNext = shouldPreloadNext({
     hasNext: videos.length > liveIndex + 1,
     isPlaying,
+    sufficientlyBuffered,
     dataSaver,
     network,
   });
+
+  const scrollReporter = useRef(
+    createThrottled((direction: number) => {
+      trackEvent({ name: "feed_scroll", properties: { direction } });
+    }, 1000)
+  );
+
+  useEffect(() => {
+    const root = snapRef.current;
+    if (!root) return;
+    let last = 0;
+    const onScroll = () => {
+      const top = root.scrollTop;
+      const direction = top > last ? 1 : top < last ? -1 : 0;
+      last = top;
+      if (direction !== 0) scrollReporter.current(direction);
+    };
+    root.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      root.removeEventListener("scroll", onScroll);
+      scrollReporter.current.cancel();
+    };
+  }, [snapRef]);
 
   useEffect(() => {
     const next = videos[liveIndex + 1];

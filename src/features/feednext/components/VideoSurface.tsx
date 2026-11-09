@@ -6,8 +6,12 @@ import { sendFeedEvents } from "../interactions";
 import { recordVideoWatched } from "@/lib/pwa/engagement";
 import { trackFirstWatch, trackEvent } from "@/services/analytics";
 import { createPlaybackMetrics, REBUFFER_EVENT_THRESHOLD_MS } from "../playback/PlaybackMetrics";
-import { reportPlayback } from "../preload/playback-state";
+import { reportForwardBuffer, reportPlayback } from "../preload/playback-state";
+import { useNetworkQuality } from "../preload/useNetworkQuality";
 import { createHlsSession, type HlsFatalResult, type HlsSession } from "../playback/PlaybackManager";
+import { hlsConfigForNetwork } from "@/lib/hls-config";
+
+const FORWARD_BUFFER_TARGET_SECONDS = 8;
 
 function currentDur(v: HTMLVideoElement | null): number | undefined {
   return v && Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : undefined;
@@ -38,6 +42,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
   const sessionRef = useRef<HlsSession | null>(null);
   const attachedSourceRef = useRef<string | null>(null);
   const pendingAttachRef = useRef(false);
+  const { network } = useNetworkQuality();
   // Playback metrics are anchored at the engagement (active flip), not at
   // mount: firstFrameMs measures from when the slide became the active one,
   // so preheat lead time is not counted as cold-start latency.
@@ -45,6 +50,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
   const firstFrameSentRef = useRef(false);
   const stallSentRef = useRef(false);
   const reportedErrorRef = useRef(false);
+  const videoStartSentRef = useRef(false);
   const engagedSrcRef = useRef<string | null>(null);
   const startedRef = useRef(false);
   const pausedByUserRef = useRef(false);
@@ -99,8 +105,10 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       firstFrameSentRef.current = false;
       stallSentRef.current = false;
       reportedErrorRef.current = false;
+      videoStartSentRef.current = false;
     } else {
       reportPlayback(false);
+      reportForwardBuffer(false);
       metricsRef.current.noteStallEnd();
       startedRef.current = false;
       const sec = Math.round(secAccRef.current);
@@ -212,6 +220,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
             const session = await createHlsSession({
               video,
               src,
+              config: hlsConfigForNetwork(network),
               onFatal: handleFatal,
             });
             // Cancel only when the slide stopped wanting this source (left the
@@ -256,6 +265,10 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       if (reducedMotionRef.current) return;
       try {
         await video.play();
+        if (!videoStartSentRef.current) {
+          videoStartSentRef.current = true;
+          trackEvent({ name: "video_start", properties: { videoId } });
+        }
         if (watchedRef.current !== videoId) {
           watchedRef.current = videoId;
           recordVideoWatched();
@@ -281,6 +294,18 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       video.addEventListener("canplay", tryPlay, { once: true });
     }
 
+    const updateForwardBuffer = () => {
+      let ready = false;
+      try {
+        const b = video.buffered;
+        if (b.length > 0 && Number.isFinite(video.currentTime)) {
+          ready = b.end(b.length - 1) - video.currentTime >= FORWARD_BUFFER_TARGET_SECONDS;
+        }
+      } catch {
+        // Some engines throw when buffered is inspected mid-seek; treat as not ready.
+      }
+      reportForwardBuffer(ready);
+    };
     const onTimeUpdate = () => {
       const t = video.currentTime;
       if (video.duration > 0) pctRef.current = t / video.duration;
@@ -288,21 +313,25 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       // timeupdate fires ~4Hz; delta >6s means stall/seek/loop  -  don't credit it.
       if (!video.paused && d > 0 && d <= 6) secAccRef.current += d;
       lastTRef.current = t; // loop reset: currentTime drops to 0, next delta starts fresh
+      updateForwardBuffer();
     };
     const onWaiting = () => {
       setBuffering(true);
       reportPlayback(false);
+      reportForwardBuffer(false);
       metricsRef.current.noteStallStart();
     };
     const onStalled = () => {
       setBuffering(true);
       reportPlayback(false);
+      reportForwardBuffer(false);
       metricsRef.current.noteStallStart();
     };
     const onPause = () => reportPlayback(false);
     const onPlaying = () => {
       setBuffering(false);
       reportPlayback(true);
+      updateForwardBuffer();
       metricsRef.current.noteStallEnd();
       metricsRef.current.noteFirstFrame();
       const firstFrameMs = metricsRef.current.firstFrameMs();

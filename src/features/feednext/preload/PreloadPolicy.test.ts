@@ -5,6 +5,7 @@ function ctx(overrides: Partial<PreloadContext> = {}): PreloadContext {
   return {
     hasNext: true,
     isPlaying: true,
+    sufficientlyBuffered: true,
     dataSaver: false,
     network: { effectiveType: "4g", downlinkMbps: 4, saveData: false },
     ...overrides,
@@ -30,6 +31,9 @@ describe("shouldPreloadNext", () => {
   });
   it("never preloads when the current video is not playing", () => {
     expect(shouldPreloadNext(ctx({ isPlaying: false }))).toBe(false);
+  });
+  it("never preloads until the current video is sufficiently buffered", () => {
+    expect(shouldPreloadNext(ctx({ sufficientlyBuffered: false }))).toBe(false);
   });
   it("never preloads on very low downlink", () => {
     expect(shouldPreloadNext(ctx({ network: { effectiveType: "3g", downlinkMbps: 0.2 } }))).toBe(false);

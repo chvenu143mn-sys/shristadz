@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { FeedVideo } from "./FeedDataSource";
 import { useFeedDataSource } from "./FeedDataSource";
+import { trackEvent } from "@/services/analytics";
 
 export type FeedTab = "for-you" | "following";
 
@@ -51,6 +52,7 @@ export function useFeedController(
   });
 
   const cursorRef = useRef<string | undefined>(initialCursor);
+  const feedLoadedSentRef = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -80,6 +82,11 @@ export function useFeedController(
         } catch {
           // A corrupt or absent session cache only costs the merge step  -  the fresh API rows merged above still render.
         }
+      }
+
+      if (merged.length > 0 && !feedLoadedSentRef.current) {
+        feedLoadedSentRef.current = true;
+        trackEvent({ name: "feed_loaded", properties: { count: merged.length, tab } });
       }
 
       setState({

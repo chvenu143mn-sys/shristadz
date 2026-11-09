@@ -25,6 +25,13 @@
 -- Apply via Supabase SQL editor / supabase MCP. Hand-applied; NOT for
 -- prisma db push. Rollback: drop this function (public.get_feed_videos is
 -- untouched).
+--
+-- NOTE (applied 2026-11-09, verified live): cursor-score recompute uses the
+-- row payload's isLiked/isSaved/creator.isFollowing booleans and compares
+-- ProductLink.videoId as text (column is text). The earlier versions that
+-- referenced the `u` alias or cast to uuid in the cursor subselect failed
+-- with "operator does not exist: text = uuid" at runtime — do not reintroduce
+-- those patterns.
 
 CREATE OR REPLACE FUNCTION public.get_feed_videos_ranked(
   p_limit integer DEFAULT 10,
@@ -228,20 +235,13 @@ begin
           + 0.20 * ((coalesce((j->>'commentCount')::numeric, 0)) / (coalesce((j->>'commentCount')::numeric, 0) + 100))
           + 0.15 * ((coalesce((j->>'saveCount')::numeric, 0)) / (coalesce((j->>'saveCount')::numeric, 0) + 100))
           + 0.10 * ((coalesce((j->>'likeCount')::numeric, 0)) / (coalesce((j->>'likeCount')::numeric, 0) + 100))
-          + 0.10 * ((coalesce((select count(*) from public."ProductLink" p where p."videoId" = (j->>'id')::uuid), 0)::numeric) / (coalesce((select count(*) from public."ProductLink" p where p."videoId" = (j->>'id')::uuid), 0) + 100))
+          + 0.10 * ((coalesce((select count(*) from public."ProductLink" p where p."videoId" = (j->>'id')), 0)::numeric) / (coalesce((select count(*) from public."ProductLink" p where p."videoId" = (j->>'id')), 0) + 100))
           + 0.20 * exp(-(extract(epoch from (now() - (j->>'createdAt')::timestamptz)) / 86400.0) / 7.0)
           + case when v_actual_viewer_id is null then 0
             else (
-              (case when exists (
-                select 1 from public."Like" l where l."videoId" = (j->>'id')::uuid and l."userId" = v_actual_viewer_id
-              ) then 0.05 else 0 end)
-              + (case when exists (
-                select 1 from public."Save" s where s."videoId" = (j->>'id')::uuid and s."userId" = v_actual_viewer_id
-              ) then 0.05 else 0 end)
-              + (case when exists (
-                select 1 from public."Follow" f
-                where f."followerId" = v_actual_viewer_id and f."followingId" = u."id"
-              ) then 0.05 else 0 end)
+              (case when ((j->>'isLiked')::boolean) then 0.05 else 0 end)
+              + (case when ((j->>'isSaved')::boolean) then 0.05 else 0 end)
+              + (case when ((j #>> '{creator,isFollowing}')::boolean) then 0.05 else 0 end)
             ) end
         )::text)
         from jsonb_array_elements(v_videos) j

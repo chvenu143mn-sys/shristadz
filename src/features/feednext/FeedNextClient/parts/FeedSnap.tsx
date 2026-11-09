@@ -21,6 +21,9 @@ type FeedSnapProps = {
   authState: FeedAuthState;
   showEndCard: boolean;
   sheetOpen: boolean;
+  /** Real playback state of the active slide (sing from the shared playback
+   *  store). A paused feed must not preheat the next video. */
+  isPlaying?: boolean;
   snapRef: RefObject<HTMLDivElement | null>;
   onOpenComments: (videoId: string) => void;
   onOpenProduct: (videoId: string, productId?: string) => void;
@@ -42,6 +45,7 @@ export function FeedSnap({
   authState,
   showEndCard,
   sheetOpen,
+  isPlaying = true,
   snapRef,
   onOpenComments,
   onOpenProduct,
@@ -54,7 +58,7 @@ export function FeedSnap({
   const { dataSaver, network } = useNetworkQuality();
   const preloadNext = shouldPreloadNext({
     hasNext: videos.length > liveIndex + 1,
-    isPlaying: true,
+    isPlaying,
     dataSaver,
     network,
   });

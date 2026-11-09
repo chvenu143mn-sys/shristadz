@@ -7,6 +7,7 @@ import { recordVideoWatched } from "@/lib/pwa/engagement";
 import { trackFirstWatch, trackEvent } from "@/services/analytics";
 import { createHlsConfig } from "@/lib/hls-config";
 import { createPlaybackMetrics, REBUFFER_EVENT_THRESHOLD_MS } from "../playback/PlaybackMetrics";
+import { reportPlayback } from "../preload/playback-state";
 
 function currentDur(v: HTMLVideoElement | null): number | undefined {
   return v && Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : undefined;
@@ -37,9 +38,13 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
   const hlsRef = useRef<import("hls.js").default | null>(null);
   const attachedSourceRef = useRef<string | null>(null);
   const attachingRef = useRef(false);
+  // Playback metrics are anchored at the engagement (active flip), not at
+  // mount: firstFrameMs measures from when the slide became the active one,
+  // so preheat lead time is not counted as cold-start latency.
   const metricsRef = useRef(createPlaybackMetrics());
   const firstFrameSentRef = useRef(false);
   const stallSentRef = useRef(false);
+  const reportedErrorRef = useRef(false);
   const engagedSrcRef = useRef<string | null>(null);
   const startedRef = useRef(false);
   const pausedByUserRef = useRef(false);
@@ -95,7 +100,9 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       metricsRef.current = createPlaybackMetrics();
       firstFrameSentRef.current = false;
       stallSentRef.current = false;
+      reportedErrorRef.current = false;
     } else {
+      reportPlayback(false);
       metricsRef.current.noteStallEnd();
       startedRef.current = false;
       const sec = Math.round(secAccRef.current);
@@ -167,7 +174,19 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
           hls.destroy();
           hlsRef.current = null;
           setFailed(true);
-          trackEvent({ name: "video_error", properties: { videoId, type: data.type } });
+          reportPlayback(false);
+          if (!reportedErrorRef.current) {
+            reportedErrorRef.current = true;
+            trackEvent({
+              name: "video_error",
+              properties: {
+                videoId,
+                type: data.type,
+                ...(data.response?.code !== undefined ? { code: data.response.code } : {}),
+                ...(data.details !== undefined ? { details: data.details } : {}),
+              },
+            });
+          }
         };
         switch (data.type) {
           case HlsCtor.ErrorTypes.NETWORK_ERROR:
@@ -308,14 +327,18 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     };
     const onWaiting = () => {
       setBuffering(true);
+      reportPlayback(false);
       metricsRef.current.noteStallStart();
     };
     const onStalled = () => {
       setBuffering(true);
+      reportPlayback(false);
       metricsRef.current.noteStallStart();
     };
+    const onPause = () => reportPlayback(false);
     const onPlaying = () => {
       setBuffering(false);
+      reportPlayback(true);
       metricsRef.current.noteStallEnd();
       metricsRef.current.noteFirstFrame();
       const firstFrameMs = metricsRef.current.firstFrameMs();
@@ -335,12 +358,17 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     const onError = () => {
       setBuffering(false);
       setFailed(true);
-      trackEvent({ name: "video_error", properties: { videoId, type: "media-element" } });
+      reportPlayback(false);
+      if (!reportedErrorRef.current) {
+        reportedErrorRef.current = true;
+        trackEvent({ name: "video_error", properties: { videoId, type: "media-element" } });
+      }
     };
     video.addEventListener("timeupdate", onTimeUpdate);
     video.addEventListener("waiting", onWaiting);
     video.addEventListener("stalled", onStalled);
     video.addEventListener("playing", onPlaying);
+    video.addEventListener("pause", onPause);
     video.addEventListener("canplay", onCanPlay);
     video.addEventListener("error", onError);
 
@@ -349,6 +377,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
       video.removeEventListener("waiting", onWaiting);
       video.removeEventListener("stalled", onStalled);
       video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("pause", onPause);
       video.removeEventListener("canplay", onCanPlay);
       video.removeEventListener("error", onError);
       if (attachedSourceRef.current !== src) teardown();

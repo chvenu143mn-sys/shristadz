@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FeedProvider } from "@/providers/feed-context";
+import { getPlayback, subscribePlayback } from "../../preload/playback-state";
 import type { FeedTab } from "@/features/feed/FeedController";
 import type { FeedVideo } from "@/types/feed";
 import { FeedEmptyState, FeedErrorState, FeedLoadingState } from "../components/FeedStates";
@@ -84,6 +85,7 @@ function FeedContent({
 
   const [sheet, setSheet] = useState<SheetState>(null);
   const [shareVideo, setShareVideo] = useState<FeedVideo | null>(null);
+  const feedPlaying = useSyncExternalStore(subscribePlayback, getPlayback);
 
   useEffect(() => {
     if (!sheet) return;
@@ -202,6 +204,7 @@ function FeedContent({
             authState={authState}
             showEndCard={showEndCard}
             sheetOpen={!!sheet || !!shareVideo}
+            isPlaying={feedPlaying}
             snapRef={snapRef}
             onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
             onOpenProduct={(videoId, productId) => {

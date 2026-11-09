@@ -37,4 +37,14 @@ describe("shouldPreloadNext", () => {
   it("preloads on 3g with adequate downlink", () => {
     expect(shouldPreloadNext(ctx({ network: { effectiveType: "3g", downlinkMbps: 1.5 } }))).toBe(true);
   });
+  it("never preloads when no network information is available", () => {
+    expect(shouldPreloadNext(ctx({ network: {} }))).toBe(false);
+    expect(shouldPreloadNext(ctx({ network: { effectiveType: undefined, downlinkMbps: undefined } }))).toBe(false);
+  });
+  it("never preloads on a zero downlink", () => {
+    expect(shouldPreloadNext(ctx({ network: { effectiveType: "3g", downlinkMbps: 0 } }))).toBe(false);
+  });
+  it("never preloads on a non-finite downlink", () => {
+    expect(shouldPreloadNext(ctx({ network: { downlinkMbps: Number.NaN } }))).toBe(false);
+  });
 });

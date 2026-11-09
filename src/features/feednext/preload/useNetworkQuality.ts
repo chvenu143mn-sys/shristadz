@@ -7,10 +7,21 @@ interface NetworkInformationLike {
   saveData?: boolean;
   effectiveType?: string;
   downlink?: number;
+  addEventListener?: (type: "change", listener: () => void) => void;
+  removeEventListener?: (type: "change", listener: () => void) => void;
+}
+
+function readConnection(): NetworkInformationLike | null {
+  if (typeof navigator === "undefined") return null;
+  const conn = (navigator as Navigator & { connection?: NetworkInformationLike }).connection;
+  return conn ? { ...conn } : null;
 }
 
 export function useNetworkQuality(): { dataSaver: boolean; network: NetworkQuality } {
-  const [info, setInfo] = useState<NetworkInformationLike | null>(null);
+  // Read synchronously so the first render already carries measured values —
+  // otherwise the policy would see an all-undefined network on the first
+  // frame and preload once before the measurement arrives.
+  const [info, setInfo] = useState<NetworkInformationLike | null>(readConnection);
 
   useEffect(() => {
     const nav = navigator as Navigator & { connection?: NetworkInformationLike };

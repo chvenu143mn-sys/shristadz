@@ -40,6 +40,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
   const metricsRef = useRef(createPlaybackMetrics());
   const firstFrameSentRef = useRef(false);
   const stallSentRef = useRef(false);
+  const engagedSrcRef = useRef<string | null>(null);
   const startedRef = useRef(false);
   const pausedByUserRef = useRef(false);
   const blockedRef = useRef(false);
@@ -200,6 +201,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     if (!src) return;
 
     const engage = !!video && shouldMount && (active || preheat);
+    engagedSrcRef.current = engage ? src : null;
 
     const teardown = () => {
       if (hlsRef.current) {
@@ -227,7 +229,6 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     // hls.js is 569KB decoded / 179KB on the wire and only needed when an HLS
     // stream actually attaches  -  load it on demand so non-video first views
     // (settings-class pages prefetch the feed) never download the player.
-    let cancelled = false;
     const attach = () => {
       if (attachedSourceRef.current === src || attachingRef.current) return;
       if (isHls) {
@@ -235,7 +236,10 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
         void (async () => {
           try {
             const HlsCtor = (await import("hls.js")).default;
-            if (cancelled) return;
+            // Cancel only when the slide stopped wanting this source (left the
+            // window, or switched slides). A preheat -> active flip keeps
+            // engagedSrcRef === src, so the in-flight import still attaches.
+            if (engagedSrcRef.current !== src) return;
             if (HlsCtor.isSupported()) {
               attachHls(video, src, HlsCtor);
             } else {
@@ -255,8 +259,7 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
 
     if (!active) {
       return () => {
-        cancelled = true;
-        if (attachedSourceRef.current !== src) teardown();
+        if (engagedSrcRef.current !== src) teardown();
       };
     }
 
@@ -342,7 +345,6 @@ export function VideoSurface({ videoId, src, poster, captionSrc, label, active, 
     video.addEventListener("error", onError);
 
     return () => {
-      cancelled = true;
       video.removeEventListener("timeupdate", onTimeUpdate);
       video.removeEventListener("waiting", onWaiting);
       video.removeEventListener("stalled", onStalled);

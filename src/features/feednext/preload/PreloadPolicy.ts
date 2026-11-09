@@ -20,6 +20,10 @@ export function shouldPreloadNext(ctx: PreloadContext): boolean {
   if (et === "slow-2g" || et === "2g") return false;
   if (!ctx.isPlaying) return false;
   const down = ctx.network.downlinkMbps;
-  if (typeof down === "number" && down > 0 && down < LOW_BANDWIDTH_MBPS) return false;
+  const finiteDown = typeof down === "number" && Number.isFinite(down);
+  if (finiteDown && down <= LOW_BANDWIDTH_MBPS) return false;
+  // No measured network info (no Network Information API, or not yet read):
+  // conservative default — never preload on an unknown connection.
+  if (et === undefined && !finiteDown) return false;
   return true;
 }

@@ -104,6 +104,18 @@ describe("VideoSurface preheat", () => {
     expect(lastAttached[0].play).toHaveBeenCalled();
   });
 
+  it("still attaches when the flip to active races the HLS import", async () => {
+    const { rerender } = render(<VideoSurface {...baseProps({ preheat: true })} />);
+    // Flip before the dynamic import resolves (no microtask flush yet).
+    await act(async () => {
+      rerender(<VideoSurface {...baseProps({ preheat: false, active: true })} />);
+    });
+    // Now let the import resolve.
+    await flushMicrotasks();
+    expect(lastAttached.length).toBe(1);
+    expect(lastAttached[0].play).toHaveBeenCalled();
+  });
+
   it("releases the HLS instance when the slide leaves the window", async () => {
     const { rerender } = render(<VideoSurface {...baseProps({ preheat: true })} />);
     await flushMicrotasks();

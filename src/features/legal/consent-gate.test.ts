@@ -68,8 +68,30 @@ describe("partitionLegalDocs", () => {
   });
 
   it("tolerates null/undefined input", () => {
-    expect(partitionLegalDocs(null)).toEqual({ blocking: [], optional: [], accepted: [] });
-    expect(partitionLegalDocs(undefined)).toEqual({ blocking: [], optional: [], accepted: [] });
+    expect(partitionLegalDocs(null)).toEqual({ blocking: [], optional: [], accepted: [], rejected: [] });
+    expect(partitionLegalDocs(undefined)).toEqual({ blocking: [], optional: [], accepted: [], rejected: [] });
+  });
+
+  it("keeps rejected required documents on the accept-wall and records the rejection", () => {
+    const { blocking, rejected } = partitionLegalDocs([doc({ status: "REJECTED" })]);
+    expect(blocking).toHaveLength(1);
+    expect(blocking[0]).toEqual({
+      documentId: "doc-1",
+      slug: "terms-of-service",
+      title: "Terms of Service",
+      latestVersionId: "ver-1",
+      rejected: true,
+    });
+    expect(rejected).toEqual([{ slug: "terms-of-service", title: "Terms of Service", version: "1.0" }]);
+  });
+
+  it("moves rejected optional documents out of the ask list", () => {
+    const { blocking, optional, rejected } = partitionLegalDocs([
+      doc({ documentId: "a", isRequired: false, status: "REJECTED" }),
+    ]);
+    expect(blocking).toHaveLength(0);
+    expect(optional).toHaveLength(0);
+    expect(rejected).toHaveLength(1);
   });
 });
 

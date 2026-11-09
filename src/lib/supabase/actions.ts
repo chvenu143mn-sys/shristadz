@@ -307,6 +307,25 @@ async function recordLoginDevice(
   }
 }
 
+function parseBirthDate(formData: FormData): Date | null {
+  const day = Number(formData.get("birthDay"));
+  const month = Number(formData.get("birthMonth"));
+  const year = Number(formData.get("birthYear"));
+  if (!day || !month || !year) return null;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null;
+  if (year < 1900 || year > new Date().getUTCFullYear()) return null;
+  return d;
+}
+
+function ageInYears(birthDate: Date): number {
+  const now = new Date();
+  let age = now.getUTCFullYear() - birthDate.getUTCFullYear();
+  const m = now.getUTCMonth() - birthDate.getUTCMonth();
+  if (m < 0 || (m === 0 && now.getUTCDate() < birthDate.getUTCDate())) age--;
+  return age;
+}
+
 export async function signUpWithPassword(
   _prev: AuthResult,
   formData: FormData
@@ -315,6 +334,17 @@ export async function signUpWithPassword(
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+
+  // India (DPDP Act, 2023) age gate: under-13 is blocked, 13–17 requires
+  // guardian consent. Birth date is stored so analytics can be suppressed
+  // for minors (isMinor).
+  const birthDate = parseBirthDate(formData);
+  if (!birthDate) return { error: "Enter a valid date of birth." };
+  const age = ageInYears(birthDate);
+  if (age < 13) return { error: "Getnayi is only for people aged 13 and older." };
+  if (age < 18 && String(formData.get("guardianConsent") ?? "") !== "true") {
+    return { error: "If you are under 18, a parent or guardian must consent to your use of Getnayi." };
+  }
 
   if (!name || !username || !email || !password) return { error: "Fill in all fields." };
   if (!USERNAME_PATTERN.test(username)) return { error: "Username must be 3–30 lowercase letters, numbers, or underscores." };
@@ -346,7 +376,7 @@ export async function signUpWithPassword(
     email,
     password,
     options: {
-      data: { name, username },
+      data: { name, username, birthDate: birthDate.toISOString().slice(0, 10) },
       emailRedirectTo: `${origin}/auth/callback?type=signup`,
     },
   });
@@ -389,6 +419,13 @@ export async function signUpWithPassword(
     });
     if (onboardingError) {
       console.error("[signUp] complete_my_onboarding failed:", onboardingError.message);
+    }
+    // Persist the birth date (auth metadata -> User.birthDate). Best-effort,
+    // same as onboarding; the auth callback retries it for confirmed-email users.
+    try {
+      await supabase.rpc("sync_my_signup_birth_date");
+    } catch (syncError) {
+      console.error("[signUp] sync_my_signup_birth_date failed:", syncError);
     }
     revalidatePath("/", "layout");
     return { success: true }; // client will redirect to /feed

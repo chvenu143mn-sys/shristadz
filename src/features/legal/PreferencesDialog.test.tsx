@@ -292,6 +292,7 @@ describe("PreferencesDialog", () => {
     const value: ConsentContextValue & { legalStatus: StatusPayload | undefined } = {
       states: { ANALYTICS: "unknown", OPTIONAL_TRACKING: "unknown" },
       policyVersion: null,
+      isMinor: false,
       decide: vi.fn(),
       setPurpose: vi.fn(),
       syncLocal: vi.fn(),

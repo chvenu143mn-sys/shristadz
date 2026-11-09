@@ -7,6 +7,7 @@ export type LegalDocumentStatus =
   | "CURRENT"
   | "REACCEPTANCE_REQUIRED"
   | "NOT_ACCEPTED"
+  | "REJECTED"
   | "NOT_APPLICABLE";
 
 export type LegalStatusDocument = {
@@ -117,6 +118,25 @@ export async function acceptLegalVersion(
   }
 ): Promise<{ ok: boolean }> {
   const { data, error } = await supabase.rpc("accept_legal_version", {
+    p_document_id: input.documentId,
+    p_version_id: input.versionId,
+    p_source: isLegalSource(input.source) ? input.source : "OTHER",
+    p_acceptance_method: input.acceptanceMethod,
+  });
+  if (error) throw error;
+  return data as { ok: boolean };
+}
+
+export async function rejectLegalPolicy(
+  supabase: SupabaseClient,
+  input: {
+    documentId: string;
+    versionId: string;
+    source: string;
+    acceptanceMethod: string;
+  }
+): Promise<{ ok: boolean }> {
+  const { data, error } = await supabase.rpc("reject_legal_policy", {
     p_document_id: input.documentId,
     p_version_id: input.versionId,
     p_source: isLegalSource(input.source) ? input.source : "OTHER",

@@ -27,6 +27,10 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [terms, setTerms] = useState(false);
+  const [birthDay, setBirthDay] = useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthYear, setBirthYear] = useState("");
+  const [guardianConsent, setGuardianConsent] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [errors, setErrors] = useState<{
@@ -36,6 +40,8 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     password?: string;
     confirm?: string;
     terms?: string;
+    birth?: string;
+    guardian?: string;
     form?: string;
   }>({});
   const [loading, setLoading] = useState(false);
@@ -74,11 +80,36 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     "auth.error.email_invalid": "That doesn't look like a valid email address.",
     "auth.error.passwords_mismatch": "Passwords don't match.",
     "auth.error.terms_required": "Agree to the Terms and Privacy Policy to continue.",
+    "auth.error.birth_required": "Enter your date of birth.",
+    "auth.error.birth_under13": "Getnayi is only for people aged 13 and older.",
+    "auth.error.guardian_required": "A parent or guardian must consent to your use of Getnayi.",
+    "auth.dob_label": "Date of birth",
+    "auth.dob_day": "Day",
+    "auth.dob_month": "Month",
+    "auth.dob_year": "Year",
+    "auth.guardian_label": "My parent or guardian has reviewed Getnayi's Terms and Privacy Policy and consents to my use of the app.",
     "auth.toast.welcome": "Welcome to Getnayi",
   });
 
   const clearError = (key: keyof typeof errors) =>
     setErrors((p) => (p[key] ? { ...p, [key]: undefined } : p));
+
+  const signupAge = (): number | null => {
+    if (!birthDay || !birthMonth || !birthYear) return null;
+    const d = new Date(Date.UTC(Number(birthYear), Number(birthMonth) - 1, Number(birthDay)));
+    if (
+      d.getUTCFullYear() !== Number(birthYear) ||
+      d.getUTCMonth() !== Number(birthMonth) - 1 ||
+      d.getUTCDate() !== Number(birthDay)
+    ) {
+      return null;
+    }
+    const now = new Date();
+    let age = now.getUTCFullYear() - d.getUTCFullYear();
+    const m = now.getUTCMonth() - d.getUTCMonth();
+    if (m < 0 || (m === 0 && now.getUTCDate() < d.getUTCDate())) age--;
+    return age;
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,6 +125,10 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     else if (isCommonPassword(password)) next.password = COMMON_PASSWORD_ERROR;
     if (confirm !== password) next.confirm = t["auth.error.passwords_mismatch"];
     if (!terms) next.terms = t["auth.error.terms_required"];
+    const age = signupAge();
+    if (age === null) next.birth = t["auth.error.birth_required"];
+    if (age !== null && age < 13) next.birth = t["auth.error.birth_under13"];
+    if (age !== null && age < 18 && !guardianConsent) next.guardian = t["auth.error.guardian_required"];
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     setLoading(true);
@@ -102,6 +137,10 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     fd.set("username", username.trim().toLowerCase());
     fd.set("email", email.trim());
     fd.set("password", password);
+    fd.set("birthDay", birthDay);
+    fd.set("birthMonth", birthMonth);
+    fd.set("birthYear", birthYear);
+    fd.set("guardianConsent", guardianConsent ? "true" : "");
     fd.set("turnstileToken", turnstileToken ?? "");
     const result = await signUpWithPassword({}, fd);
     setLoading(false);
@@ -184,6 +223,10 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
             password={password}
             confirm={confirm}
             terms={terms}
+            birthDay={birthDay}
+            birthMonth={birthMonth}
+            birthYear={birthYear}
+            guardianConsent={guardianConsent}
             showPw={showPw}
             showConfirm={showConfirm}
             errors={errors}
@@ -196,6 +239,10 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
             setPassword={setPassword}
             setConfirm={setConfirm}
             setTerms={setTerms}
+            setBirthDay={setBirthDay}
+            setBirthMonth={setBirthMonth}
+            setBirthYear={setBirthYear}
+            setGuardianConsent={setGuardianConsent}
             setShowPw={setShowPw}
             setShowConfirm={setShowConfirm}
             clearError={clearError}

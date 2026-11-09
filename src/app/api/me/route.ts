@@ -46,6 +46,7 @@ export async function GET() {
         name: user.name,
         image: user.image,
         isVerified: user.isVerified,
+        isMinor: false,
       });
     }
     return applyHeaders(NextResponse.json(data), noStoreHeaders());

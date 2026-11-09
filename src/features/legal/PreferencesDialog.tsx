@@ -39,6 +39,8 @@ const CONTENT_FALLBACKS: Record<string, string> = {
   "consent.actions.accept_all": "Accept all",
   "consent.actions.save_choices": "Save choices",
   "consent.actions.reject_all": "Reject all",
+  "consent.actions.reject_policy": "Reject",
+  "consent.doc.rejected_note": "You rejected this policy — accept to continue.",
   "consent.fine.settings": "Settings",
   "consent.fine.privacy_policy": "Privacy policy",
   "consent.fine.separator": "·",
@@ -47,10 +49,11 @@ const CONTENT_FALLBACKS: Record<string, string> = {
   "consent.notice.authenticated": "Your choice was saved to your account, but could not be stored on this device.",
   "consent.notice.failed": "Your choice could not be saved. Optional tracking remains disabled.",
   "consent.error.save": "Could not record your choices. Please try again.",
+  "consent.minor.note": "You are under 18. Analytics and session replay stay off for your account.",
 };
 
 export function PreferencesDialog() {
-  const { states, decide, setPurpose, legalStatus, persistServer } = useConsent() as ConsentContextValue & {
+  const { states, decide, setPurpose, legalStatus, persistServer, isMinor } = useConsent() as ConsentContextValue & {
     legalStatus: StatusPayload | undefined;
   };
   const pathname = usePathname();
@@ -62,6 +65,7 @@ export function PreferencesDialog() {
   const [analytics, setAnalytics] = useState(false);
   const [replay, setReplay] = useState(false);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [justRejected, setJustRejected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<"A" | "B" | "C" | null>(null);
@@ -87,7 +91,11 @@ export function PreferencesDialog() {
   }, [legalStatus]);
   const policyUpdatePending = Boolean(legalStatus?.status?.hasBlockingReacceptance);
 
-  const { blocking, optional, accepted } = useMemo(() => partitionLegalDocs(documents), [documents]);
+  const { blocking, optional, accepted, rejected } = useMemo(() => partitionLegalDocs(documents), [documents]);
+  const visibleOptional = useMemo(
+    () => optional.filter((doc) => !justRejected.has(doc.documentId)),
+    [optional, justRejected]
+  );
 
   // Dismissal is only permitted when no blocking legal document is pending —
   // mandatory legal acceptance must never be bypassed via Escape or backdrop
@@ -231,8 +239,55 @@ export function PreferencesDialog() {
     }
   };
 
+  const rejectDoc = async (doc: PendingDoc) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/legal/reject", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          documentId: doc.documentId,
+          versionId: doc.latestVersionId,
+          source: "POPUP",
+          acceptanceMethod: "BUTTON",
+        }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? t["consent.error.save"]);
+      }
+      setJustRejected((prev) => {
+        const next = new Set(prev);
+        next.add(doc.documentId);
+        return next;
+      });
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t["consent.error.save"]);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const rejectAll = () => {
-    applyOutcome(decide(false), CONSENT_PURPOSES.map((purpose) => ({ purpose, grant: false })));
+    const localOk = decide(false);
+    // With required policies pending, "Reject all" declines tracking but must
+    // NOT dismiss the mandatory acceptance wall (same asymmetry regulators
+    // fined Google/Meta for). The dialog stays open until the policies are
+    // handled; without blocking docs it behaves as before and dismisses.
+    if (blocking.length > 0) {
+      if (!localOk) {
+        void (async () => {
+          const results = await Promise.all(
+            CONSENT_PURPOSES.map((purpose) => persistServer(purpose, false))
+          );
+          setNotice(results.every(Boolean) ? "B" : "C");
+        })();
+      }
+      return;
+    }
+    applyOutcome(localOk, CONSENT_PURPOSES.map((purpose) => ({ purpose, grant: false })));
   };
 
   const dismiss = () => {
@@ -288,12 +343,15 @@ export function PreferencesDialog() {
               role="switch"
               aria-checked={analytics}
               aria-labelledby="lg-pref-analytics"
-              disabled={saving}
+              disabled={saving || isMinor}
               onClick={() => setAnalytics((v) => !v)}
             >
               <span className="lg-toggleKnob">{analytics && <Check size={12} strokeWidth={3} />}</span>
             </button>
           </div>
+          {isMinor && (
+            <p className="lg-dialogNote">{t["consent.minor.note"]}</p>
+          )}
           <div className="lg-prefRow">
             <span className="lg-prefLabel" id="lg-pref-replay">
               Session replay
@@ -304,7 +362,7 @@ export function PreferencesDialog() {
               role="switch"
               aria-checked={replay}
               aria-labelledby="lg-pref-replay"
-              disabled={saving}
+              disabled={saving || isMinor}
               onClick={() => setReplay((v) => !v)}
             >
               <span className="lg-toggleKnob">{replay && <Check size={12} strokeWidth={3} />}</span>
@@ -332,6 +390,18 @@ export function PreferencesDialog() {
                     <span>
                       {doc.title}{" "}
                       <span className="lg-docRequired">Required</span>
+                      {doc.rejected && (
+                        <span
+                          style={{
+                            display: "block",
+                            fontSize: 12,
+                            marginTop: 2,
+                            color: "var(--color-ink-2)",
+                          }}
+                        >
+                          {t["consent.doc.rejected_note"]}
+                        </span>
+                      )}
                     </span>
                   </label>
                 </li>
@@ -340,11 +410,11 @@ export function PreferencesDialog() {
           </div>
         )}
 
-        {optional.length > 0 && (
+        {visibleOptional.length > 0 && (
           <div className="lg-dialogSection">
             <p className="lg-dialogSectionTitle">Policies you can choose</p>
             <ul className="lg-docList">
-              {optional.map((doc) => (
+              {visibleOptional.map((doc) => (
                 <li key={doc.documentId}>
                   <label className="lg-docLabel">
                     <input
@@ -357,6 +427,14 @@ export function PreferencesDialog() {
                       {doc.title}
                     </span>
                   </label>
+                  <button
+                    type="button"
+                    className="lg-btn lg-btn--secondary lg-consentBtn"
+                    disabled={saving}
+                    onClick={() => void rejectDoc(doc)}
+                  >
+                    {t["consent.actions.reject_policy"]}
+                  </button>
                 </li>
               ))}
             </ul>
@@ -368,6 +446,19 @@ export function PreferencesDialog() {
             <p className="lg-dialogSectionTitle">Policies you&apos;ve accepted</p>
             <ul className="lg-acceptedList">
               {accepted.map((doc) => (
+                <li key={doc.slug}>
+                  {doc.title}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {rejected.length > 0 && (
+          <div className="lg-dialogSection">
+            <p className="lg-dialogSectionTitle">Policies you&apos;ve rejected</p>
+            <ul className="lg-acceptedList">
+              {rejected.map((doc) => (
                 <li key={doc.slug}>
                   {doc.title}
                 </li>
@@ -431,6 +522,9 @@ export function PreferencesDialog() {
         <Link href="/legal/privacy-policy" className="lg-consentLink">
           {t["consent.fine.privacy_policy"]}
         </Link>
+      </p>
+      <p className="lg-dialogFine" style={{ marginTop: 4 }}>
+        India · Digital Personal Data Protection Act, 2023
       </p>
       </div>
     </>

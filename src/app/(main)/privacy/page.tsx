@@ -49,6 +49,35 @@ const FALLBACK_SECTIONS: { heading: string; paragraphs: string[] }[] = [
       "Cookie choices: essential session cookies keep you signed in; analytics cookies are optional.",
     ],
   },
+  {
+    heading: "Children",
+    paragraphs: [
+      "Getnayi is only for people aged 13 and older.",
+      "If you are under 18, a parent or guardian must review these policies and consent to your use of Getnayi. For accounts under 18, analytics and session replay are always off.",
+    ],
+  },
+  {
+    heading: "Your rights (India — DPDP Act, 2023)",
+    paragraphs: [
+      "Access: download everything you've shared — Settings → Account → Download your data.",
+      "Correction: edit your profile, username, email and password in Settings.",
+      "Erasure: delete your account anytime from Settings → Account; it is permanently removed after a 30-day grace window.",
+      "Withdrawal: withdraw any consent (for example analytics) anytime in Settings → Legal & policies → Privacy & consent.",
+      "You can also email privacy@getnayi.com from the address on your account; we verify identity before acting on data rights requests.",
+    ],
+  },
+  {
+    heading: "Who we share with",
+    paragraphs: [
+      "We don't sell your personal data. Service providers who process data on our behalf include: hosting (Vercel), infrastructure (Supabase, Upstash), video delivery (Bunny.net), email (Zoho ZeptoMail), and optional analytics (PostHog, Microsoft Clarity) when you have consented. Each is bound by contract to use data only to provide the service.",
+    ],
+  },
+  {
+    heading: "Grievances",
+    paragraphs: [
+      "Questions or complaints about your data? Contact support@getnayi.com or write to legal@getnayi.com. We respond promptly and resolve data-related grievances as required under applicable law.",
+    ],
+  },
 ];
 
 export default async function PrivacyPage() {

@@ -568,6 +568,27 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: userRead(60), POST: userWrite(20) },
   },
   {
+    pattern: "/api/legal/reject",
+    category: "sensitive",
+    auth: "authenticated",
+    notes: "Record policy rejection.",
+    defaults: { POST: userWrite(20) },
+  },
+  {
+    pattern: "/api/legal/notice",
+    category: "sensitive",
+    auth: "authenticated",
+    notes: "Acknowledge a privacy notice.",
+    defaults: { POST: userWrite(20) },
+  },
+  {
+    pattern: "/api/legal/history",
+    category: "read",
+    auth: "authenticated",
+    notes: "User-facing legal/consent decision history.",
+    defaults: { GET: userRead(30) },
+  },
+  {
     pattern: "/api/legal/status",
     category: "read",
     auth: "authenticated",

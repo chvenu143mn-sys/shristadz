@@ -93,6 +93,48 @@ export default async function SettingsLegalPage() {
           </div>
         </section>
 
+        <section className="st-section">
+          <h2 className="st-section-head">Your rights (India — DPDP Act)</h2>
+          <div className="st-list">
+            <Link href="/settings/account" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Download your data</span>
+                <span className="st-row-sub">Access — copy of everything on your account</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+            <Link href="/settings/legal/consent" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Withdraw consent</span>
+                <span className="st-row-sub">Turn off analytics and session replay anytime</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+            <Link href="/settings/account" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Delete your account</span>
+                <span className="st-row-sub">Erasure — permanent after a 30-day grace window</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+            <Link href="/contact" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Grievance &amp; contact</span>
+                <span className="st-row-sub">Report a data concern (privacy@getnayi.com)</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+          </div>
+        </section>
+
         <p className="st-footnote">
           Questions about these policies? Reach us at{" "}
           <Link href="mailto:legal@getnayi.com" className="st-inlineLink">

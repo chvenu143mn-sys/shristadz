@@ -113,6 +113,13 @@ export async function GET(request: NextRequest) {
     if (onboardingError) {
       console.error("[auth-callback] complete_my_onboarding failed:", onboardingError.message);
     }
+    // Persist the signup birth date (auth metadata -> User.birthDate) for the
+    // confirmed-email path, which has no session at signUp time.
+    try {
+      await supabase.rpc("sync_my_signup_birth_date");
+    } catch (syncError) {
+      console.error("[auth-callback] sync_my_signup_birth_date failed:", syncError);
+    }
     void revalidatePath("/", "layout");
   }
 

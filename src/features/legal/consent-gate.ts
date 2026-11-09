@@ -6,7 +6,7 @@ export type LegalStatusDoc = {
   requiresAcceptance: boolean;
   latestVersionId: string | null;
   latestVersion: string | null;
-  status: "CURRENT" | "NOT_ACCEPTED" | "REACCEPTANCE_REQUIRED" | "NOT_APPLICABLE";
+  status: "CURRENT" | "NOT_ACCEPTED" | "REACCEPTANCE_REQUIRED" | "REJECTED" | "NOT_APPLICABLE";
 };
 
 export type PendingDoc = {
@@ -14,22 +14,47 @@ export type PendingDoc = {
   slug: string;
   title: string;
   latestVersionId: string;
+  /** True when the user has previously rejected this version; an explicit
+   * saved choice that is still honoured (required docs keep the accept-wall). */
+  rejected?: boolean;
 };
 
 export type AcceptedDoc = { slug: string; title: string; version: string | null };
+export type RejectedDoc = { slug: string; title: string; version: string | null };
 
 export function partitionLegalDocs(
   docs: LegalStatusDoc[] | null | undefined
-): { blocking: PendingDoc[]; optional: PendingDoc[]; accepted: AcceptedDoc[] } {
+): {
+  blocking: PendingDoc[];
+  optional: PendingDoc[];
+  accepted: AcceptedDoc[];
+  rejected: RejectedDoc[];
+} {
   const blocking: PendingDoc[] = [];
   const optional: PendingDoc[] = [];
   const accepted: AcceptedDoc[] = [];
+  const rejected: RejectedDoc[] = [];
   for (const doc of docs ?? []) {
     if (doc.status === "CURRENT") {
       accepted.push({ slug: doc.slug, title: doc.title, version: doc.latestVersion });
       continue;
     }
-    if (doc.status !== "NOT_ACCEPTED" || !doc.latestVersionId) continue;
+    if (!doc.latestVersionId) continue;
+    if (doc.status === "REJECTED") {
+      rejected.push({ slug: doc.slug, title: doc.title, version: doc.latestVersion });
+      // A rejected REQUIRED document must stay on the accept-wall.
+      if (doc.isRequired) {
+        blocking.push({
+          documentId: doc.documentId,
+          slug: doc.slug,
+          title: doc.title,
+          latestVersionId: doc.latestVersionId,
+          rejected: true,
+        });
+      }
+      continue;
+    }
+    if (doc.status !== "NOT_ACCEPTED") continue;
     const pending: PendingDoc = {
       documentId: doc.documentId,
       slug: doc.slug,
@@ -39,7 +64,7 @@ export function partitionLegalDocs(
     if (doc.isRequired) blocking.push(pending);
     else optional.push(pending);
   }
-  return { blocking, optional, accepted };
+  return { blocking, optional, accepted, rejected };
 }
 
 const HIDDEN_EXACT = [

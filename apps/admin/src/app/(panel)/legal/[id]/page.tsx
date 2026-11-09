@@ -342,11 +342,11 @@ export default function LegalDocumentDetailPage() {
               <div className="flex flex-col justify-end gap-2 pb-1">
                 <label className="flex items-center justify-between">
                   <span className="text-label text-ink">Require reacceptance</span>
-                  <Toggle defaultChecked={editDraft.requires_reacceptance} />
+                  <Toggle name="requiresReacceptance" defaultChecked={editDraft.requires_reacceptance} />
                 </label>
                 <label className="flex items-center justify-between">
                   <span className="text-label text-ink">Notify users on publish</span>
-                  <Toggle defaultChecked={editDraft.requires_notification} />
+                  <Toggle name="requiresNotification" defaultChecked={editDraft.requires_notification} />
                 </label>
               </div>
             </div>
@@ -373,7 +373,13 @@ export default function LegalDocumentDetailPage() {
               if (form.get("email") === "on") channels.push("EMAIL");
               if (form.get("push") === "on") channels.push("PUSH");
               if (form.get("sms") === "on") channels.push("SMS");
-              transition(publishTarget.id, "PUBLISH", { channels });
+              const rawEffectiveAt = String(form.get("effectiveAt") ?? "").trim();
+              const parsedEffectiveAt = rawEffectiveAt ? new Date(rawEffectiveAt) : null;
+              const effectiveAt =
+                parsedEffectiveAt && !Number.isNaN(parsedEffectiveAt.getTime())
+                  ? parsedEffectiveAt.toISOString()
+                  : undefined;
+              transition(publishTarget.id, "PUBLISH", { channels, ...(effectiveAt ? { effectiveAt } : {}) });
             }}
             className="flex flex-col gap-4 px-5 pb-8"
           >
@@ -446,11 +452,11 @@ export default function LegalDocumentDetailPage() {
             <div className="flex flex-col justify-end gap-2 pb-1">
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">Require reacceptance</span>
-                <Toggle />
+                <Toggle name="requiresReacceptance" />
               </label>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">Notify users on publish</span>
-                <Toggle defaultChecked />
+                <Toggle name="requiresNotification" defaultChecked />
               </label>
             </div>
           </div>

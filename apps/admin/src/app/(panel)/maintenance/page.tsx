@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
-import { Field, inputClass, textareaClass, Toggle } from "@/components/admin/form";
+import { Field, inputClass, textareaClass } from "@/components/admin/form";
 import { Plus, AlertTriangle } from "lucide-react";
 
 export default function MaintenancePage() {
@@ -12,6 +12,12 @@ export default function MaintenancePage() {
   const [message, setMessage] = useState("We are making Getnayi better. Back in a few minutes.");
   const [windows, setWindows] = useState<Array<{ id: string; window: string; reason: string }>>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState<string | null>(null);
+  const [sheetError, setSheetError] = useState("");
 
   useEffect(() => {
     fetch("/api/maintenance", { cache: "no-store" })
@@ -26,6 +32,67 @@ export default function MaintenancePage() {
 
   async function save() {
     await fetch("/api/maintenance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled, message, windows }) });
+  }
+
+  async function scheduleWindow() {
+    if (!start || !end) {
+      setSheetError("Set both start and end times.");
+      return;
+    }
+    if (new Date(end).getTime() <= new Date(start).getTime()) {
+      setSheetError("End must be after start.");
+      return;
+    }
+    const next = [
+      ...windows,
+      {
+        id: crypto.randomUUID(),
+        window: `${start} → ${end}`,
+        reason: reason.trim() || "Scheduled maintenance",
+      },
+    ];
+    setSaving(true);
+    setSheetError("");
+    try {
+      const res = await fetch("/api/maintenance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ windows: next }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        setSheetError(j.error ?? "Failed to schedule the window.");
+        return;
+      }
+      setWindows(next);
+      setSheetOpen(false);
+      setStart("");
+      setEnd("");
+      setReason("");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function cancelWindow(id: string) {
+    const next = windows.filter((w) => w.id !== id);
+    setCancelBusy(id);
+    setSheetError("");
+    try {
+      const res = await fetch("/api/maintenance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ windows: next }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        setSheetError(j.error ?? "Failed to cancel the window.");
+        return;
+      }
+      setWindows(next);
+    } finally {
+      setCancelBusy(null);
+    }
   }
 
   return (
@@ -73,20 +140,26 @@ export default function MaintenancePage() {
       <section className="mt-4">
         <div className="flex items-center justify-between pb-3">
           <h2 className="text-body font-semibold text-ink">Scheduled windows</h2>
-          <Button size="sm" variant="secondary" onClick={() => setSheetOpen(true)}>
+          <Button size="sm" variant="secondary" onClick={() => { setSheetError(""); setSheetOpen(true); }}>
             <Plus size={15} /> Schedule
           </Button>
         </div>
         <div className="flex flex-col gap-3">
-          {windows.map((w) => (
-            <div key={w.id} className="flex flex-wrap items-center gap-3 rounded-rmd border border-line bg-surface p-4">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-ink">{w.window}</p>
-                <p className="text-micro text-ink-2">{w.reason}</p>
+          {windows.length === 0 ? (
+            <p className="rounded-rmd border border-line bg-surface p-4 text-micro text-ink-3">No scheduled windows</p>
+          ) : (
+            windows.map((w) => (
+              <div key={w.id} className="flex flex-wrap items-center gap-3 rounded-rmd border border-line bg-surface p-4">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-ink">{w.window}</p>
+                  <p className="text-micro text-ink-2">{w.reason}</p>
+                </div>
+                <Button variant="ghost" size="sm" className="text-error hover:text-error" disabled={cancelBusy === w.id} onClick={() => cancelWindow(w.id)}>
+                  {cancelBusy === w.id ? "Cancelling…" : "Cancel"}
+                </Button>
               </div>
-              <Button variant="ghost" size="sm" className="text-error hover:text-error">Cancel</Button>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
 
@@ -94,15 +167,18 @@ export default function MaintenancePage() {
         <div className="flex flex-col gap-4 px-5 pb-8">
           <h2 className="text-body font-semibold text-ink">Schedule maintenance</h2>
           <Field label="Start">
-            <input type="datetime-local" className={inputClass} />
+            <input type="datetime-local" className={inputClass} value={start} onChange={(e) => setStart(e.target.value)} />
           </Field>
           <Field label="End">
-            <input type="datetime-local" className={inputClass} />
+            <input type="datetime-local" className={inputClass} value={end} onChange={(e) => setEnd(e.target.value)} />
           </Field>
           <Field label="Reason">
-            <input type="text" placeholder="e.g. Database migration" className={inputClass} />
+            <input type="text" placeholder="e.g. Database migration" className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
-          <Button fullWidth onClick={() => setSheetOpen(false)}>Schedule window</Button>
+          {sheetError && <p role="alert" className="text-micro font-medium text-error">{sheetError}</p>}
+          <Button fullWidth onClick={scheduleWindow} disabled={saving}>
+            {saving ? "Scheduling…" : "Schedule window"}
+          </Button>
         </div>
       </Sheet>
     </>

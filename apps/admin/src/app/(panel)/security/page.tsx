@@ -277,7 +277,10 @@ function MfaSection() {
   const [disabling, setDisabling] = useState(false);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [generatingCodes, setGeneratingCodes] = useState(false);
-  const [recoveryError, setRecoveryError] = useState("");
+  const [codesError, setCodesError] = useState("");
+  const [disableCode, setDisableCode] = useState("");
+  const [disableError, setDisableError] = useState("");
+  const [codesCode, setCodesCode] = useState("");
   const [pendingDisable, setPendingDisable] = useState(false);
   const [pendingCodes, setPendingCodes] = useState(false);
 
@@ -304,14 +307,21 @@ function MfaSection() {
   }
 
   async function onDisable() {
-    setDisabling(true);
-    setPendingDisable(false);
-    const res = await disableMfa();
-    setDisabling(false);
-    if (res.error) {
-      setSetupError(res.error);
+    const code = disableCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setDisableError("Enter your 6-digit authenticator code.");
       return;
     }
+    setDisabling(true);
+    setDisableError("");
+    const res = await disableMfa(code);
+    setDisabling(false);
+    if (res.error) {
+      setDisableError(res.error);
+      return;
+    }
+    setPendingDisable(false);
+    setDisableCode("");
     setEnabled(false);
     setSecret(null);
     setOtpauthUrl(null);
@@ -329,15 +339,21 @@ function MfaSection() {
   }
 
   async function onGenerateCodes() {
-    setGeneratingCodes(true);
-    setPendingCodes(false);
-    setRecoveryError("");
-    const res = await generateMfaRecoveryCodes();
-    setGeneratingCodes(false);
-    if ("error" in res) {
-      setRecoveryError(res.error);
+    const code = codesCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setCodesError("Enter your 6-digit authenticator code.");
       return;
     }
+    setGeneratingCodes(true);
+    setCodesError("");
+    const res = await generateMfaRecoveryCodes(code);
+    setGeneratingCodes(false);
+    if ("error" in res) {
+      setCodesError(res.error);
+      return;
+    }
+    setPendingCodes(false);
+    setCodesCode("");
     setRecoveryCodes(res.codes);
   }
 
@@ -370,7 +386,7 @@ function MfaSection() {
           <p className="text-micro text-ink-3">
             Your admin login requires a 6-digit authenticator code.
           </p>
-          <Button variant="secondary" size="sm" onClick={() => setPendingDisable(true)} disabled={disabling}>
+          <Button variant="secondary" size="sm" onClick={() => { setDisableError(""); setPendingDisable(true); }} disabled={disabling}>
             {disabling ? "Disabling…" : "Disable MFA"}
           </Button>
         </div>
@@ -433,9 +449,8 @@ function MfaSection() {
             Use a recovery code to sign in if you lose your authenticator. Each code is single-use. We show them to you
             once  -  copy them somewhere safe (password manager, locked note).
           </p>
-          {recoveryError && <p className="pb-2 text-micro font-medium text-error">{recoveryError}</p>}
           {!recoveryCodes ? (
-            <Button variant="secondary" size="sm" onClick={() => setPendingCodes(true)} disabled={generatingCodes}>
+            <Button variant="secondary" size="sm" onClick={() => { setCodesError(""); setPendingCodes(true); }} disabled={generatingCodes}>
               {generatingCodes ? "Generating…" : "Generate recovery codes"}
             </Button>
           ) : (
@@ -465,6 +480,21 @@ function MfaSection() {
           <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
             This account will no longer require an authenticator code at login.
           </p>
+          <div style={{ marginTop: 14 }}>
+            <Field label="Authenticator code">
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={6}
+                placeholder="000000"
+                className={inputClass}
+                value={disableCode}
+                onChange={(e) => setDisableCode(e.target.value)}
+              />
+            </Field>
+          </div>
+          {disableError && <p role="alert" className="pt-2 text-micro font-medium text-error">{disableError}</p>}
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <Button variant="secondary" fullWidth onClick={() => setPendingDisable(false)}>
               Keep
@@ -488,6 +518,21 @@ function MfaSection() {
           <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
             Any previously generated codes stop working immediately.
           </p>
+          <div style={{ marginTop: 14 }}>
+            <Field label="Authenticator code">
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={6}
+                placeholder="000000"
+                className={inputClass}
+                value={codesCode}
+                onChange={(e) => setCodesCode(e.target.value)}
+              />
+            </Field>
+          </div>
+          {codesError && <p role="alert" className="pt-2 text-micro font-medium text-error">{codesError}</p>}
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <Button variant="secondary" fullWidth onClick={() => setPendingCodes(false)}>
               Keep

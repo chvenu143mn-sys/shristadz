@@ -196,7 +196,7 @@ export default function IntentPage() {
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
         </div>
-        <p className="text-micro text-ink-3">Aggregated from last 5k interaction_events · watch_progress avg pct</p>
+        <p className="text-micro text-ink-3">All-time aggregation of interaction_events · watch_progress avg pct</p>
       </div>
 
       {loading && rows.length === 0 ? (

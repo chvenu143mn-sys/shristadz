@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       // PERF-010: aggregated in SQL (admin_dau_by_day) instead of downloading
       // up to 50,000 event rows to build 14 Sets here.
       admin.rpc("admin_dau_by_day", { p_start: startIso }),
-      admin.from("Video").select("title, description, viewCount, likeCount, createdAt, category:Category(name)").eq("status", "PUBLISHED").order("likeCount", { ascending: false }).limit(5),
+      admin.from("Video").select("title, description, viewCount, likeCount, createdAt, category:Category(name), creator:User(name, username)").eq("status", "PUBLISHED").order("likeCount", { ascending: false }).limit(5),
       // Category histogram source: the (small) Category table, not an unbounded
       // Video row download. Per-category published counts come from bounded
       // head-counts below (see categoryVideoCounts).
@@ -76,11 +76,16 @@ export async function GET(request: Request) {
       .slice(0, 6)
       .map((c) => ({ name: c.name ?? c.id, share: totalVideos ? Math.round((c.count / totalVideos) * 100) : 0 }));
 
-    const topVideos = (videos ?? []).map((v: any) => ({
-      caption: v.title || v.description || "Untitled",
-      creator: Array.isArray(v.category) ? v.category?.[0]?.name ?? " - " : v.category?.name ?? " - ",
-      views: v.viewCount ?? 0,
-    }));
+    const topVideos = (videos ?? []).map((v: any) => {
+      const owner = Array.isArray(v.creator) ? v.creator?.[0] : v.creator;
+      const category = Array.isArray(v.category) ? v.category?.[0]?.name ?? " - " : v.category?.name ?? " - ";
+      return {
+        caption: v.title || v.description || "Untitled",
+        creator: owner?.name ? { name: owner.name } : null,
+        category,
+        views: v.viewCount ?? 0,
+      };
+    });
 
     return NextResponse.json({ dailyActiveUsers, dailySignups, topCategories, topVideos });
   } catch (error) {

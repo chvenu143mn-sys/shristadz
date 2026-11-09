@@ -1,13 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
 
 type Analytics = {
   dailyActiveUsers: number[];
+  dailySignups: number[];
   topCategories: { name: string; share: number }[];
-  topVideos: { caption: string; creator: string; views: number }[];
+  topVideos: { caption: string; creator: { name: string } | null; category: string; views: number }[];
 };
 
 function fmt(n: number) {
@@ -31,14 +34,19 @@ export default function AnalyticsPage() {
   }, [load]);
 
   const daus = data?.dailyActiveUsers ?? [];
-  const max = Math.max(...daus, 1);
-  const totalSignups = daus.reduce((a, b) => a + b, 0);
+  const signups = data?.dailySignups ?? [];
+  const max = Math.max(...signups, 1);
+  const totalSignups = signups.reduce((a, b) => a + b, 0);
   const topCategories = data?.topCategories ?? [];
   const topVideos = data?.topVideos ?? [];
 
   return (
     <>
-      <PageHeader title="Analytics" description="Platform usage over the last 14 days" />
+      <PageHeader title="Analytics" description="Platform usage over the last 14 days">
+        <Link href="/cohorts" className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-micro font-medium text-ink-2 hover:text-ink">
+          D7 retention <ArrowRight size={13} />
+        </Link>
+      </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Daily active users" value={data ? fmt(daus[daus.length - 1] ?? 0) : " - "} />
@@ -50,12 +58,12 @@ export default function AnalyticsPage() {
       <section className="mt-4 rounded-rmd border border-line bg-surface p-4">
         <h2 className="pb-4 text-body font-semibold text-ink">New users per day</h2>
         <div className="flex h-36 items-end gap-1.5">
-          {daus.length === 0 && (
+          {signups.length === 0 && (
             <div className="flex h-full w-full items-center justify-center text-micro text-ink-3">
               No signup data yet
             </div>
           )}
-          {daus.map((v, i) => (
+          {signups.map((v, i) => (
             <div
               key={i}
               className="flex-1 rounded-t-rsm bg-accent/70"
@@ -102,7 +110,10 @@ export default function AnalyticsPage() {
                 <li key={i} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
                   <span className="w-5 text-center text-micro font-semibold text-ink-3">{i + 1}</span>
                   <p className="flex-1 truncate text-label text-ink">{video.caption}</p>
-                  <span className="text-micro text-ink-2">{video.creator}</span>
+                  <span className="text-micro text-ink-2">
+                    {video.creator?.name ?? " - "}
+                    {video.category && video.category !== " - " ? <span className="text-ink-3"> · {video.category}</span> : null}
+                  </span>
                   <span className="text-micro font-semibold text-ink">{video.views.toLocaleString()}</span>
                 </li>
               ))}

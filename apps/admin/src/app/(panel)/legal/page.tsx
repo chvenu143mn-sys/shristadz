@@ -42,6 +42,8 @@ const DOCUMENT_TYPES = [
 
 const AUDIENCES = ["ALL_USERS", "USER", "CREATOR", "INFLUENCER", "BRAND", "SELLER", "AFFILIATE"];
 
+const CATEGORIES = ["CONTRACT", "NOTICE", "OPTIONAL_CONSENT", "TRANSACTIONAL"];
+
 const AUDIENCE_LABELS: Record<string, string> = {
   ALL_USERS: "All users",
   USER: "Users",
@@ -94,6 +96,7 @@ export default function LegalPage() {
       title: String(form.get("title") ?? ""),
       slug: String(form.get("slug") ?? ""),
       documentType: String(form.get("documentType") ?? ""),
+      category: String(form.get("category") ?? "CONTRACT"),
       audience: String(form.get("audience") ?? "ALL_USERS"),
       description: String(form.get("description") ?? ""),
       isRequired: form.get("isRequired") === "on",
@@ -215,6 +218,13 @@ export default function LegalPage() {
               <select name="documentType" required className={selectClass}>
                 {DOCUMENT_TYPES.map((t) => (
                   <option key={t} value={t}>{t.replace(/_/g, " ")}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Category">
+              <select name="category" className={selectClass}>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c.replace(/_/g, " ")}</option>
                 ))}
               </select>
             </Field>

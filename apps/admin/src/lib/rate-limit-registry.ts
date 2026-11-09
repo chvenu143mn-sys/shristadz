@@ -1444,6 +1444,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(60), POST: adminWrite(20) },
   },
   {
+    pattern: "/api/legal/enforcement",
+    category: "sensitive",
+    auth: "admin",
+    notes: "Service legal enforcement config (GET list, PUT upsert).",
+    defaults: { GET: adminRead(30), PUT: adminWrite(20) },
+  },
+  {
     pattern: "/api/legal/pending",
     category: "read",
     auth: "admin",

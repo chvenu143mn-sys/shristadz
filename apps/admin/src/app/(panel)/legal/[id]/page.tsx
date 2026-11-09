@@ -15,6 +15,7 @@ type DocumentMeta = {
   slug: string;
   title: string;
   document_type: string;
+  category: string;
   audience: string;
   description: string | null;
   is_required: boolean;
@@ -216,7 +217,7 @@ export default function LegalDocumentDetailPage() {
         title={document?.title ?? "Legal document"}
         description={
           document
-            ? `/${document.slug} · ${document.document_type.replace(/_/g, " ")} · ${document.audience.replace(/_/g, " ")}`
+            ? `/${document.slug} · ${document.document_type.replace(/_/g, " ")} · ${document.category ?? "CONTRACT"} · ${document.audience.replace(/_/g, " ")}`
             : undefined
         }
       >

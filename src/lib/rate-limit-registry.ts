@@ -1026,6 +1026,16 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { PATCH: adminWrite(20), DELETE: adminRead(10) },
   },
 
+  /* deal-categories release (slot-level admin action) */
+  {
+    key: "deal-categories-release",
+    pattern: "/api/deal-categories/[id]/slots/[slotId]/release",
+    category: "write",
+    auth: "admin",
+    notes: "Release a RESERVED deal slot (release_deal_post).",
+    defaults: { POST: adminWrite(20) },
+  },
+
   /* users */
   {
     pattern: "/api/users",
@@ -1346,13 +1356,6 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(60), POST: adminRead(10) },
   },
   {
-    pattern: "/api/feature-flags",
-    category: "sensitive",
-    auth: "admin",
-    notes: "Feature flag management.",
-    defaults: { GET: adminRead(60), POST: adminWrite(20) },
-  },
-  {
     pattern: "/api/settings",
     category: "sensitive",
     auth: "admin",
@@ -1513,21 +1516,7 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { POST: adminRead(5) },
   },
 
-  /* cms / webhooks */
-  {
-    pattern: "/api/cms",
-    category: "read",
-    auth: "admin",
-    notes: "CMS content listing (GET) and creation (POST).",
-    defaults: { GET: adminRead(60), POST: adminWrite(20) },
-  },
-  {
-    pattern: "/api/cms/[id]",
-    category: "read",
-    auth: "admin",
-    notes: "CMS content update (PATCH) and delete (DELETE).",
-    defaults: { PATCH: adminWrite(20), DELETE: adminRead(10) },
-  },
+  /* webhooks */
   {
     pattern: "/api/webhooks",
     category: "read",
@@ -1553,6 +1542,7 @@ export type AdminRateLimitKey =
   | "deals-bulk"
   | "deal-categories"
   | "deal-categories-id"
+  | "deal-categories-release"
   | "moderation"
   | "comments"
   | "comments-bulk"
@@ -1579,7 +1569,6 @@ export type AdminRateLimitKey =
   | "intent"
   | "waitlist"
   | "maintenance"
-  | "feature-flags"
   | "settings"
   | "storage"
   | "uploads"
@@ -1601,8 +1590,6 @@ export type AdminRateLimitKey =
   | "pilots-id-products"
   | "me"
   | "me-change-password"
-  | "cms"
-  | "cms-id"
   | "cms-media-id"
   | "cms-pages"
   | "cms-pages-id"

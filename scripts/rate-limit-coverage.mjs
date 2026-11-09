@@ -122,6 +122,7 @@ const LEGACY_ADMIN_KEYS = {
   "/api/categories/[id]/transfer": ["categories-transfer"],
   "/api/applications/[kind]/[id]": ["applications-id"],
   "/api/users": ["users-plan-grant"],
+  "/api/deal-categories/[id]/slots/[slotId]/release": ["deal-categories-release"],
 };
 
 const routes = [

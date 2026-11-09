@@ -64,7 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
 
   extra: {
     eas: {
-      projectId: process.env.EAS_PROJECT_ID ?? "replace-with-eas-project-id",
+      projectId: process.env.EAS_PROJECT_ID ?? "5a995ca8-d41f-40fd-a02c-a808bfea1048",
     },
   },
 });

@@ -3,7 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { DEAL_STATUSES, isInSet, isAllowedProductUrl, normalizeText } from "@/lib/validate";
+import { DEAL_STATUSES, clampInt, clampLimit, isInSet, isAllowedProductUrl, normalizeText } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,6 +15,16 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const q = searchParams.get("q");
+    const pageParam = searchParams.get("page");
+    const limitParam = searchParams.get("limit");
+    // Pagination kicks in only when a caller sends page/limit (the admin deals
+    // page always does). Without them the legacy single-page behavior is
+    // preserved exactly: limit 100, no range.
+    const hasPageControls = pageParam !== null || limitParam !== null;
+    const page = clampInt(pageParam, 1);
+    const pageSize = clampLimit(limitParam, 100, 100);
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
 
     let query = admin
       .from("Deal")
@@ -22,8 +32,8 @@ export async function GET(request: NextRequest) {
         id, title, status, "discountPercent", "endsAt", "createdAt", "tapCount",
         "brandId", brand:User!Deal_brandId_fkey(name, username)
       `, { count: "exact" })
-      .order("createdAt", { ascending: false })
-      .limit(100);
+      .order("createdAt", { ascending: false });
+    query = hasPageControls ? query.range(from, to) : query.limit(100);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
     if (q) {
       const safe = q.toLowerCase().replace(/[,"()\\]/g, "").slice(0, 100);
@@ -58,7 +68,13 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ deals: rows, total: count ?? rows.length });
+    return NextResponse.json({
+      deals: rows,
+      total: count ?? rows.length,
+      page,
+      pageSize,
+      hasMore: typeof count === "number" ? from + rows.length < count : false,
+    });
   } catch (error) {
     console.error("Admin deals API error:", error);
     return adminError(request, "Failed to fetch deals", 500);

@@ -67,6 +67,8 @@ export default function ReportsPage() {
       search,
       page: page.toString(),
       limit: pageSize.toString(),
+      sort: sortBy,
+      dir: sortDir,
     },
     loadingOnRefetch: false,
     parse: (data) => ({ rows: data.reports || [], total: data.total || 0 }),
@@ -104,6 +106,7 @@ export default function ReportsPage() {
       setSortBy(key);
       setSortDir("desc");
     }
+    setPage(1);
   };
 
   return (

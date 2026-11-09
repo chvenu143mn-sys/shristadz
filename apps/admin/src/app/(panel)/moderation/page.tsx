@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { PriorityBadge } from "@/components/admin/PriorityBadge";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Play, Check, Trash2 } from "lucide-react";
+import { Play, Check, Trash2, Eye } from "lucide-react";
 import { cn } from "@/utils/cn";
 
 const tabs = ["Videos", "Reports"] as const;
@@ -32,6 +33,7 @@ type ReportRow = {
 };
 
 export default function ModerationPage() {
+  const router = useRouter();
   const [tab, setTab] = useState<(typeof tabs)[number]>("Videos");
   const [flagged, setFlagged] = useState<FlaggedVideo[]>([]);
   const [openReports, setOpenReports] = useState<ReportRow[]>([]);
@@ -252,6 +254,9 @@ export default function ModerationPage() {
                 <p className="pt-1 text-micro text-ink-3">{r.date} · {r.targetType}</p>
               </div>
               <div className="flex gap-2">
+                <Button variant="primary" size="sm" onClick={() => router.push(`/reports/${r.id}`)}>
+                  <Eye size={15} /> Open
+                </Button>
                 <Button variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => updateReport(r.id, "RESOLVED")}>
                   <Check size={15} /> {busyId === r.id ? "Working…" : "Resolve"}
                 </Button>

@@ -43,6 +43,7 @@ export default function DealCategoriesPage() {
   const [categoryDetail, setCategoryDetail] = useState<CategoryDetail[]>([]);
   
   const [pendingDelete, setPendingDelete] = useState<DealCategoryRow | null>(null);
+  const [pendingRelease, setPendingRelease] = useState<CategoryDetail | null>(null);
 
   const { rows: categories, loading, refetch } = useAdminList<DealCategoryRow>({
     path: "/api/deal-categories?includeSlots=true",
@@ -69,6 +70,7 @@ export default function DealCategoriesPage() {
   const busy = action.busy;
   const error = action.errors.save ?? "";
   const deleteError = action.errors.delete ?? "";
+  const releaseError = action.errors.release ?? "";
 
   function openAdd() {
     setEditing(null);
@@ -124,14 +126,33 @@ export default function DealCategoriesPage() {
     });
   }
 
-  async function viewBrandAllocations(cat: DealCategoryRow) {
-    setSelectedCategory(cat);
+  async function fetchSlots(cat: DealCategoryRow) {
     const res = await fetch(`/api/deal-categories/${cat.id}`);
     if (res.ok) {
       const data = await res.json();
       setCategoryDetail(data.slots ?? []);
-      setBrandDialogOpen(true);
     }
+  }
+
+  async function viewBrandAllocations(cat: DealCategoryRow) {
+    setSelectedCategory(cat);
+    setBrandDialogOpen(true);
+    await fetchSlots(cat);
+  }
+
+  function releaseSlot(slot: CategoryDetail) {
+    const cat = selectedCategory;
+    if (!cat) return;
+    return action.run("release", {
+      url: `/api/deal-categories/${cat.id}/slots/${slot.id}/release`,
+      init: { method: "POST" },
+      fallbackError: "Failed to release slot",
+      networkError: "Failed to release slot",
+      onSuccess: () => {
+        setPendingRelease(null);
+        void fetchSlots(cat);
+      },
+    });
   }
 
   function remove(cat: DealCategoryRow) {
@@ -322,8 +343,13 @@ export default function DealCategoriesPage() {
                         )}
                       </div>
                       {slot.status === "RESERVED" && (
-                        <Button size="sm" variant="secondary">
-                          Release
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={action.isBusy("release")}
+                          onClick={() => setPendingRelease(slot)}
+                        >
+                          {action.isBusy("release") ? "Releasing…" : "Release"}
                         </Button>
                       )}
                     </div>
@@ -332,6 +358,33 @@ export default function DealCategoriesPage() {
               )}
             </>
           )}
+        </div>
+      </Sheet>
+
+      <Sheet open={pendingRelease !== null} onOpenChange={(open) => { if (!open) setPendingRelease(null); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Release this reserved slot?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            {pendingRelease
+              ? `${pendingRelease.brandName}'s slot (${pendingRelease.status}) will return to available slots for ${selectedCategory?.name ?? "this category"}.`
+              : "The slot will return to available slots."}
+          </p>
+          {releaseError && (
+            <p role="alert" className="mt-2 text-micro text-error">{releaseError}</p>
+          )}
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingRelease(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              disabled={action.isBusy("release")}
+              onClick={() => { if (pendingRelease) releaseSlot(pendingRelease); }}
+            >
+              {action.isBusy("release") ? "Releasing…" : "Release"}
+            </Button>
+          </div>
         </div>
       </Sheet>
 

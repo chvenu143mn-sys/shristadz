@@ -8,6 +8,14 @@ import { notifyUser, reportStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 import type { Database } from "@/types/database.types";
 
+// Whitelist of client-selectable sort keys → Report columns. Anything else
+// falls back to createdAt (newest first).
+const SORT_COLUMNS: Record<string, string> = {
+  date: "createdAt",
+  reason: "reason",
+  status: "status",
+};
+
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireAdminWithRateLimit(request);
@@ -19,6 +27,8 @@ export async function GET(request: NextRequest) {
     const page = clampInt(searchParams.get("page"), 1);
     const limit = clampLimit(searchParams.get("limit"), 100, 20);
     const offset = (page - 1) * limit;
+    const sortCol = SORT_COLUMNS[searchParams.get("sort") ?? ""] ?? "createdAt";
+    const ascending = searchParams.get("dir") === "asc";
 
     let query = admin
       .from("Report")
@@ -28,7 +38,7 @@ export async function GET(request: NextRequest) {
         video:Video(id, title, description, creator:User!Video_creatorId_fkey(plan, "planStatus")),
         product:ProductLink(id, title)
       `, { count: "exact" })
-      .order("createdAt", { ascending: false })
+      .order(sortCol, { ascending })
       .range(offset, offset + limit - 1);
 
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
@@ -78,7 +88,14 @@ export async function GET(request: NextRequest) {
       return false;
     };
 
-    const ordered = sortByPriority(rowsRaw, reportPriority, (r: any) => r.createdAt ?? "");
+    // Priority-first ordering is the legacy review-queue behavior for the
+    // default view (newest first). When the operator explicitly picks a
+    // non-default sort (reason/status, or ascending date), honor that order
+    // exactly instead of re-sorting by creator plan.
+    const isDefaultSort = sortCol === "createdAt" && !ascending;
+    const ordered = isDefaultSort
+      ? sortByPriority(rowsRaw, reportPriority, (r: any) => r.createdAt ?? "")
+      : rowsRaw;
 
     const rows = ordered.map((r: any) => {
       const reporter = Array.isArray(r.reporter) ? r.reporter[0] : r.reporter;

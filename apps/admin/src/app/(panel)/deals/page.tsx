@@ -75,16 +75,29 @@ const emptyForm: CreateForm = { title: "", url: "", brandId: "", mrp: "", salePr
 export default function DealsPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
+  const [page, setPage] = useState(1);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<CreateForm>(emptyForm);
+
+  const setQueryAndReset = (q: string) => {
+    setQuery(q);
+    setPage(1);
+  };
+
+  const setFilterAndReset = (f: (typeof filters)[number]) => {
+    setFilter(f);
+    setPage(1);
+  };
 
   const { rows, total, loading, error, refetch } = useAdminList<DealRow>({
     path: "/api/deals",
     params: {
       ...(filter !== "all" ? { status: filter } : {}),
       ...(query ? { q: query } : {}),
+      page: page.toString(),
+      limit: "100",
     },
     debounceMs: 250,
     clearErrorOnRefetch: true,
@@ -271,7 +284,7 @@ export default function DealsPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => setQueryAndReset(e.target.value)}
             placeholder="Search title or brand"
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
@@ -281,7 +294,7 @@ export default function DealsPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setFilter(f)}
+              onClick={() => setFilterAndReset(f)}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
                 filter === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -339,9 +352,24 @@ export default function DealsPage() {
             selectedRows={selectedRows}
             onSelectionChange={setSelectedRows}
           />
-          <p className="pt-3 text-micro text-ink-3">
-            Showing {rows.length} of {total} deals
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+            <p className="text-micro text-ink-3">
+              Showing {rows.length} of {total} deals · page {page} of {Math.max(1, Math.ceil(total / 100))}
+            </p>
+            <div className="flex gap-1.5">
+              <Button variant="secondary" size="sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page * 100 >= total || loading}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
         </>
       )}
 

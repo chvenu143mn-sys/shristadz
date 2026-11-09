@@ -113,6 +113,17 @@ test.describe("Consent management (signed in)", () => {
     await expect(page.getByText("Consent granted", { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(analyticsSwitch).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
   });
+
+  test("deny persists an explicit DENIED record", async ({ context }) => {
+    await loginAsFreshUser(context);
+    const deny = await context.request.post("/api/legal/consent", {
+      data: { purpose: "ANALYTICS", action: "deny" },
+    });
+    expect(deny.status()).toBe(200);
+    const list = await context.request.get("/api/legal/consent");
+    const rows = (await list.json()).data as Array<{ purpose: string; status: string }>;
+    expect(rows.find((r) => r.purpose === "ANALYTICS")?.status).toBe("DENIED");
+  });
 });
 
 test("Cookie Policy switches mirror the live consent store", async ({ page }) => {

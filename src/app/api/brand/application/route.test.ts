@@ -4,9 +4,19 @@ const h = vi.hoisted(() => ({
   rpc: vi.fn(async (..._args: any[]): Promise<any> => ({ data: { applicationId: "a1", status: "PENDING" }, error: null })),
   rateOk: true,
   sendEmail: vi.fn(async () => ({ ok: true })),
+  userRow: { birthDate: null } as { birthDate: string | null } | null,
 }));
 vi.mock("@/lib/session", () => ({ getCurrentUser: vi.fn(async () => ({ id: "u1", email: "me@x.test" })) }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({ rpc: h.rpc })) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: vi.fn(async () => ({
+    rpc: h.rpc,
+    from: () => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: h.userRow, error: null }) }),
+      }),
+    }),
+  })),
+}));
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(async () => ({ ok: h.rateOk, retryAfterMs: 3_600_000 })),
   rateLimitedResponse: (ms: number) => new Response("rate", { status: 429 }),
@@ -28,7 +38,7 @@ const req = (body: unknown) => new Request("http://localhost/api/brand/applicati
 }) as any;
 
 describe("POST /api/brand/application", () => {
-  beforeEach(() => { h.rpc.mockClear(); h.sendEmail.mockClear(); h.rateOk = true; });
+  beforeEach(() => { h.rpc.mockClear(); h.sendEmail.mockClear(); h.rateOk = true; h.userRow = { birthDate: null }; });
 
   it("401s without a session", async () => {
     vi.mocked(getCurrentUser).mockResolvedValueOnce(null as any);
@@ -87,6 +97,31 @@ describe("POST /api/brand/application", () => {
       name === "get_service_legal_requirements"
         ? { data: [], error: null }
         : { data: { applicationId: "a1", status: "PENDING" }, error: null });
+    const res = await POST(req(payload));
+    expect(res.status).toBe(201);
+  });
+
+  it("403s with GUARDIAN_CONFIRMATION_REQUIRED for an under-18 account without consent", async () => {
+    h.userRow = { birthDate: "2011-06-15" }; // 15 years old
+    const res = await POST(req(payload));
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error.code).toBe("GUARDIAN_CONFIRMATION_REQUIRED");
+    expect(h.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("proceeds for an under-18 account once guardian consent is sent", async () => {
+    h.userRow = { birthDate: "2011-06-15" };
+    h.rpc.mockImplementation(async (name: string) =>
+      name === "get_service_legal_requirements"
+        ? { data: [], error: null }
+        : { data: { applicationId: "a1", status: "PENDING" }, error: null });
+    const res = await POST(req({ ...payload, guardianConsent: true }));
+    expect(res.status).toBe(201);
+  });
+
+  it("proceeds for adult accounts without any consent field", async () => {
+    h.userRow = { birthDate: "1995-04-10" };
     const res = await POST(req(payload));
     expect(res.status).toBe(201);
   });

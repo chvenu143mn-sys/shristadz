@@ -8,7 +8,6 @@ import { useConsent, type ConsentContextValue } from "@/providers/consent-contex
 import type { StatusPayload } from "@/providers/consent-provider";
 import { hasSessionCookie } from "@/lib/flow/client-role";
 import { useContent } from "@/lib/use-content";
-import { newRequestId } from "@/lib/legal";
 import {
   canSavePreferences,
   partitionLegalDocs,
@@ -225,7 +224,7 @@ export function PreferencesDialog() {
             versionId: doc.latestVersionId,
             source: "POPUP",
             acceptanceMethod: "BUTTON",
-            requestId: newRequestId(),
+            requestId: crypto.randomUUID(),
           }),
         });
         if (!res.ok) {
@@ -270,7 +269,7 @@ export function PreferencesDialog() {
           versionId: doc.latestVersionId,
           source: "POPUP",
           acceptanceMethod: "BUTTON",
-          requestId: newRequestId(),
+          requestId: crypto.randomUUID(),
         }),
       });
       if (!res.ok) {
@@ -305,7 +304,7 @@ export function PreferencesDialog() {
           versionId: doc.latestVersionId,
           source: "POPUP",
           acceptanceMethod: "BUTTON",
-          requestId: newRequestId(),
+          requestId: crypto.randomUUID(),
         }),
       });
       if (!res.ok) {
@@ -348,7 +347,7 @@ export function PreferencesDialog() {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ purpose: a.purpose, action: a.action, requestId: newRequestId() }),
+            body: JSON.stringify({ purpose: a.purpose, action: a.action, requestId: crypto.randomUUID() }),
           })
         )
       );

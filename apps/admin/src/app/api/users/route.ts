@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
     // `count` (and therefore `total`/`hasMore`) still describes the unfiltered
     // match set, and matches outside the fetched window are never shown.
     if (q) {
-      const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
+      const safe = q.replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "").slice(0, 100);
       if (safe) query = query.or(`name.ilike.%${safe}%,username.ilike.%${safe}%,email.ilike.%${safe}%`);
     }
 

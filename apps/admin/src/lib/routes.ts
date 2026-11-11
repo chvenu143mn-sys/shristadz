@@ -16,7 +16,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * resolve role via the same DB-backed path; if you change the authorization
  * model, update both.
  */
-export async function requireAdmin(): Promise<{ id: string; email?: string }> {
+export async function requireAdmin(): Promise<{ id: string; email?: string; adminRole: string | null }> {
   const session = await createClient();
   const {
     data: { user },
@@ -30,7 +30,7 @@ export async function requireAdmin(): Promise<{ id: string; email?: string }> {
   const adminClient = createAdminClient();
   const { data: profile, error: profileError } = await adminClient
     .from("User")
-    .select("isAdmin, role")
+    .select("isAdmin, role, admin_role")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -39,6 +39,6 @@ export async function requireAdmin(): Promise<{ id: string; email?: string }> {
     redirect("/login?next=/dashboard&error=unauthorized");
   }
 
-  return user;
+  return { ...user, adminRole: profile?.admin_role ?? null };
 }
 

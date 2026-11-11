@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logAdminAction } from "@/lib/audit";
 import { requireAdminWithRateLimit } from "@/lib/session";
 import { isBreachedPassword, BREACHED_PASSWORD_ERROR } from "@/lib/password-breach";
 
@@ -47,6 +48,13 @@ export async function POST(request: NextRequest) {
         : "We couldn't update your password. Please try again.";
     return NextResponse.json({ error: friendly }, { status: 500 });
   }
+
+  await logAdminAction({
+    action: "admin.password.changed",
+    resourceType: "User",
+    resourceId: auth.user.id,
+    request,
+  });
 
   return NextResponse.json({ success: true, signedOut: true });
 }

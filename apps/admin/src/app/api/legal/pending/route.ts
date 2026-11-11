@@ -182,7 +182,7 @@ export async function GET(request: NextRequest) {
         // or-clause (same escaper as /api/users). User and document fields live
         // in different tables and cannot share one .or(), so each side resolves
         // to an id set that the page query ORs in SQL.
-        const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
+        const safe = q.replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "").slice(0, 100);
         if (safe) {
           const like = `%${safe}%`;
           const [userMatches, versionMatches] = await Promise.all([

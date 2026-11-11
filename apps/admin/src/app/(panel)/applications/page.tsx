@@ -67,6 +67,8 @@ export default function ApplicationsPage() {
   const [kind, setKind] = useState<(typeof kindFilters)[number]>("all");
   const [status, setStatus] = useState<(typeof statusFilters)[number]>("all");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
   const [durationDays, setDurationDays] = useState<number>(30);
@@ -81,17 +83,21 @@ export default function ApplicationsPage() {
       const params = new URLSearchParams();
       if (kind !== "all") params.set("kind", kind);
       if (status !== "all") params.set("status", status.toUpperCase());
+      if (query.trim()) params.set("q", query.trim());
+      params.set("page", String(page));
+      params.set("limit", "50");
       const res = await fetch(`/api/applications?${params}`, { cache: "no-store" });
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       setRows(data.applications ?? []);
+      setTotal(data.total ?? data.applications?.length ?? 0);
     } catch (err) {
       console.error(err);
       setLoadError("Failed to load applications. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
-  }, [kind, status]);
+  }, [kind, status, query, page]);
 
   useEffect(() => {
     const t = setTimeout(load, 250);
@@ -160,18 +166,9 @@ export default function ApplicationsPage() {
       )
     : null;
 
-  const visibleRows = query
-    ? rows.filter((r) => {
-        const q = query.toLowerCase();
-        return (
-          r.applicant.username.toLowerCase().includes(q) ||
-          (r.applicant.email ?? "").toLowerCase().includes(q) ||
-          String(r.payload.brandName ?? r.payload.displayName ?? "").toLowerCase().includes(q) ||
-          // Elite rows carry no brand/display name; search their request note.
-          String(r.payload.note ?? "").toLowerCase().includes(q)
-        );
-      })
-    : rows;
+  // Search/filter/pagination now run server-side (see /api/applications);
+  // rows is already the filtered, paged page.
+  const visibleRows = rows;
 
   const columns: Column<ApplicationRow>[] = [
     {
@@ -241,7 +238,7 @@ export default function ApplicationsPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             placeholder="Search applicant, brand or note"
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
@@ -251,7 +248,7 @@ export default function ApplicationsPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setKind(f)}
+              onClick={() => { setKind(f); setPage(1); }}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
                 kind === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -266,7 +263,7 @@ export default function ApplicationsPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setStatus(f)}
+              onClick={() => { setStatus(f); setPage(1); }}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
                 status === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -304,9 +301,20 @@ export default function ApplicationsPage() {
               setActionError(null);
             }}
           />
-          <p className="pt-3 text-micro text-ink-3">
-            Showing {visibleRows.length} of {rows.length} applications
-          </p>
+          <div className="flex items-center justify-between pt-3">
+            <p className="text-micro text-ink-3">
+              Showing {visibleRows.length} of {total} applications
+            </p>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </Button>
+              <span className="text-micro text-ink-3">Page {page}</span>
+              <Button variant="secondary" size="sm" disabled={visibleRows.length < 50} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </Button>
+            </div>
+          </div>
         </>
       )}
 

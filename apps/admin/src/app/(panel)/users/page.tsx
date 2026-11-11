@@ -46,12 +46,15 @@ export default function UsersPage() {
   const [planEditing, setPlanEditing] = useState<UserRow | null>(null);
   const [planChoice, setPlanChoice] = useState("PRO");
   const [planReason, setPlanReason] = useState("");
+  const [page, setPage] = useState(1);
 
   const { rows, total, loading, refetch } = useAdminList<UserRow>({
     path: "/api/users",
     params: {
       ...(filter !== "all" ? { suspended: filter === "suspended" ? "true" : "false" } : {}),
       ...(query ? { q: query } : {}),
+      page,
+      limit: 50,
     },
     debounceMs: 250,
     parse: (data) => ({ rows: data.users ?? [], total: data.total ?? 0 }),
@@ -257,7 +260,7 @@ export default function UsersPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             placeholder="Search name, handle, email"
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
@@ -267,7 +270,7 @@ export default function UsersPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setFilter(f)}
+              onClick={() => { setFilter(f); setPage(1); }}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium capitalize transition-colors duration-state ease-calm",
                 filter === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -291,6 +294,17 @@ export default function UsersPage() {
         <>
           <DataTable columns={columns} rows={rows} rowKey={(u) => u.id} onRowClick={setSelected} virtual />
           <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {total} users</p>
+          <div className="flex items-center justify-between pt-3">
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </Button>
+              <span className="text-micro text-ink-3">Page {page}</span>
+              <Button variant="secondary" size="sm" disabled={rows.length < 50} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </Button>
+            </div>
+          </div>
         </>
       )}
 

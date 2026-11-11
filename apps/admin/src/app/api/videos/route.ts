@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     // below pageSize while `total`/`hasMore` still describe the wider match
     // set, and hides matches that fell outside the fetched window entirely.
     if (q) {
-      const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
+      const safe = q.replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "").slice(0, 100);
       if (safe) {
         const { data: creators } = await admin
           .from("User")

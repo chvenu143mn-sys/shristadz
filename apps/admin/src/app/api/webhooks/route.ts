@@ -31,6 +31,11 @@ export async function GET(request: NextRequest) {
       else if (v === "false" || v === "unresolved" || v === "0") query = query.eq("resolved", false);
     }
 
+    if (q) {
+      const escaped = q.replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "");
+      query = query.or(`source.ilike.%${escaped}%,error_message.ilike.%${escaped}%,fingerprint.ilike.%${escaped}%`);
+    }
+
     if (source && source !== "all") {
       query = query.eq("source", source);
     }
@@ -50,10 +55,6 @@ export async function GET(request: NextRequest) {
       createdAt: e.created_at,
       createdAtLabel: e.created_at ? new Date(e.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "",
     }));
-
-    if (q) {
-      rows = rows.filter((r: any) => r.source.toLowerCase().includes(q) || String(r.error_message ?? "").toLowerCase().includes(q) || String(r.fingerprint ?? "").toLowerCase().includes(q) || JSON.stringify(r.payload ?? "").toLowerCase().includes(q));
-    }
 
     return NextResponse.json({
       events: rows,

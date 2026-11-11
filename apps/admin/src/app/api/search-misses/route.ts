@@ -112,6 +112,7 @@ export async function PATCH(request: NextRequest) {
 
     const { data: before } = await admin.from("search_misses").select("resolved_at").eq("id", id).maybeSingle();
     const nextResolvedAt = nextResolved ? new Date().toISOString() : null;
+    const resolutionReason = typeof body.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 500) : null;
     const { error } = await admin.from("search_misses").update({ resolved_at: nextResolvedAt }).eq("id", id);
     if (error) throw error;
 
@@ -120,7 +121,7 @@ export async function PATCH(request: NextRequest) {
       resourceType: "search_misses",
       resourceId: String(id),
       before: { resolved_at: (before as any)?.resolved_at ?? null },
-      after: { resolved_at: nextResolvedAt },
+      after: { resolved_at: nextResolvedAt, reason: resolutionReason },
       request,
     });
 

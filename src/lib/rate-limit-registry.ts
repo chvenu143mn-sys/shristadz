@@ -1442,6 +1442,20 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(30) },
   },
   {
+    pattern: "/api/ops/incidents",
+    category: "write",
+    auth: "admin",
+    notes: "Incident management CRUD.",
+    defaults: { GET: adminRead(60), POST: adminWrite(20), PATCH: adminWrite(20) },
+  },
+  {
+    pattern: "/api/ops/payments",
+    category: "sensitive",
+    auth: "admin",
+    notes: "Read-only payment webhook events.",
+    defaults: { GET: adminRead(30) },
+  },
+  {
     pattern: "/api/uploads",
     category: "read",
     auth: "admin",

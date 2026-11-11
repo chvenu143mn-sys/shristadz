@@ -302,6 +302,14 @@ export async function proxy(request: NextRequest) {
     return withCsp(NextResponse.redirect(new URL(mainSite, origin)));
   }
 
+  // Mandatory MFA: admins must have TOTP enrolled before using the panel.
+  // The /security page stays reachable so enrollment can be completed; without
+  // this gate a hijacked session could permanently skip the second factor.
+  const mfaSetupPaths = ["/security", "/login", "/login/mfa"];
+  if (!userData?.totpEnabled && !mfaSetupPaths.some((p) => pathname.startsWith(p))) {
+    return withCsp(NextResponse.redirect(new URL("/security", origin)));
+  }
+
   // MFA gate: admins with TOTP enabled must hold a valid verified cookie
   // before reaching anything outside the challenge pages.
   if (userData?.totpEnabled) {

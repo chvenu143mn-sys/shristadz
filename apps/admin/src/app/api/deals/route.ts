@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     query = hasPageControls ? query.range(from, to) : query.limit(100);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
     if (q) {
-      const safe = q.toLowerCase().replace(/[,"()\\]/g, "").slice(0, 100);
+      const safe = q.toLowerCase().replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "").slice(0, 100);
       if (!safe) return NextResponse.json({ deals: [], total: 0 });
       const branches = [`title.ilike.%${safe}%`];
       const { data: brands, error: brandErr } = await admin

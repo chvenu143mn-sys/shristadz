@@ -11,6 +11,7 @@ import { verifyTurnstileToken, turnstileBlockedReason } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
 import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import { isBreachedPassword, BREACHED_PASSWORD_ERROR } from "@/lib/password-breach";
+import { ADULT_AGE, MIN_SIGNUP_AGE } from "@/lib/legal-constants";
 import { USERNAME_PATTERN } from "@/lib/validate";
 import {
   clearNotRequiredMfaSession,
@@ -341,8 +342,8 @@ export async function signUpWithPassword(
   const birthDate = parseBirthDate(formData);
   if (!birthDate) return { error: "Enter a valid date of birth." };
   const age = ageInYears(birthDate);
-  if (age < 13) return { error: "Getnayi is only for people aged 13 and older." };
-  if (age < 18 && String(formData.get("guardianConsent") ?? "") !== "true") {
+  if (age < MIN_SIGNUP_AGE) return { error: "Getnayi is only for people aged 13 and older." };
+  if (age < ADULT_AGE && String(formData.get("guardianConsent") ?? "") !== "true") {
     return { error: "If you are under 18, a parent or guardian must consent to your use of Getnayi." };
   }
 
@@ -533,8 +534,8 @@ export async function completeGoogleProfile(
   const birthDate = parseBirthDate(formData);
   if (!birthDate) return { error: "Enter a valid date of birth." };
   const age = ageInYears(birthDate);
-  if (age < 13) return { error: "Getnayi is only for people aged 13 and older." };
-  if (age < 18 && String(formData.get("guardianConsent") ?? "") !== "true") {
+  if (age < MIN_SIGNUP_AGE) return { error: "Getnayi is only for people aged 13 and older." };
+  if (age < ADULT_AGE && String(formData.get("guardianConsent") ?? "") !== "true") {
     return { error: "If you are under 18, a parent or guardian must consent to your use of Getnayi." };
   }
 
@@ -543,7 +544,7 @@ export async function completeGoogleProfile(
     p_name: name,
     p_username: username,
     p_birth_date: birthDate.toISOString().slice(0, 10),
-    p_guardian_consent: age < 18,
+    p_guardian_consent: age < ADULT_AGE,
   });
   if (error) {
     console.error("[completeGoogleProfile] RPC error:", error.message);

@@ -12,6 +12,7 @@ import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
 import { AuthFooter } from "./AuthFooter";
 import { useContent } from "@/lib/use-content";
+import { ADULT_AGE, MIN_SIGNUP_AGE } from "@/lib/legal-constants";
 import { SignupFormFields } from "./SignupFormFields";
 import { claimReferral, EMAIL_RE, GoogleIcon, AuthBrand } from "@/features/auth/AuthShared";
 import { useUsernameAvailability } from "@/hooks/useUsernameAvailability";
@@ -127,8 +128,8 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
     if (!terms) next.terms = t["auth.error.terms_required"];
     const age = signupAge();
     if (age === null) next.birth = t["auth.error.birth_required"];
-    if (age !== null && age < 13) next.birth = t["auth.error.birth_under13"];
-    if (age !== null && age < 18 && !guardianConsent) next.guardian = t["auth.error.guardian_required"];
+    if (age !== null && age < MIN_SIGNUP_AGE) next.birth = t["auth.error.birth_under13"];
+    if (age !== null && age < ADULT_AGE && !guardianConsent) next.guardian = t["auth.error.guardian_required"];
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     setLoading(true);

@@ -54,6 +54,7 @@ const CONTENT_FALLBACKS: Record<string, string> = {
   "consent.notice.failed": "Your choice could not be saved. Optional tracking remains disabled.",
   "consent.error.save": "Could not record your choices. Please try again.",
   "consent.minor.note": "You are under 18. Analytics and session replay stay off for your account.",
+  "consent.fine.jurisdiction": "India · Digital Personal Data Protection Act, 2023",
 };
 
 export function PreferencesDialog() {
@@ -627,7 +628,7 @@ export function PreferencesDialog() {
         </Link>
       </p>
       <p className="lg-dialogFine" style={{ marginTop: 4 }}>
-        India · Digital Personal Data Protection Act, 2023
+        {t["consent.fine.jurisdiction"]}
       </p>
       </div>
     </>

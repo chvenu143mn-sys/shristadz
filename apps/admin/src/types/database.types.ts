@@ -1883,6 +1883,9 @@ isOneToOne: false
 "needs_profile_setup":
 { Args: Record<string, never>; Returns: boolean
                            },
+"park_orphaned_profiles":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "get_my_account_paths":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

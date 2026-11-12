@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   }
 
   const admin = createAdminClient();
-  const summary = { media: { processed: 0, done: 0, failed: 0 }, authIdentities: 0, errors: [] as string[] };
+  const summary = { media: { processed: 0, done: 0, failed: 0 }, authIdentities: 0, orphans: null as { total?: number; parked?: number; errors?: string[] } | null, errors: [] as string[] };
 
   // 1. media + storage deletions (bounded batch)
   const media = await processMediaCleanupBatch(25);
@@ -68,6 +68,18 @@ export async function GET(request: Request) {
           .eq("id", row.id);
         summary.errors.push(`auth:${row.ref.slice(0, 8)}:${String(err instanceof Error ? err.message : err).slice(0, 80)}`);
       }
+    }
+  }
+
+  // 3. park orphaned profiles (direct auth deletions bypass the in-app purge;
+  //     anonymize the leftover User rows so old identity/content stop surfacing)
+  const { data: orphanResult, error: orphanErr } = await admin.rpc("park_orphaned_profiles");
+  if (orphanErr) {
+    summary.errors.push(`orphans:${orphanErr.message.slice(0, 80)}`);
+  } else {
+    summary.orphans = (orphanResult as { total?: number; parked?: number; errors?: string[] } | null) ?? null;
+    if (summary.orphans?.errors?.length) {
+      summary.errors.push(`orphans:${summary.orphans.errors.slice(0, 3).join(";")}`);
     }
   }
 

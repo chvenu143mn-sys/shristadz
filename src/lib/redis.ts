@@ -6,15 +6,17 @@ export function getRedisRestConfig(): { url: string; token: string } {
   return { url, token };
 }
 
-class RedisREST {
+const REDIS_TIMEOUT_MS = 2000;
+
+export class RedisREST {
   private url: string;
   private token: string;
   private enabled: boolean;
 
-  constructor() {
-    const { url, token } = getRedisRestConfig();
-    this.url = url;
-    this.token = token;
+  constructor(url?: string, token?: string) {
+    const cfg = url !== undefined && token !== undefined ? { url, token } : getRedisRestConfig();
+    this.url = cfg.url;
+    this.token = cfg.token;
     this.enabled = Boolean(this.url && this.token);
   }
 
@@ -22,7 +24,7 @@ class RedisREST {
     return this.enabled;
   }
 
-  private async pipeline(commands: (string | number)[][]): Promise<any[]> {
+  async pipeline(commands: (string | number)[][]): Promise<any[]> {
     if (!this.enabled) throw new Error("Redis not configured");
     const res = await fetch(`${this.url}/pipeline`, {
       method: "POST",
@@ -31,7 +33,7 @@ class RedisREST {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(commands),
-      signal: AbortSignal.timeout(2000),
+      signal: AbortSignal.timeout(REDIS_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`Redis pipeline ${res.status}`);
     const data = (await res.json()) as Array<{ result: unknown }>;
@@ -56,6 +58,30 @@ class RedisREST {
       await this.pipeline([cmd]);
     } catch (err) {
       console.error("[redis] set failed:", key, err);
+    }
+  }
+
+  /** SET key value EX ttl NX — true when this call won the key (single-use claim). */
+  async setNX(key: string, value: string, ttlSeconds?: number): Promise<boolean> {
+    if (!this.enabled) return false;
+    try {
+      const cmd: (string | number)[] = ["SET", key, value, "EX", String(ttlSeconds)];
+      if (ttlSeconds) cmd.push("NX");
+      const [result] = await this.pipeline([cmd]);
+      return result === "OK";
+    } catch {
+      return false;
+    }
+  }
+
+  /** GETDEL — atomic read-and-delete for single-use tokens. */
+  async getDel(key: string): Promise<RedisValue> {
+    if (!this.enabled) return null;
+    try {
+      const [val] = await this.pipeline([["GETDEL", key]]);
+      return (val as string) ?? null;
+    } catch {
+      return null;
     }
   }
 
@@ -110,7 +136,7 @@ export async function cachedJson<T>(
     try {
       return JSON.parse(hit) as T;
     } catch (err) {
-      // A cache entry that will not parse is a silent cache-miss forever  - 
+      // A cache entry that will not parse is a silent cache-miss forever - 
       // log it so a poisoned key is findable.
       console.error("[redis] cachedJson parse failed:", key, err);
     }

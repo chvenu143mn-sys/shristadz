@@ -110,7 +110,8 @@ export async function POST(request: NextRequest) {
       const pageSize = 1000;
       const { count: totalUsers } = await admin
         .from("User")
-        .select("id", { count: "exact", head: true });
+        .select("id", { count: "exact", head: true })
+        .not("accountStatus", "in", "(SUSPENDED,DELETED,DELETION_PENDING)");
       if ((totalUsers ?? 0) > MAX_BROADCAST_RECIPIENTS) {
         return adminError(request, `Broadcast limited to ${MAX_BROADCAST_RECIPIENTS} recipients per run`, 400);
       }
@@ -119,6 +120,7 @@ export async function POST(request: NextRequest) {
         const { data: page, error: pageError } = await admin
           .from("User")
           .select("id")
+          .not("accountStatus", "in", "(SUSPENDED,DELETED,DELETION_PENDING)")
           .order("id", { ascending: true })
           .range(from, from + pageSize - 1);
         if (pageError) throw pageError;

@@ -9,7 +9,7 @@ import { VideoPlayerClient } from "./VideoPlayerClient";
 import { apiVideo } from "@/features/feed/mappers";
 import "@/features/video/video.css";
 
-const ReportSheet = dynamic(() => import("@/features/feed/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
+const ReportSheet = dynamic(() => import("@/components/ReportSheet").then((m) => m.ReportSheet), { ssr: false });
 
 export type SocialProof = {
   weeklyViewers: number;

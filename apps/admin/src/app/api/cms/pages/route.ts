@@ -16,7 +16,8 @@ export async function GET(request: NextRequest) {
     const admin = createAdminClient();
     const { data, error } = await (admin.from("cms_pages" as any) as any)
       .select(SELECT)
-      .order("slug");
+      .order("slug")
+      .limit(500);
     if (error) throw error;
     return NextResponse.json({ pages: data ?? [] });
   } catch {

@@ -9,6 +9,7 @@ import type { CreatorPathRow } from "@/lib/account-paths";
 import { validateCreatorApplicationFields, CREATOR_AUDIENCE_SIZES, CREATOR_CONTENT_FORMATS, CREATOR_PUBLISH_FREQUENCIES, CREATOR_LANGUAGES } from "@/lib/applications";
 import { colors as C, radius as R, spacing as S } from "@/design-system";
 import { RazorpayWindow, loadCheckoutJs } from "@/lib/razorpay-checkout";
+import { MinorConfirmation } from "@/components/MinorConfirmation";
 
 /**
  * Premium Creator Journey (integrated): replaces the legacy creator funnel on
@@ -120,6 +121,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [busyPlan, setBusyPlan] = useState<PlanId | null>(null);
   const [applyFormOpen, setApplyFormOpen] = useState(false);
+  const [guardianConsent, setGuardianConsent] = useState(false);
 
   async function startCheckout(targetPlanId: PlanId) {
     setBusyPlan(targetPlanId);
@@ -128,7 +130,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId: targetPlanId, cycle: "monthly" }),
+        body: JSON.stringify({ planId: targetPlanId, cycle: "monthly", ...(guardianConsent ? { guardianConsent: true } : {}) }),
       });
       const body = await res.json();
       if (!res.ok) {
@@ -220,6 +222,8 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
           );
         })}
       </div>
+
+      <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} />
 
       {phase === "none" && (
         applyFormOpen ? (

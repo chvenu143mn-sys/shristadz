@@ -85,28 +85,3 @@ function isRetryable(error: Error, retryableErrors: Set<string> | undefined): bo
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
-
-export class RetryableOperation<T> {
-  private errors: Error[] = [];
-  private attempts = 0;
-
-  constructor(
-    private readonly operation: () => Promise<T>,
-    private readonly options: Partial<RetryOptions> = {}
-  ) {}
-
-  async execute(): Promise<T> {
-    const result = await retry(this.operation, this.options);
-    this.errors = result.errors;
-    this.attempts = result.attempt;
-    return result.result;
-  }
-
-  get lastErrors(): Error[] {
-    return this.errors;
-  }
-
-  get lastAttempt(): number {
-    return this.attempts;
-  }
-}

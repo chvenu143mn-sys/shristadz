@@ -22,6 +22,7 @@ type QueueItem = {
   title: string;
   version: string;
   changeSeverity: string;
+  category?: string;
   createdAt: string;
 };
 
@@ -45,6 +46,7 @@ function buildQueue(status: NonNullable<StatusPayload["status"]>): QueueItem[] {
       title: req.title,
       version: req.version,
       changeSeverity: req.changeSeverity,
+      category: req.category,
       createdAt: req.createdAt,
     });
   }
@@ -124,7 +126,7 @@ export function PolicyUpdateManager() {
   // dialog is due (blocking first-time acceptances, or undecided tracking on
   // a configured analytics key) it owns the screen — update notices wait.
   const docs = legalStatus?.status?.documents ?? [];
-  const { blocking: blockingDocs } = partitionLegalDocs(docs);
+  const { blockingContracts: blockingDocs } = partitionLegalDocs(docs);
   const consentShowing = shouldShowPreferences({
     armed: true,
     dismissed: false,
@@ -148,7 +150,8 @@ export function PolicyUpdateManager() {
     setError(null);
     setAcceptError(null);
     try {
-      const res = await fetch("/api/legal/accept", {
+      const endpoint = current.category === "NOTICE" ? "/api/legal/notice" : "/api/legal/accept";
+      const res = await fetch(endpoint, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -157,6 +160,7 @@ export function PolicyUpdateManager() {
           versionId: current.versionId,
           source: "POPUP",
           acceptanceMethod: "BUTTON",
+          requestId: crypto.randomUUID(),
         }),
       });
       if (!res.ok) {

@@ -8,6 +8,7 @@ import { Field } from "@/features/auth/AuthShared";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { suggestUsernames } from "@/features/auth/onboarding/suggestions";
 import type { UsernameAvailability } from "@/hooks/useUsernameAvailability";
+import { ADULT_AGE } from "@/lib/legal-constants";
 import { USERNAME_PATTERN } from "@/lib/validate";
 
 export type SignupFormErrors = {
@@ -17,8 +18,25 @@ export type SignupFormErrors = {
   password?: string;
   confirm?: string;
   terms?: string;
+  birth?: string;
+  guardian?: string;
   form?: string;
 };
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
 
 export function SignupFormFields({
   name,
@@ -27,6 +45,10 @@ export function SignupFormFields({
   password,
   confirm,
   terms,
+  birthDay,
+  birthMonth,
+  birthYear,
+  guardianConsent,
   showPw,
   showConfirm,
   errors,
@@ -39,6 +61,10 @@ export function SignupFormFields({
   setPassword,
   setConfirm,
   setTerms,
+  setBirthDay,
+  setBirthMonth,
+  setBirthYear,
+  setGuardianConsent,
   setShowPw,
   setShowConfirm,
   clearError,
@@ -52,6 +78,10 @@ export function SignupFormFields({
   password: string;
   confirm: string;
   terms: boolean;
+  birthDay: string;
+  birthMonth: string;
+  birthYear: string;
+  guardianConsent: boolean;
   showPw: boolean;
   showConfirm: boolean;
   errors: SignupFormErrors;
@@ -64,6 +94,10 @@ export function SignupFormFields({
   setPassword: Dispatch<SetStateAction<string>>;
   setConfirm: Dispatch<SetStateAction<string>>;
   setTerms: Dispatch<SetStateAction<boolean>>;
+  setBirthDay: Dispatch<SetStateAction<string>>;
+  setBirthMonth: Dispatch<SetStateAction<string>>;
+  setBirthYear: Dispatch<SetStateAction<string>>;
+  setGuardianConsent: Dispatch<SetStateAction<boolean>>;
   setShowPw: Dispatch<SetStateAction<boolean>>;
   setShowConfirm: Dispatch<SetStateAction<boolean>>;
   clearError: (key: keyof SignupFormErrors) => void;
@@ -73,6 +107,26 @@ export function SignupFormFields({
 }) {
   const suggestions =
     !errors.username && availability.taken ? suggestUsernames(username) : [];
+
+  const dobAge = (): number | null => {
+    if (!birthDay || !birthMonth || !birthYear) return null;
+    const d = new Date(Date.UTC(Number(birthYear), Number(birthMonth) - 1, Number(birthDay)));
+    if (
+      d.getUTCFullYear() !== Number(birthYear) ||
+      d.getUTCMonth() !== Number(birthMonth) - 1 ||
+      d.getUTCDate() !== Number(birthDay)
+    ) {
+      return null;
+    }
+    const now = new Date();
+    let age = now.getUTCFullYear() - d.getUTCFullYear();
+    const m = now.getUTCMonth() - d.getUTCMonth();
+    if (m < 0 || (m === 0 && now.getUTCDate() < d.getUTCDate())) age--;
+    return age;
+  };
+  const age = dobAge();
+  const isMinorTeen = age !== null && age < ADULT_AGE;
+  const currentYear = new Date().getUTCFullYear();
 
   return (
     <form onSubmit={submit} noValidate className="au-form">
@@ -200,6 +254,111 @@ export function SignupFormFields({
           </button>
         }
       />
+
+      <div style={{ marginTop: "12px" }}>
+        <span
+          style={{
+            display: "block",
+            fontSize: 13,
+            marginBottom: 6,
+            color: "var(--sh-ink2)",
+          }}
+        >
+          {t["auth.dob_label"]}
+        </span>
+        <div style={{ display: "flex", gap: 8 }}>
+          <select
+            className="au-input"
+            value={birthDay}
+            aria-label={t["auth.dob_day"]}
+            style={{ flex: 1, minWidth: 0 }}
+            onChange={(e) => {
+              setBirthDay(e.target.value);
+              clearError("birth");
+            }}
+          >
+            <option value="">{t["auth.dob_day"]}</option>
+            {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+          <select
+            className="au-input"
+            value={birthMonth}
+            aria-label={t["auth.dob_month"]}
+            style={{ flex: 1.4, minWidth: 0 }}
+            onChange={(e) => {
+              setBirthMonth(e.target.value);
+              clearError("birth");
+            }}
+          >
+            <option value="">{t["auth.dob_month"]}</option>
+            {MONTHS.map((m, i) => (
+              <option key={m} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <select
+            className="au-input"
+            value={birthYear}
+            aria-label={t["auth.dob_year"]}
+            style={{ flex: 1, minWidth: 0 }}
+            onChange={(e) => {
+              setBirthYear(e.target.value);
+              clearError("birth");
+            }}
+          >
+            <option value="">{t["auth.dob_year"]}</option>
+            {Array.from({ length: 101 }, (_, i) => currentYear - i).map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        </div>
+        {errors.birth && <p className="au-fieldError" role="alert">{errors.birth}</p>}
+        {isMinorTeen && (
+          <>
+            <label className="au-checkboxRow" style={{ marginTop: 10 }}>
+              <input
+                type="checkbox"
+                checked={guardianConsent}
+                onChange={(e) => {
+                  setGuardianConsent(e.target.checked);
+                  if (e.target.checked) clearError("guardian");
+                }}
+                style={{
+                  position: "absolute",
+                  width: "1px",
+                  height: "1px",
+                  margin: "-1px",
+                  overflow: "hidden",
+                  clip: "rect(0,0,0,0)",
+                  border: 0,
+                  padding: 0,
+                }}
+              />
+              <span
+                aria-hidden="true"
+                className={
+                  guardianConsent
+                    ? "au-checkboxBox au-checkboxBox--checked"
+                    : errors.guardian
+                      ? "au-checkboxBox au-checkboxBox--error"
+                      : "au-checkboxBox"
+                }
+              >
+                {guardianConsent && <Check size={16} strokeWidth={2} />}
+              </span>
+              <span className="au-checkboxText">{t["auth.guardian_label"]}</span>
+            </label>
+            {errors.guardian && <p className="au-fieldError" role="alert">{errors.guardian}</p>}
+          </>
+        )}
+      </div>
 
       <div style={{ marginTop: "4px" }}>
         <label className="au-checkboxRow">

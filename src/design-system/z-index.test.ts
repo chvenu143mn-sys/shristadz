@@ -2,15 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { zIndex } from './z';
 
 describe('Z-Index Tokens', () => {
-  it('sheet > nav hierarchy', () => {
-    expect(zIndex.sheet).toBe(50);
-    expect(zIndex.nav).toBe(40);
-    expect(zIndex.sheet > zIndex.nav).toBe(true);
-  });
-
-  it('toast sits above sheet', () => {
-    expect(zIndex.toast).toBe(60);
-    expect(zIndex.toast > zIndex.sheet).toBe(true);
+  it('preserves layer ordering (relative, not literal values)', () => {
+    expect(zIndex.base).toBeLessThan(zIndex.overlay);
+    expect(zIndex.overlay).toBeLessThan(zIndex.chrome);
+    expect(zIndex.chrome).toBeLessThan(zIndex.header);
+    expect(zIndex.header).toBeLessThan(zIndex.nav);
+    expect(zIndex.nav).toBeLessThan(zIndex.sheet);
+    expect(zIndex.sheet).toBeLessThan(zIndex.toast);
+    expect(zIndex.toast).toBeLessThan(zIndex.critical);
   });
 });
 

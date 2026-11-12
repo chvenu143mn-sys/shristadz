@@ -143,11 +143,10 @@ export default function AdminPricingPage() {
           <p className="flex items-center gap-2 text-body text-ink">
             <AlertTriangle size={16} /> {warning}
           </p>
-          <div className="pt-4">
-            <Button size="sm" onClick={() => setCfg({ ...EMPTY })}>
-              Start from defaults
-            </Button>
-          </div>
+          <p className="pt-3 text-micro text-ink-3">
+            Do not start from placeholder defaults — a failed load must not write fabricated pricing copy
+            into a live billing surface.
+          </p>
         </section>
       </>
     );

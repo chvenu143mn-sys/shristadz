@@ -644,14 +644,14 @@ isOneToOne: false
                   ]
                 },"legal_document_versions": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"change_severity": string,"change_summary": string | null,"content": string,"created_at": string,"created_by": string | null,"document_id": string,"effective_at": string | null,"id": string,"major_version": number,"minor_version": number,"published_at": string | null,"published_by": string | null,"requires_notification": boolean,"requires_reacceptance": boolean,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"superseded_at": string | null,"updated_at": string,"version": string | null
+                    "approved_at": string | null,"approved_by": string | null,"change_severity": string,"change_summary": string | null,"content": string,"content_hash": string | null,"created_at": string,"created_by": string | null,"document_id": string,"effective_at": string | null,"id": string,"major_version": number,"minor_version": number,"published_at": string | null,"published_by": string | null,"requires_notification": boolean,"requires_reacceptance": boolean,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"superseded_at": string | null,"updated_at": string,"version": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"change_severity"?: string,"change_summary"?: string | null,"content"?: string,"created_at"?: string,"created_by"?: string | null,"document_id": string,"effective_at"?: string | null,"id"?: string,"major_version"?: number,"minor_version"?: number,"published_at"?: string | null,"published_by"?: string | null,"requires_notification"?: boolean,"requires_reacceptance"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"superseded_at"?: string | null,"updated_at"?: string,"version"?: never
+                    "approved_at"?: string | null,"approved_by"?: string | null,"change_severity"?: string,"change_summary"?: string | null,"content"?: string,"content_hash"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_id": string,"effective_at"?: string | null,"id"?: string,"major_version"?: number,"minor_version"?: number,"published_at"?: string | null,"published_by"?: string | null,"requires_notification"?: boolean,"requires_reacceptance"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"superseded_at"?: string | null,"updated_at"?: string,"version"?: never
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"change_severity"?: string,"change_summary"?: string | null,"content"?: string,"created_at"?: string,"created_by"?: string | null,"document_id"?: string,"effective_at"?: string | null,"id"?: string,"major_version"?: number,"minor_version"?: number,"published_at"?: string | null,"published_by"?: string | null,"requires_notification"?: boolean,"requires_reacceptance"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"superseded_at"?: string | null,"updated_at"?: string,"version"?: never
+                    "approved_at"?: string | null,"approved_by"?: string | null,"change_severity"?: string,"change_summary"?: string | null,"content"?: string,"content_hash"?: string | null,"created_at"?: string,"created_by"?: string | null,"document_id"?: string,"effective_at"?: string | null,"id"?: string,"major_version"?: number,"minor_version"?: number,"published_at"?: string | null,"published_by"?: string | null,"requires_notification"?: boolean,"requires_reacceptance"?: boolean,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"superseded_at"?: string | null,"updated_at"?: string,"version"?: never
                   }
                   Relationships: [
                     {
@@ -688,14 +688,14 @@ isOneToOne: false
                   ]
                 },"legal_documents": {
                   Row: {
-                    "audience": string,"created_at": string,"created_by": string | null,"default_reacceptance_behavior": string,"description": string | null,"document_type": string,"id": string,"is_active": boolean,"is_required": boolean,"requires_acceptance": boolean,"slug": string,"title": string,"updated_at": string,"updated_by": string | null
+                    "audience": string,"category": string,"created_at": string,"created_by": string | null,"default_reacceptance_behavior": string,"description": string | null,"document_type": string,"id": string,"is_active": boolean,"is_required": boolean,"requires_acceptance": boolean,"slug": string,"title": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "audience"?: string,"created_at"?: string,"created_by"?: string | null,"default_reacceptance_behavior"?: string,"description"?: string | null,"document_type": string,"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"requires_acceptance"?: boolean,"slug": string,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                    "audience"?: string,"category"?: string,"created_at"?: string,"created_by"?: string | null,"default_reacceptance_behavior"?: string,"description"?: string | null,"document_type": string,"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"requires_acceptance"?: boolean,"slug": string,"title": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "audience"?: string,"created_at"?: string,"created_by"?: string | null,"default_reacceptance_behavior"?: string,"description"?: string | null,"document_type"?: string,"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"requires_acceptance"?: boolean,"slug"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "audience"?: string,"category"?: string,"created_at"?: string,"created_by"?: string | null,"default_reacceptance_behavior"?: string,"description"?: string | null,"document_type"?: string,"id"?: string,"is_active"?: boolean,"is_required"?: boolean,"requires_acceptance"?: boolean,"slug"?: string,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1312,28 +1312,28 @@ isOneToOne: false
                   ]
                 },"User": {
                   Row: {
-                    "accountStatus": string,"admin_role": string | null,"allowComments": boolean,"beautyProfile": Json | null,"bio": string | null,"contentPreferences": Json | null,"createdAt": string,"deletedAt": string | null,"email": string,"followerCount": number,"followingCount": number,"id": string,"image": string | null,"isAdmin": boolean,"isPrivateAccount": boolean,"isVerified": boolean,"lastLoginAt": string | null,"lastLoginIp": string | null,"lastLoginUa": string | null,"likeCount": number,"mfaEmailEnabled": boolean,"name": string | null,"onboardingCompletedAt": string | null,"onboardingIntent": string | null,"onboardingStep": string | null,"passwordHash": string | null,"pendingPlanChangeAt": string | null,"pendingPlanChangeTo": string | null,"pendingPlanId": string | null,"pendingSinceAt": string | null,"pendingSubscriptionId": string | null,"plan": string,"planRef": string | null,"planRenewsAt": string | null,"planStartedAt": string | null,"planStatus": string,"preferredCategories": string[] | null,"purgeAt": string | null,"referralCode": string | null,"referralCount": number,"referredBy": string | null,"restoreSnapshot": Json | null,"role": string,"previous_role": string | null,"showActivityStatus": boolean,"showLikedVideos": boolean,"totpConfirmedAt": string | null,"totpEnabled": boolean,"totpRecoveryCodes": NonNullable<Json>,"totpSecret": string | null,"updatedAt": string,"username": string,"videoCount": number,"videoVisibility": string
+                    "accountStatus": string,"admin_role": string | null,"allowComments": boolean,"beautyProfile": Json | null,"bio": string | null,"birthDate": string | null,"contentPreferences": Json | null,"createdAt": string,"deletedAt": string | null,"email": string,"followerCount": number,"followingCount": number,"id": string,"image": string | null,"isAdmin": boolean,"isPrivateAccount": boolean,"isVerified": boolean,"lastLoginAt": string | null,"lastLoginIp": string | null,"lastLoginUa": string | null,"likeCount": number,"mfaEmailEnabled": boolean,"name": string | null,"onboardingCompletedAt": string | null,"onboardingIntent": string | null,"onboardingStep": string | null,"passwordHash": string | null,"pendingPlanChangeAt": string | null,"pendingPlanChangeTo": string | null,"pendingPlanId": string | null,"pendingSinceAt": string | null,"pendingSubscriptionId": string | null,"plan": string,"planRef": string | null,"planRenewsAt": string | null,"planStartedAt": string | null,"planStatus": string,"preferredCategories": string[] | null,"purgeAt": string | null,"referralCode": string | null,"referralCount": number,"referredBy": string | null,"restoreSnapshot": Json | null,"role": string,"previous_role": string | null,"showActivityStatus": boolean,"showLikedVideos": boolean,"totpConfirmedAt": string | null,"totpEnabled": boolean,"totpRecoveryCodes": NonNullable<Json>,"totpSecret": string | null,"updatedAt": string,"username": string,"videoCount": number,"videoVisibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accountStatus"?: string,"admin_role"?: string | null,"allowComments"?: boolean,"beautyProfile"?: Json | null,"bio"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string,"deletedAt"?: string | null,"email": string,"followerCount"?: number,"followingCount"?: number,"id": string,"image"?: string | null,"isAdmin"?: boolean,"isPrivateAccount"?: boolean,"isVerified"?: boolean,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number,"mfaEmailEnabled"?: boolean,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingIntent"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanChangeAt"?: string | null,"pendingPlanChangeTo"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string,"preferredCategories"?: string[] | null,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string,"previous_role"?: string | null,"showActivityStatus"?: boolean,"showLikedVideos"?: boolean,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean,"totpRecoveryCodes"?: NonNullable<Json>,"totpSecret"?: string | null,"updatedAt": string,"username": string,"videoCount"?: number,"videoVisibility"?: string
+                    "accountStatus"?: string,"admin_role"?: string | null,"allowComments"?: boolean,"beautyProfile"?: Json | null,"bio"?: string | null,"birthDate"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string,"deletedAt"?: string | null,"email": string,"followerCount"?: number,"followingCount"?: number,"id": string,"image"?: string | null,"isAdmin"?: boolean,"isPrivateAccount"?: boolean,"isVerified"?: boolean,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number,"mfaEmailEnabled"?: boolean,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingIntent"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanChangeAt"?: string | null,"pendingPlanChangeTo"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string,"preferredCategories"?: string[] | null,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string,"previous_role"?: string | null,"showActivityStatus"?: boolean,"showLikedVideos"?: boolean,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean,"totpRecoveryCodes"?: NonNullable<Json>,"totpSecret"?: string | null,"updatedAt": string,"username": string,"videoCount"?: number,"videoVisibility"?: string
                   }
                   Update: {
-                    "accountStatus"?: string,"admin_role"?: string | null,"allowComments"?: boolean,"beautyProfile"?: Json | null,"bio"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string,"deletedAt"?: string | null,"email"?: string,"followerCount"?: number,"followingCount"?: number,"id"?: string,"image"?: string | null,"isAdmin"?: boolean,"isPrivateAccount"?: boolean,"isVerified"?: boolean,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number,"mfaEmailEnabled"?: boolean,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingIntent"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanChangeAt"?: string | null,"pendingPlanChangeTo"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string,"preferredCategories"?: string[] | null,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string,"previous_role"?: string | null,"showActivityStatus"?: boolean,"showLikedVideos"?: boolean,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean,"totpRecoveryCodes"?: NonNullable<Json>,"totpSecret"?: string | null,"updatedAt"?: string,"username"?: string,"videoCount"?: number,"videoVisibility"?: string
+                    "accountStatus"?: string,"admin_role"?: string | null,"allowComments"?: boolean,"beautyProfile"?: Json | null,"bio"?: string | null,"birthDate"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string,"deletedAt"?: string | null,"email"?: string,"followerCount"?: number,"followingCount"?: number,"id"?: string,"image"?: string | null,"isAdmin"?: boolean,"isPrivateAccount"?: boolean,"isVerified"?: boolean,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number,"mfaEmailEnabled"?: boolean,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingIntent"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanChangeAt"?: string | null,"pendingPlanChangeTo"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string,"preferredCategories"?: string[] | null,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string,"previous_role"?: string | null,"showActivityStatus"?: boolean,"showLikedVideos"?: boolean,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean,"totpRecoveryCodes"?: NonNullable<Json>,"totpSecret"?: string | null,"updatedAt"?: string,"username"?: string,"videoCount"?: number,"videoVisibility"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"user_agreement_acceptances": {
                   Row: {
-                    "acceptance_method": string,"accepted_at": string,"document_id": string,"document_version_id": string,"id": string,"ip_address": string | null,"source": string,"user_agent": string | null,"user_id": string
+                    "acceptance_method": string,"accepted_at": string,"decision": string,"decided_at": string,"document_id": string,"document_version_id": string,"id": string,"ip_address": string | null,"source": string,"user_agent": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "acceptance_method"?: string,"accepted_at"?: string,"document_id": string,"document_version_id": string,"id"?: string,"ip_address"?: string | null,"source"?: string,"user_agent"?: string | null,"user_id": string
+                    "acceptance_method"?: string,"accepted_at"?: string,"decision"?: string,"decided_at"?: string,"document_id": string,"document_version_id": string,"id"?: string,"ip_address"?: string | null,"source"?: string,"user_agent"?: string | null,"user_id": string
                   }
                   Update: {
-                    "acceptance_method"?: string,"accepted_at"?: string,"document_id"?: string,"document_version_id"?: string,"id"?: string,"ip_address"?: string | null,"source"?: string,"user_agent"?: string | null,"user_id"?: string
+                    "acceptance_method"?: string,"accepted_at"?: string,"decision"?: string,"decided_at"?: string,"document_id"?: string,"document_version_id"?: string,"id"?: string,"ip_address"?: string | null,"source"?: string,"user_agent"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -1358,14 +1358,14 @@ isOneToOne: false
                   ]
                 },"user_consents": {
                   Row: {
-                    "granted_at": string,"id": string,"purpose": string,"status": string,"updated_at": string,"user_id": string,"withdrawn_at": string | null
+                    "denied_at": string | null,"granted_at": string,"id": string,"policy_version_id": string | null,"purpose": string,"status": string,"updated_at": string,"user_id": string,"withdrawn_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "granted_at"?: string,"id"?: string,"purpose": string,"status"?: string,"updated_at"?: string,"user_id": string,"withdrawn_at"?: string | null
+                    "denied_at"?: string | null,"granted_at"?: string,"id"?: string,"policy_version_id"?: string | null,"purpose": string,"status"?: string,"updated_at"?: string,"user_id": string,"withdrawn_at"?: string | null
                   }
                   Update: {
-                    "granted_at"?: string,"id"?: string,"purpose"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string,"withdrawn_at"?: string | null
+                    "denied_at"?: string | null,"granted_at"?: string,"id"?: string,"policy_version_id"?: string | null,"purpose"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string,"withdrawn_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -1375,6 +1375,46 @@ isOneToOne: false
       referencedRelation: "User"
       referencedColumns: ["id"]
     }
+                  ]
+                },"service_legal_enforcement": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"document_id": string,"enabled": boolean,"service": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"document_id": string,"enabled"?: boolean,"service": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"document_id"?: string,"enabled"?: boolean,"service"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"user_legal_history": {
+                  Row: {
+                    "acceptance_method": string,"category": string | null,"content_hash": string | null,"created_at": string,"decision": string | null,"document_id": string | null,"document_version_id": string | null,"event_scope": string,"id": number,"ip_address": string | null,"policy_version_id": string | null,"purpose": string | null,"record_type": string,"request_key": string | null,"source": string,"status": string | null,"user_agent": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acceptance_method": string,"category"?: string | null,"content_hash"?: string | null,"created_at"?: string,"decision"?: string | null,"document_id"?: string | null,"document_version_id"?: string | null,"id"?: number,"ip_address"?: string | null,"policy_version_id"?: string | null,"purpose"?: string | null,"record_type": string,"request_key"?: string | null,"source": string,"status"?: string | null,"user_agent"?: string | null,"user_id": string
+                  }
+                  Update: never
+                  Relationships: [
+                    
+                  ]
+                },"user_notice_acknowledgements": {
+                  Row: {
+                    "ack_method": string | null,"ack_source": string | null,"acknowledged_at": string | null,"document_id": string,"document_version_id": string,"first_presented_at": string | null,"last_presented_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ack_method"?: string | null,"ack_source"?: string | null,"acknowledged_at"?: string | null,"document_id": string,"document_version_id": string,"first_presented_at"?: string | null,"last_presented_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "ack_method"?: string | null,"ack_source"?: string | null,"acknowledged_at"?: string | null,"last_presented_at"?: string | null
+                  }
+                  Relationships: [
+                    
                   ]
                 },"user_notification_preferences": {
                   Row: {
@@ -1398,14 +1438,14 @@ isOneToOne: true
                   ]
                 },"user_orphan_backup_20260926": {
                   Row: {
-                    "accountStatus": string | null,"admin_role": string | null,"allowComments": boolean | null,"beautyProfile": Json | null,"bio": string | null,"contentPreferences": Json | null,"createdAt": string | null,"deletedAt": string | null,"email": string | null,"followerCount": number | null,"followingCount": number | null,"id": string | null,"image": string | null,"isAdmin": boolean | null,"isPrivateAccount": boolean | null,"isVerified": boolean | null,"lastLoginAt": string | null,"lastLoginIp": string | null,"lastLoginUa": string | null,"likeCount": number | null,"mfaEmailEnabled": boolean | null,"name": string | null,"onboardingCompletedAt": string | null,"onboardingStep": string | null,"passwordHash": string | null,"pendingPlanId": string | null,"pendingSinceAt": string | null,"pendingSubscriptionId": string | null,"plan": string | null,"planRef": string | null,"planRenewsAt": string | null,"planStartedAt": string | null,"planStatus": string | null,"preferredCategories": string[] | null,"purgeAt": string | null,"referralCode": string | null,"referralCount": number | null,"referredBy": string | null,"restoreSnapshot": Json | null,"role": string | null,"showActivityStatus": boolean | null,"showLikedVideos": boolean | null,"totpConfirmedAt": string | null,"totpEnabled": boolean | null,"totpRecoveryCodes": Json | null,"totpSecret": string | null,"updatedAt": string | null,"username": string | null,"videoCount": number | null,"videoVisibility": string | null
+                    "accountStatus": string | null,"admin_role": string | null,"allowComments": boolean | null,"beautyProfile": Json | null,"bio": string | null,"birthDate": string | null,"contentPreferences": Json | null,"createdAt": string | null,"deletedAt": string | null,"email": string | null,"followerCount": number | null,"followingCount": number | null,"id": string | null,"image": string | null,"isAdmin": boolean | null,"isPrivateAccount": boolean | null,"isVerified": boolean | null,"lastLoginAt": string | null,"lastLoginIp": string | null,"lastLoginUa": string | null,"likeCount": number | null,"mfaEmailEnabled": boolean | null,"name": string | null,"onboardingCompletedAt": string | null,"onboardingStep": string | null,"passwordHash": string | null,"pendingPlanId": string | null,"pendingSinceAt": string | null,"pendingSubscriptionId": string | null,"plan": string | null,"planRef": string | null,"planRenewsAt": string | null,"planStartedAt": string | null,"planStatus": string | null,"preferredCategories": string[] | null,"purgeAt": string | null,"referralCode": string | null,"referralCount": number | null,"referredBy": string | null,"restoreSnapshot": Json | null,"role": string | null,"showActivityStatus": boolean | null,"showLikedVideos": boolean | null,"totpConfirmedAt": string | null,"totpEnabled": boolean | null,"totpRecoveryCodes": Json | null,"totpSecret": string | null,"updatedAt": string | null,"username": string | null,"videoCount": number | null,"videoVisibility": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accountStatus"?: string | null,"admin_role"?: string | null,"allowComments"?: boolean | null,"beautyProfile"?: Json | null,"bio"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string | null,"deletedAt"?: string | null,"email"?: string | null,"followerCount"?: number | null,"followingCount"?: number | null,"id"?: string | null,"image"?: string | null,"isAdmin"?: boolean | null,"isPrivateAccount"?: boolean | null,"isVerified"?: boolean | null,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number | null,"mfaEmailEnabled"?: boolean | null,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string | null,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string | null,"preferredCategories"?: string[] | null,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number | null,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string | null,"showActivityStatus"?: boolean | null,"showLikedVideos"?: boolean | null,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean | null,"totpRecoveryCodes"?: Json | null,"totpSecret"?: string | null,"updatedAt"?: string | null,"username"?: string | null,"videoCount"?: number | null,"videoVisibility"?: string | null
+                    "accountStatus"?: string | null,"admin_role"?: string | null,"allowComments"?: boolean | null,"beautyProfile"?: Json | null,"bio"?: string | null,"birthDate"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string | null,"deletedAt"?: string | null,"email"?: string | null,"followerCount"?: number | null,"followingCount"?: number | null,"id"?: string | null,"image"?: string | null,"isAdmin"?: boolean | null,"isPrivateAccount"?: boolean | null,"isVerified"?: boolean | null,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number | null,"mfaEmailEnabled"?: boolean | null,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string | null,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string | null,"preferredCategories"?: string[] | null,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number | null,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string | null,"showActivityStatus"?: boolean | null,"showLikedVideos"?: boolean | null,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean | null,"totpRecoveryCodes"?: Json | null,"totpSecret"?: string | null,"updatedAt"?: string | null,"username"?: string | null,"videoCount"?: number | null,"videoVisibility"?: string | null
                   }
                   Update: {
-                    "accountStatus"?: string | null,"admin_role"?: string | null,"allowComments"?: boolean | null,"beautyProfile"?: Json | null,"bio"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string | null,"deletedAt"?: string | null,"email"?: string | null,"followerCount"?: number | null,"followingCount"?: number | null,"id"?: string | null,"image"?: string | null,"isAdmin"?: boolean | null,"isPrivateAccount"?: boolean | null,"isVerified"?: boolean | null,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number | null,"mfaEmailEnabled"?: boolean | null,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string | null,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string | null,"preferredCategories"?: string[] | null,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number | null,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string | null,"showActivityStatus"?: boolean | null,"showLikedVideos"?: boolean | null,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean | null,"totpRecoveryCodes"?: Json | null,"totpSecret"?: string | null,"updatedAt"?: string | null,"username"?: string | null,"videoCount"?: number | null,"videoVisibility"?: string | null
+                    "accountStatus"?: string | null,"admin_role"?: string | null,"allowComments"?: boolean | null,"beautyProfile"?: Json | null,"bio"?: string | null,"birthDate"?: string | null,"contentPreferences"?: Json | null,"createdAt"?: string | null,"deletedAt"?: string | null,"email"?: string | null,"followerCount"?: number | null,"followingCount"?: number | null,"id"?: string | null,"image"?: string | null,"isAdmin"?: boolean | null,"isPrivateAccount"?: boolean | null,"isVerified"?: boolean | null,"lastLoginAt"?: string | null,"lastLoginIp"?: string | null,"lastLoginUa"?: string | null,"likeCount"?: number | null,"mfaEmailEnabled"?: boolean | null,"name"?: string | null,"onboardingCompletedAt"?: string | null,"onboardingStep"?: string | null,"passwordHash"?: string | null,"pendingPlanId"?: string | null,"pendingSinceAt"?: string | null,"pendingSubscriptionId"?: string | null,"plan"?: string | null,"planRef"?: string | null,"planRenewsAt"?: string | null,"planStartedAt"?: string | null,"planStatus"?: string | null,"preferredCategories"?: string[] | null,"purgeAt"?: string | null,"referralCode"?: string | null,"referralCount"?: number | null,"referredBy"?: string | null,"restoreSnapshot"?: Json | null,"role"?: string | null,"showActivityStatus"?: boolean | null,"showLikedVideos"?: boolean | null,"totpConfirmedAt"?: string | null,"totpEnabled"?: boolean | null,"totpRecoveryCodes"?: Json | null,"totpSecret"?: string | null,"updatedAt"?: string | null,"username"?: string | null,"videoCount"?: number | null,"videoVisibility"?: string | null
                   }
                   Relationships: [
                     
@@ -1653,7 +1693,7 @@ isOneToOne: false
 { Args: { "p_campaign_id": string }; Returns: boolean
                             },
 "accept_legal_version":
-{ Args: { "p_acceptance_method"?: string,"p_document_id": string,"p_source"?: string,"p_version_id": string }; Returns: Json
+{ Args: { "p_acceptance_method"?: string,"p_document_id": string,"p_request_id"?: string | null,"p_source"?: string,"p_version_id": string }; Returns: Json
                            },
 "acknowledge_legal_update":
 { Args: { "p_notification_id": string }; Returns: Json
@@ -1834,8 +1874,14 @@ isOneToOne: false
 "get_legal_document":
 { Args: { "p_slug": string }; Returns: Json
                            },
+"complete_google_profile":
+{ Args: { "p_name": string, "p_username": string, "p_birth_date": string, "p_guardian_consent"?: boolean }; Returns: Json
+                           },
 "get_me_data":
 { Args: { "p_user_id": string }; Returns: Json
+                           },
+"needs_profile_setup":
+{ Args: Record<string, never>; Returns: boolean
                            },
 "get_my_account_paths":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2048,7 +2094,7 @@ isOneToOne: false
 { Args: { "p_since"?: string }; Returns: Json
                            },
 "grant_consent":
-{ Args: { "p_purpose": string }; Returns: Json
+{ Args: { "p_policy_version_id"?: string | null,"p_purpose": string,"p_request_id"?: string | null }; Returns: Json
                            },
 "increment_share_count":
 { Args: { "p_video_id": string }; Returns: Json
@@ -2253,8 +2299,32 @@ isOneToOne: false
 "touch_notification_delivery_engagement":
 { Args: { "p_event_type": string,"p_notification_id": string,"p_user_id": string }; Returns: boolean
                             },
+"reject_legal_policy":
+{ Args: { "p_acceptance_method"?: string,"p_document_id": string,"p_request_id"?: string | null,"p_source"?: string,"p_version_id": string }; Returns: Json
+                             },
+"sync_my_signup_birth_date":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                             },
 "withdraw_consent":
-{ Args: { "p_purpose": string }; Returns: Json
+{ Args: { "p_policy_version_id"?: string | null,"p_purpose": string,"p_request_id"?: string | null }; Returns: Json
+                           },
+"deny_consent":
+{ Args: { "p_policy_version_id"?: string | null,"p_purpose": string,"p_request_id"?: string | null }; Returns: Json
+                           },
+"current_cookie_policy_version":
+{ Args: Record<PropertyKey, never>; Returns: string | null
+                           },
+"mark_notice_presented":
+{ Args: { "p_request_id"?: string | null,"p_version_id": string }; Returns: Json
+                           },
+"get_my_legal_history":
+{ Args: { "p_limit"?: number,"p_offset"?: number }; Returns: Json
+                           },
+"get_service_legal_requirements":
+{ Args: { "p_service": string }; Returns: Json
+                           },
+"acknowledge_notice":
+{ Args: { "p_acceptance_method"?: string,"p_document_id": string,"p_request_id"?: string | null,"p_source"?: string,"p_version_id": string }; Returns: Json
                            }
           }
           Enums: {

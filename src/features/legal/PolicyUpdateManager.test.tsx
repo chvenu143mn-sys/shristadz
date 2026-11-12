@@ -178,6 +178,56 @@ describe("PolicyUpdateManager", () => {
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 
+  it("routes notice reacceptance items to the notice endpoint", async () => {
+    const noticeStatus = (): Route => ({
+      match: (u) => u.includes("/api/legal/status"),
+      handle: () => ({
+        status: 200,
+        body: {
+          status: {
+            documents: [],
+            pendingRequirements: [
+              {
+                id: "r-privacy",
+                versionId: "v-privacy-21",
+                documentId: "d-privacy",
+                slug: "privacy-policy",
+                title: "Privacy Policy",
+                category: "NOTICE",
+                version: "2.1",
+                changeSeverity: "MATERIAL",
+                status: "PENDING",
+                createdAt: "2026-10-05T00:00:00.000Z",
+              },
+            ],
+            pendingNotifications: [],
+            hasBlockingReacceptance: false,
+          },
+          acceptances: [],
+        },
+      }),
+    });
+    const noticeBodies: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        noticeStatus(),
+        {
+          match: (u) => u.includes("/api/legal/notice"),
+          handle: (_u, init) => {
+            noticeBodies.push(init?.body);
+            return { status: 200, body: { ok: true } };
+          },
+        },
+      ])
+    );
+
+    await renderAndAccept();
+
+    await waitFor(() => expect(noticeBodies).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  });
+
   it("advances to the next pending update when one version is ruled unacceptable", async () => {
     const twoItemStatus = (): Route => ({
       match: (u) => u.includes("/api/legal/status"),

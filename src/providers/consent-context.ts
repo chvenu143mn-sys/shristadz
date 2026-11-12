@@ -5,6 +5,10 @@ import type { ConsentPurpose, ConsentState } from "@/lib/consent-client";
 
 export type ConsentContextValue = {
   states: Record<ConsentPurpose, ConsentState>;
+  /** True when the signed-in account is under 18 (India DPDP child). For
+   * minors, analytics and session replay are always declined and cannot be
+   * granted from the UI. */
+  isMinor: boolean;
   /** Current published cookie/tracking policy version (null when none is live). */
   policyVersion: string | null;
   /** Banner action: decide both purposes at once. Returns true when persisted. */

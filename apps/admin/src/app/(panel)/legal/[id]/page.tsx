@@ -15,6 +15,7 @@ type DocumentMeta = {
   slug: string;
   title: string;
   document_type: string;
+  category: string;
   audience: string;
   description: string | null;
   is_required: boolean;
@@ -84,35 +85,9 @@ export default function LegalDocumentDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    let active = true;
-    const initial = async () => {
-      setLoading(true);
-      try {
-        const [docRes, versionsRes] = await Promise.all([
-          fetch(`/api/legal/${id}`),
-          fetch(`/api/legal/${id}/versions`),
-        ]);
-        if (active) {
-          if (!docRes.ok) {
-            setError("Document not found");
-            return;
-          }
-          const docJson = await docRes.json();
-          const versionsJson = await versionsRes.json();
-          setDocument(docJson.document);
-          setVersions(versionsJson.versions ?? []);
-        }
-      } catch {
-        if (active) setError("Failed to load document");
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    initial();
-    return () => {
-      active = false;
-    };
-  }, [id]);
+    const t = setTimeout(() => void load(), 250);
+    return () => clearTimeout(t);
+  }, [load]);
 
   async function transition(versionId: string, action: string, extra?: Record<string, unknown>) {
     setBusy(`${versionId}:${action}`);
@@ -216,7 +191,7 @@ export default function LegalDocumentDetailPage() {
         title={document?.title ?? "Legal document"}
         description={
           document
-            ? `/${document.slug} · ${document.document_type.replace(/_/g, " ")} · ${document.audience.replace(/_/g, " ")}`
+            ? `/${document.slug} · ${document.document_type.replace(/_/g, " ")} · ${document.category ?? "CONTRACT"} · ${document.audience.replace(/_/g, " ")}`
             : undefined
         }
       >

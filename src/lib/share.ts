@@ -1,8 +1,10 @@
+import { siteUrl } from "@/lib/site";
+
 export function getSiteUrl(): string {
   if (typeof window !== "undefined" && window.location.origin) {
     return window.location.origin;
   }
-  return (process.env.NEXT_PUBLIC_SITE_URL || "https://getnayi.com").replace(/\/+$/, "");
+  return siteUrl();
 }
 
 export function shareLink(path: string): string {

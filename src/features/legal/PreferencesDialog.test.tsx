@@ -63,6 +63,7 @@ function statusRoute(documents: unknown[]): Route {
           pendingRequirements: [],
           pendingNotifications: [],
           hasBlockingReacceptance: false,
+          hasDeclinedRequiredContract: false,
         },
         acceptances: [],
       },
@@ -292,6 +293,7 @@ describe("PreferencesDialog", () => {
     const value: ConsentContextValue & { legalStatus: StatusPayload | undefined } = {
       states: { ANALYTICS: "unknown", OPTIONAL_TRACKING: "unknown" },
       policyVersion: null,
+      isMinor: false,
       decide: vi.fn(),
       setPurpose: vi.fn(),
       syncLocal: vi.fn(),
@@ -303,6 +305,7 @@ describe("PreferencesDialog", () => {
           pendingRequirements: [],
           pendingNotifications: [],
           hasBlockingReacceptance: false,
+          hasDeclinedRequiredContract: false,
         },
       },
     };
@@ -404,12 +407,27 @@ describe("PreferencesDialog", () => {
     document.body.removeChild(opener);
   });
 
-  it("Reject all persists declines for both purposes", async () => {
+  it("Reject all records explicit DENIED for undecided purposes and never touches documents", async () => {
+    const consentBodies: Array<{ purpose: string; action: string }> = [];
+    const rejectBodies: unknown[] = [];
     vi.stubGlobal(
       "fetch",
       makeFetch([
         { match: (u) => u.includes("/api/legal/status"), handle: () => ({ status: 401, body: {} }) },
-        consentRoute(),
+        {
+          match: (u) => u.includes("/api/legal/consent"),
+          handle: (_u, init) => {
+            consentBodies.push(JSON.parse(String(init?.body)));
+            return { status: 200, body: { ok: true } };
+          },
+        },
+        {
+          match: (u) => u.includes("/api/legal/reject"),
+          handle: (_u, init) => {
+            rejectBodies.push(init?.body);
+            return { status: 200, body: { ok: true } };
+          },
+        },
       ])
     );
 
@@ -418,6 +436,10 @@ describe("PreferencesDialog", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
     );
+    expect(rejectBodies).toHaveLength(0);
+    expect(consentBodies).toHaveLength(2);
+    expect(consentBodies.map((b) => b.action).sort()).toEqual(["deny", "deny"]);
+    expect(consentBodies.map((b) => b.purpose).sort()).toEqual(["ANALYTICS", "OPTIONAL_TRACKING"]);
     const analytics = JSON.parse(window.localStorage.getItem("getnayi-consent:ANALYTICS") ?? "{}");
     expect(analytics.state).toBe("declined");
     expect(typeof analytics.timestamp).toBe("string");
@@ -425,6 +447,116 @@ describe("PreferencesDialog", () => {
     const replay = JSON.parse(window.localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING") ?? "{}");
     expect(replay.state).toBe("declined");
     expect(typeof replay.timestamp).toBe("string");
+  });
+
+  it("does not re-ask a declined required contract; shows the decline banner instead", async () => {
+    const rejectedDoc = { ...blockingDoc, status: "REJECTED" };
+    // Tracking is already decided, so only the declined contract could trigger
+    // the dialog — it must not (banner carries the next step instead).
+    const now = new Date().toISOString();
+    window.localStorage.setItem(
+      "getnayi-consent:ANALYTICS",
+      JSON.stringify({ state: "declined", timestamp: now, policyVersion: null })
+    );
+    window.localStorage.setItem(
+      "getnayi-consent:OPTIONAL_TRACKING",
+      JSON.stringify({ state: "declined", timestamp: now, policyVersion: null })
+    );
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        {
+          match: (u) => u.includes("/api/legal/status"),
+          handle: () => ({
+            status: 200,
+            body: {
+              status: {
+                documents: [rejectedDoc],
+                pendingRequirements: [],
+                pendingNotifications: [],
+                hasBlockingReacceptance: false,
+                hasDeclinedRequiredContract: true,
+              },
+              acceptances: [],
+            },
+          }),
+        },
+        consentRoute(),
+      ])
+    );
+
+    render(
+      <ConsentProvider>
+        <div />
+      </ConsentProvider>
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1400));
+    });
+    expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull();
+    const banner = screen.getByRole("status");
+    expect(banner).toBeTruthy();
+    const review = banner.querySelector('a[href="/settings/legal/consent"]');
+    expect(review).toBeTruthy();
+    expect(banner.querySelector('a[href="/settings/account"]')).toBeTruthy();
+  });
+
+  it("does not trap the user when the only blocking contract was declined", async () => {
+    const rejectedDoc = { ...blockingDoc, status: "REJECTED" };
+    vi.stubGlobal("fetch", makeFetch([statusRoute([rejectedDoc]), consentRoute()]));
+
+    // Tracking is undecided, so the dialog legitimately shows for tracking
+    // choices — but the declined contract must not disable dismissal.
+    await renderDialog();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
+    );
+  });
+
+  it("renders notices as an informational review list with an Acknowledge action", async () => {
+    const noticeDoc = {
+      documentId: "d-privacy",
+      slug: "privacy-policy",
+      title: "Privacy Policy",
+      isRequired: true,
+      requiresAcceptance: true,
+      latestVersionId: "v-privacy",
+      latestVersion: "2.1",
+      category: "NOTICE",
+      status: "NOT_ACCEPTED",
+    };
+    const noticeBodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        statusRoute([noticeDoc]),
+        consentRoute(),
+        {
+          match: (u) => u.includes("/api/legal/notice"),
+          handle: (_u, init) => {
+            noticeBodies.push(JSON.parse(String(init?.body)));
+            return { status: 200, body: { ok: true } };
+          },
+        },
+      ])
+    );
+
+    await renderDialog();
+    // Notices are shown but never block: the dialog can be dismissed.
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(screen.getByText("Please review")).toBeTruthy();
+    expect(screen.queryByText("Policies to accept")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Acknowledge" }));
+    await waitFor(() => expect(noticeBodies).toHaveLength(1));
+    expect(noticeBodies[0]).toMatchObject({
+      documentId: "d-privacy",
+      versionId: "v-privacy",
+      source: "POPUP",
+      acceptanceMethod: "BUTTON",
+    });
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Acknowledge" })).toBeNull());
   });
 
   it("shows a storage-failure notice when localStorage cannot persist", async () => {

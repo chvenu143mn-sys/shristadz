@@ -1,6 +1,6 @@
 # Mobile (Expo 56) Feed — Program Charter
 
-> **Status: OPEN, separate program.** Greenfield: `apps/mobile` currently has only notifications (no video library, no feed UI, no navigation, no feed API client). Building this is a multi-day effort and is deliberately NOT part of the web branch.
+> **Status: CLOSED / ARCHIVED (decision 2026-11-09).** The native Android/iOS app program is dropped. `apps/mobile` remains in the repo as an archive; no further development, builds, EAS activity, or investments. The web app is the sole product surface. To reopen, reactivate this charter and revisit the device/QA stage (EAS build was blocked pending hermesc exec-bit fix on the cloud builder).
 
 ## Goal
 

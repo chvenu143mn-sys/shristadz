@@ -21,6 +21,8 @@ const DOCUMENT_TYPES = [
 
 const AUDIENCES = ["ALL_USERS", "USER", "CREATOR", "INFLUENCER", "BRAND", "SELLER", "AFFILIATE"];
 
+const CATEGORIES = ["CONTRACT", "NOTICE", "OPTIONAL_CONSENT", "TRANSACTIONAL"];
+
 export async function GET(request: Request) {
   try {
     const auth = await requireAdminWithRateLimit(request);
@@ -29,15 +31,17 @@ export async function GET(request: Request) {
     const admin = createAdminClient();
     const { data: documents, error } = await admin
       .from("legal_documents")
-      .select("id, slug, title, document_type, audience, is_required, requires_acceptance, default_reacceptance_behavior, is_active, created_at, updated_at")
-      .order("title", { ascending: true });
+      .select("id, slug, title, document_type, category, audience, is_required, requires_acceptance, default_reacceptance_behavior, is_active, created_at, updated_at")
+      .order("title", { ascending: true })
+      .limit(500);
     if (error) throw error;
 
     const { data: versions, error: versionsError } = await admin
       .from("legal_document_versions")
       .select("id, document_id, version, status, change_severity, effective_at, published_at, created_at")
       .order("major_version", { ascending: false })
-      .order("minor_version", { ascending: false });
+      .order("minor_version", { ascending: false })
+      .limit(1000);
     if (versionsError) throw versionsError;
 
     const byDoc = new Map<string, typeof versions>();
@@ -84,6 +88,7 @@ export async function POST(request: Request) {
     const title = typeof body?.title === "string" ? body.title.trim() : "";
     const slug = typeof body?.slug === "string" ? body.slug.trim().toLowerCase() : "";
     const documentType = body?.documentType;
+    const category = CATEGORIES.includes(body?.category) ? body.category : "CONTRACT";
     const audience = body?.audience ?? "ALL_USERS";
     const description = typeof body?.description === "string" ? body.description.trim() : null;
     const isRequired = body?.isRequired !== false;
@@ -124,6 +129,7 @@ export async function POST(request: Request) {
         slug,
         title,
         document_type: documentType,
+        category,
         audience,
         description,
         is_required: isRequired,
@@ -133,7 +139,7 @@ export async function POST(request: Request) {
         created_by: actorId,
         updated_by: actorId,
       })
-      .select("id, slug, title, document_type, audience")
+      .select("id, slug, title, document_type, category, audience")
       .single();
     if (docError) {
       if (docError.code === "23505") {

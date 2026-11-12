@@ -11,6 +11,13 @@ import {
   type CheckoutResult,
 } from "@/lib/razorpay";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { getServiceLegalRequirements } from "@/lib/legal";
+import {
+  isMinorAccount,
+  GUARDIAN_CONFIRMATION_CODE,
+  GUARDIAN_CONFIRMATION_MESSAGE,
+} from "@/lib/minor-guard";
 import { gateBillingPurchase } from "@/lib/billing-gate";
 import type { PlanId } from "@/lib/entitlements";
 import { isPlanId, planRank } from "@/lib/entitlements/types";
@@ -240,6 +247,39 @@ export async function POST(request: Request) {
         planId: typeof body === "object" && body ? (body.planId as string) : undefined,
       }).catch(() => {});
       return NextResponse.json({ error: { code: gate.code, message: gate.message } }, { status: 403 });
+    }
+
+    // Legal requirement gate (config-gated). Enforcement is server-side only:
+    // unpublished/disabled service requirements return nothing and never lock
+    // out users (see service_legal_enforcement).
+    const legalSupabase = await createClient();
+    const serviceReqs = await getServiceLegalRequirements(legalSupabase, "SUBSCRIPTION");
+    const pendingLegal = serviceReqs.filter((d) => d.status === "NOT_ACCEPTED");
+    if (pendingLegal.length > 0) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "LEGAL_REQUIREMENT_PENDING",
+            message: "Accept the required policies before continuing",
+            documents: pendingLegal,
+          },
+        },
+        { status: 409 }
+      );
+    }
+
+    // Under-18 accounts need a guardian confirmation to enter the subscription
+    // contract. Soft gate: one checkbox next to the payment options.
+    if ((await isMinorAccount(legalSupabase, user.id)) && body?.guardianConsent !== true) {
+      return NextResponse.json(
+        {
+          error: {
+            code: GUARDIAN_CONFIRMATION_CODE,
+            message: GUARDIAN_CONFIRMATION_MESSAGE,
+          },
+        },
+        { status: 403 }
+      );
     }
 
     // Validate request body

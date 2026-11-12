@@ -15,6 +15,7 @@ import { hasSessionCookie } from "@/lib/flow/client-role";
 import type { LegalPendingNotification, LegalPendingRequirement } from "@/lib/legal";
 import type { LegalStatusDoc } from "@/features/legal/consent-gate";
 import { PreferencesDialog } from "@/features/legal/PreferencesDialog";
+import { DeclinedContractBanner } from "@/features/legal/DeclinedContractBanner";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { applyAnalyticsConsent } from "@/services/analytics";
 
@@ -24,6 +25,7 @@ export type StatusPayload = {
     pendingRequirements: LegalPendingRequirement[];
     pendingNotifications: LegalPendingNotification[];
     hasBlockingReacceptance: boolean;
+    hasDeclinedRequiredContract: boolean;
   } | null;
 };
 
@@ -103,6 +105,7 @@ function isoNow(): string {
 export function ConsentProvider({ children }: { children: React.ReactNode }) {
   const [states, setStates] = useState<Record<ConsentPurpose, ConsentState>>(() => snapshotConsent());
   const [legalStatus, setLegalStatus] = useState<StatusPayload | undefined>(undefined);
+  const [isMinor, setIsMinor] = useState(false);
   const persistPromises = useRef<Promise<boolean>[]>([]);
 
   const schedulePersist = useCallback((purpose: ConsentPurpose | ConsentPurpose[], grant: boolean) => {
@@ -145,6 +148,34 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // India DPDP child gate: accounts under 18 never get analytics/session
+  // replay — force both purposes to declined and expose isMinor so the UI can
+  // lock the toggles. Runs once per mount (no-store to bypass the me cache).
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/me", { cache: "no-store", credentials: "same-origin" });
+        if (!res.ok) return;
+        const me = (await res.json().catch(() => null)) as { id?: string; isMinor?: boolean } | null;
+        if (cancelled || !me?.id) return;
+        if (me.isMinor === true) {
+          for (const purpose of CONSENT_PURPOSES) {
+            if (snapshotConsent()[purpose] !== "declined") {
+              setConsentState(purpose, "declined", { timestamp: isoNow(), policyVersion: null });
+            }
+          }
+          setIsMinor(true);
+        }
+      } catch {
+        // Offline / transient — local state stands; the next mount retries.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Server truth (user_consents rows) wins for logged-in users, so a withdrawal
   // made on another device is honored here too; local guest grants are mirrored
   // up so they survive login. 401 = guest, keep local state.
@@ -175,7 +206,7 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
             for (const purpose of CONSENT_PURPOSES) {
               const row = byPurpose.get(purpose);
               const status = row?.status;
-              if (status === "GRANTED" || status === "WITHDRAWN") {
+              if (status === "GRANTED" || status === "WITHDRAWN" || status === "DENIED") {
                 const serverState: ConsentState = status === "GRANTED" ? "granted" : "declined";
                 const local = getConsentRecord(purpose);
                 // Timestamp-aware merge: never let a stale server record
@@ -223,6 +254,8 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
   );
 
   const syncLocal = useCallback((purpose: ConsentPurpose, grant: boolean, timestamp?: string): boolean => {
+    // Minors can never grant tracking.
+    if (isMinor && grant) return true;
     const next: ConsentState = grant ? "granted" : "declined";
     if (snapshotConsent()[purpose] === next) return true;
     // Listener reacts: re-render + applyAnalyticsConsent() SDK gating.
@@ -230,20 +263,24 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
       timestamp: timestamp ?? isoNow(),
       policyVersion,
     });
-  }, [policyVersion]);
+  }, [policyVersion, isMinor]);
 
   const setPurpose = useCallback(
     (purpose: ConsentPurpose, grant: boolean): boolean => {
+      // Minors can never grant tracking.
+      if (isMinor && grant) return true;
       const next: ConsentState = grant ? "granted" : "declined";
       if (snapshotConsent()[purpose] === next) return true;
       const ok = setConsentState(purpose, next, { timestamp: isoNow(), policyVersion });
       if (ok) schedulePersist(purpose, grant);
       return ok;
     },
-    [policyVersion, schedulePersist]
+    [policyVersion, schedulePersist, isMinor]
   );
 
   const decide = useCallback((grant: boolean): boolean => {
+    // Minors can never grant tracking.
+    if (isMinor && grant) return true;
     const next: ConsentState = grant ? "granted" : "declined";
     const changed = CONSENT_PURPOSES.filter((purpose) => snapshotConsent()[purpose] !== next);
     if (changed.length === 0) return true;
@@ -254,17 +291,20 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     }
     if (allOk) schedulePersist(changed, grant);
     return allOk;
-  }, [policyVersion, schedulePersist]);
+  }, [policyVersion, schedulePersist, isMinor]);
+
+
 
   const value = useMemo<ConsentContextValue & { legalStatus: StatusPayload | undefined }>(
-    () => ({ states, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, legalStatus }),
-    [states, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, legalStatus]
+    () => ({ states, isMinor, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, legalStatus }),
+    [states, isMinor, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, legalStatus]
   );
 
   return (
     <ConsentContext.Provider value={value}>
       {children}
       <PreferencesDialog />
+      <DeclinedContractBanner />
       <AnalyticsTracker />
     </ConsentContext.Provider>
   );

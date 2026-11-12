@@ -16,6 +16,7 @@ const doc = (over: Partial<LegalStatusDoc> = {}): LegalStatusDoc => ({
   requiresAcceptance: true,
   latestVersionId: "ver-1",
   latestVersion: "1.0",
+  category: "CONTRACT",
   status: "NOT_ACCEPTED",
   ...over,
 });
@@ -32,22 +33,24 @@ const base = {
 };
 
 describe("partitionLegalDocs", () => {
-  it("routes never-accepted required documents to blocking", () => {
-    const { blocking, optional, accepted } = partitionLegalDocs([doc()]);
-    expect(blocking).toHaveLength(1);
-    expect(blocking[0]).toEqual({
+  it("routes never-accepted required contracts to blockingContracts", () => {
+    const { blockingContracts, optional, accepted, notices } = partitionLegalDocs([doc()]);
+    expect(blockingContracts).toHaveLength(1);
+    expect(blockingContracts[0]).toEqual({
       documentId: "doc-1",
       slug: "terms-of-service",
       title: "Terms of Service",
       latestVersionId: "ver-1",
+      category: "CONTRACT",
     });
     expect(optional).toHaveLength(0);
     expect(accepted).toHaveLength(0);
+    expect(notices).toHaveLength(0);
   });
 
-  it("routes never-accepted optional documents to optional", () => {
-    const { blocking, optional } = partitionLegalDocs([doc({ isRequired: false })]);
-    expect(blocking).toHaveLength(0);
+  it("routes never-accepted optional contracts to optional", () => {
+    const { blockingContracts, optional } = partitionLegalDocs([doc({ isRequired: false })]);
+    expect(blockingContracts).toHaveLength(0);
     expect(optional).toHaveLength(1);
   });
 
@@ -56,20 +59,77 @@ describe("partitionLegalDocs", () => {
     expect(accepted).toEqual([{ slug: "terms-of-service", title: "Terms of Service", version: "1.0" }]);
   });
 
-  it("drops REACCEPTANCE_REQUIRED, NOT_APPLICABLE and unpublished documents", () => {
-    const { blocking, optional, accepted } = partitionLegalDocs([
-      doc({ documentId: "a", status: "REACCEPTANCE_REQUIRED" }),
+  it("routes pending reacceptance contracts to blockingContracts", () => {
+    const { blockingContracts } = partitionLegalDocs([doc({ status: "REACCEPTANCE_REQUIRED" })]);
+    expect(blockingContracts).toHaveLength(1);
+  });
+
+  it("drops NOT_APPLICABLE and unpublished documents", () => {
+    const { blockingContracts, optional, accepted } = partitionLegalDocs([
       doc({ documentId: "b", status: "NOT_APPLICABLE" }),
       doc({ documentId: "c", latestVersionId: null }),
     ]);
-    expect(blocking).toHaveLength(0);
+    expect(blockingContracts).toHaveLength(0);
     expect(optional).toHaveLength(0);
     expect(accepted).toHaveLength(0);
   });
 
   it("tolerates null/undefined input", () => {
-    expect(partitionLegalDocs(null)).toEqual({ blocking: [], optional: [], accepted: [] });
-    expect(partitionLegalDocs(undefined)).toEqual({ blocking: [], optional: [], accepted: [] });
+    expect(partitionLegalDocs(null)).toEqual({
+      blockingContracts: [],
+      notices: [],
+      optional: [],
+      accepted: [],
+      rejected: [],
+    });
+    expect(partitionLegalDocs(undefined)).toEqual({
+      blockingContracts: [],
+      notices: [],
+      optional: [],
+      accepted: [],
+      rejected: [],
+    });
+  });
+
+  it("keeps rejected required contracts on the accept-wall and records the rejection", () => {
+    const { blockingContracts, rejected } = partitionLegalDocs([doc({ status: "REJECTED" })]);
+    expect(blockingContracts).toHaveLength(1);
+    expect(blockingContracts[0]).toEqual({
+      documentId: "doc-1",
+      slug: "terms-of-service",
+      title: "Terms of Service",
+      latestVersionId: "ver-1",
+      category: "CONTRACT",
+      rejected: true,
+    });
+    expect(rejected).toEqual([{ slug: "terms-of-service", title: "Terms of Service", version: "1.0" }]);
+  });
+
+  it("moves rejected optional contracts out of the ask list", () => {
+    const { blockingContracts, optional, rejected } = partitionLegalDocs([
+      doc({ documentId: "a", isRequired: false, status: "REJECTED" }),
+    ]);
+    expect(blockingContracts).toHaveLength(0);
+    expect(optional).toHaveLength(0);
+    expect(rejected).toHaveLength(1);
+  });
+
+  it("routes notices to the informational list - never blocking, even when not acknowledged", () => {
+    const { blockingContracts, notices, accepted } = partitionLegalDocs([
+      doc({ documentId: "n1", slug: "privacy-policy", title: "Privacy Policy", category: "NOTICE", status: "NOT_ACCEPTED" }),
+      doc({ documentId: "n2", slug: "privacy-policy-2", title: "Privacy Policy 2", category: "NOTICE", status: "PRESENTED" }),
+    ]);
+    expect(blockingContracts).toHaveLength(0);
+    expect(notices).toHaveLength(2);
+    expect(accepted).toHaveLength(0);
+  });
+
+  it("routes acknowledged notices to accepted", () => {
+    const { notices, accepted } = partitionLegalDocs([
+      doc({ documentId: "n1", slug: "privacy-policy", title: "Privacy Policy", category: "NOTICE", status: "CURRENT" }),
+    ]);
+    expect(notices).toHaveLength(0);
+    expect(accepted).toHaveLength(1);
   });
 });
 
@@ -134,9 +194,6 @@ describe("shouldShowPreferences", () => {
   });
 
   it("stays hidden while the first server status sync has not finished", () => {
-    // Decision truth (granted/declined, pending policies) only becomes known
-    // once /api/legal/status + /api/legal/consent resolve; showing the dialog
-    // before that flashed it over decided users on every page load.
     expect(shouldShowPreferences({ ...base, stateResolved: false })).toBe(false);
   });
 });
@@ -152,7 +209,7 @@ describe("versionLabel", () => {
 });
 
 describe("canSavePreferences", () => {
-  const blocking = partitionLegalDocs([doc({ documentId: "a" }), doc({ documentId: "b" })]).blocking;
+  const blocking = partitionLegalDocs([doc({ documentId: "a" }), doc({ documentId: "b" })]).blockingContracts;
 
   it("allows saving with no blocking documents", () => {
     expect(canSavePreferences([], new Set())).toBe(true);

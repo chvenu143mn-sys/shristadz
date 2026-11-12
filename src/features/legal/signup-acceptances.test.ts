@@ -12,6 +12,7 @@ const statusBody = {
         requiresAcceptance: true,
         latestVersionId: "v-terms",
         latestVersion: "1.0",
+        category: "CONTRACT",
         status: "NOT_ACCEPTED",
       },
       {
@@ -22,6 +23,7 @@ const statusBody = {
         requiresAcceptance: true,
         latestVersionId: "v-privacy",
         latestVersion: "2.1",
+        category: "NOTICE",
         status: "NOT_ACCEPTED",
       },
       {
@@ -32,6 +34,7 @@ const statusBody = {
         requiresAcceptance: true,
         latestVersionId: "v-guides",
         latestVersion: "1.0",
+        category: "CONTRACT",
         status: "NOT_ACCEPTED",
       },
     ],
@@ -62,16 +65,17 @@ describe("recordSignupAcceptances", () => {
     expect(SIGNUP_ACCEPTANCE_SLUGS).toEqual(["terms-of-service", "privacy-policy"]);
   });
 
-  it("accepts only the checkbox documents with SIGNUP/CHECKBOX metadata", async () => {
+  it("accepts the Terms contract and acknowledges the Privacy notice, with SIGNUP/CHECKBOX metadata", async () => {
     await recordSignupAcceptances();
     const acceptCalls = fetchMock.mock.calls.filter((c) => String(c[0]).includes("/api/legal/accept"));
-    expect(acceptCalls).toHaveLength(2);
-    const bodies = acceptCalls.map((c) => JSON.parse(String((c[1] as RequestInit).body)));
-    expect(bodies.map((b: { documentId: string }) => b.documentId).sort()).toEqual([
-      "d-privacy",
-      "d-terms",
-    ]);
-    for (const body of bodies) {
+    const noticeCalls = fetchMock.mock.calls.filter((c) => String(c[0]).includes("/api/legal/notice"));
+    expect(acceptCalls).toHaveLength(1);
+    expect(noticeCalls).toHaveLength(1);
+    const acceptBody = JSON.parse(String((acceptCalls[0]![1] as RequestInit).body)) as Record<string, string>;
+    const noticeBody = JSON.parse(String((noticeCalls[0]![1] as RequestInit).body)) as Record<string, string>;
+    expect(acceptBody.documentId).toBe("d-terms");
+    expect(noticeBody.documentId).toBe("d-privacy");
+    for (const body of [acceptBody, noticeBody]) {
       expect(body.source).toBe("SIGNUP");
       expect(body.acceptanceMethod).toBe("CHECKBOX");
       expect(typeof body.versionId).toBe("string");
@@ -88,6 +92,7 @@ describe("recordSignupAcceptances", () => {
     await expect(recordSignupAcceptances()).resolves.toBeUndefined();
     const calls = failing.mock.calls;
     expect(calls.filter((c) => String(c[0]).includes("/api/legal/accept"))).toHaveLength(0);
+    expect(calls.filter((c) => String(c[0]).includes("/api/legal/notice"))).toHaveLength(0);
   });
 
   it("swallows network errors without rejecting", async () => {

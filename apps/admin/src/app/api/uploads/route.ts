@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 import { logAdminAction } from "@/lib/audit";
 
 export async function GET(request: NextRequest) {
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     // filtering only the current page after .range().
     let userIdFilter: string[] | null = null;
     if (q) {
-      const escaped = q.replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "");
+      const escaped = escapeIlike(q);
       const { data: matched } = await admin
         .from("User")
         .select("id")

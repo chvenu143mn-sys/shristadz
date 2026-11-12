@@ -9,6 +9,7 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { FileCheck2, Search } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { groupApplicationPayload, type ApplicationFieldGroup } from "@/lib/application-fields";
+import { adminGet } from "@/lib/admin-fetch";
 
 const kindFilters = ["all", "brand", "creator", "elite"] as const;
 const statusFilters = ["all", "pending", "review", "approved", "rejected", "requested"] as const;
@@ -86,9 +87,7 @@ export default function ApplicationsPage() {
       if (query.trim()) params.set("q", query.trim());
       params.set("page", String(page));
       params.set("limit", "50");
-      const res = await fetch(`/api/applications?${params}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = await res.json();
+      const data = await adminGet<{ applications?: ApplicationRow[]; total?: number }>(`/api/applications?${params}`);
       setRows(data.applications ?? []);
       setTotal(data.total ?? data.applications?.length ?? 0);
     } catch (err) {
@@ -110,7 +109,7 @@ export default function ApplicationsPage() {
       setBusyKey(rowKey(row));
       setActionError(null);
       try {
-        const res = await fetch(`/api/applications/${row.kind}/${row.id}`, {
+        await adminGet<{ ok?: boolean }>(`/api/applications/${row.kind}/${row.id}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -120,11 +119,15 @@ export default function ApplicationsPage() {
             ...(row.kind === "elite" && decision === "APPROVE" ? { durationDays } : {}),
           }),
         });
-        if (res.status === 409) {
-          const body = await res.json().catch(() => ({}));
+        setSheetKey(null);
+        setFeedback("");
+        await load();
+      } catch (err) {
+        const e = err as Error & { status?: number; body?: Record<string, unknown> };
+        if (e.status === 409) {
           setActionError(
-            typeof body?.error === "string" && body.error
-              ? body.error
+            typeof e.body?.error === "string" && e.body.error
+              ? e.body.error
               : "This application is no longer pending."
           );
           setSheetKey(null);
@@ -132,17 +135,14 @@ export default function ApplicationsPage() {
           await load();
           return;
         }
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-          return;
+        if (typeof e.status === "number") {
+          setActionError(
+            `Action failed (${e.status}): ${typeof e.body?.error === "string" && e.body.error ? e.body.error : "unknown error"}`
+          );
+        } else {
+          console.error(err);
+          setActionError("Action failed. Check your connection and try again.");
         }
-        setSheetKey(null);
-        setFeedback("");
-        await load();
-      } catch (err) {
-        console.error(err);
-        setActionError("Action failed. Check your connection and try again.");
       } finally {
         setBusyKey(null);
       }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
         .order("created_at", { ascending: false });
 
       if (q) {
-        const escaped = q.replace(/[%_\\]/g, "\\$&").replace(/,/g, "");
+        const escaped = escapeIlike(q);
         csvQuery = csvQuery.or(`email.ilike.%${escaped}%,source.ilike.%${escaped}%,variant.ilike.%${escaped}%`);
       }
       if (sourceParam && sourceParam !== "all") csvQuery = csvQuery.eq("source", sourceParam);

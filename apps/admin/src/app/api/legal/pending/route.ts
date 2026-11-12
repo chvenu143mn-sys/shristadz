@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 
 const EMPTY = (page: number, limit: number) => ({
   pending: [],
@@ -182,7 +182,7 @@ export async function GET(request: NextRequest) {
         // or-clause (same escaper as /api/users). User and document fields live
         // in different tables and cannot share one .or(), so each side resolves
         // to an id set that the page query ORs in SQL.
-        const safe = q.replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "").slice(0, 100);
+        const safe = escapeIlike(q).slice(0, 100);
         if (safe) {
           const like = `%${safe}%`;
           const [userMatches, versionMatches] = await Promise.all([

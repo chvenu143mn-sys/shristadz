@@ -3,14 +3,10 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 import { commentAlert, notifyUser, notifyUsers } from "@/lib/notify";
 
 const COMMENT_STATUSES = new Set(["all", "active", "deleted"]);
-
-function escapeIlike(value: string): string {
-  return value.replace(/[%_\\]/g, "\\$&");
-}
 
 export async function GET(request: NextRequest) {
   try {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -11,8 +11,7 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { Search } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { PLAN_ORDER } from "@/lib/plans";
-import { useAdminList } from "@/lib/useAdminList";
-import { useAdminAction } from "@/lib/useAdminAction";
+import { adminGet } from "@/lib/admin-fetch";
 
 const filters = ["all", "active", "suspended"] as const;
 
@@ -48,31 +47,94 @@ export default function UsersPage() {
   const [planReason, setPlanReason] = useState("");
   const [page, setPage] = useState(1);
 
-  const { rows, total, loading, refetch } = useAdminList<UserRow>({
-    path: "/api/users",
-    params: {
-      ...(filter !== "all" ? { suspended: filter === "suspended" ? "true" : "false" } : {}),
-      ...(query ? { q: query } : {}),
-      page,
-      limit: 50,
-    },
-    debounceMs: 250,
-    parse: (data) => ({ rows: data.users ?? [], total: data.total ?? 0 }),
-  });
+  const [rows, setRows] = useState<UserRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
 
-  const action = useAdminAction();
+  const params = {
+    ...(filter !== "all" ? { suspended: filter === "suspended" ? "true" : "false" } : {}),
+    ...(query ? { q: query } : {}),
+    page,
+    limit: 50,
+  };
+  const paramsKey = JSON.stringify(
+    Object.entries(params).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, String(v)])
+  );
 
-  const actionError = action.errors.role ?? "";
-  const planError = action.errors.plan ?? "";
-  const purgeError = action.errors.purge ?? "";
-  const promoteError = action.errors.promote ?? "";
-  const roleBusy = action.isBusy("role");
-  const planBusy = action.isBusy("plan");
-  const purgeBusy = action.isBusy("purge");
-  const promoteBusy = action.isBusy("promote");
+  const refetch = useCallback(async () => {
+    try {
+      const search = new URLSearchParams(JSON.parse(paramsKey) as Array<[string, string]>).toString();
+      const data = await adminGet<{ users?: UserRow[]; total?: number }>(`/api/users?${search}`);
+      setRows(data.users ?? []);
+      setTotal(data.total ?? 0);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, [paramsKey]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void refetch(), 250);
+    return () => clearTimeout(timer);
+  }, [refetch]);
+
+  const [actionErrors, setActionErrors] = useState<Record<string, string | null>>({});
+  const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const setActionError = (key: string, message: string | null) =>
+    setActionErrors((prev) => (prev[key] === message ? prev : { ...prev, [key]: message }));
+  const isBusy = (key: string) => busyKeys.has(key);
+
+  async function runAction(
+    key: string,
+    request: {
+      url: string;
+      init?: RequestInit;
+      errorKey?: string;
+      fallbackError?: string;
+      networkError?: string;
+      onSuccess?: (body: any) => void;
+    }
+  ): Promise<boolean> {
+    if (busyKeys.has(key)) return false;
+    const errorKey = request.errorKey ?? key;
+    setBusyKeys((prev) => new Set(prev).add(key));
+    setActionError(errorKey, null);
+    try {
+      const res = await fetch(request.url, request.init);
+      const body = (await res.json().catch(() => ({}))) as any;
+      if (!res.ok) {
+        const msg = typeof body?.error === "string" && body.error ? body.error : (request.fallbackError ?? "Request failed");
+        setActionError(errorKey, msg);
+        return false;
+      }
+      request.onSuccess?.(body);
+      return true;
+    } catch (err) {
+      console.error(err);
+      setActionError(errorKey, request.networkError ?? "Request failed - check your connection and try again");
+      return false;
+    } finally {
+      setBusyKeys((prev) => {
+        if (!prev.has(key)) return prev;
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
+  }
+
+  const actionError = actionErrors.role ?? "";
+  const planError = actionErrors.plan ?? "";
+  const purgeError = actionErrors.purge ?? "";
+  const promoteError = actionErrors.promote ?? "";
+  const roleBusy = isBusy("role");
+  const planBusy = isBusy("plan");
+  const purgeBusy = isBusy("purge");
+  const promoteBusy = isBusy("promote");
 
   const update = (id: string, role: string) =>
-    action.run("role", {
+    runAction("role", {
       url: "/api/users",
       init: {
         method: "PATCH",
@@ -82,17 +144,17 @@ export default function UsersPage() {
       fallbackError: "Request failed",
       networkError: "Request failed  -  check your connection and try again",
       onSuccess: () => {
-        refetch();
+        void refetch();
       },
     });
 
   const updatePlan = () => {
     if (!planEditing) return;
     if (planReason.trim().length < 3) {
-      action.setError("plan", "Reason must be at least 3 characters");
+      setActionError("plan", "Reason must be at least 3 characters");
       return;
     }
-    return action.run("plan", {
+    return runAction("plan", {
       url: "/api/users",
       init: {
         method: "POST",
@@ -108,7 +170,7 @@ export default function UsersPage() {
       onSuccess: () => {
         setPlanEditing(null);
         setPlanReason("");
-        refetch();
+        void refetch();
       },
     });
   };
@@ -116,10 +178,10 @@ export default function UsersPage() {
   const runPurge = () => {
     if (!pendingPurge) return;
     if (purgeInput.trim() !== "PURGE") {
-      action.setError("purge", "Type PURGE to confirm");
+      setActionError("purge", "Type PURGE to confirm");
       return;
     }
-    return action.run("purge", {
+    return runAction("purge", {
       url: `/api/users/${pendingPurge.id}/purge`,
       init: {
         method: "POST",
@@ -132,17 +194,17 @@ export default function UsersPage() {
         setPendingPurge(null);
         setPurgeInput("");
         setSelected(null);
-        refetch();
+        void refetch();
       },
     });
   };
 
   const requestPromotion = () => {
     if (!promoting || reason.trim().length < 3) {
-      action.setError("promote", "Reason must be at least 3 characters");
+      setActionError("promote", "Reason must be at least 3 characters");
       return;
     }
-    return action.run("promote", {
+    return runAction("promote", {
       url: "/api/promotions",
       init: {
         method: "POST",
@@ -154,7 +216,7 @@ export default function UsersPage() {
       onSuccess: () => {
         setPromoting(null);
         setReason("");
-        refetch();
+        void refetch();
       },
     });
   };
@@ -210,7 +272,7 @@ export default function UsersPage() {
                 e.stopPropagation();
                 setPlanChoice(u.plan === "FREE" ? "PRO" : "FREE");
                 setPlanReason("");
-                action.setError("plan", null);
+                setActionError("plan", null);
                 setPlanEditing(u);
               }}
             >
@@ -224,7 +286,7 @@ export default function UsersPage() {
               onClick={(e) => {
                 e.stopPropagation();
                 setReason("");
-                action.setError("promote", null);
+                setActionError("promote", null);
                 setPromoting(u);
               }}
             >
@@ -361,7 +423,7 @@ export default function UsersPage() {
                     className="text-error hover:text-error"
                     onClick={() => {
                       setPurgeInput("");
-                      action.setError("purge", null);
+                      setActionError("purge", null);
                       setPendingPurge(selected);
                     }}
                   >
@@ -374,7 +436,7 @@ export default function UsersPage() {
         )}
       </Sheet>
 
-      <Sheet open={!!planEditing} onOpenChange={() => { setPlanEditing(null); setPlanReason(""); action.setError("plan", null); }}>
+      <Sheet open={!!planEditing} onOpenChange={() => { setPlanEditing(null); setPlanReason(""); setActionError("plan", null); }}>
         {planEditing && (
           <div className="flex flex-col gap-4 px-5 pb-8">
             <div className="flex items-center gap-3">
@@ -444,7 +506,7 @@ export default function UsersPage() {
         )}
       </Sheet>
 
-      <Sheet open={!!promoting} onOpenChange={() => { setPromoting(null); setReason(""); action.setError("promote", null); }}>
+      <Sheet open={!!promoting} onOpenChange={() => { setPromoting(null); setReason(""); setActionError("promote", null); }}>
         {promoting && (
           <div className="flex flex-col gap-4 px-5 pb-8">
             <div className="flex items-center gap-3">

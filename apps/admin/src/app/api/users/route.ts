@@ -3,7 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit, isInSet, USER_ROLES } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike, isInSet, USER_ROLES } from "@/lib/validate";
 import { notifyUser, planLabel } from "@/lib/notify";
 import { PLAN_IDS } from "@/lib/plans";
 import type { Database } from "@/types/database.types";
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
     // `count` (and therefore `total`/`hasMore`) still describes the unfiltered
     // match set, and matches outside the fetched window are never shown.
     if (q) {
-      const safe = q.replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "").slice(0, 100);
+      const safe = escapeIlike(q).slice(0, 100);
       if (safe) query = query.or(`name.ilike.%${safe}%,username.ilike.%${safe}%,email.ilike.%${safe}%`);
     }
 

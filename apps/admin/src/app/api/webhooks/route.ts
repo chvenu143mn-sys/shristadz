@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 import { logAdminAction } from "@/lib/audit";
 import type { Database } from "@/types/database.types";
 
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (q) {
-      const escaped = q.replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "");
+      const escaped = escapeIlike(q);
       query = query.or(`source.ilike.%${escaped}%,error_message.ilike.%${escaped}%,fingerprint.ilike.%${escaped}%`);
     }
 
@@ -58,7 +58,6 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       events: rows,
-      webhook_events: rows,
       total: count ?? rows.length,
       page,
       limit,

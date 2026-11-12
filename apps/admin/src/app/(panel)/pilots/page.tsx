@@ -27,6 +27,7 @@ export default function PilotsPage() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -34,6 +35,8 @@ export default function PilotsPage() {
       const params = new URLSearchParams();
       if (filter !== "all") params.set("status", filter);
       if (query) params.set("q", query);
+      params.set("page", String(page));
+      params.set("limit", "50");
       const res = await fetch(`/api/pilots?${params}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
@@ -45,7 +48,7 @@ export default function PilotsPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter, query]);
+  }, [filter, query, page]);
 
   useEffect(() => {
     const t = setTimeout(load, 250);
@@ -88,7 +91,7 @@ export default function PilotsPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             placeholder="Search brand or pilot id"
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
@@ -98,7 +101,7 @@ export default function PilotsPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setFilter(f)}
+              onClick={() => { setFilter(f); setPage(1); }}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium capitalize transition-colors duration-state ease-calm",
                 filter === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -115,6 +118,17 @@ export default function PilotsPage() {
         <>
           <DataTable columns={columns} rows={rows} rowKey={(p) => p.id} onRowClick={(p) => router.push(`/pilots/${p.id}`)} virtual />
           <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {total} pilots</p>
+          <div className="flex items-center justify-between pt-3">
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </Button>
+              <span className="text-micro text-ink-3">Page {page}</span>
+              <Button variant="secondary" size="sm" disabled={rows.length < 50} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </Button>
+            </div>
+          </div>
         </>
       )}
     </>

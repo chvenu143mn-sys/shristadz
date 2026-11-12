@@ -11,6 +11,7 @@ import { verifyTurnstileToken, turnstileBlockedReason } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
 import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import { isBreachedPassword, BREACHED_PASSWORD_ERROR } from "@/lib/password-breach";
+import { ADULT_AGE, MIN_SIGNUP_AGE } from "@/lib/legal-constants";
 import { USERNAME_PATTERN } from "@/lib/validate";
 import {
   clearNotRequiredMfaSession,
@@ -341,8 +342,8 @@ export async function signUpWithPassword(
   const birthDate = parseBirthDate(formData);
   if (!birthDate) return { error: "Enter a valid date of birth." };
   const age = ageInYears(birthDate);
-  if (age < 13) return { error: "Getnayi is only for people aged 13 and older." };
-  if (age < 18 && String(formData.get("guardianConsent") ?? "") !== "true") {
+  if (age < MIN_SIGNUP_AGE) return { error: "Getnayi is only for people aged 13 and older." };
+  if (age < ADULT_AGE && String(formData.get("guardianConsent") ?? "") !== "true") {
     return { error: "If you are under 18, a parent or guardian must consent to your use of Getnayi." };
   }
 
@@ -528,10 +529,22 @@ export async function completeGoogleProfile(
     return { error: "Username must be 3–30 lowercase letters, numbers, or underscores." };
   }
 
+  // DOB is collected for Google signups so the DPDP under-18 guard (grant_
+  // consent + isMinor) applies to every account, not just email/password.
+  const birthDate = parseBirthDate(formData);
+  if (!birthDate) return { error: "Enter a valid date of birth." };
+  const age = ageInYears(birthDate);
+  if (age < MIN_SIGNUP_AGE) return { error: "Getnayi is only for people aged 13 and older." };
+  if (age < ADULT_AGE && String(formData.get("guardianConsent") ?? "") !== "true") {
+    return { error: "If you are under 18, a parent or guardian must consent to your use of Getnayi." };
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("complete_google_profile", {
     p_name: name,
     p_username: username,
+    p_birth_date: birthDate.toISOString().slice(0, 10),
+    p_guardian_consent: age < ADULT_AGE,
   });
   if (error) {
     console.error("[completeGoogleProfile] RPC error:", error.message);
@@ -544,6 +557,15 @@ export async function completeGoogleProfile(
     }
     if (result?.error === "username_pattern") {
       return { error: "Username must be 3–30 lowercase letters, numbers, or underscores." };
+    }
+    if (result?.error === "birth_required") {
+      return { error: "Enter a valid date of birth." };
+    }
+    if (result?.error === "birth_under13") {
+      return { error: "Getnayi is only for people aged 13 and older." };
+    }
+    if (result?.error === "guardian_required") {
+      return { error: "If you are under 18, a parent or guardian must consent to your use of Getnayi." };
     }
     return { error: "We couldn't save your profile. Please try again." };
   }

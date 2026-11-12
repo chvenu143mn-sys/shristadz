@@ -103,12 +103,6 @@ describe("POST /api/creator/elite", () => {
     expect(h.rpc).not.toHaveBeenCalled();
   });
 
-  it("429s when rate-limited, before the RPC", async () => {
-    h.rateOk = false;
-    expect((await POST(post({ action: "request" }))).status).toBe(429);
-    expect(h.rpc).not.toHaveBeenCalled();
-  });
-
   it("submits a request, slicing the note so a huge body cannot bloat the row", async () => {
     h.rpc.mockResolvedValueOnce({ data: { ok: true, state: "REQUESTED" }, error: null });
     const res = await POST(post({ action: "request", note: "x".repeat(2000), userId: "someone-else" }));

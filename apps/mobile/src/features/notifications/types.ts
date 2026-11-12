@@ -62,23 +62,33 @@ export const NOTIFICATION_TYPE_SPECS: Record<string, NotificationTypeSpec> = {
   SYSTEM: { canonical: "SYSTEM", preferenceKey: "platform_updates", defaultTtlSeconds: 604800, priority: "normal", pushEligible: true },
 };
 
+// Alias map mirroring the server registry: BROADCAST resolves to itself,
+// LEGAL (legacy rows) resolves to POLICY_UPDATE.
+const ALIASES: Record<string, string> = {
+  BROADCAST: "BROADCAST",
+  LEGAL: "POLICY_UPDATE",
+};
+
+// Unknown types stay push-eligible (mirrors the server FALLBACK). A new
+// producer must not have its notifications silently dropped from push just
+// because the registry lags; the preference gate still applies and
+// pushEligible is a coarse kill switch.
+const FALLBACK: Omit<NotificationTypeSpec, "canonical"> = {
+  preferenceKey: null,
+  defaultTtlSeconds: 86400,
+  priority: "normal",
+  pushEligible: true,
+};
+
 export function normalizeNotificationType(raw: string | null | undefined): string {
   const key = (raw ?? "").trim().toUpperCase();
   if (!key) return "SYSTEM";
-  return key === "LEGAL" ? "POLICY_UPDATE" : key;
+  return ALIASES[key] ?? key;
 }
 
 export function getNotificationTypeSpec(raw: string | null | undefined): NotificationTypeSpec {
   const canonical = normalizeNotificationType(raw);
-  return (
-    NOTIFICATION_TYPE_SPECS[canonical] ?? {
-      canonical,
-      preferenceKey: null,
-      defaultTtlSeconds: 86400,
-      priority: "normal",
-      pushEligible: true,
-    }
-  );
+  return { canonical, ...(NOTIFICATION_TYPE_SPECS[canonical] ?? FALLBACK) };
 }
 
 /**

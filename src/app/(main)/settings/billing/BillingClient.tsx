@@ -21,6 +21,7 @@ import { PlanGrid } from "./PlanGrid";
 import { ComparisonTable } from "./ComparisonTable";
 import { EliteStrip } from "./EliteStrip";
 import { CreatorApplication } from "@/features/settings/CreatorApplication";
+import { MinorConfirmation } from "@/components/MinorConfirmation";
 import "@/features/settings/settings.css";
 import "@/features/auth/auth.css";
 
@@ -146,6 +147,7 @@ export default function BillingClient(props: BillingClientProps) {
   const [selectedPlan, setSelectedPlan] = useState<PlanId>(props.config.targetPlan);
   const [purchaseState, setPurchaseState] = useState<PurchaseState>({ kind: "idle" });
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [guardianConsent, setGuardianConsent] = useState(false);
   const [planChangePlan, setPlanChangePlan] = useState<PlanId | null>(null);
   const [pendingPlanChange, setPendingPlanChange] = useState<{
     toPlan: string;
@@ -189,7 +191,7 @@ export default function BillingClient(props: BillingClientProps) {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId: targetPlanId, cycle: effectiveCycle }),
+        body: JSON.stringify({ planId: targetPlanId, cycle: effectiveCycle, ...(guardianConsent ? { guardianConsent: true } : {}) }),
       });
       const body = await res.json();
       if (!res.ok) {
@@ -346,6 +348,7 @@ export default function BillingClient(props: BillingClientProps) {
 
       <div className="st-shell st-price">
         <PurchaseStateBanner purchaseState={purchaseState} effectiveCycle={effectiveCycle} />
+        <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} />
 
         {/* A live pending row makes /api/billing/checkout answer 409. Say so
             here, before the customer clicks Buy and meets an unexplained

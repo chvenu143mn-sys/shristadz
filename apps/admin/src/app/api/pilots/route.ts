@@ -11,12 +11,14 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const q = searchParams.get("q")?.toLowerCase();
   const status = searchParams.get("status");
+  const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "50", 10) || 50));
 
   let query = admin
     .from("brand_pilots")
     .select("id, brand_user_id, brand_name, status, notes, createdAt, updatedAt")
     .order("createdAt", { ascending: false })
-    .limit(100);
+    .limit(1000);
 
   if (status && status !== "all") query = query.eq("status", status.toUpperCase());
 
@@ -51,7 +53,11 @@ export async function GET(request: NextRequest) {
     }))
     .filter((r: any) => !q || r.brandName.toLowerCase().includes(q) || r.id.toLowerCase().includes(q));
 
-  return NextResponse.json({ pilots: rows, total: rows.length });
+  const total = rows.length;
+  const start = (page - 1) * limit;
+  const paged = rows.slice(start, start + limit);
+
+  return NextResponse.json({ pilots: paged, total, page, limit });
 }
 
 export async function POST(request: NextRequest) {

@@ -2,46 +2,20 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
+import {
+  GATE_COOKIE,
+  IDLE_COOKIE,
+  MFA_COOKIE,
+  SESSION_COOKIE_NAMES,
+  idleTimeoutMs,
+  isAdminRole,
+  verifyGateTicket,
+  verifyMfaTicket,
+} from "@/lib/gate-security";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
 const MFA_PATHS = ["/login/mfa"];
 const API_PROXY = { limit: 120, windowMs: 60_000 } as const;
-const IDLE_COOKIE = "gn_admin_last_active";
-const MFA_COOKIE = "gn_admin_mfa";
-const MFA_COOKIE_TTL_SECONDS = 60 * 60 * 24 * 30;
-const IDLE_TIMEOUT_MS =
-  (Number.parseInt(process.env.ADMIN_IDLE_TIMEOUT_SECONDS ?? "28800", 10) || 28800) * 1000;
-
-// Secret-link gate: the admin panel only renders for a browser holding a
-// short-lived, device-bound ticket issued by POST /gate (Authorization header) -> /gate?token=... . The ticket is
-// `exp.<uaHash>.<sig>`  -  HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`)  -  so
-// the raw key never leaves the server. Anyone without a valid ticket sees a
-// 404; nothing about the app leaks.
-const GATE_COOKIE = "gn_admin_gate";
-
-async function sha256Hex(input: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function hmacHex(key: string, message: string): Promise<string> {
-  const cryptoKey = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(key),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const sig = await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(message));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
 
 // Per-request Content-Security-Policy with a nonce (SEC-023).
 //
@@ -104,42 +78,6 @@ const GATE_CSP = (isHttpLocal = false): string => {
     .filter(Boolean)
     .join("; ");
 };
-
-// Ticket format: exp.<uaHash>.<sig> where sig = HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`).
-async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
-  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
-  if (!gateKey) return false;
-
-  const parts = ticket.split(".");
-  if (parts.length !== 3) return false;
-  const [exp, uaHash, sig] = parts;
-  if (!/^\d+$/.test(exp)) return false;
-  if (Number(exp) <= Math.floor(Date.now() / 1000)) return false;
-
-  const expectedSig = await hmacHex(gateKey, `${exp}.${uaHash}`);
-  if (!constantTimeEqual(expectedSig, sig)) return false;
-
-  const currentUaHash = await sha256Hex(ua);
-  return constantTimeEqual(currentUaHash, uaHash);
-}
-
-// MFA verified-cookie format: userId.exp.sig where sig =
-// HMAC-SHA256(ADMIN_ACCESS_KEY, `userId.exp`). Same signing scheme as the gate
-// ticket so the Edge proxy can validate it without node:crypto.
-async function verifyMfaTicket(ticket: string, userId: string): Promise<boolean> {
-  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
-  if (!gateKey) return false;
-
-  const parts = ticket.split(".");
-  if (parts.length !== 3) return false;
-  const [cookieUserId, exp, sig] = parts;
-  if (cookieUserId !== userId) return false;
-  if (!/^\d+$/.test(exp)) return false;
-  if (Number(exp) <= Math.floor(Date.now() / 1000)) return false;
-
-  const expectedSig = await hmacHex(gateKey, `${cookieUserId}.${exp}`);
-  return constantTimeEqual(expectedSig, sig);
-}
 
 export async function proxy(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
@@ -297,9 +235,17 @@ export async function proxy(request: NextRequest) {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (!userData?.isAdmin && userData?.role !== "ADMIN") {
+  if (!isAdminRole(userData)) {
     const mainSite = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://getnayi.com";
     return withCsp(NextResponse.redirect(new URL(mainSite, origin)));
+  }
+
+  // Mandatory MFA: admins must have TOTP enrolled before using the panel.
+  // The /security page stays reachable so enrollment can be completed; without
+  // this gate a hijacked session could permanently skip the second factor.
+  const mfaSetupPaths = ["/security", "/login", "/login/mfa"];
+  if (!userData?.totpEnabled && !mfaSetupPaths.some((p) => pathname.startsWith(p))) {
+    return withCsp(NextResponse.redirect(new URL("/security", origin)));
   }
 
   // MFA gate: admins with TOTP enabled must hold a valid verified cookie
@@ -313,17 +259,17 @@ export async function proxy(request: NextRequest) {
   }
 
   // Idle timeout: after ADMIN_IDLE_TIMEOUT_SECONDS without activity, the
-  // session is ended (auth cookies cleared) and the admin must sign in again.
+  // session is ended (auth + admin cookies cleared) and the admin must sign in
+  // again.
   const now = Date.now();
   const lastActive = Number(request.cookies.get(IDLE_COOKIE)?.value ?? 0);
-  if (lastActive && now - lastActive > IDLE_TIMEOUT_MS) {
+  if (lastActive && now - lastActive > idleTimeoutMs()) {
     const idleRes = NextResponse.redirect(new URL("/login", origin));
     for (const cookie of request.cookies.getAll()) {
-      if (cookie.name.startsWith("sb-")) idleRes.cookies.delete(cookie.name);
+      if (cookie.name.startsWith("sb-") || (SESSION_COOKIE_NAMES as readonly string[]).includes(cookie.name)) {
+        idleRes.cookies.delete(cookie.name);
+      }
     }
-    idleRes.cookies.delete(IDLE_COOKIE);
-    idleRes.cookies.delete(MFA_COOKIE);
-    idleRes.cookies.delete("gn_admin_mfa_pending");
     return withCsp(idleRes);
   }
   const idleStamp = {

@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   }[],
 }));
 
-const legalMocks = vi.hoisted(() => ({ serviceReqs: [] as unknown[] }));
+const legalMocks = vi.hoisted(() => ({ serviceReqs: [] as unknown[], userRow: { birthDate: null } as { birthDate: string | null } | null }));
 
 // Razorpay subscription ids are `sub_` + 12 alphanumerics. The route rejects
 // anything shorter than 10 chars, so fixtures must use a realistic length.
@@ -57,7 +57,14 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ rpc: async () => ({ data: [], error: null }) }),
+  createClient: async () => ({
+    rpc: async () => ({ data: [], error: null }),
+    from: () => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: legalMocks.userRow, error: null }) }),
+      }),
+    }),
+  }),
 }));
 
 vi.mock("@/lib/legal", () => ({
@@ -88,6 +95,7 @@ beforeEach(() => {
   mocks.hasPending = false;
   mocks.fetchCalls = [];
   legalMocks.serviceReqs = [];
+  legalMocks.userRow = { birthDate: null };
 
   vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_key");
   vi.stubEnv("RAZORPAY_KEY_SECRET", "test_secret");
@@ -144,6 +152,27 @@ describe("POST /api/billing/checkout — legal requirement gate", () => {
 
   it("proceeds when no requirement is pending", async () => {
     legalMocks.serviceReqs = [];
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+    expect(res.status).toBe(200);
+  });
+
+  it("403s with GUARDIAN_CONFIRMATION_REQUIRED for an under-18 account without consent", async () => {
+    legalMocks.userRow = { birthDate: "2011-06-15" };
+    const res = await post({ planId: "PRO", cycle: "monthly" });
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error.code).toBe("GUARDIAN_CONFIRMATION_REQUIRED");
+    expect(mocks.fetchCalls).toHaveLength(0); // no Razorpay call was made
+  });
+
+  it("proceeds for an under-18 account once guardian consent is sent", async () => {
+    legalMocks.userRow = { birthDate: "2011-06-15" };
+    const res = await post({ planId: "PRO", cycle: "monthly", guardianConsent: true });
+    expect(res.status).toBe(200);
+  });
+
+  it("proceeds for adult accounts without any consent field", async () => {
+    legalMocks.userRow = { birthDate: "1995-04-10" };
     const res = await post({ planId: "PRO", cycle: "monthly" });
     expect(res.status).toBe(200);
   });

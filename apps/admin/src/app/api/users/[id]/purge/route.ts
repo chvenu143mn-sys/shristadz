@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
+import { deleteStreamVideo, isStreamConfigured } from "@/lib/bunny";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
 
@@ -45,7 +46,18 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       .is("deletedAt", null);
     const guids = (videos ?? [])
       .map((v: { videoUrl: string | null }) => v.videoUrl?.match(/b-cdn\.net\/([0-9a-f-]{36})\//i)?.[1] ?? null)
-      .filter(Boolean);
+      .filter((g): g is string => Boolean(g));
+
+    // SEC-5: actually delete the Bunny Stream objects. Best-effort (like the
+    // auth delete below): a Bunny failure is reported, not allowed to abort the
+    // DB purge of an already-grace-expired account.
+    let bunnyDeleted = 0;
+    let bunnyFailed = 0;
+    if (guids.length > 0 && isStreamConfigured()) {
+      const results = await Promise.allSettled(guids.map((guid) => deleteStreamVideo(guid)));
+      bunnyDeleted = results.filter((r) => r.status === "fulfilled").length;
+      bunnyFailed = results.length - bunnyDeleted;
+    }
 
     await admin
       .from("Video")
@@ -126,12 +138,28 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     if (partialFailures > 0) {
       return NextResponse.json(
-        { ok: false, partial: true, partialFailures, authDeleted, videos: videos?.length ?? 0, bunnyGuids: guids.length },
+        {
+          ok: false,
+          partial: true,
+          partialFailures,
+          authDeleted,
+          videos: videos?.length ?? 0,
+          bunnyGuids: guids.length,
+          bunnyDeleted,
+          bunnyFailed,
+        },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ ok: true, authDeleted, videos: videos?.length ?? 0, bunnyGuids: guids.length });
+    return NextResponse.json({
+      ok: true,
+      authDeleted,
+      videos: videos?.length ?? 0,
+      bunnyGuids: guids.length,
+      bunnyDeleted,
+      bunnyFailed,
+    });
   } catch (error) {
     console.error("Admin purge error:", error);
     return adminError(request, "Purge failed", 500);

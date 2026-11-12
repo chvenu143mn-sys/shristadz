@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 
 /**
  * Native device registry (FCM) — admin console.
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     if (platform === "ANDROID" || platform === "IOS") query = query.eq("platform", platform);
     if (status !== "all") query = query.eq("status", status);
     if (q) {
-      const escaped = q.replace(/[%_\\]/g, "\\$&");
+      const escaped = escapeIlike(q);
       query = query.or(
         `user_id.ilike.%${escaped}%,device_name.ilike.%${escaped}%,os_version.ilike.%${escaped}%,token_hash.ilike.%${escaped}%`
       );

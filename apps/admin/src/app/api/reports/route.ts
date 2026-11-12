@@ -3,7 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit, isInSet, REPORT_STATUSES } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike, isInSet, REPORT_STATUSES } from "@/lib/validate";
 import { notifyUser, reportStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 import type { Database } from "@/types/database.types";
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
       // Same inline escaper the catalog/waitlist/referrals/push-health/search-misses
       // .or() sites use. Unescaped, a comma or backslash in ?search= breaks out of
       // the PostgREST filter grammar into arbitrary column filters.
-      const escaped = search.replace(/[%_\\]/g, "\\$&").replace(/,/g, "");
+      const escaped = escapeIlike(search);
       query = query.or(`reason.ilike.%${escaped}%,description.ilike.%${escaped}%`);
     }
 

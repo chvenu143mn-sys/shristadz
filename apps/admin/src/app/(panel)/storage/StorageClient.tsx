@@ -1,12 +1,39 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { StatCard } from "@/components/admin/StatCard";
+import { Button } from "@/lib/ui/Button";
 
 export function StorageClient() {
   const [data, setData] = useState<any>(null);
-  useEffect(() => {
-    fetch("/api/storage", { cache: "no-store" }).then((r) => r.json()).then(setData).catch(() => {});
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    setError("");
+    fetch("/api/storage", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json) setData(json);
+        else setError("Could not load storage stats.");
+      })
+      .catch((err) => {
+        console.error(err);
+        setError("Could not load storage stats. Check your connection and try again.");
+      });
   }, []);
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  if (error) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-rmd border border-line bg-surface p-4" role="alert">
+        <p className="text-label text-ink">{error}</p>
+        <Button variant="secondary" size="sm" onClick={load}>Retry</Button>
+      </div>
+    );
+  }
   if (!data) return <p className="py-10 text-center text-micro text-ink-3">Loading storage…</p>;
   const tables = data.tables ?? [];
   const total = tables.reduce((s: number, t: any) => s + (t.bytes ?? 0), 0);

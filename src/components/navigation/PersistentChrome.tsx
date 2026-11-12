@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { BottomNav } from "@/components/navigation/BottomNav";
+import { isRouteHiddenFromChrome } from "@/lib/navigation";
 import "@/features/native/native.css";
 
 /**
@@ -17,22 +18,9 @@ import "@/features/native/native.css";
  * CSS insets per device class.
  */
 
-const HIDE_ON = [
-  /^\/login/,
-  /^\/signup/,
-  /^\/forgot-password/,
-  /^\/reset-password/,
-  /^\/onboarding/,
-  /^\/verify-email/,
-  /^\/auth\//,
-  /^\/admin/,
-  /^\/video\//,
-  /^\/upload\/share/,
-];
-
 export function PersistentChrome() {
   const pathname = usePathname() ?? "/";
-  const hidden = HIDE_ON.some((re) => re.test(pathname));
+  const hidden = isRouteHiddenFromChrome(pathname);
 
       // Publish measured chrome height for consumers (feed geometry + sheet clears).
   useEffect(() => {

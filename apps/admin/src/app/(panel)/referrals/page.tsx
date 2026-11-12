@@ -69,8 +69,8 @@ export default function ReferralsPage() {
       const res = await fetch(`/api/referrals?${params}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        const evs: ReferralEventRow[] = data.events ?? data.referral_events ?? [];
-        const us: ReferralUserRow[] = data.users ?? data.referralUsers ?? [];
+        const evs: ReferralEventRow[] = data.events ?? [];
+        const us: ReferralUserRow[] = data.users ?? [];
         setEvents(evs);
         setUsers(us);
         setTotal(data.total ?? evs.length);

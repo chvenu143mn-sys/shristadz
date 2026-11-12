@@ -124,6 +124,14 @@ const INTENTIONAL_FORKS = {
       "{ error, requestId } plus a correlated console.error line). Zero shared " +
       "exports; different runtimes (client vs route handler).",
   },
+  "lib/rate-limit-registry.ts": {
+    kind: "behavioural fork",
+    reason:
+      "Admin only extends ADMIN_ROUTE_SPECS with the ops console routes " +
+      "(/api/ops/incidents, /api/ops/payments) that exist only in the admin " +
+      "app backlog mirrored in the main registry, which has no such endpoints. " +
+      "Merging would add dead config to the main app's registry.",
+  },
 };
 
 const SKIP_FILES = new Set([".DS_Store"]);

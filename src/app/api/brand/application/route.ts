@@ -5,6 +5,11 @@ import { rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email";
 import { mapSubmitError, validateBrandApplication } from "@/lib/applications";
 import { getServiceLegalRequirements } from "@/lib/legal";
+import {
+  isMinorAccount,
+  GUARDIAN_CONFIRMATION_CODE,
+  GUARDIAN_CONFIRMATION_MESSAGE,
+} from "@/lib/minor-guard";
 import { siteUrl } from "@/lib/site";
 
 const FRIENDLY_RPC_ERROR =
@@ -63,7 +68,8 @@ export async function POST(request: Request) {
       return rateLimitedResponse(rateCheck.retryAfterMs ?? 3600_000, "Too many applications, try again later");
     }
 
-    const validated = validateBrandApplication(await request.json().catch(() => null));
+    const rawBody = await request.json().catch(() => null);
+    const validated = validateBrandApplication(rawBody);
     if (!validated.ok) {
       return NextResponse.json(
         { error: { code: "VALIDATION", message: validated.error } },
@@ -85,6 +91,20 @@ export async function POST(request: Request) {
           },
         },
         { status: 409 }
+      );
+    }
+
+    // Under-18 accounts need a guardian confirmation to enter the seller
+    // contract. Soft gate: one checkbox in the form, nothing else changes.
+    if ((await isMinorAccount(supabase, user.id)) && rawBody?.guardianConsent !== true) {
+      return NextResponse.json(
+        {
+          error: {
+            code: GUARDIAN_CONFIRMATION_CODE,
+            message: GUARDIAN_CONFIRMATION_MESSAGE,
+          },
+        },
+        { status: 403 }
       );
     }
     const { data, error } = await supabase.rpc("submit_brand_application", {

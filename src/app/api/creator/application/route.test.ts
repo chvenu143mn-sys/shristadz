@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     error: { message: string } | null;
   },
   rpcCalls: [] as { name: string; args: Record<string, unknown> }[],
+  userRow: { birthDate: null } as { birthDate: string | null } | null,
 }));
 
 vi.mock("@/lib/session", () => ({ getCurrentUser: async () => mocks.user }));
@@ -26,6 +27,11 @@ vi.mock("@/lib/supabase/server", () => ({
       mocks.rpcCalls.push({ name, args });
       return mocks.rpcResult;
     },
+    from: () => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: mocks.userRow, error: null }) }),
+      }),
+    }),
   }),
 }));
 
@@ -110,6 +116,7 @@ describe("POST /api/creator/application — new fields map to the RPC (presence-
     mocks.user = { id: "u1", email: "creator@example.com" };
     mocks.rpcCalls = [];
     mocks.rpcResult = { data: [{ applicationId: "a1" }], error: null };
+    mocks.userRow = { birthDate: null };
   });
 
   function rpcArgs() {
@@ -218,6 +225,25 @@ describe("POST /api/creator/application — legal requirement gate", () => {
   it("proceeds when no requirement is pending", async () => {
     mocks.rpcResult = { data: [], error: null };
     const res = await post(MINIMAL);
+    expect(res.status).toBe(200);
+    expect(mocks.rpcCalls).toHaveLength(2);
+    expect(mocks.rpcCalls[1].name).toBe("submit_creator_application_v2");
+  });
+
+  it("403s with GUARDIAN_CONFIRMATION_REQUIRED for an under-18 account without consent", async () => {
+    mocks.userRow = { birthDate: "2011-06-15" };
+    const res = await post(MINIMAL);
+    expect(res.status).toBe(403);
+    const body = await res.json();
+    expect(body.error.code).toBe("GUARDIAN_CONFIRMATION_REQUIRED");
+    expect(mocks.rpcCalls).toHaveLength(1);
+    expect(mocks.rpcCalls[0].name).toBe("get_service_legal_requirements");
+  });
+
+  it("proceeds for an under-18 account once guardian consent is sent", async () => {
+    mocks.userRow = { birthDate: "2011-06-15" };
+    mocks.rpcResult = { data: [], error: null };
+    const res = await post({ ...MINIMAL, guardianConsent: true });
     expect(res.status).toBe(200);
     expect(mocks.rpcCalls).toHaveLength(2);
     expect(mocks.rpcCalls[1].name).toBe("submit_creator_application_v2");

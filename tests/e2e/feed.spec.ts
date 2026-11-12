@@ -7,18 +7,13 @@ test.describe("Feed", () => {
   let fixture: FeedFixture | null = null;
 
   test.beforeAll(async () => {
-    // TODO-019: tests C, D and G are data-dependent, so on an empty database
-    // they self-skipped and a green run proved nothing about deep-link
+    // TODO-019: tests C, D and G are data-dependent; on an empty database they
+    // used to self-skip, so a green run proved nothing about deep-link
     // resolution, the windowed player or first-slide priority. Seed first and
     // drop the guest /api/feed cache (an earlier spec can have pinned an empty
-    // one for 60s); if seeding is impossible — no service-role env, no Category
-    // row — log it and let the guards keep their explicit skip reasons rather
-    // than failing the suite on a fixture problem.
-    try {
-      fixture = await seedFeedVideos();
-    } catch (err) {
-      console.warn(`[feed.spec] feed fixture not seeded, data-dependent guards will skip: ${err instanceof Error ? err.message : String(err)}`);
-    }
+    // one for 60s). A failed seed now FAILS the suite loudly — data-dependent
+    // tests must mean something, so the fixture-absence skips are gone.
+    fixture = await seedFeedVideos();
   });
 
   test.afterAll(async () => {
@@ -73,17 +68,16 @@ test.describe("Feed", () => {
 
   // TEST C — Deep link resolution
   test("deep link /feed?v=VIDEO_ID resolves", async ({ page }) => {
-    // beforeAll seeds three published videos; the guard below is the fallback
-    // for a run where seeding was impossible (no service-role env).
+    // beforeAll seeds three published videos; an empty /api/feed here is a
+    // hard failure (the seed either failed or its rows were filtered out), so
+    // this test can never silently prove nothing.
     const response = await page.request.get("/api/feed?viewerRequired=1");
     const data = await response.json();
-    
+
     if (!data.videos?.length) {
-      test.skip(
-        true,
-        "NO FEED FIXTURE: /api/feed returned zero published videos, so deep-link resolution cannot be asserted. seedFeedVideos() in beforeAll either failed (see its [feed.spec] warning) or its rows were filtered out — do not trust this run as green."
+      throw new Error(
+        "NO FEED FIXTURE: /api/feed returned zero published videos, so deep-link resolution cannot be asserted. seedFeedVideos() in beforeAll either failed or its rows were filtered out — do not trust this run as green."
       );
-      return;
     }
 
     const videoId = data.videos[0].id;
@@ -108,11 +102,9 @@ test.describe("Feed", () => {
     const count = await slides.count();
 
     if (count < 2) {
-      test.skip(
-        true,
-        "NO FEED FIXTURE: fewer than two slides rendered, so the windowed-player rule (liveIndex ± 1) cannot be asserted. beforeAll seeds three via seedFeedVideos() — reaching this skip means that seed failed (see its [feed.spec] warning) or fewer than two rows rendered."
+      throw new Error(
+        "NO FEED FIXTURE: fewer than two slides rendered, so the windowed-player rule (liveIndex ± 1) cannot be asserted. beforeAll seeds three via seedFeedVideos() — reaching this failure means that seed failed or fewer than two rows rendered."
       );
-      return;
     }
 
     // Scroll to the end of the feed
@@ -175,16 +167,15 @@ test.describe("Feed", () => {
   // TEST G — First video priority
   test("first video gets highest priority", async ({ page }) => {
     // Same data guard as TEST C: with nothing published the feed correctly
-    // renders its empty state and there is no first video to prioritize.
+    // renders its empty state and there is no first video to prioritize — a
+    // hard failure, not a skip.
     const response = await page.request.get("/api/feed?viewerRequired=1");
     const data = await response.json();
 
     if (!data.videos?.length) {
-      test.skip(
-        true,
-        "NO FEED FIXTURE: /api/feed returned zero published videos, so there is no first slide to prioritise. beforeAll seeds three via seedFeedVideos() — reaching this skip means that seed failed (see its [feed.spec] warning) or its rows were filtered out of the feed."
+      throw new Error(
+        "NO FEED FIXTURE: /api/feed returned zero published videos, so there is no first slide to prioritise. beforeAll seeds three via seedFeedVideos() — reaching this failure means that seed failed or its rows were filtered out of the feed."
       );
-      return;
     }
 
     await page.goto("/feed");

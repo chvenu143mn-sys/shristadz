@@ -94,7 +94,7 @@ export default function UploadsPage() {
       const res = await fetch(`/api/webhooks?${params}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        setEvents(data.events ?? data.webhook_events ?? []);
+        setEvents(data.events ?? []);
         setEventsTotal(data.total ?? 0);
       }
     } catch (err) {

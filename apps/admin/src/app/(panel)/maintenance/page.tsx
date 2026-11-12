@@ -18,6 +18,7 @@ export default function MaintenancePage() {
   const [saving, setSaving] = useState(false);
   const [cancelBusy, setCancelBusy] = useState<string | null>(null);
   const [sheetError, setSheetError] = useState("");
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     fetch("/api/maintenance", { cache: "no-store" })
@@ -31,7 +32,20 @@ export default function MaintenancePage() {
   }, []);
 
   async function save() {
-    await fetch("/api/maintenance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled, message, windows }) });
+    setActionError("");
+    try {
+      const res = await fetch("/api/maintenance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled, message, windows }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        setActionError(j.error ?? "Failed to save maintenance settings.");
+      }
+    } catch {
+      setActionError("Failed to save maintenance settings. Check your connection.");
+    }
   }
 
   async function scheduleWindow() {
@@ -99,6 +113,12 @@ export default function MaintenancePage() {
     <>
       <PageHeader title="Maintenance mode" description="Take the app offline for users" />
 
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
+          {actionError}
+        </p>
+      )}
+
       <section className={enabled ? "rounded-rmd border border-warning/40 bg-surface p-5" : "rounded-rmd border border-line bg-surface p-5"}>
         <div className="flex flex-wrap items-center gap-4">
           <span className={enabled ? "flex h-11 w-11 items-center justify-center rounded-rsm bg-warning/10" : "flex h-11 w-11 items-center justify-center rounded-rsm bg-white/8"}>
@@ -120,7 +140,22 @@ export default function MaintenancePage() {
             onClick={async () => {
               const next = !enabled;
               setEnabled(next);
-              await fetch("/api/maintenance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: next }) });
+              setActionError("");
+              try {
+                const res = await fetch("/api/maintenance", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ enabled: next }),
+                });
+                if (!res.ok) {
+                  const j = await res.json().catch(() => ({}));
+                  setActionError(j.error ?? "Failed to update maintenance mode.");
+                  setEnabled(!next);
+                }
+              } catch {
+                setActionError("Failed to update maintenance mode. Check your connection.");
+                setEnabled(!next);
+              }
             }}
             className={enabled ? "relative h-6 w-11 rounded-full bg-warning transition-colors duration-state ease-calm" : "relative h-6 w-11 rounded-full bg-white/12 transition-colors duration-state ease-calm"}
           >

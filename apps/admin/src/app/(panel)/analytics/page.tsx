@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatCard } from "@/components/admin/StatCard";
+import { Button } from "@/lib/ui/Button";
 
 type Analytics = {
   dailyActiveUsers: number[];
@@ -19,18 +20,25 @@ function fmt(n: number) {
 
 export default function AnalyticsPage() {
   const [data, setData] = useState<Analytics | null>(null);
+  const [error, setError] = useState("");
 
   const load = useCallback(() => {
+    setError("");
     fetch("/api/analytics")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (json) setData(json);
+        else setError("Could not load analytics.");
       })
-      .catch((err) => console.error(err));
+      .catch((err) => {
+        console.error(err);
+        setError("Could not load analytics. Check your connection and try again.");
+      });
   }, []);
 
   useEffect(() => {
-    load();
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
   }, [load]);
 
   const daus = data?.dailyActiveUsers ?? [];
@@ -47,6 +55,13 @@ export default function AnalyticsPage() {
           D7 retention <ArrowRight size={13} />
         </Link>
       </PageHeader>
+
+      {error && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-rmd border border-line bg-surface p-4" role="alert">
+          <p className="text-label text-ink">{error}</p>
+          <Button variant="secondary" size="sm" onClick={load}>Retry</Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Daily active users" value={data ? fmt(daus[daus.length - 1] ?? 0) : " - "} />

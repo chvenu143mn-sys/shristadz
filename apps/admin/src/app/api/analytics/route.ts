@@ -17,17 +17,43 @@ export async function GET(request: Request) {
     start14.setHours(0, 0, 0, 0);
     const startIso = start14.toISOString();
 
-    const [{ data: users }, { data: dauRows }, { data: videos }, { data: categories }] = await Promise.all([
+    // PERF (F-5): category counts and the signup histogram are aggregated in
+    // SQL (admin_category_video_counts / admin_signups_by_day) instead of an
+    // N+1 head-count loop and a full User-row download. If the migration has
+    // not been applied yet, the RPCs are missing and we degrade to the prior
+    // implementations so the dashboard keeps working.
+    const fetchCategoryCounts = async () => {
+      const { data, error } = await (admin as any).rpc("admin_category_video_counts");
+      if (error) {
+        const msg = String((error as any).message ?? "");
+        const code = (error as any).code;
+        const missing = code === "42P01" || code === "PGRST202" || msg.includes("does not exist") || msg.includes("Could not find the function");
+        if (!missing) throw error;
+        return null;
+      }
+      return (data ?? []) as Array<{ category_id: string; category_name: string | null; video_count: number | null }>;
+    };
+
+    const fetchSignups = async () => {
+      const { data, error } = await (admin as any).rpc("admin_signups_by_day", { p_start: startIso });
+      if (error) {
+        const msg = String((error as any).message ?? "");
+        const code = (error as any).code;
+        const missing = code === "42P01" || code === "PGRST202" || msg.includes("does not exist") || msg.includes("Could not find the function");
+        if (!missing) throw error;
+        return null;
+      }
+      return (data ?? []) as Array<{ day: string | null; signups: number | null }>;
+    };
+
+    const [{ data: userRows }, { data: dauRows }, { data: videos }, { data: categories }, rpcCategoryCounts, rpcSignups] = await Promise.all([
+      // Only used when the signup RPC is unavailable (fallback path).
       admin.from("User").select("createdAt").gte("createdAt", startIso).order("createdAt", { ascending: false }),
-      // True DAU: distinct users with any interaction event per day.
-      // PERF-010: aggregated in SQL (admin_dau_by_day) instead of downloading
-      // up to 50,000 event rows to build 14 Sets here.
       admin.rpc("admin_dau_by_day", { p_start: startIso }),
       admin.from("Video").select("title, description, viewCount, likeCount, createdAt, category:Category(name), creator:User(name, username)").eq("status", "PUBLISHED").order("likeCount", { ascending: false }).limit(5),
-      // Category histogram source: the (small) Category table, not an unbounded
-      // Video row download. Per-category published counts come from bounded
-      // head-counts below (see categoryVideoCounts).
       admin.from("Category").select("id, name").order("name", { ascending: true }),
+      fetchCategoryCounts(),
+      fetchSignups(),
     ]);
 
     const days = Array.from({ length: 14 }, (_, i) => {
@@ -40,34 +66,51 @@ export async function GET(request: Request) {
     const dayIndex = new Map(days.map((d, i) => [d, i]));
 
     const signupsByDay: number[] = new Array(14).fill(0);
-    for (const u of users ?? []) {
-      const key = (u.createdAt ?? "").slice(0, 10);
-      const idx = dayIndex.get(key);
-      if (idx !== undefined) signupsByDay[idx] += 1;
+    if (rpcSignups) {
+      for (const row of rpcSignups) {
+        if (!row.day) continue;
+        const idx = dayIndex.get(String(row.day).slice(0, 10));
+        if (idx !== undefined) signupsByDay[idx] = Number(row.signups ?? 0);
+      }
+    } else {
+      for (const u of userRows ?? []) {
+        const key = (u.createdAt ?? "").slice(0, 10);
+        const idx = dayIndex.get(key);
+        if (idx !== undefined) signupsByDay[idx] += 1;
+      }
     }
 
     // Distinct active users per day (any interaction counts as activity).
     // admin_dau_by_day returns only days that had activity, so the 14-slot axis
     // is zero-filled here  -  the same default the previous Set-based loop had.
     const activeByDay = new Map<string, number>();
-    for (const row of (dauRows ?? []) as Array<{ day: string | null; dau: number | null }>) {
+    for (const row of dauRows ?? []) {
       if (row?.day) activeByDay.set(String(row.day).slice(0, 10), Number(row.dau ?? 0));
     }
     const dailyActiveUsers = days.map((d) => activeByDay.get(d) ?? 0);
     const dailySignups = signupsByDay;
 
-    const categoryList = (categories ?? []) as Array<{ id: string; name: string | null }>;
+    const categoryList = categories ?? [];
 
-    const categoryVideoCounts = await Promise.all(
-      categoryList.map(async (c) => {
-        const { count } = await admin
-          .from("Video")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "PUBLISHED")
-          .eq("categoryId", c.id);
-        return { id: c.id, name: c.name, count: count ?? 0 };
-      }),
-    );
+    let categoryVideoCounts: Array<{ id: string; name: string | null; count: number }>;
+    if (rpcCategoryCounts) {
+      categoryVideoCounts = rpcCategoryCounts.map((c) => ({
+        id: c.category_id,
+        name: c.category_name,
+        count: Number(c.video_count ?? 0),
+      }));
+    } else {
+      categoryVideoCounts = await Promise.all(
+        categoryList.map(async (c) => {
+          const { count } = await admin
+            .from("Video")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "PUBLISHED")
+            .eq("categoryId", c.id);
+          return { id: c.id, name: c.name, count: count ?? 0 };
+        }),
+      );
+    }
 
     const totalVideos = categoryVideoCounts.reduce((sum, c) => sum + c.count, 0);
     const topCategories = categoryVideoCounts

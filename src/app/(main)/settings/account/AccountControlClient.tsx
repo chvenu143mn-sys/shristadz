@@ -23,6 +23,7 @@ import { ChangeEmailClient } from "@/features/settings/ChangeEmailClient";
 import { LinkedAccountsClient } from "@/features/settings/LinkedAccountsClient";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
+import { invalidateFlowRole } from "@/lib/flow/client-role";
 import "@/features/settings/settings.css";
 import { useContent } from "@/lib/use-content";
 
@@ -196,6 +197,7 @@ export default function AccountControlClient({
       setError(res.error ?? "Couldn't deactivate. Try again.");
       return;
     }
+    invalidateFlowRole();
     resetAnalytics();
     await signOut();
   }

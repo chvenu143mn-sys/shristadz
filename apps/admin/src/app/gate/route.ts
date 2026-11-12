@@ -2,37 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ipKey, rateLimit } from "@/lib/rate-limit";
 import { kvGetDel, kvSet } from "@/lib/kv";
+import {
+  GATE_COOKIE,
+  GATE_TICKET_TTL_SECONDS,
+  constantTimeEqual,
+  sha256Hex,
+  signGateTicket,
+  signUnlockToken,
+} from "@/lib/gate-security";
 
-const GATE_COOKIE = "gn_admin_gate";
-const TICKET_TTL_SECONDS = 24 * 60 * 60; // 24h
 const TOKEN_TTL_SECONDS = 120;
 const TOKEN_PREFIX = "gate:unlock:";
 
 const GATE_ATTEMPT_LIMIT = { limit: 10, windowMs: 10 * 60 * 1000 } as const;
-
-async function sha256Hex(input: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function hmacHex(key: string, message: string): Promise<string> {
-  const cryptoKey = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(key),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const sig = await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(message));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
 
 async function isRateLimited(ip: string): Promise<boolean> {
   const rl = await rateLimit({ key: `gate:attempt:ip:${ip}`, ...GATE_ATTEMPT_LIMIT });
@@ -43,10 +25,6 @@ function kvConfigured(): boolean {
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   return Boolean(url && token);
-}
-
-function signUnlockToken(gateKey: string, exp: number, nonce: string, uaHash: string): Promise<string> {
-  return hmacHex(gateKey, `unlock.${exp}.${nonce}.${uaHash}`);
 }
 
 /**
@@ -67,12 +45,10 @@ function seeOther(path: string): NextResponse {
 }
 
 async function issueCookie(request: NextRequest, ip: string): Promise<NextResponse> {
-  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
   const ua = request.headers.get("user-agent") ?? "";
-  const exp = Math.floor(Date.now() / 1000) + TICKET_TTL_SECONDS;
+  const exp = Math.floor(Date.now() / 1000) + GATE_TICKET_TTL_SECONDS;
   const uaHash = await sha256Hex(ua);
-  const sig = await hmacHex(gateKey, `${exp}.${uaHash}`);
-  const ticket = `${exp}.${uaHash}.${sig}`;
+  const ticket = await signGateTicket(uaHash, exp);
 
   const res = seeOther("/dashboard");
   res.cookies.set(GATE_COOKIE, ticket, {
@@ -80,7 +56,7 @@ async function issueCookie(request: NextRequest, ip: string): Promise<NextRespon
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: TICKET_TTL_SECONDS,
+    maxAge: GATE_TICKET_TTL_SECONDS,
   });
 
   try {
@@ -92,7 +68,7 @@ async function issueCookie(request: NextRequest, ip: string): Promise<NextRespon
       resource_type: "gate",
     });
   } catch (err) {
-    console.error("[gate] audit log insert failed", err);
+    console.error("[gate] admin_audit_log insert failed", { action: "gate_unlock", ip, err });
   }
 
   return res;

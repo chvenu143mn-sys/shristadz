@@ -4,8 +4,9 @@ import { useCallback, useRef, useState } from "react";
 import type { FeedVideo } from "./FeedDataSource";
 import { useFeedDataSource } from "./FeedDataSource";
 import { trackEvent } from "@/services/analytics";
+import { FEED_TABS, type FeedTabId } from "@/lib/navigation";
 
-export type FeedTab = "for-you" | "following";
+export type FeedTab = FeedTabId;
 
 /**
  * The sessionStorage snapshot is untrusted input: it was written by an older
@@ -58,7 +59,7 @@ export function useFeedController(
 
   const buildParams = useCallback((tab: FeedTab, cursor?: string) => {
     const params = new URLSearchParams({ viewerRequired: "1" });
-    if (tab === "following") params.set("tab", "following");
+    if (tab === FEED_TABS[1].id) params.set("tab", "following");
     if (cursor) params.set("cursor", cursor);
     return params;
   }, []);

@@ -85,8 +85,14 @@ function decisionBody(
     : "Your application was reviewed. Check your account for next steps.";
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) =>
+    c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === '"' ? "&quot;" : "&#39;"
+  );
+}
+
 function decisionHtml(subject: string, body: string): string {
-  return `<!doctype html><html><body style="margin:0;padding:24px;background:#000000;font-family:ui-sans-serif,system-ui,sans-serif;color:#FFFFFF;"><div style="max-width:520px;margin:0 auto;"><h1 style="font-size:18px;font-weight:600;margin:0 0 12px;">${subject}</h1><p style="color:rgba(255,255,255,.72);font-size:15px;line-height:1.5;margin:0;">${body}</p></div></body></html>`;
+  return `<!doctype html><html><body style="margin:0;padding:24px;background:#000000;font-family:ui-sans-serif,system-ui,sans-serif;color:#FFFFFF;"><div style="max-width:520px;margin:0 auto;"><h1 style="font-size:18px;font-weight:600;margin:0 0 12px;">${escapeHtml(subject)}</h1><p style="color:rgba(255,255,255,.72);font-size:15px;line-height:1.5;margin:0;">${escapeHtml(body)}</p></div></body></html>`;
 }
 
 export async function POST(request: NextRequest, { params }: Ctx) {

@@ -12,6 +12,7 @@ import {
 } from "@/lib/supabase/mfa-actions";
 import type { AuthResult } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
+import { invalidateFlowRole } from "@/lib/flow/client-role";
 import { AuthBrand } from "@/features/auth/AuthShared";
 import "@/features/auth/auth.css";
 
@@ -107,6 +108,7 @@ export function MfaChallengeClient({
   }, [router, toast]);
 
   const signOut = useCallback(async () => {
+    invalidateFlowRole();
     resetAnalytics();
     await abandonMfaChallenge().catch(() => undefined);
     router.replace("/login");

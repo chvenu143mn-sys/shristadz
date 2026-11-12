@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requestHasSession } from "@/lib/cookies";
 import { getFlowState } from "@/lib/flow/server";
+import { resolveFeedTab } from "@/lib/navigation";
 import "@/features/feednext/feednext.css";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ export default async function FeedPage({
 }) {
   const params = await searchParams;
   const targetVideoId = params.v;
-  const tab = params.tab === "following" ? "following" : "for-you";
+  const tab = resolveFeedTab(params.tab);
 
   const shareSource = typeof params.src === "string" ? params.src.slice(0, 20) : undefined;
   if (shareSource) {

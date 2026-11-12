@@ -9,6 +9,7 @@ import { useToast } from "@/lib/ui/Toast";
 import { useConsent } from "@/providers/consent-context";
 import type { ConsentPurpose } from "@/lib/consent-client";
 import { partitionLegalDocs, type PendingDoc } from "@/features/legal/consent-gate";
+import type { LegalHistoryEvent } from "@/lib/legal";
 import "@/features/settings/settings.css";
 import "@/features/legal/legal.css";
 import { useContent } from "@/lib/use-content";
@@ -43,7 +44,10 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
   const [needsAuth, setNeedsAuth] = useState(false);
   const [pendingDocs, setPendingDocs] = useState<PendingDoc[]>([]);
   const [rejectedDocs, setRejectedDocs] = useState<PendingDoc[]>([]);
+  const [notices, setNotices] = useState<PendingDoc[]>([]);
   const [acceptedDocs, setAcceptedDocs] = useState<AcceptedRow[]>([]);
+  const [history, setHistory] = useState<LegalHistoryEvent[]>([]);
+  const [busyNoticeId, setBusyNoticeId] = useState<string | null>(null);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const { entries: t } = useContent({
     "ui.back_label": "Back",
@@ -67,6 +71,14 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
     "settings.consent_read": "Read",
     "settings.consent_footnote": "Withdrawing consent stops the related data use going forward. It does not affect how Getnayi processes data before your withdrawal.",
     "settings.consent_minor_note": "You are under 18. Analytics and session replay stay off for your account.",
+    "settings.consent_notices_head": "Privacy notices",
+    "settings.consent_notices_sub": "Reviewing a notice is not consent to tracking — you choose that separately.",
+    "settings.consent_notices_ack": "Acknowledge",
+    "settings.consent_notices_acknowledged": "Acknowledged",
+    "settings.consent_history_head": "Decision history",
+    "settings.consent_history_empty": "No decisions recorded yet.",
+    "settings.consent_history_decision": "Policy decision",
+    "settings.consent_history_consent": "Consent",
   });
 
   const refresh = useCallback(async () => {
@@ -92,6 +104,7 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
       const docs = Array.isArray(json?.status?.documents) ? json.status.documents : [];
       const partition = partitionLegalDocs(docs);
       setPendingDocs(partition.blockingContracts);
+      setNotices(partition.notices);
       setRejectedDocs(
         docs
           .filter((d: { status?: string; latestVersionId?: string | null }) => d.status === "REJECTED" && d.latestVersionId)
@@ -121,6 +134,50 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
   useEffect(() => {
     void refreshLegal();
   }, [refreshLegal]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/legal/history", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = await res.json().catch(() => null);
+        if (!cancelled && Array.isArray(json?.history)) setHistory(json.history as LegalHistoryEvent[]);
+      } catch {
+        // History is best-effort; the rest of the page still renders.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function acknowledgeNoticeDoc(doc: PendingDoc) {
+    setBusyNoticeId(doc.documentId);
+    try {
+      const res = await fetch("/api/legal/notice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          documentId: doc.documentId,
+          versionId: doc.latestVersionId,
+          source: "SETTINGS",
+          acceptanceMethod: "BUTTON",
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        toast(body?.error ?? "Could not acknowledge the notice.", "error");
+        return;
+      }
+      toast("Notice acknowledged");
+      await refreshLegal();
+    } catch {
+      toast("Could not acknowledge the notice.", "error");
+    } finally {
+      setBusyNoticeId(null);
+    }
+  }
 
   const update = async (purpose: string, next: boolean) => {
     setBusy(purpose);
@@ -292,6 +349,35 @@ const router = useRouter();
           </section>
         )}
 
+        {notices.length > 0 && (
+          <section className="st-section">
+            <h2 className="st-section-head">{t["settings.consent_notices_head"]}</h2>
+            <div className="st-list">
+              {notices.map((doc) => {
+                const acknowledged = doc.noticeStatus === "ACKNOWLEDGED";
+                return (
+                  <div key={doc.documentId} className="st-consentRow">
+                    <div className="st-consentBody">
+                      <p className="st-consentTitle">{doc.title}</p>
+                      <p className="st-consentSub">{t["settings.consent_notices_sub"]}</p>
+                    </div>
+                    <div className="st-consentAction">
+                      <button
+                        type="button"
+                        disabled={busyNoticeId === doc.documentId || acknowledged}
+                        onClick={() => void acknowledgeNoticeDoc(doc)}
+                        className="st-btn st-btn--primary st-btn--sm"
+                      >
+                        {acknowledged ? t["settings.consent_notices_acknowledged"] : t["settings.consent_notices_ack"]}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         {acceptedDocs.length > 0 && (
           <section className="st-section">
             <h2 className="st-section-head">{t["settings.consent_accepted_head"]}</h2>
@@ -312,6 +398,35 @@ const router = useRouter();
             </div>
           </section>
         )}
+
+        <section className="st-section">
+          <h2 className="st-section-head">{t["settings.consent_history_head"]}</h2>
+          {history.length === 0 ? (
+            <p className="st-help" style={{ padding: "12px 16px" }}>
+              {t["settings.consent_history_empty"]}
+            </p>
+          ) : (
+            <div className="st-list">
+              {history.slice(0, 50).map((entry) => (
+                <div key={entry.id} className="st-row st-row--static">
+                  <div className="st-consentBody">
+                    <p className="st-consentTitle">
+                      {entry.type === "consent" ? t["settings.consent_history_consent"] : t["settings.consent_history_decision"]}
+                      {entry.title ? ` — ${entry.title}` : entry.purpose ? ` — ${entry.purpose}` : ""}
+                    </p>
+                    <p className="st-consentSub">
+                      {entry.decision ?? entry.status ?? "—"}
+                      {entry.version ? ` · v${entry.version.replace("v", "")}` : ""}
+                      {" · "}
+                      {new Date(entry.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                      {entry.source ? ` · ${entry.source}` : ""}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         <p className="st-footnote">{t["settings.consent_footnote"]}</p>
         </>

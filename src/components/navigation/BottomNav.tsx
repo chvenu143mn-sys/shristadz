@@ -2,30 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Search, Tag, Bell, User, Bookmark } from "lucide-react";
+import { Tag, Bookmark } from "lucide-react";
 import { useUnreadCount } from "@/hooks";
 import { useContent } from "@/lib/use-content";
+import { NAV_ITEMS } from "@/lib/navigation";
 import { haptics } from "@/lib/haptics";
 import "@/features/shell/shell.css";
 import "@/features/native/native.css";
 import { colors } from "@/design-system";
 
 function useNavLabels() {
-  const { entries: t } = useContent({
-    "nav.home": "Home",
-    "nav.discover": "Discover",
-    "nav.deals": "Deals",
-    "nav.activity": "Activity",
-    "nav.profile": "Profile",
-    "nav.saved": "Saved",
-  });
-  return [
-    { href: "/feed", label: t["nav.home"], icon: Home },
-    { href: "/discover", label: t["nav.discover"], icon: Search },
-    { href: "/deals", label: t["nav.deals"], icon: Tag, primary: true },
-    { href: "/activity", label: t["nav.activity"], icon: Bell },
-    { href: "/profile", label: t["nav.profile"], icon: User },
-  ];
+  const fallbacks: Record<string, string> = Object.fromEntries(
+    NAV_ITEMS.map((item) => [item.labelKey, item.defaultLabel])
+  );
+  fallbacks["nav.saved"] = "Saved";
+  const { entries: t } = useContent(fallbacks);
+  return NAV_ITEMS.map((item) => ({
+    href: item.href,
+    label: t[item.labelKey],
+    icon: item.icon,
+    primary: item.primary,
+  }));
 }
 
 // Profile-shaped pages (/u/[username], /creator/[id]) highlight Profile so
@@ -59,6 +56,7 @@ export function SideNav() {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
   const items = useNavLabels();
+  const dealsItem = NAV_ITEMS.find((item) => item.href === "/deals")!;
   const { entries: t } = useContent({
     "nav.deals": "Deals",
     "nav.saved": "Saved",
@@ -94,7 +92,7 @@ export function SideNav() {
       </ul>
       <div className="sh-sidenav-spacer" />
       <Link href="/deals" className="sh-sidenav-cta" onClick={() => haptics.toggle()}>
-        <Tag size={17} strokeWidth={2.4} style={{ marginRight: 7 }} />
+        <dealsItem.icon size={17} strokeWidth={2.4} style={{ marginRight: 7 }} />
         {t["nav.deals"]}
       </Link>
       <div className="sh-sidenav-foot">

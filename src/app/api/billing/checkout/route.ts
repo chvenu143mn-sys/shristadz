@@ -13,6 +13,11 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getServiceLegalRequirements } from "@/lib/legal";
+import {
+  isMinorAccount,
+  GUARDIAN_CONFIRMATION_CODE,
+  GUARDIAN_CONFIRMATION_MESSAGE,
+} from "@/lib/minor-guard";
 import { gateBillingPurchase } from "@/lib/billing-gate";
 import type { PlanId } from "@/lib/entitlements";
 import { isPlanId, planRank } from "@/lib/entitlements/types";
@@ -260,6 +265,20 @@ export async function POST(request: Request) {
           },
         },
         { status: 409 }
+      );
+    }
+
+    // Under-18 accounts need a guardian confirmation to enter the subscription
+    // contract. Soft gate: one checkbox next to the payment options.
+    if ((await isMinorAccount(legalSupabase, user.id)) && body?.guardianConsent !== true) {
+      return NextResponse.json(
+        {
+          error: {
+            code: GUARDIAN_CONFIRMATION_CODE,
+            message: GUARDIAN_CONFIRMATION_MESSAGE,
+          },
+        },
+        { status: 403 }
       );
     }
 

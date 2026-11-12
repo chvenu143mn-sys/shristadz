@@ -11,6 +11,7 @@ import { logSecurityEvent, maskEmail } from "@/lib/security-log";
 import { generateSecret, otpauthUri, totpMatches, verifyTotp } from "@/lib/totp";
 import { generateRecoveryCodes, findUnusedIndex, hashRecoveryCode } from "@/lib/recovery-codes";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { IDLE_COOKIE, isAdminRole } from "@/lib/gate-security";
 import {
   MFA_COOKIE,
   MFA_PENDING_COOKIE,
@@ -120,7 +121,7 @@ async function continueAfterPassword(
     .select("id, isAdmin, role, totpEnabled")
     .eq("id", user.id)
     .maybeSingle();
-  if (profileErr || !profile || (!profile.isAdmin && profile.role !== "ADMIN")) {
+  if (profileErr || !profile || !isAdminRole(profile)) {
     await supabase.auth.signOut();
     await logSecurityEvent("admin_login_failed", "admin", maskEmail(email), { reason: "not_admin", id: user.id });
     return { error: "This account does not have admin access." };
@@ -156,7 +157,7 @@ async function issueLoginOtp(email: string): Promise<AdminAuthResult> {
     .eq("email", email)
     .maybeSingle();
   const target = account as { id?: string; email?: string; isAdmin?: boolean; role?: string } | null;
-  if (!target?.id || (!target.isAdmin && target.role !== "ADMIN")) {
+  if (!target?.id || !isAdminRole(target)) {
     return { error: "Invalid email or password." };
   }
 
@@ -244,7 +245,7 @@ export async function signOutAdmin() {
   const store = await cookies();
   store.delete(MFA_COOKIE);
   store.delete(MFA_PENDING_COOKIE);
-  store.delete("gn_admin_last_active");
+  store.delete(IDLE_COOKIE);
   revalidatePath("/", "layout");
   redirect(process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "/login");
 }

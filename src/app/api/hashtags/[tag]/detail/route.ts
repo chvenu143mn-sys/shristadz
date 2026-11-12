@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
+import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
 import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
@@ -33,12 +33,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   try {
-    const [minute, hour] = await Promise.all([
-      rateLimit({ key: `hashtag-detail:ip:${ipKey(request)}`, ...SEARCH }),
-      rateLimit({ key: `hashtag-detail:ip:hour:${ipKey(request)}`, ...SEARCH_HOUR }),
-    ]);
+    const minute = await rateLimit({ key: `hashtag-detail:ip:${ipKey(request)}`, ...SEARCH });
     if (!minute.ok) return rateLimitedResponse(minute.retryAfterMs ?? SEARCH.windowMs);
-    if (!hour.ok) return rateLimitedResponse(hour.retryAfterMs ?? SEARCH_HOUR.windowMs);
 
     const {
       data: { user },

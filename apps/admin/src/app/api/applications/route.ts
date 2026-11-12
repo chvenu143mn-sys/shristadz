@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
+import { clampInt, clampLimit } from "@/lib/validate";
 
 type JoinedApplicant = {
   id: string;
@@ -53,6 +54,9 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const kindFilter = searchParams.get("kind");
     const statusFilter = searchParams.get("status");
+    const q = searchParams.get("q")?.trim() ?? "";
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 50);
 
     const { data: brands, error: brandError } = await admin
       .from("BrandApplication")
@@ -147,11 +151,24 @@ export async function GET(request: NextRequest) {
     if (statusFilter) {
       applications = applications.filter((a) => a.status === statusFilter);
     }
+    if (q) {
+      const qLower = q.toLowerCase();
+      applications = applications.filter((a) =>
+        String(a.applicant?.username ?? "").toLowerCase().includes(qLower) ||
+        String(a.applicant?.email ?? "").toLowerCase().includes(qLower) ||
+        String(a.id ?? "").toLowerCase().includes(qLower) ||
+        JSON.stringify(Object.values(a.payload)).toLowerCase().includes(qLower)
+      );
+    }
     applications.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
 
-    return NextResponse.json({ applications });
+    const total = applications.length;
+    const start = (page - 1) * limit;
+    const paged = applications.slice(start, start + limit);
+
+    return NextResponse.json({ applications: paged, total, page, limit });
   } catch (error) {
     console.error("Admin applications API error:", error);
     return adminError(request, "Failed to fetch applications", 500);

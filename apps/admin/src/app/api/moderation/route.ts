@@ -13,6 +13,12 @@ export async function GET(request: Request) {
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
 
+    const { searchParams } = new URL(request.url);
+    const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "50", 10) || 50));
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+
     const [{ data: flaggedVideos }, { data: reports }] = await Promise.all([
       admin
         .from("Video")
@@ -22,7 +28,7 @@ export async function GET(request: Request) {
         `)
         .eq("status", "FLAGGED")
         .order("createdAt", { ascending: false })
-        .limit(50),
+        .range(from, to),
       admin
         .from("Report")
         .select(`
@@ -32,7 +38,12 @@ export async function GET(request: Request) {
         `)
         .eq("status", "OPEN")
         .order("createdAt", { ascending: false })
-        .limit(50),
+        .range(from, to),
+    ]);
+
+    const [{ count: flaggedTotal }, { count: reportsTotal }] = await Promise.all([
+      admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "FLAGGED"),
+      admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
     ]);
 
     const flaggedSorted = sortByPriority(
@@ -84,7 +95,7 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json({ flagged, openReports });
+    return NextResponse.json({ flagged, openReports, totalFlagged: flaggedTotal ?? 0, totalReports: reportsTotal ?? 0, page, limit });
   } catch (error) {
     console.error("Admin moderation API error:", error);
     return adminError(request, "Failed to fetch moderation queue", 500);
@@ -96,12 +107,13 @@ export async function PATCH(request: NextRequest) {
     const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
     const admin = createAdminClient();
-    const { id, status } = await request.json();
+    const { id, status, reason } = await request.json();
     if (!id || !status) return adminError(request, "id and status are required", 400);
     if (!isInSet(status, VIDEO_STATUSES)) {
       return adminError(request, "Invalid status", 400);
     }
     const nextStatus = status.toUpperCase();
+    const takedownReason = typeof reason === "string" && reason.trim() ? reason.trim().slice(0, 500) : null;
     const { data: before } = await admin
       .from("Video")
       .select('status, "creatorId", title')
@@ -117,7 +129,7 @@ export async function PATCH(request: NextRequest) {
       resourceType: "Video",
       resourceId: id,
       before: { status: before?.status },
-      after: { status: nextStatus },
+      after: { status: nextStatus, reason: takedownReason },
       request,
     });
     if (before?.creatorId && before.status !== nextStatus) {
@@ -127,7 +139,7 @@ export async function PATCH(request: NextRequest) {
           userId: before.creatorId,
           type: "MODERATION",
           title: alert.title,
-          body: alert.body,
+          body: takedownReason && nextStatus === "REMOVED" ? `${alert.body} Reason: ${takedownReason}` : alert.body,
           data:
             nextStatus === "PUBLISHED"
               ? { action: nextStatus, videoId: id }

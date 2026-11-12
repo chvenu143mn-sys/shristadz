@@ -11,12 +11,6 @@ import { BackAnchor } from "@/components/navigation/BackAnchor";
 import { Avatar } from "@/lib/ui/Avatar";
 import "@/features/static/static.css";
 
-export const revalidate = 3600;
-
-export function generateStaticParams() {
-  return BEST_QUERIES.map((slug) => ({ slug }));
-}
-
 function parsePrice(value: unknown): number | null {
   if (value == null) return null;
   const n = parseFloat(String(value).replace(/[^0-9.]/g, ""));

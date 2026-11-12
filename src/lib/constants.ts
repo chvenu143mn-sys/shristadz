@@ -1,3 +1,6 @@
+/** Header stamped by middleware with the original request path + query. */
+export const X_PATHNAME_HEADER = "x-pathname";
+
 export const trendingSearches = [
   "linen shirt", "minimal backpack", "phone stand", "edc knife", "desk lamp", "sneakers",
 ];

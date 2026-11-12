@@ -1,14 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { ArrowLeftRight, ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
-import { useAdminList } from "@/lib/useAdminList";
-import { useAdminAction } from "@/lib/useAdminAction";
+import { adminGet } from "@/lib/admin-fetch";
 
 type CategoryRow = {
   id: string;
@@ -30,23 +29,67 @@ export default function CategoriesPage() {
   const [pendingDelete, setPendingDelete] = useState<CategoryRow | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const { rows: categories, loading, refetch } = useAdminList<CategoryRow>({
-    path: "/api/categories",
-    loadingOnRefetch: false,
-    parse: (data) => ({ rows: data.categories ?? [] }),
-  });
-  const action = useAdminAction();
-  const busy = action.busy;
-  const error = action.errors.save ?? "";
-  const deleteError = action.errors.delete ?? "";
-  const transferError = action.errors.transfer ?? "";
-  const imageError = action.errors.image ?? "";
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refetch = useCallback(async () => {
+    try {
+      const data = await adminGet<{ categories?: CategoryRow[] }>("/api/categories");
+      setCategories(data.categories ?? []);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void refetch(), 0);
+    return () => clearTimeout(timer);
+  }, [refetch]);
+
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string | null>>({});
+  const setActionError = (key: string, message: string | null) =>
+    setErrors((prev) => (prev[key] === message ? prev : { ...prev, [key]: message }));
+
+  async function runAction(
+    key: string,
+    url: string,
+    init: RequestInit,
+    opts: { fallbackError: string; networkError: string; onSuccess?: (body: any) => void }
+  ): Promise<boolean> {
+    setBusy(true);
+    setActionError(key, null);
+    try {
+      const res = await fetch(url, init);
+      const body = (await res.json().catch(() => ({}))) as any;
+      if (!res.ok) {
+        const msg = typeof body?.error === "string" && body.error ? body.error : opts.fallbackError;
+        setActionError(key, msg);
+        return false;
+      }
+      opts.onSuccess?.(body);
+      return true;
+    } catch (err) {
+      console.error(err);
+      setActionError(key, opts.networkError);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const error = errors.save ?? "";
+  const deleteError = errors.delete ?? "";
+  const transferError = errors.transfer ?? "";
+  const imageError = errors.image ?? "";
 
   function openAdd() {
     setEditing(null);
     setName("");
     setSlug("");
-    action.setError("save", null);
+    setActionError("save", null);
     setSheetOpen(true);
   }
 
@@ -54,44 +97,50 @@ export default function CategoriesPage() {
     setEditing(cat);
     setName(cat.name);
     setSlug(cat.slug);
-    action.setError("save", null);
+    setActionError("save", null);
     setSheetOpen(true);
   }
 
   function save() {
     const trimmedName = name.trim();
     const trimmedSlug = slug.trim().toLowerCase();
-    if (!trimmedName) return action.setError("save", "Name is required");
+    if (!trimmedName) return setActionError("save", "Name is required");
     if (!/^[a-z0-9-]{1,64}$/.test(trimmedSlug)) {
-      return action.setError("save", "Slug must be lowercase letters, numbers, and hyphens");
+      return setActionError("save", "Slug must be lowercase letters, numbers, and hyphens");
     }
-    return action.run("save", {
-      url: editing ? `/api/categories/${editing.id}` : "/api/categories",
-      init: {
+    return runAction(
+      "save",
+      editing ? `/api/categories/${editing.id}` : "/api/categories",
+      {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: trimmedName, slug: trimmedSlug }),
       },
-      fallbackError: "Failed to save category",
-      networkError: "Failed to save category",
-      onSuccess: () => {
-        setSheetOpen(false);
-        refetch();
-      },
-    });
+      {
+        fallbackError: "Failed to save category",
+        networkError: "Failed to save category",
+        onSuccess: () => {
+          setSheetOpen(false);
+          void refetch();
+        },
+      }
+    );
   }
 
   function remove(cat: CategoryRow) {
-    return action.run("delete", {
-      url: `/api/categories/${cat.id}`,
-      init: { method: "DELETE" },
-      fallbackError: "Failed to delete category",
-      networkError: "Failed to delete category",
-      onSuccess: () => {
-        setPendingDelete(null);
-        refetch();
-      },
-    });
+    return runAction(
+      "delete",
+      `/api/categories/${cat.id}`,
+      { method: "DELETE" },
+      {
+        fallbackError: "Failed to delete category",
+        networkError: "Failed to delete category",
+        onSuccess: () => {
+          setPendingDelete(null);
+          void refetch();
+        },
+      }
+    );
   }
 
   function pickImage(catId: string) {
@@ -105,47 +154,53 @@ export default function CategoriesPage() {
     event.target.value = "";
     if (!catId || !file) return;
     if (file.size > 5 * 1024 * 1024) {
-      action.setError("image", "Image must be smaller than 5 MB");
+      setActionError("image", "Image must be smaller than 5 MB");
       return;
     }
     const fd = new FormData();
     fd.set("image", file);
-    await action.run("image", {
-      url: `/api/categories/${catId}/image`,
-      init: { method: "POST", body: fd },
-      fallbackError: "Failed to upload image",
-      networkError: "Failed to upload image",
-      onSuccess: () => {
-        refetch();
-      },
-    });
+    await runAction(
+      "image",
+      `/api/categories/${catId}/image`,
+      { method: "POST", body: fd },
+      {
+        fallbackError: "Failed to upload image",
+        networkError: "Failed to upload image",
+        onSuccess: () => {
+          void refetch();
+        },
+      }
+    );
     setUploadingId(null);
   }
 
   function openTransfer(cat: CategoryRow) {
     setTransferring(cat);
     setTransferTarget("");
-    action.setError("transfer", null);
+    setActionError("transfer", null);
     setTransferNotice("");
   }
 
   function runTransfer() {
     if (!transferring || !transferTarget) return;
     setTransferNotice("");
-    return action.run("transfer", {
-      url: `/api/categories/${transferring.id}/transfer`,
-      init: {
+    return runAction(
+      "transfer",
+      `/api/categories/${transferring.id}/transfer`,
+      {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetId: transferTarget }),
       },
-      fallbackError: "Failed to transfer videos",
-      networkError: "Failed to transfer videos",
-      onSuccess: (data) => {
-        setTransferNotice(`Moved ${data.moved} video${data.moved === 1 ? "" : "s"} to ${data.targetName}`);
-        refetch();
-      },
-    });
+      {
+        fallbackError: "Failed to transfer videos",
+        networkError: "Failed to transfer videos",
+        onSuccess: (data) => {
+          setTransferNotice(`Moved ${data.moved} video${data.moved === 1 ? "" : "s"} to ${data.targetName}`);
+          void refetch();
+        },
+      }
+    );
   }
 
   return (
@@ -214,7 +269,7 @@ export default function CategoriesPage() {
               <button
                 type="button"
                 aria-label={`Delete ${cat.name}`}
-                onClick={() => { action.setError("delete", null); setPendingDelete(cat); }}
+                onClick={() => { setActionError("delete", null); setPendingDelete(cat); }}
                 disabled={busy}
                 className="rounded-rsm p-2 text-ink-2 hover:bg-error/10 hover:text-error disabled:opacity-40 disabled:pointer-events-none"
               >

@@ -15,7 +15,7 @@ import { SideNav } from "@/components/navigation/BottomNav";
 import type { FeedIntent } from "../interactions";
 import type { SheetState } from "./types";
 import { ShareSheet } from "@/components/ShareSheet";
-import { ReportSheet } from "@/features/feed/components/ReportSheet";
+import { ReportSheet } from "@/components/ReportSheet";
 import { videoShareUrl } from "@/lib/share";
 import { buildShareContext } from "@/lib/shareCopy";
 import { formatPrice } from "@/utils/format";
@@ -234,7 +234,6 @@ function FeedContent({
           tab={initialTab}
           onTabChange={handleTabChange}
           chromeGeom={chromeGeom}
-          safeBottom={stage.safeBottom}
         />
         {newCount > 0 && !sheet && !shareVideo && videos.length > 0 && (
           <button type="button" className="fn-fresh-pill" onClick={() => void refreshForNew()} aria-live="polite">

@@ -1,20 +1,10 @@
+import { getRedisRestConfig, redis, RedisREST } from "./redis";
+
 export type RateLimitResult = { ok: boolean; retryAfterMs?: number };
 
 export interface RateLimitStore {
   consume(key: string, limit: number, windowMs: number): Promise<RateLimitResult>;
   peek(key: string, limit: number, windowMs: number): Promise<RateLimitResult>;
-}
-
-// Reads the REST config inline instead of importing `lib/redis.ts`. This module
-// is byte-identical in `src/lib/` and `apps/admin/src/lib/` (DEBT-003  -  one
-// shared body, enforced by `npm run verify:lib-fork`), so it must not depend on
-// a sibling module that only exists in the main app's tree. The three-line env
-// read is deliberately duplicated from `lib/redis.ts` for that reason.
-function redisRestConfig(): { url: string; token: string } {
-  return {
-    url: process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? "",
-    token: process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "",
-  };
 }
 
 const DEFAULT_MAX_BUCKETS = 10_000;
@@ -81,16 +71,17 @@ export class MemoryStore implements RateLimitStore {
 }
 
 /**
- * Fixed-window store over the Redis REST protocol (Upstash REST / Vercel KV REST),
- * plain fetch(), no npm packages. Bucket key: rl:{bucketStart}:{key}.
+ * Fixed-window store over the shared Redis REST client (Upstash REST / Vercel
+ * KV REST). Bucket key: rl:{bucketStart}:{key}. Falls back to memory when the
+ * client is unavailable or unconfigured.
  */
 export class RedisRESTStore implements RateLimitStore {
   private readonly memoryFallback = new MemoryStore();
+  private readonly client: RedisREST;
 
-  constructor(
-    private readonly url: string,
-    private readonly token: string
-  ) {}
+  constructor(url?: string, token?: string) {
+    this.client = url !== undefined && token !== undefined ? new RedisREST(url, token) : redis;
+  }
 
   async consume(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
     try {
@@ -100,14 +91,14 @@ export class RedisRESTStore implements RateLimitStore {
       const bucketKey = `rl:${bucketStart}:${key}`;
       const ttlSeconds = Math.max(1, Math.ceil((bucketEnd - now) / 1000));
 
-      const [[countRaw], [ttlRaw]] = await this.pipeline([
+      const results = await this.client.pipeline([
         ["INCR", bucketKey],
         ["TTL", bucketKey],
       ]);
-      const count = Number(countRaw);
+      const count = Number(results[0]);
 
-      if (Number(ttlRaw) === -1) {
-        await this.pipeline([["EXPIRE", bucketKey, String(ttlSeconds), "NX"]]);
+      if (Number(results[1]) === -1) {
+        await this.client.pipeline([["EXPIRE", bucketKey, String(ttlSeconds), "NX"]]);
       }
 
       if (count > limit) {
@@ -125,18 +116,8 @@ export class RedisRESTStore implements RateLimitStore {
       const now = Date.now();
       const bucketStart = Math.floor(now / windowMs) * windowMs;
       const bucketKey = `rl:${bucketStart}:${key}`;
-      const res = await fetch(`${this.url}/pipeline`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify([["GET", bucketKey]]),
-        signal: AbortSignal.timeout(2500),
-      });
-      if (!res.ok) throw new Error(`Redis REST pipeline failed: ${res.status}`);
-      const data = (await res.json()) as Array<{ result: unknown }>;
-      const count = Number(data[0]?.result ?? 0);
+      const results = await this.client.pipeline([["GET", bucketKey]]);
+      const count = Number(results[0] ?? 0);
       if (count >= limit) {
         return { ok: false, retryAfterMs: bucketStart + windowMs - now };
       }
@@ -146,35 +127,16 @@ export class RedisRESTStore implements RateLimitStore {
       return this.memoryFallback.peek(key, limit, windowMs);
     }
   }
-
-  private async pipeline(commands: string[][]): Promise<Array<[unknown]>> {
-    const res = await fetch(`${this.url}/pipeline`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(commands),
-      signal: AbortSignal.timeout(2500),
-    });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      throw new Error(`Redis REST pipeline failed: ${res.status} ${detail.slice(0, 300)}`);
-    }
-    const data = (await res.json()) as Array<{ result: unknown }>;
-    return data.map((d) => [d.result]);
-  }
 }
 
-/** Picks the store once at module load. Redis only when REST env vars are present. */
 let backendLogged = false;
 
 // MEDIUM-1 fix: in production, an in-memory rate limiter means limits are NOT
-// enforced globally across serverless instances  -  an abuse vector. Surface it
+// enforced globally across serverless instances — an abuse vector. Surface it
 // loudly (error log + one-shot ops webhook) instead of a single info/warn line.
 function alertMemoryFallback(): void {
   const message =
-    "[rate-limit] CRITICAL: UPSTASH_REDIS_REST_URL/TOKEN unset  -  falling back to per-process " +
+    "[rate-limit] CRITICAL: UPSTASH_REDIS_REST_URL/TOKEN unset — falling back to per-process " +
     "in-memory rate limiting. Limits will NOT hold across serverless instances or cold starts.";
   if (process.env.NODE_ENV !== "production") {
     console.warn(`${message} (dev: this warning is expected without Upstash)`);
@@ -194,13 +156,13 @@ function alertMemoryFallback(): void {
 }
 
 export function createRateLimitStore(): RateLimitStore {
-  const { url, token } = redisRestConfig();
+  const { url, token } = getRedisRestConfig();
   if (url && token) {
     if (!backendLogged) {
       backendLogged = true;
       console.info("[rate-limit] backend: redis-rest");
     }
-    return new RedisRESTStore(url, token);
+    return new RedisRESTStore();
   }
   if (!backendLogged) {
     backendLogged = true;

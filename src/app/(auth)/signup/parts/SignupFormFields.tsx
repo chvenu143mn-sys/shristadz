@@ -8,6 +8,7 @@ import { Field } from "@/features/auth/AuthShared";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { suggestUsernames } from "@/features/auth/onboarding/suggestions";
 import type { UsernameAvailability } from "@/hooks/useUsernameAvailability";
+import { ADULT_AGE } from "@/lib/legal-constants";
 import { USERNAME_PATTERN } from "@/lib/validate";
 
 export type SignupFormErrors = {
@@ -124,7 +125,7 @@ export function SignupFormFields({
     return age;
   };
   const age = dobAge();
-  const isMinorTeen = age !== null && age < 18;
+  const isMinorTeen = age !== null && age < ADULT_AGE;
   const currentYear = new Date().getUTCFullYear();
 
   return (

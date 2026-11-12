@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
+import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {  requireAdminWithRateLimit, type CurrentUser  } from "@/lib/session";
 
@@ -38,6 +39,14 @@ export async function PATCH(request: NextRequest) {
     const admin = createAdminClient();
     const { error } = await admin.from("User").update({ name: clean }).eq("id", user.id);
     if (error) throw error;
+    await logAdminAction({
+      action: "admin.profile.name_updated",
+      resourceType: "User",
+      resourceId: user.id,
+      before: { name: user.name },
+      after: { name: clean },
+      request,
+    });
     return NextResponse.json({ ok: true, name: clean });
   } catch (error) {
     console.error("Admin me update error:", error);

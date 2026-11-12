@@ -1,10 +1,10 @@
 "use client";
 
-import type { FeedTab } from "@/features/feed/FeedController";
+import { FEED_TABS, type FeedTabId } from "@/lib/navigation";
 
 type TopBarProps = {
-  tab: FeedTab;
-  onTabChange: (tab: FeedTab) => void;
+  tab: FeedTabId;
+  onTabChange: (tab: FeedTabId) => void;
   style?: React.CSSProperties;
 };
 
@@ -13,22 +13,17 @@ export function TopBar({ tab, onTabChange, style }: TopBarProps) {
     <header className="fn-topbar fn-topbar--centered" style={style}>
       <div className="fn-topbar-side" aria-hidden />
       <nav className="fn-tabs" aria-label="Feed tabs">
-        <button
-          type="button"
-          className={tab === "for-you" ? "fn-tab active" : "fn-tab"}
-          onClick={() => onTabChange("for-you")}
-          aria-pressed={tab === "for-you"}
-        >
-          For You
-        </button>
-        <button
-          type="button"
-          className={tab === "following" ? "fn-tab active" : "fn-tab"}
-          onClick={() => onTabChange("following")}
-          aria-pressed={tab === "following"}
-        >
-          Following
-        </button>
+        {FEED_TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={tab === t.id ? "fn-tab active" : "fn-tab"}
+            onClick={() => onTabChange(t.id)}
+            aria-pressed={tab === t.id}
+          >
+            {t.label}
+          </button>
+        ))}
       </nav>
       <div className="fn-topbar-side right" aria-hidden />
     </header>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 import { logAdminAction } from "@/lib/audit";
 
 export async function GET(request: NextRequest) {
@@ -25,6 +25,37 @@ export async function GET(request: NextRequest) {
 
     if (status && status !== "all") {
       query = query.eq("status", status.toLowerCase());
+    }
+
+    // F-list: apply the text filter server-side before pagination instead of
+    // filtering only the current page after .range().
+    let userIdFilter: string[] | null = null;
+    if (q) {
+      const escaped = escapeIlike(q);
+      const { data: matched } = await admin
+        .from("User")
+        .select("id")
+        .or(`name.ilike.%${escaped}%,username.ilike.%${escaped}%,email.ilike.%${escaped}%`)
+        .limit(500);
+      if (matched) userIdFilter = matched.map((u: any) => u.id);
+    }
+
+    if (userIdFilter && userIdFilter.length === 0) {
+      const { count: unresolvedCount } = await admin
+        .from("webhook_events")
+        .select("id", { count: "exact", head: true })
+        .eq("resolved", false);
+      return NextResponse.json({
+        uploads: [],
+        total: 0,
+        page,
+        limit,
+        stats: { unresolvedCount: unresolvedCount ?? 0 },
+      });
+    }
+
+    if (userIdFilter) {
+      query = query.in("userId", userIdFilter);
     }
 
     const [{ data: uploads, count, error }, { count: unresolvedCount }] = await Promise.all([
@@ -57,10 +88,6 @@ export async function GET(request: NextRequest) {
         createdAtLabel: u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "",
       };
     });
-
-    if (q) {
-      rows = rows.filter((r: any) => r.guid.toLowerCase().includes(q) || r.displayName.toLowerCase().includes(q) || r.handle.toLowerCase().includes(q) || r.email.toLowerCase().includes(q));
-    }
 
     return NextResponse.json({
       uploads: rows,

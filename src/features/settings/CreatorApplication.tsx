@@ -11,6 +11,7 @@ import {
   type PlanOffer,
 } from "@/lib/plan-presentation";
 import { validateCreatorApplicationFields, CREATOR_AUDIENCE_SIZES, CREATOR_CONTENT_FORMATS, CREATOR_PUBLISH_FREQUENCIES, CREATOR_LANGUAGES } from "@/lib/applications";
+import { MinorConfirmation } from "@/components/MinorConfirmation";
 
 import "@/features/settings/billing.css";
 
@@ -65,6 +66,7 @@ export function CreatorApplication({
     subscriptionPlan === "FREE" ? "PRO" : (subscriptionPlan as PlanId)
   );
   const [submitting, setSubmitting] = useState(false);
+  const [guardianConsent, setGuardianConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<CategoryOpt[]>([]);
   const [existingApplication, setExistingApplication] = useState<ExistingApplication | null>(null);
@@ -247,6 +249,7 @@ export function CreatorApplication({
           contentLanguages: v.contentLanguages,
           contentFormats: v.contentFormats,
           publishFrequency: v.publishFrequency,
+          ...(guardianConsent ? { guardianConsent: true } : {}),
           productExperience: v.productExperience,
           motivation: v.motivation,
           equipment: v.equipment,
@@ -579,6 +582,7 @@ export function CreatorApplication({
         </div>
 
         <div className="au-onboardingFooter">
+          <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} />
           <button
             type="button"
             onClick={handleApply}

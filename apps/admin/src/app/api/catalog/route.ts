@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
       .range(offset, offset + limit - 1);
 
     if (q) {
-      const escaped = q.replace(/[%_\\]/g, "\\$&").replace(/,/g, "");
+      const escaped = escapeIlike(q);
       query = query.or(`title.ilike.%${escaped}%,canonicalUrl.ilike.%${escaped}%,storeName.ilike.%${escaped}%`);
     }
 

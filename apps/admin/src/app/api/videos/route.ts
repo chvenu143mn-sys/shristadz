@@ -3,7 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit, isInSet, VIDEO_STATUSES } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike, isInSet, VIDEO_STATUSES } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     // below pageSize while `total`/`hasMore` still describe the wider match
     // set, and hides matches that fell outside the fetched window entirely.
     if (q) {
-      const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
+      const safe = escapeIlike(q).slice(0, 100);
       if (safe) {
         const { data: creators } = await admin
           .from("User")

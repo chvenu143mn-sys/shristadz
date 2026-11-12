@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { canViewAnalytics } from "@/lib/entitlements";
 import { VideoAnalyticsV2 } from "@/features/analytics/VideoAnalyticsV2";
-import type { VideoAnalytics } from "@/features/analytics/VideoAnalyticsView";
+import type { VideoAnalytics } from "@/features/analytics/types";
 import { BackAnchor } from "@/components/navigation/BackAnchor";
 import { colors } from "@/design-system";
 import "@/features/settings/settings.css";

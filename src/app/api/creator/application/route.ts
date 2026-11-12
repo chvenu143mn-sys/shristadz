@@ -4,6 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { ipKey, rateLimit, rateLimitedResponse, SIGNUP } from "@/lib/rate-limit";
 import { validateCreatorApplicationFields } from "@/lib/applications";
 import { getServiceLegalRequirements } from "@/lib/legal";
+import {
+  isMinorAccount,
+  GUARDIAN_CONFIRMATION_CODE,
+  GUARDIAN_CONFIRMATION_MESSAGE,
+} from "@/lib/minor-guard";
 import type { Json } from "@/types/database.types";
 
 export async function GET(request: Request) {
@@ -67,6 +72,20 @@ export async function POST(request: Request) {
           },
         },
         { status: 409 }
+      );
+    }
+
+    // Under-18 accounts need a guardian confirmation to enter the creator
+    // contract. Soft gate: one checkbox in the form, nothing else changes.
+    if ((await isMinorAccount(supabase, user.id)) && body?.guardianConsent !== true) {
+      return NextResponse.json(
+        {
+          error: {
+            code: GUARDIAN_CONFIRMATION_CODE,
+            message: GUARDIAN_CONFIRMATION_MESSAGE,
+          },
+        },
+        { status: 403 }
       );
     }
 

@@ -8,6 +8,7 @@ import { useBack } from "@/hooks/useBack";
 import { trackEvent } from "@/services/analytics";
 import { mapSubmitError, validateBrandApplication } from "@/lib/applications";
 import { CATEGORIES_FALLBACK } from "@/constants";
+import { MinorConfirmation } from "@/components/MinorConfirmation";
 import "@/features/auth/auth.css";
 
 export type BrandApplicationView =
@@ -126,6 +127,7 @@ export function BrandApplicationClient({
   const [categoriesList, setCategoriesList] = useState<string[]>(FALLBACK_CATEGORIES);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [guardianConsent, setGuardianConsent] = useState(false);
   const [submitted, setSubmitted] = useState<BrandApplicationRecord | null>(null);
   const categoriesLoaded = useRef(false);
 
@@ -189,7 +191,7 @@ export function BrandApplicationClient({
       const res = await fetch("/api/brand/application", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validated.value),
+        body: JSON.stringify(guardianConsent ? { ...validated.value, guardianConsent: true } : validated.value),
       });
 
       if (res.ok) {
@@ -481,6 +483,9 @@ export function BrandApplicationClient({
                   </div>
                 </div>
 
+                <div className="au-field">
+                  <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} />
+                </div>
                 <button type="submit" disabled={busy} className="au-btn au-btn--primary">
                   {busy ? "Submitting..." : "Submit application"}
                 </button>

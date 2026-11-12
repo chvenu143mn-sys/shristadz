@@ -52,6 +52,7 @@ const CONTENT_FALLBACKS: Record<string, string> = {
   "consent.notice.guest": "Your choice could not be saved permanently on this device. It applies only for this session.",
   "consent.notice.authenticated": "Your choice was saved to your account, but could not be stored on this device.",
   "consent.notice.failed": "Your choice could not be saved. Optional tracking remains disabled.",
+  "consent.blocking.still_required": "You still need to accept the required policies before continuing. Optional tracking stays off.",
   "consent.error.save": "Could not record your choices. Please try again.",
   "consent.minor.note": "You are under 18. Analytics and session replay stay off for your account.",
   "consent.fine.jurisdiction": "India · Digital Personal Data Protection Act, 2023",
@@ -74,7 +75,7 @@ export function PreferencesDialog() {
   const [justAcknowledged, setJustAcknowledged] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<"A" | "B" | "C" | null>(null);
+  const [notice, setNotice] = useState<"A" | "B" | "C" | "D" | null>(null);
 
   // Brief delay so the dialog never competes with first paint / splash.
   useEffect(() => {
@@ -215,24 +216,28 @@ export function PreferencesDialog() {
       const allDocs: PendingDoc[] = [...blockingContracts, ...optional];
       const toAccept =
         mode === "all" ? allDocs : allDocs.filter((doc) => ticked.has(doc.documentId));
-      for (const doc of toAccept) {
-        const res = await fetch("/api/legal/accept", {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            documentId: doc.documentId,
-            versionId: doc.latestVersionId,
-            source: "POPUP",
-            acceptanceMethod: "BUTTON",
-            requestId: crypto.randomUUID(),
-          }),
-        });
-        if (!res.ok) {
-          const body = (await res.json().catch(() => null)) as { error?: string } | null;
-          throw new Error(body?.error ?? t["consent.error.save"]);
-        }
-      }
+      // Acceptances are independent writes; run them together so N policies do
+      // not stall in a sequential round-trip chain (the "Accept all" lag).
+      await Promise.all(
+        toAccept.map(async (doc) => {
+          const res = await fetch("/api/legal/accept", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              documentId: doc.documentId,
+              versionId: doc.latestVersionId,
+              source: "POPUP",
+              acceptanceMethod: "BUTTON",
+              requestId: crypto.randomUUID(),
+            }),
+          });
+          if (!res.ok) {
+            const body = (await res.json().catch(() => null)) as { error?: string } | null;
+            throw new Error(body?.error ?? t["consent.error.save"]);
+          }
+        })
+      );
 
       const grantAnalytics = mode === "all" ? true : analytics;
       const grantReplay = mode === "all" ? true : replay;
@@ -340,7 +345,9 @@ export function PreferencesDialog() {
             : null,
     })).filter((a): a is { purpose: ConsentPurpose; action: "withdraw" | "deny" } => a.action !== null);
 
-    const localOk = CONSENT_PURPOSES.every((purpose) => syncLocal(purpose, false));
+    // Decide locally first so tracking is gated on this device immediately;
+    // the server write below makes it durable across devices.
+    for (const purpose of CONSENT_PURPOSES) syncLocal(purpose, false);
     const persistActions = () =>
       Promise.all(
         actions.map((a) =>
@@ -353,19 +360,21 @@ export function PreferencesDialog() {
         )
       );
 
+    // Declined choices are always recorded server-side, not only when local
+    // storage failed — a device-local-only decline silently drops on another
+    // device or after storage is cleared.
+    const persist = persistActions().then((rs) => rs.every((r) => r.ok));
+
     // With *undecided* required contracts pending, "Reject all" declines
     // tracking but must NOT dismiss the mandatory acceptance wall (same
-    // asymmetry regulators fined Google/Meta for). Declined contracts never
-    // trap the user here. Without undecided blocking contracts it behaves as
-    // before and dismisses.
+    // asymmetry regulators fined Google/Meta for). Say so explicitly instead
+    // of appearing dead. Declined contracts never trap the user here.
     if (pendingBlocking.length > 0) {
-      if (!localOk) {
-        void persistActions().then((rs) => setNotice(rs.every((r) => r.ok) ? "B" : "C"));
-      }
+      void persist.then((serverOk) => setNotice(serverOk ? "D" : "C"));
       return;
     }
-    void persistActions().then((rs) => {
-      if (rs.every((r) => r.ok)) setDismissed(true);
+    void persist.then((serverOk) => {
+      if (serverOk) setDismissed(true);
       else setNotice("C");
     });
   };
@@ -582,6 +591,7 @@ export function PreferencesDialog() {
             {notice === "A" && t["consent.notice.guest"]}
             {notice === "B" && t["consent.notice.authenticated"]}
             {notice === "C" && t["consent.notice.failed"]}
+            {notice === "D" && t["consent.blocking.still_required"]}
           </p>
         )}
       </div>

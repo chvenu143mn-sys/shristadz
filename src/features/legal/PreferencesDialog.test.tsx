@@ -449,8 +449,36 @@ describe("PreferencesDialog", () => {
     expect(typeof replay.timestamp).toBe("string");
   });
 
-  it("does not re-ask a declined required contract; shows the decline banner instead", async () => {
-    const rejectedDoc = { ...blockingDoc, status: "REJECTED" };
+  it("Reject all with required policies pending records denials and keeps the wall with a clear note", async () => {
+    const consentBodies: Array<{ purpose: string; action: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        statusRoute([blockingDoc]),
+        {
+          match: (u) => u.includes("/api/legal/consent"),
+          handle: (_u, init) => {
+            consentBodies.push(JSON.parse(String(init?.body)));
+            return { status: 200, body: { ok: true } };
+          },
+        },
+      ])
+    );
+
+    await renderDialog();
+    await screen.findByText("Policies to accept");
+    fireEvent.click(screen.getByRole("button", { name: "Reject all" }));
+
+    // Denials are recorded server-side even when local storage succeeds.
+    await waitFor(() => expect(consentBodies).toHaveLength(2));
+    expect(consentBodies.map((b) => b.action).sort()).toEqual(["deny", "deny"]);
+
+    // The mandatory acceptance wall stays, and the dialog says why.
+    expect(screen.getByRole("dialog", { name: "Your privacy choices" })).toBeTruthy();
+    await screen.findByText(/You still need to accept the required policies/);
+  });
+
+  it("does not re-ask a declined required contract; shows the decline banner instead", async () => {    const rejectedDoc = { ...blockingDoc, status: "REJECTED" };
     // Tracking is already decided, so only the declined contract could trigger
     // the dialog — it must not (banner carries the next step instead).
     const now = new Date().toISOString();

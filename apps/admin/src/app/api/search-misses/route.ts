@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 import { logAdminAction } from "@/lib/audit";
 
 export async function GET(request: NextRequest) {
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (q) {
-      const escaped = q.replace(/[%_\\]/g, "\\$&");
+      const escaped = escapeIlike(q);
       query = query.ilike("query", `%${escaped}%`);
     }
 
@@ -112,6 +112,7 @@ export async function PATCH(request: NextRequest) {
 
     const { data: before } = await admin.from("search_misses").select("resolved_at").eq("id", id).maybeSingle();
     const nextResolvedAt = nextResolved ? new Date().toISOString() : null;
+    const resolutionReason = typeof body.reason === "string" && body.reason.trim() ? body.reason.trim().slice(0, 500) : null;
     const { error } = await admin.from("search_misses").update({ resolved_at: nextResolvedAt }).eq("id", id);
     if (error) throw error;
 
@@ -120,7 +121,7 @@ export async function PATCH(request: NextRequest) {
       resourceType: "search_misses",
       resourceId: String(id),
       before: { resolved_at: (before as any)?.resolved_at ?? null },
-      after: { resolved_at: nextResolvedAt },
+      after: { resolved_at: nextResolvedAt, reason: resolutionReason },
       request,
     });
 

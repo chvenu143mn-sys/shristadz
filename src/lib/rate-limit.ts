@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createRateLimitStore } from "./rate-limit-store";
+import { createRateLimitStore, type RateLimitStore } from "./rate-limit-store";
 
 function isValidIp(ip: string): boolean {
   return /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip) || /^[0-9a-f:]+$/i.test(ip);
@@ -46,8 +46,16 @@ export function ipKeyFromHeaders(headers: Headers): string {
  * In-memory sliding-window rate limiter using a Map<string, number[]> of timestamps.
  * Fine for Vercel serverless single-instance deployments; not shared across instances
  * or cold starts. For global guarantees use a shared store (e.g. upstash).
+ *
+ * The store is created on first use, never at import time (imports must stay
+ * side-effect-free; the missing-Upstash alert fires only when a limiter is
+ * actually consumed).
  */
-const store = createRateLimitStore();
+let store: RateLimitStore | null = null;
+function getStore(): RateLimitStore {
+  if (!store) store = createRateLimitStore();
+  return store;
+}
 
 export type RateLimitSpec = { limit: number; windowMs: number };
 
@@ -58,14 +66,15 @@ export type RateLimitSpec = { limit: number; windowMs: number };
 export type RateLimitEnforcement = RateLimitSpec & { scope: "ip" | "user" | "admin" | "global" };
 
 export async function rateLimit(opts: { key: string; limit: number; windowMs: number }): Promise<{ ok: boolean; retryAfterMs?: number }> {
-  return store.consume(opts.key, opts.limit, opts.windowMs);
+  return getStore().consume(opts.key, opts.limit, opts.windowMs);
 }
 
 export type ConsumeMany = (keys: string[], limit: number, windowMs: number) => Promise<{ ok: boolean }[]>;
 
 export const consumeMany: ConsumeMany = async (keys, limit, windowMs) => {
   if (keys.length === 0) return [];
-  return Promise.all(keys.map((key) => store.consume(key, limit, windowMs)));
+  const s = getStore();
+  return Promise.all(keys.map((key) => s.consume(key, limit, windowMs)));
 };
 
 /** Canonical 429 response with Retry-After, shared across all rate-limited routes. */
@@ -95,10 +104,8 @@ export const FEEDBACK = { limit: 3, windowMs: 600_000 } as const;
 export const PUBLISH = { limit: 10, windowMs: 60_000 } as const;
 export const REPORT = { limit: 10, windowMs: 3600_000 } as const;
 export const SEARCH = { limit: 30, windowMs: 60_000 } as const;
-export const SEARCH_HOUR = { limit: 300, windowMs: 3600_000 } as const;
 export const PASSWORD_CHANGE = { limit: 5, windowMs: 3600_000 } as const;
 export const OAUTH_START = { limit: 20, windowMs: 3600_000 } as const;
-export const ELITE_REQUEST = { limit: 5, windowMs: 3600_000 } as const;
 export const ADMIN = { limit: 20, windowMs: 60_000 } as const;
 
 // Billing rate limits  -  generous enough for legitimate flows, tight enough

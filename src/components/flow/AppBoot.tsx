@@ -29,6 +29,7 @@ const IS_DEV = process.env.NODE_ENV === "development";
 const REQUEST_TIMEOUT_MS = IS_DEV ? 30_000 : 6_000;
 const RETRY_TIMEOUT_MS = IS_DEV ? 30_000 : 3_000;
 const HARD_TIMEOUT_MS = IS_DEV ? 45_000 : 9_000;
+const SESSION_COOKIE_RE = /(?:^|;\s*)sb-[^;]*auth-token=/;
 
 type BootPhase = "resolving" | "ready" | "failed";
 
@@ -76,7 +77,7 @@ export function AppBoot() {
     // Guests have no session to resolve — there is no destination decision and
     // no account load. Skip the extra cold-function round-trip entirely so a
     // first-time visitor becomes interactive immediately.
-    const hasSessionCookie = /(?:^|;\s*)sb-[^;]*auth-token=/.test(document.cookie);
+    const hasSessionCookie = SESSION_COOKIE_RE.test(document.cookie);
     if (!hasSessionCookie) {
       setPhase("ready");
       return;

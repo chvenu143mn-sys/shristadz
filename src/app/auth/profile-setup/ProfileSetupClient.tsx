@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { User, AtSign, CalendarDays } from "lucide-react";
+import { User, AtSign, CalendarDays, Check } from "lucide-react";
 import { AuthBrand, Field } from "@/features/auth/AuthShared";
 import { useUsernameAvailability } from "@/hooks/useUsernameAvailability";
 import { completeGoogleProfile } from "@/lib/supabase/actions";
@@ -203,11 +203,26 @@ export function ProfileSetupClient() {
                       position: "absolute",
                       width: "1px",
                       height: "1px",
-                      opacity: 0,
+                      margin: "-1px",
+                      overflow: "hidden",
+                      clip: "rect(0,0,0,0)",
+                      border: 0,
+                      padding: 0,
                     }}
                   />
-                  <span className="au-checkboxVisual" aria-hidden="true" />
-                  <span style={{ fontSize: 13, color: "var(--sh-ink2)" }}>
+                  <span
+                    aria-hidden="true"
+                    className={
+                      guardianConsent
+                        ? "au-checkboxBox au-checkboxBox--checked"
+                        : errors.guardian
+                          ? "au-checkboxBox au-checkboxBox--error"
+                          : "au-checkboxBox"
+                    }
+                  >
+                    {guardianConsent && <Check size={16} strokeWidth={2} />}
+                  </span>
+                  <span className="au-checkboxText">
                     My parent or guardian has reviewed Getnayi&apos;s Terms and Privacy Policy and consents to my use of the app.
                   </span>
                 </label>

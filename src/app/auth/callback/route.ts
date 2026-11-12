@@ -64,8 +64,21 @@ export async function GET(request: NextRequest) {
   try {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      console.error("[auth-callback] code exchange failed:", error.message);
-      return NextResponse.redirect(`${origin}/login?error=callback_error`);
+      // The OAuth redirect can be delivered twice (browser retry / duplicate
+      // navigation). The first exchange already consumed the PKCE flow state
+      // and established the session, so a second exchange on the same code
+      // legitimately fails with "invalid flow state" — bouncing to login
+      // would strand a perfectly good session and ask the user to sign in
+      // again. When a session already exists, resume the normal post-auth
+      // flow instead of failing.
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) {
+        console.error("[auth-callback] code exchange failed:", error.message);
+        return NextResponse.redirect(`${origin}/login?error=callback_error`);
+      }
+      console.warn("[auth-callback] duplicate callback; session resumed:", error.message);
     }
   } catch (err) {
     console.error("[auth-callback] crash:", err);

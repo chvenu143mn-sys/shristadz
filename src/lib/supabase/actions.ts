@@ -540,6 +540,15 @@ export async function completeGoogleProfile(
   }
 
   const supabase = await createClient();
+  const {
+    data: { user: sessionUser },
+  } = await supabase.auth.getUser();
+  if (!sessionUser) {
+    // The Google session is gone (expired / lost during the OAuth round-trip).
+    // A generic "couldn't save" hides the real cause; tell the user to sign
+    // in again so the retry lands on a live session.
+    return { error: "Your session expired. Please sign in again." };
+  }
   const { data, error } = await supabase.rpc("complete_google_profile", {
     p_name: name,
     p_username: username,

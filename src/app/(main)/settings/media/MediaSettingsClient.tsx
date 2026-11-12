@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import { Sheet } from "@/lib/ui/Sheet";
 import { useToast } from "@/lib/ui/Toast";
 import { useLiveTable, useOnLive, useThrottledLive } from "@/lib/realtime";
+import { useContent } from "@/lib/use-content";
 
 import "@/features/settings/settings.css";
 
@@ -62,6 +63,14 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
   const router = useRouter();
   const goBack = useBack("/settings");
   const { toast } = useToast();
+  const { entries: t } = useContent({
+    "media.your_videos": "Your videos",
+    "media.empty_title": "No videos yet",
+    "media.empty_sub": "Videos you upload will show up here.",
+    "media.upload_cta": "Upload a video",
+    "media.count_one": "video",
+    "media.count_other": "videos",
+  });
   const [videos, setVideos] = useState(initial);
   const [pendingDelete, setPendingDelete] = useState<MediaVideo | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -130,7 +139,7 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
           <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <h1 className="st-topbar-title">Your videos</h1>
+          <h1 className="st-topbar-title">{t["media.your_videos"]}</h1>
         </div>
         {deleting && <span className="st-topbar-count">Deleting…</span>}
       </header>
@@ -139,18 +148,18 @@ export function MediaSettingsClient({ videos: initial, userId }: Props) {
         <div className="st-empty" style={{ paddingTop: 80 }}>
           <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
           <h2 className="st-emptyTitle" style={{ marginTop: 24 }}>
-            No videos yet
+            {t["media.empty_title"]}
           </h2>
-          <p className="st-emptySub">Videos you upload will show up here.</p>
+          <p className="st-emptySub">{t["media.empty_sub"]}</p>
           <button type="button" className="st-btn st-btn--primary" style={{ marginTop: 24 }} onClick={() => router.push("/upload")}>
             <Plus size={16} strokeWidth={2} />
-            Upload a video
+            {t["media.upload_cta"]}
           </button>
         </div>
       ) : (
         <div className="st-shell" style={{ padding: 0, paddingTop: 12 }}>
           <p className="st-section-head">
-            {videos.length} {videos.length === 1 ? "video" : "videos"}
+            {videos.length} {videos.length === 1 ? t["media.count_one"] : t["media.count_other"]}
           </p>
           <div className="st-list" style={{ marginTop: 6 }}>
             {videos.map((video) => (

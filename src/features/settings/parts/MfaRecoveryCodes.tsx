@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 
 export function MfaRecoveryCodes({
   codes,
@@ -16,7 +17,7 @@ export function MfaRecoveryCodes({
       <p className="text-micro text-ink-2">
         Save these now  -  they let you sign in if you lose your phone:
       </p>
-      <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-micro text-ink">
+      <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-micro text-ink" {...MASK_SENSITIVE_FIELDS}>
         {codes.map((c, i) => (
           <li key={i}>{c}</li>
         ))}

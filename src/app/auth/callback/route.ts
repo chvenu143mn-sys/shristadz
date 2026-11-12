@@ -72,6 +72,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=callback_error`);
   }
 
+  // NEW Google users (profileSetupRequired=true) must choose their own
+  // Getnayi name + username before entering the app. Existing users skip.
+  if (type !== "signup" && type !== "recovery" && !next.startsWith("/reset-password") && !isMfaChallenge) {
+    try {
+      const { data: needsSetup } = await supabase.rpc("needs_profile_setup");
+      if (needsSetup === true) {
+        response = NextResponse.redirect(`${origin}/auth/profile-setup`);
+      }
+    } catch {
+      // If the flag can't be read, proceed on the normal path (fail open to
+      // the existing experience; the profile-setup gate also runs client-side).
+    }
+  }
+
   // For signup confirmation or OAuth sign-in: after the session is established,
   // mark onboarding complete. Username comes from auth metadata (set during
   // signUp) — for OAuth it will be null and the user can set it later in Settings.
@@ -98,6 +112,13 @@ export async function GET(request: NextRequest) {
     });
     if (onboardingError) {
       console.error("[auth-callback] complete_my_onboarding failed:", onboardingError.message);
+    }
+    // Persist the signup birth date (auth metadata -> User.birthDate) for the
+    // confirmed-email path, which has no session at signUp time.
+    try {
+      await supabase.rpc("sync_my_signup_birth_date");
+    } catch (syncError) {
+      console.error("[auth-callback] sync_my_signup_birth_date failed:", syncError);
     }
     void revalidatePath("/", "layout");
   }

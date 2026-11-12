@@ -1,0 +1,37 @@
+{
+  "page": "Home / Video Feed",
+  "baseline_correction": "2026-11-06",
+  "tool": "scripts/capture-viewports.mjs (Playwright 1.63.0, browser.newContext({viewport}), optional consent click)",
+  "validation": "all captures dimension-validated from PNG headers; page errors recorded",
+  "root_cause": {
+    "original_feed_failure": "Previous screenshots were captured with a placeholder env override (NEXT_PUBLIC_SUPABASE_ANON_KEY='anon'), so Supabase auth/RPC calls failed and GET /api/feed returned 500 → client showed 'Feed fetch failed'. Not an application defect.",
+    "production_content": "Production has 0 PUBLISHED videos (3 REMOVED). With correct env the feed resolves 200 and renders the empty state ('No videos yet')."
+  },
+  "entries": [
+    { "file": "viewports/getnayi-feed-consent-before-390x844.png", "viewport": "390x844", "source": "http://localhost:3000/feed", "status": "VERIFIED STRUCTURALLY (dims); fresh-context consent state" },
+    { "file": "viewports/getnayi-feed-consent-before-430x932.png", "viewport": "430x932", "source": "http://localhost:3000/feed", "status": "VERIFIED STRUCTURALLY (dims); fresh-context consent state" },
+    { "file": "viewports/getnayi-feed-consent-before-768x1024.png", "viewport": "768x1024", "source": "http://localhost:3000/feed", "status": "VERIFIED STRUCTURALLY (dims); fresh-context consent state" },
+    { "file": "viewports/getnayi-feed-consent-before-1440x900.png", "viewport": "1440x900", "source": "http://localhost:3000/feed", "status": "VERIFIED STRUCTURALLY (dims); fresh-context consent state" },
+    { "file": "viewports/getnayi-feed-loaded-390x844.png", "viewport": "390x844", "source": "http://localhost:3000/feed", "status": "VERIFIED STRUCTURALLY (dims); post-consent empty feed" },
+    { "file": "viewports/getnayi-feed-loaded-430x932.png", "viewport": "430x932", "source": "http://localhost:3000/feed", "status": "VERIFIED STRUCTURALLY (dims); post-consent empty feed" },
+    { "file": "viewports/getnayi-feed-loaded-768x1024.png", "viewport": "768x1024", "source": "http://localhost:3000/feed", "status": "VERIFIED STRUCTURALLY (dims); post-consent empty feed" },
+    { "file": "viewports/getnayi-feed-loaded-1440x900.png", "viewport": "1440x900", "source": "http://localhost:3000/feed", "status": "VERIFIED STRUCTURALLY (dims); post-consent empty feed" },
+    { "file": "viewports-prod/prod-feed-390x844.png", "viewport": "390x844", "source": "https://www.getnayi.com/feed", "status": "VERIFIED STRUCTURALLY (dims); production build" },
+    { "file": "viewports-prod/prod-feed-430x932.png", "viewport": "430x932", "source": "https://www.getnayi.com/feed", "status": "VERIFIED STRUCTURALLY (dims); production build" },
+    { "file": "viewports-prod/prod-feed-768x1024.png", "viewport": "768x1024", "source": "https://www.getnayi.com/feed", "status": "VERIFIED STRUCTURALLY (dims); production build" },
+    { "file": "viewports-prod/prod-feed-1440x900.png", "viewport": "1440x900", "source": "https://www.getnayi.com/feed", "status": "VERIFIED STRUCTURALLY (dims); production build" },
+    { "file": "viewports/ref-pinterest-390x844.png", "viewport": "390x844", "source": "https://www.pinterest.com/", "status": "CAPTURED guest; NOT a responsive reference (horizontal clipping observed)" },
+    { "file": "viewports/ref-pinterest-430x932.png", "viewport": "430x932", "source": "https://www.pinterest.com/", "status": "CAPTURED guest; NOT a responsive reference" },
+    { "file": "viewports/ref-pinterest-768x1024.png", "viewport": "768x1024", "source": "https://www.pinterest.com/", "status": "CAPTURED guest; desktop reference only" },
+    { "file": "viewports/ref-pinterest-1440x900.png", "viewport": "1440x900", "source": "https://www.pinterest.com/", "status": "CAPTURED guest; desktop reference for editorial composition/discovery" },
+    { "file": "ref-instagram-login-wall.png", "viewport": "1536x674 (default)", "source": "https://www.instagram.com/", "status": "LOGIN WALL, unusable as feed reference" },
+    { "file": "ref-tiktok-blocked.png", "viewport": "1536x674 (default)", "source": "https://www.tiktok.com/foryou", "status": "REGION BLOCKED (India), unusable as feed reference" },
+    { "file": "getnayi-feed-before-1.png", "viewport": "1536x674 (default)", "source": "http://localhost:3000/feed (bad env override)", "status": "SUPERSEDED (placeholder env; feed 500)" },
+    { "file": "getnayi-feed-before-2.png", "viewport": "1536x674 (default)", "source": "http://localhost:3000/feed (bad env override)", "status": "SUPERSEDED (placeholder env; feed 500)" }
+  ],
+  "console_evidence": {
+    "feed_api": "200 {\"videos\":[],\"viewerId\":null} with real env after consent",
+    "guest_401s": "2 background 401s (consent/legal status + notifications for guests) — not feed; cause dev-overlay '2 Issues' counter locally; absent in production build"
+  },
+  "visual_review_required": true
+}

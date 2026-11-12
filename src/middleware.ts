@@ -18,6 +18,7 @@ import {
   verifyTicket,
 } from "@/lib/mfa-ticket";
 import { SESSION_MARKER_COOKIE } from "@/lib/flow/client-role";
+import { X_PATHNAME_HEADER } from "@/lib/constants";
 import { edgeTiming, sanitizeTimingHeaders } from "@/lib/server-timing";
 import { buildCsp } from "@/lib/csp";
 
@@ -35,8 +36,7 @@ import { buildCsp } from "@/lib/csp";
 // here for every request that carries a session cookie.
 
 const SESSION_COOKIE_RE = /^sb-.*-auth-token/;
-const SESSION_REFRESH_TIMEOUT_MS = 4_000;
-// updateSession()'s only effect is the cookie rotation it returns  -  its GoTrue
+const SESSION_REFRESH_TIMEOUT_MS = 4_000;// updateSession()'s only effect is the cookie rotation it returns  -  its GoTrue
 // answer is discarded (src/lib/supabase/middleware.ts awaits getUser() and uses
 // nothing), so while the access token we already hold is well inside its
 // lifetime there is nothing to rotate. Reading `exp` off that cookie removes one
@@ -522,7 +522,7 @@ export async function middleware(request: NextRequest) {
   // string rides along, because a landing page selected by query string
   // (?intent=creator) has to survive that hop; every consumer normalizes the
   // path itself before making a routing decision.
-  requestHeaders.set("x-pathname", request.nextUrl.pathname + request.nextUrl.search);
+  requestHeaders.set(X_PATHNAME_HEADER, request.nextUrl.pathname + request.nextUrl.search);
 
   // Per-request CSP nonce. Next.js reads the CSP from the REQUEST header and
   // stamps the nonce onto its own <script> tags; the browser reads the same

@@ -23,7 +23,7 @@ export default function OpengraphImage() {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           <div style={{ width: 64, height: 64, borderRadius: 16, background: colors.accent }} />
-          <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: -2 }}>Getnayi</div>
+          <div style={{ fontSize: 72, fontWeight: 700, letterSpacing: "-0.02em" }}>Getnayi</div>
         </div>
         <div style={{ display: "flex", fontSize: 44, color: colors.verified, marginTop: 48 }}>
           Discover. Learn. Shop Confidently.

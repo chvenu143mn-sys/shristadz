@@ -11,6 +11,9 @@ export const dynamic = "force-dynamic";
  * destination and (b) distinguish "still resolving" from "failed", so the
  * splash can never be the last thing a user sees. It exposes NO authoritative
  * mutation path  -  every field is read-only.
+ *
+ * CONTRACT: `error` must ALWAYS be a human-readable string (or null). The
+ * boot layer renders it on screen; never attach raw exception/DB text here.
  */
 export async function GET(request: NextRequest) {
   const path = new URL(request.url).searchParams.get("path") ?? "/feed";

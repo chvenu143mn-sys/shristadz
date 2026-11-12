@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { ActivityClient, type NotificationItem, type NotificationKind } from "./ActivityClient";
+import { colors as C } from "@/design-system";
 
 export const dynamic = "force-dynamic";
 
@@ -107,7 +108,11 @@ export default async function ActivityPage() {
     }
   }
 
-  return <ActivityClient initial={notifications} initialNextCursor={nextCursor} userId={user?.id ?? null} />;
+  return (
+    <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+      <ActivityClient initial={notifications} initialNextCursor={nextCursor} userId={user?.id ?? null} />
+    </div>
+  );
 }
 
 function mapRow(n: RawNotification): NotificationItem {

@@ -1,6 +1,7 @@
 "use client";
 
 import { Shield, ShieldOff, Check, RefreshCw, Mail } from "lucide-react";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import { useMfaFlow } from "@/features/settings/useMfaFlow";
 import { MfaEnroll } from "@/features/settings/parts/MfaEnroll";
 import { MfaVerify } from "@/features/settings/parts/MfaVerify";
@@ -102,6 +103,7 @@ export function MfaClient() {
                   maxLength={6}
                   placeholder="000000"
                   className="st-input"
+                  {...MASK_SENSITIVE_FIELDS}
                 />
               </label>
               <div className="st-actionsRow">
@@ -253,6 +255,7 @@ export function MfaClient() {
                   maxLength={6}
                   placeholder="000000"
                   className="st-input"
+                  {...MASK_SENSITIVE_FIELDS}
                 />
               </label>
             )}

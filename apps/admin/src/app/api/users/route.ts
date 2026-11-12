@@ -3,7 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit, isInSet, USER_ROLES } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike, isInSet, USER_ROLES } from "@/lib/validate";
 import { notifyUser, planLabel } from "@/lib/notify";
 import { PLAN_IDS } from "@/lib/plans";
 import type { Database } from "@/types/database.types";
@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
     // `count` (and therefore `total`/`hasMore`) still describes the unfiltered
     // match set, and matches outside the fetched window are never shown.
     if (q) {
-      const safe = q.replace(/[,"()\\]/g, "").slice(0, 100);
+      const safe = escapeIlike(q).slice(0, 100);
       if (safe) query = query.or(`name.ilike.%${safe}%,username.ilike.%${safe}%,email.ilike.%${safe}%`);
     }
 
@@ -158,7 +158,21 @@ export async function PATCH(request: NextRequest) {
     if (Object.keys(patch).length === 0) {
       return adminError(request, "no changes", 400);
     }
-    const { data: before } = await admin.from("User").select("role, isVerified").eq("id", id).maybeSingle();
+    const { data: before } = await admin.from("User").select("role, isVerified, previous_role").eq("id", id).maybeSingle();
+    const beforeTyped = before as any;
+    // Role-preserving suspend/reinstate (202611081000_users_previous_role):
+    // suspending stashes the pre-suspension role in previous_role; reinstating
+    // restores it instead of hard-coding USER.
+    if (patch.role !== undefined && beforeTyped?.role) {
+      if (patch.role === "SUSPENDED") {
+        if (beforeTyped.role !== "SUSPENDED") {
+          patch.previous_role = beforeTyped.role;
+        }
+      } else if (beforeTyped.role === "SUSPENDED") {
+        patch.role = beforeTyped.previous_role ?? patch.role;
+        patch.previous_role = null;
+      }
+    }
     // `.select("id")` so a mistyped/stale id answers 404 instead of a green
     // "updated" toast and an audit row for a write that touched 0 rows.
     const { data: updated, error } = await admin.from("User").update(patch as any).eq("id", id).select("id");
@@ -166,13 +180,20 @@ export async function PATCH(request: NextRequest) {
     if (!updated || updated.length === 0) {
       return adminError(request, "User not found", 404);
     }
-    const beforeTyped = before as any;
     await logAdminAction({
       action: "user.update",
       resourceType: "User",
       resourceId: id,
-      before: { role: beforeTyped?.role, isVerified: beforeTyped?.isVerified },
-      after: { role: patch.role, isVerified: patch.isVerified },
+      before: {
+        role: beforeTyped?.role,
+        isVerified: beforeTyped?.isVerified,
+        ...(beforeTyped?.previous_role != null ? { previous_role: beforeTyped.previous_role } : {}),
+      },
+      after: {
+        role: patch.role,
+        isVerified: patch.isVerified,
+        ...(patch.previous_role !== undefined ? { previous_role: patch.previous_role } : {}),
+      },
       request,
     });
     if (patch.role !== undefined && beforeTyped?.role !== patch.role) {
@@ -230,6 +251,9 @@ export async function POST(request: NextRequest) {
     if (!id) return adminError(request, "id is required", 400);
     if (!plan || !isInSet(plan, PLAN_IDS)) {
       return adminError(request, "Invalid plan", 400);
+    }
+    if (plan === "ELITE") {
+      return adminError(request, "Elite is granted via the applications pipeline only", 400);
     }
     if (reason.length < 3) {
       return adminError(request, "A reason is required (min 3 characters)", 400);

@@ -3,7 +3,7 @@ const { F, C, R, t, r, ic, g, btn, line, topBar, bottomNav, homeBar, avatar, tab
 
 // ——— C17 Creator public profile (/creator/[id]) ———
 export function C17_creatorProfile() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('@ananya.reviews · Creator'),
     g('ident', [
@@ -38,7 +38,7 @@ export function C17_creatorProfile() {
 
 // ——— C18 Feed · Following (empty) ———
 export function C18_feedFollowing() {
-  let y = F.TOP;
+  const y = F.TOP;
   const railX = F.W - 46;
   const c = [
     tabsRow(y + 14, ['For You', 'Following'], 1),
@@ -60,7 +60,7 @@ export function C18_feedFollowing() {
 
 // ——— C19 Feed · End of feed ———
 export function C19_feedEnd() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     tabsRow(y + 14, ['For You', 'Following'], 0),
     stateBlock(330, 'check', "You're all caught up", "You've watched everything here. Fresh drops and trending reviews are one tap away.", { action: 'Watch again', actionKind: 'surface' }),
@@ -72,7 +72,7 @@ export function C19_feedEnd() {
 
 // ——— C20 Product sheet (over feed) ———
 export function C20_productSheet() {
-  let y = F.TOP;
+  const y = F.TOP;
   const body = [
     g('product', [
       L.thumbPlaceholder(F.M, y + 76, 96, { rx: R.sm, icon: 'tag' }),
@@ -111,7 +111,7 @@ export function C20_productSheet() {
 
 // ——— C21 Report sheet ———
 export function C21_reportSheet() {
-  let y = F.TOP;
+  const y = F.TOP;
   const reasons = ['Spam or misleading', 'Sexual content', 'Violent or graphic', 'Hateful or abusive', 'Harassment or bullying', 'Self-harm', 'Misinformation', 'Copyright infringement'];
   const body = reasons.map((rs, i) => [
     r(F.M, y + 84 + i * 60, F.W - F.M * 2, 48, { rx: R.md, fill: i === 0 ? C.accSoft : C.s2, stroke: i === 0 ? 'rgba(232,73,29,0.4)' : 'none' }),
@@ -127,7 +127,7 @@ export function C21_reportSheet() {
 
 // ——— C22 Auth gate sheet (login prompt on gated action) ———
 export function C22_authSheet() {
-  let y = F.TOP;
+  const y = F.TOP;
   const body = [
     g('lock-hero', [
       L.circ(F.W / 2, y + 120, 36, { fill: C.s3 }),

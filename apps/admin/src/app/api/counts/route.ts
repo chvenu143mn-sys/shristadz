@@ -16,11 +16,21 @@ export async function GET(request: Request) {
     weekStart.setDate(weekStart.getDate() - 6);
     weekStart.setHours(0, 0, 0, 0);
 
+    // Canonical creator count, mirroring the creators-list endpoint: CREATOR
+    // role plus converted brands (BRAND with an APPROVED CreatorApplication).
+    // Admins are staff, not counted creators — matching the list view.
+    const { data: approvedCreators } = await admin
+      .from("CreatorApplication")
+      .select("userId")
+      .eq("status", "APPROVED");
+    const approvedCreatorIds = [...new Set((approvedCreators ?? []).map((r) => r.userId as string))];
+
     const [
       { count: totalVideos },
       { count: totalUsers },
       { count: openReports },
-      { count: creatorCount },
+      { count: creatorBase },
+      { count: convertedBrands },
       { data: videos },
       { data: totalViewsRaw },
       { data: users },
@@ -30,6 +40,9 @@ export async function GET(request: Request) {
       admin.from("User").select("id", { count: "exact", head: true }),
       admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
       admin.from("User").select("id", { count: "exact", head: true }).eq("role", "CREATOR"),
+      approvedCreatorIds.length
+        ? admin.from("User").select("id", { count: "exact", head: true }).eq("role", "BRAND").in("id", approvedCreatorIds)
+        : Promise.resolve({ count: 0 }),
       admin.from("Video").select("title, createdAt").gte("createdAt", weekStart.toISOString()).order("createdAt", { ascending: false }),
       admin.rpc("admin_total_view_count"),
       admin.from("User").select("id, name, username, role, createdAt").order("createdAt", { ascending: false }).limit(10),
@@ -50,6 +63,7 @@ export async function GET(request: Request) {
     const weeklyUploads = days.map((d) => uploadsByDay[d] ?? 0);
 
     const totalViews = Number(totalViewsRaw ?? 0);
+    const creatorCount = (creatorBase ?? 0) + (convertedBrands ?? 0);
 
     const activity = [
       ...(videos ?? []).map((v) => ({ type: "video", text: `New video: ${v.title}`, time: v.createdAt, createdAt: v.createdAt })),

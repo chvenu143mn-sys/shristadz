@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     const { data: document, error } = await admin
       .from("legal_documents")
-      .select("id, slug, title, document_type, audience, description, is_required, requires_acceptance, default_reacceptance_behavior, is_active, created_at, updated_at")
+      .select("id, slug, title, document_type, category, audience, description, is_required, requires_acceptance, default_reacceptance_behavior, is_active, created_at, updated_at")
       .eq("id", id)
       .single();
     if (error) {
@@ -46,6 +46,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const body = await request.json().catch(() => null);
 
     const patch: Database["public"]["Tables"]["legal_documents"]["Update"] = {};
+    const LEGAL_CATEGORIES = ["CONTRACT", "NOTICE", "OPTIONAL_CONSENT", "TRANSACTIONAL"];
     if (typeof body?.title === "string") {
       const title = body.title.trim();
       if (!title || title.length > 200) {
@@ -53,6 +54,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }
       patch.title = title;
     }
+    if (LEGAL_CATEGORIES.includes(body?.category)) patch.category = body.category;
     if (typeof body?.description === "string") {
       const description = body.description.trim();
       if (description.length > 500) {
@@ -71,7 +73,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .from("legal_documents")
       .update(patch)
       .eq("id", id)
-      .select("id, slug, title, is_active, description, default_reacceptance_behavior")
+      .select("id, slug, title, is_active, category, description, default_reacceptance_behavior")
       .single();
     if (error) {
       return adminError(request, "Document not found", 404);

@@ -19,12 +19,14 @@ describe("AppBoot cold-start flow fetch", () => {
 
   beforeEach(() => {
     document.body.innerHTML = "";
+    document.cookie = "sb-fakeref-auth-token=base64-session";
     fetchMock = vi.fn().mockResolvedValue(okResponse());
     vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    document.cookie = "sb-fakeref-auth-token=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     document.body.innerHTML = "";
   });
 
@@ -32,6 +34,14 @@ describe("AppBoot cold-start flow fetch", () => {
     document.body.innerHTML = '<div data-flow-guarded="1"></div>';
     render(<AppBoot />);
     await waitFor(() => expect(fetchMock).not.toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+  });
+
+  it("skips /api/flow/state for guests (no session cookie)", async () => {
+    document.cookie = "sb-fakeref-auth-token=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    render(<AppBoot />);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();

@@ -58,6 +58,7 @@ export default function CampaignsPage() {
   const [destination, setDestination] = useState("");
   const [audience, setAudience] = useState<"all" | "specific" | "test">("all");
   const [userIds, setUserIds] = useState("");
+  const [testUserId, setTestUserId] = useState("");
   const [scheduleAt, setScheduleAt] = useState("");
   const [throttleMs, setThrottleMs] = useState("0");
   const [busy, setBusy] = useState(false);
@@ -87,6 +88,7 @@ export default function CampaignsPage() {
 
   async function create() {
     if (!title.trim() || !body.trim()) { setError("title and body required"); return; }
+    if (audience === "test" && !testUserId.trim()) { setError("test user id required"); return; }
     setBusy(true);
     setError(null);
     try {
@@ -98,7 +100,7 @@ export default function CampaignsPage() {
           title, body,
           destination: destination.trim() || null,
           audience,
-          userIds: audience === "specific" ? ids : [],
+          userIds: audience === "test" ? [testUserId.trim()] : audience === "specific" ? ids : [],
           batchSize: 500,
           throttleMs: Number(throttleMs) || 0,
           scheduleAt: scheduleAt || null,
@@ -107,7 +109,7 @@ export default function CampaignsPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data?.error ?? "create failed"); return; }
-      setTitle(""); setBody(""); setDestination(""); setUserIds(""); setScheduleAt(""); setThrottleMs("0");
+      setTitle(""); setBody(""); setDestination(""); setUserIds(""); setTestUserId(""); setScheduleAt(""); setThrottleMs("0");
       load();
     } catch {
       setError("create failed");
@@ -183,6 +185,11 @@ export default function CampaignsPage() {
             {audience === "specific" && (
               <Field label="User IDs (comma-separated)">
                 <input value={userIds} onChange={(e) => setUserIds(e.target.value)} placeholder="uuid,uuid" className={inputClass} />
+              </Field>
+            )}
+            {audience === "test" && (
+              <Field label="Test user id">
+                <input value={testUserId} onChange={(e) => setTestUserId(e.target.value)} placeholder="uuid" className={inputClass} />
               </Field>
             )}
           </div>

@@ -49,8 +49,15 @@ export default async function SettingsLegalPage() {
                   <span className="st-row-body">
                     <span className="st-row-title">{doc.title}</span>
                     <span className="st-legalMeta">
-                      {AUDIENCE_LABELS[doc.audience] ?? doc.audience}
-                      {doc.effectiveAt ? ` · ${doc.effectiveAt}` : ""}
+                      {AUDIENCE_LABELS[doc.audience] ?? doc.audience} · v
+                      {doc.latestVersion.replace("v", "")}
+                      {doc.effectiveAt
+                        ? ` · ${new Date(doc.effectiveAt).toLocaleDateString("en-US", {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          })}`
+                        : ""}
                     </span>
                   </span>
                   <span className="st-chevron">
@@ -69,6 +76,66 @@ export default async function SettingsLegalPage() {
               <span className="st-row-body">
                 <span className="st-row-title">Privacy &amp; consent</span>
                 <span className="st-row-sub">Marketing preferences and withdrawn consent</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+            <Link href="/legal/cookies" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Cookie Policy &amp; settings</span>
+                <span className="st-row-sub">See what cookies are used and change your choices</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+          </div>
+        </section>
+
+        <section className="st-section">
+          <h2 className="st-section-head">Your rights (India — DPDP Act)</h2>
+          <div className="st-list">
+            <Link href="/settings/account" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Download your data</span>
+                <span className="st-row-sub">Access — copy of everything on your account</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+            <Link href="/settings/legal/consent" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Withdraw consent</span>
+                <span className="st-row-sub">Turn off analytics and session replay anytime</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+            <Link href="/settings/legal/history" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Decision history</span>
+                <span className="st-row-sub">Every acceptance, notice view, and consent change</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+            <Link href="/settings/account" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Delete your account</span>
+                <span className="st-row-sub">Erasure — permanent after a 30-day grace window</span>
+              </span>
+              <span className="st-chevron">
+                <ChevronRight size={18} strokeWidth={1.75} />
+              </span>
+            </Link>
+            <Link href="/contact" className="st-row">
+              <span className="st-row-body">
+                <span className="st-row-title">Grievance &amp; contact</span>
+                <span className="st-row-sub">Report a data concern (privacy@getnayi.com)</span>
               </span>
               <span className="st-chevron">
                 <ChevronRight size={18} strokeWidth={1.75} />

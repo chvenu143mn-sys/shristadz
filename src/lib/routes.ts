@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { CurrentUserWithAuth } from "@/lib/session";
 import { getCurrentUser } from "@/lib/session";
 import { getFlowState } from "@/lib/flow/server";
+import { X_PATHNAME_HEADER } from "@/lib/constants";
 
 /**
  * Route guard for protected user routes (upload, settings, saved, profile).
@@ -36,13 +37,14 @@ import { getFlowState } from "@/lib/flow/server";
 export async function requireAuthOrRedirect(): Promise<CurrentUserWithAuth> {
   try {
     await getFlowState();
-  } catch {
+  } catch (err) {
     // Optimisation only. getFlowState swallows its own failures, so reaching
     // here means something unexpected  -  fall through to the real auth check.
+    console.warn("[routes] getFlowState failed:", err instanceof Error ? err.message : String(err));
   }
   const user = await getCurrentUser();
   if (!user) {
-    const pathname = (await headers()).get("x-pathname") ?? null;
+    const pathname = (await headers()).get(X_PATHNAME_HEADER) ?? null;
     const safe =
       pathname && pathname.startsWith("/") && !pathname.startsWith("//")
         ? pathname

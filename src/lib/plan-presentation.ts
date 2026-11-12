@@ -1,5 +1,8 @@
 import type { Entitlements, PlanId, PlanStatus } from "@/lib/entitlements";
 import type { BillingCycle } from "@/lib/pricing-types";
+import { rupees } from "./format";
+
+export { rupees };
 
 /**
  * Presentation helpers for the pricing surface.
@@ -21,6 +24,14 @@ export const STANDARD_PRICE_PAISE: Record<PlanId, number | null> = {
   ELITE: null,
 };
 
+/** Standard annual price per plan, in paise. null = no annual option. */
+export const STANDARD_ANNUAL_PRICE_PAISE: Record<PlanId, number | null> = {
+  FREE: null,
+  PRO: 399000,
+  GOLD: 799000,
+  ELITE: null,
+};
+
 /**
  * Silver first-cycle intro price (offer-gated).
  * Lives here (not in `subscriptions.ts`) so client components can import it  - 
@@ -35,22 +46,18 @@ export const LAUNCH_PRICE_PAISE = 9900;
  * is set; the catalog validates charges against the same first amounts.
  */
 export const INTRO_OFFERS: Partial<Record<PlanId, { firstPaise: number; thenPaise: number }>> = {
-  PRO: { firstPaise: LAUNCH_PRICE_PAISE, thenPaise: 39900 },
-  GOLD: { firstPaise: 39900, thenPaise: 79900 },
+  PRO: { firstPaise: LAUNCH_PRICE_PAISE, thenPaise: STANDARD_PRICE_PAISE.PRO! },
+  GOLD: { firstPaise: STANDARD_PRICE_PAISE.PRO!, thenPaise: STANDARD_PRICE_PAISE.GOLD! },
 };
 
-export function rupees(paise: number): string {
-  return `₹${Math.round(paise / 100).toLocaleString("en-IN")}`;
-}
-
-const PLAN_NAMES: Record<PlanId, string> = {
+export const PLAN_NAMES: Record<PlanId, string> = {
   FREE: "Free",
   PRO: "Creator Silver",
   GOLD: "Creator Gold",
   ELITE: "Elite",
 };
 
-const PLAN_CADENCE: Record<PlanId, string> = {
+export const PLAN_CADENCE: Record<PlanId, string> = {
   FREE: "forever",
   PRO: "per month",
   GOLD: "per month",

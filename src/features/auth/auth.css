@@ -204,6 +204,23 @@
   color: var(--au-ink-3);
 }
 
+/* Dark-theme autofill: override the browser's default yellow/white fill so
+   typed/autofilled text stays visible on the dark canvas. */
+.au-input:-webkit-autofill,
+.au-input:-webkit-autofill:hover,
+.au-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--au-ink);
+  -webkit-box-shadow: 0 0 0 1000px transparent inset;
+  caret-color: var(--au-ink);
+  transition: background-color 9999s ease-out 0s;
+}
+
+.au-verifySuccess {
+  color: var(--au-ink);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .au-iconBtn {
   flex: none;
   display: flex;
@@ -1087,7 +1104,7 @@
   gap: 4px;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: var(--au-radius-pill);
+  border-radius: var(--au-radius);
   border: 1px solid var(--au-line);
   background: var(--au-surface);
   color: var(--au-ink-2);
@@ -1131,7 +1148,7 @@
 
 .au-onbBarFill {
   height: 100%;
-  background: linear-gradient(90deg, var(--au-accent-press), var(--au-accent));
+  background: var(--au-accent);
   border-radius: var(--au-radius-pill);
   box-shadow: 0 0 8px rgba(232, 73, 29, 0.45);
   transition: transform 300ms var(--ease-calm);
@@ -1953,7 +1970,7 @@
 
 .au-onbMode--sel {
   border-color: var(--au-accent);
-  background: linear-gradient(135deg, var(--au-accent-soft) 0%, var(--au-surface) 100%);
+  background: var(--au-accent-soft);
   box-shadow: 0 0 0 1px rgba(232, 73, 29, 0.3);
 }
 
@@ -1992,4 +2009,103 @@
   background: var(--au-accent);
   border-color: var(--au-accent);
   color: var(--color-ink);
+}
+
+/* ==========================================================================
+   AUTH V2 — ported from /temp-login preview (2026-11-04)
+   Removes flagged slop patterns from the shared au-* primitives:
+   no pill radii on controls, no negative tracking, no letter-spaced
+   uppercase labels, no focus glow shadows, accent border instead.
+   ========================================================================== */
+
+.au-title {
+  letter-spacing: 0;
+}
+
+.au-dividerText {
+  letter-spacing: 0;
+  font-size: 12px;
+}
+
+.au-link {
+  font-size: 13px;
+}
+
+.au-backBtn,
+.au-iconBtn,
+.au-otpLanePlay {
+  border-radius: 12px;
+}
+
+.au-strengthSeg {
+  border-radius: 4px;
+}
+
+.au-sugChip {
+  border-radius: 12px;
+}
+
+.au-otpCell--active {
+  border-color: var(--au-accent);
+  box-shadow: none;
+}
+
+.au-otpShell .au-fieldBox:focus-within {
+  border-color: var(--au-accent);
+}
+
+.au-otpResend {
+  color: var(--au-accent);
+}
+
+.au-fieldBox:focus-within {
+  border-color: var(--au-accent);
+}
+
+.au-fieldBox--error {
+  border-color: var(--au-danger);
+}
+
+.au-btn--primary,
+.au-btn--secondary,
+.au-btn--danger,
+.au-btn--ghost {
+  border-radius: 12px;
+}
+
+.au-checkboxBox {
+  border-radius: 6px;
+}
+
+.au-verifyBadge {
+  border-radius: 16px;
+}
+
+.au-verifyCard {
+  border-radius: 12px;
+  border-color: var(--au-line);
+}
+
+.au-card {
+  border-radius: 12px;
+}
+
+.au-centerStack {
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  text-align: center;
+}
+
+.au-brandWordmark {
+  display: block;
+  margin: 0 auto 20px;
+  max-width: 100%;
+}
+
+.au-header .au-brandWordmark {
+  margin-bottom: 22px;
 }

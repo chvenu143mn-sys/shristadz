@@ -130,7 +130,7 @@ function ProductHeroRealImage({ imageSrc, title }: { imageSrc: string | null; ti
   return (
     <div className="pd-hero">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={imageSrc} alt={`Creator's real photo of ${title}`} className="pd-hero-img" />
+      <img loading="lazy" decoding="async" src={imageSrc} alt={`Creator's real photo of ${title}`} className="pd-hero-img" />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest) {
   // Start setup: generate and store a secret
   const secret = generateSecret();
   const email = profile.email ?? user.email ?? "";
-  const { error } = await supabase.from("User").update({ totpSecret: secret }).eq("id", user.id);
+  const { error } = await createAdminClient().from("User").update({ totpSecret: secret }).eq("id", user.id);
   if (error) return NextResponse.json({ error: "Could not start MFA setup" }, { status: 500 });
 
   return NextResponse.json({
@@ -120,7 +121,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     // Enable TOTP
-    const { error } = await supabase
+    const { error } = await createAdminClient()
       .from("User")
       .update({ totpEnabled: true, totpConfirmedAt: new Date().toISOString() })
       .eq("id", user.id);
@@ -163,7 +164,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "That code isn't valid. Try again." }, { status: 400 });
     }
 
-    const { error } = await supabase
+    const { error } = await createAdminClient()
       .from("User")
       .update({ totpEnabled: false, totpConfirmedAt: null, totpSecret: null })
       .eq("id", user.id);
@@ -201,7 +202,7 @@ export async function PATCH(request: NextRequest) {
     const { generateRecoveryCodes } = await import("@/lib/recovery-codes");
     const { plaintext, stored } = generateRecoveryCodes();
 
-    const { error: saveErr } = await supabase
+    const { error: saveErr } = await createAdminClient()
       .from("User")
       .update({ totpRecoveryCodes: stored })
       .eq("id", user.id);
@@ -253,7 +254,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "That code isn't valid. Try again." }, { status: 400 });
     }
 
-    const { error } = await supabase
+    const { error } = await createAdminClient()
       .from("User")
       .update({ mfaEmailEnabled: true })
       .eq("id", user.id);
@@ -274,7 +275,7 @@ export async function PATCH(request: NextRequest) {
     if (!disableLimit.ok) return rateLimitedResponse(disableLimit.retryAfterMs ?? 60_000);
 
     const supabase = await createClient();
-    const { error } = await supabase
+    const { error } = await createAdminClient()
       .from("User")
       .update({ mfaEmailEnabled: false })
       .eq("id", user.id);

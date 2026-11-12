@@ -40,6 +40,24 @@ function run(cmd, args) {
   return execFileSync(cmd, args, { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
 }
 
+// Corpus reads come from `git ls-files`, which lists files whose deletion is
+// staged-pending (deleted on disk, not yet committed). A missing file has no
+// content, so it can hold no violations — skip it (with a count) instead of
+// crashing the whole gate. Core inputs (design-system sources, tokens.css)
+// stay strict: their absence is a real breakage that must fail loudly.
+let skippedMissing = 0;
+const readCorpus = (f) => {
+  try {
+    return readFileSync(join(root, f), "utf8");
+  } catch (err) {
+    if (err?.code === "ENOENT") {
+      skippedMissing += 1;
+      return null;
+    }
+    throw err;
+  }
+};
+
 // Single parse of a design-system TS export: `export const X = {...} as const;`
 function loadTs(file, exportName) {
   const src = readFileSync(join(root, file), "utf8");
@@ -106,7 +124,8 @@ if (staged) {
 
 const RAW_COLOR = /(--[a-zA-Z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\))\s*;/;
 for (const f of cssFiles) {
-  const css = readFileSync(join(root, f), "utf8");
+  const css = readCorpus(f);
+  if (css === null) continue;
   const lines = css.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(RAW_COLOR);
@@ -135,7 +154,8 @@ const brandSvg = staged
       .split("\n").map((s) => s.trim()).filter(Boolean);
 
 for (const f of brandSvg) {
-  const src = readFileSync(join(root, f), "utf8");
+  const src = readCorpus(f);
+  if (src === null) continue;
   for (const { hex, why } of BANNED_BRAND_HEX) {
     const hits = src.match(new RegExp(hex, "gi"));
     if (hits) failures.push(`${f}: banned colour ${hex} x${hits.length} — ${why}`);
@@ -175,7 +195,8 @@ function hexesIn(value, file) {
 // Check 4: raw hex literals in TSX/JSX inline style objects and fill/stroke attrs
 const tsxFiles = listSource(["src/**/*.tsx", "src/**/*.jsx"]).filter((f) => !EXEMPT(f));
 for (const f of tsxFiles) {
-  const raw = readFileSync(join(root, f), "utf8");
+  const raw = readCorpus(f);
+  if (raw === null) continue;
   const lineOf = (i) => raw.slice(0, i).split("\n").length;
 
   let at = 0;
@@ -213,7 +234,9 @@ const COLOR_DECL =
   /(?:^|[;{])\s*(color|background|background-color|border|border-color|border-top|border-right|border-bottom|border-left|border-top-color|border-right-color|border-bottom-color|border-left-color|fill|stroke|outline|outline-color|box-shadow|text-shadow|caret-color|accent-color|text-decoration|text-decoration-color|column-rule|column-rule-color|-webkit-tap-highlight-color)\s*:\s*([^;]+)/gi;
 const srcCss = listSource(["src/**/*.css"]).filter((f) => !EXEMPT(f));
 for (const f of srcCss) {
-  const lines = readFileSync(join(root, f), "utf8").split("\n");
+  const content = readCorpus(f);
+  if (content === null) continue;
+  const lines = content.split("\n");
   for (let i = 0; i < lines.length; i++) {
     let m;
     COLOR_DECL.lastIndex = 0;
@@ -235,7 +258,9 @@ const zScanned = [
   ...listSource(["src/**/*.tsx", "src/**/*.jsx"]),
 ].filter((f) => !EXEMPT(f));
 for (const f of zScanned) {
-  const lines = readFileSync(join(root, f), "utf8").split("\n");
+  const content = readCorpus(f);
+  if (content === null) continue;
+  const lines = content.split("\n");
   for (let i = 0; i < lines.length; i++) {
     for (const re of [/(?:^|[;{])\s*z-index\s*:\s*(\d+)/g, /\bzIndex\s*:\s*(\d+)/g]) {
       let m;
@@ -253,6 +278,8 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
+const skippedNote =
+  skippedMissing > 0 ? `; ${skippedMissing} tracked file(s) missing from disk (stale index) skipped` : "";
 console.log(
-  `verify-tokens: tokens.css fresh; ${cssFiles.length} stylesheet(s) token-clean; ${brandSvg.length} brand SVG(s) colour-clean; ${tsxFiles.length} TSX + ${srcCss.length} CSS + ${zScanned.length} z-index source file(s) clean.`
+  `verify-tokens: tokens.css fresh; ${cssFiles.length} stylesheet(s) token-clean; ${brandSvg.length} brand SVG(s) colour-clean; ${tsxFiles.length} TSX + ${srcCss.length} CSS + ${zScanned.length} z-index source file(s) clean.${skippedNote}`
 );

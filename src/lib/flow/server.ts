@@ -9,6 +9,7 @@ import { readVerifiedMfaSession } from "@/lib/mfa-session";
 import { beginRenderTiming } from "@/lib/server-timing-render";
 import {
   INITIAL_FLOW_STATE,
+  resolveCreatorJourneyStatus,
   resolveDestination,
   type FlowState,
   type FlowStatus,
@@ -287,7 +288,9 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
 
   const role = row!.role ?? "USER";
   const onboardingRequired = !row! ["onboardingCompletedAt"];
-  const subscriptionEntitled = plan !== "FREE" && planStatus === "ACTIVE";
+  // Free is the entry tier for creators: an approved creator on FREE is
+  // entitled (can publish up to the Free quota). Paid plans require ACTIVE.
+  const subscriptionEntitled = plan === "FREE" || planStatus === "ACTIVE";
 
   // This read already paid for the profile columns get_my_auth_profile() would
   // otherwise re-fetch later in the same render  -  same row, same auth.uid()
@@ -399,10 +402,12 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     // they must keep the upload affordance; conversely a free-plan creator
     // resolves to a "required" status but is still allowed to upload.
     canUpload = hasCapability;
-    if (!hasCapability) status = "ONBOARDING_COMPLETE";
-    else if (!subscriptionEntitled) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SUBSCRIPTION_REQUIRED";
-    else if (!creatorSetupComplete) status = isAdminAccount ? "ONBOARDING_COMPLETE" : "CREATOR_SETUP_REQUIRED";
-    else status = "CREATOR_ACTIVE";
+    status = resolveCreatorJourneyStatus({
+      hasCapability,
+      subscriptionEntitled,
+      creatorSetupComplete,
+      isAdminAccount,
+    });
   }
   timing?.mark("flow_gate_done", "flow state fully resolved");
 

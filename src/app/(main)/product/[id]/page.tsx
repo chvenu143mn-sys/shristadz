@@ -4,6 +4,7 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { productDetailFromRpc } from "@/features/products/productDetail";
 import { ProductDetailClient } from "./ProductDetailClient";
+import { colors as C } from "@/design-system";
 
 const loadProduct = cache(async function loadProduct(id: string) {
   const supabase = await createClient();
@@ -37,5 +38,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const detail = await loadProduct(id).catch(() => null);
   if (!detail) notFound();
-  return <ProductDetailClient detail={detail} />;
+  return (
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+      <ProductDetailClient detail={detail} />
+    </div>
+  );
 }

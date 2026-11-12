@@ -1,0 +1,23 @@
+name: perf
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly baseline check (non-blocking for shipping).
+    - cron: "0 4 * * 1"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Perf audit (production)
+        run: node scripts/perf-audit.mjs --url=https://www.getnayi.com --fail
+        env:
+          PERF_LCP_MS: "2500"
+          PERF_TTFB_MS: "1500"
+          PERF_LOAD_MS: "4000"

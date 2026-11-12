@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { PlanOffer } from "@/lib/plan-presentation";
 import { TIER_FOR } from "@/lib/plan-presentation";
 import { EliteSwitchDialog } from "./EliteSwitchDialog";
+import { useContent } from "@/lib/use-content";
 
 interface EliteStripProps {
   plans: PlanOffer[];
@@ -69,6 +70,26 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
   const [busy, setBusy] = useState<"request" | "accept" | "decline" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const { entries: t } = useContent({
+    "billing.elite_requested": "Request received - our team is reviewing it.",
+    "billing.elite_offered": "Elite is ready for you. {summary}",
+    "billing.elite_active": "You're on Elite. {summary}",
+    "billing.elite_prev_rejected": "Previous request was not approved",
+    "billing.elite_prev_ended": "Previous grant ended",
+    "billing.elite_prev_tail": "{reason}{feedback}. You can request again.",
+    "billing.elite_none": "{summary}. By invitation - request it and our team reviews it.",
+    "billing.elite_granted": "Granted for {days} days - active until {date}.",
+    "billing.elite_under_review": "Under review",
+    "billing.elite_switching": "Switching…",
+    "billing.elite_accept": "Accept",
+    "billing.elite_declining": "Declining…",
+    "billing.elite_not_now": "Not now",
+    "billing.elite_active_tag": "Active",
+    "billing.elite_sending": "Sending…",
+    "billing.elite_request_invite": "Request an invite",
+    "billing.elite_request_again": "Request again",
+    "billing.elite_aria": "Elite plan",
+  });
 
   const load = useCallback(async () => {
     try {
@@ -125,7 +146,9 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
 
   const summary =
     grant?.durationDays && grant.validUntil
-      ? `Granted for ${grant.durationDays} days  -  active until ${new Date(grant.validUntil).toLocaleDateString("en-IN")}.`
+      ? t["billing.elite_granted"]
+          .replace("{days}", String(grant.durationDays))
+          .replace("{date}", new Date(grant.validUntil).toLocaleDateString("en-IN"))
       : (elitePlan.summary ?? TIER_FOR.ELITE).split(".")[0];
 
   const handleAccept = () => {
@@ -138,28 +161,33 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
   };
 
   return (
-    <section className="st-priceCurrent" aria-label="Elite plan" aria-live="polite">
+    <section className="st-priceCurrent" aria-label={t["billing.elite_aria"]} aria-live="polite">
       <div className="st-priceCurrentTop">
         <div>
           <h3 className="st-priceCurrentName" style={{ fontSize: 18 }}>
             {name}
           </h3>
           <p className="st-priceCurrentMeta">
-            {state === "REQUESTED" && "Request received  -  our team is reviewing it."}
-            {state === "OFFERED" && `Elite is ready for you. ${summary}`}
-            {state === "ACTIVE" && `You're on Elite. ${summary}`}
+            {state === "REQUESTED" && t["billing.elite_requested"]}
+            {state === "OFFERED" && t["billing.elite_offered"].replace("{summary}", summary)}
+            {state === "ACTIVE" && t["billing.elite_active"].replace("{summary}", summary)}
             {(state === "REJECTED" || state === "DECLINED" || state === "EXPIRED" || state === "REVOKED") &&
-              `Previous ${state === "REJECTED" ? "request was not approved" : "grant ended"}${
-                grant?.feedback ? `  -  ${grant.feedback}` : ""
-              }. You can request again.`}
-            {state === "none" && `${summary}. By invitation  -  request it and our team reviews it.`}
+              t["billing.elite_prev_tail"]
+                .replace(
+                  "{reason}",
+                  state === "REJECTED"
+                    ? t["billing.elite_prev_rejected"]
+                    : t["billing.elite_prev_ended"]
+                )
+                .replace("{feedback}", grant?.feedback ? `  -  ${grant.feedback}` : "")}
+            {state === "none" && t["billing.elite_none"].replace("{summary}", summary)}
           </p>
         </div>
 
         <div className="st-eliteAction">
           {state === "REQUESTED" && (
             <span className="st-elitePending" role="status">
-              Under review
+              {t["billing.elite_under_review"]}
             </span>
           )}
 
@@ -172,7 +200,7 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
                 onClick={handleAccept}
                 disabled={busy !== null}
               >
-                {busy === "accept" ? "Switching…" : "Accept"}
+                {busy === "accept" ? t["billing.elite_switching"] : t["billing.elite_accept"]}
               </button>
               <button
                 type="button"
@@ -180,14 +208,14 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
                 onClick={() => void run("decline", { id: grant?.id })}
                 disabled={busy !== null}
               >
-                {busy === "decline" ? "Declining…" : "Not now"}
+                {busy === "decline" ? t["billing.elite_declining"] : t["billing.elite_not_now"]}
               </button>
             </>
           )}
 
           {state === "ACTIVE" && (
             <span className="st-eliteActive" role="status">
-              Active
+              {t["billing.elite_active_tag"]}
             </span>
           )}
 
@@ -200,10 +228,10 @@ export function EliteStrip({ plans, currentPlanName, onSwitched }: EliteStripPro
               disabled={busy !== null}
             >
               {busy === "request"
-                ? "Sending…"
+                ? t["billing.elite_sending"]
                 : state === "none"
-                  ? "Request an invite"
-                  : "Request again"}
+                  ? t["billing.elite_request_invite"]
+                  : t["billing.elite_request_again"]}
             </button>
           )}
         </div>

@@ -4,6 +4,7 @@ import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
 import { notifyUser } from "@/lib/notify";
+import { clampInt, clampLimit } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,6 +13,8 @@ export async function GET(request: NextRequest) {
     const admin = createAdminClient();
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.toLowerCase();
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 50);
 
     const { data: users, error } = await admin
       .from("User")
@@ -40,7 +43,11 @@ export async function GET(request: NextRequest) {
       })
       .filter((b) => !q || b.name.toLowerCase().includes(q) || b.handle.toLowerCase().includes(q));
 
-    return NextResponse.json({ brands: rows, total: rows.length });
+    const total = rows.length;
+    const start = (page - 1) * limit;
+    const paged = rows.slice(start, start + limit);
+
+    return NextResponse.json({ brands: paged, total, page, limit });
   } catch (error) {
     console.error("Admin brands API error:", error);
     return adminError(request, "Failed to fetch brands", 500);

@@ -1,7 +1,7 @@
 "use client";
 import { Avatar } from "@/lib/ui/Avatar";
 import { VerifiedBadge } from "@/lib/ui/Badge";
-import type { ProfileMe, TabId } from "../types";
+import { PROFILE_TABS, type ProfileMe, type TabId } from "../types";
 
 type ProfileHeaderProps = {
   me: ProfileMe;
@@ -13,18 +13,18 @@ type ProfileHeaderProps = {
 };
 
 export function ProfileHeader({ me, displayName, handle, bio, counts, onStatSelect }: ProfileHeaderProps) {
-  const verified = !!(me?.isVerified ?? me?.verified);
-  const stats: Array<{ id: TabId; value: number; label: string }> = [
-    { id: "posts", value: counts.posts, label: "Posts" },
-    { id: "liked", value: counts.liked, label: "Liked" },
-    { id: "saved", value: counts.saved, label: "Saved" },
-  ];
+  const verified = !!me?.isVerified;
+  const stats: Array<{ id: TabId; value: number; label: string }> = PROFILE_TABS.map((t) => ({
+    id: t.id,
+    value: counts[t.id],
+    label: t.label,
+  }));
   return (
     <>
       <div className="pf-identity">
         <div className="pf-avatar" aria-hidden>
           {me?.image ? (
-            <img src={me.image} alt={displayName} />
+            <img loading="lazy" decoding="async" src={me.image} alt={displayName} />
           ) : (
             <span>{displayName.slice(0, 1).toUpperCase()}</span>
           )}

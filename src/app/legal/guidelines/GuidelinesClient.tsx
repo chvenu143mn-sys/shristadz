@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, HeartHandshake, BadgeCheck, Scissors, ShieldAlert, Flag } from "lucide-react";
+import { useContent } from "@/lib/use-content";
 import "@/features/legal/legal.css";
 
 interface Section {
@@ -12,10 +13,16 @@ interface Section {
   paragraphs: string[];
 }
 
-const SECTIONS: Section[] = [
+const SECTION_DEFS: { id: string; icon: React.ReactNode }[] = [
+  { id: "authenticity", icon: <BadgeCheck size={18} /> },
+  { id: "respect", icon: <HeartHandshake size={18} /> },
+  { id: "content-safety", icon: <ShieldAlert size={18} /> },
+  { id: "intellectual-property", icon: <Scissors size={18} /> },
+  { id: "reporting", icon: <Flag size={18} /> },
+];
+
+const FALLBACK_SECTIONS: Omit<Section, "id" | "icon">[] = [
   {
-    id: "authenticity",
-    icon: <BadgeCheck size={18} />,
     heading: "Be Authentic",
     summary: "Real reviews, real products, real experiences.",
     paragraphs: [
@@ -26,20 +33,16 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    id: "respect",
-    icon: <HeartHandshake size={18} />,
     heading: "Be Respectful",
     summary: "Treat people the way you want to be treated.",
     paragraphs: [
       "No harassment, hate speech, targeted abuse, or personal attacks toward anyone in videos or comments.",
       "Do not share private information about others, including addresses, phone numbers, or financial details.",
       "Critique products freely, but attack ideas, not people.",
-      "Report harassment instead of engaging with it  -  reports are reviewed by our moderation team.",
+      "Report harassment instead of engaging with it - reports are reviewed by our moderation team.",
     ],
   },
   {
-    id: "content-safety",
-    icon: <ShieldAlert size={18} />,
     heading: "Keep Content Safe",
     summary: "What never belongs on Getnayi.",
     paragraphs: [
@@ -50,8 +53,6 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    id: "intellectual-property",
-    icon: <Scissors size={18} />,
     heading: "Respect Original Work",
     summary: "Only post what you have the right to share.",
     paragraphs: [
@@ -62,8 +63,6 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    id: "reporting",
-    icon: <Flag size={18} />,
     heading: "Report & Enforce",
     summary: "How violations are handled.",
     paragraphs: [
@@ -102,23 +101,54 @@ function Accordion({ section, isOpen }: { section: Section; isOpen: boolean }) {
 
 export default function GuidelinesClient() {
   const [openSection] = useState<string>("authenticity");
+  const fallbacks: Record<string, string> = {};
+  FALLBACK_SECTIONS.forEach((s, i) => {
+    fallbacks[`legal.guidelines.section.${i + 1}.heading`] = s.heading;
+    fallbacks[`legal.guidelines.section.${i + 1}.summary`] = s.summary;
+    s.paragraphs.forEach((p, j) => {
+      fallbacks[`legal.guidelines.section.${i + 1}.para.${j + 1}`] = p;
+    });
+  });
+  Object.assign(fallbacks, {
+    "legal.guidelines.title": "Community Guidelines",
+    "legal.guidelines.sub": "How we keep Getnayi authentic, respectful, and safe.",
+    "legal.guidelines.updated": "Last updated: August 2026",
+    "legal.guidelines.questions_heading": "Questions?",
+    "legal.guidelines.questions_prefix": "Contact ",
+    "legal.guidelines.questions_suffix": " and our team will respond within 5 business days.",
+  });
+  const { entries: t } = useContent(fallbacks);
+
+  const sections: Section[] = SECTION_DEFS.map((def, i) => {
+    const base = `legal.guidelines.section.${i + 1}`;
+    return {
+      ...def,
+      heading: t[`${base}.heading`],
+      summary: t[`${base}.summary`],
+      paragraphs: [1, 2, 3, 4]
+        .map((j) => t[`${base}.para.${j}`])
+        .filter((p): p is string => !!p),
+    };
+  });
+
   return (
     <main className="lg-shell lg-narrow">
-      <p className="lg-eyebrow">Legal</p>
-      <h1 className="lg-h1">Community Guidelines</h1>
-      <p className="lg-sub">How we keep Getnayi authentic, respectful, and safe.</p>
-      <p className="lg-caption">Last updated: August 2026</p>
+      <h1 className="lg-h1">{t["legal.guidelines.title"]}</h1>
+      <p className="lg-sub">{t["legal.guidelines.sub"]}</p>
+      <p className="lg-caption">{t["legal.guidelines.updated"]}</p>
 
       <div className="lg-stack">
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <Accordion key={section.id} section={section} isOpen={openSection === section.id} />
         ))}
       </div>
 
       <div className="lg-card" style={{ marginTop: 32 }}>
-        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>Questions?</h3>
+        <h3 className="lg-cardTitle" style={{ marginBottom: 8 }}>{t["legal.guidelines.questions_heading"]}</h3>
         <p className="lg-cardDesc">
-          Contact <a href="mailto:support@getnayi.com" className="lg-link">support@getnayi.com</a> and our team will respond within 5 business days.
+          {t["legal.guidelines.questions_prefix"]}
+          <a href="mailto:support@getnayi.com" className="lg-link">support@getnayi.com</a>
+          {t["legal.guidelines.questions_suffix"]}
         </p>
       </div>
     </main>

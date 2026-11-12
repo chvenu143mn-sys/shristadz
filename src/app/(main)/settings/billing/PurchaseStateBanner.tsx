@@ -5,6 +5,7 @@ import { planDisplayName } from "@/lib/plan-presentation";
 import type { PlanOffer } from "@/lib/plan-presentation";
 import type { BillingCycle } from "@/lib/pricing-types";
 import { Sparkles } from "lucide-react";
+import { useContent } from "@/lib/use-content";
 
 type PurchaseState =
   | { kind: "idle" }
@@ -19,16 +20,33 @@ interface PurchaseStateBannerProps {
 }
 
 export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseStateBannerProps) {
+  const { entries: t } = useContent({
+    "billing.success_title": "Your plan is active",
+    "billing.success_mandate": "Approve the UPI mandate in your banking app and your plan activates automatically.",
+    "billing.success_confirmed": "Your subscription is active - the plan card below now reflects your live plan.",
+    "billing.go_billing": "Go to billing",
+    "billing.checkout_starting": "Starting checkout…",
+    "billing.checkout_opening": "Opening the payment page for {plan} - {cycle}.",
+    "billing.cycle_yearly": "yearly",
+    "billing.cycle_monthly": "monthly",
+    "billing.confirming_title": "Payment received - confirming your plan",
+    "billing.confirming_text":
+      "Confirmation can take a little time. If your plan doesn't activate shortly, the webhook will complete it automatically.",
+    "billing.failed_title": "Payment received - confirmation delayed",
+    "billing.failed_text":
+      "Your payment was received but confirmation is delayed. Your plan activates automatically once the webhook lands. No need to retry.",
+  });
+
   if (purchaseState.kind === "success") {
     return (
       <section className="st-priceCurrent" role="status">
         <div className="st-priceCurrentTop">
           <div>
-            <h2 className="st-priceCurrentName">Your plan is active</h2>
+            <h2 className="st-priceCurrentName">{t["billing.success_title"]}</h2>
             <p className="st-priceCurrentMeta">
               {purchaseState.status === "mandate"
-                ? "Approve the UPI mandate in your banking app and your plan activates automatically."
-                : "Your subscription is active  -  the plan card below now reflects your live plan."}
+                ? t["billing.success_mandate"]
+                : t["billing.success_confirmed"]}
             </p>
           </div>
           <button
@@ -36,7 +54,7 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
             className="st-btn st-btn--secondary st-btn--sm"
             onClick={() => { window.location.reload(); }}
           >
-            Go to billing
+            {t["billing.go_billing"]}
           </button>
         </div>
       </section>
@@ -50,10 +68,11 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
           <Sparkles size={18} strokeWidth={2} aria-hidden />
         </div>
         <div className="st-processingBody">
-          <h2 className="st-processingTitle">Starting checkout…</h2>
+          <h2 className="st-processingTitle">{t["billing.checkout_starting"]}</h2>
           <p className="st-processingText">
-            Opening the payment page for {planDisplayName(purchaseState.plan)}  - 
-            {effectiveCycle === "annual" ? "yearly" : "monthly"}.
+            {t["billing.checkout_opening"]
+              .replace("{plan}", planDisplayName(purchaseState.plan))
+              .replace("{cycle}", effectiveCycle === "annual" ? t["billing.cycle_yearly"] : t["billing.cycle_monthly"])}
           </p>
         </div>
       </section>
@@ -67,11 +86,8 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
           <Sparkles size={18} strokeWidth={2} aria-hidden />
         </div>
         <div className="st-processingBody">
-          <h2 className="st-processingTitle">Payment received  -  confirming your plan</h2>
-          <p className="st-processingText">
-            Confirmation can take a little time. If your plan doesn&apos;t activate shortly,
-            the webhook will complete it automatically.
-          </p>
+          <h2 className="st-processingTitle">{t["billing.confirming_title"]}</h2>
+          <p className="st-processingText">{t["billing.confirming_text"]}</p>
         </div>
       </section>
     );
@@ -84,16 +100,14 @@ export function PurchaseStateBanner({ purchaseState, effectiveCycle }: PurchaseS
           <Sparkles size={20} strokeWidth={2} aria-hidden />
         </div>
         <div className="st-dunBody">
-          <h2 className="st-dunTitle">Payment received  -  confirmation delayed</h2>
-          <p className="st-dunText">
-            Your payment was received but confirmation is delayed. Your plan activates
-            automatically once the webhook lands. No need to retry.
-          </p>
+          <h2 className="st-dunTitle">{t["billing.failed_title"]}</h2>
+          <p className="st-dunText">{t["billing.failed_text"]}</p>
         </div>
       </section>
     );
   }
 
   void planDisplayName;
+  void (null as unknown as PlanOffer);
   return null;
 }

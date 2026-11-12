@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Search, AlertTriangle } from "lucide-react";
 import { cn } from "@/utils/cn";
 
-const eventFilters = ["all", "visit", "signup", "activated"] as const;
+const eventFilters = ["all", "visit", "signup"] as const;
 
 type ReferralEventRow = {
   id: string;
@@ -44,10 +44,7 @@ type ReferralUserRow = {
 type Funnel = {
   visits: number;
   signups: number;
-  activated: number;
   visitToSignupRate: number;
-  signupToActivatedRate: number;
-  visitToActivatedRate: number;
 };
 
 export default function ReferralsPage() {
@@ -72,8 +69,8 @@ export default function ReferralsPage() {
       const res = await fetch(`/api/referrals?${params}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        const evs: ReferralEventRow[] = data.events ?? data.referral_events ?? [];
-        const us: ReferralUserRow[] = data.users ?? data.referralUsers ?? [];
+        const evs: ReferralEventRow[] = data.events ?? [];
+        const us: ReferralUserRow[] = data.users ?? [];
         setEvents(evs);
         setUsers(us);
         setTotal(data.total ?? evs.length);
@@ -211,31 +208,25 @@ export default function ReferralsPage() {
 
   const visits = funnel?.visits ?? 0;
   const signups = funnel?.signups ?? 0;
-  const activated = funnel?.activated ?? 0;
   const visitToSignup = funnel?.visitToSignupRate ?? (visits ? Math.round((signups / visits) * 1000) / 10 : 0);
-  const signupToActivated = funnel?.signupToActivatedRate ?? (signups ? Math.round((activated / signups) * 1000) / 10 : 0);
 
   return (
     <>
-      <PageHeader title="Referrals" description="Invite-to-earn loop  -  visit → signup → activated. Fraud = self-referral." />
+      <PageHeader title="Referrals" description="Invite-to-earn loop  -  captured visit → signup. Fraud = self-referral." />
 
-      <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-4">
-        <StatCard label="Visits" value={loading && !funnel ? " - " : String(visits)} />
+      <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-3">
+        <StatCard label="Captured visits" value={loading && !funnel ? " - " : String(visits)} />
         <StatCard label="Signups" value={loading && !funnel ? " - " : String(signups)} />
-        <StatCard label="Activated" value={loading && !funnel ? " - " : String(activated)} />
         <StatCard label="Visit → Signup" value={loading && !funnel ? " - " : `${visitToSignup}%`} delta={visits ? `${signups}/${visits}` : undefined} />
       </div>
 
       {funnel && (
         <div className="mb-6 flex flex-wrap items-center gap-2 rounded-rmd border border-line bg-surface px-4 py-3 text-label">
           <span className="font-medium text-ink">Funnel</span>
-          <span className="text-ink-2">{visits} visits</span>
+          <span className="text-ink-2">{visits} captured visits</span>
           <span className="text-ink-3">→</span>
           <span className="text-ink-2">{signups} signups</span>
           <span className="rounded-full bg-accent-soft px-2 py-0.5 text-micro font-medium text-accent">{visitToSignup}%</span>
-          <span className="text-ink-3">→</span>
-          <span className="text-ink-2">{activated} activated</span>
-          <span className="rounded-full bg-white/8 px-2 py-0.5 text-micro font-medium text-ink-2">{signupToActivated}%</span>
           {fraudCount > 0 && (
             <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-like/10 px-2.5 py-1 text-micro font-medium text-error">
               <AlertTriangle size={13} />

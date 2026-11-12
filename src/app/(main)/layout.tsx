@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { SideNav } from "@/components/navigation/BottomNav";
+import { LegalFooter } from "@/components/navigation/LegalFooter";
 import { AppBadge } from "@/components/pwa/AppBadge";
 import { ReferralAutoClaim } from "@/components/landing/ReferralAutoClaim";
 import { PolicyUpdateManager } from "@/features/legal/PolicyUpdateManager";
@@ -24,7 +25,10 @@ export default async function MainLayout({ children }: { children: React.ReactNo
     <div className="sh-root" data-flow-guarded="1">
       <ReferralAutoClaim />
       <SideNav />
-      <div className="sh-main" id="main" tabIndex={-1}>{children}</div>
+      <div className="sh-main" id="main" tabIndex={-1}>
+        {children}
+        <LegalFooter />
+      </div>
       <AppBadge />
       <PolicyUpdateManager />
     </div>

@@ -11,6 +11,7 @@ import { verifyTurnstileToken, turnstileBlockedReason } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
 import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import { isBreachedPassword, BREACHED_PASSWORD_ERROR } from "@/lib/password-breach";
+import { ADULT_AGE, MIN_SIGNUP_AGE } from "@/lib/legal-constants";
 import { USERNAME_PATTERN } from "@/lib/validate";
 import {
   clearNotRequiredMfaSession,
@@ -31,6 +32,8 @@ import {
   rateLimit,
 } from "@/lib/rate-limit";
 
+const RESEND_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export type AuthResult = {
   error?: string;
   success?: boolean;
@@ -42,6 +45,8 @@ export type AuthResult = {
   otpRequired?: boolean;
   /** Server-decided post-auth destination (only when success). */
   redirectTo?: string;
+  /** True when the server applied a resend cooldown (MFA email codes). */
+  cooldown?: boolean;
 };
 
 function getSiteUrl(): string {
@@ -303,6 +308,25 @@ async function recordLoginDevice(
   }
 }
 
+function parseBirthDate(formData: FormData): Date | null {
+  const day = Number(formData.get("birthDay"));
+  const month = Number(formData.get("birthMonth"));
+  const year = Number(formData.get("birthYear"));
+  if (!day || !month || !year) return null;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null;
+  if (year < 1900 || year > new Date().getUTCFullYear()) return null;
+  return d;
+}
+
+function ageInYears(birthDate: Date): number {
+  const now = new Date();
+  let age = now.getUTCFullYear() - birthDate.getUTCFullYear();
+  const m = now.getUTCMonth() - birthDate.getUTCMonth();
+  if (m < 0 || (m === 0 && now.getUTCDate() < birthDate.getUTCDate())) age--;
+  return age;
+}
+
 export async function signUpWithPassword(
   _prev: AuthResult,
   formData: FormData
@@ -311,6 +335,17 @@ export async function signUpWithPassword(
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+
+  // India (DPDP Act, 2023) age gate: under-13 is blocked, 13–17 requires
+  // guardian consent. Birth date is stored so analytics can be suppressed
+  // for minors (isMinor).
+  const birthDate = parseBirthDate(formData);
+  if (!birthDate) return { error: "Enter a valid date of birth." };
+  const age = ageInYears(birthDate);
+  if (age < MIN_SIGNUP_AGE) return { error: "Getnayi is only for people aged 13 and older." };
+  if (age < ADULT_AGE && String(formData.get("guardianConsent") ?? "") !== "true") {
+    return { error: "If you are under 18, a parent or guardian must consent to your use of Getnayi." };
+  }
 
   if (!name || !username || !email || !password) return { error: "Fill in all fields." };
   if (!USERNAME_PATTERN.test(username)) return { error: "Username must be 3–30 lowercase letters, numbers, or underscores." };
@@ -342,7 +377,7 @@ export async function signUpWithPassword(
     email,
     password,
     options: {
-      data: { name, username },
+      data: { name, username, birthDate: birthDate.toISOString().slice(0, 10) },
       emailRedirectTo: `${origin}/auth/callback?type=signup`,
     },
   });
@@ -386,12 +421,49 @@ export async function signUpWithPassword(
     if (onboardingError) {
       console.error("[signUp] complete_my_onboarding failed:", onboardingError.message);
     }
+    // Persist the birth date (auth metadata -> User.birthDate). Best-effort,
+    // same as onboarding; the auth callback retries it for confirmed-email users.
+    try {
+      await supabase.rpc("sync_my_signup_birth_date");
+    } catch (syncError) {
+      console.error("[signUp] sync_my_signup_birth_date failed:", syncError);
+    }
     revalidatePath("/", "layout");
     return { success: true }; // client will redirect to /feed
   }
 
-  // Supabase requires email confirmation  -  tell the client
-  return { requiresEmailConfirmation: true, error: "Check your email to confirm your account, then sign in." };
+  // Supabase requires email confirmation  -  tell the client. GoTrue only
+  // confirms the REQUEST was accepted; inbox delivery is asynchronous and is
+  // never assumed (sender/provider configuration gates it).
+  return { requiresEmailConfirmation: true, error: "We've accepted your signup. If this email is new, check your inbox to confirm — otherwise sign in." };
+}
+
+export async function resendVerificationEmail(
+  _prev: AuthResult,
+  formData: FormData
+): Promise<AuthResult> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return { error: "Enter your email address." };
+  if (!RESEND_EMAIL_RE.test(email)) return { error: "That doesn't look like a valid email address." };
+
+  if (await isRateLimited("signup-resend", [SIGNUP])) {
+    return { error: "Too many resend requests. Try again later." };
+  }
+
+  const supabase = await createClient();
+  try {
+    const { error } = await supabase.auth.resend({ type: "signup", email });
+    if (error) {
+      console.error("[resendVerificationEmail] error:", error.message);
+      return { error: friendlyAuthError(error.message) ?? "Unable to send verification email. Please try again." };
+    }
+  } catch (err) {
+    console.error("[resendVerificationEmail] network failure:", err);
+    return { error: "Network error while sending the email. Check your connection and try again." };
+  }
+
+  // Accepted by GoTrue — delivery is asynchronous; never claim receipt.
+  return { success: true };
 }
 
 export async function resetPassword(_prev: AuthResult, formData: FormData): Promise<AuthResult> {
@@ -443,6 +515,63 @@ export async function updatePassword(_prev: AuthResult, formData: FormData): Pro
   await clearPendingMfaSession();
   await clearNotRequiredMfaSession();
   return { signedOut: true };
+}
+
+export async function completeGoogleProfile(
+  _prev: AuthResult,
+  formData: FormData
+): Promise<AuthResult> {
+  const name = String(formData.get("name") ?? "").trim();
+  const username = String(formData.get("username") ?? "").trim().toLowerCase();
+
+  if (!name) return { error: "Enter your name." };
+  if (!USERNAME_PATTERN.test(username)) {
+    return { error: "Username must be 3–30 lowercase letters, numbers, or underscores." };
+  }
+
+  // DOB is collected for Google signups so the DPDP under-18 guard (grant_
+  // consent + isMinor) applies to every account, not just email/password.
+  const birthDate = parseBirthDate(formData);
+  if (!birthDate) return { error: "Enter a valid date of birth." };
+  const age = ageInYears(birthDate);
+  if (age < MIN_SIGNUP_AGE) return { error: "Getnayi is only for people aged 13 and older." };
+  if (age < ADULT_AGE && String(formData.get("guardianConsent") ?? "") !== "true") {
+    return { error: "If you are under 18, a parent or guardian must consent to your use of Getnayi." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("complete_google_profile", {
+    p_name: name,
+    p_username: username,
+    p_birth_date: birthDate.toISOString().slice(0, 10),
+    p_guardian_consent: age < ADULT_AGE,
+  });
+  if (error) {
+    console.error("[completeGoogleProfile] RPC error:", error.message);
+    return { error: "We couldn't save your profile. Please try again." };
+  }
+  const result = data as { ok?: boolean; error?: string } | null;
+  if (!result?.ok) {
+    if (result?.error === "username_taken") {
+      return { error: "That username is already taken." };
+    }
+    if (result?.error === "username_pattern") {
+      return { error: "Username must be 3–30 lowercase letters, numbers, or underscores." };
+    }
+    if (result?.error === "birth_required") {
+      return { error: "Enter a valid date of birth." };
+    }
+    if (result?.error === "birth_under13") {
+      return { error: "Getnayi is only for people aged 13 and older." };
+    }
+    if (result?.error === "guardian_required") {
+      return { error: "If you are under 18, a parent or guardian must consent to your use of Getnayi." };
+    }
+    return { error: "We couldn't save your profile. Please try again." };
+  }
+
+  revalidatePath("/", "layout");
+  return { success: true };
 }
 
 export async function signInWithGoogle(redirectPath?: string) {

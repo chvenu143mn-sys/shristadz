@@ -150,7 +150,7 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/getnayi-mark.svg" alt="" width={22} height={22} style={{ width: 22, height: 22, display: "block" }} />
+            <img loading="lazy" decoding="async" src="/brand/getnayi-mark.svg" alt="" width={22} height={22} style={{ width: 22, height: 22, display: "block" }} />
             <h2 style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em", color: colors.ink }}>Share on Getnayi</h2>
           </div>
           <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="ui-sheet-close">
@@ -163,7 +163,7 @@ export function ShareSheet({ open, onOpenChange, title, url, context, creatorHan
             <div style={{ display: "flex", gap: 12, padding: 12 }}>
               {(thumbnailUrl || productImage) && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={(productImage || thumbnailUrl) as string} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: colors.surface2, flex: "none" }} />
+                <img loading="lazy" decoding="async" src={(productImage || thumbnailUrl) as string} alt="" width={56} height={56} style={{ width: 56, height: 56, borderRadius: 10, objectFit: "cover", background: colors.surface2, flex: "none" }} />
               )}
               <div style={{ minWidth: 0, flex: 1 }}>
                 {context && <p style={{ margin: 0, fontSize: 12, fontWeight: 600, lineHeight: 1.35, color: colors.ink }}>{context}</p>}

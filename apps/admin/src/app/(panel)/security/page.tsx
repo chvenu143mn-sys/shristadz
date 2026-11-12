@@ -9,29 +9,12 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
 import { beginMfaSetup, confirmMfaSetup, disableMfa, generateMfaRecoveryCodes } from "@/lib/supabase/actions";
+import { SECURITY_EVENT_LABELS, SECURITY_EVENT_TYPES, type SecurityEventType } from "@/lib/security-log";
 
 type SecurityEvent = {
   id: string;
   time: string;
-  event_type:
-    | "rate_limit_blocked"
-    | "gate_failed"
-    | "admin_login_failed"
-    | "admin_login"
-    | "new_device_login"
-    | "password_changed"
-    | "email_changed"
-    | "identity_linked"
-    | "identity_unlinked"
-    | "mfa_enabled"
-    | "mfa_disabled"
-    | "mfa_verify_failed"
-    | "webhook_signature_invalid"
-    | "payment_mismatch"
-    | "plan_transition_rejected"
-    | "subscription_activated"
-    | "subscription_denied"
-    | "subscription_reconciled";
+  event_type: SecurityEventType;
   scope: string;
   key: string;
   count: number;
@@ -46,50 +29,11 @@ type Stats = {
   logins24h: number;
 };
 
-const eventFilters = [
-  "all",
-  "rate_limit_blocked",
-  "gate_failed",
-  "admin_login_failed",
-  "mfa_verify_failed",
-  "admin_login",
-  "new_device_login",
-  "password_changed",
-  "email_changed",
-  "identity_linked",
-  "identity_unlinked",
-  "mfa_enabled",
-  "mfa_disabled",
-  "webhook_signature_invalid",
-  "payment_mismatch",
-  "plan_transition_rejected",
-  "subscription_activated",
-  "subscription_denied",
-  "subscription_reconciled",
-] as const;
+const eventFilters = ["all", ...SECURITY_EVENT_TYPES] as const;
 
-const eventLabels: Record<SecurityEvent["event_type"], string> = {
-  rate_limit_blocked: "Rate limit blocked",
-  gate_failed: "Gate blocked",
-  admin_login_failed: "Login failed",
-  admin_login: "Login success",
-  new_device_login: "New device login",
-  password_changed: "Password changed",
-  email_changed: "Email changed",
-  identity_linked: "Account linked",
-  identity_unlinked: "Account unlinked",
-  mfa_enabled: "MFA enabled",
-  mfa_disabled: "MFA disabled",
-  mfa_verify_failed: "MFA verify failed",
-  webhook_signature_invalid: "Webhook signature invalid",
-  payment_mismatch: "Payment mismatch",
-  plan_transition_rejected: "Plan transition rejected",
-  subscription_activated: "Subscription activated",
-  subscription_denied: "Subscription denied",
-  subscription_reconciled: "Subscription reconciled",
-};
+const eventLabels = SECURITY_EVENT_LABELS;
 
-function eventColor(type: SecurityEvent["event_type"]): string {
+function eventColor(type: SecurityEventType): string {
   if (type === "admin_login" || type === "subscription_activated") return "text-success";
   if (
     type === "new_device_login" ||
@@ -277,7 +221,10 @@ function MfaSection() {
   const [disabling, setDisabling] = useState(false);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   const [generatingCodes, setGeneratingCodes] = useState(false);
-  const [recoveryError, setRecoveryError] = useState("");
+  const [codesError, setCodesError] = useState("");
+  const [disableCode, setDisableCode] = useState("");
+  const [disableError, setDisableError] = useState("");
+  const [codesCode, setCodesCode] = useState("");
   const [pendingDisable, setPendingDisable] = useState(false);
   const [pendingCodes, setPendingCodes] = useState(false);
 
@@ -304,14 +251,21 @@ function MfaSection() {
   }
 
   async function onDisable() {
-    setDisabling(true);
-    setPendingDisable(false);
-    const res = await disableMfa();
-    setDisabling(false);
-    if (res.error) {
-      setSetupError(res.error);
+    const code = disableCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setDisableError("Enter your 6-digit authenticator code.");
       return;
     }
+    setDisabling(true);
+    setDisableError("");
+    const res = await disableMfa(code);
+    setDisabling(false);
+    if (res.error) {
+      setDisableError(res.error);
+      return;
+    }
+    setPendingDisable(false);
+    setDisableCode("");
     setEnabled(false);
     setSecret(null);
     setOtpauthUrl(null);
@@ -329,15 +283,21 @@ function MfaSection() {
   }
 
   async function onGenerateCodes() {
-    setGeneratingCodes(true);
-    setPendingCodes(false);
-    setRecoveryError("");
-    const res = await generateMfaRecoveryCodes();
-    setGeneratingCodes(false);
-    if ("error" in res) {
-      setRecoveryError(res.error);
+    const code = codesCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setCodesError("Enter your 6-digit authenticator code.");
       return;
     }
+    setGeneratingCodes(true);
+    setCodesError("");
+    const res = await generateMfaRecoveryCodes(code);
+    setGeneratingCodes(false);
+    if ("error" in res) {
+      setCodesError(res.error);
+      return;
+    }
+    setPendingCodes(false);
+    setCodesCode("");
     setRecoveryCodes(res.codes);
   }
 
@@ -370,7 +330,7 @@ function MfaSection() {
           <p className="text-micro text-ink-3">
             Your admin login requires a 6-digit authenticator code.
           </p>
-          <Button variant="secondary" size="sm" onClick={() => setPendingDisable(true)} disabled={disabling}>
+          <Button variant="secondary" size="sm" onClick={() => { setDisableError(""); setPendingDisable(true); }} disabled={disabling}>
             {disabling ? "Disabling…" : "Disable MFA"}
           </Button>
         </div>
@@ -433,9 +393,8 @@ function MfaSection() {
             Use a recovery code to sign in if you lose your authenticator. Each code is single-use. We show them to you
             once  -  copy them somewhere safe (password manager, locked note).
           </p>
-          {recoveryError && <p className="pb-2 text-micro font-medium text-error">{recoveryError}</p>}
           {!recoveryCodes ? (
-            <Button variant="secondary" size="sm" onClick={() => setPendingCodes(true)} disabled={generatingCodes}>
+            <Button variant="secondary" size="sm" onClick={() => { setCodesError(""); setPendingCodes(true); }} disabled={generatingCodes}>
               {generatingCodes ? "Generating…" : "Generate recovery codes"}
             </Button>
           ) : (
@@ -465,6 +424,21 @@ function MfaSection() {
           <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
             This account will no longer require an authenticator code at login.
           </p>
+          <div style={{ marginTop: 14 }}>
+            <Field label="Authenticator code">
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={6}
+                placeholder="000000"
+                className={inputClass}
+                value={disableCode}
+                onChange={(e) => setDisableCode(e.target.value)}
+              />
+            </Field>
+          </div>
+          {disableError && <p role="alert" className="pt-2 text-micro font-medium text-error">{disableError}</p>}
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <Button variant="secondary" fullWidth onClick={() => setPendingDisable(false)}>
               Keep
@@ -488,6 +462,21 @@ function MfaSection() {
           <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
             Any previously generated codes stop working immediately.
           </p>
+          <div style={{ marginTop: 14 }}>
+            <Field label="Authenticator code">
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={6}
+                placeholder="000000"
+                className={inputClass}
+                value={codesCode}
+                onChange={(e) => setCodesCode(e.target.value)}
+              />
+            </Field>
+          </div>
+          {codesError && <p role="alert" className="pt-2 text-micro font-medium text-error">{codesError}</p>}
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <Button variant="secondary" fullWidth onClick={() => setPendingCodes(false)}>
               Keep

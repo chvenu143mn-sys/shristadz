@@ -71,23 +71,23 @@
 .br-postdeal:hover { background: var(--br-surface-2); border-color: var(--br-line-strong); }
 
 .br-shell { max-width: 720px; margin: 0 auto; }
-.br-center { display: flex; flex-direction: column; align-items: center; padding: 12px 16px 8px; text-align: center; }
+.br-center { display: flex; flex-direction: column; align-items: center; padding: 8px 16px 8px; text-align: center; }
 .br-avatar-wrap { position: relative; flex: none; }
 .br-avatar {
-  width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: var(--br-surface-2);
+  width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: var(--br-surface-2);
   border: 2px solid var(--br-bg); box-shadow: 0 4px 20px rgba(0,0,0,.4); display: block;
 }
-.br-avatar-fallback { width: 84px; height: 84px; border-radius: 50%; background: var(--br-surface-2); border: 2px solid var(--br-bg); display: flex; align-items: center; justify-content: center; color: var(--br-ink-3); font-weight: 700; }
+.br-avatar-fallback { width: 76px; height: 76px; border-radius: 50%; background: var(--br-surface-2); border: 2px solid var(--br-bg); display: flex; align-items: center; justify-content: center; color: var(--br-ink-3); font-weight: 700; }
 .br-verified-badge {
   position: absolute; right: -2px; bottom: -2px;
   display: flex; align-items: center; justify-content: center;
   width: 24px; height: 24px; border-radius: 50%;
   background: var(--color-verified); color: var(--color-bg); border: 2px solid var(--br-bg);
 }
-.br-name { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--br-ink); }
+.br-name { margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--br-ink); }
 .br-verified-line { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--br-ink); }
-.br-desc { margin-top: 8px; max-width: 420px; font-size: 14px; line-height: 1.5; color: var(--br-ink-2); }
-.br-follow-row { margin-top: 16px; display: flex; width: 100%; max-width: 320px; gap: 8px; }
+.br-desc { margin-top: 6px; max-width: 420px; font-size: 14px; line-height: 1.5; color: var(--br-ink-2); }
+.br-follow-row { margin-top: 12px; display: flex; width: 100%; max-width: 320px; gap: 8px; }
 .br-btn-follow {
   flex: 1; height: 44px; border-radius: 999px; border: 0; font-size: 13px; font-weight: 700; cursor: pointer;
   transition: background 150ms ease, transform 120ms ease;
@@ -98,15 +98,15 @@
 .br-btn-follow:active { transform: scale(0.98); }
 .br-btn-follow:disabled { opacity: .5; cursor: default; transform: none; }
 
-.br-stats { margin: 16px 16px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.br-stats { margin: 12px 16px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .br-stat {
   border: 1px solid var(--br-line); background: var(--br-surface); border-radius: var(--br-radius);
-  padding: 12px; text-align: center;
+  padding: 10px; text-align: center;
 }
 .br-stat strong { display: block; font-size: 18px; font-weight: 700; color: var(--br-ink); font-variant-numeric: tabular-nums; }
 .br-stat span { display: block; margin-top: 2px; font-size: 12px; color: var(--br-ink-3); }
 
-.br-tabbar { margin-top: 24px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--br-line); padding: 0 16px 8px; }
+.br-tabbar { margin-top: 16px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--br-line); padding: 0 16px 8px; }
 .br-tabbar-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--br-ink-2); }
 
 .br-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding-top: 2px; }
@@ -122,7 +122,7 @@
 }
 .br-tile-title { font-size: 11px; color: var(--br-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.br-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 16px; text-align: center; }
+.br-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 16px; text-align: center; }
 .br-empty-title { font-size: 16px; font-weight: 700; color: var(--br-ink); }
 .br-empty-sub { margin-top: 6px; font-size: 13px; color: var(--br-ink-3); }
 .br-empty-btn { margin-top: 14px; height: 44px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--br-line); background: var(--br-surface-2); color: var(--br-ink); font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; }

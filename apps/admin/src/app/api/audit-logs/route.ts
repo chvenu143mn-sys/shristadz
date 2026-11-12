@@ -2,20 +2,31 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-
-const LIMIT = 500;
+import { clampInt, clampLimit } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
     const auth = await requireAdminWithRateLimit(request);
     if ("error" in auth) return auth.error;
 
+    const { searchParams } = new URL(request.url);
+    const page = clampInt(searchParams.get("page"), 1);
+    const limit = clampLimit(searchParams.get("limit"), 100, 25);
+    const offset = (page - 1) * limit;
+    const actionFilter = searchParams.get("action");
+
     const admin = createAdminClient();
-    const { data: entries, error } = await admin
+    let query = admin
       .from("admin_audit_log")
-      .select("id, created_at, admin_id, action, resource_type, resource_id, after, ip")
+      .select("id, created_at, admin_id, action, resource_type, resource_id, after, ip", { count: "exact" })
       .order("created_at", { ascending: false })
-      .limit(LIMIT);
+      .range(offset, offset + limit - 1);
+
+    if (actionFilter && actionFilter !== "all") {
+      query = query.ilike("action", `%${actionFilter}%`);
+    }
+
+    const { data: entries, error, count } = await query;
     if (error) throw error;
 
     const missingBefore = (entries ?? []).filter((e) => e.after == null).map((e) => e.id);
@@ -56,7 +67,7 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ entries: rows, total: rows.length, limit: LIMIT });
+    return NextResponse.json({ entries: rows, total: count ?? 0, page, limit });
   } catch (error) {
     console.error("Admin audit logs API error:", error);
     return adminError(request, "Failed to fetch audit logs", 500);

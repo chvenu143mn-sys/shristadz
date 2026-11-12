@@ -3,13 +3,14 @@ import { loadTrending } from "@/features/discover/loadTrending";
 import { apiVideo, apiCreatorCard, apiBrandCard, apiProduct } from "@/features/feed/mappers";
 import { TrendingNext } from "@/features/trending/TrendingNext";
 import "@/features/trending/trending.css";
+import { colors as C } from "@/design-system";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Trending Products - Viral Product Videos",
   description:
-    "Check out what's trending on Getnay  -  India's video-first social commerce platform. Discover viral product reviews, popular tutorials, and trending Indian brands. Find products that are getting lots of views and likes right now.",
+    "See what's trending on Getnayi: viral product reviews, tutorials, and popular Indian brands right now.",
   keywords: [
     "trending products India",
     "viral products",
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Trending Products - Viral Product Videos | Getnayi",
     description:
-      "Discover what's trending on India's video-first social commerce platform  -  viral product reviews and popular Indian brands.",
+      "What's trending on Getnayi: viral product reviews and popular Indian brands.",
     type: "website",
     siteName: "Getnayi",
     locale: "en_IN",
@@ -44,18 +45,20 @@ export default async function TrendingPage() {
     loadError = true;
   }
   return (
-    <TrendingNext
-      loadError={loadError}
-      videos={data.videos.map(apiVideo)}
-      products={data.products.map((p) => {
-        const mapped = apiProduct(
-          { id: p.id, title: p.title, url: p.url, price: p.price, imageUrl: p.imageUrl },
-          null
-        );
-        return { ...mapped, brand: p.brand, videoId: p.videoId };
-      })}
-      creators={data.topCreators.map(apiCreatorCard)}
-      brands={data.topBrands.map(apiBrandCard)}
-    />
+    <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+      <TrendingNext
+        loadError={loadError}
+        videos={data.videos.map(apiVideo)}
+        products={data.products.map((p) => {
+          const mapped = apiProduct(
+            { id: p.id, title: p.title, url: p.url, price: p.price, imageUrl: p.imageUrl },
+            null
+          );
+          return { ...mapped, brand: p.brand, videoId: p.videoId };
+        })}
+        creators={data.topCreators.map(apiCreatorCard)}
+        brands={data.topBrands.map(apiBrandCard)}
+      />
+    </div>
   );
 }

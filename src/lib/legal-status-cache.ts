@@ -5,6 +5,16 @@ import { isSessionCookieName } from "@/lib/cookies";
 const STATUS_CACHE_TTL_MS = 30_000;
 const STATUS_CACHE_MAX_ENTRIES = 200;
 
+// Invalidation model:
+//  - Same-instance: invalidated on accept (/api/legal/accept) and on consent
+//    grant/withdraw (/api/legal/consent), keyed per user (session cookie hash).
+//  - Cross-instance: this is an in-memory per-instance cache. There is no
+//    distributed cache (Redis etc.) in the architecture, and introducing one
+//    for this purpose is out of scope. The 30s TTL bounds the residual
+//    staleness window on other warm instances; the UI re-fetches status after
+//    any local mutation, so the user-visible surface is always fresh on the
+//    instance that performed the action.
+
 type CacheEntry = { expires: number; body: string };
 
 // Route handlers can land in separate bundles, so the cache is parked on

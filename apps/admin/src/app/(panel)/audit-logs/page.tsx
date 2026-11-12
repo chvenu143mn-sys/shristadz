@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import { Button } from "@/lib/ui/Button";
 import { cn } from "@/utils/cn";
 
 type AuditLogRow = {
@@ -28,9 +29,14 @@ export default function AuditLogsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<(typeof actionFilters)[number]>("all");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   const load = useCallback(() => {
-    fetch("/api/audit-logs")
+    const params = new URLSearchParams({ page: String(page), limit: "50" });
+    if (filter !== "all") params.set("action", filter);
+    fetch(`/api/audit-logs?${params.toString()}`)
       .then((res) => {
         setLoading(true);
         return res.json();
@@ -41,25 +47,24 @@ export default function AuditLogsPage() {
           return;
         }
         setLogs(data.entries ?? []);
+        setTotal(data.total ?? 0);
+        setTotalPages(Math.max(1, Math.ceil((data.total ?? 0) / 50)));
       })
       .catch((err) => {
         console.error(err);
         setError("Failed to load audit logs");
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [filter, page]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const rows = useMemo(
-    () =>
-      filter === "all"
-        ? logs
-        : logs.filter((l) => l.action.toLowerCase().includes(filter)),
-    [logs, filter]
-  );
+  const setFilterAndReset = useCallback((f: (typeof actionFilters)[number]) => {
+    setFilter(f);
+    setPage(1);
+  }, []);
 
   const columns: Column<AuditLogRow>[] = [
     {
@@ -101,7 +106,7 @@ export default function AuditLogsPage() {
           <button
             key={f}
             type="button"
-            onClick={() => setFilter(f)}
+            onClick={() => setFilterAndReset(f)}
             className={cn(
               "rounded-full border px-3 py-1.5 text-micro font-medium capitalize transition-colors duration-state ease-calm",
               filter === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -113,12 +118,26 @@ export default function AuditLogsPage() {
       </div>
       {error ? (
         <p className="py-12 text-center text-micro text-error">{error}</p>
-      ) : loading ? (
+      ) : loading && logs.length === 0 ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading audit logs…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(l) => l.id} virtual empty={filter === "all" ? "No audit entries yet" : `No ${filter} actions`} />
-          <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {logs.length} entries</p>
+          <DataTable columns={columns} rows={logs} rowKey={(l) => l.id} virtual empty={filter === "all" ? "No audit entries yet" : `No ${filter} actions`} />
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+            <p className="text-micro text-ink-3">
+              Showing {logs.length} of {total} entries {totalPages > 1 ? `· page ${page} of ${totalPages}` : ""}
+            </p>
+            {totalPages > 1 && (
+              <div className="flex gap-1.5">
+                <Button variant="secondary" size="sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                  Previous
+                </Button>
+                <Button variant="secondary" size="sm" disabled={page >= totalPages || loading} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>
+                  Next
+                </Button>
+              </div>
+            )}
+          </div>
         </>
       )}
     </>

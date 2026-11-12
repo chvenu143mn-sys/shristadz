@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { PriorityBadge } from "@/components/admin/PriorityBadge";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { Play, Check, Trash2 } from "lucide-react";
+import { Play, Check, Trash2, Eye } from "lucide-react";
 import { cn } from "@/utils/cn";
 
 const tabs = ["Videos", "Reports"] as const;
@@ -32,27 +33,34 @@ type ReportRow = {
 };
 
 export default function ModerationPage() {
+  const router = useRouter();
   const [tab, setTab] = useState<(typeof tabs)[number]>("Videos");
   const [flagged, setFlagged] = useState<FlaggedVideo[]>([]);
   const [openReports, setOpenReports] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalFlagged, setTotalFlagged] = useState(0);
+  const [totalReports, setTotalReports] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [pendingRemove, setPendingRemove] = useState<FlaggedVideo | null>(null);
   const [pendingDismiss, setPendingDismiss] = useState<ReportRow | null>(null);
+  const [removeReason, setRemoveReason] = useState("");
 
   const load = useCallback(() => {
-    fetch("/api/moderation", { cache: "no-store" })
+    fetch(`/api/moderation?page=${page}&limit=50`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data) {
           setFlagged(data.flagged ?? []);
           setOpenReports(data.openReports ?? []);
+          setTotalFlagged(data.totalFlagged ?? 0);
+          setTotalReports(data.totalReports ?? 0);
         }
       })
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     load();
@@ -63,6 +71,7 @@ export default function ModerationPage() {
       if (status === "REMOVED") {
         const target = flagged.find((v) => v.id === id) ?? null;
         setActionError("");
+        setRemoveReason("");
         setPendingRemove(target);
         return;
       }
@@ -100,7 +109,7 @@ export default function ModerationPage() {
       const res = await fetch("/api/moderation", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status: "REMOVED" }),
+        body: JSON.stringify({ id, status: "REMOVED", reason: removeReason }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -114,7 +123,7 @@ export default function ModerationPage() {
     } finally {
       setBusyId(null);
     }
-  }, [pendingRemove, busyId, load]);
+  }, [pendingRemove, busyId, load, removeReason]);
 
   const updateReport = useCallback(
     async (id: string, status: string) => {
@@ -189,7 +198,7 @@ export default function ModerationPage() {
           <button
             key={t}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => { setTab(t); setPage(1); }}
             className={cn(
               "rounded-full border px-4 py-1.5 text-label font-medium transition-colors duration-state ease-calm",
               tab === t ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -202,6 +211,28 @@ export default function ModerationPage() {
           </button>
         ))}
       </div>
+
+      {!loading && (tab === "Videos" ? totalFlagged > 0 : totalReports > 0) && (
+        <div className="flex items-center justify-between pb-3">
+          <p className="text-micro text-ink-3">
+            Showing {tab === "Videos" ? flagged.length : openReports.length} of {tab === "Videos" ? totalFlagged : totalReports}
+          </p>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+              Previous
+            </Button>
+            <span className="text-micro text-ink-3">Page {page}</span>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={(tab === "Videos" ? flagged.length : openReports.length) < 50}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <p className="py-12 text-center text-micro text-ink-3">Loading queue…</p>
@@ -252,6 +283,9 @@ export default function ModerationPage() {
                 <p className="pt-1 text-micro text-ink-3">{r.date} · {r.targetType}</p>
               </div>
               <div className="flex gap-2">
+                <Button variant="primary" size="sm" onClick={() => router.push(`/reports/${r.id}`)}>
+                  <Eye size={15} /> Open
+                </Button>
                 <Button variant="secondary" size="sm" disabled={busyId === r.id} onClick={() => updateReport(r.id, "RESOLVED")}>
                   <Check size={15} /> {busyId === r.id ? "Working…" : "Resolve"}
                 </Button>
@@ -275,6 +309,13 @@ export default function ModerationPage() {
           <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
             {pendingRemove ? `“${pendingRemove.caption}” by ${pendingRemove.creator} will be hidden from the app.` : "This hides it from the app."}
           </p>
+          <textarea
+            value={removeReason}
+            onChange={(e) => setRemoveReason(e.target.value)}
+            placeholder="Reason for removal (recorded in audit log, sent to creator)"
+            rows={3}
+            style={{ width: "100%", marginTop: 12, padding: 8, borderRadius: 8, border: "1px solid rgba(255,255,255,.12)", background: "rgba(255,255,255,.06)", color: "inherit", fontSize: 13 }}
+          />
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <Button variant="secondary" fullWidth onClick={() => setPendingRemove(null)}>
               Keep

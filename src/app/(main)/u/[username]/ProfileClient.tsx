@@ -17,6 +17,7 @@ import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { VerifiedBadge } from "@/lib/ui/Badge";
 import { userShareUrl } from "@/lib/share";
 import { ReportButton } from "@/components/ReportButton";
+import { useContent } from "@/lib/use-content";
 import "@/features/profile/profile.css";
 
 export function PublicProfilePage({
@@ -33,6 +34,15 @@ export function PublicProfilePage({
 }) {
   const router = useRouter();
   const goBack = useBack();
+  const { entries: t } = useContent({
+    "states.profile_empty_title": "No videos yet",
+    "states.profile_empty_sub_upload": "Upload your first video and it will show up here.",
+    "states.profile_empty_sub_follow": "Follow creators to discover product reviews.",
+    "states.profile_empty_sub_check": "Check back soon.",
+    "states.profile_empty_btn_upload": "Upload video",
+    "states.profile_empty_btn_discover": "Discover videos",
+    "states.profile_empty_btn_feed": "Back to feed",
+  });
   const share = useShare();
   const [user, setUser] = useState<Creator | null | undefined>(initialUser);
   // null = the server did not resolve the grid, so the mount effect below
@@ -253,13 +263,13 @@ export function PublicProfilePage({
       {!videosLoading && videos.length === 0 && (
         <div className="pf-public-center">
           <Clapperboard size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="pf-public-centerTitle">No videos yet</p>
+          <p className="pf-public-centerTitle">{t["states.profile_empty_title"]}</p>
           <p className="pf-public-centerSub">
             {isOwn
               ? canUpload
-                ? "Upload your first video and it will show up here."
-                : "Follow creators to discover product reviews."
-              : "Check back soon."}
+                ? t["states.profile_empty_sub_upload"]
+                : t["states.profile_empty_sub_follow"]
+              : t["states.profile_empty_sub_check"]}
           </p>
           <button
             type="button"
@@ -272,7 +282,7 @@ export function PublicProfilePage({
               else router.push(isOwn ? "/discover" : "/feed");
             }}
           >
-            {isOwn && canUpload ? "Upload video" : isOwn ? "Discover videos" : "Back to feed"}
+            {isOwn && canUpload ? t["states.profile_empty_btn_upload"] : isOwn ? t["states.profile_empty_btn_discover"] : t["states.profile_empty_btn_feed"]}
           </button>
         </div>
       )}

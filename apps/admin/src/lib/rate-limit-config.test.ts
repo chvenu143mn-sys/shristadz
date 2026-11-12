@@ -2,10 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  ADMIN_RATE_LIMITS,
   ROUTE_DEFINITIONS,
-  methodsForKey,
-  patternForKey,
   routeKeyFromPath,
 } from "./rate-limit-config";
 import {
@@ -156,20 +153,11 @@ describe("admin rate-limit registry", () => {
     }
   });
 
-  it("keeps ADMIN_RATE_LIMITS a total map for every admin key", () => {
-    const keys = new Set(SHARED_DEFINITIONS.filter((d) => d.app === "admin").map((d) => d.key));
-    for (const key of keys) {
-      expect(ADMIN_RATE_LIMITS[key as keyof typeof ADMIN_RATE_LIMITS], key).toBeDefined();
-    }
-    expect(Object.keys(ADMIN_RATE_LIMITS).length).toBeGreaterThan(40);
-  });
-
   it("keeps ROUTE_DEFINITIONS aligned with the shared registry", () => {
     const shared = SHARED_DEFINITIONS.filter((d) => d.app === "admin");
     expect(ROUTE_DEFINITIONS).toHaveLength(shared.length);
     for (const definition of ROUTE_DEFINITIONS) {
       expect(findDefinition("admin", definition.key, definition.method)).not.toBeNull();
-      expect(patternForKey(definition.key)).toBe(definition.pattern);
     }
   });
 
@@ -184,8 +172,8 @@ describe("admin rate-limit registry", () => {
     expect(routeKeyFromPath("/api/users", "GET")).toBe("users");
     expect(routeKeyFromPath("/api/users", "PATCH")).toBe("users");
     expect(routeKeyFromPath("/api/users", "POST")).toBe("users-plan-grant");
-    expect(methodsForKey("users")).toEqual(["GET", "PATCH"]);
-    expect(methodsForKey("users-plan-grant")).toEqual(["POST"]);
+    expect(definitionsForKey("admin", "users").map((d) => d.method)).toEqual(["GET", "PATCH"]);
+    expect(definitionsForKey("admin", "users-plan-grant").map((d) => d.method)).toEqual(["POST"]);
   });
 
   it("maps nested param routes", () => {

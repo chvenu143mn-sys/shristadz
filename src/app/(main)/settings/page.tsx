@@ -6,6 +6,7 @@ import { getFlowState } from "@/lib/flow/server";
 import { getAccountPaths, brandState, creatorPathState, canSeeBilling } from "@/lib/account-paths";
 import { beginRenderTiming, reportRenderTiming } from "@/lib/server-timing-render";
 import { SettingsClient } from "./SettingsClient";
+import { colors as C } from "@/design-system";
 
 export const dynamic = "force-dynamic";
 
@@ -70,18 +71,20 @@ export default async function SettingsPage() {
   });
 
   return (
-    <SettingsClient
-      me={{
-        id: user.id,
-        username: user.username,
-        name: user.name,
-        image: user.image,
-      }}
-      role={user.role}
-      blockedCount={blockedCount}
-      quota={quota}
-      accountSection={accountSection}
-      canSeeBilling={seeBilling}
-    />
+    <div style={{ maxWidth: 760, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+      <SettingsClient
+        me={{
+          id: user.id,
+          username: user.username,
+          name: user.name,
+          image: user.image,
+        }}
+        role={user.role}
+        blockedCount={blockedCount}
+        quota={quota}
+        accountSection={accountSection}
+        canSeeBilling={seeBilling}
+      />
+    </div>
   );
 }

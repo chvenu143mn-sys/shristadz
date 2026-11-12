@@ -113,12 +113,27 @@ test.describe("Consent management (signed in)", () => {
     await expect(page.getByText("Consent granted", { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(analyticsSwitch).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
   });
+
+  test("deny persists an explicit DENIED record", async ({ context }) => {
+    await loginAsFreshUser(context);
+    const deny = await context.request.post("/api/legal/consent", {
+      data: { purpose: "ANALYTICS", action: "deny" },
+    });
+    expect(deny.status()).toBe(200);
+    const list = await context.request.get("/api/legal/consent");
+    const rows = (await list.json()).data as Array<{ purpose: string; status: string }>;
+    expect(rows.find((r) => r.purpose === "ANALYTICS")?.status).toBe("DENIED");
+  });
 });
 
 test("Cookie Policy switches mirror the live consent store", async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("getnayi-consent:ANALYTICS", "granted");
-    localStorage.setItem("getnayi-consent:OPTIONAL_TRACKING", "declined");
+    if (!localStorage.getItem("getnayi-consent:ANALYTICS")) {
+      localStorage.setItem("getnayi-consent:ANALYTICS", "granted");
+    }
+    if (!localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING")) {
+      localStorage.setItem("getnayi-consent:OPTIONAL_TRACKING", "declined");
+    }
   });
   await page.goto("/legal/cookies", { waitUntil: "domcontentloaded", timeout: 90_000 });
   await expect(page.getByRole("switch", { name: "Analytics cookies" })).toHaveAttribute("aria-checked", "true", {
@@ -126,7 +141,139 @@ test("Cookie Policy switches mirror the live consent store", async ({ page }) =>
   });
   await expect(page.getByRole("switch", { name: "Session replay cookies" })).toHaveAttribute("aria-checked", "false");
   await page.getByRole("switch", { name: "Session replay cookies" }).click();
-  expect(await page.evaluate(() => localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING"))).toBe("granted");
+  const replay = JSON.parse((await page.evaluate(() => localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING"))) ?? "{}");
+  expect(replay.state).toBe("granted");
+});
+
+test.describe("Consent persistence hardening (guest)", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test("legacy bare-string values migrate to structured records without changing meaning", async ({ page }) => {
+    await page.addInitScript(() => {
+      // Seed only on the very first load; after migration the records exist and
+      // must not be overwritten back to legacy strings on subsequent navigations.
+      if (!localStorage.getItem("getnayi-consent:ANALYTICS")) {
+        localStorage.setItem("getnayi-consent:ANALYTICS", "granted");
+      }
+      if (!localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING")) {
+        localStorage.setItem("getnayi-consent:OPTIONAL_TRACKING", "declined");
+      }
+    });
+    await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    await page.waitForTimeout(2000);
+    const rec = await page.evaluate(() => ({
+      analytics: localStorage.getItem("getnayi-consent:ANALYTICS"),
+      replay: localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING"),
+    }));
+    const a = JSON.parse(rec.analytics ?? "{}");
+    const r = JSON.parse(rec.replay ?? "{}");
+    expect(a.state).toBe("granted");
+    expect(r.state).toBe("declined");
+    // Reload must not re-ask: both purposes are decided.
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(1500);
+    await expect(page.locator(".lg-consent")).not.toBeVisible();
+  });
+
+  test("storage-unavailable shows an in-dialog notice and never grants silently", async ({ page }) => {
+    await page.addInitScript(() => {
+      // Only writes are blocked; reads must keep working so the app can report
+      // the undecided state truthfully.
+      Storage.prototype.setItem = function () {
+        throw new DOMException("quota", "QuotaExceededError");
+      };
+    });
+    await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    const banner = page.locator(".lg-consent");
+    await expect(banner).toBeVisible({ timeout: 20_000 });
+    await banner.getByRole("button", { name: "Accept all" }).click();
+    await expect(page.locator(".lg-consent [role='status']")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/applies only for this session/)).toBeVisible();
+    // Dialog remains open (choice not silently recorded as saved).
+    await expect(banner).toBeVisible();
+  });
+
+  test("cross-tab consent changes sync to other open tabs", async ({ context }) => {
+    const pageA = await context.newPage();
+    const pageB = await context.newPage();
+    await pageA.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    await pageB.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    await pageA.waitForTimeout(1500);
+    await pageB.waitForTimeout(1500);
+    await pageA.evaluate(() => {
+      localStorage.setItem("getnayi-consent:ANALYTICS", "granted");
+    });
+    await expect.poll(
+      async () =>
+        JSON.parse((await pageB.evaluate(() => localStorage.getItem("getnayi-consent:ANALYTICS"))) ?? "{}").state,
+      { timeout: 10_000 }
+    ).toBe("granted");
+  });
+
+  test("reopening Cookie Settings reflects previously saved choices", async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem("getnayi-consent:ANALYTICS")) {
+        localStorage.setItem("getnayi-consent:ANALYTICS", "granted");
+      }
+      if (!localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING")) {
+        localStorage.setItem("getnayi-consent:OPTIONAL_TRACKING", "declined");
+      }
+    });
+    await page.goto("/legal/cookies", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    await expect(page.getByRole("switch", { name: "Analytics cookies" })).toHaveAttribute("aria-checked", "true", {
+      timeout: 20_000,
+    });
+    await expect(page.getByRole("switch", { name: "Session replay cookies" })).toHaveAttribute("aria-checked", "false");
+    // Toggle and navigate away, then return — the change must persist.
+    await page.getByRole("switch", { name: "Session replay cookies" }).click();
+    await page.goto("/discover", { waitUntil: "domcontentloaded" });
+    await page.goto("/legal/cookies", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("switch", { name: "Session replay cookies" })).toHaveAttribute("aria-checked", "true", {
+      timeout: 20_000,
+    });
+  });
+
+  test("analytics requests are blocked before consent and only attempted after grant", async ({ context }) => {
+    const page = await context.newPage();
+    const analyticsAttempts: string[] = [];
+    await page.route("**/*", (route) => {
+      const url = route.request().url();
+      if (/posthog\.com|clarity\.ms|bing\.com/.test(url)) {
+        analyticsAttempts.push(url);
+        return route.abort("blockedbyclient");
+      }
+      return route.continue();
+    });
+    await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    await page.waitForTimeout(2000);
+    expect(analyticsAttempts).toHaveLength(0);
+
+    const banner = page.locator(".lg-consent");
+    await expect(banner).toBeVisible({ timeout: 20_000 });
+    await banner.getByRole("button", { name: "Accept all" }).click();
+    await page.waitForTimeout(1500);
+    expect(analyticsAttempts.length).toBeGreaterThan(0);
+  });
+
+  test("analytics stays disabled after rejection", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("getnayi-consent:ANALYTICS", "declined");
+      localStorage.setItem("getnayi-consent:OPTIONAL_TRACKING", "declined");
+    });
+    const attempts: string[] = [];
+    await page.route("**/*", (route) => {
+      const url = route.request().url();
+      if (/posthog\.com|clarity\.ms|bing\.com/.test(url)) {
+        attempts.push(url);
+        return route.abort("blockedbyclient");
+      }
+      return route.continue();
+    });
+    await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    await page.waitForTimeout(2500);
+    expect(attempts).toHaveLength(0);
+    await expect(page.locator(".lg-consent")).not.toBeVisible();
+  });
 });
 
 test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {
@@ -138,7 +285,7 @@ test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {
     const banner = page.locator(".lg-consent");
     await expect(banner).toBeVisible({ timeout: 20_000 });
     await expect(banner.getByRole("button", { name: "Accept all" })).toBeVisible();
-    await expect(banner.getByRole("button", { name: "Only necessary" })).toBeVisible();
+    await expect(banner.getByRole("button", { name: "Reject all" })).toBeVisible();
     await expect(banner.getByRole("link", { name: "Privacy policy" })).toHaveAttribute(
       "href",
       "/legal/privacy-policy"
@@ -157,25 +304,33 @@ test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {
     await expect(banner).toBeVisible({ timeout: 20_000 });
     await banner.getByRole("button", { name: "Accept all" }).click();
     await expect(banner).not.toBeVisible({ timeout: 5_000 });
-    expect(await page.evaluate(() => localStorage.getItem("getnayi-consent:ANALYTICS"))).toBe("granted");
-    expect(await page.evaluate(() => localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING"))).toBe(
-      "granted"
-    );
+    const granted = await page.evaluate(() => ({
+      analytics: localStorage.getItem("getnayi-consent:ANALYTICS"),
+      replay: localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING"),
+    }));
+    const a = JSON.parse(granted.analytics ?? "{}");
+    const r = JSON.parse(granted.replay ?? "{}");
+    expect(a.state).toBe("granted");
+    expect(r.state).toBe("granted");
+    expect(typeof a.timestamp).toBe("string");
+    expect(typeof r.timestamp).toBe("string");
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForTimeout(1_500);
     await expect(page.locator(".lg-consent")).not.toBeVisible();
   });
 
-  test("Only necessary persists a decline and hides the banner", async ({ page }) => {
+  test("Reject all persists a decline and hides the banner", async ({ page }) => {
     await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
     const banner = page.locator(".lg-consent");
     await expect(banner).toBeVisible({ timeout: 20_000 });
-    await banner.getByRole("button", { name: "Only necessary" }).click();
+    await banner.getByRole("button", { name: "Reject all" }).click();
     await expect(banner).not.toBeVisible({ timeout: 5_000 });
-    expect(await page.evaluate(() => localStorage.getItem("getnayi-consent:ANALYTICS"))).toBe("declined");
-    expect(await page.evaluate(() => localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING"))).toBe(
-      "declined"
-    );
+    const declined = await page.evaluate(() => ({
+      analytics: localStorage.getItem("getnayi-consent:ANALYTICS"),
+      replay: localStorage.getItem("getnayi-consent:OPTIONAL_TRACKING"),
+    }));
+    expect(JSON.parse(declined.analytics ?? "{}").state).toBe("declined");
+    expect(JSON.parse(declined.replay ?? "{}").state).toBe("declined");
   });
 
   test.describe("banner never covers sheet CTAs (320x568 first session)", () => {
@@ -289,5 +444,48 @@ test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {
       await signIn.click();
       await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });
     });
+  });
+});
+
+test.describe("Consent privacy hardening (session replay independence + masking)", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  const RECORDING_RE = /\/rec\//;
+
+  test("sensitive auth fields carry PostHog + Clarity masking attributes", async ({ page }) => {
+    await page.goto("/login", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    const maskAttrs = await page.evaluate(() => {
+      const pick = (name: string) => {
+        const el = document.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+        return el
+          ? { ph: el.hasAttribute("data-ph-no-capture"), clarity: el.hasAttribute("data-clarity-mask") }
+          : null;
+      };
+      return { email: pick("email"), password: pick("password") };
+    });
+    expect(maskAttrs.password).toEqual({ ph: true, clarity: true });
+    expect(maskAttrs.email).toEqual({ ph: true, clarity: true });
+
+    await page.goto("/reset-password", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    const reset = await page.evaluate(() => {
+      const el = document.querySelector<HTMLInputElement>('input[name="new-password"]');
+      return el ? { ph: el.hasAttribute("data-ph-no-capture"), clarity: el.hasAttribute("data-clarity-mask") } : null;
+    });
+    expect(reset).toEqual({ ph: true, clarity: true });
+  });
+
+  test("guest storage failure shows the session-only notice", async ({ page }) => {
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = function () {
+        throw new DOMException("quota", "QuotaExceededError");
+      };
+    });
+    await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
+    const banner = page.locator(".lg-consent");
+    await expect(banner).toBeVisible({ timeout: 20_000 });
+    await banner.getByRole("button", { name: "Accept all" }).click();
+    await expect(page.locator(".lg-consent [role='status']")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/applies only for this session/)).toBeVisible();
+    await expect(banner).toBeVisible();
   });
 });

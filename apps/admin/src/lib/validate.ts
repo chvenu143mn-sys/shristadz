@@ -40,6 +40,17 @@ export function normalizeText(value: string): string {
   return value.normalize("NFC").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Escape free-text search input for safe interpolation into a PostgREST
+ * `.or()` ilike filter string. `%`/`_` are backslash-escaped (ilike
+ * wildcards) and the grammar-breaking `,` `"` `(` `)` are stripped so a
+ * search term can never break out of the filter into arbitrary column
+ * filters.
+ */
+export function escapeIlike(value: string): string {
+  return value.replace(/[%_\\]/g, "\\$&").replace(/[,"()]/g, "");
+}
+
 const MARKETPLACE_DOMAINS = new Set([
   "amazon.com",
   "amazon.in",

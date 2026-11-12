@@ -66,7 +66,7 @@ export function tokensBoard() {
 
   // ——— components ———
   out += t(48, 884, 'Core components', { k: 'tLg' });
-  let cy = 908;
+  const cy = 908;
   // buttons
   out += g('btns', [
     r(48, cy, 170, 48, { rx: R.pill, fill: C.cta }), t(133, cy + 30, 'Primary', { k: 'c', weight: 700, anchor: 'middle' }),

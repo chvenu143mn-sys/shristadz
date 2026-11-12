@@ -5,6 +5,7 @@ import { clampLimit } from "@/lib/validate";
 import { isStreamConfigured, signedEmbedUrl, signedStreamUrl } from "@/lib/bunny";
 import { cachedJson } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
+import { signFeedCursor, verifyFeedCursor } from "@/lib/feed-cursor";
 
 const FOLLOWING_IDS_LIMIT = 100;
 
@@ -123,10 +124,16 @@ export async function loadFeed(
 
   let cursorTs: string | null = null;
   let cursorId: string | null = null;
+  let cursorScore: number | null = null;
   if (cursor) {
-    const [ts, id] = cursor.split("|");
-    cursorTs = ts || null;
-    cursorId = id || null;
+    const decoded = verifyFeedCursor(cursor);
+    if (decoded) {
+      const [ts, id, score] = decoded.split("|");
+      cursorTs = ts || null;
+      cursorId = id || null;
+      const parsedScore = Number(score);
+      cursorScore = score !== undefined && Number.isFinite(parsedScore) ? parsedScore : null;
+    }
   }
 
   const isAnonFeed = !user && !cursor && !creatorId && !categorySlug && !creatorIds && !skipAuth;
@@ -139,10 +146,11 @@ export async function loadFeed(
     // feed:anon cache for 60s  -  one Supabase blip would blank the feed for
     // every anon user. Callers catch and surface their error states.
     const { data, error } = await withTimeout(
-      supabase.rpc("get_feed_videos", {
+      supabase.rpc("get_feed_videos_ranked", {
         p_limit: limit,
         p_cursor_ts: cursorTs ?? undefined,
         p_cursor_id: cursorId ?? undefined,
+        p_cursor_score: cursorScore ?? undefined,
         p_creator_id: creatorId ?? undefined,
         p_category_slug: categorySlug ?? undefined,
         p_creator_ids: creatorIds ?? undefined,
@@ -156,7 +164,8 @@ export async function loadFeed(
     }
     const feedPayload = data as { videos?: unknown; nextCursor?: string } | null;
     const videos = Array.isArray(feedPayload?.videos) ? feedPayload.videos : [];
-    const nextCursor = feedPayload?.nextCursor ?? undefined;
+    const rawCursor = feedPayload?.nextCursor ?? undefined;
+    const nextCursor = typeof rawCursor === "string" && rawCursor.length > 0 ? signFeedCursor(rawCursor) : undefined;
     return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
   };
 

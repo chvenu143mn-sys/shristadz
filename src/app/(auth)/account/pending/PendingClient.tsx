@@ -7,6 +7,7 @@ import { useToast } from "@/lib/ui/Toast";
 import { cancelAccountDeletion } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
+import { invalidateFlowRole } from "@/lib/flow/client-role";
 import "@/features/settings/settings.css";
 
 export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
@@ -28,11 +29,12 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
       setError(res.error ?? "Couldn't cancel. Try again.");
       return;
     }
-    toast("Deletion cancelled  -  your account is back");
+    toast("Deletion cancelled. Your account is back");
     router.replace("/feed");
   }
 
   async function onSignOut() {
+    invalidateFlowRole();
     resetAnalytics();
     await signOut();
   }
@@ -49,7 +51,7 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
           </div>
           <p className="st-cardBody">
             Permanent deletion date: <strong>{purgeDate}</strong>. Until then, you can cancel and
-            everything comes back  -  videos, followers, all of it.
+            everything comes back: videos, followers, all of it.
           </p>
           {error && <p className="st-errorText">{error}</p>}
           <div className="st-actionsRow">
@@ -61,7 +63,7 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
             </button>
           </div>
           <p className="pt-4 text-micro" style={{ color: "var(--st-ink-3)" }}>
-            Continue deletion simply by doing nothing  -  after the date above the account is permanently removed.
+            Continue deletion simply by doing nothing. After the date above, the account is permanently removed.
           </p>
         </section>
       </div>

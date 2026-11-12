@@ -107,7 +107,7 @@ export function ProductFormFields({
             <button type="button" onClick={() => { setPhotoTarget("store"); imageInputRef.current?.click(); }} disabled={imageUploading} aria-label={imageUrl ? "Change store photo" : "Add store photo"} className={imageUrl ? "up-photoBox" : "up-photoBox up-photoBox--dashed"} style={{ position: "relative", minHeight: 140, width: "100%" }}>
               {imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={imageUrl} alt="Store photo preview" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                <img loading="lazy" decoding="async" src={imageUrl} alt="Store photo preview" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
               ) : (
                 <span className="up-photoAdd" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
                   <ImagePlus size={32} strokeWidth={1.5} aria-hidden />
@@ -130,7 +130,7 @@ export function ProductFormFields({
             <button type="button" onClick={() => { setPhotoTarget("real"); imageInputRef.current?.click(); }} disabled={imageUploading} aria-label={realImageUrl ? "Change your photo" : "Add your photo"} className={realImageUrl ? "up-photoBox" : "up-photoBox up-photoBox--dashed"} style={{ position: "relative", minHeight: 140, width: "100%" }}>
               {realImageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={realImageUrl} alt="Your photo preview" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                <img loading="lazy" decoding="async" src={realImageUrl} alt="Your photo preview" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
               ) : (
                 <span className="up-photoAdd" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
                   <ImagePlus size={32} strokeWidth={1.5} aria-hidden />

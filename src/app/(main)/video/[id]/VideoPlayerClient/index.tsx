@@ -4,11 +4,11 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
 import { videoShareUrl } from "@/lib/share";
-import { useOptimisticLike } from "@/hooks/useOptimisticLike";
-import { useOptimisticSave } from "@/hooks/useOptimisticSave";
+import { useOptimisticToggle } from "@/hooks/useOptimisticToggle";
 import { useBack } from "@/hooks/useBack";
 import { enqueueEvent } from "@/lib/batch-events";
 import { trackFirstWatch } from "@/services/analytics";
+import { createHlsSession, type HlsSession } from "@/features/feednext/playback/PlaybackManager";
 import type { SocialProof } from "../VideoPlayerPageClient";
 import { PlayerSurface } from "./parts/PlayerSurface";
 import { PlayerOverlay } from "./parts/PlayerOverlay";
@@ -26,11 +26,21 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
   const router = useRouter();
   const { toast } = useToast();
   const goBack = useBack();
-  const like = useOptimisticLike(post.id, post.liked, post.likes);
-  const isLiked = like.liked;
-  const likeCount = like.likeCount;
-  const save = useOptimisticSave(post.id, post.saved, post.saves);
-  const isSaved = save.saved;
+  const like = useOptimisticToggle(
+    post.id,
+    "like",
+    { add: "add", remove: "remove", label: "Failed to update like" },
+    { on: post.liked, count: post.likes }
+  );
+  const isLiked = like.on;
+  const likeCount = like.count;
+  const save = useOptimisticToggle(
+    post.id,
+    "save",
+    { add: "add", remove: "remove", label: "Failed to update save" },
+    { on: post.saved, count: post.saves }
+  );
+  const isSaved = save.on;
   const [showCreatorInfo, setShowCreatorInfo] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [videoError, setVideoError] = useState(false);
@@ -46,8 +56,7 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
   const lastTRef = useRef(0);
   const lastDurRef = useRef(0);
   const progressRef = useRef(0);
-  const hlsRef = useRef<import("hls.js").default | null>(null);
-  const netRetryRef = useRef(0);
+  const sessionRef = useRef<HlsSession | null>(null);
 
   const hlsUrl = post.videoUrl;
   const isHls = hlsUrl.includes(".m3u8");
@@ -59,58 +68,33 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
     let mounted = true;
     setVideoError(false);
     setVideoReady(false);
-    netRetryRef.current = 0;
 
     if (isHls && !video.canPlayType("application/vnd.apple.mpegurl")) {
-      (async () => {
-        const Hls = (await import("hls.js")).default;
-        if (!mounted) return;
-        if (Hls.isSupported()) {
-          const hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 10 });
-          hlsRef.current = hls;
-          hls.loadSource(hlsUrl);
-          hls.attachMedia(video);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      void (async () => {
+        const session = await createHlsSession({
+          video,
+          src: hlsUrl,
+          config: { lowLatencyMode: true, backBufferLength: 10 },
+          failFastCodes: [403, 404],
+          onManifestParsed: () => {
             if (mounted) setVideoReady(true);
-          });
-          hls.on(Hls.Events.ERROR, (_e, data) => {
-            if (!mounted || !data.fatal) return;
-            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && (data.response?.code === 403 || data.response?.code === 404)) {
-              hls.destroy();
-              hlsRef.current = null;
-              setVideoError(true);
-              setVideoReady(true);
-              return;
-            }
-            switch (data.type) {
-              case Hls.ErrorTypes.NETWORK_ERROR:
-                if (netRetryRef.current < 3) {
-                  netRetryRef.current += 1;
-                  hls.startLoad();
-                } else {
-                  hls.destroy();
-                  hlsRef.current = null;
-                  setVideoError(true);
-                  setVideoReady(true);
-                }
-                break;
-              case Hls.ErrorTypes.MEDIA_ERROR:
-                hls.recoverMediaError();
-                break;
-              default:
-                hls.destroy();
-                hlsRef.current = null;
-                setVideoError(true);
-                setVideoReady(true);
-                break;
-            }
-          });
+          },
+          onFatal: () => {
+            if (!mounted) return;
+            setVideoError(true);
+            setVideoReady(true);
+          },
+        });
+        if (!mounted) {
+          session?.destroy();
+          return;
         }
+        if (session) sessionRef.current = session;
       })();
       return () => {
         mounted = false;
-        hlsRef.current?.destroy();
-        hlsRef.current = null;
+        sessionRef.current?.destroy();
+        sessionRef.current = null;
       };
     } else {
       video.src = hlsUrl;
@@ -122,9 +106,8 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
   }, [hlsUrl, isHls, retryKey]);
 
   const retryVideo = useCallback(() => {
-    hlsRef.current?.destroy();
-    hlsRef.current = null;
-    netRetryRef.current = 0;
+    sessionRef.current?.destroy();
+    sessionRef.current = null;
     setVideoError(false);
     setVideoReady(false);
     setRetryKey((k) => k + 1);

@@ -24,13 +24,13 @@ export function brandState(role: string, latest: ApplicationBrief, profileComple
   if (role === "BRAND") {
     if (latest?.status === "APPROVED") {
       return profileComplete
-        ? { state: "ACTIVE", label: "Active  -  Manage your deals", href: undefined }
+        ? { state: "ACTIVE", label: "Active  -  Manage your brand", href: "/brand/manage" }
         : { state: "APPROVED_HOLDING", label: "Approved  -  Complete your brand profile", href: "/brand/application" };
     }
     // spec §10: role=BRAND with no application is legacy/admin-created  -  never
     // "Application Approved", never a fabricated row.
     return profileComplete
-      ? { state: "ACTIVE", label: "Active  -  Manage your deals", href: undefined }
+      ? { state: "ACTIVE", label: "Active  -  Manage your brand", href: "/brand/manage" }
       : { state: "LEGACY_HOLDING", label: "Brand account active  -  complete your brand profile", href: "/brand/application" };
   }
   if (!latest) return { state: "NOT_STARTED", label: "Not started  -  Become a Brand →", href: "/brand/application" };

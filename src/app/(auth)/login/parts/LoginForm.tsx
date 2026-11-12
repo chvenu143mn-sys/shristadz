@@ -10,9 +10,10 @@ import { Turnstile } from "@/lib/ui/Turnstile";
 import { signInWithPassword, signInWithGoogle, verifyLoginOtp } from "@/lib/supabase/actions";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { isSafeRedirectPath } from "@/lib/redirect";
-import { claimReferral, EMAIL_RE, Field, GoogleIcon } from "@/features/auth/AuthShared";
+import { claimReferral, EMAIL_RE, Field, GoogleIcon, AuthBrand } from "@/features/auth/AuthShared";
 
-import { AuthFooter } from "./AuthFooter";
+import { AuthFooter } from "@/components/auth/AuthFooter";
+import { useContent } from "@/lib/use-content";
 
 export function LoginForm() {
   const [showPw, setShowPw] = useState(false);
@@ -29,6 +30,32 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const { signIn, continueAsGuest } = useApp();
   const { toast } = useToast();
+  const { entries: t } = useContent({
+    "auth.login.title": "Welcome back",
+    "auth.login.subtitle": "Sign in to save videos, follow creators, and shop.",
+    "auth.login.subtitle_delete": "Sign in to verify your identity and manage account deletion.",
+    "auth.email_placeholder": "Email",
+    "auth.password_placeholder": "Password",
+    "auth.show_password": "Show password",
+    "auth.hide_password": "Hide password",
+    "auth.forgot_link": "Forgot password?",
+    "auth.login.sign_in": "Sign in",
+    "auth.login.or_continue": "or continue with",
+    "auth.google_continue": "Continue with Google",
+    "auth.login.guest": "Continue as guest",
+    "auth.back_label": "Back",
+    "auth.error.email_required": "Enter your email address.",
+    "auth.error.email_invalid": "That doesn't look like a valid email address.",
+    "auth.error.password_required": "Enter your password.",
+    "auth.error.otp_format": "Enter the 6-digit code from your email.",
+    "auth.otp.body": "The automated security check couldn't load, so we emailed a 6-digit code to {email}. It expires in 5 minutes.",
+    "auth.otp.inbox": "your inbox",
+    "auth.toast.email_verified": "Email verified - sign in to continue.",
+    "auth.toast.otp_sent": "Check your email for a sign-in code",
+    "auth.toast.verify": "Verify it's you to continue",
+    "auth.toast.welcome_back": "Welcome back",
+    "auth.toast.guest": "Browsing as guest",
+  });
 
   const rawRedirect = searchParams.get("redirect") ?? searchParams.get("next") ?? "/feed";
   const redirect = isSafeRedirectPath(rawRedirect) ? rawRedirect : "/feed";
@@ -46,16 +73,16 @@ export function LoginForm() {
       setErrors({ form: "Password updated - sign in with your new password." });
     }
     if (searchParams.get("verified") === "1") {
-      toast("Email verified - sign in to continue.");
+      toast(t["auth.toast.email_verified"]);
     }
   }, [searchParams, toast]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const next: { email?: string; password?: string } = {};
-    if (!email.trim()) next.email = "Enter your email address.";
-    else if (!EMAIL_RE.test(email.trim())) next.email = "That doesn't look like a valid email address.";
-    if (!password) next.password = "Enter your password.";
+    if (!email.trim()) next.email = t["auth.error.email_required"];
+    else if (!EMAIL_RE.test(email.trim())) next.email = t["auth.error.email_invalid"];
+    if (!password) next.password = t["auth.error.password_required"];
     setErrors(next);
     if (next.email || next.password) return;
     setLoading(true);
@@ -74,7 +101,7 @@ export function LoginForm() {
       // the password was correct - a code is on its way to the inbox.
       setOtpStep(true);
       setOtp("");
-      toast("Check your email for a sign-in code");
+      toast(t["auth.toast.otp_sent"]);
       return;
     }
     if (result?.success) {
@@ -82,13 +109,13 @@ export function LoginForm() {
         // Never sign the client store in before the second factor clears; the
         // challenge page owns the hand-off. Carry the original destination so
         // the user still lands where they were headed after verifying.
-        toast("Verify it's you to continue");
+        toast(t["auth.toast.verify"]);
         router.replace(`/login/mfa?redirect=${encodeURIComponent(redirect)}`);
         return;
       }
       signIn(email.split("@")[0]);
       void claimReferral(null);
-      toast("Welcome back");
+      toast(t["auth.toast.welcome_back"]);
       // The destination is decided by authoritative server state, never by the
       // local `onboarded` flag (which is what forced re-onboarding on a fresh
       // browser and caused the duplicate login screens).
@@ -101,7 +128,7 @@ export function LoginForm() {
   const submitOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(otp.trim())) {
-      setErrors({ form: "Enter the 6-digit code from your email." });
+      setErrors({ form: t["auth.error.otp_format"] });
       return;
     }
     setOtpLoading(true);
@@ -117,13 +144,13 @@ export function LoginForm() {
     }
     if (result?.success) {
       if (result.mfaRequired) {
-        toast("Verify it's you to continue");
+        toast(t["auth.toast.verify"]);
         router.replace(`/login/mfa?redirect=${encodeURIComponent(redirect)}`);
         return;
       }
       signIn(email.split("@")[0]);
       void claimReferral(null);
-      toast("Welcome back");
+      toast(t["auth.toast.welcome_back"]);
       const destination = await resolvePostAuthDestination(redirect);
       router.replace(destination);
       router.refresh();
@@ -141,7 +168,7 @@ export function LoginForm() {
 
   const guest = () => {
     continueAsGuest();
-    toast("Browsing as guest");
+    toast(t["auth.toast.guest"]);
     router.replace("/feed");
   };
 
@@ -156,16 +183,17 @@ export function LoginForm() {
   return (
     <main className="au-root">
       <div className="au-backRow">
-        <button type="button" onClick={back} aria-label="Back" className="au-backBtn">
+        <button type="button" onClick={back} aria-label={t["auth.back_label"]} className="au-backBtn">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
       </div>
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">
-            <h1 className="au-title">Welcome back</h1>
+            <AuthBrand />
+            <h1 className="au-title">{t["auth.login.title"]}</h1>
             <p className="au-sub">
-              {deleteIntent ? "Sign in to verify your identity and manage account deletion." : "Sign in to save videos, follow creators, and shop."}
+              {deleteIntent ? t["auth.login.subtitle_delete"] : t["auth.login.subtitle"]}
             </p>
           </div>
 
@@ -173,7 +201,7 @@ export function LoginForm() {
             <Field
               icon={<Mail size={20} strokeWidth={1.75} />}
               type="email"
-              placeholder="Email"
+              placeholder={t["auth.email_placeholder"]}
               autoComplete="email"
               name="email"
               value={email}
@@ -182,11 +210,12 @@ export function LoginForm() {
                 if (errors.email) setErrors((p) => ({ ...p, email: undefined }));
               }}
               error={errors.email}
+              maskSensitive
             />
             <Field
               icon={<Lock size={20} strokeWidth={1.75} />}
               type={showPw ? "text" : "password"}
-              placeholder="Password"
+              placeholder={t["auth.password_placeholder"]}
               autoComplete="current-password"
               name="password"
               value={password}
@@ -195,11 +224,12 @@ export function LoginForm() {
                 if (errors.password) setErrors((p) => ({ ...p, password: undefined }));
               }}
               error={errors.password}
+              maskSensitive
               trailing={
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
-                  aria-label={showPw ? "Hide password" : "Show password"}
+                  aria-label={showPw ? t["auth.hide_password"] : t["auth.show_password"]}
                   className="au-iconBtn"
                 >
                   {showPw ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
@@ -209,7 +239,7 @@ export function LoginForm() {
 
             <div className="au-linkRow">
               <Link href="/forgot-password" className="au-link au-linkMuted">
-                Forgot password?
+                {t["auth.forgot_link"]}
               </Link>
             </div>
 
@@ -222,14 +252,14 @@ export function LoginForm() {
               disabled={loading || googleLoading || otpStep}
               className="au-btn au-btn--primary au-btnCenter"
             >
-              {loading ? "Signing in..." : "Sign in"}
+              {loading ? "Signing in..." : t["auth.login.sign_in"]}
             </button>
           </form>
 
           {otpStep && (
             <form onSubmit={submitOtp} noValidate className="au-form" style={{ marginTop: 16 }}>
               <p className="au-sub" role="status">
-                The human check couldn&apos;t load, so we emailed a 6-digit code to {email.trim() || "your inbox"}. It expires in 5 minutes.
+                {t["auth.otp.body"].replace("{email}", email.trim() || t["auth.otp.inbox"])}
               </p>
               <Field
                 icon={<Mail size={20} strokeWidth={1.75} />}
@@ -239,6 +269,7 @@ export function LoginForm() {
                 name="otp"
                 value={otp}
                 onChange={(v) => setOtp(v.replace(/\D/g, "").slice(0, 6))}
+                maskSensitive
               />
               {errors.form && <p className="au-error" role="alert">{errors.form}</p>}
               <button
@@ -264,7 +295,7 @@ export function LoginForm() {
 
           <div className="au-divider">
             <span className="au-dividerLine" />
-            <span className="au-dividerText">OR</span>
+            <span className="au-dividerText">{t["auth.login.or_continue"]}</span>
             <span className="au-dividerLine" />
           </div>
 
@@ -276,16 +307,16 @@ export function LoginForm() {
             style={{ gap: "10px" }}
           >
             <GoogleIcon />
-            {googleLoading ? "Connecting..." : "Continue with Google"}
+            {googleLoading ? "Connecting..." : t["auth.google_continue"]}
           </button>
 
           <div style={{ display: "flex", justifyContent: "center", marginTop: 16 }}>
             <button type="button" onClick={guest} className="au-link au-linkMuted">
-              Continue as guest
+              {t["auth.login.guest"]}
             </button>
           </div>
 
-          <AuthFooter />
+          <AuthFooter mode="login" />
         </div>
       </div>
     </main>

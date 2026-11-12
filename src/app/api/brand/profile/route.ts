@@ -31,6 +31,9 @@ async function upsertBrandProfile(
       categoryId,
       website,
       description,
+      // updatedAt is NOT NULL with no default in the live schema; omitting it
+      // makes every successful insert fail with a null-value violation.
+      updatedAt: new Date().toISOString(),
     },
     { onConflict: "userId" }
   );
@@ -46,7 +49,14 @@ export async function POST(request: NextRequest) {
     }
 
     const user = authData.user;
-    if (user.role !== "BRAND" && user.role !== "USER" && user.role !== "CREATOR") {
+    // §14 rule: a brand profile is only meaningful for BRAND accounts — the
+    // deal RLS requires role='BRAND' AND brand_profile_complete(), and
+    // submit/review_brand_application reject everyone else (ADMIN,
+    // SUSPENDED). The role is read from the public User table: auth.users.role
+    // is always "authenticated" and app_metadata carries no role, so the auth
+    // claim object can never be used as the role source.
+    const { data: userRow } = await supabase.from("User").select("role").eq("id", user.id).maybeSingle();
+    if (userRow?.role !== "BRAND") {
       return NextResponse.json({ error: "Only brand accounts can complete their profile" }, { status: 403 });
     }
 

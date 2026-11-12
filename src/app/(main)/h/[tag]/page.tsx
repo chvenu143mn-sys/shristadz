@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Tag, TriangleAlert } from "lucide-react";
 import { apiVideo } from "@/features/feed/mappers";
 import { getFlowState } from "@/lib/flow/server";
+import { getContent } from "@/lib/content";
 import "@/features/search/search.css";
 import "@/features/hashtags/hashtags-explore.css";
 
@@ -83,6 +84,17 @@ export default async function HashtagPage({
   // Request-cached: the (main) layout's enforceFlow() already resolved this.
   const flow = await getFlowState();
 
+  const [topTab, recentTab, emptyTitle, emptySub, createCta, errorTitle, errorSub] =
+    await Promise.all([
+      getContent("states.hashtag_tab_top", "Top Posts"),
+      getContent("states.hashtag_tab_recent", "Recent Posts"),
+      getContent("states.hashtag_empty_title", "No videos yet"),
+      getContent("states.hashtag_empty_sub", "No videos have been tagged #{tag}. Be the first to post!"),
+      getContent("states.hashtag_create_cta", "Create a video"),
+      getContent("states.hashtag_error_title", "Something went wrong"),
+      getContent("states.hashtag_error_sub", "Couldn't load videos for #{tag}. Please try again."),
+    ]);
+
   let videos: any[] = [];
   let nextCursor: string | null = null;
   let error = false;
@@ -113,8 +125,8 @@ export default async function HashtagPage({
         </div>
         <div className="sr-empty">
           <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <h3 className="sr-empty-title">Something went wrong</h3>
-          <p className="sr-empty-sub">Couldn&apos;t load videos for #{tag}. Please try again.</p>
+          <h3 className="sr-empty-title">{errorTitle}</h3>
+          <p className="sr-empty-sub">{errorSub.replace("{tag}", tag)}</p>
         </div>
       </div>
     );
@@ -154,26 +166,26 @@ export default async function HashtagPage({
           href={`/h/${tag}?sort=top`}
           className={`sr-tab ${sort === "top" ? "active" : ""}`}
         >
-          Top Posts
+          {topTab}
         </Link>
         <Link
           href={`/h/${tag}?sort=recent`}
           className={`sr-tab ${sort === "recent" ? "active" : ""}`}
         >
-          Recent Posts
+          {recentTab}
         </Link>
       </div>
 
       {mapped.length === 0 && !nextCursor && !error ? (
         <div className="sr-empty">
           <Tag size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <h3 className="sr-empty-title">No videos yet</h3>
+          <h3 className="sr-empty-title">{emptyTitle}</h3>
           <p className="sr-empty-sub">
-            No videos have been tagged #{tag}. Be the first to post!
+            {emptySub.replace("{tag}", tag)}
           </p>
           {flow.canUpload ? (
             <Link href="/upload" className="sr-tab active" style={{ marginTop: 16, width: "fit-content" }}>
-              Create a video
+              {createCta}
             </Link>
           ) : null}
         </div>

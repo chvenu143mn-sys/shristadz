@@ -5,7 +5,7 @@ import { Package } from "lucide-react";
 import type { ProductDetail } from "@/features/products/productDetail";
 import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { formatPrice } from "@/utils/format";
-import { COPY } from "@/lib/copy";
+import { useContent } from "@/lib/use-content";
 
 type Sibling = ProductDetail["siblings"][number];
 
@@ -16,14 +16,18 @@ type ProductSiblingsProps = {
 };
 
 export function ProductSiblings({ siblings, activeId, onSelect }: ProductSiblingsProps) {
+  const { entries: t } = useContent({
+    "product.more_options": "More options",
+    "product.more_options_sub": "Similar picks worth a look",
+  });
   if (siblings.length <= 1) return null;
 
   const others = siblings.filter((s) => s.id !== activeId);
 
   return (
     <div className="pd-siblings">
-      <h2 className="pd-siblings-head">{COPY.moreProducts}</h2>
-      <p className="pd-siblings-sub">{COPY.moreProductsSub}</p>
+      <h2 className="pd-siblings-head">{t["product.more_options"]}</h2>
+      <p className="pd-siblings-sub">{t["product.more_options_sub"]}</p>
       <div className="pd-siblings-rail">
         {others.map((s) => {
           const discount =

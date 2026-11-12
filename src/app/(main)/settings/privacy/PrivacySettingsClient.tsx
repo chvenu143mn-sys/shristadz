@@ -4,6 +4,7 @@ import { Check, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useBack } from "@/hooks/useBack";
 import { useRef, useState } from "react";
+import { useContent } from "@/lib/use-content";
 import "@/features/settings/settings.css";
 
 export type PrivacySettings = {
@@ -44,22 +45,51 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
 
 const VISIBILITY_OPTIONS: {
   id: PrivacySettings["videoVisibility"];
-  label: string;
-  description: string;
+  key: "everyone" | "followers" | "only_me";
 }[] = [
-  { id: "everyone", label: "Everyone", description: "Anyone on Getnayi can see your videos" },
-  { id: "followers", label: "Followers", description: "Only people who follow you" },
-  { id: "only_me", label: "Only me", description: "Your videos are private" },
+  { id: "everyone", key: "everyone" },
+  { id: "followers", key: "followers" },
+  { id: "only_me", key: "only_me" },
 ];
 
 export function PrivacySettingsClient({ initial }: { initial: PrivacySettings }) {
   const router = useRouter();
   const goBack = useBack("/settings");
+  const { entries: t } = useContent({
+    "ui.back_label": "Back",
+    "settings.privacy_topbar": "Privacy",
+    "settings.privacy_visibility_head": "Who can see your videos",
+    "settings.privacy_vis_everyone": "Everyone",
+    "settings.privacy_vis_everyone_desc": "Anyone on Getnayi can see your videos",
+    "settings.privacy_vis_followers": "Followers",
+    "settings.privacy_vis_followers_desc": "Only people who follow you",
+    "settings.privacy_vis_only_me": "Only me",
+    "settings.privacy_vis_only_me_desc": "Your videos are private",
+    "settings.privacy_account_head": "Account",
+    "settings.privacy_private_label": "Private account",
+    "settings.privacy_private_desc": "Only followers can see your profile and videos",
+    "settings.privacy_interactions_head": "Interactions",
+    "settings.privacy_liked_label": "Show liked videos on profile",
+    "settings.privacy_liked_desc": "Others can see videos you've liked",
+    "settings.privacy_comments_label": "Allow comments on your videos",
+    "settings.privacy_comments_desc": "People can comment on your videos",
+  });
   const [privacy, setPrivacy] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const chainRef = useRef(Promise.resolve());
   const privacyRef = useRef(initial);
+
+  const visibilityLabel: Record<string, string> = {
+    everyone: t["settings.privacy_vis_everyone"],
+    followers: t["settings.privacy_vis_followers"],
+    only_me: t["settings.privacy_vis_only_me"],
+  };
+  const visibilityDesc: Record<string, string> = {
+    everyone: t["settings.privacy_vis_everyone_desc"],
+    followers: t["settings.privacy_vis_followers_desc"],
+    only_me: t["settings.privacy_vis_only_me_desc"],
+  };
 
   const save = (patch: Partial<PrivacySettings>) => {
     const snapshot = privacyRef.current;
@@ -100,17 +130,17 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
     <div className="st-root">
       <header className="st-topbar">
         <div className="st-topbar-left">
-          <button type="button" aria-label="Back" onClick={() => goBack()} className="st-backbtn">
+          <button type="button" aria-label={t["ui.back_label"]} onClick={() => goBack()} className="st-backbtn">
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
-          <h1 className="st-topbar-title">Privacy</h1>
+          <h1 className="st-topbar-title">{t["settings.privacy_topbar"]}</h1>
         </div>
         {saving && <span className="st-topbar-count">Saving…</span>}
       </header>
 
       <div className="st-shell" style={{ padding: 0 }}>
         <section className="st-section" style={{ marginTop: 24 }}>
-          <h2 className="st-section-head">Who can see your videos</h2>
+          <h2 className="st-section-head">{t["settings.privacy_visibility_head"]}</h2>
           <div className="st-list">
             {VISIBILITY_OPTIONS.map((opt) => {
               const active = privacy.videoVisibility === opt.id;
@@ -124,8 +154,8 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
                   className="st-radioRow"
                 >
                   <span className="st-radioBody">
-                    <span className="st-radioLabel">{opt.label}</span>
-                    <span className="st-radioSub">{opt.description}</span>
+                    <span className="st-radioLabel">{visibilityLabel[opt.key]}</span>
+                    <span className="st-radioSub">{visibilityDesc[opt.key]}</span>
                   </span>
                   <span className={`st-radioCircle ${active ? "st-radioCircle--on" : ""}`}>
                     {active && <Check size={16} strokeWidth={2} className="st-radioCheck" />}
@@ -137,11 +167,11 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
         </section>
 
         <section className="st-section">
-          <h2 className="st-section-head">Account</h2>
+          <h2 className="st-section-head">{t["settings.privacy_account_head"]}</h2>
           <div className="st-card">
             <ToggleRow
-              label="Private account"
-              description="Only followers can see your profile and videos"
+              label={t["settings.privacy_private_label"]}
+              description={t["settings.privacy_private_desc"]}
               checked={privacy.isPrivateAccount}
               onChange={(v) => toggle("isPrivateAccount", v)}
             />
@@ -149,18 +179,18 @@ export function PrivacySettingsClient({ initial }: { initial: PrivacySettings })
         </section>
 
         <section className="st-section">
-          <h2 className="st-section-head">Interactions</h2>
+          <h2 className="st-section-head">{t["settings.privacy_interactions_head"]}</h2>
           <div className="st-card">
             <ToggleRow
-              label="Show liked videos on profile"
-              description="Others can see videos you've liked"
+              label={t["settings.privacy_liked_label"]}
+              description={t["settings.privacy_liked_desc"]}
               checked={privacy.showLikedVideos}
               onChange={(v) => toggle("showLikedVideos", v)}
             />
             <div className="st-divider" />
             <ToggleRow
-              label="Allow comments on your videos"
-              description="People can comment on your videos"
+              label={t["settings.privacy_comments_label"]}
+              description={t["settings.privacy_comments_desc"]}
               checked={privacy.allowComments}
               onChange={(v) => toggle("allowComments", v)}
             />

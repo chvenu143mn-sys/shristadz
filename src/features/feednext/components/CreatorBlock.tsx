@@ -57,7 +57,7 @@ export function CreatorBlock({
         >
           {creator.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={creator.image} alt="" className="fn-avatar" width={36} height={36} />
+            <img loading="lazy" decoding="async" src={creator.image} alt="" className="fn-avatar" width={36} height={36} />
           ) : (
             <span className="fn-avatar fn-avatar-fallback" style={{ width: 36, height: 36, fontSize: 13 }}>
               {name.charAt(0).toUpperCase()}

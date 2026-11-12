@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getFlowState, enforceFlow } from "@/lib/flow/server";
 import CreatorSetupClient from "./CreatorSetupClient";
@@ -22,6 +23,13 @@ export default async function CreatorSetupPage() {
   await enforceFlow(pathname);
 
   const state = await getFlowState();
+
+  // The RPC that this page calls is capability-gated (hasCreatorCapability:
+  // CREATOR/ADMIN, or BRAND with an approved creator application). Accounts
+  // without capability cannot complete the save, so don't show them the form.
+  if (!state.canUpload) {
+    redirect("/feed");
+  }
 
   let categories: CategoryRow[] = [];
   try {

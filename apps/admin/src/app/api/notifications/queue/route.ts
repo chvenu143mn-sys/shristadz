@@ -19,7 +19,10 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const state = (searchParams.get("state") ?? "all").toUpperCase();
-    const provider = (searchParams.get("provider") ?? "all").toUpperCase();
+    // Ledger `provider` values are stored lowercase (`web-push`/`fcm`); the
+    // page sends uppercase labels (`WEB_PUSH`/`FCM`), so normalize the param
+    // to match storage (underscores → hyphens, then lowercase).
+    const provider = (searchParams.get("provider") ?? "all").replace(/_/g, "-").toLowerCase();
     const page = clampInt(searchParams.get("page"), 1);
     const limit = clampLimit(searchParams.get("limit"), 100, 50);
     const offset = (page - 1) * limit;
@@ -34,7 +37,7 @@ export async function GET(request: NextRequest) {
       .range(offset, offset + limit - 1);
 
     if (state !== "ALL") query = query.eq("state", state);
-    if (provider !== "ALL") query = query.eq("provider", provider);
+    if (provider !== "all") query = query.eq("provider", provider);
 
     const { data, count, error } = await query;
     if (error) throw error;

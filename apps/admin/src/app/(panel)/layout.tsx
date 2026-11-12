@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/routes";
 
 export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   // Route guard - verify admin access on every request
-  await requireAdmin();
+  const { adminRole } = await requireAdmin();
   
   return (
     <div className="min-h-screen bg-bg text-ink">
@@ -19,7 +19,9 @@ export default async function AdminPanelLayout({ children }: { children: React.R
           </div>
           <div className="flex items-center gap-3">
             <AdminBell />
-            <span className="hidden rounded-full bg-accent-soft px-2.5 py-1 text-micro font-medium text-accent sm:inline">Super Admin</span>
+            <span className="hidden rounded-full bg-accent-soft px-2.5 py-1 text-micro font-medium text-accent sm:inline">
+              {adminRole === "SUPER_ADMIN" ? "Super Admin" : "Admin"}
+            </span>
             <Avatar alt="Shristy Admin" size={32} />
             <form action={signOutAdmin}>
               <button

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { applyHeaders, sharedCacheHeaders } from "@/lib/http";
+
+// Active deal categories carry no viewer state and change rarely.
+const CACHE = sharedCacheHeaders({ ttlSeconds: 300, swrSeconds: 600 });
 
 export async function GET(request: NextRequest) {
   const supabase = await createClient();
@@ -33,5 +37,5 @@ export async function GET(request: NextRequest) {
     };
   });
   
-  return NextResponse.json({ categories: result });
+  return applyHeaders(NextResponse.json({ categories: result }), CACHE);
 }

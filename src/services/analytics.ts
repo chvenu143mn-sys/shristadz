@@ -5,7 +5,7 @@
 // session recording. A decline after init calls opt_out_capturing()  -  the SDK's
 // own consent flag flips immediately, in-session, without a reload  -  and Clarity
 // is flipped to no-consent mode via `consentv2` (no cookies, per-page id).
-import { getConsentState } from "@/lib/consent-client";
+import { getConsentState, type ConsentState } from "@/lib/consent-client";
 
 type PosthogInstance = typeof import("posthog-js").default;
 
@@ -17,8 +17,8 @@ type ClarityConsentState = { ad_Storage: "granted" | "denied"; analytics_Storage
 // privacy policy and Cookie & Tracking Policy both promise no advertising
 // cookies  -  this flag is what keeps that true. Heatmaps/replay are
 // analytics_Storage, so nothing we actually need is lost.
-const CLARITY_GRANTED: ClarityConsentState = { ad_Storage: "denied", analytics_Storage: "granted" };
-const CLARITY_DENIED: ClarityConsentState = { ad_Storage: "denied", analytics_Storage: "denied" };
+export const CLARITY_GRANTED: ClarityConsentState = { ad_Storage: "denied", analytics_Storage: "granted" };
+export const CLARITY_DENIED: ClarityConsentState = { ad_Storage: "denied", analytics_Storage: "denied" };
 
 // The official Clarity snippet stub: queue calls made before the tag loads,
 // then hand the queue to the real script when it takes over `window.clarity`.
@@ -73,6 +73,23 @@ export interface AnalyticsEvent {
   timestamp?: number;
 }
 
+// PostHog privacy invariants — the exact values used at init. Exported so
+// regression tests can assert they never regress.
+export const POSTHOG_INIT_PRIVACY = {
+  autocapture: false,
+  capture_pageview: false,
+  capture_pageleave: false,
+  disable_session_recording: true,
+  mask_all_text: true,
+  mask_all_element_attributes: true,
+} as const;
+
+// Session replay must require BOTH purposes independently: analytics alone
+// never enables it.
+export function shouldEnableReplay(analytics: ConsentState, replay: ConsentState): boolean {
+  return analytics === "granted" && replay === "granted";
+}
+
 let client: PosthogInstance | null = null;
 let loading: Promise<PosthogInstance | null> | null = null;
 
@@ -86,14 +103,7 @@ function loadPostHog(): Promise<PosthogInstance | null> {
       .then((mod) => {
         mod.default.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
           api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
-          autocapture: false, // We control what we track
-          capture_pageview: false,
-          capture_pageleave: false,
-          // Recording stays off until OPTIONAL_TRACKING is granted; masking is
-          // explicit so inputs/text never hit PostHog unmasked.
-          disable_session_recording: true,
-          mask_all_text: true,
-          mask_all_element_attributes: true,
+          ...POSTHOG_INIT_PRIVACY,
         });
         client = mod.default;
         return client;
@@ -129,7 +139,7 @@ export async function applyAnalyticsConsent(): Promise<void> {
   const ph = await loadPostHog();
   if (!ph) return;
   ph.opt_in_capturing();
-  if (replay === "granted") ph.startSessionRecording();
+  if (shouldEnableReplay(analytics, replay)) ph.startSessionRecording();
   else ph.set_config({ disable_session_recording: true });
 }
 

@@ -52,25 +52,26 @@ export default function WaitlistPage() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const exportCsv = useCallback(() => {
-    if (rows.length === 0) return;
-    const header = ["email", "source", "variant", "follow_up_answer", "created_at"];
-    const lines = rows.map((r) =>
-      [r.email, r.source ?? "", r.variant ?? "", r.follow_up_answer === null ? "" : String(r.follow_up_answer), r.created_at ?? ""]
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-        .join(",")
-    );
-    const csv = [header.join(","), ...lines].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }, [rows]);
+  const exportCsv = useCallback(async () => {
+    const params = new URLSearchParams();
+    params.set("format", "csv");
+    if (query.trim()) params.set("q", query.trim());
+    try {
+      const res = await fetch(`/api/waitlist?${params}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `waitlist-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+    }
+  }, [query]);
 
   const columns: Column<WaitlistRow>[] = [
     {

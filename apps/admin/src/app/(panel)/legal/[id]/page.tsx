@@ -15,6 +15,7 @@ type DocumentMeta = {
   slug: string;
   title: string;
   document_type: string;
+  category: string;
   audience: string;
   description: string | null;
   is_required: boolean;
@@ -84,35 +85,9 @@ export default function LegalDocumentDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    let active = true;
-    const initial = async () => {
-      setLoading(true);
-      try {
-        const [docRes, versionsRes] = await Promise.all([
-          fetch(`/api/legal/${id}`),
-          fetch(`/api/legal/${id}/versions`),
-        ]);
-        if (active) {
-          if (!docRes.ok) {
-            setError("Document not found");
-            return;
-          }
-          const docJson = await docRes.json();
-          const versionsJson = await versionsRes.json();
-          setDocument(docJson.document);
-          setVersions(versionsJson.versions ?? []);
-        }
-      } catch {
-        if (active) setError("Failed to load document");
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-    initial();
-    return () => {
-      active = false;
-    };
-  }, [id]);
+    const t = setTimeout(() => void load(), 250);
+    return () => clearTimeout(t);
+  }, [load]);
 
   async function transition(versionId: string, action: string, extra?: Record<string, unknown>) {
     setBusy(`${versionId}:${action}`);
@@ -216,7 +191,7 @@ export default function LegalDocumentDetailPage() {
         title={document?.title ?? "Legal document"}
         description={
           document
-            ? `/${document.slug} · ${document.document_type.replace(/_/g, " ")} · ${document.audience.replace(/_/g, " ")}`
+            ? `/${document.slug} · ${document.document_type.replace(/_/g, " ")} · ${document.category ?? "CONTRACT"} · ${document.audience.replace(/_/g, " ")}`
             : undefined
         }
       >
@@ -342,11 +317,11 @@ export default function LegalDocumentDetailPage() {
               <div className="flex flex-col justify-end gap-2 pb-1">
                 <label className="flex items-center justify-between">
                   <span className="text-label text-ink">Require reacceptance</span>
-                  <Toggle defaultChecked={editDraft.requires_reacceptance} />
+                  <Toggle name="requiresReacceptance" defaultChecked={editDraft.requires_reacceptance} />
                 </label>
                 <label className="flex items-center justify-between">
                   <span className="text-label text-ink">Notify users on publish</span>
-                  <Toggle defaultChecked={editDraft.requires_notification} />
+                  <Toggle name="requiresNotification" defaultChecked={editDraft.requires_notification} />
                 </label>
               </div>
             </div>
@@ -356,7 +331,7 @@ export default function LegalDocumentDetailPage() {
             <Field label="Content" hint="Markdown. At least 200 characters before publish is enforced.">
               <textarea name="content" required rows={10} defaultValue={editDraft.content} className={textareaClass} />
             </Field>
-            <Button fullWidth disabled={busy === "save"}>
+            <Button fullWidth type="submit" disabled={busy === "save"}>
               {busy === "save" ? "Saving…" : "Save draft"}
             </Button>
           </form>
@@ -373,7 +348,13 @@ export default function LegalDocumentDetailPage() {
               if (form.get("email") === "on") channels.push("EMAIL");
               if (form.get("push") === "on") channels.push("PUSH");
               if (form.get("sms") === "on") channels.push("SMS");
-              transition(publishTarget.id, "PUBLISH", { channels });
+              const rawEffectiveAt = String(form.get("effectiveAt") ?? "").trim();
+              const parsedEffectiveAt = rawEffectiveAt ? new Date(rawEffectiveAt) : null;
+              const effectiveAt =
+                parsedEffectiveAt && !Number.isNaN(parsedEffectiveAt.getTime())
+                  ? parsedEffectiveAt.toISOString()
+                  : undefined;
+              transition(publishTarget.id, "PUBLISH", { channels, ...(effectiveAt ? { effectiveAt } : {}) });
             }}
             className="flex flex-col gap-4 px-5 pb-8"
           >
@@ -389,21 +370,22 @@ export default function LegalDocumentDetailPage() {
               <p className="text-label font-medium text-ink">Notify via</p>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">In-app notification</span>
-                <Toggle defaultChecked />
+                <Toggle name="in_app" defaultChecked />
               </label>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">Email</span>
-                <Toggle />
+                <Toggle name="email" />
               </label>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">Push</span>
-                <Toggle />
+                <Toggle name="push" />
               </label>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">SMS</span>
-                <Toggle />
+                <Toggle name="sms" />
               </label>
-            </div>            <Button fullWidth disabled={busy === `${publishTarget.id}:PUBLISH`}>
+            </div>
+            <Button fullWidth type="submit" disabled={busy === `${publishTarget.id}:PUBLISH`}>
               {busy === `${publishTarget.id}:PUBLISH` ? "Publishing…" : `Publish ${publishTarget.version}`}
             </Button>
           </form>
@@ -445,11 +427,11 @@ export default function LegalDocumentDetailPage() {
             <div className="flex flex-col justify-end gap-2 pb-1">
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">Require reacceptance</span>
-                <Toggle />
+                <Toggle name="requiresReacceptance" />
               </label>
               <label className="flex items-center justify-between">
                 <span className="text-label text-ink">Notify users on publish</span>
-                <Toggle defaultChecked />
+                <Toggle name="requiresNotification" defaultChecked />
               </label>
             </div>
           </div>
@@ -459,7 +441,7 @@ export default function LegalDocumentDetailPage() {
           <Field label="Content" hint="Markdown. At least 200 characters.">
             <textarea name="content" required rows={10} className={textareaClass} />
           </Field>
-          <Button fullWidth disabled={busy === "create"}>
+          <Button fullWidth type="submit" disabled={busy === "create"}>
             {busy === "create" ? "Creating…" : "Create version"}
           </Button>
         </form>

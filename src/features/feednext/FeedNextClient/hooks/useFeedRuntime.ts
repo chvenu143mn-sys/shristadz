@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
+import { trackEvent } from "@/services/analytics";
 import { useFeedAuth } from "@/providers/feed-context";
 import { useFeedController, type FeedTab } from "@/features/feed/FeedController";
 import type { FeedVideo } from "@/types/feed";

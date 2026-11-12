@@ -8,15 +8,15 @@ import type { Category, VideoPost } from "@/types";
 import { formatCount, formatPrice } from "@/utils/format";
 import { Avatar } from "@/lib/ui/Avatar";
 import { Button } from "@/lib/ui/Button";
-import { COPY } from "@/lib/copy";
+import { useContent } from "@/lib/use-content";
 import "@/features/category/category.css";
 
 type SortOption = "popular" | "latest" | "price-asc";
 
-const SORT_OPTIONS: { id: SortOption; label: string }[] = [
-  { id: "popular", label: "Popular" },
-  { id: "latest", label: "Latest" },
-  { id: "price-asc", label: "Price: Low to High" },
+const SORT_OPTIONS: { id: SortOption; key: "popular" | "latest" | "price" }[] = [
+  { id: "popular", key: "popular" },
+  { id: "latest", key: "latest" },
+  { id: "price-asc", key: "price" },
 ];
 
 export default function CategoryClient({
@@ -33,6 +33,25 @@ export default function CategoryClient({
   const goBack = useBack();
   const [sort, setSort] = useState<SortOption>("popular");
   const [sortOpen, setSortOpen] = useState(false);
+
+  const { entries: t } = useContent({
+    "states.category_empty_title": "Nothing here yet",
+    "states.category_empty_sub": "No videos in this category yet. Share the first one.",
+    "states.category_empty_cta": "Upload a video",
+    "states.category_not_found": "Category not found",
+    "states.category_go_back": "Go back",
+    "ui.back_label": "Back",
+    "category.sort_popular": "Popular",
+    "category.sort_latest": "Latest",
+    "category.sort_price": "Price: Low to High",
+    "category.sort_close": "Close sort menu",
+    "category.sort_options": "Sort options",
+  });
+  const sortLabels: Record<"popular" | "latest" | "price", string> = {
+    popular: t["category.sort_popular"],
+    latest: t["category.sort_latest"],
+    price: t["category.sort_price"],
+  };
 
   const sorted = useMemo(() => {
     const list = [...videos];
@@ -53,27 +72,27 @@ export default function CategoryClient({
       <div className="ct-root">
         <div className="ct-notfound">
           <FileQuestion size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="ct-notfound-title">Category not found</p>
+          <p className="ct-notfound-title">{t["states.category_not_found"]}</p>
           <button type="button" onClick={goBack} className="ct-notfound-btn">
-            Go back
+            {t["states.category_go_back"]}
           </button>
         </div>
       </div>
     );
   }
 
-  const activeSortLabel = SORT_OPTIONS.find((s) => s.id === sort)?.label ?? "Popular";
+  const activeSortLabel = sortLabels[SORT_OPTIONS.find((s) => s.id === sort)?.key ?? "popular"];
 
   return (
     <div className="ct-root">
       <header className="ct-topbar">
         <div className="ct-topbar-left">
-          <button type="button" onClick={goBack} className="ct-backbtn" aria-label="Back">
+          <button type="button" onClick={goBack} className="ct-backbtn" aria-label={t["ui.back_label"]}>
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
           {category.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={category.imageUrl} alt="" className="ct-topbar-img" />
+            <img src={category.imageUrl} alt="" decoding="async" className="ct-topbar-img" />
           )}
           <span className="ct-topbar-title">{category.label}</span>
         </div>
@@ -90,8 +109,8 @@ export default function CategoryClient({
           </button>
           {sortOpen && (
             <>
-              <button type="button" aria-label="Close sort menu" className="ct-sort-scrim" onClick={() => setSortOpen(false)} />
-              <div role="listbox" aria-label="Sort options" className="ct-sort-menu">
+              <button type="button" aria-label={t["category.sort_close"]} className="ct-sort-scrim" onClick={() => setSortOpen(false)} />
+              <div role="listbox" aria-label={t["category.sort_options"]} className="ct-sort-menu">
                 {SORT_OPTIONS.map((opt) => {
                   const isActive = sort === opt.id;
                   return (
@@ -106,7 +125,7 @@ export default function CategoryClient({
                       }}
                       className={`ct-sort-option ${isActive ? "ct-sort-option--active" : ""}`}
                     >
-                      {opt.label}
+                      {sortLabels[opt.key]}
                     </button>
                   );
                 })}
@@ -119,13 +138,13 @@ export default function CategoryClient({
       {sorted.length === 0 ? (
         <div className="ct-empty" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <LayoutGrid size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" />
-          <p className="ct-empty-title">{COPY.categoryEmptyTitle}</p>
+          <p className="ct-empty-title">{t["states.category_empty_title"]}</p>
           <p className="ct-empty-sub">
-            {category.label} · {COPY.categoryEmptySub}
+            {category.label} · {t["states.category_empty_sub"]}
           </p>
           {canUpload ? (
             <Button variant="primary" size="md" onClick={() => router.push("/upload")} style={{ marginTop: 8 }}>
-              {COPY.categoryEmptyCta}
+              {t["states.category_empty_cta"]}
             </Button>
           ) : null}
         </div>

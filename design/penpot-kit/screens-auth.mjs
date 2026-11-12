@@ -18,7 +18,7 @@ const googleBtn = (y, label = 'Continue with Google') => g('google-cta', [
 ].join(''));
 
 export function A01_login() {
-  let y = F.TOP + 56;
+  const y = F.TOP + 56;
   const inner = [
     backBtn(y),
     t(F.M, y + 92, 'Welcome back', { k: 'dXl' }),
@@ -35,7 +35,7 @@ export function A01_login() {
 }
 
 export function A02_loginError() {
-  let y = F.TOP + 56;
+  const y = F.TOP + 56;
   const inner = [
     backBtn(y),
     t(F.M, y + 92, 'Welcome back', { k: 'dXl' }),
@@ -53,7 +53,7 @@ export function A02_loginError() {
 }
 
 export function A03_signup() {
-  let y = F.TOP + 56;
+  const y = F.TOP + 56;
   const inner = [
     backBtn(y),
     t(F.M, y + 92, 'Create account', { k: 'dXl' }),
@@ -73,7 +73,7 @@ export function A03_signup() {
 }
 
 export function A04_forgot() {
-  let y = F.TOP + 56;
+  const y = F.TOP + 56;
   const inner = [
     backBtn(y),
     t(F.M, y + 92, 'Forgot password', { k: 'dXl' }),
@@ -85,7 +85,7 @@ export function A04_forgot() {
 }
 
 export function A05_forgotSuccess() {
-  let y = F.TOP + 120;
+  const y = F.TOP + 120;
   const inner = [
     backBtn(F.TOP + 56),
     g('hero', [circ(F.M + 40, y, 40, { fill: 'rgba(47,158,99,0.12)' }), ic('mail', F.M + 20, y - 20, { size: 40, stroke: C.ok, sw: 1.6 })].join('')),
@@ -99,7 +99,7 @@ export function A05_forgotSuccess() {
 }
 
 export function A06_reset() {
-  let y = F.TOP + 56;
+  const y = F.TOP + 56;
   const inner = [
     backBtn(y),
     t(F.M, y + 92, 'New password', { k: 'dXl' }),
@@ -113,7 +113,7 @@ export function A06_reset() {
 }
 
 export function A07_mfa() {
-  let y = F.TOP + 56;
+  const y = F.TOP + 56;
   const code = (x, yy, digit, on) => [
     r(x, yy, 48, 60, { rx: R.md, fill: C.s1, stroke: on ? C.ink1 : C.l1, sw: on ? 1.5 : 1 }),
     t(x + 24, yy + 40, digit, { size: 24, weight: 700, fill: digit ? C.ink1 : C.ink4, anchor: 'middle', tab: true }),
@@ -131,7 +131,7 @@ export function A07_mfa() {
 }
 
 export function A08_verifyEmail() {
-  let y = F.TOP + 80;
+  const y = F.TOP + 80;
   const inner = [
     g('hero', [circ(F.M + 40, y, 40, { fill: C.s1 }), ic('mail', F.M + 20, y - 20, { size: 40, stroke: C.ink3, sw: 1.6 })].join('')),
     t(F.M, y + 92, 'Check your email', { k: 'dXl' }),
@@ -148,7 +148,7 @@ export function A08_verifyEmail() {
 }
 
 export function A09_verified() {
-  let y = F.TOP + 120;
+  const y = F.TOP + 120;
   const inner = [
     g('hero', [circ(F.M + 40, y, 40, { fill: 'rgba(47,158,99,0.12)' }), ic('badge', F.M + 18, y - 22, { size: 44, stroke: C.ok, sw: 1.5 })].join('')),
     t(F.M, y + 92, 'Your email is verified', { k: 'dXl' }),
@@ -166,7 +166,7 @@ export function A09_verified() {
 
 // ——— Onboarding (4 steps) ———
 function obShell(step, children, o = {}) {
-  let y = F.TOP + 12;
+  const y = F.TOP + 12;
   const head = [
     o.back ? g('ob-back', [L.circ(44, y + 18, 22, { fill: C.s1, stroke: C.l1 }), ic('back', 34, y + 8, { size: 20, stroke: C.ink2 })].join('')) : '',
     t(F.W / 2 + (o.back ? 10 : 0), y + 25, `Step ${step} of 4`, { k: 'c', weight: 600, fill: C.ink3, anchor: 'middle' }),
@@ -203,7 +203,7 @@ export function B01_obWelcome() {
 export function B02_obInterests() {
   const y = F.TOP + 130;
   const cats = [['Fashion & Style', 'F'], ['Home & Decor', 'H'], ['Tech & Gadgets', 'T'], ['Beauty & Care', 'B'], ['Fitness', 'Fi'], ['Food & Kitchen', 'Fo']];
-  let chipY = y + 84;
+  const chipY = y + 84;
   let chips = '';
   cats.forEach((cat, i) => {
     const col = i % 2, row = Math.floor(i / 2);
@@ -283,7 +283,7 @@ export function B04_obMode() {
 }
 
 export function A10_deleteAccount() {
-  let y = F.TOP + 64;
+  const y = F.TOP + 64;
   const inner = [
     L.topBar('Delete account'),
     t(F.M, y + 24, 'Delete your account?', { k: 'd', fill: C.err }),
@@ -301,7 +301,7 @@ export function A10_deleteAccount() {
 }
 
 export function A11_accountPending() {
-  let y = F.TOP + 120;
+  const y = F.TOP + 120;
   const inner = [
     g('hero', [circ(F.M + 40, y, 40, { fill: 'rgba(245,197,24,0.10)' }), ic('clock', F.M + 20, y - 20, { size: 40, stroke: C.save, sw: 1.6 })].join('')),
     t(F.M, y + 92, 'Deletion pending', { k: 'dXl' }),
@@ -318,7 +318,7 @@ export function A11_accountPending() {
 }
 
 export function A12_reactivate() {
-  let y = F.TOP + 140;
+  const y = F.TOP + 140;
   const inner = [
     g('hero', [circ(F.M + 40, y, 40, { fill: 'rgba(47,158,99,0.12)' }), ic('refresh', F.M + 20, y - 20, { size: 40, stroke: C.ok, sw: 1.6 })].join('')),
     t(F.M, y + 92, 'Welcome back', { k: 'dXl' }),

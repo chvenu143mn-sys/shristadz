@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useToast } from "@/lib/ui/Toast";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import { apiErrorMessage } from "@/lib/api-error";
 import { Mail } from "lucide-react";
 import "@/features/settings/settings.css";
@@ -65,6 +66,7 @@ export function ChangeEmailClient({ currentEmail }: { currentEmail: string }) {
               placeholder="name@example.com"
               className="st-input"
               maxLength={254}
+              {...MASK_SENSITIVE_FIELDS}
             />
           </label>
           {error && <p className="st-errorText" role="alert">{error}</p>}

@@ -191,9 +191,9 @@ describe("scope enforcement against the real MemoryStore", () => {
   it("429 carries Retry-After and records a security event", async () => {
     h.policy = { limit: 1, windowMs: 60_000, scope: "ip" };
     asAdmin("admin-retry");
-    expect(await call("/api/settings", "198.51.100.13")).toBeNull();
+    expect(await call("/api/storage", "198.51.100.13")).toBeNull();
 
-    const blocked = await call("/api/settings", "198.51.100.13");
+    const blocked = await call("/api/storage", "198.51.100.13");
     expect(blocked!.status).toBe(429);
     const retryAfter = Number(blocked!.headers.get("retry-after"));
     expect(Number.isFinite(retryAfter)).toBe(true);

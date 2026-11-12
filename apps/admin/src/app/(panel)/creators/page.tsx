@@ -17,6 +17,7 @@ type CreatorRow = {
   videos: number;
   status: string;
   verified: boolean;
+  converted?: boolean;
   joined: string;
 };
 
@@ -25,11 +26,16 @@ export default function CreatorsPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/creators${query ? `?q=${encodeURIComponent(query)}` : ""}`);
+      const params = new URLSearchParams();
+      if (query.trim()) params.set("q", query.trim());
+      params.set("page", String(page));
+      params.set("limit", "50");
+      const res = await fetch(`/api/creators?${params}`);
       if (res.ok) {
         const data = await res.json();
         setRows(data.creators ?? []);
@@ -40,24 +46,36 @@ export default function CreatorsPage() {
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, [query, page]);
 
   useEffect(() => {
     const t = setTimeout(load, 250);
     return () => clearTimeout(t);
   }, [load]);
 
+  const [verifyBusy, setVerifyBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+
   const verify = useCallback(
     async (id: string, isVerified: boolean) => {
+      setVerifyBusy(id);
+      setActionError("");
       try {
-        await fetch("/api/creators", {
+        const res = await fetch("/api/creators", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id, isVerified }),
         });
-        load();
-      } catch (err) {
-        console.error(err);
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}));
+          setActionError(j.error ?? "Action failed. Please try again.");
+          return;
+        }
+        await load();
+      } catch {
+        setActionError("Action failed. Check your connection and try again.");
+      } finally {
+        setVerifyBusy(null);
       }
     },
     [load]
@@ -76,7 +94,14 @@ export default function CreatorsPage() {
               {c.name}
               {c.verified && <VerifiedBadge size={13} />}
             </p>
-            <p className="text-micro text-ink-3">{c.handle}</p>
+            <p className="flex items-center gap-1 text-micro text-ink-3">
+              {c.handle}
+              {c.converted && (
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                  converted brand
+                </span>
+              )}
+            </p>
           </div>
         </div>
       ),
@@ -90,8 +115,8 @@ export default function CreatorsPage() {
       header: "Verified",
       width: 120,
       render: (c) => (
-        <Button variant={c.verified ? "ghost" : "secondary"} size="sm" onClick={(e) => { e.stopPropagation(); verify(c.id, !c.verified); }}>
-          {c.verified ? "Unverify" : "Verify"}
+        <Button variant={c.verified ? "ghost" : "secondary"} size="sm" disabled={verifyBusy === c.id} onClick={(e) => { e.stopPropagation(); verify(c.id, !c.verified); }}>
+          {verifyBusy === c.id ? "Working…" : c.verified ? "Unverify" : "Verify"}
         </Button>
       ),
     },
@@ -100,12 +125,17 @@ export default function CreatorsPage() {
   return (
     <>
       <PageHeader title="Creators" description={`${total} creator accounts`} />
+      {actionError && (
+        <p role="alert" className="mb-3 rounded-rsm border border-like/20 bg-like/10 px-3 py-2 text-micro text-error">
+          {actionError}
+        </p>
+      )}
       <div className="relative w-full max-w-xs pb-4">
         <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
         <input
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder="Search creators"
           className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
         />
@@ -116,6 +146,17 @@ export default function CreatorsPage() {
         <>
           <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} virtual />
           <p className="pt-3 text-micro text-ink-3">Showing {rows.length} of {total} creators</p>
+          <div className="flex items-center justify-between pt-3">
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </Button>
+              <span className="text-micro text-ink-3">Page {page}</span>
+              <Button variant="secondary" size="sm" disabled={rows.length < 50} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </Button>
+            </div>
+          </div>
         </>
       )}
     </>

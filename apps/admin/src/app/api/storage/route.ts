@@ -34,10 +34,13 @@ export async function GET(request: Request) {
     dbSize = `${(total / 1024 / 1024).toFixed(2)} MB`;
   }
 
-  // Bunny check
-  let bunnyHitRate: string | null = null;
+  // Bunny check: truthfully report configured vs not-configured from the env the
+  // app actually reads. No pull zone? No claim of one.
   const bunnyHost = process.env.BUNNY_STREAM_CDN_HOSTNAME;
-  if (bunnyHost) bunnyHitRate = "Bunny pull zone active";
+  const bunny = {
+    configured: Boolean(bunnyHost),
+    host: bunnyHost ?? null,
+  };
 
-  return NextResponse.json({ dbSize, tables, bunnyHitRate });
+  return NextResponse.json({ dbSize, tables, bunny });
 }

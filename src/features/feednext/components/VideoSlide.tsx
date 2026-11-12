@@ -14,6 +14,7 @@ export type VideoSlideProps = {
   index: number;
   active: boolean;
   shouldMountVideo: boolean;
+  preheat?: boolean;
   geometry: FeedGeometry;
   soundOn: boolean;
   viewerId: string | null;
@@ -36,6 +37,7 @@ export function VideoSlideView({
   index,
   active,
   shouldMountVideo,
+  preheat,
   geometry,
   soundOn,
   viewerId,
@@ -73,6 +75,7 @@ export function VideoSlideView({
         label={video.title || video.description || null}
         active={active}
         shouldMount={shouldMountVideo}
+        preheat={preheat}
         soundOn={soundOn}
         onAutoplayBlocked={onAutoplayBlocked}
       />
@@ -130,6 +133,7 @@ export function areSlidePropsEqual(prev: VideoSlideProps, next: VideoSlideProps)
     prev.index === next.index &&
     prev.active === next.active &&
     prev.shouldMountVideo === next.shouldMountVideo &&
+    prev.preheat === next.preheat &&
     prev.geometry === next.geometry &&
     prev.soundOn === next.soundOn &&
     prev.viewerId === next.viewerId &&

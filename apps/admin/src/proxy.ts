@@ -2,46 +2,20 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
+import {
+  GATE_COOKIE,
+  IDLE_COOKIE,
+  MFA_COOKIE,
+  SESSION_COOKIE_NAMES,
+  idleTimeoutMs,
+  isAdminRole,
+  verifyGateTicket,
+  verifyMfaTicket,
+} from "@/lib/gate-security";
 
 const PUBLIC_PATHS = ["/login", "/auth/callback"];
 const MFA_PATHS = ["/login/mfa"];
 const API_PROXY = { limit: 120, windowMs: 60_000 } as const;
-const IDLE_COOKIE = "gn_admin_last_active";
-const MFA_COOKIE = "gn_admin_mfa";
-const MFA_COOKIE_TTL_SECONDS = 60 * 60 * 24 * 30;
-const IDLE_TIMEOUT_MS =
-  (Number.parseInt(process.env.ADMIN_IDLE_TIMEOUT_SECONDS ?? "28800", 10) || 28800) * 1000;
-
-// Secret-link gate: the admin panel only renders for a browser holding a
-// short-lived, device-bound ticket issued by POST /gate (Authorization header) -> /gate?token=... . The ticket is
-// `exp.<uaHash>.<sig>`  -  HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`)  -  so
-// the raw key never leaves the server. Anyone without a valid ticket sees a
-// 404; nothing about the app leaks.
-const GATE_COOKIE = "gn_admin_gate";
-
-async function sha256Hex(input: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function hmacHex(key: string, message: string): Promise<string> {
-  const cryptoKey = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(key),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const sig = await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(message));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
 
 // Per-request Content-Security-Policy with a nonce (SEC-023).
 //
@@ -56,8 +30,9 @@ function constantTimeEqual(a: string, b: string): boolean {
 // style-src keeps 'unsafe-inline': Tailwind injects <style> at runtime, so
 // noncing styles would break every page. Script execution stays nonce-gated, so
 // inline styles cannot execute code.
-function buildCsp(nonce: string): string {
+function buildCsp(nonce: string, isHttpLocal = false): string {
   const isDev = process.env.NODE_ENV === "development";
+  const upgrade = isHttpLocal ? "" : "upgrade-insecure-requests";
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
@@ -71,8 +46,10 @@ function buildCsp(nonce: string): string {
     "base-uri 'self'",
     "frame-ancestors 'self'",
     "form-action 'self'",
-    "upgrade-insecure-requests",
-  ].join("; ");
+    upgrade,
+  ]
+    .filter(Boolean)
+    .join("; ");
 }
 
 // CSP for /gate/*. Those routes are prerendered at build time, so the HTML can
@@ -81,57 +58,26 @@ function buildCsp(nonce: string): string {
 // hydrated  -  the page rendered but accepted no input. These routes expose no
 // user data and render no untrusted strings, so a nonce-less policy is safe here;
 // every authenticated route keeps the strict nonce CSP from buildCsp().
-const GATE_CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "media-src 'self' blob: https:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
-  "frame-src 'self' https://challenges.cloudflare.com",
-  "font-src 'self' data:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "frame-ancestors 'self'",
-  "form-action 'self'",
-  "upgrade-insecure-requests",
-].join("; ");
-
-// Ticket format: exp.<uaHash>.<sig> where sig = HMAC-SHA256(ADMIN_ACCESS_KEY, `exp.${uaHash}`).
-async function verifyGateTicket(ticket: string, ua: string): Promise<boolean> {
-  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
-  if (!gateKey) return false;
-
-  const parts = ticket.split(".");
-  if (parts.length !== 3) return false;
-  const [exp, uaHash, sig] = parts;
-  if (!/^\d+$/.test(exp)) return false;
-  if (Number(exp) <= Math.floor(Date.now() / 1000)) return false;
-
-  const expectedSig = await hmacHex(gateKey, `${exp}.${uaHash}`);
-  if (!constantTimeEqual(expectedSig, sig)) return false;
-
-  const currentUaHash = await sha256Hex(ua);
-  return constantTimeEqual(currentUaHash, uaHash);
-}
-
-// MFA verified-cookie format: userId.exp.sig where sig =
-// HMAC-SHA256(ADMIN_ACCESS_KEY, `userId.exp`). Same signing scheme as the gate
-// ticket so the Edge proxy can validate it without node:crypto.
-async function verifyMfaTicket(ticket: string, userId: string): Promise<boolean> {
-  const gateKey = (process.env.ADMIN_ACCESS_KEY ?? "").trim();
-  if (!gateKey) return false;
-
-  const parts = ticket.split(".");
-  if (parts.length !== 3) return false;
-  const [cookieUserId, exp, sig] = parts;
-  if (cookieUserId !== userId) return false;
-  if (!/^\d+$/.test(exp)) return false;
-  if (Number(exp) <= Math.floor(Date.now() / 1000)) return false;
-
-  const expectedSig = await hmacHex(gateKey, `${cookieUserId}.${exp}`);
-  return constantTimeEqual(expectedSig, sig);
-}
+const GATE_CSP = (isHttpLocal = false): string => {
+  const upgrade = isHttpLocal ? "" : "upgrade-insecure-requests";
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+    "frame-src 'self' https://challenges.cloudflare.com",
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'self'",
+    "form-action 'self'",
+    upgrade,
+  ]
+    .filter(Boolean)
+    .join("; ");
+};
 
 export async function proxy(request: NextRequest) {
   const { pathname, origin } = request.nextUrl;
@@ -140,7 +86,8 @@ export async function proxy(request: NextRequest) {
   // tags it injects, but only when the policy is present on the forwarded
   // REQUEST headers  -  so the nonce is minted once here and used on both sides.
   const nonce = btoa(crypto.randomUUID());
-  const csp = buildCsp(nonce);
+  const isHttpLocal = request.nextUrl.protocol === "http:";
+  const csp = buildCsp(nonce, isHttpLocal);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
@@ -155,21 +102,6 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/api") && request.method !== "OPTIONS") {
-    // The admin API is same-origin; block cross-origin callers outright.
-    const originHeader = request.headers.get("origin");
-    const host = request.headers.get("host");
-    const allowlist = process.env.CORS_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
-    const sameOrigin = originHeader && host
-      ? originHeader === `https://${host}` || originHeader === `http://${host}`
-      : !originHeader;
-    if (!sameOrigin && !allowlist.some((o) => originHeader === o)) {
-      return withCsp(
-        NextResponse.json(
-          { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
-          { status: 403 }
-        )
-      );
-    }
     const key = ipKey(request);
     const result = await rateLimit({ key: `proxy:${key}`, ...API_PROXY });
     if (!result.ok) {
@@ -191,7 +123,7 @@ export async function proxy(request: NextRequest) {
   // The unlock link itself must be reachable without the gate cookie.
   if (pathname.startsWith("/gate")) {
     const res = NextResponse.next();
-    res.headers.set("Content-Security-Policy", GATE_CSP);
+    res.headers.set("Content-Security-Policy", GATE_CSP(isHttpLocal));
     return res;
   }
 
@@ -219,6 +151,27 @@ export async function proxy(request: NextRequest) {
             Pragma: "no-cache",
           },
         })
+      );
+    }
+  }
+
+  // Origin enforcement runs AFTER the gate: an unauthenticated cross-origin
+  // probe must get the same uniform 404 as any other anonymous request, so the
+  // admin API cannot be fingerprinted by a 403. A gate-authenticated
+  // cross-origin caller still gets a clear 403 (no ACAO anywhere).
+  if (pathname.startsWith("/api") && request.method !== "OPTIONS") {
+    const originHeader = request.headers.get("origin");
+    const host = request.headers.get("host");
+    const allowlist = process.env.CORS_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+    const sameOrigin = originHeader && host
+      ? originHeader === `https://${host}` || originHeader === `http://${host}`
+      : !originHeader;
+    if (!sameOrigin && !allowlist.some((o) => originHeader === o)) {
+      return withCsp(
+        NextResponse.json(
+          { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },
+          { status: 403 }
+        )
       );
     }
   }
@@ -282,9 +235,17 @@ export async function proxy(request: NextRequest) {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (!userData?.isAdmin && userData?.role !== "ADMIN") {
+  if (!isAdminRole(userData)) {
     const mainSite = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://getnayi.com";
     return withCsp(NextResponse.redirect(new URL(mainSite, origin)));
+  }
+
+  // Mandatory MFA: admins must have TOTP enrolled before using the panel.
+  // The /security page stays reachable so enrollment can be completed; without
+  // this gate a hijacked session could permanently skip the second factor.
+  const mfaSetupPaths = ["/security", "/login", "/login/mfa"];
+  if (!userData?.totpEnabled && !mfaSetupPaths.some((p) => pathname.startsWith(p))) {
+    return withCsp(NextResponse.redirect(new URL("/security", origin)));
   }
 
   // MFA gate: admins with TOTP enabled must hold a valid verified cookie
@@ -298,17 +259,17 @@ export async function proxy(request: NextRequest) {
   }
 
   // Idle timeout: after ADMIN_IDLE_TIMEOUT_SECONDS without activity, the
-  // session is ended (auth cookies cleared) and the admin must sign in again.
+  // session is ended (auth + admin cookies cleared) and the admin must sign in
+  // again.
   const now = Date.now();
   const lastActive = Number(request.cookies.get(IDLE_COOKIE)?.value ?? 0);
-  if (lastActive && now - lastActive > IDLE_TIMEOUT_MS) {
+  if (lastActive && now - lastActive > idleTimeoutMs()) {
     const idleRes = NextResponse.redirect(new URL("/login", origin));
     for (const cookie of request.cookies.getAll()) {
-      if (cookie.name.startsWith("sb-")) idleRes.cookies.delete(cookie.name);
+      if (cookie.name.startsWith("sb-") || (SESSION_COOKIE_NAMES as readonly string[]).includes(cookie.name)) {
+        idleRes.cookies.delete(cookie.name);
+      }
     }
-    idleRes.cookies.delete(IDLE_COOKIE);
-    idleRes.cookies.delete(MFA_COOKIE);
-    idleRes.cookies.delete("gn_admin_mfa_pending");
     return withCsp(idleRes);
   }
   const idleStamp = {

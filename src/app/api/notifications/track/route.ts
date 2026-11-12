@@ -66,5 +66,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Failed to record event" }, { status: 500 });
   }
 
+  // Engagement events also stamp the delivery ledger so per-device
+  // opened/clicked stats are driven by real interactions. The ledger has
+  // deny-all RLS, so this goes through a SECURITY DEFINER RPC
+  // (touch_notification_delivery_engagement) that guards recipient ownership.
+  if (eventType === "opened" || eventType === "clicked") {
+    try {
+      const { error: stampErr } = await supabase.rpc(
+        "touch_notification_delivery_engagement",
+        {
+          p_notification_id: notificationId,
+          p_user_id: user.id,
+          p_event_type: eventType,
+        }
+      );
+      if (stampErr) {
+        console.error("[track] delivery ledger stamp failed:", stampErr);
+      }
+    } catch (err) {
+      // The event record already succeeded; a secondary ledger failure must
+      // not fail the acknowledgement.
+      console.error("[track] delivery ledger update failed:", err);
+    }
+  }
+
   return NextResponse.json({ ok: true });
 }

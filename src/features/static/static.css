@@ -49,14 +49,14 @@
 .stc-backbtn:active{transform:scale(0.97)}
 
 .stc-shell{max-width:720px;margin:0 auto;padding:0 16px}
-.stc-pagePad{padding:24px 0 0}
+.stc-pagePad{padding:16px 0 0}
 .stc-h1{
   margin:0;
   font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;
   color:var(--stc-ink);
 }
 .stc-lead{
-  margin:12px 0 0;
+  margin:10px 0 0;
   font-size:15px;line-height:1.6;
   color:var(--stc-ink-2);
 }
@@ -81,9 +81,9 @@
 .stc-cardPad{padding:16px 16px}
 .stc-cardTitle{font-size:15px;font-weight:600;color:var(--stc-ink);line-height:1.35}
 .stc-cardBody{margin-top:8px;font-size:14px;line-height:1.6;color:var(--stc-ink-3)}
-.stc-stack{display:flex;flex-direction:column;gap:12px;margin-top:20px}
+.stc-stack{display:flex;flex-direction:column;gap:12px;margin-top:16px}
 .stc-footnote{
-  margin-top:24px;
+  margin-top:20px;
   font-size:13px;line-height:1.6;
   color:var(--stc-ink-3);
 }
@@ -98,7 +98,7 @@
 }
 .stc-email:hover{color:var(--stc-accent-cta)}
 
-.stc-section{margin-top:24px}
+.stc-section{margin-top:20px}
 .stc-sectionHead{
   font-size:13px;font-weight:700;letter-spacing:-0.02em;
   color:var(--stc-ink-2);margin:0 0 12px;
@@ -171,7 +171,7 @@
 .stc-btn--accent:active{background:var(--stc-accent-press)}
 
 .stc-howBox{
-  margin-top:24px;
+  margin-top:20px;
   border-radius:var(--stc-radius);background:var(--stc-surface-2);
   border:1px solid var(--stc-line);
   padding:16px;

@@ -5,13 +5,14 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { Providers } from "@/providers";
 import { siteUrl } from "@/lib/site";
+import { getContent } from "@/lib/content";
 import { VitalsReporter } from "@/components/VitalsReporter";
 import { AppUpdater } from "@/components/pwa/AppUpdater";
 import { PwaPrompts } from "@/components/pwa/PwaPrompts";
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
+import { ColdStartWarm } from "@/components/ColdStartWarm";
 import { PwaSelfHeal } from "@/components/pwa/PwaSelfHeal";
-import { StuckUserDetector } from "@/components/pwa/StuckUserDetector";
 import { PullToRefresh } from "@/components/pwa/PullToRefresh";
 import { PersistentChrome } from "@/components/navigation/PersistentChrome";
 import { RouteTransition } from "@/components/navigation/RouteTransition";
@@ -27,52 +28,59 @@ import "@/features/native/native.css";
 // /legal/*). Do not add `dynamic = "force-static"` anywhere.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
-  title: {
-    default: "Getnayi - Product Discovery Through Video Reviews",
-    template: "%s | Getnayi",
-  },
-  description:
-    "Getnayi is India's video-first social commerce platform. Discover products through authentic short-form video reviews, tutorials, and demos from real creators. Shop with confidence using honest disclosure labels.",
-  manifest: "/manifest.json",
-  openGraph: {
-    title: "Getnayi - Product Discovery Through Video Reviews",
-    description:
-      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on Getnayi.",
-    type: "website",
-    siteName: "Getnayi",
-    locale: "en_IN",
-    images: [{ url: "/social/og-image.png", width: 1200, height: 630, alt: "Getnayi - Product Discovery Through Video Reviews" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Getnayi - Product Discovery Through Video Reviews",
-    description:
-      "Discover products through authentic short-form video reviews, tutorials, and demos from real creators on Getnayi.",
-    images: ["/social/og-image.png"],
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Getnayi",
-  },
-  icons: {
-    icon: [
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    shortcut: ["/favicon-48x48.png"],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-  },
-  other: {
-    "mobile-web-app-capable": "yes",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const [siteName, defaultTitle, defaultDescription] = await Promise.all([
+    getContent("site.name", "Getnayi"),
+    getContent("seo.default_title", "Getnayi - Product Discovery Through Video Reviews"),
+    getContent(
+      "seo.default_description",
+      "Getnayi is India's video-first social commerce platform: creators post real product videos, viewers shop what they discover."
+    ),
+  ]);
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: {
+      default: defaultTitle,
+      template: `%s | ${siteName}`,
+    },
+    description: defaultDescription,
+    manifest: "/manifest.json",
+    openGraph: {
+      title: defaultTitle,
+      description: defaultDescription,
+      type: "website",
+      siteName,
+      locale: "en_IN",
+      images: [{ url: "/social/og-image.png", width: 1200, height: 630, alt: defaultTitle }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: defaultTitle,
+      description: defaultDescription,
+      images: ["/social/og-image.png"],
+    },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "black-translucent",
+      title: siteName,
+    },
+    icons: {
+      icon: [
+        { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+        { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+        { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+        { url: "/favicon.svg", type: "image/svg+xml" },
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      shortcut: ["/favicon-48x48.png"],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
+    other: {
+      "mobile-web-app-capable": "yes",
+    },
+  };
+}
 
 const geistSans = Geist({
   subsets: ["latin"],
@@ -178,6 +186,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`dark ${geistSans.variable}`}>
       <head>
+        {(() => {
+          const origins: string[] = [];
+          const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+          if (supabaseUrl) {
+            try {
+              origins.push(new URL(supabaseUrl).origin);
+            } catch {
+              // ignore malformed env
+            }
+          }
+          // Bunny Stream + storage CDN origins (media heavy, worth early connect).
+          origins.push("https://shristyz.b-cdn.net", "https://vz-7dd18b9a-902.b-cdn.net");
+          return origins.map((o) => (
+            <link key={o} rel="preconnect" href={o} crossOrigin="anonymous" />
+          ));
+        })()}
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         {SPLASH_SCREENS.map(({ size, width, height, ratio }) => (
           <link
@@ -203,6 +227,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ReticleDev token={process.env.RETICLE_TOKEN} root={process.env.RETICLE_ROOT} />
         ) : null}
         <SplashScreen />
+        <ColdStartWarm />
         <Providers>
           {children}
           <RouteTransition />
@@ -214,7 +239,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PwaPrompts />
         <OfflineIndicator />
         <PwaSelfHeal />
-        <StuckUserDetector />
         <PullToRefresh />
       </body>
     </html>

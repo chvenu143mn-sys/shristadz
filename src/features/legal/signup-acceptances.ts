@@ -10,25 +10,40 @@ export async function recordSignupAcceptances(): Promise<void> {
     const documents: LegalStatusDoc[] = Array.isArray(json?.status?.documents)
       ? json.status.documents
       : [];
-    const { blocking, optional } = partitionLegalDocs(documents);
+    const { blockingContracts, notices } = partitionLegalDocs(documents);
     const wanted = new Set<string>(SIGNUP_ACCEPTANCE_SLUGS);
-    for (const doc of [...blocking, ...optional]) {
-      if (!wanted.has(doc.slug)) continue;
+    const post = async (url: string, body: Record<string, unknown>) => {
       try {
-        await fetch("/api/legal/accept", {
+        await fetch(url, {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            documentId: doc.documentId,
-            versionId: doc.latestVersionId,
-            source: "SIGNUP",
-            acceptanceMethod: "CHECKBOX",
-          }),
+          body: JSON.stringify(body),
         });
       } catch {
-        continue;
+        // Best-effort: a failed mirror never blocks signup.
       }
+    };
+    // Contracts (Terms of Service) are mirror-accepted; notices (Privacy
+    // Policy) are acknowledged — never accepted as contracts. Both are scoped
+    // to the two signup documents.
+    for (const doc of blockingContracts) {
+      if (!wanted.has(doc.slug)) continue;
+      await post("/api/legal/accept", {
+        documentId: doc.documentId,
+        versionId: doc.latestVersionId,
+        source: "SIGNUP",
+        acceptanceMethod: "CHECKBOX",
+      });
+    }
+    for (const doc of notices) {
+      if (!wanted.has(doc.slug)) continue;
+      await post("/api/legal/notice", {
+        documentId: doc.documentId,
+        versionId: doc.latestVersionId,
+        source: "SIGNUP",
+        acceptanceMethod: "CHECKBOX",
+      });
     }
   } catch {
     return;

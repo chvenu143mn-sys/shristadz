@@ -4,15 +4,14 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { ipKey } from "./rate-limit";
+import { ipKey, rateLimitedResponse } from "./rate-limit";
 import { createRateLimitStore } from "./rate-limit-store";
 import { readMfaCookie } from "./mfa-session";
-import { routeKeyFromPath } from "./rate-limit-config";
+import { AUTH_BOOTSTRAP_PREFIXES, routeKeyFromPath } from "./rate-limit-config";
 import { resolvePolicy } from "./rate-limit-policy";
 import { effectiveMethod } from "./rate-limit-registry";
 import { logSecurityEvent } from "./security-log";
-
-const IDLE_COOKIE = "gn_admin_last_active";
+import { GATE_COOKIE, IDLE_COOKIE, idleTimeoutMs, isAdminRole } from "./gate-security";
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 // Generous per-IP ceiling for a human operator browsing the panel (a dashboard
@@ -28,17 +27,10 @@ export async function rateLimitResponse(
   retryAfterMs: number,
   headers: Record<string, string> = {}
 ): Promise<Response> {
-  const retryAfter = Math.max(1, Math.ceil(retryAfterMs / 1000));
-  return NextResponse.json(
-    { error: "Too many requests" },
-    { status: 429, headers: { "Retry-After": String(retryAfter), ...headers } }
-  );
+  const res = rateLimitedResponse(retryAfterMs);
+  for (const [key, value] of Object.entries(headers)) res.headers.set(key, value);
+  return res;
 }
-
-// Paths that must never be blocked by the route-level guard: they either run
-// before auth exists (login, callback, MFA) or are the bootstrap unlock. Login
-// already enforces its own stricter limits via adminLoginRateLimit.
-const AUTH_BOOTSTRAP_PREFIXES = ["/api/auth", "/api/mfa", "/api/gate", "/api/login", "/api/security-events"];
 
 export async function rateLimitGuard(request?: Request): Promise<Response | null> {
   if (!request) return null;
@@ -149,7 +141,7 @@ export async function requireAdminWithRateLimit(
 }
 
 // Secret-link gate cookie (value is an HMAC ticket, never the raw key).
-export const GATE_COOKIE = "gn_admin_gate";
+export { GATE_COOKIE };
 
 export async function clearGateTicket(): Promise<void> {
   (await cookies()).delete(GATE_COOKIE);
@@ -213,7 +205,7 @@ export async function requireAuth(): Promise<CurrentUserWithAuth> {
 
 export async function requireAdmin(): Promise<CurrentUserWithAuth> {
   const user = await requireAuth();
-  if (!user.isAdmin && user.role !== "ADMIN") throw new Error("Forbidden");
+  if (!isAdminRole(user)) throw new Error("Forbidden");
 
   // Defense-in-depth: the Edge proxy (proxy.ts) enforces MFA and idle timeout,
   // but every API route handler must independently verify them so that MFA cannot
@@ -225,8 +217,7 @@ export async function requireAdmin(): Promise<CurrentUserWithAuth> {
   }
 
   // Idle timeout: reject sessions idle past ADMIN_IDLE_TIMEOUT_SECONDS.
-  const idleMs = Number.parseInt(process.env.ADMIN_IDLE_TIMEOUT_SECONDS ?? "28800", 10) || 28800;
-  const idleMsTotal = idleMs * 1000;
+  const idleMsTotal = idleTimeoutMs();
   const lastActiveCookie = (await cookies()).get(IDLE_COOKIE)?.value;
   const lastActive = lastActiveCookie ? Number(lastActiveCookie) : 0;
   const now = Date.now();

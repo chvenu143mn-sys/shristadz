@@ -1,0 +1,26 @@
+name: warmer
+on:
+  schedule:
+    # Every 5 minutes: keep Vercel functions exercised so cold starts are rarer
+    # (the same effect as an uptime monitor, from GitHub's infra).
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Warm version API
+        run: curl -fsS -o /dev/null https://www.getnayi.com/api/version
+      - name: Warm health API
+        run: curl -fsS -o /dev/null https://www.getnayi.com/api/health
+      - name: Warm CMS content read
+        run: curl -fsS -o /dev/null "https://www.getnayi.com/api/content?keys=site.name"
+      - name: Warm homepage SSR + anonymous edge cache
+        run: curl -fsS -o /dev/null https://www.getnayi.com/
+      - name: Record warm ping
+        run: curl -fsS -X POST --json '{"source":"github"}' https://www.getnayi.com/api/warm-status
+
+# Note: GitHub disables scheduled workflows on PRIVATE repos after ~60 days
+# without repository activity. If that happens, re-enable from the Actions tab
+# (or pair with UptimeRobot, which has no such limitation).

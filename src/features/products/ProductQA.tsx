@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircle, Send, Loader2 } from "lucide-react";
-import { COPY } from "@/lib/copy";
 import { useToast } from "@/lib/ui/Toast";
 import { apiErrorMessage } from "@/lib/api-error";
+import { useContent } from "@/lib/use-content";
 
 type QA = {
   id: string;
@@ -22,6 +22,14 @@ export function ProductQA({ productId }: { productId: string }) {
   const [posting, setPosting] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
+  const { entries: t } = useContent({
+    "product.ask_doubt": "Ask your doubt",
+    "product.ask_doubt_sub": "Real doubt? Ask here - the creator or community will answer. No checkout here, just honest advice.",
+    "product.ask_doubt_placeholder": "How does this shade work on oily skin? Write your question...",
+    "product.ask_doubt_empty": "No questions yet - ask the first one!",
+    "product.questions_loading": "Loading questions...",
+    "product.ask_label": "Ask",
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -78,10 +86,10 @@ export function ProductQA({ productId }: { productId: string }) {
       <div className="rounded-rmd border border-line bg-surface p-3.5">
         <div className="flex items-center gap-2">
           <MessageCircle size={16} strokeWidth={1.75} className="text-ink-2" />
-          <h2 className="text-label font-semibold text-ink-2">{COPY.askDoubt}</h2>
+          <h2 className="text-label font-semibold text-ink-2">{t["product.ask_doubt"]}</h2>
         </div>
         <p className="mt-1 text-caption text-ink-3">
-          Real doubt? Ask here  -  the creator or community will answer. No checkout here, just honest advice.
+          {t["product.ask_doubt_sub"]}
         </p>
 
         <div className="mt-3 flex items-center gap-2">
@@ -94,7 +102,7 @@ export function ProductQA({ productId }: { productId: string }) {
                 void submit();
               }
             }}
-            placeholder={COPY.askDoubtPlaceholder}
+            placeholder={t["product.ask_doubt_placeholder"]}
             maxLength={500}
             className="flex-1 rounded-rmd border border-line bg-bg px-3 py-2.5 text-body text-ink placeholder:text-ink-3 focus:border-ink-2 focus:outline-none"
           />
@@ -103,7 +111,7 @@ export function ProductQA({ productId }: { productId: string }) {
             onClick={() => void submit()}
             disabled={posting || value.trim().length < 5}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-rmd bg-accent text-accent-ink transition-colors hover:brightness-110 disabled:opacity-40"
-            aria-label="Ask"
+            aria-label={t["product.ask_label"]}
           >
             {posting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} strokeWidth={1.75} />}
           </button>
@@ -111,9 +119,9 @@ export function ProductQA({ productId }: { productId: string }) {
 
         <div className="mt-4 space-y-3">
           {questions === null ? (
-            <p className="py-6 text-center text-caption text-ink-3">Loading questions...</p>
+            <p className="py-6 text-center text-caption text-ink-3">{t["product.questions_loading"]}</p>
           ) : questions.length === 0 ? (
-            <p className="rounded-rmd bg-surface-2 px-3 py-4 text-center text-caption text-ink-3">{COPY.askDoubtEmpty}</p>
+            <p className="rounded-rmd bg-surface-2 px-3 py-4 text-center text-caption text-ink-3">{t["product.ask_doubt_empty"]}</p>
           ) : (
             questions.map((q) => (
               <div key={q.id} className="rounded-rmd bg-surface-2 px-3 py-3">
@@ -126,7 +134,7 @@ export function ProductQA({ productId }: { productId: string }) {
                     <span className="font-semibold text-ink">Ans:</span> {q.answer}
                   </p>
                 ) : (
-                  <p className="mt-2 text-caption italic text-ink-3">Jawaab ka intezaar hai  -  creator reply karega</p>
+                  <p className="mt-2 text-caption text-ink-3">Jawaab ka intezaar hai - creator reply karega</p>
                 )}
               </div>
             ))

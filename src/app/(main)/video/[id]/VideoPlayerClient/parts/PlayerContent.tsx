@@ -104,8 +104,7 @@ export function PlayerContent({
               className="vp-product-tag"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={optimizedImageUrl(post.product.imageUrl, { width: 80, height: 80, fit: "cover" })}
+              <img loading="lazy" decoding="async" src={optimizedImageUrl(post.product.imageUrl, { width: 80, height: 80, fit: "cover" })}
                 alt=""
                 className="vp-product-thumb"
               />

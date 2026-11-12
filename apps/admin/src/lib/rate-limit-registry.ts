@@ -308,7 +308,37 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: read(120) },
   },
 
+  /* brand */
+  {
+    pattern: "/api/brand/dashboard",
+    category: "analytics",
+    auth: "authenticated",
+    notes: "Brand dashboard analytics (ownership-guarded RPC).",
+    defaults: { GET: userRead(60) },
+  },
+  {
+    pattern: "/api/brand/deals-analytics",
+    category: "analytics",
+    auth: "authenticated",
+    notes: "Brand all-deals analytics.",
+    defaults: { GET: userRead(60) },
+  },
+  {
+    pattern: "/api/brand/deals/[id]/analytics",
+    category: "analytics",
+    auth: "authenticated",
+    notes: "Brand per-deal analytics.",
+    defaults: { GET: userRead(60) },
+  },
+
   /* creator */
+  {
+    pattern: "/api/creator/analytics/insights",
+    category: "analytics",
+    auth: "authenticated",
+    notes: "Creator insight cards (pulse, follower growth, best time).",
+    defaults: { GET: userRead(60) },
+  },
   {
     pattern: "/api/creator/analytics",
     category: "analytics",
@@ -538,11 +568,39 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: userRead(60), POST: userWrite(20) },
   },
   {
+    pattern: "/api/legal/reject",
+    category: "sensitive",
+    auth: "authenticated",
+    notes: "Record policy rejection.",
+    defaults: { POST: userWrite(20) },
+  },
+  {
+    pattern: "/api/legal/notice",
+    category: "sensitive",
+    auth: "authenticated",
+    notes: "Acknowledge a privacy notice.",
+    defaults: { POST: userWrite(20) },
+  },
+  {
+    pattern: "/api/legal/history",
+    category: "read",
+    auth: "authenticated",
+    notes: "User-facing legal/consent decision history.",
+    defaults: { GET: userRead(30) },
+  },
+  {
     pattern: "/api/legal/status",
     category: "read",
     auth: "authenticated",
     notes: "Policy acceptance status.",
     defaults: { GET: userRead(30) },
+  },
+  {
+    pattern: "/api/content",
+    category: "read",
+    auth: "public",
+    notes: "Published CMS content (batch read).",
+    defaults: { GET: read(120) },
   },
 
   /* markdown (agent rewrite target) */
@@ -905,6 +963,14 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: read(60) },
   },
 
+  {
+    pattern: "/api/warm-status",
+    category: "read",
+    auth: "public",
+    notes: "Warmer status read (GET) + warmer self-announce (POST).",
+    defaults: { GET: read(120), POST: ipWrite(30) },
+  },
+
   /* webhooks — provider retries need headroom; signatures are the auth */
   {
     pattern: "/api/webhooks/bunny",
@@ -912,8 +978,7 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     auth: "public",
     notes: "Bunny Stream webhook. Signature/IP allowlist is the auth.",
     defaults: { POST: ipWrite(120) },
-  },
-  {
+  },  {
     pattern: "/api/webhooks/razorpay",
     category: "webhook",
     auth: "public",
@@ -952,6 +1017,67 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     auth: "admin",
     notes: "Rate-limit policy management API (this console).",
     defaults: { GET: adminRead(60), POST: adminWrite(20), DELETE: adminRead(10) },
+  },
+
+  /* cms */
+  {
+    pattern: "/api/content",
+    category: "write",
+    auth: "admin",
+    notes: "CMS content list + upsert drafts.",
+    defaults: { GET: adminRead(60), PUT: adminWrite(20) },
+  },
+  {
+    pattern: "/api/content/[id]",
+    category: "write",
+    auth: "admin",
+    notes: "CMS content delete + publish.",
+    defaults: { DELETE: adminWrite(20), POST: adminWrite(20) },
+  },
+  {
+    pattern: "/api/content/[id]/versions",
+    category: "write",
+    auth: "admin",
+    notes: "CMS version history + rollback.",
+    defaults: { GET: adminRead(60), POST: adminWrite(20) },
+  },
+  {
+    pattern: "/api/cms/media",
+    category: "write",
+    auth: "admin",
+    notes: "CMS media library read/add.",
+    defaults: { GET: adminRead(60), POST: adminWrite(20) },
+  },
+  {
+    pattern: "/api/cms/media/[id]",
+    category: "write",
+    auth: "admin",
+    notes: "CMS media delete.",
+    defaults: { DELETE: adminRead(10) },
+  },
+  {
+    pattern: "/api/cms/pages",
+    category: "read",
+    auth: "admin",
+    notes: "CMS SEO pages list (GET) and create (POST).",
+    defaults: { GET: adminRead(60), POST: adminWrite(20) },
+  },
+  {
+    pattern: "/api/cms/pages/[id]",
+    category: "write",
+    auth: "admin",
+    notes: "CMS SEO page update (PATCH) and delete (DELETE).",
+    defaults: { PATCH: adminWrite(20), DELETE: adminRead(10) },
+  },
+
+  /* deal-categories release (slot-level admin action) */
+  {
+    key: "deal-categories-release",
+    pattern: "/api/deal-categories/[id]/slots/[slotId]/release",
+    category: "write",
+    auth: "admin",
+    notes: "Release a RESERVED deal slot (release_deal_post).",
+    defaults: { POST: adminWrite(20) },
   },
 
   /* users */
@@ -1274,24 +1400,59 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(60), POST: adminRead(10) },
   },
   {
-    pattern: "/api/feature-flags",
-    category: "sensitive",
-    auth: "admin",
-    notes: "Feature flag management.",
-    defaults: { GET: adminRead(60), POST: adminWrite(20) },
-  },
-  {
-    pattern: "/api/settings",
-    category: "sensitive",
-    auth: "admin",
-    notes: "Platform settings.",
-    defaults: { GET: adminRead(60), POST: adminRead(10) },
-  },
-  {
     pattern: "/api/storage",
     category: "read",
     auth: "admin",
     notes: "Storage management.",
+    defaults: { GET: adminRead(30) },
+  },
+  {
+    pattern: "/api/ops/admins",
+    category: "sensitive",
+    auth: "admin",
+    notes: "Admin roster and MFA status reads.",
+    defaults: { GET: adminRead(30) },
+  },
+  {
+    pattern: "/api/ops/feed",
+    category: "read",
+    auth: "admin",
+    notes: "Feed distribution status reads.",
+    defaults: { GET: adminRead(60) },
+  },
+  {
+    pattern: "/api/ops/monitor",
+    category: "read",
+    auth: "admin",
+    notes: "Integration monitoring aggregate.",
+    defaults: { GET: adminRead(60) },
+  },
+  {
+    pattern: "/api/ops/privacy",
+    category: "sensitive",
+    auth: "admin",
+    notes: "Privacy/deletion request reads.",
+    defaults: { GET: adminRead(30) },
+  },
+  {
+    pattern: "/api/ops/incidents",
+    category: "write",
+    auth: "admin",
+    notes: "Incident management CRUD.",
+    defaults: { GET: adminRead(60), POST: adminWrite(20), PATCH: adminWrite(20) },
+  },
+  {
+    pattern: "/api/ops/payments",
+    category: "sensitive",
+    auth: "admin",
+    notes: "Read-only payment webhook events.",
+    defaults: { GET: adminRead(30) },
+  },
+  {
+    pattern: "/api/ops/subscriptions",
+    category: "read",
+    auth: "admin",
+    notes: "Read-only plan distribution.",
     defaults: { GET: adminRead(30) },
   },
   {
@@ -1316,6 +1477,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     auth: "admin",
     notes: "Legal document listing (GET) and creation (POST).",
     defaults: { GET: adminRead(60), POST: adminWrite(20) },
+  },
+  {
+    pattern: "/api/legal/enforcement",
+    category: "sensitive",
+    auth: "admin",
+    notes: "Service legal enforcement config (GET list, PUT upsert).",
+    defaults: { GET: adminRead(30), PUT: adminWrite(20) },
   },
   {
     pattern: "/api/legal/pending",
@@ -1441,21 +1609,7 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { POST: adminRead(5) },
   },
 
-  /* cms / webhooks */
-  {
-    pattern: "/api/cms",
-    category: "read",
-    auth: "admin",
-    notes: "CMS content listing (GET) and creation (POST).",
-    defaults: { GET: adminRead(60), POST: adminWrite(20) },
-  },
-  {
-    pattern: "/api/cms/[id]",
-    category: "read",
-    auth: "admin",
-    notes: "CMS content update (PATCH) and delete (DELETE).",
-    defaults: { PATCH: adminWrite(20), DELETE: adminRead(10) },
-  },
+  /* webhooks */
   {
     pattern: "/api/webhooks",
     category: "read",
@@ -1481,6 +1635,7 @@ export type AdminRateLimitKey =
   | "deals-bulk"
   | "deal-categories"
   | "deal-categories-id"
+  | "deal-categories-release"
   | "moderation"
   | "comments"
   | "comments-bulk"
@@ -1507,7 +1662,6 @@ export type AdminRateLimitKey =
   | "intent"
   | "waitlist"
   | "maintenance"
-  | "feature-flags"
   | "settings"
   | "storage"
   | "uploads"
@@ -1529,8 +1683,9 @@ export type AdminRateLimitKey =
   | "pilots-id-products"
   | "me"
   | "me-change-password"
-  | "cms"
-  | "cms-id"
+  | "cms-media-id"
+  | "cms-pages"
+  | "cms-pages-id"
   | "webhooks";
 
 /* -------------------------------------------------------------------------- */

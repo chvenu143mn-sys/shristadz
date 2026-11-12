@@ -6,7 +6,10 @@ import Link from "next/link";
 import { Mail, ChevronLeft } from "lucide-react";
 
 import { resetPassword } from "@/lib/supabase/actions";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import { useBack } from "@/hooks/useBack";
+import { AuthBrand } from "@/features/auth/AuthShared";
+import { useContent } from "@/lib/use-content";
 import "@/features/auth/auth.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,21 +29,37 @@ function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
   const searchParams = useSearchParams();
   const goBack = useBack("/login");
+  const { entries: t } = useContent({
+    "auth.back_label": "Back",
+    "auth.forgot.title": "Forgot password",
+    "auth.forgot.subtitle": "Enter the email on your account and we'll send a reset link.",
+    "auth.email_placeholder": "Email",
+    "auth.forgot.send_button": "Send reset link",
+    "auth.forgot.sent_title": "Check your email",
+    "auth.forgot.expires_caption": "The link expires in 1 hour.",
+    "auth.forgot.back_to_signin": "Back to sign in",
+    "auth.remembered": "Remembered it?",
+    "auth.sign_in": "Sign in",
+    "auth.error.email_invalid": "That doesn't look like a valid email address.",
+    "auth.error.link_expired": "That reset link has expired. Request a new one below.",
+    "auth.error.link_incomplete": "That reset link is incomplete. Request a new one below.",
+    "auth.error.link_failed": "That reset link did not work. Request a new one below.",
+  });
   const linkError = searchParams.get("error");
   const linkErrorCopy =
     linkError === "expired"
-      ? "That reset link has expired. Request a new one below."
+      ? t["auth.error.link_expired"]
       : linkError === "missing_code"
-        ? "That reset link is incomplete. Request a new one below."
+        ? t["auth.error.link_incomplete"]
         : linkError
-          ? "That reset link did not work. Request a new one below."
+          ? t["auth.error.link_failed"]
           : null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!EMAIL_RE.test(trimmed)) {
-      setError("That doesn't look like a valid email address.");
+      setError(t["auth.error.email_invalid"]);
       return;
     }
     setError(null);
@@ -60,14 +79,15 @@ function ForgotPasswordForm() {
     return (
       <main className="au-root">
         <div className="au-centerStack">
-          <h1 className="au-centerTitle">Check your email</h1>
+          <AuthBrand />
+          <h1 className="au-centerTitle">{t["auth.forgot.sent_title"]}</h1>
           <p className="au-centerSub">
             If an account exists for <span style={{ color: "var(--au-ink)", fontWeight: 600 }}>{email}</span>,
             we&apos;ve sent password reset instructions. Please check your inbox.
           </p>
-          <p className="au-caption">The link expires in 1 hour.</p>
+          <p className="au-caption">{t["auth.forgot.expires_caption"]}</p>
           <Link href="/login" className="au-link" style={{ marginTop: "16px" }}>
-            Back to sign in
+            {t["auth.forgot.back_to_signin"]}
           </Link>
         </div>
       </main>
@@ -77,15 +97,16 @@ function ForgotPasswordForm() {
   return (
     <main className="au-root">
       <div className="au-backRow">
-        <button type="button" onClick={goBack} aria-label="Back" className="au-backBtn">
+        <button type="button" onClick={goBack} aria-label={t["auth.back_label"]} className="au-backBtn">
           <ChevronLeft size={22} strokeWidth={2} />
         </button>
       </div>
       <div className="au-outer">
         <div className="au-shell">
           <div className="au-header">
-            <h1 className="au-title">Forgot password</h1>
-            <p className="au-sub">Enter the email tied to your account.</p>
+            <AuthBrand />
+            <h1 className="au-title">{t["auth.forgot.title"]}</h1>
+            <p className="au-sub">{t["auth.forgot.subtitle"]}</p>
           </div>
           {linkErrorCopy && (
             <p className="au-fieldError" role="alert" style={{ marginBottom: 12 }}>
@@ -100,8 +121,8 @@ function ForgotPasswordForm() {
                 </span>
                 <input
                   type="email"
-                  placeholder="Email"
-                  aria-label="Email"
+                  placeholder={t["auth.email_placeholder"]}
+                  aria-label={t["auth.email_placeholder"]}
                   autoComplete="email"
                   value={email}
                   onChange={(e) => {
@@ -110,20 +131,21 @@ function ForgotPasswordForm() {
                   }}
                   aria-invalid={!!error}
                   spellCheck={false}
+                  {...MASK_SENSITIVE_FIELDS}
                   className="au-input"
                 />
               </div>
               {error && <p className="au-fieldError" role="alert">{error}</p>}
             </div>
             <button type="submit" disabled={loading} className="au-btn au-btn--primary">
-              {loading ? "Sending..." : "Send reset link"}
+              {loading ? "Sending..." : t["auth.forgot.send_button"]}
             </button>
           </form>
           <div className="au-footer">
             <p className="au-footerText">
-              Remembered it?{" "}
+              {t["auth.remembered"]}{" "}
               <Link href="/login" className="au-link">
-                Sign in
+                {t["auth.sign_in"]}
               </Link>
             </p>
           </div>

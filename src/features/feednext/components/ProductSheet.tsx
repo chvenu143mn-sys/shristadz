@@ -134,8 +134,7 @@ export function ProductSheet({ video, initialProductId, onClose }: ProductSheetP
             <div className="fn-ps-head">
               {image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={optimizedImageUrl(image, { width: 208, height: 208, fit: "cover" })}
+                <img loading="lazy" decoding="async" src={optimizedImageUrl(image, { width: 208, height: 208, fit: "cover" })}
                   alt=""
                   className="fn-ps-img"
                   width={104}

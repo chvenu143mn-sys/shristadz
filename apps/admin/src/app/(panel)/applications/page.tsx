@@ -8,6 +8,8 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { FileCheck2, Search } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { groupApplicationPayload, type ApplicationFieldGroup } from "@/lib/application-fields";
+import { adminGet } from "@/lib/admin-fetch";
 
 const kindFilters = ["all", "brand", "creator", "elite"] as const;
 const statusFilters = ["all", "pending", "review", "approved", "rejected", "requested"] as const;
@@ -66,6 +68,8 @@ export default function ApplicationsPage() {
   const [kind, setKind] = useState<(typeof kindFilters)[number]>("all");
   const [status, setStatus] = useState<(typeof statusFilters)[number]>("all");
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [sheetKey, setSheetKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
   const [durationDays, setDurationDays] = useState<number>(30);
@@ -80,17 +84,19 @@ export default function ApplicationsPage() {
       const params = new URLSearchParams();
       if (kind !== "all") params.set("kind", kind);
       if (status !== "all") params.set("status", status.toUpperCase());
-      const res = await fetch(`/api/applications?${params}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = await res.json();
+      if (query.trim()) params.set("q", query.trim());
+      params.set("page", String(page));
+      params.set("limit", "50");
+      const data = await adminGet<{ applications?: ApplicationRow[]; total?: number }>(`/api/applications?${params}`);
       setRows(data.applications ?? []);
+      setTotal(data.total ?? data.applications?.length ?? 0);
     } catch (err) {
       console.error(err);
       setLoadError("Failed to load applications. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
-  }, [kind, status]);
+  }, [kind, status, query, page]);
 
   useEffect(() => {
     const t = setTimeout(load, 250);
@@ -103,7 +109,7 @@ export default function ApplicationsPage() {
       setBusyKey(rowKey(row));
       setActionError(null);
       try {
-        const res = await fetch(`/api/applications/${row.kind}/${row.id}`, {
+        await adminGet<{ ok?: boolean }>(`/api/applications/${row.kind}/${row.id}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -113,11 +119,15 @@ export default function ApplicationsPage() {
             ...(row.kind === "elite" && decision === "APPROVE" ? { durationDays } : {}),
           }),
         });
-        if (res.status === 409) {
-          const body = await res.json().catch(() => ({}));
+        setSheetKey(null);
+        setFeedback("");
+        await load();
+      } catch (err) {
+        const e = err as Error & { status?: number; body?: Record<string, unknown> };
+        if (e.status === 409) {
           setActionError(
-            typeof body?.error === "string" && body.error
-              ? body.error
+            typeof e.body?.error === "string" && e.body.error
+              ? e.body.error
               : "This application is no longer pending."
           );
           setSheetKey(null);
@@ -125,17 +135,14 @@ export default function ApplicationsPage() {
           await load();
           return;
         }
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          setActionError(`Action failed (${res.status}): ${body?.error ?? "unknown error"}`);
-          return;
+        if (typeof e.status === "number") {
+          setActionError(
+            `Action failed (${e.status}): ${typeof e.body?.error === "string" && e.body.error ? e.body.error : "unknown error"}`
+          );
+        } else {
+          console.error(err);
+          setActionError("Action failed. Check your connection and try again.");
         }
-        setSheetKey(null);
-        setFeedback("");
-        await load();
-      } catch (err) {
-        console.error(err);
-        setActionError("Action failed. Check your connection and try again.");
       } finally {
         setBusyKey(null);
       }
@@ -159,18 +166,9 @@ export default function ApplicationsPage() {
       )
     : null;
 
-  const visibleRows = query
-    ? rows.filter((r) => {
-        const q = query.toLowerCase();
-        return (
-          r.applicant.username.toLowerCase().includes(q) ||
-          (r.applicant.email ?? "").toLowerCase().includes(q) ||
-          String(r.payload.brandName ?? r.payload.displayName ?? "").toLowerCase().includes(q) ||
-          // Elite rows carry no brand/display name; search their request note.
-          String(r.payload.note ?? "").toLowerCase().includes(q)
-        );
-      })
-    : rows;
+  // Search/filter/pagination now run server-side (see /api/applications);
+  // rows is already the filtered, paged page.
+  const visibleRows = rows;
 
   const columns: Column<ApplicationRow>[] = [
     {
@@ -240,7 +238,7 @@ export default function ApplicationsPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
             placeholder="Search applicant, brand or note"
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
@@ -250,7 +248,7 @@ export default function ApplicationsPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setKind(f)}
+              onClick={() => { setKind(f); setPage(1); }}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
                 kind === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -265,7 +263,7 @@ export default function ApplicationsPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setStatus(f)}
+              onClick={() => { setStatus(f); setPage(1); }}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
                 status === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -303,9 +301,20 @@ export default function ApplicationsPage() {
               setActionError(null);
             }}
           />
-          <p className="pt-3 text-micro text-ink-3">
-            Showing {visibleRows.length} of {rows.length} applications
-          </p>
+          <div className="flex items-center justify-between pt-3">
+            <p className="text-micro text-ink-3">
+              Showing {visibleRows.length} of {total} applications
+            </p>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </Button>
+              <span className="text-micro text-ink-3">Page {page}</span>
+              <Button variant="secondary" size="sm" disabled={visibleRows.length < 50} onClick={() => setPage((p) => p + 1)}>
+                Next
+              </Button>
+            </div>
+          </div>
         </>
       )}
 
@@ -347,14 +356,29 @@ export default function ApplicationsPage() {
                 </div>
               )}
             </dl>
-            <dl className="mt-5 space-y-2 text-label">
-              {Object.entries(sheetRow.payload).map(([key, value]) => (
-                <div key={key} className="flex justify-between gap-4">
-                  <dt className="text-ink-3">{key}</dt>
-                  <dd className="max-w-[60%] break-words text-right text-ink">{value ?? " - "}</dd>
+            {(() => {
+              const groups: ApplicationFieldGroup[] = groupApplicationPayload(
+                sheetRow.payload,
+                sheetRow.kind === "brand" ? "brand" : "creator"
+              );
+              return groups.map((group) => (
+                <div key={group.label} className="mt-5">
+                  <h3 className="text-micro font-semibold uppercase tracking-wide text-ink-3">
+                    {group.label}
+                  </h3>
+                  <dl className="mt-2 space-y-2 text-label">
+                    {group.fields.map((field) => (
+                      <div key={field.key} className="flex justify-between gap-4">
+                        <dt className="text-ink-3">{field.label}</dt>
+                        <dd className="max-w-[60%] break-words text-right text-ink">
+                          {field.value || " - "}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
-              ))}
-            </dl>
+              ));
+            })()}
             <label className="mt-5 block">
               <span className="text-micro text-ink-3">Feedback to applicant (required to reject)</span>
               <textarea

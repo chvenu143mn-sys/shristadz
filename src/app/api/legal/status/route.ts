@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
         .select(
           "documentId:document_id, versionId:document_version_id, acceptedAt:accepted_at, source, doc:legal_documents(slug, title), ver:legal_document_versions(version)"
         )
+        .eq("decision", "ACCEPTED")
         .order("acceptedAt", { ascending: false })
         .limit(100),
     ]);

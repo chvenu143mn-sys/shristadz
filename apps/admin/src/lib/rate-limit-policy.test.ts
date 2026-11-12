@@ -213,13 +213,13 @@ describe("resolvePolicy — admin cache and fallbacks", () => {
 
 describe("policy persistence wiring", () => {
   it("upsertPolicy stores the chosen scope and invalidates the cache so enforcement picks it up immediately", async () => {
-    h.adminRows = [row({ route_key: "settings", method: "*", limit_count: 60, scope: "admin" })];
-    const before = await resolvePolicy("settings", "GET");
+    h.adminRows = [row({ route_key: "maintenance", method: "*", limit_count: 60, scope: "admin" })];
+    const before = await resolvePolicy("maintenance", "GET");
     expect(before!.limit).toBe(60);
 
     const saved = await upsertPolicy({
       app: "admin",
-      routeKey: "settings",
+      routeKey: "maintenance",
       method: "*",
       enabled: true,
       limitCount: 5,
@@ -231,7 +231,7 @@ describe("policy persistence wiring", () => {
     expect(saved.ok).toBe(true);
     expect(h.upserted.at(-1)?.table).toBe("admin_rate_limit_policies");
     expect(h.upserted.at(-1)?.row).toMatchObject({
-      route_key: "settings",
+      route_key: "maintenance",
       method: "*",
       limit_count: 5,
       window_seconds: 120,
@@ -239,7 +239,7 @@ describe("policy persistence wiring", () => {
       enabled: true,
     });
 
-    const after = await resolvePolicy("settings", "GET");
+    const after = await resolvePolicy("maintenance", "GET");
     expect(after).toEqual({ limit: 5, windowMs: 120_000, scope: "user" });
   });
 
@@ -264,7 +264,7 @@ describe("policy persistence wiring", () => {
   it("listAllPolicies surfaces the saved admin override and its scope", async () => {
     await upsertPolicy({
       app: "admin",
-      routeKey: "settings",
+      routeKey: "maintenance",
       method: "*",
       enabled: true,
       limitCount: 5,
@@ -275,7 +275,7 @@ describe("policy persistence wiring", () => {
     });
 
     const all = await listAllPolicies({ app: "admin" });
-    const settings = all.find((p) => p.app === "admin" && p.routeKey === "settings");
+    const settings = all.find((p) => p.app === "admin" && p.routeKey === "maintenance");
     expect(settings).toBeDefined();
     expect(settings!.hasOverride).toBe(true);
     expect(settings!.scope).toBe("user");

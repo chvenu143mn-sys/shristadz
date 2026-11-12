@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike } from "@/lib/validate";
 
 const EXPIRED_DAYS = 30;
 
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (q) {
-      const escaped = q.replace(/[%_\\]/g, "\\$&").replace(/,/g, "");
+      const escaped = escapeIlike(q);
       pageQuery.or(`endpoint.ilike.%${escaped}%,user_id.ilike.%${escaped}%,device_name.ilike.%${escaped}%`);
     }
 

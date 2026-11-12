@@ -45,6 +45,8 @@ CREATE TRIGGER tr_legal_version_content_hash
 ALTER TABLE public.user_consents
   ADD COLUMN IF NOT EXISTS denied_at timestamptz,
   ADD COLUMN IF NOT EXISTS policy_version_id uuid REFERENCES public.legal_document_versions(id);
+-- Granted-at is now nullable: a DENIED row records no grant time.
+ALTER TABLE public.user_consents ALTER COLUMN granted_at DROP NOT NULL;
 
 DO $$
 DECLARE v_con text;
@@ -617,7 +619,7 @@ BEGIN
      decision, category, source, acceptance_method)
   VALUES (v_uid, 'DECISION', p_request_id, p_document_id, p_version_id, v_version.content_hash,
     'ACKNOWLEDGED', 'NOTICE', p_source, p_acceptance_method)
-  ON CONFLICT (user_id, request_key) WHERE request_key IS NOT NULL DO NOTHING;
+  ON CONFLICT (user_id, request_key, event_scope) WHERE request_key IS NOT NULL DO NOTHING;
 
   UPDATE public.legal_reacceptance_requirements
   SET status = 'COMPLETED', completed_at = now()

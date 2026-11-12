@@ -13,14 +13,36 @@ import { colors } from "@/design-system";
 export type ReportableType = "video" | "comment" | "product" | "profile" | "creator" | "message";
 
 type ReportSheetProps = {
-  open: boolean;
+  open?: boolean;
   onOpenChange: (open: boolean) => void;
-  target: {
+  target?: {
     id: string;
     type: ReportableType;
     title?: string;
   };
+  /** Optional single-target ids (feed-style usage): exactly one may be set. */
+  videoId?: string | null;
+  productId?: string | null;
+  commentId?: string | null;
+  profileId?: string | null;
+  creatorId?: string | null;
+  messageId?: string | null;
 };
+
+function resolveOptionalTarget(props: Omit<ReportSheetProps, "open" | "onOpenChange" | "target">): { id: string; type: ReportableType } | null {
+  const pairs: Array<[string | null | undefined, ReportableType]> = [
+    [props.videoId, "video"],
+    [props.productId, "product"],
+    [props.commentId, "comment"],
+    [props.profileId, "profile"],
+    [props.creatorId, "creator"],
+    [props.messageId, "message"],
+  ];
+  const active = pairs.find(([id]) => !!id);
+  if (!active) return null;
+  const [id, type] = active as [string, ReportableType];
+  return { id, type };
+}
 
 const TARGET_LABEL: Record<ReportableType, string> = {
   video: "video",
@@ -48,7 +70,9 @@ const COPYRIGHT_IDS = new Set(["copyright"]);
  * ownership URL + proof) -> step 3 confirmation. Back button on every
  * step above 1; Escape/overlay close returns to step 1.
  */
-export function ReportSheet({ open, onOpenChange, target }: ReportSheetProps) {
+export function ReportSheet({ open, onOpenChange, target, videoId, productId, commentId, profileId, creatorId, messageId }: ReportSheetProps) {
+  const resolvedTarget = target ?? resolveOptionalTarget({ videoId, productId, commentId, profileId, creatorId, messageId });
+  const isOpen = target ? !!open : !!resolvedTarget;
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selected, setSelected] = useState<string | null>(null);
   const [url, setUrl] = useState("");
@@ -60,7 +84,7 @@ export function ReportSheet({ open, onOpenChange, target }: ReportSheetProps) {
 
   // Reset the whole flow whenever the sheet opens for a new target.
   useEffect(() => {
-    if (open) {
+    if (isOpen) {
       setStep(1);
       setSelected(null);
       setUrl("");
@@ -69,7 +93,9 @@ export function ReportSheet({ open, onOpenChange, target }: ReportSheetProps) {
       setError(null);
       setLoading(false);
     }
-  }, [open, target.id, target.type]);
+  }, [isOpen, resolvedTarget?.id, resolvedTarget?.type]);
+
+  if (!resolvedTarget) return null;
 
   const close = () => onOpenChange(false);
 
@@ -107,7 +133,7 @@ export function ReportSheet({ open, onOpenChange, target }: ReportSheetProps) {
             : explanation
           : "",
       };
-      body[ID_FIELD[target.type]] = target.id;
+      body[ID_FIELD[resolvedTarget.type]] = resolvedTarget.id;
 
       const res = await fetch("/api/reports", {
         method: "POST",
@@ -157,7 +183,7 @@ export function ReportSheet({ open, onOpenChange, target }: ReportSheetProps) {
           )}
           <Flag size={16} strokeWidth={1.75} className="shrink-0 text-ink-2" />
           <h2 className="text-headline text-ink">
-            {step === 1 && `Report this ${TARGET_LABEL[target.type]}`}
+            {step === 1 && `Report this ${TARGET_LABEL[resolvedTarget.type]}`}
             {step === 2 && (isCopyright ? "Copyright report" : getReportReasonLabel(selected ?? ""))}
             {step === 3 && "Report submitted"}
           </h2>

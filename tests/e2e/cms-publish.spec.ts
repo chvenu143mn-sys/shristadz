@@ -7,7 +7,8 @@ import { service } from "./helpers";
  *   → public GET /api/content returns the published value
  *   → restore original value so the test never leaves the DB dirty.
  *
- * Skips cleanly when Supabase service-role env is absent.
+ * Fails loudly when Supabase service-role env is absent; skips only when the
+ * CMS row itself is missing (a content question, not a broken pipeline).
  */
 
 const KEY = "ui.back_label";
@@ -18,13 +19,9 @@ test.describe("CMS publish → public read (e2e)", () => {
   test.describe.configure({ timeout: 60_000 });
 
   test("publishing a draft value is visible on /api/content, then restores", async ({ request }) => {
-    let admin: ReturnType<typeof service>;
-    try {
-      admin = service();
-    } catch {
-      test.skip(true, "needs NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in .env.local");
-      return;
-    }
+    // Missing service-role env is a hard failure: the suite is expected to run
+    // against a development database with the env present (service() throws).
+    const admin = service();
 
     const { data: row } = await (admin.from("cms_content") as any)
       .select("id, published_value")

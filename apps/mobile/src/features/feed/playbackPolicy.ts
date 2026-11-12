@@ -5,7 +5,8 @@
  *
  * Rule (matching web behavior):
  * - Require: hasNext, isPlaying, sufficientlyBuffered.
- * - Deny: dataSaver/saveData, effectiveType slow-2g/2g, downlink < 0.3 Mbps.
+ * - Deny: dataSaver/saveData (both the top-level flag and the network-level
+ *   report), effectiveType slow-2g/2g, downlink < 0.3 Mbps.
  * - Deny when there is no network info at all (undefined/null) or when the
  *   network object is present but has no usable signal (all-undefined) —
  *   no information means do not speculate.
@@ -34,7 +35,9 @@ export function shouldPreloadNext(input: ShouldPreloadNextInput): boolean {
   if (!input.hasNext) return false;
   if (!input.isPlaying) return false;
   if (!input.sufficientlyBuffered) return false;
-  if (input.dataSaver) return false;
+  // The web policy denies when EITHER the app-level data-saver flag or the
+  // network info reports low-data mode (PreloadPolicy: dataSaver || saveData).
+  if (input.dataSaver || input.network?.dataSaver) return false;
 
   const network = input.network;
   if (!network) return false;

@@ -1,6 +1,8 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { planDisplayName } from "@/lib/plan-presentation";
+import { escapeHtml, rupees } from "@/lib/format";
+import { siteUrl } from "@/lib/site";
 import type { PlanId } from "@/lib/entitlements";
 
 export const SUBSCRIPTION_NOTIFICATION_TYPE = "SUBSCRIPTION";
@@ -15,7 +17,7 @@ const ONE_HOUR_MS = 60 * 60 * 1000;
 // 24 hours: covers Razorpay's webhook retry window (up to 9 retries over ~24h).
 // Without this, a delayed webhook retry could fire a duplicate payment_success email.
 const PAYMENT_SUCCESS_WINDOW_MS = 24 * 60 * 60 * 1000;
-export const BILLING_CTA_URL = "https://getnayi.com/settings/billing";
+export const BILLING_CTA_URL = `${siteUrl()}/settings/billing`;
 
 export function istDayNumber(ms: number): number {
   return Math.floor((ms + IST_OFFSET_MS) / DAY_MS);
@@ -88,7 +90,7 @@ export function buildAlert(kind: SubscriptionAlertKind, ctx: AlertContext): Aler
 
   if (kind === "refunded") {
     const body = date
-      ? `We've refunded ${ctx.planName}. ₹${(ctx.amountPaise! / 100).toLocaleString("en-IN")} has been returned to your original payment method. You can resubscribe anytime.`
+      ? `We've refunded ${ctx.planName}. ${rupees(ctx.amountPaise!)} has been returned to your original payment method. You can resubscribe anytime.`
       : `We've refunded ${ctx.planName}. Access remains active until the paid period ends. You can resubscribe anytime.`;
     return {
       title: "Refund processed",
@@ -132,18 +134,6 @@ export function buildAlert(kind: SubscriptionAlertKind, ctx: AlertContext): Aler
   };
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string
-  );
-}
-
-function formatRupees(paise: number): string {
-  return `₹${(paise / 100).toLocaleString("en-IN")}`;
-}
-
 export function renderAlertEmail(copy: AlertCopy, ctaUrl: string, paymentDetails?: NotifySubscriptionInput["paymentDetails"]): string {
   const lines = copy.emailLines
     .map(
@@ -158,7 +148,7 @@ export function renderAlertEmail(copy: AlertCopy, ctaUrl: string, paymentDetails
          <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin-bottom:12px;">
          <tr><td style="color:#FFFFFF;font-size:14px;font-weight:600;padding-bottom:8px;">Payment Details</td></tr>
          <tr><td style="color:rgba(255,255,255,.72);font-size:14px;line-height:1.4;padding-bottom:4px;">
-           <strong>${formatRupees(paymentDetails.amountPaise)}</strong> • ${escapeHtml(paymentDetails.currency)}<br>
+           <strong>${rupees(paymentDetails.amountPaise)}</strong> • ${escapeHtml(paymentDetails.currency)}<br>
            <span style="color:rgba(255,255,255,.48);font-weight:normal;">Payment ID: ${escapeHtml(paymentDetails.paymentId)}</span>
          </td></tr>
        </td></tr>`

@@ -37,7 +37,11 @@ function stateBadge(state: string) {
   switch (state) {
     case "ACCEPTED": return "active";
     case "FAILED": return "revoked";
-    case "RETRY_PENDING": case "PENDING": return "pending";
+    case "SUPPRESSED": return "resolved";
+    case "EXPIRED": return "revoked";
+    case "RETRY_PENDING": return "pending";
+    case "PROCESSING": return "pending";
+    case "PENDING": return "pending";
     default: return "pending";
   }
 }

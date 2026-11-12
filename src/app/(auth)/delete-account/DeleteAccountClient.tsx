@@ -8,6 +8,7 @@ import { useToast } from "@/lib/ui/Toast";
 import { requestAccountDeletion, cancelAccountDeletion } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
+import { invalidateFlowRole } from "@/lib/flow/client-role";
 import { AuthBrand } from "@/features/auth/AuthShared";
 import "@/features/auth/auth.css";
 
@@ -55,6 +56,7 @@ export default function DeleteAccountClient({
   }
 
   async function onSignOut() {
+    invalidateFlowRole();
     resetAnalytics();
     await signOut();
   }

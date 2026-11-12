@@ -54,8 +54,10 @@ export function applyRateLimitHeaders(
   app: "main" | "admin",
   routeKey: string,
   method: string
-): void {
-  for (const [name, value] of Object.entries(rateLimitPolicyHeaders(policy, app, routeKey, method))) {
+): Record<string, string> {
+  const headers = rateLimitPolicyHeaders(policy, app, routeKey, method);
+  for (const [name, value] of Object.entries(headers)) {
     response.headers.set(name, value);
   }
+  return headers;
 }

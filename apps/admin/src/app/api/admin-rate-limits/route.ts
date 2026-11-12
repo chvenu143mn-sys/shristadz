@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { requireAdminWithRateLimit } from "@/lib/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   deletePolicy,
   getExactPolicyRow,
@@ -71,6 +72,15 @@ export async function GET(request: NextRequest) {
   });
 }
 
+async function isSuperAdmin(authUserId: string): Promise<boolean> {
+  const { data: caller } = await createAdminClient()
+    .from("User")
+    .select("admin_role")
+    .eq("id", authUserId)
+    .maybeSingle();
+  return caller?.admin_role === "SUPER_ADMIN";
+}
+
 export async function POST(request: NextRequest) {
   const auth = await requireAdminWithRateLimit(request);
   if ("error" in auth) return auth.error;
@@ -90,6 +100,12 @@ export async function POST(request: NextRequest) {
 
   if (app !== "main" && app !== "admin") {
     return adminError(request, "app must be 'main' or 'admin'", 400);
+  }
+
+  // SEC-2: main-app policies are platform-wide security controls. Only
+  // SUPER_ADMIN may change them; regular admins can manage admin-app policies.
+  if (app === "main" && !(await isSuperAdmin(auth.user.id))) {
+    return adminError(request, "Only super admins can modify main-app rate limit policies", 403);
   }
 
   const input = {
@@ -151,6 +167,11 @@ export async function DELETE(request: NextRequest) {
     return adminError(request, "app must be 'main' or 'admin'", 400);
   }
   if (!routeKey) return adminError(request, "routeKey query param is required", 400);
+
+  // SEC-2: same guard as POST - main-app policies are SUPER_ADMIN-only.
+  if (app === "main" && !(await isSuperAdmin(auth.user.id))) {
+    return adminError(request, "Only super admins can modify main-app rate limit policies", 403);
+  }
 
   const before = await getExactPolicyRow(app as RateLimitApp, routeKey, method);
 

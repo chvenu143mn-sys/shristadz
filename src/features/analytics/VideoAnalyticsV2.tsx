@@ -1,7 +1,7 @@
 "use client";
 
 import { colors as C } from "@/design-system";
-import type { VideoAnalytics } from "./VideoAnalyticsView";
+import type { VideoAnalytics } from "./types";
 
 function fmt(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;

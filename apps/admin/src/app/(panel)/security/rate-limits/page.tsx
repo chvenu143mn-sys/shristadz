@@ -8,7 +8,6 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass, selectClass, textareaClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
-import { useAdminAction } from "@/lib/useAdminAction";
 import type { RoutePolicyView } from "@/lib/rate-limit-policy";
 
 const SCOPE_OPTIONS: Array<{ value: string; label: string }> = [
@@ -80,7 +79,27 @@ export default function RateLimitsPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<string>("all");
 
-  const action = useAdminAction();
+  async function runAction(
+    key: string,
+    request: {
+      url: string;
+      init?: RequestInit;
+      onSuccess?: () => void;
+    }
+  ): Promise<boolean> {
+    try {
+      const res = await fetch(request.url, request.init);
+      if (!res.ok) {
+        console.error(`Failed ${request.url}: ${res.status}`);
+        return false;
+      }
+      request.onSuccess?.();
+      return true;
+    } catch (err) {
+      console.error(err);
+      return false;
+    }
+  }
 
   const loadPolicies = useCallback(() => {
     const params = new URLSearchParams();
@@ -142,11 +161,9 @@ export default function RateLimitsPage() {
     notes?: string;
   }) => {
     const previousMethod = editing?.overrideMethod;
-    const res = await action.run("rate-limit-save", {
+    const res = await runAction("rate-limit-save", {
       url: "/api/admin-rate-limits",
       init: { method: "POST", body: JSON.stringify(input) },
-      errorKey: "rate-limit-save",
-      fallbackError: "Failed to save policy",
       onSuccess: () => {
         setEditing(null);
         setSheetOpen(false);
@@ -161,7 +178,7 @@ export default function RateLimitsPage() {
       previousMethod.toUpperCase() !== input.method.toUpperCase() &&
       editing
     ) {
-      await action.run("rate-limit-delete-old", {
+      await runAction("rate-limit-delete-old", {
         url:
           "/api/admin-rate-limits?app=" +
           encodeURIComponent(editing.app) +
@@ -170,8 +187,6 @@ export default function RateLimitsPage() {
           "&method=" +
           encodeURIComponent(previousMethod),
         init: { method: "DELETE" },
-        errorKey: "rate-limit-delete-old",
-        fallbackError: "Saved, but could not remove the previous method override",
       });
     }
 
@@ -188,7 +203,7 @@ export default function RateLimitsPage() {
     ) {
       return;
     }
-    await action.run("rate-limit-reset", {
+    await runAction("rate-limit-reset", {
       url:
         "/api/admin-rate-limits?app=" +
         encodeURIComponent(row.app) +
@@ -197,8 +212,6 @@ export default function RateLimitsPage() {
         "&method=" +
         encodeURIComponent(row.overrideMethod ?? row.method),
       init: { method: "DELETE" },
-      errorKey: "rate-limit-reset",
-      fallbackError: "Failed to remove policy override",
       onSuccess: () => {
         setEditing(null);
       },

@@ -31,6 +31,10 @@ describe("shouldPreloadNext", () => {
     expect(shouldPreloadNext({ ...favorable, dataSaver: true })).toBe(false);
   });
 
+  it("denies when the network info reports data saver", () => {
+    expect(shouldPreloadNext({ ...favorable, network: { effectiveType: "4g", downlink: 8, dataSaver: true } })).toBe(false);
+  });
+
   it("denies on effectiveType slow-2g", () => {
     expect(shouldPreloadNext({ ...favorable, network: { effectiveType: "slow-2g", downlink: 0.1 } })).toBe(false);
   });

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { rateLimit, rateLimitedResponse, ELITE_REQUEST } from "@/lib/rate-limit";
 import { getSubscription } from "@/lib/entitlements";
 import { cancelSubscriptionAtCycleEnd } from "@/lib/razorpay";
 
@@ -61,11 +60,6 @@ export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) return error("UNAUTHORIZED", "Sign in to continue", 401);
-
-    const rateCheck = await rateLimit({ key: `elite:user:${user.id}`, ...ELITE_REQUEST });
-    if (!rateCheck.ok) {
-      return rateLimitedResponse(rateCheck.retryAfterMs ?? 3_600_000, "Too many attempts, try again later");
-    }
 
     const body = await request.json().catch(() => ({}));
     const action: unknown = body.action;

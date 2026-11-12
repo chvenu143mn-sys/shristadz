@@ -7,6 +7,7 @@ import { useToast } from "@/lib/ui/Toast";
 import { cancelAccountDeletion } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
+import { invalidateFlowRole } from "@/lib/flow/client-role";
 import "@/features/settings/settings.css";
 
 export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
@@ -33,6 +34,7 @@ export default function PendingClient({ purgeAt }: { purgeAt: string | null }) {
   }
 
   async function onSignOut() {
+    invalidateFlowRole();
     resetAnalytics();
     await signOut();
   }

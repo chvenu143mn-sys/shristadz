@@ -32,6 +32,8 @@ export type PendingDoc = {
   /** True when the user has previously rejected this version; an explicit
    * saved choice that is still honoured (required docs keep the accept-wall). */
   rejected?: boolean;
+  /** Notice-only: current notice state (UNSEEN/PRESENTED/ACKNOWLEDGED). */
+  noticeStatus?: NoticeStatus;
 };
 
 export type AcceptedDoc = { slug: string; title: string; version: string | null };
@@ -81,6 +83,7 @@ export function partitionLegalDocs(
         title: doc.title,
         latestVersionId: doc.latestVersionId,
         category: doc.category,
+        noticeStatus: doc.noticeStatus,
       });
       continue;
     }

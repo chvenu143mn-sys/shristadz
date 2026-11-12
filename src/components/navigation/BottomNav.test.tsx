@@ -14,7 +14,6 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/hooks", () => ({
   useUnreadCount: () => ({ count: unreadRef.current, loading: false, refetch: vi.fn() }),
-  useFlowRole: () => ({ role: roleRef.current, loading: false, refresh: vi.fn() }),
   useShare: () => ({ share: vi.fn() }),
   useFollow: () => ({ following: false, toggle: vi.fn(), busy: false, isOwn: false }),
   useDebouncedValue: (v: unknown) => v,

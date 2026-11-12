@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Compass, Flame, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
+import { useBack } from "@/hooks/useBack";
 import { OptimizedImage } from "@/lib/ui/OptimizedImage";
 import { optimizedImageUrl } from "@/lib/image";
 import type { Brand, Category, Creator, Product, VideoPost } from "@/types";
@@ -29,13 +30,7 @@ export function DiscoverNext({ videos, newest, products, creators, brands, categ
   const onSearch = () => {
     if (q.trim()) router.push(`/search/results?q=${encodeURIComponent(q.trim())}`);
   };
-  const goBack = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/feed");
-    }
-  };
+  const goBack = useBack();
 
   return (
     <div className="dc-root" role="main">

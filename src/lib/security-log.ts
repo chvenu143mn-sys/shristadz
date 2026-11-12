@@ -160,6 +160,54 @@ export type SecurityEventType =
   | "subscription_cancelled"
   | "subscription_reconciled";
 
+/** Every event type `logSecurityEvent` can emit, in console filter order. */
+export const SECURITY_EVENT_TYPES: readonly SecurityEventType[] = [
+  "rate_limit_blocked",
+  "gate_failed",
+  "admin_login_failed",
+  "admin_login",
+  "new_device_login",
+  "password_changed",
+  "email_changed",
+  "identity_linked",
+  "identity_unlinked",
+  "mfa_enabled",
+  "mfa_disabled",
+  "mfa_verify_failed",
+  "webhook_signature_invalid",
+  "payment_mismatch",
+  "payment_disputed",
+  "plan_transition_rejected",
+  "subscription_activated",
+  "subscription_denied",
+  "subscription_cancelled",
+  "subscription_reconciled",
+];
+
+/** Friendly titles for the admin security console filters/labels. */
+export const SECURITY_EVENT_LABELS: Record<SecurityEventType, string> = {
+  rate_limit_blocked: "Rate limit blocked",
+  gate_failed: "Gate blocked",
+  admin_login_failed: "Login failed",
+  admin_login: "Login success",
+  new_device_login: "New device login",
+  password_changed: "Password changed",
+  email_changed: "Email changed",
+  identity_linked: "Account linked",
+  identity_unlinked: "Account unlinked",
+  mfa_enabled: "MFA enabled",
+  mfa_disabled: "MFA disabled",
+  mfa_verify_failed: "MFA verify failed",
+  webhook_signature_invalid: "Webhook signature invalid",
+  payment_mismatch: "Payment mismatch",
+  payment_disputed: "Payment disputed",
+  plan_transition_rejected: "Plan transition rejected",
+  subscription_activated: "Subscription activated",
+  subscription_denied: "Subscription denied",
+  subscription_cancelled: "Subscription cancelled",
+  subscription_reconciled: "Subscription reconciled",
+};
+
 export async function logSecurityEvent(
   type: SecurityEventType,
   scope: "main" | "admin",

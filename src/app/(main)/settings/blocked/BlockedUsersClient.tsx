@@ -9,6 +9,7 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { useToast } from "@/lib/ui/Toast";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useContent } from "@/lib/use-content";
+import { timeAgo } from "@/utils/format";
 import "@/features/settings/settings.css";
 
 type BlockedUser = {
@@ -18,22 +19,6 @@ type BlockedUser = {
   avatarUrl?: string;
   blockedAt: string;
 };
-
-function timeAgo(iso: string): string {
-  const t = new Date(iso).getTime();
-  if (!Number.isFinite(t)) return "";
-  const diff = Date.now() - t;
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo ago`;
-  return `${Math.floor(months / 12)}y ago`;
-}
 
 export default function BlockedUsersClient({ initialBlocked }: { initialBlocked: BlockedUser[] }) {
   const router = useRouter();

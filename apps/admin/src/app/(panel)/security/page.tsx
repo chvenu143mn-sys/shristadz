@@ -9,29 +9,12 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { cn } from "@/utils/cn";
 import { beginMfaSetup, confirmMfaSetup, disableMfa, generateMfaRecoveryCodes } from "@/lib/supabase/actions";
+import { SECURITY_EVENT_LABELS, SECURITY_EVENT_TYPES, type SecurityEventType } from "@/lib/security-log";
 
 type SecurityEvent = {
   id: string;
   time: string;
-  event_type:
-    | "rate_limit_blocked"
-    | "gate_failed"
-    | "admin_login_failed"
-    | "admin_login"
-    | "new_device_login"
-    | "password_changed"
-    | "email_changed"
-    | "identity_linked"
-    | "identity_unlinked"
-    | "mfa_enabled"
-    | "mfa_disabled"
-    | "mfa_verify_failed"
-    | "webhook_signature_invalid"
-    | "payment_mismatch"
-    | "plan_transition_rejected"
-    | "subscription_activated"
-    | "subscription_denied"
-    | "subscription_reconciled";
+  event_type: SecurityEventType;
   scope: string;
   key: string;
   count: number;
@@ -46,50 +29,11 @@ type Stats = {
   logins24h: number;
 };
 
-const eventFilters = [
-  "all",
-  "rate_limit_blocked",
-  "gate_failed",
-  "admin_login_failed",
-  "mfa_verify_failed",
-  "admin_login",
-  "new_device_login",
-  "password_changed",
-  "email_changed",
-  "identity_linked",
-  "identity_unlinked",
-  "mfa_enabled",
-  "mfa_disabled",
-  "webhook_signature_invalid",
-  "payment_mismatch",
-  "plan_transition_rejected",
-  "subscription_activated",
-  "subscription_denied",
-  "subscription_reconciled",
-] as const;
+const eventFilters = ["all", ...SECURITY_EVENT_TYPES] as const;
 
-const eventLabels: Record<SecurityEvent["event_type"], string> = {
-  rate_limit_blocked: "Rate limit blocked",
-  gate_failed: "Gate blocked",
-  admin_login_failed: "Login failed",
-  admin_login: "Login success",
-  new_device_login: "New device login",
-  password_changed: "Password changed",
-  email_changed: "Email changed",
-  identity_linked: "Account linked",
-  identity_unlinked: "Account unlinked",
-  mfa_enabled: "MFA enabled",
-  mfa_disabled: "MFA disabled",
-  mfa_verify_failed: "MFA verify failed",
-  webhook_signature_invalid: "Webhook signature invalid",
-  payment_mismatch: "Payment mismatch",
-  plan_transition_rejected: "Plan transition rejected",
-  subscription_activated: "Subscription activated",
-  subscription_denied: "Subscription denied",
-  subscription_reconciled: "Subscription reconciled",
-};
+const eventLabels = SECURITY_EVENT_LABELS;
 
-function eventColor(type: SecurityEvent["event_type"]): string {
+function eventColor(type: SecurityEventType): string {
   if (type === "admin_login" || type === "subscription_activated") return "text-success";
   if (
     type === "new_device_login" ||

@@ -7,14 +7,19 @@ const { exchangeMock, getUserMock, rpcMock } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
 }));
 
+let setAllMock: ((cookies: Array<{ name: string; value: string; options?: object }>) => void) | null = null;
+
 vi.mock("@supabase/ssr", () => ({
-  createServerClient: () => ({
-    auth: {
-      exchangeCodeForSession: exchangeMock,
-      getUser: getUserMock,
-    },
-    rpc: rpcMock,
-  }),
+  createServerClient: (_url: string, _anon: string, opts: { cookies: { getAll(): unknown[]; setAll(c: Array<{ name: string; value: string; options?: object }>): void } }) => {
+    setAllMock = opts.cookies.setAll;
+    return {
+      auth: {
+        exchangeCodeForSession: exchangeMock,
+        getUser: getUserMock,
+      },
+      rpc: rpcMock,
+    };
+  },
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -31,6 +36,7 @@ beforeEach(() => {
   exchangeMock.mockReset();
   getUserMock.mockReset();
   rpcMock.mockReset();
+  setAllMock = null;
   rpcMock.mockImplementation(async () => ({ data: false, error: null }));
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://xyz.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
@@ -61,10 +67,32 @@ it("resumes the flow when the exchange fails but a session already exists (dupli
 });
 
 it("keeps the normal flow on a successful exchange", async () => {
-  exchangeMock.mockResolvedValue({ error: null });
+  exchangeMock.mockImplementation(async () => {
+    setAllMock?.([{ name: "sb-xyz-auth-token", value: "session", options: { path: "/" } }]);
+    return { error: null };
+  });
   getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
 
   const res = await GET(callbackRequest("/profile"));
 
   expect(res.headers.get("location")).toBe("https://www.getnayi.com/profile");
+  expect(res.cookies.get("sb-xyz-auth-token")?.value).toBe("session");
+});
+
+it("keeps the session cookies when redirecting a new Google user to profile setup", async () => {
+  exchangeMock.mockImplementation(async () => {
+    setAllMock?.([{ name: "sb-xyz-auth-token", value: "session", options: { path: "/" } }]);
+    return { error: null };
+  });
+  getUserMock.mockResolvedValue({ data: { user: { id: "u1" } } });
+  rpcMock.mockImplementation(async (fn: string) => {
+    if (fn === "needs_profile_setup") return { data: true, error: null };
+    return { data: null, error: null };
+  });
+
+  const res = await GET(callbackRequest("/profile"));
+
+  expect(res.headers.get("location")).toBe("https://www.getnayi.com/auth/profile-setup");
+  // The session cookie must survive the setup redirect — this was the bug.
+  expect(res.cookies.get("sb-xyz-auth-token")?.value).toBe("session");
 });

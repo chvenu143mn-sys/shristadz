@@ -554,6 +554,13 @@ export async function middleware(request: NextRequest) {
   let authCookies = await refreshAuthSession(request, requestHeaders);
   timing?.mark("mw_session_refresh", "updateSession (skipped when the token is fresh)");
 
+  if (pathname.startsWith("/auth/profile-setup")) {
+    console.log("[mw] profile-setup", {
+      method: request.method,
+      hasSession: request.cookies.getAll().some((c) => SESSION_COOKIE_RE.test(c.name)),
+    });
+  }
+
   if (request.method === "OPTIONS") {
     if (!allowedOrigin(request)) {
       return respond(new NextResponse(null, { status: 403, headers: { "x-gn-rid": rid } }), authCookies);

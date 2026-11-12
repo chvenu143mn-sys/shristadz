@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
 import { isSafeRedirectPath } from "@/lib/redirect";
@@ -39,6 +40,22 @@ export async function GET(request: NextRequest) {
         : `${origin}${next}`
   );
 
+  // The Supabase client calls setAll whenever it wants to write auth cookies
+  // (flow-state cleanup, session persistence, deletions). Several branches
+  // below REASSIGN `response` to a fresh redirect, and a fresh object's cookie
+  // jar starts empty — so any cookie attached to the previous object would be
+  // silently dropped (the session never reaching the browser). Keep every
+  // cookie in a list and re-apply it to whatever redirect we finally send.
+  const pendingCookies: Array<{ name: string; value: string; options?: Partial<ResponseCookie> }> = [];
+  const applyPendingCookies = (target: NextResponse) => {
+    for (const c of pendingCookies) target.cookies.set(c.name, c.value, c.options);
+  };
+  const redirectTo = (location: string): NextResponse => {
+    const target = NextResponse.redirect(location);
+    applyPendingCookies(target);
+    return target;
+  };
+
   // Cookies are coupled to the redirect response directly (the official
   // @supabase/ssr route-handler pattern) so the fresh session survives the
   // redirect instead of being dropped with the request's cookie store.
@@ -52,10 +69,10 @@ export async function GET(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.redirect(response.headers.get("location") ?? `${origin}${next}`);
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          );
+          for (const { name, value, options } of cookiesToSet) {
+            pendingCookies.push({ name, value, options });
+            response.cookies.set(name, value, options);
+          }
         },
       },
     }
@@ -79,6 +96,11 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(`${origin}/login?error=callback_error`);
       }
       console.warn("[auth-callback] duplicate callback; session resumed:", error.message);
+    } else {
+      console.log("[auth-callback] exchange ok; response cookies", {
+        names: response.cookies.getAll().map((c) => c.name),
+        location: response.headers.get("location"),
+      });
     }
   } catch (err) {
     console.error("[auth-callback] crash:", err);
@@ -91,7 +113,7 @@ export async function GET(request: NextRequest) {
     try {
       const { data: needsSetup } = await supabase.rpc("needs_profile_setup");
       if (needsSetup === true) {
-        response = NextResponse.redirect(`${origin}/auth/profile-setup`);
+        response = redirectTo(`${origin}/auth/profile-setup`);
       }
     } catch {
       // If the flag can't be read, proceed on the normal path (fail open to

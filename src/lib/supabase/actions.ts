@@ -545,10 +545,14 @@ export async function completeGoogleProfile(
   // NOT gate this: a transient Supabase/network failure returns "no user" and
   // would falsely report an expired session right after a successful Google
   // sign-in (seen in production during an Upstash/Supabase timeout blip).
-  const hasSessionCookie = (await cookies())
-    .getAll()
-    .some((c) => /^sb-.*-auth-token(\.\d+)?$/.test(c.name));
+  const cookieJar = await cookies();
+  const cookieNames = cookieJar.getAll().map((c) => c.name);
+  const hasSessionCookie = cookieNames.some((n) => /^sb-.*-auth-token(\.\d+)?$/.test(n));
   if (!hasSessionCookie) {
+    console.error("[completeGoogleProfile] no session cookie", {
+      host: (await headers()).get("host") ?? "",
+      cookieNames: cookieNames.slice(0, 10),
+    });
     return { error: "Your session expired. Please sign in again." };
   }
   const { data, error } = await supabase.rpc("complete_google_profile", {
@@ -563,6 +567,11 @@ export async function completeGoogleProfile(
   }
   const result = data as { ok?: boolean; error?: string } | null;
   if (!result?.ok) {
+    console.error("[completeGoogleProfile] RPC rejected", {
+      code: result?.error ?? null,
+      host: (await headers()).get("host") ?? "",
+      hasSessionCookie,
+    });
     if (result?.error === "unauthenticated") {
       // Cookie existed but GoTrue rejected the token (expired, no valid
       // refresh) — same user-facing outcome, same retry path.

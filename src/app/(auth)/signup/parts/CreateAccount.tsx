@@ -10,7 +10,7 @@ import { firstUnmetRule, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/p
 import { USERNAME_PATTERN } from "@/lib/validate";
 import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { REFERRAL_CODE_KEY } from "@/components/landing/ReferralCapture";
-import { AuthFooter } from "./AuthFooter";
+import { AuthFooter } from "@/components/auth/AuthFooter";
 import { useContent } from "@/lib/use-content";
 import { ADULT_AGE, MIN_SIGNUP_AGE } from "@/lib/legal-constants";
 import { SignupFormFields } from "./SignupFormFields";
@@ -273,7 +273,7 @@ export function CreateAccount({ onForgot }: { onForgot: () => void }) {
             {t["auth.forgot_link"]}
           </button>
 
-          <AuthFooter />
+          <AuthFooter mode="signup" />
         </div>
       </div>
     </main>

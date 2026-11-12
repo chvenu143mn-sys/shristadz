@@ -25,10 +25,14 @@ jobs:
       - name: Install admin app deps
         run: npm ci
         working-directory: apps/admin
+      - name: Install mobile app deps
+        run: npm ci
+        working-directory: apps/mobile
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run verify:css
       - run: npm run verify:illustrations
+      - run: npm run verify:routes
       - run: npm run verify:tokens
       - run: npm run verify:crons
       - run: npm run verify:lib-fork
@@ -37,3 +41,9 @@ jobs:
       - name: Typecheck admin app
         run: npm run typecheck
         working-directory: apps/admin
+      - name: Typecheck mobile app
+        run: npm run typecheck
+        working-directory: apps/mobile
+      - name: Test mobile app
+        run: npm test
+        working-directory: apps/mobile

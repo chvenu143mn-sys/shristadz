@@ -3,7 +3,7 @@ const { F, C, R, t, r, ic, g, btn, line, topBar, bottomNav, homeBar, listRow, se
 
 // ——— F01 Activity ———
 export function F01_activity() {
-  let y = F.TOP;
+  const y = F.TOP;
   const rows = [
     ['heart', 'ananya.reviews liked your video', 'Linen shirt review', '2m'],
     ['users', 'rahul.k started following you', '', '18m'],
@@ -28,7 +28,7 @@ export function F01_activity() {
 
 // ——— F02 Alerts ———
 export function F02_alerts() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Price alerts'),
     ...[['Airism Linen Shirt', '₹1,299', 'target ₹1,400', true], ['Aurora Desk Lamp', '₹1,899', 'target ₹1,800', false], ['Nomad Backpack', '₹2,499', 'target ₹2,200', false]].map((a, i) => [
@@ -49,7 +49,7 @@ export function F02_alerts() {
 
 // ——— F03 Saved ———
 export function F03_saved() {
-  let y = F.TOP;
+  const y = F.TOP;
   const cw = (F.W - F.M * 2) / 2 - 6;
   const c = [
     topBar('Saved', { back: false }),
@@ -69,7 +69,7 @@ export function F03_saved() {
 
 // ——— F04 Pricing ———
 export function F04_pricing() {
-  let y = F.TOP;
+  const y = F.TOP;
   const plans = [
     ['Free', '₹0', ['Basic uploads', 'Watch & save', 'Community support'], false],
     ['Pro', '₹199', ['HD uploads', 'Creator analytics', 'Priority review', 'Custom profile'], true],
@@ -116,7 +116,7 @@ export function F05_about() {
 
 // ——— F06 Contact ———
 export function F06_contact() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Contact'),
     t(F.M, y + 84, 'Talk to us', { k: 'd' }),
@@ -133,7 +133,7 @@ export function F06_contact() {
 
 // ——— F07 Help ———
 export function F07_help() {
-  let y = F.TOP;
+  const y = F.TOP;
   const faqs = [['How do deals work?', 'Brands post time-limited offers…'], ['How do I become a creator?', 'Apply from Profile → Creator tools…'], ['Why was my video rejected?', 'Common reasons include…'], ['How do price alerts work?', 'Save a product and we watch it…'], ['How do I delete my account?', 'Settings → Privacy → Delete account…']];
   const c = [
     topBar('Help'),
@@ -151,7 +151,7 @@ export function F07_help() {
 
 // ——— F08 Privacy page ———
 export function F08_privacy() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Privacy'),
     t(F.M, y + 84, 'Your privacy, plainly', { k: 'd' }),
@@ -171,7 +171,7 @@ export function F08_privacy() {
 
 // ——— F09 Legal hub ———
 export function F09_legal() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Legal', { back: false }),
     t(F.M, y + 84, 'Policies', { k: 'd' }),
@@ -184,7 +184,7 @@ export function F09_legal() {
 
 // ——— F10 Legal document ———
 export function F10_legalDoc() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Terms of Service'),
     t(F.M, y + 84, 'Terms of Service', { k: 'd' }),
@@ -233,7 +233,7 @@ export function F13_notFound() {
 
 // ——— F14 Consent dialog (first-run state) ———
 export function F14_consentDialog() {
-  let y = F.TOP;
+  const y = F.TOP;
   const cardH = 560, cy = F.H - cardH - 24;
   const c = [
     r(0, 0, F.W, F.H, { fill: C.scrim }),
@@ -271,7 +271,7 @@ export function F14_consentDialog() {
 
 // ——— F15 System states (toast + loading) ———
 export function F15_states() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('System states'),
     sectionLabel(y + 80, 'Toasts'),

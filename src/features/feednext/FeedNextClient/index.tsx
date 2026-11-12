@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FeedProvider } from "@/providers/feed-context";
+import { getPlayback, subscribePlayback } from "../preload/playback-state";
 import type { FeedTab } from "@/features/feed/FeedController";
 import type { FeedVideo } from "@/types/feed";
 import { FeedEmptyState, FeedErrorState, FeedLoadingState } from "../components/FeedStates";
@@ -14,7 +15,7 @@ import { SideNav } from "@/components/navigation/BottomNav";
 import type { FeedIntent } from "../interactions";
 import type { SheetState } from "./types";
 import { ShareSheet } from "@/components/ShareSheet";
-import { ReportSheet } from "@/features/feed/components/ReportSheet";
+import { ReportSheet } from "@/components/ReportSheet";
 import { videoShareUrl } from "@/lib/share";
 import { buildShareContext } from "@/lib/shareCopy";
 import { formatPrice } from "@/utils/format";
@@ -84,6 +85,7 @@ function FeedContent({
 
   const [sheet, setSheet] = useState<SheetState>(null);
   const [shareVideo, setShareVideo] = useState<FeedVideo | null>(null);
+  const feedPlaying = useSyncExternalStore<boolean>(subscribePlayback, getPlayback, () => false);
 
   useEffect(() => {
     if (!sheet) return;
@@ -202,6 +204,7 @@ function FeedContent({
             authState={authState}
             showEndCard={showEndCard}
             sheetOpen={!!sheet || !!shareVideo}
+            isPlaying={feedPlaying}
             snapRef={snapRef}
             onOpenComments={(videoId) => setSheet({ kind: "comments", videoId })}
             onOpenProduct={(videoId, productId) => {
@@ -231,7 +234,6 @@ function FeedContent({
           tab={initialTab}
           onTabChange={handleTabChange}
           chromeGeom={chromeGeom}
-          safeBottom={stage.safeBottom}
         />
         {newCount > 0 && !sheet && !shareVideo && videos.length > 0 && (
           <button type="button" className="fn-fresh-pill" onClick={() => void refreshForNew()} aria-live="polite">

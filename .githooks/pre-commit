@@ -153,4 +153,22 @@ if [ -n "$RL_STAGED" ]; then
   fi
 fi
 
+# Leftover-route guard. Deleted app routes have silently survived in prod
+# builds when only the page file was removed but the `preview/` (or `temp-*/`)
+# directory lingered. No compiler or linter reads the route tree, so this gate
+# is the only check. Runs on staged source under either app tree.
+ROUTE_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- \
+  'src/app/*' 'apps/admin/src/app/*')
+if [ -n "$ROUTE_STAGED" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node scripts/verify-routes.mjs --staged
+    if [ $? -ne 0 ]; then
+      echo "BLOCKED: staged change touches a leftover preview/temp- route directory. Fully remove the directory (and references) instead of leaving it orphaned." >&2
+      exit 1
+    fi
+  else
+    echo "WARNING: node not found — skipping leftover-route check." >&2
+  fi
+fi
+
 exit 0

@@ -72,22 +72,22 @@
 .dc-chips::-webkit-scrollbar { display: none; }
 /* Category rail: rounded image tiles, ecommerce style. The photo is the
    admin-uploaded category image; the initial disc is the fallback. */
-.dc-cats { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 14px 16px 12px; }
+.dc-cats { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 10px 16px 8px; }
 .dc-cats::-webkit-scrollbar { display: none; }
 .dc-cat {
-  flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  width: 68px; border: 0; background: transparent; padding: 0; cursor: pointer;
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  width: 64px; border: 0; background: transparent; padding: 0; cursor: pointer;
   min-height: 44px;
 }
 .dc-cat-img {
   display: flex; align-items: center; justify-content: center;
-  width: 60px; height: 60px; border-radius: 50%; overflow: hidden;
+  width: 52px; height: 52px; border-radius: 50%; overflow: hidden;
   background: var(--dc-surface-2); border: 1px solid var(--dc-line);
 }
 .dc-cat-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dc-cat-fallback { font-size: 22px; font-weight: 700; color: var(--dc-ink-2); }
 .dc-cat-label {
-  max-width: 68px; font-size: 11px; font-weight: 600; line-height: 1.25; text-align: center;
+  max-width: 64px; font-size: 11px; font-weight: 600; line-height: 1.25; text-align: center;
   color: var(--dc-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .dc-cat:active .dc-cat-img { transform: scale(0.96); }
@@ -116,7 +116,7 @@
 }
 .dc-tab:hover { color: var(--dc-ink); }
 .dc-tab.active { background: var(--dc-ink); color: var(--dc-bg); }
-.dc-section { padding: 20px 0 8px; }
+.dc-section { padding: 16px 0 8px; }
 .dc-h2 { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; color: var(--dc-ink); }
 .dc-shell--row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dc-seeall {
@@ -129,7 +129,7 @@
 .dc-seeall::after { content: ""; position: absolute; inset: -6px -10px; }
 .dc-seeall:hover { color: var(--dc-ink); }
 .dc-seeall:active { transform: scale(0.97); }
-.dc-grid-hero { display: grid; grid-template-columns: 1.6fr .9fr; gap: 10px; padding: 0 16px; margin-top: 12px; }
+.dc-grid-hero { display: grid; grid-template-columns: 1.6fr .9fr; gap: 10px; padding: 0 16px; margin-top: 8px; }
 .dc-hero { position: relative; aspect-ratio: 3/4; border-radius: var(--dc-radius); overflow: hidden; background: var(--dc-surface-2); border: 1px solid var(--dc-line); padding: 0; cursor: pointer; display: block; width: 100%; text-align: left; }
 .dc-hero img, .dc-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dc-hero:active img { transform: scale(0.98); }
@@ -153,10 +153,10 @@
 .dc-shop-meta { padding: 10px; }
 .dc-shop-title { font-size: 13px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--dc-ink); }
 .dc-shop-price { margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--dc-ink); font-variant-numeric: tabular-nums; }
-.dc-empty { margin: 24px 16px; padding: 32px 20px; border-radius: var(--dc-radius); border: 1px solid var(--dc-line); background: var(--dc-surface); text-align: center; }
+.dc-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 12px 16px 0; padding: 40px 20px; border-radius: var(--dc-radius); border: 1px solid var(--dc-line); background: var(--dc-surface); text-align: center; min-height: calc(100dvh - 240px); }
 .dc-empty-title { font-size: 15px; font-weight: 700; color: var(--dc-ink); }
 .dc-empty-sub { margin-top: 6px; font-size: 13px; color: var(--dc-ink-3); line-height: 1.5; }
-.dc-trending { display: flex; align-items: center; gap: 6px; padding: 12px 16px 4px; font-size: 12px; font-weight: 600; color: var(--dc-ink-2); }
+.dc-trending { display: flex; align-items: center; gap: 6px; padding: 8px 16px 4px; font-size: 12px; font-weight: 600; color: var(--dc-ink-2); }
 .dc-searchPanel { padding: 12px 16px 16px; animation: dc-fade 150ms ease; }
 @keyframes dc-fade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 @media (min-width: 768px) { .dc-shop { grid-template-columns: repeat(3, 1fr); } .dc-rail-card { width: 140px; } }

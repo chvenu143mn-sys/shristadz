@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
-import { createRateLimitStore } from "./rate-limit-store";
+import { createRateLimitStore, type RateLimitStore } from "./rate-limit-store";
 
-const store = createRateLimitStore();
+let store: RateLimitStore | null = null;
+function getStore(): RateLimitStore {
+  if (!store) store = createRateLimitStore();
+  return store;
+}
 
 const SPAM_PHRASES = [
   "buy now",
@@ -44,21 +48,21 @@ function hash(value: string): string {
 }
 
 export async function setShadowBanned(userId: string): Promise<void> {
-  await store.consume(`mod:shadowban:${userId}`, SHADOWBAN_LIMIT, SHADOWBAN_WINDOW_MS);
+  await getStore().consume(`mod:shadowban:${userId}`, SHADOWBAN_LIMIT, SHADOWBAN_WINDOW_MS);
 }
 
 export async function isShadowBanned(userId: string): Promise<boolean> {
-  const res = await store.peek(`mod:shadowban:${userId}`, SHADOWBAN_LIMIT, SHADOWBAN_WINDOW_MS);
+  const res = await getStore().peek(`mod:shadowban:${userId}`, SHADOWBAN_LIMIT, SHADOWBAN_WINDOW_MS);
   return !res.ok;
 }
 
 export async function isCommentCooldown(userId: string, text: string): Promise<boolean> {
   const key = `mod:cd:${userId}:${hash(text).slice(0, 24)}`;
-  const res = await store.consume(key, 1, COOLDOWN_MS);
+  const res = await getStore().consume(key, 1, COOLDOWN_MS);
   return !res.ok;
 }
 
 export async function bumpSpamCounter(userId: string): Promise<boolean> {
-  const res = await store.consume(`mod:spam:${userId}`, SHADOWBAN_LIMIT, SPAM_WINDOW_MS);
+  const res = await getStore().consume(`mod:spam:${userId}`, SHADOWBAN_LIMIT, SPAM_WINDOW_MS);
   return !res.ok;
 }

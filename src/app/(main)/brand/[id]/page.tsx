@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
 import { apiBrandCard, apiVideo, type RawBrand, type RawVideo } from "@/features/feed/mappers";
 import BrandClient from "./BrandClient";
+import { colors as C } from "@/design-system";
 
 export const dynamic = "force-dynamic";
 
@@ -42,11 +43,13 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
   const initialFollowing = Boolean((brand as { isFollowing?: unknown } | null)?.isFollowing);
 
   return (
-    <BrandClient
-      brand={apiBrandCard(brand as unknown as RawBrand)}
-      videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
-      viewerId={viewer?.id ?? null}
-      initialFollowing={initialFollowing}
-    />
+    <div style={{ maxWidth: 1080, margin: "0 auto", padding: "0 16px 48px", color: C.ink }}>
+      <BrandClient
+        brand={apiBrandCard(brand as unknown as RawBrand)}
+        videos={((feed as { videos?: RawVideo[] } | null)?.videos ?? []).map(apiVideo)}
+        viewerId={viewer?.id ?? null}
+        initialFollowing={initialFollowing}
+      />
+    </div>
   );
 }

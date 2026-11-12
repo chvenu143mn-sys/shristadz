@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatCard } from "@/components/admin/StatCard";
+import { Button } from "@/lib/ui/Button";
 import { Badge } from "@/lib/ui/Badge";
 import { Search, Play } from "lucide-react";
 import { cn } from "@/utils/cn";
@@ -52,9 +53,11 @@ export default function IntentPage() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
+  const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
       const params = new URLSearchParams();
       if (q.trim()) params.set("q", q.trim());
@@ -67,9 +70,12 @@ export default function IntentPage() {
         setRows(list);
         setTotal(data.total ?? list.length);
         setTotals(data.totals ?? null);
+      } else {
+        setError("Could not load intent funnel.");
       }
     } catch (err) {
       console.error(err);
+      setError("Could not load intent funnel. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -174,6 +180,13 @@ export default function IntentPage() {
         description="interaction_events + watch_progress  -  views, product opens, store clicks, coupon copies per video"
       />
 
+      {error && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-rmd border border-line bg-surface p-4" role="alert">
+          <p className="text-label text-ink">{error}</p>
+          <Button variant="secondary" size="sm" onClick={() => void load()}>Retry</Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-5">
         <StatCard label="Views (sample)" value={totals ? String(totals.views) : " - "} />
         <StatCard label="Product opens" value={totals ? String(totals.productOpens) : " - "} />
@@ -196,7 +209,7 @@ export default function IntentPage() {
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
         </div>
-        <p className="text-micro text-ink-3">Aggregated from last 5k interaction_events · watch_progress avg pct</p>
+        <p className="text-micro text-ink-3">All-time aggregation of interaction_events · watch_progress avg pct</p>
       </div>
 
       {loading && rows.length === 0 ? (

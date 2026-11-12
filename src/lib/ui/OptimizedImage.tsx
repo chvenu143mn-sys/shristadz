@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/utils/cn";
+import { responsiveSrcSet } from "@/lib/image";
 
 export const DARK_PLACEHOLDER =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAoKCgAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
@@ -33,15 +34,22 @@ export function OptimizedImage({
 
   if (!src) return null;
 
+  // Industry-standard responsive images: when the caller didn't provide an
+  // explicit srcset, generate one from the Bunny optimizer at common widths
+  // (webp, quality 85). Fall back to a sensible `sizes` hint so browsers pick
+  // the right candidate instead of downloading the largest image.
+  const effectiveSrcSet = srcSet || responsiveSrcSet(src, { widths: [320, 480, 640, 960, 1280], quality: 85 });
+  const effectiveSizes =
+    sizes || "(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw";
+
   const img = (
     // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <img src={src}
       alt={alt}
       width={width}
       height={height}
-      sizes={sizes}
-      srcSet={srcSet}
+      sizes={effectiveSizes}
+      srcSet={effectiveSrcSet || undefined}
       decoding={priority ? "sync" : "async"}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}

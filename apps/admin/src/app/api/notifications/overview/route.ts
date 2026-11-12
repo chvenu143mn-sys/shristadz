@@ -58,6 +58,24 @@ export async function GET(request: NextRequest) {
 
     const fcmConfigured = (fcmEnabled.data as { value?: string } | null)?.value === "true";
 
+    // The RPC returns nested `{ webPush, nativeFcm }`, but the overview page
+    // reads flat booleans. Map nested → flat here so the page keeps its
+    // contract (fallback below mirrors the old app_setting-only read).
+    const rawHealth = configHealth.data as {
+      webPush?: { healthy?: boolean };
+      nativeFcm?: { enabled?: boolean; projectConfigured?: boolean };
+    } | null;
+
+    const provider =
+      rawHealth !== null && rawHealth !== undefined
+        ? {
+            fcmConfigured: rawHealth.nativeFcm?.projectConfigured === true,
+            fcmEnabled: rawHealth.nativeFcm?.enabled === true,
+            webPushConfigured: rawHealth.webPush?.healthy === true,
+            rawHealth,
+          }
+        : { fcmConfigured, fcmEnabled: fcmConfigured, webPushConfigured: false };
+
     return NextResponse.json({
       notifications: { total: notifCount.count ?? 0, last24h: notifDay.count ?? 0 },
       queue: {
@@ -74,7 +92,7 @@ export async function GET(request: NextRequest) {
       },
       webSubscriptions: webSubs.count ?? 0,
       nativeDevices: { androidActive, iosActive, total: deviceRows.reduce((s, d) => s + Number(d.count ?? 0), 0) },
-      provider: configHealth.data ?? { fcmConfigured, fcmEnabled: fcmConfigured, webPushConfigured: false },
+      provider,
     });
   } catch (error) {
     console.error("Admin notifications overview error:", error);

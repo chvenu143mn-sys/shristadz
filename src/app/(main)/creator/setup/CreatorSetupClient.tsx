@@ -12,9 +12,9 @@ const STEPS = ["Profile", "Category", "Ready"] as const;
 
 /**
  * Creator onboarding. Every step writes real state through
- * save_my_creator_profile(), which is auth-scoped and requires the CREATOR
- * role server-side  -  so this screen cannot be used to grant creator access to
- * a normal account.
+ * save_my_creator_profile(), which is auth-scoped and capability-gated
+ * (CREATOR/ADMIN role, or BRAND with an approved creator application) — so
+ * this screen cannot be used to grant creator access to a normal account.
  */
 export default function CreatorSetupClient({
   categories,
@@ -201,7 +201,7 @@ export default function CreatorSetupClient({
         ) : null}
         <p className="au-onboardingStep" style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <Check size={14} strokeWidth={2} />
-          Step 1 of 3 saved when you finish
+          Your progress saves when you finish
         </p>
       </div>
     </AuthShell>

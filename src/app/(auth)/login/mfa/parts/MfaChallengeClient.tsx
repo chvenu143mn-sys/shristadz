@@ -4,6 +4,7 @@ import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation";
 import { KeyRound, ChevronLeft } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
 import {
   abandonMfaChallenge,
   sendEmailMfaCode,
@@ -11,6 +12,8 @@ import {
 } from "@/lib/supabase/mfa-actions";
 import type { AuthResult } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
+import { invalidateFlowRole } from "@/lib/flow/client-role";
+import { AuthBrand } from "@/features/auth/AuthShared";
 import "@/features/auth/auth.css";
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -87,7 +90,7 @@ export function MfaChallengeClient({
       }
       if (result?.error) {
         toast(result.error);
-        if (result.error.includes("Too many")) {
+        if (result.cooldown) {
           setSent(true);
           setCooldown(RESEND_COOLDOWN_SECONDS);
         }
@@ -105,6 +108,7 @@ export function MfaChallengeClient({
   }, [router, toast]);
 
   const signOut = useCallback(async () => {
+    invalidateFlowRole();
     resetAnalytics();
     await abandonMfaChallenge().catch(() => undefined);
     router.replace("/login");
@@ -151,9 +155,9 @@ export function MfaChallengeClient({
       "Enter the 6-digit code we sent to your email."
     )
   ) : emailEnabled ? (
-    "Enter the 6-digit code from your authenticator app, or the one we emailed you."
+    "Enter the 6-digit code from your security app, or the one we emailed you."
   ) : (
-    "Enter the 6-digit code from your authenticator app."
+    "Enter the 6-digit code from your security app."
   );
 
   const onCodeChange = (value: string) => {
@@ -171,6 +175,7 @@ export function MfaChallengeClient({
       <div className="au-outer">
         <div className="au-shell au-otpShell">
           <div className="au-header">
+            <AuthBrand />
             <h1 className="au-title">{heading}</h1>
             <p className="au-sub">{sub}</p>
           </div>
@@ -194,10 +199,11 @@ export function MfaChallengeClient({
                   autoCorrect="off"
                   spellCheck={false}
                   maxLength={RECOVERY_MAX_LENGTH}
-                  placeholder="Recovery code"
+                  placeholder="Backup code"
                   aria-label="Recovery code"
                   value={code}
                   onChange={(e) => onCodeChange(e.target.value)}
+                  {...MASK_SENSITIVE_FIELDS}
                 />
               </div>
             ) : (
@@ -228,6 +234,7 @@ export function MfaChallengeClient({
                   onChange={(e) => onCodeChange(e.target.value)}
                   onFocus={() => setFocused(true)}
                   onBlur={() => setFocused(false)}
+                  {...MASK_SENSITIVE_FIELDS}
                 />
               </div>
             )}
@@ -280,7 +287,7 @@ export function MfaChallengeClient({
                 setErrorMode(null);
               }}
             >
-              {recoveryMode ? "Use a 6-digit code instead" : "Use a recovery code"}
+              {recoveryMode ? "Use a 6-digit code instead" : "Use a backup code"}
             </button>
           </div>
 

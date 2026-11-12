@@ -2,20 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Search, Tag, Bell, User, Bookmark } from "lucide-react";
+import { Tag, Bookmark } from "lucide-react";
 import { useUnreadCount } from "@/hooks";
+import { useContent } from "@/lib/use-content";
+import { NAV_ITEMS } from "@/lib/navigation";
 import { haptics } from "@/lib/haptics";
 import "@/features/shell/shell.css";
 import "@/features/native/native.css";
 import { colors } from "@/design-system";
 
-const items = [
-  { href: "/feed", label: "Home", icon: Home },
-  { href: "/discover", label: "Discover", icon: Search },
-  { href: "/deals", label: "Deals", icon: Tag, primary: true },
-  { href: "/activity", label: "Activity", icon: Bell },
-  { href: "/profile", label: "Profile", icon: User },
-];
+function useNavLabels() {
+  const fallbacks: Record<string, string> = Object.fromEntries(
+    NAV_ITEMS.map((item) => [item.labelKey, item.defaultLabel])
+  );
+  fallbacks["nav.saved"] = "Saved";
+  const { entries: t } = useContent(fallbacks);
+  return NAV_ITEMS.map((item) => ({
+    href: item.href,
+    label: t[item.labelKey],
+    icon: item.icon,
+    primary: item.primary,
+  }));
+}
 
 // Profile-shaped pages (/u/[username], /creator/[id]) highlight Profile so
 // the user never sits on a profile page with no tab lit.
@@ -47,6 +55,12 @@ function BrandMark() {
 export function SideNav() {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
+  const items = useNavLabels();
+  const dealsItem = NAV_ITEMS.find((item) => item.href === "/deals")!;
+  const { entries: t } = useContent({
+    "nav.deals": "Deals",
+    "nav.saved": "Saved",
+  });
   return (
     <nav className="sh-sidenav" aria-label="Primary">
       <Link href="/feed" className="sh-sidenav-brand" aria-label="Getnayi home">
@@ -68,7 +82,7 @@ export function SideNav() {
               >
                 <Icon size={20} strokeWidth={active ? 2 : 1.75} />
                 {label}
-                {label === "Activity" && unreadCount > 0 && (
+                {href === "/activity" && unreadCount > 0 && (
                   <span className="sh-sidenav-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
                 )}
               </Link>
@@ -78,13 +92,13 @@ export function SideNav() {
       </ul>
       <div className="sh-sidenav-spacer" />
       <Link href="/deals" className="sh-sidenav-cta" onClick={() => haptics.toggle()}>
-        <Tag size={17} strokeWidth={2.4} style={{ marginRight: 7 }} />
-        Deals
+        <dealsItem.icon size={17} strokeWidth={2.4} style={{ marginRight: 7 }} />
+        {t["nav.deals"]}
       </Link>
       <div className="sh-sidenav-foot">
         <Link href="/saved" className="sh-sidenav-footLink">
           <Bookmark size={18} strokeWidth={1.75} />
-          Saved
+          {t["nav.saved"]}
         </Link>
       </div>
     </nav>
@@ -94,6 +108,7 @@ export function SideNav() {
 export function BottomNav() {
   const pathname = usePathname();
   const { count: unreadCount } = useUnreadCount();
+  const items = useNavLabels();
   return (
     <nav className="sh-nav" aria-label="Primary">
       <ul className="sh-nav-list">
@@ -127,7 +142,7 @@ export function BottomNav() {
                 <span key={active ? "on" : "off"} className={active ? "ntv-pop inline-flex" : "inline-flex"}>
                   <Icon size={22} strokeWidth={active ? 2 : 1.75} style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }} />
                 </span>
-                {label === "Activity" && unreadCount > 0 && (
+                {href === "/activity" && unreadCount > 0 && (
                   <span className="sh-nav-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
                 )}
                 <span className="sh-nav-label" style={{ color: active ? "var(--sh-ink)" : "var(--sh-ink2)" }}>

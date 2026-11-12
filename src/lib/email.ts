@@ -1,3 +1,5 @@
+import { escapeHtml } from "./format";
+
 type SendEmailInput = {
   to: string;
   subject: string;
@@ -81,13 +83,6 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     console.error("[email] send failed:", err instanceof Error ? err.message : String(err));
     return { ok: false, error: err instanceof Error ? err.message : "network_error" };
   }
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string
-  );
 }
 
 /**

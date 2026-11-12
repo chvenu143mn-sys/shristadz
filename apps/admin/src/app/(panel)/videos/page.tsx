@@ -30,6 +30,9 @@ export default function VideosPage() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -44,23 +47,37 @@ export default function VideosPage() {
       const params = new URLSearchParams();
       if (filter !== "all") params.set("status", filter);
       if (query) params.set("q", query);
+      params.set("page", String(page));
+      params.set("limit", "50");
       const res = await fetch(`/api/videos?${params}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         setRows(data.videos ?? []);
         setTotal(data.total ?? 0);
+        setHasMore(data.hasMore ?? false);
+        setTotalPages(Math.max(1, Math.ceil((data.total ?? 0) / 50)));
       }
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, [filter, query]);
+  }, [filter, query, page]);
 
   useEffect(() => {
     const t = setTimeout(load, 250);
     return () => clearTimeout(t);
   }, [load]);
+
+  const setFilterAndReset = useCallback((f: (typeof filters)[number]) => {
+    setFilter(f);
+    setPage(1);
+  }, []);
+
+  const setQueryAndReset = useCallback((q: string) => {
+    setQuery(q);
+    setPage(1);
+  }, []);
 
   const updateStatus = useCallback(
     async (id: string, status: string) => {
@@ -216,7 +233,7 @@ export default function VideosPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => setQueryAndReset(e.target.value)}
             placeholder="Search caption or creator"
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
@@ -226,7 +243,7 @@ export default function VideosPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setFilter(f)}
+              onClick={() => setFilterAndReset(f)}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium capitalize transition-colors duration-state ease-calm",
                 filter === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -283,9 +300,26 @@ export default function VideosPage() {
             selectedRows={selectedRows}
             onSelectionChange={setSelectedRows}
           />
-          <p className="pt-3 text-micro text-ink-3">
-            Showing {rows.length} of {total} videos
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+            <p className="text-micro text-ink-3">
+              Showing {rows.length} of {total} videos {totalPages > 1 ? `· page ${page} of ${totalPages}` : ""}
+            </p>
+            {totalPages > 1 && (
+              <div className="flex gap-1.5">
+                <Button variant="secondary" size="sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                  Previous
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={!hasMore || loading}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                </Button>
+              </div>
+            )}
+          </div>
         </>
       )}
       <Sheet open={confirmRemoveId !== null} onOpenChange={(open) => { if (!open) setConfirmRemoveId(null); }}>

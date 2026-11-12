@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/lib/ui/Button";
-import { Field, inputClass } from "@/components/admin/form";
+import { Field, inputClass, AdminBrand } from "@/components/admin/form";
 import { verifyMfa, type AdminAuthResult } from "@/lib/supabase/actions";
 
 export default function AdminMfaPage() {
@@ -12,14 +12,14 @@ export default function AdminMfaPage() {
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
       <div className="w-full max-w-sm rounded-rlg border border-line bg-surface p-8">
         <div className="flex flex-col items-center pb-6">
-          <span className="flex h-11 w-11 items-center justify-center rounded-rmd bg-accent text-xl font-bold text-accent-ink">G</span>
+          <AdminBrand />
           <h1 className="pt-4 text-title font-bold text-ink">Two-factor check</h1>
           <p className="pt-1 text-center text-label text-ink-2">
             Enter the 6-digit code from your authenticator app.
           </p>
         </div>
         <form action={formAction} className="flex flex-col gap-4" noValidate>
-          <Field label="Authenticator code" hint="6-digit code, or a recovery code if you lost your device.">
+          <Field label="Security code" hint="6-digit code, or a backup code if you lost your device.">
             <input
               type="text"
               name="code"
@@ -38,7 +38,7 @@ export default function AdminMfaPage() {
           </Button>
         </form>
         <p className="pt-5 text-center text-micro text-ink-3">
-          Lost your device? Contact a Getnayi administrator.{" "}
+          Lost your device? Contact support.{" "}
           <a href="/login" className="font-medium text-accent hover:underline">Sign in again</a>
         </p>
       </div>

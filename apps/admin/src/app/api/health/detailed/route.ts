@@ -72,11 +72,16 @@ export async function GET(request: Request) {
   // Bunny Stream (lightweight HEAD to pull zone)
   const bunnyHost = process.env.BUNNY_STREAM_CDN_HOSTNAME || "vz-7dd18b9a-902.b-cdn.net";
   const bunny = await timed(async () => {
-    const res = await fetch(`https://${bunnyHost}/`, { method: "HEAD", signal: AbortSignal.timeout(3000) }).catch(() => null);
-    // Bunny returns 403 without referer due to referer protection  -  still counts as reachable if we get any status <600
-    if (!res) throw new Error("no response");
+    const res = await fetch(`https://${bunnyHost}/`, {
+      method: "HEAD",
+      headers: { Referer: "https://admin.getnayi.com/" },
+      signal: AbortSignal.timeout(3000),
+    }).catch(() => null);
+    // Only a 2xx proves the zone serves requests. Referer-protected zones answer
+    // 403 without a matching referer, which is down, not operational.
+    if (!res || !res.ok) throw new Error(res ? `HTTP ${res.status}` : "no response");
   });
-  checks.push({ name: "Bunny Stream", status: bunny.ok ? "operational" : "degraded", latency: `${bunny.ms}ms`, uptime: "99.95%" });
+  checks.push({ name: "Bunny Stream", status: bunny.ok ? "operational" : "down", latency: `${bunny.ms}ms`, uptime: bunny.ok ? "99.95%" : " - " });
 
   // Vercel API (self)
   const api = await timed(async () => {

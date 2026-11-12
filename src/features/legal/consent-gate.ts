@@ -1,3 +1,7 @@
+export type LegalDocumentCategory = "CONTRACT" | "NOTICE" | "OPTIONAL_CONSENT" | "TRANSACTIONAL";
+
+export type NoticeStatus = "UNSEEN" | "PRESENTED" | "ACKNOWLEDGED" | null;
+
 export type LegalStatusDoc = {
   documentId: string;
   slug: string;
@@ -6,7 +10,17 @@ export type LegalStatusDoc = {
   requiresAcceptance: boolean;
   latestVersionId: string | null;
   latestVersion: string | null;
-  status: "CURRENT" | "NOT_ACCEPTED" | "REACCEPTANCE_REQUIRED" | "NOT_APPLICABLE";
+  category?: LegalDocumentCategory;
+  effectiveAt?: string | null;
+  noticeStatus?: NoticeStatus;
+  actionRequired?: boolean;
+  status:
+    | "CURRENT"
+    | "NOT_ACCEPTED"
+    | "REACCEPTANCE_REQUIRED"
+    | "PRESENTED"
+    | "REJECTED"
+    | "NOT_APPLICABLE";
 };
 
 export type PendingDoc = {
@@ -14,32 +28,77 @@ export type PendingDoc = {
   slug: string;
   title: string;
   latestVersionId: string;
+  category?: LegalDocumentCategory;
+  /** True when the user has previously rejected this version; an explicit
+   * saved choice that is still honoured (required docs keep the accept-wall). */
+  rejected?: boolean;
+  /** Notice-only: current notice state (UNSEEN/PRESENTED/ACKNOWLEDGED). */
+  noticeStatus?: NoticeStatus;
 };
 
 export type AcceptedDoc = { slug: string; title: string; version: string | null };
+export type RejectedDoc = { slug: string; title: string; version: string | null };
 
 export function partitionLegalDocs(
   docs: LegalStatusDoc[] | null | undefined
-): { blocking: PendingDoc[]; optional: PendingDoc[]; accepted: AcceptedDoc[] } {
-  const blocking: PendingDoc[] = [];
+): {
+  blockingContracts: PendingDoc[];
+  notices: PendingDoc[];
+  optional: PendingDoc[];
+  accepted: AcceptedDoc[];
+  rejected: RejectedDoc[];
+} {
+  const blockingContracts: PendingDoc[] = [];
+  const notices: PendingDoc[] = [];
   const optional: PendingDoc[] = [];
   const accepted: AcceptedDoc[] = [];
+  const rejected: RejectedDoc[] = [];
   for (const doc of docs ?? []) {
     if (doc.status === "CURRENT") {
       accepted.push({ slug: doc.slug, title: doc.title, version: doc.latestVersion });
       continue;
     }
-    if (doc.status !== "NOT_ACCEPTED" || !doc.latestVersionId) continue;
+    if (!doc.latestVersionId) continue;
+    if (doc.status === "REJECTED") {
+      rejected.push({ slug: doc.slug, title: doc.title, version: doc.latestVersion });
+      // A rejected REQUIRED contract must stay on the accept-wall. Notices are
+      // never blocked by rejection (notices cannot be rejected server-side).
+      if (doc.isRequired && doc.category !== "NOTICE") {
+        blockingContracts.push({
+          documentId: doc.documentId,
+          slug: doc.slug,
+          title: doc.title,
+          latestVersionId: doc.latestVersionId,
+          category: doc.category,
+          rejected: true,
+        });
+      }
+      continue;
+    }
+    if (doc.category === "NOTICE") {
+      // Notices are informational: presented/acknowledged, never blocking.
+      notices.push({
+        documentId: doc.documentId,
+        slug: doc.slug,
+        title: doc.title,
+        latestVersionId: doc.latestVersionId,
+        category: doc.category,
+        noticeStatus: doc.noticeStatus,
+      });
+      continue;
+    }
+    if (doc.status !== "NOT_ACCEPTED" && doc.status !== "REACCEPTANCE_REQUIRED") continue;
     const pending: PendingDoc = {
       documentId: doc.documentId,
       slug: doc.slug,
       title: doc.title,
       latestVersionId: doc.latestVersionId,
+      category: doc.category,
     };
-    if (doc.isRequired) blocking.push(pending);
+    if (doc.isRequired) blockingContracts.push(pending);
     else optional.push(pending);
   }
-  return { blocking, optional, accepted };
+  return { blockingContracts, notices, optional, accepted, rejected };
 }
 
 const HIDDEN_EXACT = [
@@ -90,8 +149,8 @@ export function versionLabel(version: string | null | undefined): string {
 }
 
 export function canSavePreferences(
-  blocking: readonly PendingDoc[],
+  blockingContracts: readonly PendingDoc[],
   tickedIds: ReadonlySet<string>
 ): boolean {
-  return blocking.every((doc) => tickedIds.has(doc.documentId));
+  return blockingContracts.every((doc) => tickedIds.has(doc.documentId));
 }

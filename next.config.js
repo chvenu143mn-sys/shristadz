@@ -70,6 +70,13 @@ const nextConfig = {
     // CSP is set per-request by src/middleware.ts (nonce-based, so script-src
     // no longer needs 'unsafe-inline'). It is NOT set here: a static header
     // would conflict with the per-request nonce.
+    //
+    // NOTE (2026-11-08): anonymous HTML edge-caching (public s-maxage) was
+    // attempted here and in middleware, but Next.js dynamic SSR always emits
+    // `Cache-Control: private, no-cache, no-store…` last, overriding both.
+    // Edge-caching would require ISR/static generation, which conflicts with
+    // the per-request CSP nonce. Cold-start mitigation therefore relies on
+    // Phase A + warmers (+ Pro minimum-instances if chosen).
     return [
       {
         source: "/:path*",

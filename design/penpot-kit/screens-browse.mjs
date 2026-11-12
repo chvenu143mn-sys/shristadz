@@ -9,7 +9,7 @@ const searchbar = (y, placeholder) => g('search', [
 
 // ——— D01 Discover ———
 export function D01_discover() {
-  let y = F.TOP;
+  const y = F.TOP;
   const catCard = (x, yy, w, h, label, letter) => [
     r(x, yy, w, h, { rx: R.lg, fill: C.s1, stroke: C.l2 }),
     circ(x + w / 2, yy + h / 2 - 12, 22, { fill: C.s3 }),
@@ -42,7 +42,7 @@ export function D01_discover() {
 
 // ——— D02 Search entry ———
 export function D02_search() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     g('hdr', [L.circ(40, y + 30, 20, { fill: C.s1, stroke: C.l1 }), ic('back', 31, y + 21, { size: 18, stroke: C.ink2 })].join('')),
     r(F.M + 72, y + 6, F.W - F.M * 2 - 72, 48, { rx: R.pill, fill: C.s1, stroke: C.l1 }),
@@ -61,7 +61,7 @@ export function D02_search() {
 
 // ——— D03 Search results ———
 export function D03_searchResults() {
-  let y = F.TOP;
+  const y = F.TOP;
   const cw = (F.W - F.M * 2 - 12) / 2;
   const prodTile = (x, yy, name, price, mrp) => [
     thumbPlaceholder(x, yy, cw, 130, { icon: 'tag', rx: R.sm }),
@@ -89,7 +89,7 @@ export function D03_searchResults() {
 
 // ——— D04 Trending ———
 export function D04_trending() {
-  let y = F.TOP;
+  const y = F.TOP;
   const cw = (F.W - F.M * 2) / 3 - 4;
   const c = [
     topBar('Trending', { back: false }),
@@ -114,7 +114,7 @@ export function D04_trending() {
 
 // ——— D05 Deals ———
 export function D05_deals() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Deals', { back: false }),
     tabsRow(y + 72, ['All', 'Fashion', 'Home', 'Tech'], 0, { pill: true }),
@@ -141,7 +141,7 @@ export function D05_deals() {
 
 // ——— D06 Categories ———
 export function D06_categories() {
-  let y = F.TOP;
+  const y = F.TOP;
   const cats = [['Fashion & Style', 'shirt', '2.4K videos'], ['Home & Decor', 'img', '1.8K videos'], ['Tech & Gadgets', 'video', '3.1K videos'], ['Beauty & Care', 'star', '980 videos'], ['Fitness', 'chart', '760 videos'], ['Food & Kitchen', 'camera', '1.1K videos']];
   const c = [
     topBar('Categories', { back: false }),
@@ -154,7 +154,7 @@ export function D06_categories() {
 
 // ——— D07 Category detail ———
 export function D07_category() {
-  let y = F.TOP;
+  const y = F.TOP;
   const cw = (F.W - F.M * 2 - 12) / 2;
   const tile = (x, yy, name, price) => [
     thumbPlaceholder(x, yy, cw, 124, { icon: 'play', rx: R.sm }),
@@ -175,7 +175,7 @@ export function D07_category() {
 
 // ——— D08 Hashtags ———
 export function D08_hashtags() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Hashtags', { back: false }),
     searchbar(y + 72, 'Search hashtags'),
@@ -194,7 +194,7 @@ export function D08_hashtags() {
 
 // ——— D09 Hashtag detail ———
 export function D09_hashtag() {
-  let y = F.TOP;
+  const y = F.TOP;
   const cw = (F.W - F.M * 2) / 3 - 4;
   const c = [
     topBar('#linenshirt'),
@@ -214,7 +214,7 @@ export function D09_hashtag() {
 
 // ——— D10 Product detail ———
 export function D10_product() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     g('hero', [
       r(0, y, F.W, 340, { fill: C.s2 }),
@@ -260,7 +260,7 @@ export function D10_product() {
 
 // ——— D11 Best-of landing ———
 export function D11_best() {
-  let y = F.TOP;
+  const y = F.TOP;
   const c = [
     topBar('Best budget lamps 2026'),
     g('hero', [

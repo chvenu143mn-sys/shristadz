@@ -5,6 +5,7 @@ import {
   isPublicPath,
   loginPathFor,
   postAuthDestination,
+  resolveCreatorJourneyStatus,
   resolveDestination,
   type FlowState,
 } from "./state";
@@ -82,5 +83,93 @@ describe("?intent=creator survives the login hop", () => {
     const value = decodeURIComponent(destination!.split("redirect=")[1]);
     expect(isSafeRedirectPath(value)).toBe(true);
     expect(postAuthDestination(authed, value)).toBe("/settings/billing?intent=creator");
+  });
+});
+
+describe("resolveCreatorJourneyStatus — the creator ladder", () => {
+  const base = {
+    hasCapability: true,
+    subscriptionEntitled: false,
+    creatorSetupComplete: false,
+    isAdminAccount: false,
+  };
+
+  it("keeps a consumer (no capability) on ONBOARDING_COMPLETE regardless of subscription", () => {
+    expect(
+      resolveCreatorJourneyStatus({ ...base, hasCapability: false, subscriptionEntitled: true }),
+    ).toBe("ONBOARDING_COMPLETE");
+  });
+
+  it("an approved application alone does NOT bypass the subscription requirement", () => {
+    // hasCapability=true (approved) but no paid ACTIVE subscription.
+    expect(resolveCreatorJourneyStatus(base)).toBe("CREATOR_SUBSCRIPTION_REQUIRED");
+  });
+
+  it("requires setup after the subscription is active", () => {
+    expect(
+      resolveCreatorJourneyStatus({ ...base, subscriptionEntitled: true }),
+    ).toBe("CREATOR_SETUP_REQUIRED");
+  });
+
+  it("resolves CREATOR_ACTIVE only when entitled AND set up", () => {
+    expect(
+      resolveCreatorJourneyStatus({ ...base, subscriptionEntitled: true, creatorSetupComplete: true }),
+    ).toBe("CREATOR_ACTIVE");
+  });
+
+  it("an admin with capability but no subscription stays a consumer (no funnel)", () => {
+    expect(
+      resolveCreatorJourneyStatus({ ...base, isAdminAccount: true }),
+    ).toBe("ONBOARDING_COMPLETE");
+  });
+
+  it("an entitled, set-up admin still resolves to CREATOR_ACTIVE", () => {
+    expect(
+      resolveCreatorJourneyStatus({
+        ...base,
+        subscriptionEntitled: true,
+        creatorSetupComplete: true,
+        isAdminAccount: true,
+      }),
+    ).toBe("CREATOR_ACTIVE");
+  });
+});
+
+describe("resolveDestination — creator status routing", () => {
+  const status = (s: FlowState["status"]): FlowState => ({ ...authed, status: s });
+
+  it("routes a subscription-required creator to billing with intent", () => {
+    expect(resolveDestination(status("CREATOR_SUBSCRIPTION_REQUIRED"), "/creator/workspace")).toBe(
+      "/settings/billing?intent=creator",
+    );
+    expect(resolveDestination(status("CREATOR_SUBSCRIPTION_REQUIRED"), "/")).toBe(
+      "/settings/billing?intent=creator",
+    );
+    // The billing page itself is allowed to stay.
+    expect(resolveDestination(status("CREATOR_SUBSCRIPTION_REQUIRED"), "/settings/billing")).toBeNull();
+  });
+
+  it("routes a setup-required creator to /creator/setup", () => {
+    expect(resolveDestination(status("CREATOR_SETUP_REQUIRED"), "/creator/workspace")).toBe(
+      "/creator/setup",
+    );
+    expect(resolveDestination(status("CREATOR_SETUP_REQUIRED"), "/")).toBe("/creator/setup");
+    expect(resolveDestination(status("CREATOR_SETUP_REQUIRED"), "/creator/setup")).toBeNull();
+  });
+
+  it("routes an active creator away from application/setup into the workspace", () => {
+    expect(resolveDestination(status("CREATOR_ACTIVE"), "/become-creator")).toBe(
+      "/creator/workspace",
+    );
+    expect(resolveDestination(status("CREATOR_ACTIVE"), "/creator/setup")).toBe(
+      "/creator/workspace",
+    );
+  });
+
+  it("never cages a required creator away from settings, feed or logout", () => {
+    expect(resolveDestination(status("CREATOR_SUBSCRIPTION_REQUIRED"), "/settings")).toBeNull();
+    expect(resolveDestination(status("CREATOR_SUBSCRIPTION_REQUIRED"), "/feed")).toBeNull();
+    expect(resolveDestination(status("CREATOR_SETUP_REQUIRED"), "/settings")).toBeNull();
+    expect(resolveDestination(status("CREATOR_SETUP_REQUIRED"), "/logout")).toBeNull();
   });
 });

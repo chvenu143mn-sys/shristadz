@@ -14,7 +14,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   return (
     <main className="lg-root" style={{ display: "flex", minHeight: "100dvh", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, padding: "24px 24px calc(24px + env(safe-area-inset-bottom))", textAlign: "center" }}>
             <TriangleAlert size={40} strokeWidth={1.5} aria-hidden="true" className="text-ink-3" style={{ margin: 0 }} />
-      <p aria-hidden="true" style={{ margin: 0, fontSize: 48, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.03em", color: "var(--lg-ink)" }}>
+      <p aria-hidden="true" style={{ margin: 0, fontSize: 48, lineHeight: 1, fontWeight: 800, letterSpacing: "-0.02em", color: "var(--lg-ink)" }}>
         500
       </p>
       <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "var(--lg-ink)" }}>Something went wrong</h1>

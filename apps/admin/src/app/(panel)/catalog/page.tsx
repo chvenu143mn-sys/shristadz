@@ -139,12 +139,12 @@ export default function CatalogPage() {
 
   return (
     <>
-      <PageHeader title="Catalog" description="Normalized Product (urlHash, canonicalUrl)  -  deduped via ProductLink.productId / isDupeOf" />
+      <PageHeader title="Catalog (read-only)" description="Normalized product data (urlHash, canonicalUrl), imported offline — a read-only research surface." />
 
       <div className="grid grid-cols-2 gap-3 pb-6 lg:grid-cols-4">
         <StatCard label="Products" value={loading && rows.length === 0 ? " - " : String(total)} />
         <StatCard label="Videos linked (page)" value={loading && rows.length === 0 ? " - " : String(totalVideoCount)} />
-        <StatCard label="Deduped (isDupeOf)" value={loading && rows.length === 0 ? " - " : String(dedupedCount)} />
+        <StatCard label="Normalized (isDupeOf)" value={loading && rows.length === 0 ? " - " : String(dedupedCount)} />
         <StatCard label="Source" value="Product.urlHash" />
       </div>
 
@@ -168,7 +168,7 @@ export default function CatalogPage() {
         <p className="py-12 text-center text-micro text-ink-3">Loading catalog…</p>
       ) : (
         <>
-          <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual empty="No products yet  -  ProductLink rows create Product via upsert_product_from_link" />
+          <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} virtual empty="No products in catalog yet" />
           <div className="flex items-center justify-between pt-3">
             <p className="text-micro text-ink-3">Showing {rows.length} of {total} products · videoCount = ProductLink aggregation</p>
             <div className="flex items-center gap-2">

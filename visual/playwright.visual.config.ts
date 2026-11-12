@@ -63,10 +63,9 @@ export default defineConfig({
     // OneDrive; CI runs the repo itself (leave unset).
     cwd: process.env.VISUAL_APP_DIR,
     // Consent-banner determinism: the banner arms 700ms after mount whenever
-    // NEXT_PUBLIC_POSTHOG_KEY is inlined, and /offline is the only snapshotted
-    // route outside its hidden list. CI has no key (baselines have no banner)
-    // while local .env.local does — so /offline flapped on a 700ms timer.
-    // Forcing the key off here matches CI and the committed baselines and
+    // NEXT_PUBLIC_POSTHOG_KEY is inlined. CI has no key (baselines have no
+    // banner) while local .env.local does — so every snapshotted route would
+    // flap on a 700ms timer. Forcing the key off here matches CI and the committed baselines and
     // keeps posthog.js out of every capture. Playwright merges this over
     // process.env, which Next.js prefers over .env.local.
     env: { NEXT_PUBLIC_POSTHOG_KEY: "" },

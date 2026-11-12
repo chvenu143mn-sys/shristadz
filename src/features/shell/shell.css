@@ -134,7 +134,7 @@
   }
   .sh-sidenav-brand svg{flex:none}
   .sh-sidenav-brandText{
-    font-size:19px;font-weight:700;letter-spacing:-0.03em;line-height:1;
+    font-size:19px;font-weight:700;letter-spacing:-0.02em;line-height:1;
   }
   .sh-sidenav-list{
     display:flex;flex-direction:column;gap:2px;
@@ -203,8 +203,8 @@
 }
 .route-transition-bar{
   position:absolute;top:0;left:0;right:0;height:2.5px;
-  background:linear-gradient(90deg,transparent,var(--sh-accent),transparent);
-  animation:rt-slide 700ms cubic-bezier(.4,0,.2,1) infinite;
+  background: var(--sh-accent);
+  animation: rt-slide 700ms cubic-bezier(.4,0,.2,1) infinite;
 }
 @keyframes rt-slide{
   0%{transform:scaleX(0);transform-origin:left}

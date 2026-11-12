@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -8,18 +8,10 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Search, Tag } from "lucide-react";
 import { cn } from "@/utils/cn";
-import { useAdminList } from "@/lib/useAdminList";
-import { useAdminAction } from "@/lib/useAdminAction";
+import { DEAL_TRANSITIONS } from "@/lib/validate";
+import { adminGet } from "@/lib/admin-fetch";
 
 const filters = ["all", "pending_review", "active", "draft", "expired", "archived"] as const;
-
-const DEAL_TRANSITIONS: Record<string, readonly string[]> = {
-  DRAFT: ["PENDING_REVIEW", "ARCHIVED"],
-  PENDING_REVIEW: ["ACTIVE", "DRAFT", "ARCHIVED"],
-  ACTIVE: ["EXPIRED", "ARCHIVED"],
-  EXPIRED: ["ACTIVE", "ARCHIVED"],
-  ARCHIVED: [],
-};
 
 const BULK_ACTIONS: Array<{ status: string; label: string }> = [
   { status: "ACTIVE", label: "Approve" },
@@ -75,30 +67,118 @@ const emptyForm: CreateForm = { title: "", url: "", brandId: "", mrp: "", salePr
 export default function DealsPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
+  const [page, setPage] = useState(1);
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<CreateForm>(emptyForm);
 
-  const { rows, total, loading, error, refetch } = useAdminList<DealRow>({
-    path: "/api/deals",
-    params: {
-      ...(filter !== "all" ? { status: filter } : {}),
-      ...(query ? { q: query } : {}),
-    },
-    debounceMs: 250,
-    clearErrorOnRefetch: true,
-    fetchInit: { cache: "no-store" },
-    parse: (data) => ({ rows: data.deals ?? [], total: data.total ?? 0 }),
-  });
-  const action = useAdminAction();
+  const setQueryAndReset = (q: string) => {
+    setQuery(q);
+    setPage(1);
+  };
 
-  const loadError = error === null ? null : "Failed to load deals. Check your connection and try again.";
-  const actionError = action.errors.status ?? null;
-  const bulkError = action.errors.bulk ?? null;
-  const createError = action.errors.create ?? null;
-  const bulkBusy = action.isBusy("bulk");
-  const createBusy = action.isBusy("create");
+  const setFilterAndReset = (f: (typeof filters)[number]) => {
+    setFilter(f);
+    setPage(1);
+  };
+
+  const [rows, setRows] = useState<DealRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const params = {
+    ...(filter !== "all" ? { status: filter } : {}),
+    ...(query ? { q: query } : {}),
+    page: page.toString(),
+    limit: "100",
+  };
+  const paramsKey = JSON.stringify(
+    Object.entries(params).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, String(v)])
+  );
+
+  const refetch = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const search = new URLSearchParams(JSON.parse(paramsKey) as Array<[string, string]>).toString();
+      const data = await adminGet<{ deals?: DealRow[]; total?: number }>(
+        search ? `/api/deals?${search}` : "/api/deals",
+        { cache: "no-store" }
+      );
+      setRows(data.deals ?? []);
+      setTotal(data.total ?? 0);
+    } catch (err) {
+      console.error(err);
+      setLoadError("Failed to load deals. Check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, [paramsKey]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void refetch(), 250);
+    return () => clearTimeout(timer);
+  }, [refetch]);
+
+  const [actionErrors, setActionErrors] = useState<Record<string, string | null>>({});
+  const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const setActionError = (key: string, message: string | null) =>
+    setActionErrors((prev) => (prev[key] === message ? prev : { ...prev, [key]: message }));
+  const isBusy = (key: string) => busyKeys.has(key);
+
+  async function runAction(
+    key: string,
+    request: {
+      url: string;
+      init?: RequestInit;
+      errorKey?: string;
+      fallbackError?: string | ((failure: { status: number; body: any }) => string);
+      networkError?: string;
+      onSuccess?: (body: any) => void | Promise<void>;
+    }
+  ): Promise<boolean> {
+    if (busyKeys.has(key)) return false;
+    const errorKey = request.errorKey ?? key;
+    setBusyKeys((prev) => new Set(prev).add(key));
+    setActionError(errorKey, null);
+    try {
+      const res = await fetch(request.url, request.init);
+      const body = (await res.json().catch(() => ({}))) as any;
+      if (!res.ok) {
+        const failure = { status: res.status, body };
+        let message: string;
+        if (typeof request.fallbackError === "function") {
+          message = request.fallbackError(failure);
+        } else {
+          const bodyError = failure.body?.error;
+          message = typeof bodyError === "string" && bodyError.length > 0 ? bodyError : (request.fallbackError ?? "Request failed");
+        }
+        setActionError(errorKey, message);
+        return false;
+      }
+      await request.onSuccess?.(body);
+      return true;
+    } catch (err) {
+      console.error(err);
+      setActionError(errorKey, request.networkError ?? "Request failed - check your connection and try again");
+      return false;
+    } finally {
+      setBusyKeys((prev) => {
+        if (!prev.has(key)) return prev;
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
+  }
+
+  const actionError = actionErrors.status ?? null;
+  const bulkError = actionErrors.bulk ?? null;
+  const createError = actionErrors.create ?? null;
+  const bulkBusy = isBusy("bulk");
+  const createBusy = isBusy("create");
 
   const selectedRowStatuses = useMemo(
     () => rows.filter((r) => selectedRows.has(r.id)).map((r) => r.status),
@@ -110,7 +190,7 @@ export default function DealsPage() {
     selectedRowStatuses.every((s) => s === status || (DEAL_TRANSITIONS[s] ?? []).includes(status));
 
   const updateStatus = (id: string, status: string) =>
-    action.run(id, {
+    runAction(id, {
       url: `/api/deals/${id}`,
       init: {
         method: "PATCH",
@@ -129,10 +209,10 @@ export default function DealsPage() {
   const applyBulkAction = (targetStatus: string) => {
     if (selectedRows.size === 0) return;
     if (!bulkAllowed(targetStatus)) {
-      action.setError("bulk", "That transition is not legal for every selected deal.");
+      setActionError("bulk", "That transition is not legal for every selected deal.");
       return;
     }
-    return action.run("bulk", {
+    return runAction("bulk", {
       url: "/api/deals/bulk",
       init: {
         method: "PATCH",
@@ -149,7 +229,7 @@ export default function DealsPage() {
   };
 
   const createDeal = () =>
-    action.run("create", {
+    runAction("create", {
       url: "/api/deals",
       init: {
         method: "POST",
@@ -233,10 +313,10 @@ export default function DealsPage() {
               variant={a.danger ? "ghost" : "secondary"}
               size="sm"
               className={a.danger ? "text-error hover:text-error" : undefined}
-              disabled={action.isBusy(d.id)}
+              disabled={isBusy(d.id)}
               onClick={() => updateStatus(d.id, a.status)}
             >
-              {action.isBusy(d.id) ? "Working..." : a.label}
+              {isBusy(d.id) ? "Working..." : a.label}
             </Button>
           ))}
           {(STATUS_ACTIONS[d.status] ?? []).length === 0 && <span className="text-micro text-ink-3"> - </span>}
@@ -271,7 +351,7 @@ export default function DealsPage() {
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => setQueryAndReset(e.target.value)}
             placeholder="Search title or brand"
             className="h-9 w-full rounded-rsm border border-line bg-surface pl-9 pr-3 text-label text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
           />
@@ -281,7 +361,7 @@ export default function DealsPage() {
             <button
               key={f}
               type="button"
-              onClick={() => setFilter(f)}
+              onClick={() => setFilterAndReset(f)}
               className={cn(
                 "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
                 filter === f ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
@@ -339,9 +419,24 @@ export default function DealsPage() {
             selectedRows={selectedRows}
             onSelectionChange={setSelectedRows}
           />
-          <p className="pt-3 text-micro text-ink-3">
-            Showing {rows.length} of {total} deals
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+            <p className="text-micro text-ink-3">
+              Showing {rows.length} of {total} deals · page {page} of {Math.max(1, Math.ceil(total / 100))}
+            </p>
+            <div className="flex gap-1.5">
+              <Button variant="secondary" size="sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+                Previous
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={page * 100 >= total || loading}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
         </>
       )}
 
@@ -380,10 +475,10 @@ export default function DealsPage() {
                   variant={a.danger ? "ghost" : "primary"}
                   size="sm"
                   className={a.danger ? "text-error hover:text-error" : undefined}
-                  disabled={action.isBusy(sheetDeal.id)}
+                  disabled={isBusy(sheetDeal.id)}
                   onClick={() => void updateStatus(sheetDeal.id, a.status)}
                 >
-                  {action.isBusy(sheetDeal.id) ? "Working..." : a.label}
+                  {isBusy(sheetDeal.id) ? "Working..." : a.label}
                 </Button>
               ))}
             </div>
@@ -391,7 +486,7 @@ export default function DealsPage() {
         )}
       </Sheet>
 
-      <Sheet open={createOpen} onOpenChange={(open) => { if (!open) { setCreateOpen(false); action.setError("create", null); } }}>
+      <Sheet open={createOpen} onOpenChange={(open) => { if (!open) { setCreateOpen(false); setActionError("create", null); } }}>
         <div className="p-6">
           <h2 className="text-headline text-ink">Create deal</h2>
           {createError && (
@@ -467,7 +562,7 @@ export default function DealsPage() {
             </label>
           </div>
           <div className="mt-5 flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={() => { setCreateOpen(false); action.setError("create", null); }}>
+            <Button variant="secondary" size="sm" onClick={() => { setCreateOpen(false); setActionError("create", null); }}>
               Cancel
             </Button>
             <Button

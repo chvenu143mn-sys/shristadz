@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requestHasSession } from "@/lib/cookies";
 import { getFlowState } from "@/lib/flow/server";
+import { resolveFeedTab } from "@/lib/navigation";
 import "@/features/feednext/feednext.css";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,7 @@ export default async function FeedPage({
 }) {
   const params = await searchParams;
   const targetVideoId = params.v;
-  const tab = params.tab === "following" ? "following" : "for-you";
+  const tab = resolveFeedTab(params.tab);
 
   const shareSource = typeof params.src === "string" ? params.src.slice(0, 20) : undefined;
   if (shareSource) {
@@ -85,24 +86,34 @@ export default async function FeedPage({
     );
   }
 
-  if (tab === "following") {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      redirect(`/login?redirect=${encodeURIComponent("/feed?tab=following")}`);
-    }
-  }
-
   const hasSession = await requestHasSession();
   const flow = await getFlowState();
 
   const feedParams = new URLSearchParams();
   if (tab === "following") feedParams.set("tab", "following");
 
+  // Resolve the viewer once and hand it to loadFeed so the RPC user lookup is
+  // not performed twice per cold request (session + feed).
+  let viewerForFeed: { id: string } | null = null;
+  if (tab === "following" || hasSession) {
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (tab === "following" && !user) {
+        redirect(`/login?redirect=${encodeURIComponent("/feed?tab=following")}`);
+      }
+      viewerForFeed = user ? { id: user.id } : null;
+    } catch {
+      // Session lookup must never crash the feed render; loadFeed already
+      // tolerates a null viewer (anonymous fallback).
+      viewerForFeed = null;
+    }
+  }
+
   const fallback = { videos: [], viewerId: null, nextCursor: undefined };
-  const { videos, viewerId, nextCursor } = (await loadFeed(feedParams, !hasSession).catch((err) => {
+  const { videos, viewerId, nextCursor } = (await loadFeed(feedParams, !hasSession, viewerForFeed).catch((err) => {
     console.error("[feed/page] loadFeed failed, rendering empty:", err instanceof Error ? err.message : String(err));
     return fallback;
   })) ?? fallback;

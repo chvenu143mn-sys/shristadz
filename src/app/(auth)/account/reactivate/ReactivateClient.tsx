@@ -7,6 +7,7 @@ import { useToast } from "@/lib/ui/Toast";
 import { reactivateMyAccount } from "@/lib/account-lifecycle";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
+import { invalidateFlowRole } from "@/lib/flow/client-role";
 import "@/features/settings/settings.css";
 
 export default function ReactivateClient() {
@@ -24,11 +25,12 @@ export default function ReactivateClient() {
       setError(res.error ?? "Couldn't reactivate. Try again.");
       return;
     }
-    toast("Welcome back  -  account reactivated");
+    toast("Welcome back. Account reactivated");
     router.replace("/feed");
   }
 
   async function onSignOut() {
+    invalidateFlowRole();
     resetAnalytics();
     await signOut();
   }
@@ -44,8 +46,8 @@ export default function ReactivateClient() {
             </h1>
           </div>
           <p className="st-cardBody">
-            Your profile and videos are hidden. Reactivate to pick up right where you left off  - 
-            nothing has been deleted.
+            Your profile and videos are hidden. Reactivate to pick up right where you left off.
+            Nothing has been deleted.
           </p>
           {error && <p className="st-errorText">{error}</p>}
           <div className="st-actionsRow">

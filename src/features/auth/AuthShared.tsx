@@ -26,6 +26,8 @@ export async function claimReferral(paramRef: string | null) {
   }
 }
 
+import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
+
 export function Field({
   icon,
   type,
@@ -39,6 +41,7 @@ export function Field({
   helper,
   helperTone,
   maxLength,
+  maskSensitive,
 }: {
   icon: React.ReactNode;
   type: string;
@@ -52,6 +55,8 @@ export function Field({
   helper?: string;
   helperTone?: "ok" | "danger";
   maxLength?: number;
+  /** Apply session-replay masking attrs (PostHog + Clarity) to this field. */
+  maskSensitive?: boolean;
 }) {
   const errorId = error ? `au-field-error-${placeholder}` : undefined;
   return (
@@ -69,6 +74,7 @@ export function Field({
           aria-describedby={errorId}
           spellCheck={false}
           maxLength={maxLength}
+          {...(maskSensitive ? MASK_SENSITIVE_FIELDS : {})}
           onChange={(e) => onChange(e.target.value)}
           className="au-input"
         />
@@ -116,5 +122,21 @@ export function GoogleIcon() {
         d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.47.9 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"
       />
     </svg>
+  );
+}
+
+/**
+ * The Getnayi wordmark lockup (letters only, no mark alongside it). Uses the
+ * tight asset whose viewBox matches the letter bounding box, so the height you
+ * set is the height you get.
+ */
+export function AuthBrand({ height = 26 }: { height?: number }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img loading="lazy" decoding="async" src="/brand/getnayi-wordmark-tight.svg"
+      alt="Getnayi"
+      className="au-brandWordmark"
+      style={{ height }}
+    />
   );
 }

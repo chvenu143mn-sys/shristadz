@@ -7,13 +7,19 @@ export type LegalDocumentStatus =
   | "CURRENT"
   | "REACCEPTANCE_REQUIRED"
   | "NOT_ACCEPTED"
+  | "REJECTED"
   | "NOT_APPLICABLE";
+
+export type LegalDocumentCategory = "CONTRACT" | "NOTICE" | "OPTIONAL_CONSENT" | "TRANSACTIONAL";
+
+export type NoticeStatus = "UNSEEN" | "PRESENTED" | "ACKNOWLEDGED" | null;
 
 export type LegalStatusDocument = {
   documentId: string;
   slug: string;
   title: string;
   documentType: string;
+  category: LegalDocumentCategory;
   audience: string;
   isRequired: boolean;
   requiresAcceptance: boolean;
@@ -21,6 +27,9 @@ export type LegalStatusDocument = {
   latestVersionId: string | null;
   latestVersion: string | null;
   latestSeverity: string | null;
+  effectiveAt: string | null;
+  noticeStatus: NoticeStatus;
+  actionRequired: boolean;
   status: LegalDocumentStatus;
 };
 
@@ -30,6 +39,7 @@ export type LegalPendingRequirement = {
   documentId: string;
   slug: string;
   title: string;
+  category?: LegalDocumentCategory;
   version: string;
   changeSeverity: string;
   status: string;
@@ -52,6 +62,7 @@ export type LegalStatus = {
   pendingRequirements: LegalPendingRequirement[];
   pendingNotifications: LegalPendingNotification[];
   hasBlockingReacceptance: boolean;
+  hasDeclinedRequiredContract: boolean;
 };
 
 export type LegalDocument = {
@@ -114,6 +125,7 @@ export async function acceptLegalVersion(
     versionId: string;
     source: string;
     acceptanceMethod: string;
+    requestId?: string;
   }
 ): Promise<{ ok: boolean }> {
   const { data, error } = await supabase.rpc("accept_legal_version", {
@@ -121,6 +133,62 @@ export async function acceptLegalVersion(
     p_version_id: input.versionId,
     p_source: isLegalSource(input.source) ? input.source : "OTHER",
     p_acceptance_method: input.acceptanceMethod,
+    p_request_id: input.requestId ?? null,
+  });
+  if (error) throw error;
+  return data as { ok: boolean };
+}
+
+export async function rejectLegalPolicy(
+  supabase: SupabaseClient,
+  input: {
+    documentId: string;
+    versionId: string;
+    source: string;
+    acceptanceMethod: string;
+    requestId?: string;
+  }
+): Promise<{ ok: boolean }> {
+  const { data, error } = await supabase.rpc("reject_legal_policy", {
+    p_document_id: input.documentId,
+    p_version_id: input.versionId,
+    p_source: isLegalSource(input.source) ? input.source : "OTHER",
+    p_acceptance_method: input.acceptanceMethod,
+    p_request_id: input.requestId ?? null,
+  });
+  if (error) throw error;
+  return data as { ok: boolean };
+}
+
+export async function acknowledgeNotice(
+  supabase: SupabaseClient,
+  input: {
+    documentId: string;
+    versionId: string;
+    source: string;
+    acceptanceMethod: string;
+    requestId?: string;
+  }
+): Promise<{ ok: boolean }> {
+  const { data, error } = await supabase.rpc("acknowledge_notice", {
+    p_document_id: input.documentId,
+    p_version_id: input.versionId,
+    p_source: isLegalSource(input.source) ? input.source : "OTHER",
+    p_acceptance_method: input.acceptanceMethod,
+    p_request_id: input.requestId ?? null,
+  });
+  if (error) throw error;
+  return data as { ok: boolean };
+}
+
+export async function markNoticePresented(
+  supabase: SupabaseClient,
+  versionId: string,
+  requestId?: string
+): Promise<{ ok: boolean }> {
+  const { data, error } = await supabase.rpc("mark_notice_presented", {
+    p_version_id: versionId,
+    p_request_id: requestId ?? null,
   });
   if (error) throw error;
   return data as { ok: boolean };
@@ -210,20 +278,101 @@ export async function acknowledgeLegalUpdate(
 
 export async function grantConsent(
   supabase: SupabaseClient,
-  purpose: string
+  purpose: string,
+  requestId?: string
 ): Promise<{ ok: boolean }> {
-  const { data, error } = await supabase.rpc("grant_consent", { p_purpose: purpose });
+  const { data, error } = await supabase.rpc("grant_consent", {
+    p_purpose: purpose,
+    p_policy_version_id: null,
+    p_request_id: requestId ?? null,
+  });
   if (error) throw error;
   return data as { ok: boolean };
 }
 
 export async function withdrawConsent(
   supabase: SupabaseClient,
-  purpose: string
+  purpose: string,
+  requestId?: string
 ): Promise<{ ok: boolean }> {
-  const { data, error } = await supabase.rpc("withdraw_consent", { p_purpose: purpose });
+  const { data, error } = await supabase.rpc("withdraw_consent", {
+    p_purpose: purpose,
+    p_policy_version_id: null,
+    p_request_id: requestId ?? null,
+  });
   if (error) throw error;
   return data as { ok: boolean };
+}
+
+export async function denyConsent(
+  supabase: SupabaseClient,
+  purpose: string,
+  requestId?: string
+): Promise<{ ok: boolean }> {
+  const { data, error } = await supabase.rpc("deny_consent", {
+    p_purpose: purpose,
+    p_policy_version_id: null,
+    p_request_id: requestId ?? null,
+  });
+  if (error) throw error;
+  return data as { ok: boolean };
+}
+
+export type LegalHistoryEvent = {
+  id: number;
+  type: "decision" | "consent";
+  requestKey: string | null;
+  documentId: string | null;
+  documentVersionId: string | null;
+  slug: string | null;
+  title: string | null;
+  version: string | null;
+  category: LegalDocumentCategory | null;
+  decision: string | null;
+  purpose: string | null;
+  status: string | null;
+  policyVersionId: string | null;
+  source: string | null;
+  acceptanceMethod: string | null;
+  createdAt: string;
+};
+
+export async function getMyLegalHistory(
+  supabase: SupabaseClient,
+  opts?: { limit?: number; offset?: number }
+): Promise<{ history: LegalHistoryEvent[] }> {
+  const { data, error } = await supabase.rpc("get_my_legal_history", {
+    p_limit: opts?.limit ?? 50,
+    p_offset: opts?.offset ?? 0,
+  });
+  if (error) throw error;
+  const empty = { history: [] as LegalHistoryEvent[] };
+  if (!data || typeof data !== "object") return empty;
+  const history = (data as { history?: unknown }).history;
+  return { history: Array.isArray(history) ? (history as LegalHistoryEvent[]) : [] };
+}
+
+export type ServiceLegalRequirement = {
+  documentId: string;
+  slug: string;
+  title: string;
+  category: LegalDocumentCategory;
+  latestVersionId: string;
+  latestVersion: string;
+  status: LegalDocumentStatus;
+};
+
+export async function getServiceLegalRequirements(
+  supabase: SupabaseClient,
+  service: "SUBSCRIPTION" | "BRAND_ONBOARDING" | "CREATOR_ONBOARDING"
+): Promise<ServiceLegalRequirement[]> {
+  const { data, error } = await supabase.rpc("get_service_legal_requirements", { p_service: service });
+  if (error) throw error;
+  return Array.isArray(data) ? (data as ServiceLegalRequirement[]) : [];
+}
+
+export function newRequestId(): string {
+  return crypto.randomUUID();
 }
 
 export type NotificationPreferences = {

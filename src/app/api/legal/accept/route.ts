@@ -40,12 +40,21 @@ const LEGAL_GUARD_RESPONSES: Record<string, { status: number; code: string; erro
     code: "DOCUMENT_CLOSED",
     error: "That document is no longer accepting acceptances",
   },
+  "document is a notice; use acknowledge_notice": {
+    status: 409,
+    code: "DOCUMENT_IS_A_NOTICE",
+    error: "That document is a notice — acknowledge it instead",
+  },
   "document does not apply to this account": {
     status: 403,
     code: "DOCUMENT_NOT_APPLICABLE",
     error: "That document does not apply to your account",
   },
 };
+
+function validRequestId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 64;
+}
 
 function legalGuardResponse(error: unknown): { status: number; code: string; error: string } | null {
   if (typeof error !== "object" || error === null) return null;
@@ -68,6 +77,7 @@ export async function POST(request: NextRequest) {
     const versionId = body?.versionId;
     const source = body?.source;
     const acceptanceMethod = body?.acceptanceMethod ?? "BUTTON";
+    const requestId = body?.requestId;
 
     if (typeof documentId !== "string" || typeof versionId !== "string") {
       return NextResponse.json({ error: "documentId and versionId required" }, { status: 400 });
@@ -78,12 +88,16 @@ export async function POST(request: NextRequest) {
     if (typeof acceptanceMethod !== "string" || !ACCEPTANCE_METHODS.has(acceptanceMethod)) {
       return NextResponse.json({ error: "Invalid acceptanceMethod" }, { status: 400 });
     }
+    if (requestId !== undefined && requestId !== null && !validRequestId(requestId)) {
+      return NextResponse.json({ error: "Invalid requestId" }, { status: 400 });
+    }
 
     const result = await acceptLegalVersion(supabase, {
       documentId,
       versionId,
       source,
       acceptanceMethod,
+      requestId: typeof requestId === "string" ? requestId : undefined,
     });
     invalidateStatusCache(request);
 

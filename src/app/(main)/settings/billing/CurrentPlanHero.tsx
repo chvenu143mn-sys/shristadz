@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
+import { useContent } from "@/lib/use-content";
 import type { Entitlements, Subscription } from "@/lib/entitlements/types";
 import { STATUS_LABELS, planDisplayName, type PlanOffer } from "@/lib/plan-presentation";
 
@@ -35,6 +36,21 @@ export function CurrentPlanHero({
   const [cancelProcessing, setCancelProcessing] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const { toast } = useToast();
+  const { entries: t } = useContent({
+    "billing.free": "Free",
+    "billing.cancel_subscription": "Cancel subscription",
+    "billing.quota_label": "Videos this month · {resolution}",
+    "billing.quota_aria": "Monthly upload allowance used",
+    "billing.quota_exhausted": "You have used your full allowance. It resets at the start of next month.",
+    "billing.quota_left": "{count} {unit} left this month.",
+    "billing.quota_unit_one": "upload",
+    "billing.quota_unit_other": "uploads",
+    "billing.cancel_confirm": "Your subscription will remain active until the end of the billing period. You will not be charged again.",
+    "billing.cancelling": "Cancelling…",
+    "billing.confirm_cancel": "Confirm cancellation",
+    "billing.keep_subscription": "Keep subscription",
+    "billing.cancel_done": "Subscription will be cancelled at the end of the billing period.",
+  });
 
   async function handleCancel() {
     setCancelProcessing(true);
@@ -70,7 +86,7 @@ export function CurrentPlanHero({
   // missing offer blanking the price line for a paying customer.
   const priceDisplay =
     plan === "FREE" || plan === "ELITE"
-      ? "Free"
+      ? t["billing.free"]
       : planOffer
         ? `${planOffer.price}/${planOffer.cadence}`
         : plan === "PRO"
@@ -100,7 +116,7 @@ export function CurrentPlanHero({
             onClick={() => setCancelState("confirming")}
             className="st-btn st-btn--secondary st-btn--sm"
           >
-            Cancel subscription
+            {t["billing.cancel_subscription"]}
           </button>
         )}
       </div>
@@ -108,7 +124,7 @@ export function CurrentPlanHero({
       {/* Quota meter */}
       <div className="st-planQuota">
         <div className="st-planQuotaTop">
-          <span className="st-planQuotaLabel">Videos this month · {entitlements.maxResolution}</span>
+          <span className="st-planQuotaLabel">{t["billing.quota_label"].replace("{resolution}", entitlements.maxResolution)}</span>
           <span className="st-planQuotaValue">
             {quota.used} / {quota.limit}
           </span>
@@ -119,7 +135,7 @@ export function CurrentPlanHero({
           aria-valuenow={quota.used}
           aria-valuemin={0}
           aria-valuemax={quota.limit}
-          aria-label="Monthly upload allowance used"
+          aria-label={t["billing.quota_aria"]}
         >
           <div
             className={`st-planQuotaFill${exhausted ? " st-planQuotaFill--full" : ""}`}
@@ -128,8 +144,15 @@ export function CurrentPlanHero({
         </div>
         <p className="st-planQuotaHint">
           {exhausted
-            ? "You have used your full allowance. It resets at the start of next month."
-            : `${quota.remaining} ${quota.remaining === 1 ? "upload" : "uploads"} left this month.`}
+            ? t["billing.quota_exhausted"]
+            : t["billing.quota_left"]
+                .replace("{count}", String(quota.remaining))
+                .replace(
+                  "{unit}",
+                  quota.remaining === 1
+                    ? t["billing.quota_unit_one"]
+                    : t["billing.quota_unit_other"]
+                )}
         </p>
       </div>
 
@@ -137,7 +160,7 @@ export function CurrentPlanHero({
       {cancelState === "confirming" && (
         <div className="st-cancelConfirm">
           <p className="st-cancelText">
-            Your subscription will remain active until the end of the billing period. You will not be charged again.
+            {t["billing.cancel_confirm"]}
           </p>
           <div className="st-cancelActions">
             <button
@@ -146,14 +169,14 @@ export function CurrentPlanHero({
               disabled={cancelProcessing}
               className="st-btn st-btn--destructive"
             >
-              {cancelProcessing ? "Cancelling…" : "Confirm cancellation"}
+              {cancelProcessing ? t["billing.cancelling"] : t["billing.confirm_cancel"]}
             </button>
             <button
               type="button"
               onClick={() => setCancelState("idle")}
               className="st-btn st-btn--secondary"
             >
-              Keep subscription
+              {t["billing.keep_subscription"]}
             </button>
           </div>
           {cancelError && (
@@ -167,7 +190,7 @@ export function CurrentPlanHero({
       {cancelState === "done" && (
         <div className="st-cancelDone">
           <Check size={16} strokeWidth={2.5} aria-hidden />
-          <span>Subscription will be cancelled at the end of the billing period.</span>
+          <span>{t["billing.cancel_done"]}</span>
         </div>
       )}
     </section>

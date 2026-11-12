@@ -268,6 +268,16 @@
 .lg-btn--secondary:hover { background: var(--lg-surface-2); }
 
 /* ---- Data-consent banner (mounted globally by ConsentProvider) ---- */
+.lg-consentBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-header) - 1);
+  background: rgba(0, 0, 0, 0.45);
+  animation: lg-backdrop-in 200ms ease both;
+}
+@keyframes lg-backdrop-in {
+  from { opacity: 0; }
+}
 .lg-consent {
   --lg-surface: var(--color-surface);
   --lg-line: var(--color-line);
@@ -282,15 +292,25 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px;
+  padding: 16px;
   border: 1px solid var(--lg-line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: rgba(17, 19, 24, 0.97);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   width: min(400px, calc(100vw - 24px));
   max-width: 400px;
+  max-height: calc(100dvh - 96px);
+  box-sizing: border-box;
+}
+
+/* Mobile: prevent the card from owning the screen — cap at ~70% of viewport
+   and let the body scroll internally when content exceeds it. */
+@media (max-width: 767px) {
+  .lg-consent {
+    max-height: min(560px, 70dvh);
+  }
 }
 
 /* Bottom sheets (fn-sheet z 60, ui-sheet z 50) must win over the banner
@@ -298,28 +318,38 @@
    card can never cover a sheet CTA — e.g. the auth sheet Sign in on 320x568,
    where a nested feed stacking context otherwise paints the banner on top.
    Above-bottom-nav placement (bottom 88px) is unchanged when no sheet is
-   open, and the banner returns as soon as the sheet closes. */
-body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
+   open, and the banner returns as soon as the sheet closes. The backdrop is
+   part of the same consent surface, so it yields with the card. */
+body:has(.fn-sheet, .ui-sheet-panel) .lg-consent,
+body:has(.fn-sheet, .ui-sheet-panel) .lg-consentBackdrop {
   display: none;
 }
 
-/* Tablet (768-1023px): narrower than desktop, fixed-right positioning */
+/* Tablet (768-1023px): contract 480px card, 20px padding, right-anchored */
 @media (min-width: 768px) and (max-width: 1023px) {
   .lg-consent {
     left: auto;
-    right: 24px;
-    bottom: 24px;
-    width: min(340px, calc(100vw - 48px));
+    right: 16px;
+    bottom: 20px;
+    width: 480px;
+    max-width: calc(100vw - 32px);
+    padding: 20px;
+    border-radius: 16px;
+    max-height: 320px;
   }
 }
 
-/* Desktop (≥1024px): wider card layout with fixed-right positioning */
+/* Desktop (≥1024px): contract 520px card, 24px padding, 24px insets */
 @media (min-width: 1024px) {
   .lg-consent {
     left: auto;
     right: 24px;
     bottom: 24px;
-    width: min(380px, calc(100vw - 48px));
+    width: 520px;
+    max-width: calc(100vw - 48px);
+    padding: 24px;
+    border-radius: 16px;
+    max-height: 300px;
   }
 }
 
@@ -345,7 +375,7 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
 .lg-consentBtn {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 48px;
   padding: 0 8px;
   font-size: 13px;
   white-space: nowrap;
@@ -381,9 +411,15 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
 
 .lg-dialogTitle {
   margin: 0;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--lg-ink);
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lg-dialogTitle { font-size: 19px; }
+}
+@media (min-width: 1024px) {
+  .lg-dialogTitle { font-size: 20px; }
 }
 
 .lg-dialogClose {
@@ -391,8 +427,8 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -405,7 +441,7 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
 
 .lg-dialogIntro {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--lg-ink-2);
 }
@@ -416,7 +452,7 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   /* The last switch used to sit half-clipped against the action bar with no
      cue that the body scrolls. A breathing pad + a slim scrollbar make the
      clipped state self-explanatory. */
@@ -456,7 +492,7 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 7px 10px;
+  padding: 6px 10px;
   border: 1px solid var(--lg-line);
   border-radius: 10px;
   background: var(--lg-surface-2);
@@ -510,6 +546,29 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
 
 .lg-docVer { color: var(--lg-ink-3); font-size: 12px; }
 
+.lg-docRequired {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--lg-surface-2);
+  border: 1px solid var(--lg-line);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--lg-ink-3);
+  vertical-align: 1px;
+}
+
+.lg-dialogHint {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--lg-ink-3);
+}
+
 .lg-acceptedList {
   list-style: none;
   margin: 0;
@@ -527,3 +586,21 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
 .lg-dialogActions .lg-consentBtn { flex: 1 1 auto; min-width: 92px; }
 
 .lg-dialogFine { margin: 0; text-align: center; font-size: 12px; color: var(--lg-ink-3); }
+
+/* ---- Contract height caps (must come after .lg-dialog's own max-height) ---- */
+.lg-consent.lg-dialog { overflow: hidden; }
+.lg-dialogBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 767px) {
+  .lg-consent.lg-dialog { max-height: min(560px, 70dvh); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lg-consent.lg-dialog { max-height: min(560px, 70dvh); }
+}
+@media (min-width: 1024px) {
+  .lg-consent.lg-dialog { max-height: min(560px, 70dvh); }
+}

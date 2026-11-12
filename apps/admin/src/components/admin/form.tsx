@@ -1,5 +1,17 @@
 import { cn } from "@/utils/cn";
 
+export function AdminBrand({ height = 26 }: { height?: number }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/brand/getnayi-wordmark-tight.svg"
+      alt="Getnayi"
+      className="mx-auto mb-5 block"
+      style={{ height }}
+    />
+  );
+}
+
 type FieldProps = {
   label: string;
   children: React.ReactNode;
@@ -24,11 +36,12 @@ export const textareaClass =
 
 export const selectClass = cn(inputClass, "appearance-none pr-8");
 
-export function Toggle({ defaultChecked = false, checked, onChange }: { defaultChecked?: boolean; checked?: boolean; onChange?: (v: boolean) => void }) {
+export function Toggle({ defaultChecked = false, checked, onChange, name }: { defaultChecked?: boolean; checked?: boolean; onChange?: (v: boolean) => void; name?: string }) {
   const isControlled = checked !== undefined;
   return (
     <input
       type="checkbox"
+      name={name}
       {...(isControlled ? { checked } : { defaultChecked })}
       onChange={(e) => onChange?.((e.target as HTMLInputElement).checked)}
       className="h-5 w-9 cursor-pointer appearance-none rounded-full bg-white/12 transition-colors duration-state ease-calm checked:bg-accent relative before:absolute before:left-0.5 before:top-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform checked:before:translate-x-4"

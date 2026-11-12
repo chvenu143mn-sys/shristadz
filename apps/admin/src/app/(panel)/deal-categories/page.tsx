@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Field, inputClass } from "@/components/admin/form";
 import { Plus, Pencil, Trash2, Users, AlertCircle } from "lucide-react";
-import { useAdminList } from "@/lib/useAdminList";
-import { useAdminAction } from "@/lib/useAdminAction";
+import { adminGet } from "@/lib/admin-fetch";
 
 type DealCategoryRow = {
   id: string;
@@ -43,14 +42,17 @@ export default function DealCategoriesPage() {
   const [categoryDetail, setCategoryDetail] = useState<CategoryDetail[]>([]);
   
   const [pendingDelete, setPendingDelete] = useState<DealCategoryRow | null>(null);
+  const [pendingRelease, setPendingRelease] = useState<CategoryDetail | null>(null);
 
-  const { rows: categories, loading, refetch } = useAdminList<DealCategoryRow>({
-    path: "/api/deal-categories?includeSlots=true",
-    loadingOnRefetch: false,
-    parse: (data) => {
+  const [categories, setCategories] = useState<DealCategoryRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refetch = useCallback(async () => {
+    try {
+      const data = await adminGet<{ categories?: any[] }>("/api/deal-categories?includeSlots=true");
       const list = data.categories ?? [];
-      return {
-        rows: list.map((c: any) => ({
+      setCategories(
+        list.map((c: any) => ({
           id: c.id,
           name: c.name,
           slug: c.slug,
@@ -60,15 +62,58 @@ export default function DealCategoriesPage() {
           usedSlots: c._slotStats?.used ?? 0,
           availableSlots: c.slotCount - (c._slotStats?.used ?? 0),
           createdAt: c.createdAt,
-        })),
-      };
-    },
-  });
-  
-  const action = useAdminAction();
-  const busy = action.busy;
-  const error = action.errors.save ?? "";
-  const deleteError = action.errors.delete ?? "";
+        }))
+      );
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void refetch(), 0);
+    return () => clearTimeout(timer);
+  }, [refetch]);
+
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string | null>>({});
+  const setActionError = (key: string, message: string | null) =>
+    setErrors((prev) => (prev[key] === message ? prev : { ...prev, [key]: message }));
+  const busy = busyKey !== null;
+  const isBusy = (key: string) => busyKey === key;
+
+  async function runAction(
+    key: string,
+    url: string,
+    init: RequestInit,
+    opts: { fallbackError: string; networkError: string; onSuccess?: (body: any) => void }
+  ): Promise<boolean> {
+    if (busyKey !== null) return false;
+    setBusyKey(key);
+    setActionError(key, null);
+    try {
+      const res = await fetch(url, init);
+      const body = (await res.json().catch(() => ({}))) as any;
+      if (!res.ok) {
+        const msg = typeof body?.error === "string" && body.error ? body.error : opts.fallbackError;
+        setActionError(key, msg);
+        return false;
+      }
+      opts.onSuccess?.(body);
+      return true;
+    } catch (err) {
+      console.error(err);
+      setActionError(key, opts.networkError);
+      return false;
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  const error = errors.save ?? "";
+  const deleteError = errors.delete ?? "";
+  const releaseError = errors.release ?? "";
 
   function openAdd() {
     setEditing(null);
@@ -76,7 +121,7 @@ export default function DealCategoriesPage() {
     setSlug("");
     setDescription("");
     setSlotCount(0);
-    action.setError("save", null);
+    setActionError("save", null);
     setSheetOpen(true);
   }
 
@@ -86,7 +131,7 @@ export default function DealCategoriesPage() {
     setSlug(cat.slug);
     setDescription(cat.description ?? "");
     setSlotCount(cat.slotCount);
-    action.setError("save", null);
+    setActionError("save", null);
     setSheetOpen(true);
   }
 
@@ -95,17 +140,18 @@ export default function DealCategoriesPage() {
     const trimmedSlug = slug.trim().toLowerCase();
     const count = parseInt(slotCount.toString(), 10);
     
-    if (!trimmedName) return action.setError("save", "Name is required");
+    if (!trimmedName) return setActionError("save", "Name is required");
     if (!/^[a-z0-9-]{1,64}$/.test(trimmedSlug)) {
-      return action.setError("save", "Slug must be lowercase letters, numbers, and hyphens");
+      return setActionError("save", "Slug must be lowercase letters, numbers, and hyphens");
     }
     if (isNaN(count) || count < 0) {
-      return action.setError("save", "Slot count must be a non-negative number");
+      return setActionError("save", "Slot count must be a non-negative number");
     }
     
-    return action.run("save", {
-      url: editing ? `/api/deal-categories/${editing.id}` : "/api/deal-categories",
-      init: {
+    return runAction(
+      "save",
+      editing ? `/api/deal-categories/${editing.id}` : "/api/deal-categories",
+      {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -115,55 +161,85 @@ export default function DealCategoriesPage() {
           slotCount: count,
         }),
       },
-      fallbackError: "Failed to save category",
-      networkError: "Failed to save category",
-      onSuccess: () => {
-        setSheetOpen(false);
-        refetch();
-      },
-    });
+      {
+        fallbackError: "Failed to save category",
+        networkError: "Failed to save category",
+        onSuccess: () => {
+          setSheetOpen(false);
+          void refetch();
+        },
+      }
+    );
   }
 
-  async function viewBrandAllocations(cat: DealCategoryRow) {
-    setSelectedCategory(cat);
+  async function fetchSlots(cat: DealCategoryRow) {
     const res = await fetch(`/api/deal-categories/${cat.id}`);
     if (res.ok) {
       const data = await res.json();
       setCategoryDetail(data.slots ?? []);
-      setBrandDialogOpen(true);
     }
+  }
+
+  async function viewBrandAllocations(cat: DealCategoryRow) {
+    setSelectedCategory(cat);
+    setBrandDialogOpen(true);
+    await fetchSlots(cat);
+  }
+
+  function releaseSlot(slot: CategoryDetail) {
+    const cat = selectedCategory;
+    if (!cat) return;
+    return runAction(
+      "release",
+      `/api/deal-categories/${cat.id}/slots/${slot.id}/release`,
+      { method: "POST" },
+      {
+        fallbackError: "Failed to release slot",
+        networkError: "Failed to release slot",
+        onSuccess: () => {
+          setPendingRelease(null);
+          void fetchSlots(cat);
+        },
+      }
+    );
   }
 
   function remove(cat: DealCategoryRow) {
     if (cat.isActive && cat.availableSlots > 0) {
-      return action.setError("delete", "Cannot delete active category with available slots. First empty or deactivate it.");
+      return setActionError("delete", "Cannot delete active category with available slots. First empty or deactivate it.");
     }
-    return action.run("delete", {
-      url: `/api/deal-categories/${cat.id}`,
-      init: { method: "DELETE" },
-      fallbackError: "Failed to delete category",
-      networkError: "Failed to delete category",
-      onSuccess: () => {
-        setPendingDelete(null);
-        refetch();
-      },
-    });
+    return runAction(
+      "delete",
+      `/api/deal-categories/${cat.id}`,
+      { method: "DELETE" },
+      {
+        fallbackError: "Failed to delete category",
+        networkError: "Failed to delete category",
+        onSuccess: () => {
+          setPendingDelete(null);
+          void refetch();
+        },
+      }
+    );
   }
 
   function toggleActive(cat: DealCategoryRow) {
-    return action.run("toggleActive", {
-      url: `/api/deal-categories/${cat.id}`,
-      init: {
+    return runAction(
+      "toggleActive",
+      `/api/deal-categories/${cat.id}`,
+      {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ isActive: !cat.isActive }),
       },
-      fallbackError: "Failed to update category",
-      networkError: "Failed to update category",
-      onSuccess: () => {
-        refetch();
-      },
-    });
+      {
+        fallbackError: "Failed to update category",
+        networkError: "Failed to update category",
+        onSuccess: () => {
+          void refetch();
+        },
+      }
+    );
   }
 
   return (
@@ -221,7 +297,7 @@ export default function DealCategoriesPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    action.setError("delete", null);
+                    setActionError("delete", null);
                     setPendingDelete(cat);
                   }}
                   disabled={busy}
@@ -322,8 +398,13 @@ export default function DealCategoriesPage() {
                         )}
                       </div>
                       {slot.status === "RESERVED" && (
-                        <Button size="sm" variant="secondary">
-                          Release
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={isBusy("release")}
+                          onClick={() => setPendingRelease(slot)}
+                        >
+                          {isBusy("release") ? "Releasing…" : "Release"}
                         </Button>
                       )}
                     </div>
@@ -332,6 +413,33 @@ export default function DealCategoriesPage() {
               )}
             </>
           )}
+        </div>
+      </Sheet>
+
+      <Sheet open={pendingRelease !== null} onOpenChange={(open) => { if (!open) setPendingRelease(null); }}>
+        <div style={{ padding: 20 }}>
+          <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Release this reserved slot?</h2>
+          <p className="text-micro text-ink-2" style={{ marginTop: 8 }}>
+            {pendingRelease
+              ? `${pendingRelease.brandName}'s slot (${pendingRelease.status}) will return to available slots for ${selectedCategory?.name ?? "this category"}.`
+              : "The slot will return to available slots."}
+          </p>
+          {releaseError && (
+            <p role="alert" className="mt-2 text-micro text-error">{releaseError}</p>
+          )}
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <Button variant="secondary" fullWidth onClick={() => setPendingRelease(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              fullWidth
+              disabled={isBusy("release")}
+              onClick={() => { if (pendingRelease) releaseSlot(pendingRelease); }}
+            >
+              {isBusy("release") ? "Releasing…" : "Release"}
+            </Button>
+          </div>
         </div>
       </Sheet>
 

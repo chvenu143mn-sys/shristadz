@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Field, inputClass, textareaClass } from "@/components/admin/form";
@@ -182,6 +183,11 @@ export default function NotificationsPage() {
           </div>
         </div>
       </section>
+
+      <p className="mt-3 text-micro text-ink-3">
+        For scheduled or pre-approved broadcasts, use{" "}
+        <Link href="/campaigns" className="text-accent hover:underline">Campaigns</Link>.
+      </p>
 
       <section className="mt-4 rounded-rmd border border-line bg-surface p-5">
         <h2 className="pb-3 text-body font-semibold text-ink">Broadcast history</h2>

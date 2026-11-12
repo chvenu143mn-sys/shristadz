@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AlertCircle, LogIn, RotateCw } from "lucide-react";
 import { colors, zIndex } from "@/design-system";
+import { apiErrorMessage } from "@/lib/api-error";
 
 /**
  * BOOT / RECOVERY LAYER
@@ -28,6 +29,7 @@ const IS_DEV = process.env.NODE_ENV === "development";
 const REQUEST_TIMEOUT_MS = IS_DEV ? 30_000 : 6_000;
 const RETRY_TIMEOUT_MS = IS_DEV ? 30_000 : 3_000;
 const HARD_TIMEOUT_MS = IS_DEV ? 45_000 : 9_000;
+const SESSION_COOKIE_RE = /(?:^|;\s*)sb-[^;]*auth-token=/;
 
 type BootPhase = "resolving" | "ready" | "failed";
 
@@ -72,6 +74,15 @@ export function AppBoot() {
       return;
     }
 
+    // Guests have no session to resolve — there is no destination decision and
+    // no account load. Skip the extra cold-function round-trip entirely so a
+    // first-time visitor becomes interactive immediately.
+    const hasSessionCookie = SESSION_COOKIE_RE.test(document.cookie);
+    if (!hasSessionCookie) {
+      setPhase("ready");
+      return;
+    }
+
     let cancelled = false;
     const controller = new AbortController();
 
@@ -99,7 +110,9 @@ export function AppBoot() {
         if (data.status === "AUTH_ERROR") {
           console.error("[boot] authoritative state read failed:", data.error);
           setPhase("failed");
-          setDetail(data.error ?? "We couldn't load your account.");
+          // state.error must remain human-safe; apiErrorMessage is the last
+          // line of defense so a future raw error can never print verbatim.
+          setDetail(apiErrorMessage(data.error, "We couldn't load your account."));
           return;
         }
 

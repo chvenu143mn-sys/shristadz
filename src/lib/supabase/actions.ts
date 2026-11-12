@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -540,13 +540,15 @@ export async function completeGoogleProfile(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user: sessionUser },
-  } = await supabase.auth.getUser();
-  if (!sessionUser) {
-    // The Google session is gone (expired / lost during the OAuth round-trip).
-    // A generic "couldn't save" hides the real cause; tell the user to sign
-    // in again so the retry lands on a live session.
+  // Session check: the Supabase session cookie is local and definitive — if it
+  // exists, the user has a session, period. A live getUser() round-trip must
+  // NOT gate this: a transient Supabase/network failure returns "no user" and
+  // would falsely report an expired session right after a successful Google
+  // sign-in (seen in production during an Upstash/Supabase timeout blip).
+  const hasSessionCookie = (await cookies())
+    .getAll()
+    .some((c) => /^sb-.*-auth-token(\.\d+)?$/.test(c.name));
+  if (!hasSessionCookie) {
     return { error: "Your session expired. Please sign in again." };
   }
   const { data, error } = await supabase.rpc("complete_google_profile", {
@@ -561,6 +563,11 @@ export async function completeGoogleProfile(
   }
   const result = data as { ok?: boolean; error?: string } | null;
   if (!result?.ok) {
+    if (result?.error === "unauthenticated") {
+      // Cookie existed but GoTrue rejected the token (expired, no valid
+      // refresh) — same user-facing outcome, same retry path.
+      return { error: "Your session expired. Please sign in again." };
+    }
     if (result?.error === "username_taken") {
       return { error: "That username is already taken." };
     }

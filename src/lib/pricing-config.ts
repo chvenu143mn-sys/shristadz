@@ -1,5 +1,12 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  PLAN_CADENCE,
+  PLAN_NAMES,
+  STANDARD_ANNUAL_PRICE_PAISE,
+  STANDARD_PRICE_PAISE,
+  TIER_FOR,
+} from "@/lib/plan-presentation";
 import type { PricingConfig, Testimonial, PricingPlanOverride } from "@/lib/pricing-types";
 
 /**
@@ -17,6 +24,22 @@ import type { PricingConfig, Testimonial, PricingPlanOverride } from "@/lib/pric
  * quote can reach the billing surface.
  */
 
+/** Plan default rows derived from the single pricing source (plan-presentation). */
+const DEFAULT_PLANS: PricingPlanOverride[] = (["FREE", "PRO", "GOLD", "ELITE"] as const).map(
+  (id) => ({
+    id,
+    name: PLAN_NAMES[id],
+    pricePaise: STANDARD_PRICE_PAISE[id],
+    wasPricePaise: null,
+    annualPricePaise: STANDARD_ANNUAL_PRICE_PAISE[id],
+    annualWasPricePaise: id === "PRO" ? 478800 : id === "GOLD" ? 958800 : null,
+    cadence: PLAN_CADENCE[id],
+    summary: TIER_FOR[id],
+    badge: id === "PRO" ? "Recommended" : null,
+    visible: true,
+  })
+);
+
 const DEFAULT_PRICING_CONFIG: PricingConfig = {
   eyebrow: "Launch price · limited period",
   headline: "Publish every day. Not four times a month.",
@@ -27,52 +50,7 @@ const DEFAULT_PRICING_CONFIG: PricingConfig = {
   ctaReassurance: "Cancel anytime · UPI AutoPay",
   defaultCycle: "monthly",
   annualNote: "Two months free when you pay for a year.",
-  plans: [
-    {
-      id: "FREE",
-      name: "Free",
-      pricePaise: 0,
-      wasPricePaise: null,
-      cadence: "forever",
-      summary: "For finding out whether people buy through your videos.",
-      badge: null,
-      visible: true,
-    },
-    {
-      id: "PRO",
-      name: "Creator Silver",
-      pricePaise: 39900,
-      wasPricePaise: null,
-      annualPricePaise: 399000,
-      annualWasPricePaise: 478800,
-      cadence: "per month",
-      summary: "For creators who publish on a schedule and watch what converts.",
-      badge: "Recommended",
-      visible: true,
-    },
-    {
-      id: "GOLD",
-      name: "Creator Gold",
-      pricePaise: 79900,
-      wasPricePaise: null,
-      annualPricePaise: 799000,
-      annualWasPricePaise: 958800,
-      cadence: "per month",
-      summary: "For creators who publish daily and decide from the numbers.",
-      badge: null,
-      visible: true,
-    },
-    {
-      id: "ELITE",
-      name: "Elite",
-      pricePaise: null,
-      wasPricePaise: null,
-      cadence: "by invitation",
-      summary: "For established creators working directly with brands.",
-      badge: null,
-      visible: true,
-    },
-  ],
+  plans: DEFAULT_PLANS,
   testimonials: [],
   proofStats: [],
 };

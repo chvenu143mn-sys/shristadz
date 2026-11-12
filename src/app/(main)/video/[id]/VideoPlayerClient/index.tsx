@@ -4,8 +4,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
 import { videoShareUrl } from "@/lib/share";
-import { useOptimisticLike } from "@/hooks/useOptimisticLike";
-import { useOptimisticSave } from "@/hooks/useOptimisticSave";
+import { useOptimisticToggle } from "@/hooks/useOptimisticToggle";
 import { useBack } from "@/hooks/useBack";
 import { enqueueEvent } from "@/lib/batch-events";
 import { trackFirstWatch } from "@/services/analytics";
@@ -27,11 +26,21 @@ export function VideoPlayerClient({ post, socialProof }: VideoPlayerClientProps)
   const router = useRouter();
   const { toast } = useToast();
   const goBack = useBack();
-  const like = useOptimisticLike(post.id, post.liked, post.likes);
-  const isLiked = like.liked;
-  const likeCount = like.likeCount;
-  const save = useOptimisticSave(post.id, post.saved, post.saves);
-  const isSaved = save.saved;
+  const like = useOptimisticToggle(
+    post.id,
+    "like",
+    { add: "add", remove: "remove", label: "Failed to update like" },
+    { on: post.liked, count: post.likes }
+  );
+  const isLiked = like.on;
+  const likeCount = like.count;
+  const save = useOptimisticToggle(
+    post.id,
+    "save",
+    { add: "add", remove: "remove", label: "Failed to update save" },
+    { on: post.saved, count: post.saves }
+  );
+  const isSaved = save.on;
   const [showCreatorInfo, setShowCreatorInfo] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [videoError, setVideoError] = useState(false);

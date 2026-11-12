@@ -14,6 +14,8 @@ import { useEffect } from "react";
 export function ColdStartWarm() {
   useEffect(() => {
     const run = () => {
+      // Route owners: /api/version (version API), /api/content (content
+      // lookup, `src/app/api/content`), /api/feed (feed data, `src/app/api/feed`).
       const warm = [
         "/api/version",
         "/api/content?keys=site.name",

@@ -32,14 +32,16 @@ export async function GET(request: Request) {
     const { data: documents, error } = await admin
       .from("legal_documents")
       .select("id, slug, title, document_type, category, audience, is_required, requires_acceptance, default_reacceptance_behavior, is_active, created_at, updated_at")
-      .order("title", { ascending: true });
+      .order("title", { ascending: true })
+      .limit(500);
     if (error) throw error;
 
     const { data: versions, error: versionsError } = await admin
       .from("legal_document_versions")
       .select("id, document_id, version, status, change_severity, effective_at, published_at, created_at")
       .order("major_version", { ascending: false })
-      .order("minor_version", { ascending: false });
+      .order("minor_version", { ascending: false })
+      .limit(1000);
     if (versionsError) throw versionsError;
 
     const byDoc = new Map<string, typeof versions>();

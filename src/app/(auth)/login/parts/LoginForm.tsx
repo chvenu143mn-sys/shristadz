@@ -12,7 +12,7 @@ import { resolvePostAuthDestination } from "@/lib/supabase/flow-actions";
 import { isSafeRedirectPath } from "@/lib/redirect";
 import { claimReferral, EMAIL_RE, Field, GoogleIcon, AuthBrand } from "@/features/auth/AuthShared";
 
-import { AuthFooter } from "./AuthFooter";
+import { AuthFooter } from "@/components/auth/AuthFooter";
 import { useContent } from "@/lib/use-content";
 
 export function LoginForm() {
@@ -316,7 +316,7 @@ export function LoginForm() {
             </button>
           </div>
 
-          <AuthFooter />
+          <AuthFooter mode="login" />
         </div>
       </div>
     </main>

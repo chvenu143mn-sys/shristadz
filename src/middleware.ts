@@ -18,6 +18,7 @@ import {
   verifyTicket,
 } from "@/lib/mfa-ticket";
 import { SESSION_MARKER_COOKIE } from "@/lib/flow/client-role";
+import { X_PATHNAME_HEADER } from "@/lib/constants";
 import { edgeTiming, sanitizeTimingHeaders } from "@/lib/server-timing";
 import { buildCsp } from "@/lib/csp";
 
@@ -521,7 +522,7 @@ export async function middleware(request: NextRequest) {
   // string rides along, because a landing page selected by query string
   // (?intent=creator) has to survive that hop; every consumer normalizes the
   // path itself before making a routing decision.
-  requestHeaders.set("x-pathname", request.nextUrl.pathname + request.nextUrl.search);
+  requestHeaders.set(X_PATHNAME_HEADER, request.nextUrl.pathname + request.nextUrl.search);
 
   // Per-request CSP nonce. Next.js reads the CSP from the REQUEST header and
   // stamps the nonce onto its own <script> tags; the browser reads the same

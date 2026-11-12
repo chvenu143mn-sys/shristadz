@@ -6,10 +6,19 @@
  * This module mirrors that contract with typed, mobile-local definitions.
  *
  * Auth note: the web feed is authenticated via the browser session cookie
- * (same-origin). The mobile app does not yet send an auth header — that is a
- * later step once mobile auth lands; the server is expected to degrade to an
- * anonymous viewer (`viewerId: null`) for cookie-less requests.
+ * (`@supabase/ssr` server client in `src/lib/supabase/server.ts` — the route
+ * reads `supabase.auth.getUser()` from cookies). The mobile app is a native
+ * client with no cookie jar, so the closest correct equivalent is to send the
+ * Supabase session access token as `Authorization: Bearer <token>`. When a
+ * session exists the request is authenticated and `viewerRequired=1` is
+ * dropped; without one the anonymous path is unchanged (viewerRequired=1,
+ * no auth header). Note the current web route only resolves the session from
+ * cookies, so the bearer is present-but-not-yet-honored server-side until the
+ * route learns header-based session resolution; sending it keeps the client
+ * correct and the anonymous fallback intact.
  */
+
+import { getSupabase } from "../../lib/supabase";
 
 export type FeedTab = "for-you" | "following";
 
@@ -91,11 +100,25 @@ export interface FetchFeedPageOptions {
   signal?: AbortSignal;
 }
 
+/** Resolve the current Supabase session access token, if any. */
+async function readAccessToken(): Promise<string | null> {
+  try {
+    const { data } = await getSupabase().auth.getSession();
+    return data.session?.access_token ?? null;
+  } catch {
+    // No Supabase env configured or the session read failed: degrade to the
+    // anonymous path rather than breaking the feed.
+    return null;
+  }
+}
+
 /**
  * Fetch one page of the feed.
  *
- * Throws on a non-OK response or a malformed body. No storage is touched and no
- * auth header is sent (cookie-based on web; mobile token header is a later step).
+ * Throws on a non-OK response or a malformed body. Anonymous requests carry
+ * `viewerRequired=1` (mirroring the web client's forced personalized refetch);
+ * authenticated requests send the session access token as a bearer header and
+ * drop `viewerRequired`.
  */
 export async function fetchFeedPage(opts: FetchFeedPageOptions = {}): Promise<FeedPage> {
   const { baseUrl = API_BASE, limit = 12, cursor, tab = "for-you", signal } = opts;
@@ -103,13 +126,20 @@ export async function fetchFeedPage(opts: FetchFeedPageOptions = {}): Promise<Fe
   const url = new URL(`${baseUrl}/api/feed`);
   url.searchParams.set("limit", String(limit));
   url.searchParams.set("tab", tab);
-  url.searchParams.set("viewerRequired", "1");
+
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const accessToken = await readAccessToken();
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  } else {
+    url.searchParams.set("viewerRequired", "1");
+  }
   if (cursor) {
     url.searchParams.set("cursor", cursor);
   }
 
   const response = await fetch(url.toString(), {
-    headers: { Accept: "application/json" },
+    headers,
     // React 19's global AbortSignal and undici-types' AbortSignal are
     // structurally different; the runtime object is the same, so cast.
     signal: signal as unknown as NonNullable<Parameters<typeof fetch>[1]>["signal"],

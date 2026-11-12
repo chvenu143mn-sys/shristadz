@@ -8,7 +8,6 @@ import { useConsent, type ConsentContextValue } from "@/providers/consent-contex
 import type { StatusPayload } from "@/providers/consent-provider";
 import { hasSessionCookie } from "@/lib/flow/client-role";
 import { useContent } from "@/lib/use-content";
-import { newRequestId } from "@/lib/legal";
 import {
   canSavePreferences,
   partitionLegalDocs,
@@ -55,6 +54,7 @@ const CONTENT_FALLBACKS: Record<string, string> = {
   "consent.notice.failed": "Your choice could not be saved. Optional tracking remains disabled.",
   "consent.error.save": "Could not record your choices. Please try again.",
   "consent.minor.note": "You are under 18. Analytics and session replay stay off for your account.",
+  "consent.fine.jurisdiction": "India · Digital Personal Data Protection Act, 2023",
 };
 
 export function PreferencesDialog() {
@@ -225,7 +225,7 @@ export function PreferencesDialog() {
             versionId: doc.latestVersionId,
             source: "POPUP",
             acceptanceMethod: "BUTTON",
-            requestId: newRequestId(),
+            requestId: crypto.randomUUID(),
           }),
         });
         if (!res.ok) {
@@ -270,7 +270,7 @@ export function PreferencesDialog() {
           versionId: doc.latestVersionId,
           source: "POPUP",
           acceptanceMethod: "BUTTON",
-          requestId: newRequestId(),
+          requestId: crypto.randomUUID(),
         }),
       });
       if (!res.ok) {
@@ -305,7 +305,7 @@ export function PreferencesDialog() {
           versionId: doc.latestVersionId,
           source: "POPUP",
           acceptanceMethod: "BUTTON",
-          requestId: newRequestId(),
+          requestId: crypto.randomUUID(),
         }),
       });
       if (!res.ok) {
@@ -348,7 +348,7 @@ export function PreferencesDialog() {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ purpose: a.purpose, action: a.action, requestId: newRequestId() }),
+            body: JSON.stringify({ purpose: a.purpose, action: a.action, requestId: crypto.randomUUID() }),
           })
         )
       );
@@ -628,7 +628,7 @@ export function PreferencesDialog() {
         </Link>
       </p>
       <p className="lg-dialogFine" style={{ marginTop: 4 }}>
-        India · Digital Personal Data Protection Act, 2023
+        {t["consent.fine.jurisdiction"]}
       </p>
       </div>
     </>

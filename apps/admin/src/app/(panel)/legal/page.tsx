@@ -72,6 +72,10 @@ export default function LegalPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isRequired, setIsRequired] = useState(true);
+  const [requiresAcceptance, setRequiresAcceptance] = useState(true);
+  const [requiresNotification, setRequiresNotification] = useState(true);
+  const [requiresReacceptance, setRequiresReacceptance] = useState(false);
 
   const byStatus = STATUS_ORDER.map((status) => ({
     status,
@@ -99,14 +103,14 @@ export default function LegalPage() {
       category: String(form.get("category") ?? "CONTRACT"),
       audience: String(form.get("audience") ?? "ALL_USERS"),
       description: String(form.get("description") ?? ""),
-      isRequired: form.get("isRequired") === "on",
-      requiresAcceptance: form.get("requiresAcceptance") === "on",
+      isRequired,
+      requiresAcceptance,
       defaultReacceptanceBehavior: form.get("defaultReacceptanceBehavior") === "BLOCK" ? "BLOCK" : "PROMPT",
       content: String(form.get("content") ?? ""),
       changeSeverity: String(form.get("changeSeverity") ?? "MINOR"),
       changeSummary: String(form.get("changeSummary") ?? ""),
-      requiresNotification: form.get("requiresNotification") === "on",
-      requiresReacceptance: form.get("requiresReacceptance") === "on",
+      requiresNotification,
+      requiresReacceptance,
     };
 
     setCreating(true);
@@ -269,24 +273,20 @@ export default function LegalPage() {
           <div className="flex flex-col gap-3 rounded-rsm border border-line bg-surface-2 p-3">
             <label className="flex items-center justify-between">
               <span className="text-label text-ink">Required</span>
-              <Toggle defaultChecked />
+              <Toggle checked={isRequired} onChange={setIsRequired} />
             </label>
             <label className="flex items-center justify-between">
               <span className="text-label text-ink">Requires acceptance</span>
-              <Toggle defaultChecked />
+              <Toggle checked={requiresAcceptance} onChange={setRequiresAcceptance} />
             </label>
             <label className="flex items-center justify-between">
               <span className="text-label text-ink">Notify users on publish</span>
-              <Toggle defaultChecked />
+              <Toggle checked={requiresNotification} onChange={setRequiresNotification} />
             </label>
             <label className="flex items-center justify-between">
               <span className="text-label text-ink">Require reacceptance on publish</span>
-              <Toggle />
+              <Toggle checked={requiresReacceptance} onChange={setRequiresReacceptance} />
             </label>
-            <input type="hidden" name="isRequired" value="on" />
-            <input type="hidden" name="requiresAcceptance" value="on" />
-            <input type="hidden" name="requiresNotification" value="on" />
-            <input type="hidden" name="requiresReacceptance" value="" />
           </div>
 
           <Button fullWidth disabled={creating}>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clampInt, clampLimit, normalizeSearchType } from "@/lib/validate";
-import { ipKey, rateLimit, rateLimitedResponse, SEARCH, SEARCH_HOUR } from "@/lib/rate-limit";
+import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
 import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, cacheKey } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
@@ -18,13 +18,11 @@ const USER_CACHE = noStoreHeaders();
 
 export async function GET(request: NextRequest) {
   try {
-    const [minute, hour, supabase] = await Promise.all([
+    const [minute, supabase] = await Promise.all([
       rateLimit({ key: `search:ip:${ipKey(request)}`, ...SEARCH }),
-      rateLimit({ key: `search:ip:hour:${ipKey(request)}`, ...SEARCH_HOUR }),
       createClient(),
     ]);
     if (!minute.ok) return rateLimitedResponse(minute.retryAfterMs ?? SEARCH.windowMs);
-    if (!hour.ok) return rateLimitedResponse(hour.retryAfterMs ?? SEARCH_HOUR.windowMs);
 
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") || "").slice(0, 100);

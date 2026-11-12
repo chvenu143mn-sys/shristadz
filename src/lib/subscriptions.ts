@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/types/database.types";
 import type { PlanId, PlanStatus } from "@/lib/entitlements";
-import { INTRO_OFFERS } from "@/lib/plan-presentation";
+import { INTRO_OFFERS, STANDARD_ANNUAL_PRICE_PAISE, STANDARD_PRICE_PAISE } from "@/lib/plan-presentation";
 
 /**
  * Razorpay subscription plumbing (server-only).
@@ -49,7 +49,7 @@ export function razorpayPlanCatalog(): Record<string, RazorpayPlanConfig> {
   if (silver)
     catalog[silver] = {
       plan: "PRO",
-      amountPaise: 39900,
+      amountPaise: STANDARD_PRICE_PAISE.PRO!,
       introAmountPaise: INTRO_OFFERS.PRO?.firstPaise,
       currency: "INR",
       cycle: "monthly",
@@ -57,13 +57,18 @@ export function razorpayPlanCatalog(): Record<string, RazorpayPlanConfig> {
 
   const silverAnnual = process.env.RAZORPAY_PLAN_SILVER_ANNUAL;
   if (silverAnnual)
-    catalog[silverAnnual] = { plan: "PRO", amountPaise: 399000, currency: "INR", cycle: "annual" };
+    catalog[silverAnnual] = {
+      plan: "PRO",
+      amountPaise: STANDARD_ANNUAL_PRICE_PAISE.PRO!,
+      currency: "INR",
+      cycle: "annual",
+    };
 
   const gold = process.env.RAZORPAY_PLAN_GOLD_MONTHLY;
   if (gold)
     catalog[gold] = {
       plan: "GOLD",
-      amountPaise: 79900,
+      amountPaise: STANDARD_PRICE_PAISE.GOLD!,
       introAmountPaise: INTRO_OFFERS.GOLD?.firstPaise,
       currency: "INR",
       cycle: "monthly",
@@ -71,7 +76,12 @@ export function razorpayPlanCatalog(): Record<string, RazorpayPlanConfig> {
 
   const goldAnnual = process.env.RAZORPAY_PLAN_GOLD_ANNUAL;
   if (goldAnnual)
-    catalog[goldAnnual] = { plan: "GOLD", amountPaise: 799000, currency: "INR", cycle: "annual" };
+    catalog[goldAnnual] = {
+      plan: "GOLD",
+      amountPaise: STANDARD_ANNUAL_PRICE_PAISE.GOLD!,
+      currency: "INR",
+      cycle: "annual",
+    };
 
   return catalog;
 }

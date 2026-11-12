@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isAdminRole } from "@/lib/gate-security";
 
 /**
  * Route guard for admin panel - verifies the current session user has admin
@@ -34,7 +35,7 @@ export async function requireAdmin(): Promise<{ id: string; email?: string; admi
     .eq("id", user.id)
     .maybeSingle();
 
-  if (profileError || !profile || (!profile.isAdmin && profile.role !== "ADMIN")) {
+  if (profileError || !profile || !isAdminRole(profile)) {
     console.error(`Admin access denied for user ${user.id}`);
     redirect("/login?next=/dashboard&error=unauthorized");
   }

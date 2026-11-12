@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchFeedPage } from "./api";
 
@@ -13,17 +13,37 @@ function okResponse(body: unknown = okPage) {
   };
 }
 
+let sessionAccessToken: string | null = null;
+let getSessionThrows = false;
+
+const mockGetSession = vi.fn(async () => {
+  if (getSessionThrows) throw new Error("session read failed");
+  return { data: { session: sessionAccessToken ? { access_token: sessionAccessToken } : null } };
+});
+
+vi.mock("../../lib/supabase", () => ({
+  getSupabase: vi.fn(() => ({ auth: { getSession: mockGetSession } })),
+}));
+
+beforeEach(() => {
+  sessionAccessToken = null;
+  getSessionThrows = false;
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 describe("fetchFeedPage", () => {
   it("requests /api/feed with default params and the production base URL", async () => {
     let calledUrl = "";
+    let calledInit: { headers?: Record<string, string> } = {};
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: unknown) => {
+      vi.fn(async (input: unknown, init?: { headers?: Record<string, string> }) => {
         calledUrl = String(input);
+        calledInit = init ?? {};
         return okResponse();
       }),
     );
@@ -38,6 +58,63 @@ describe("fetchFeedPage", () => {
     expect(url.searchParams.get("tab")).toBe("for-you");
     expect(url.searchParams.get("viewerRequired")).toBe("1");
     expect(url.searchParams.get("cursor")).toBeNull();
+    expect(calledInit.headers?.Authorization).toBeUndefined();
+  });
+
+  it("sends the session token as a bearer header and drops viewerRequired when authed", async () => {
+    sessionAccessToken = "session-token-123";
+    let calledUrl = "";
+    let calledInit: { headers?: Record<string, string> } = {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown, init?: { headers?: Record<string, string> }) => {
+        calledUrl = String(input);
+        calledInit = init ?? {};
+        return okResponse();
+      }),
+    );
+
+    await fetchFeedPage();
+
+    const url = new URL(calledUrl);
+    expect(url.searchParams.has("viewerRequired")).toBe(false);
+    expect(calledInit.headers?.Authorization).toBe("Bearer session-token-123");
+  });
+
+  it("keeps the anonymous path when no session exists", async () => {
+    let calledUrl = "";
+    let calledInit: { headers?: Record<string, string> } = {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown, init?: { headers?: Record<string, string> }) => {
+        calledUrl = String(input);
+        calledInit = init ?? {};
+        return okResponse();
+      }),
+    );
+
+    await fetchFeedPage();
+
+    const url = new URL(calledUrl);
+    expect(url.searchParams.get("viewerRequired")).toBe("1");
+    expect(calledInit.headers?.Authorization).toBeUndefined();
+  });
+
+  it("degrades to the anonymous path when the session read fails", async () => {
+    getSessionThrows = true;
+    let calledUrl = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: unknown) => {
+        calledUrl = String(input);
+        return okResponse();
+      }),
+    );
+
+    await fetchFeedPage();
+
+    const url = new URL(calledUrl);
+    expect(url.searchParams.get("viewerRequired")).toBe("1");
   });
 
   it("passes cursor, tab, limit and a custom baseUrl", async () => {

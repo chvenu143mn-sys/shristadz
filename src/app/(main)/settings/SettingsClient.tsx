@@ -28,6 +28,7 @@ import {
 import { Avatar } from "@/lib/ui/Avatar";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
+import { invalidateFlowRole } from "@/lib/flow/client-role";
 import { Sheet } from "@/lib/ui/Sheet";
 import type { BrandPathRow } from "@/lib/account-paths";
 import "@/features/settings/settings.css";
@@ -276,6 +277,7 @@ export function SettingsClient({
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
+      invalidateFlowRole();
       resetAnalytics();
       await signOut();
     } catch {

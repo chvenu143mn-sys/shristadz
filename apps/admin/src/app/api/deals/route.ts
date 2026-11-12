@@ -3,7 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { DEAL_STATUSES, clampInt, clampLimit, isInSet, isAllowedProductUrl, normalizeText } from "@/lib/validate";
+import { DEAL_STATUSES, clampInt, clampLimit, escapeIlike, isInSet, isAllowedProductUrl, normalizeText } from "@/lib/validate";
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     query = hasPageControls ? query.range(from, to) : query.limit(100);
     if (status && status !== "all") query = query.eq("status", status.toUpperCase());
     if (q) {
-      const safe = q.toLowerCase().replace(/[,"()\\]/g, "").slice(0, 100);
+      const safe = escapeIlike(q.toLowerCase()).slice(0, 100);
       if (!safe) return NextResponse.json({ deals: [], total: 0 });
       const branches = [`title.ilike.%${safe}%`];
       const { data: brands, error: brandErr } = await admin

@@ -1875,7 +1875,7 @@ isOneToOne: false
 { Args: { "p_slug": string }; Returns: Json
                            },
 "complete_google_profile":
-{ Args: { "p_name": string, "p_username": string }; Returns: Json
+{ Args: { "p_name": string, "p_username": string, "p_birth_date": string, "p_guardian_consent"?: boolean }; Returns: Json
                            },
 "get_me_data":
 { Args: { "p_user_id": string }; Returns: Json

@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { getAccountPaths } from "@/lib/account-paths";
+import { createClient } from "@/lib/supabase/server";
+import { getBrandFeaturesEnabled } from "@/lib/brand-features";
 import { BrandDashboardClient } from "./BrandDashboardClient";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +13,9 @@ export default async function BrandDashboardPage() {
 
   const paths = await getAccountPaths(user.id);
   if (paths.role !== "BRAND") redirect("/settings");
+
+  const supabase = await createClient();
+  if (!(await getBrandFeaturesEnabled(supabase))) redirect("/settings");
 
   return <BrandDashboardClient />;
 }

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { isValidGuid } from "@/lib/validate";
+import { getBrandFeaturesEnabled } from "@/lib/brand-features";
 import { apiBrandCard, apiVideo, type RawBrand, type RawVideo } from "@/features/feed/mappers";
 import BrandClient from "./BrandClient";
 import { colors as C } from "@/design-system";
@@ -20,6 +22,8 @@ export default async function BrandProfilePage({ params }: { params: Promise<{ i
   }
 
   const supabase = await createClient();
+  if (!(await getBrandFeaturesEnabled(supabase))) notFound();
+
   const viewer = await getCurrentUser(supabase);
 
   const [{ data: brand, error: brandError }, { data: feed, error: videosError }] = await Promise.all([

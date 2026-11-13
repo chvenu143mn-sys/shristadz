@@ -20,8 +20,9 @@ export async function POST(request: NextRequest) {
     const rl = await rateLimit({ key: `deals:post:user:${user.id}`, ...DEAL_POST });
     if (!rl.ok) return rateLimitedResponse(rl.retryAfterMs ?? DEAL_POST.windowMs);
 
-    if (user.role !== "BRAND") {
-      return NextResponse.json({ error: "Only brand accounts can post deals" }, { status: 403 });
+    // Brand posting is paused: only admins may create deals for now.
+    if (user.role !== "ADMIN" && !user.isAdmin) {
+      return NextResponse.json({ error: "Only admins can post deals right now" }, { status: 403 });
     }
 
     const supabase = await createClient();

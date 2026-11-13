@@ -4,6 +4,7 @@ import { Globe, ArrowUpRight, BadgeCheck, Building2, FileText } from "lucide-rea
 import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { brandState, getAccountPaths } from "@/lib/account-paths";
+import { getBrandFeaturesEnabled } from "@/lib/brand-features";
 import { colors as C, radius as R } from "@/design-system";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ export default async function BrandManagePage() {
   if (paths.role !== "BRAND") redirect("/settings");
 
   const supabase = await createClient();
+  if (!(await getBrandFeaturesEnabled(supabase))) redirect("/settings");
   const { data } = await supabase.rpc("get_my_brand_application");
   const app = Array.isArray(data) && data[0] ? data[0] : null;
   const row = brandState(paths.role, paths.brandApplication, paths.brandProfileComplete);

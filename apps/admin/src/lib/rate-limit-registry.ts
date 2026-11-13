@@ -1400,6 +1400,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(60), POST: adminRead(10) },
   },
   {
+    pattern: "/api/settings/brand-features",
+    category: "sensitive",
+    auth: "admin",
+    notes: "Brand features master switch.",
+    defaults: { GET: adminRead(60), POST: adminRead(10) },
+  },
+  {
     pattern: "/api/storage",
     category: "read",
     auth: "admin",

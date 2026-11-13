@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { brandState, getAccountPaths } from "@/lib/account-paths";
 import { hasCreatorCapability } from "@/lib/entitlements";
 import { isMinorAccount } from "@/lib/minor-guard";
+import { getBrandFeaturesEnabled } from "@/lib/brand-features";
 import { colors as C, radius as R } from "@/design-system";
 import { BrandApplicationClient, type BrandApplicationView } from "./BrandApplicationClient";
 
@@ -26,6 +27,7 @@ export default async function BrandApplicationPage({
   const brandRow = brandState(paths.role, paths.brandApplication, paths.brandProfileComplete);
 
   const supabase = await createClient();
+  if (!(await getBrandFeaturesEnabled(supabase))) redirect("/settings");
   const { data, error } = await supabase.rpc("get_my_brand_application");
   if (error) console.error("[brand/application] get_my_brand_application failed:", error.message);
   const application = !error && Array.isArray(data) && data.length > 0 ? data[0] : null;

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Button } from "@/lib/ui/Button";
 import { Wrench } from "lucide-react";
+import { BrandFeaturesToggle } from "./BrandFeaturesToggle";
 
 export default function AdminSettingsPage() {
   return (
@@ -18,6 +19,8 @@ export default function AdminSettingsPage() {
           <Button size="sm" variant="secondary">Open Site settings</Button>
         </Link>
       </section>
+
+      <BrandFeaturesToggle />
 
       <section className="mt-4 rounded-rmd border border-like/30 bg-surface p-5">
         <h2 className="pb-4 text-body font-semibold text-ink">Danger zone</h2>

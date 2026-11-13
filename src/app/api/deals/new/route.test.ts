@@ -32,8 +32,8 @@ vi.mock("@/lib/session", () => ({
     username: "testbrand",
     image: null,
     isVerified: true,
-    role: "BRAND",
-    isAdmin: false,
+    role: "ADMIN",
+    isAdmin: true,
   })),
 }));
 
@@ -156,7 +156,7 @@ describe("POST /api/deals/new  -  Deal quota + BrandProfile gate (SP1 §14)", ()
     expect(vi.mocked(releaseDealSlot)).toHaveBeenCalledWith("b1", "main");
   });
 
-  it("403s non-BRAND before any profile query", async () => {
+  it("403s non-admin before any profile query", async () => {
     const { requireAuth } = await import("@/lib/session");
     vi.mocked(requireAuth).mockImplementationOnce(async () => ({
       id: "u1",
@@ -171,6 +171,6 @@ describe("POST /api/deals/new  -  Deal quota + BrandProfile gate (SP1 §14)", ()
 
     const res = await POST(dealRequest());
     expect(res.status).toBe(403);
-    expect((await res.json()).error).toMatch(/Only brand accounts/);
+    expect((await res.json()).error).toMatch(/Only admins can post deals right now/);
   });
 });

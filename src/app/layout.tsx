@@ -2,9 +2,6 @@ import { ReticleDev } from './reticle-dev';
 import { Geist } from "next/font/google";
 import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-// NOTE: imported as `lazyLoad` because this file also exports the route
-// segment control `export const dynamic = "force-dynamic"` - the names collide.
-import lazyLoad from "next/dynamic";
 import "./globals.css";import { Providers } from "@/providers";
 import { siteUrl } from "@/lib/site";
 import { getContent } from "@/lib/content";
@@ -13,6 +10,7 @@ import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { ColdStartWarm } from "@/components/ColdStartWarm";
 import { PersistentChrome } from "@/components/navigation/PersistentChrome";
 import { RouteTransition } from "@/components/navigation/RouteTransition";
+import { PwaDeferred } from "@/components/pwa/PwaDeferred";
 import "@/features/shell/shell.css";
 import "@/features/native/native.css";
 
@@ -20,26 +18,8 @@ import "@/features/native/native.css";
 // none of them paint above the fold, so loading them after idle trims the
 // initial JS execution and lets the feed reach first paint sooner.
 // SplashScreen stays eager - it gates first paint and must run immediately.
-const AppUpdater = lazyLoad(() => import("@/components/pwa/AppUpdater").then((m) => m.AppUpdater), {
-  ssr: false,
-  loading: () => null,
-});
-const PwaPrompts = lazyLoad(() => import("@/components/pwa/PwaPrompts").then((m) => m.PwaPrompts), {
-  ssr: false,
-  loading: () => null,
-});
-const OfflineIndicator = lazyLoad(() => import("@/components/pwa/OfflineIndicator").then((m) => m.OfflineIndicator), {
-  ssr: false,
-  loading: () => null,
-});
-const PwaSelfHeal = lazyLoad(() => import("@/components/pwa/PwaSelfHeal").then((m) => m.PwaSelfHeal), {
-  ssr: false,
-  loading: () => null,
-});
-const PullToRefresh = lazyLoad(() => import("@/components/pwa/PullToRefresh").then((m) => m.PullToRefresh), {
-  ssr: false,
-  loading: () => null,
-});
+// The lazy loads themselves live in PwaDeferred (a Client Component) because
+// `next/dynamic` with `ssr: false` is not allowed in this Server Component.
 
 // EVERY route must render dynamically. src/middleware.ts stamps a per-request
 // nonce into the Content-Security-Policy RESPONSE header, and Next only writes
@@ -254,14 +234,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <RouteTransition />
           <PersistentChrome />
-          <AppUpdater />
         </Providers>
         <VitalsReporter />
         <SpeedInsights />
-        <PwaPrompts />
-        <OfflineIndicator />
-        <PwaSelfHeal />
-        <PullToRefresh />
+        <PwaDeferred />
       </body>
     </html>
   );

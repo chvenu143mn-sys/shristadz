@@ -13,12 +13,8 @@ import {
 } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
 import { MASK_SENSITIVE_FIELDS } from "@/lib/privacy-masking";
-import {
-  requestAccountDeletion,
-  cancelAccountDeletion,
-  deactivateMyAccount,
-  reactivateMyAccount,
-} from "@/lib/account-lifecycle";
+import { deactivateMyAccount, reactivateMyAccount } from "@/lib/account-lifecycle";
+import { useAccountDeletionFlow } from "@/features/settings/account-deletion-flow";
 import { ChangeEmailClient } from "@/features/settings/ChangeEmailClient";
 import { LinkedAccountsClient } from "@/features/settings/LinkedAccountsClient";
 import { signOut } from "@/lib/supabase/actions";
@@ -59,16 +55,27 @@ export default function AccountControlClient({
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  const [status, setStatus] = useState(initialStatus);
-  const [purgeAt, setPurgeAt] = useState(initialPurgeAt);
+  const {
+    status,
+    purgeAt,
+    busy,
+    error,
+    password,
+    confirmText,
+    reason,
+    setStatus,
+    setPassword,
+    setConfirmText,
+    setReason,
+    setError,
+    setBusy,
+    verifyPassword,
+    requestDeletion,
+    cancelDeletion,
+  } = useAccountDeletionFlow({ initialStatus, initialPurgeAt });
   const [stage, setStage] = useState<Stage>(
     initialStatus === "DELETION_PENDING" ? { s: "pending" } : { s: "home" }
   );
-  const [reason, setReason] = useState<string>("");
-  const [confirmText, setConfirmText] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const { entries: t } = useContent({
     "ui.back_label": "Back",
     "settings.cancel": "Cancel",
@@ -217,52 +224,22 @@ export default function AccountControlClient({
   }
 
   async function onRequestDeletion() {
-    setBusy(true);
-    setError("");
-    const res = await requestAccountDeletion(reason || undefined);
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error ?? "Couldn't start deletion. Try again.");
-      return;
-    }
-    setStatus("DELETION_PENDING");
-    setPurgeAt(res.purgeAt ?? null);
+    const ok = await requestDeletion();
+    if (!ok) return;
     setStage({ s: "pending" });
   }
 
   async function onCancelDeletion() {
-    setBusy(true);
-    setError("");
-    const res = await cancelAccountDeletion();
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error ?? "Couldn't cancel. Try again.");
-      return;
-    }
-    setStatus("ACTIVE");
-    setPurgeAt(null);
+    const ok = await cancelDeletion();
+    if (!ok) return;
     toast("Deletion cancelled  -  your account is back");
     setStage({ s: "home" });
     router.refresh();
   }
 
   async function onVerifyPassword() {
-    setError("");
-    if (!password) {
-      setError("Enter your password to continue.");
-      return;
-    }
-    setBusy(true);
-    const res = await fetch("/api/me/verify-password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.status === 401 ? "Enter your password to continue." : "That password is incorrect.");
-      return;
-    }
+    const ok = await verifyPassword();
+    if (!ok) return;
     setStage({ s: "delete-final" });
   }
 

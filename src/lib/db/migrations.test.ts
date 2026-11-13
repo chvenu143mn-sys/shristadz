@@ -78,3 +78,31 @@ describe("creator upload gate migration", () => {
     expect(sql).toMatch(/on conflict \(key\) do update/);
   });
 });
+
+describe("state machine hardening migration (202611130002)", () => {
+  const sql = readFileSync(join(MIGRATIONS_DIR, "202611130002_state_machine_hardening.sql"), "utf8");
+
+  it("drops the dead scheduled-posting column and index", () => {
+    expect(sql).toMatch(/drop column if exists "scheduledAt"/);
+    expect(sql).toMatch(/drop index if exists idx_video_scheduled_due/);
+  });
+
+  it("tightens elite grant state check without REVOKED", () => {
+    expect(sql).toMatch(/EliteGrant_state_check/);
+    expect(sql).not.toMatch(/EliteGrant_state_check[\s\S]*?REVOKED[\s\S]*?;/);
+  });
+
+  it("expires lapsed elite offers inside reconcile_subscriptions", () => {
+    expect(sql).toMatch(/g\.state in \('ACTIVE', 'OFFERED'\)/);
+    expect(sql).toMatch(/if v_row\.state = 'OFFERED' then/);
+  });
+
+  it("marks lapsed campaigns expired in the processor", () => {
+    expect(sql).toMatch(/set status = 'expired', updated_at = now()/);
+  });
+
+  it("sweeps stale reserved deal slots in expire_deals and reserve_deal_post", () => {
+    expect(sql).toMatch(/"status" = 'RESERVED'/);
+    expect(sql).toMatch(/and "expiresAt" is not null and "expiresAt" <= now()/);
+  });
+});

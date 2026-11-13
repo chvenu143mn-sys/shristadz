@@ -3,7 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { VIDEO_STATUSES } from "@/lib/validate";
+import { VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { parseBulkRequest } from "@/lib/bulk";
 import { notifyUsers, videoStatusAlert } from "@/lib/notify";
 
@@ -23,14 +23,24 @@ export async function PATCH(request: NextRequest) {
       .select('id, status, "creatorId", title')
       .in("id", cleanIds);
 
+    // Only rows whose current state permits the transition move; the rest are
+    // skipped (same semantics as the deals bulk path).
+    const movable = (existing ?? []).filter((v: { status: string }) =>
+      videoTransitionOk(v.status, nextStatus)
+    );
+    if (movable.length === 0) {
+      return adminError(request, `No videos can be moved to ${nextStatus}`, 400);
+    }
+    const ids = movable.map((v: { id: string }) => v.id);
+
     const { error } = await admin
       .from("Video")
       .update({ status: nextStatus })
-      .in("id", cleanIds);
+      .in("id", ids);
 
     if (error) throw error;
 
-    const alerts = (existing ?? [])
+    const alerts = movable
       .filter(
         (v: { status: string; creatorId: string | null }) =>
           v.status !== nextStatus && v.creatorId
@@ -55,12 +65,12 @@ export async function PATCH(request: NextRequest) {
     await logAdminAction({
       action: "video.bulk_status_update",
       resourceType: "Video",
-      resourceId: cleanIds.join(","),
-      after: { status: nextStatus, count: cleanIds.length, adminId: auth.user.id },
+      resourceId: ids.join(","),
+      after: { status: nextStatus, count: ids.length, adminId: auth.user.id },
       request,
     });
 
-    return NextResponse.json({ ok: true, count: cleanIds.length });
+    return NextResponse.json({ ok: true, count: ids.length });
   } catch (error) {
     console.error("Admin video bulk update error:", error);
     return adminError(request, "Failed to update videos", 500);

@@ -253,6 +253,13 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     [legalStatus]
   );
 
+  /**
+   * Local mirror only — NEVER the source of truth. Callers must persist the
+   * server first (`POST /api/legal/consent` or `persistServer`) and use this
+   * after the server confirms, so a reload reflects the decision. The dialog
+   * and settings page both follow this order; `decide`/`setPurpose` are the
+   * local-first variants that schedule their own server write.
+   */
   const syncLocal = useCallback((purpose: ConsentPurpose, grant: boolean, timestamp?: string): boolean => {
     // Minors can never grant tracking.
     if (isMinor && grant) return true;

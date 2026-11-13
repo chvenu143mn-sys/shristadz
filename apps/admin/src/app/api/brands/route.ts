@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
 import { notifyUser } from "@/lib/notify";
 import { clampInt, clampLimit } from "@/lib/validate";
+import { mayActOn, PEER_ADMIN_DENIED } from "@/lib/super-admin";
 
 export async function GET(request: NextRequest) {
   try {
@@ -64,20 +65,54 @@ export async function PATCH(request: NextRequest) {
     if (status !== "suspended" && status !== "active") {
       return adminError(request, "Invalid status", 400);
     }
-    const role = status === "suspended" ? "SUSPENDED" : "BRAND";
-    const { data: before } = await admin.from("User").select("role").eq("id", id).maybeSingle();
-    const { error } = await admin.from("User").update({ role }).eq("id", id);
+    if (!(await mayActOn(admin, auth.user.id, id))) {
+      return adminError(request, PEER_ADMIN_DENIED, 403);
+    }
+    const targetRole = status === "suspended" ? "SUSPENDED" : "BRAND";
+    const { data: before } = await admin
+      .from("User")
+      .select("role, previous_role")
+      .eq("id", id)
+      .maybeSingle();
+    // Role-preserving suspend/reinstate (mirrors /api/users): suspending
+    // stashes the pre-suspension role in previous_role; reinstating restores
+    // it instead of hard-coding BRAND (202611081000_users_previous_role).
+    const patch: Record<string, unknown> = { role: targetRole };
+    if (before?.role) {
+      if (targetRole === "SUSPENDED") {
+        if (before.role !== "SUSPENDED") {
+          patch.previous_role = before.role;
+        }
+      } else if (before.role === "SUSPENDED") {
+        patch.role = before.previous_role ?? "BRAND";
+        patch.previous_role = null;
+      }
+    }
+    const { data: updated, error } = await admin
+      .from("User")
+      .update(patch as any)
+      .eq("id", id)
+      .select("id");
     if (error) throw error;
+    if (!updated || updated.length === 0) {
+      return adminError(request, "Brand not found", 404);
+    }
     await logAdminAction({
       action: "brand.status.update",
       resourceType: "User",
       resourceId: id,
-      before: { role: before?.role },
-      after: { role },
+      before: {
+        role: before?.role,
+        ...(before?.previous_role != null ? { previous_role: before.previous_role } : {}),
+      },
+      after: {
+        role: patch.role,
+        ...(patch.previous_role !== undefined ? { previous_role: patch.previous_role } : {}),
+      },
       request,
     });
-    if (before?.role !== role) {
-      if (role === "SUSPENDED") {
+    if (before?.role !== patch.role) {
+      if (patch.role === "SUSPENDED") {
         await notifyUser({
           userId: id,
           type: "ACCOUNT_UPDATE",

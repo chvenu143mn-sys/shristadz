@@ -3,7 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { clampInt, clampLimit, escapeIlike, isInSet, VIDEO_STATUSES } from "@/lib/validate";
+import { clampInt, clampLimit, escapeIlike, isInSet, VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 
@@ -126,6 +126,9 @@ export async function PATCH(request: NextRequest) {
       .select('status, "creatorId", title')
       .eq("id", id)
       .maybeSingle();
+    if (before && !videoTransitionOk(before.status, nextStatus)) {
+      return adminError(request, `Cannot move video from ${before.status} to ${nextStatus}`, 400);
+    }
     // `.select("id")` so a mistyped/stale id answers 404 instead of a green
     // "updated" toast and an audit row for a write that touched 0 rows.
     const { data: updated, error } = await admin

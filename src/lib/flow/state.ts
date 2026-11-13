@@ -20,7 +20,6 @@ export type FlowStatus =
   | "AUTH_ERROR"
   | "UNAUTHENTICATED"
   | "MFA_REQUIRED"
-  | "ONBOARDING_REQUIRED"
   | "ONBOARDING_COMPLETE"
   | "CREATOR_SUBSCRIPTION_REQUIRED"
   | "CREATOR_SETUP_REQUIRED"
@@ -29,14 +28,6 @@ export type FlowStatus =
 export type OnboardingStep = "welcome" | "interests" | "username" | "creator-intent";
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = ["welcome", "interests", "username", "creator-intent"];
-
-/**
- * Required onboarding steps: interests (content-type preferences for feed algo)
- * and username (unique handle needed for profile URLs, @mentions, etc.).
- * The intro slides are marketing and the creator prompt is optional  -  neither
- * blocks a user. "Skip for now" on interests counts as completion.
- */
-export const REQUIRED_ONBOARDING_STEPS: readonly OnboardingStep[] = ["interests", "username"];
 
 export type FlowState = {
   status: FlowStatus;

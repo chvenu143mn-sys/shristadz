@@ -22,6 +22,26 @@ export const USER_ROLES = new Set(["USER", "CREATOR", "BRAND", "ADMIN", "SUSPEND
 export const VIDEO_STATUSES = new Set(["DRAFT", "PENDING", "PUBLISHED", "REJECTED", "REMOVED", "FLAGGED"]);
 export const REPORT_STATUSES = new Set(["OPEN", "IN_REVIEW", "RESOLVED", "DISMISSED", "ESCALATED"]);
 
+/**
+ * Video status transitions, mirroring the strict deal table. Before this
+ * table the admin API allowed any --> any, so a video could be re-published
+ * from REMOVED or jump DRAFT -> PUBLISHED without review. DELETED is
+ * intentionally absent: it is written only by the purge/account-cleanup
+ * path and must never be reachable from the review UI.
+ */
+export const VIDEO_TRANSITIONS: Record<string, readonly string[]> = {
+  DRAFT: ["PENDING", "REJECTED", "REMOVED"],
+  PENDING: ["PUBLISHED", "REJECTED", "REMOVED"],
+  PUBLISHED: ["FLAGGED", "REMOVED", "REJECTED"],
+  FLAGGED: ["PUBLISHED", "REJECTED", "REMOVED"],
+  REJECTED: ["PENDING", "REMOVED"],
+  REMOVED: ["PENDING"],
+};
+
+export function videoTransitionOk(from: string, to: string): boolean {
+  return (VIDEO_TRANSITIONS[from] ?? []).includes(to);
+}
+
 export const DEAL_STATUSES = new Set(["DRAFT", "PENDING_REVIEW", "ACTIVE", "EXPIRED", "ARCHIVED"]);
 
 export const DEAL_TRANSITIONS: Record<string, readonly string[]> = {

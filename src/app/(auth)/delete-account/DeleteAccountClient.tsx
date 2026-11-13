@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, CalendarClock } from "lucide-react";
 import { useToast } from "@/lib/ui/Toast";
-import { requestAccountDeletion, cancelAccountDeletion } from "@/lib/account-lifecycle";
+import { useAccountDeletionFlow } from "@/features/settings/account-deletion-flow";
 import { signOut } from "@/lib/supabase/actions";
 import { resetAnalytics } from "@/services/analytics";
 import { invalidateFlowRole } from "@/lib/flow/client-role";
@@ -13,44 +13,34 @@ import { AuthBrand } from "@/features/auth/AuthShared";
 import "@/features/auth/auth.css";
 
 export default function DeleteAccountClient({
-  status,
-  purgeAt,
+  status: initialStatus,
+  purgeAt: initialPurgeAt,
 }: {
   status: string;
   purgeAt: string | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const { status, purgeAt, busy, error, requestDeletion, cancelDeletion } = useAccountDeletionFlow({
+    initialStatus,
+    initialPurgeAt,
+  });
   const [stage, setStage] = useState<"info" | "confirm">(status === "DELETION_PENDING" ? "confirm" : "info");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
 
   const purgeDate = purgeAt
     ? new Date(purgeAt).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
     : null;
 
   async function onRequest() {
-    setBusy(true);
-    setError("");
-    const res = await requestAccountDeletion();
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error ?? "Couldn't start deletion. Try again.");
-      return;
-    }
+    const ok = await requestDeletion();
+    if (!ok) return;
     setStage("confirm");
     router.refresh();
   }
 
   async function onCancel() {
-    setBusy(true);
-    setError("");
-    const res = await cancelAccountDeletion();
-    setBusy(false);
-    if (!res.ok) {
-      setError(res.error ?? "Couldn't cancel. Try again.");
-      return;
-    }
+    const ok = await cancelDeletion();
+    if (!ok) return;
     toast("Deletion cancelled. Your account is back");
     router.refresh();
   }

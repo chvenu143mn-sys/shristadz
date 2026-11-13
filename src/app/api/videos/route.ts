@@ -366,9 +366,6 @@ export async function POST(request: Request) {
       p_audience: audience,
       p_caption_url: captionUrl ?? undefined,
       p_hashtags: pHashtags.length > 0 ? pHashtags : undefined,
-      // Scheduled publishing has no worker: a PENDING video with a
-      // scheduledAt would never flip to PUBLISHED, so nothing may set one.
-      p_scheduled_at: undefined,
     });
 
     if (error) {

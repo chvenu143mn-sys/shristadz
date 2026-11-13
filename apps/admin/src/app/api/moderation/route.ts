@@ -3,7 +3,7 @@ import { adminError } from "@/lib/api-error";
 import { logAdminAction } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdminWithRateLimit } from "@/lib/session";
-import { isInSet, VIDEO_STATUSES } from "@/lib/validate";
+import { isInSet, VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 
@@ -119,6 +119,9 @@ export async function PATCH(request: NextRequest) {
       .select('status, "creatorId", title')
       .eq("id", id)
       .maybeSingle();
+    if (before && !videoTransitionOk(before.status, nextStatus)) {
+      return adminError(request, `Cannot move video from ${before.status} to ${nextStatus}`, 400);
+    }
     const { data: updated, error } = await admin.from("Video").update({ status: nextStatus }).eq("id", id).select("id");
     if (error) throw error;
     if (!updated || updated.length === 0) {

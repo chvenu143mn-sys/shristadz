@@ -172,7 +172,7 @@ export default function CreatorWorkspaceClient({
                   </span>
                 </div>
                 <p style={{ margin: "4px 0 0", fontSize: 14, color: C.ink3 }}>
-                  @{user.username} · Creator workspace
+                  @{user.username} · {subscription.plan} plan
                 </p>
               </div>
             </div>

@@ -52,7 +52,7 @@ export default async function BrandManagePage() {
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 24 }}>
         <div>
           <h1 style={{ fontSize: 30, lineHeight: 1.15, fontWeight: 750, letterSpacing: "-0.025em", margin: "0 0 6px" }}>
-            Brand workspace
+            Manage your brand
           </h1>
           <p style={{ fontSize: 14, color: C.ink3, margin: 0 }}>
             @{user.username}
@@ -134,15 +134,13 @@ export default async function BrandManagePage() {
           </span>
           <ArrowUpRight size={18} strokeWidth={2} aria-hidden />
         </Link>
-        {!profileComplete && (
-          <Link href="/brand/application" style={actionLink}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
-              <FileText size={18} strokeWidth={2} aria-hidden />
-              Complete your brand profile
-            </span>
-            <ArrowUpRight size={18} strokeWidth={2} aria-hidden />
-          </Link>
-        )}
+        <Link href="/brand/application" style={actionLink}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+            <FileText size={18} strokeWidth={2} aria-hidden />
+            Brand application
+          </span>
+          <ArrowUpRight size={18} strokeWidth={2} aria-hidden />
+        </Link>
       </section>
 
       {process.env.NEXT_PUBLIC_ANALYTICS_PREVIEW === "true" && (

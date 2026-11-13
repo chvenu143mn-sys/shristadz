@@ -234,10 +234,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <RouteTransition />
           <PersistentChrome />
+          {/* Must stay inside <Providers>: AppUpdater calls useToast(), which
+              requires the ToastProvider context. */}
+          <PwaDeferred />
         </Providers>
         <VitalsReporter />
         <SpeedInsights />
-        <PwaDeferred />
       </body>
     </html>
   );

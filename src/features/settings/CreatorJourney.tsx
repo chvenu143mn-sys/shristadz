@@ -105,7 +105,7 @@ function StepPill({ label, active, done }: { label: string; active?: boolean; do
 export default function CreatorJourney(props: CreatorJourneyProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const { subscription, quota, plans, prefill, isMinor } = props;
+  const { subscription, quota, plans, prefill, isMinor, isCreator } = props;
 
   const paidEntitled = subscription.status === "ACTIVE" && subscription.plan !== "FREE";
   const freeEntry = props.approved && !paidEntitled;
@@ -125,6 +125,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
   const [applyFormOpen, setApplyFormOpen] = useState(false);
   const [checkoutGuardianConsent, setCheckoutGuardianConsent] = useState(false);
   const [consentPendingPlan, setConsentPendingPlan] = useState<PlanId | null>(null);
+  const [freeNotReady, setFreeNotReady] = useState(false);
 
   async function startCheckout(targetPlanId: PlanId) {
     setBusyPlan(targetPlanId);
@@ -202,7 +203,16 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
     }
   }
 
-  const startFree = () => router.push("/creator/workspace");
+  const startFree = () => {
+    // The workspace is gated on creator capability; pushing blind would bounce
+    // (workspace → /become-creator → here) and look like a dead button. So
+    // open it only when it can open, otherwise say why in place.
+    if (isCreator) {
+      router.push("/creator/workspace");
+    } else {
+      setFreeNotReady(true);
+    }
+  };
 
   // Minors must confirm guardian consent before a paid checkout starts. The
   // prompt is hidden until they actually try to buy, so the plan page stays
@@ -352,6 +362,12 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
             <p style={{ ...t.small, marginTop: 20, color: C.ink3 }}>
               You will only be charged when you choose a paid plan. Free stays free.
             </p>
+            {freeNotReady && (
+              <p role="status" style={{ ...t.small, marginTop: 12, color: C.ink2 }}>
+                Your Free plan is active. Your creator workspace opens once your creator
+                application is approved.
+              </p>
+            )}
           </section>
         </>
       )}

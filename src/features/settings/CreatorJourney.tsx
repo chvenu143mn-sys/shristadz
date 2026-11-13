@@ -124,6 +124,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
   const [busyPlan, setBusyPlan] = useState<PlanId | null>(null);
   const [applyFormOpen, setApplyFormOpen] = useState(false);
   const [checkoutGuardianConsent, setCheckoutGuardianConsent] = useState(false);
+  const [consentPendingPlan, setConsentPendingPlan] = useState<PlanId | null>(null);
 
   async function startCheckout(targetPlanId: PlanId) {
     setBusyPlan(targetPlanId);
@@ -202,6 +203,17 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
   }
 
   const startFree = () => router.push("/creator/workspace");
+
+  // Minors must confirm guardian consent before a paid checkout starts. The
+  // prompt is hidden until they actually try to buy, so the plan page stays
+  // clean; once ticked, the checkout proceeds immediately.
+  const requestCheckout = async (plan: PlanId) => {
+    if (isMinor && !checkoutGuardianConsent) {
+      setConsentPendingPlan(plan);
+      return;
+    }
+    await startCheckout(plan);
+  };
 
   const planCard = (id: PlanId) => plans.find((p) => p.id === id);
   const silver = planCard("PRO");
@@ -285,7 +297,6 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
             <p style={{ ...t.body, maxWidth: 640 }}>Start free, upgrade when you are ready. You can switch or cancel at any time.</p>
           </section>
           <section style={{ marginTop: 36 }}>
-            <MinorConfirmation value={checkoutGuardianConsent} onChange={setCheckoutGuardianConsent} minor={isMinor} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 28 }}>
               <TierCard
                 name={free?.nameOverride ?? "Free"}
@@ -305,7 +316,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
                 cta="Choose Silver"
                 badge="Recommended"
                 busy={busyPlan === "PRO"}
-                onCta={() => void startCheckout("PRO")}
+                onCta={() => void requestCheckout("PRO")}
               />
               <TierCard
                 name={gold?.nameOverride ?? "Gold"}
@@ -315,10 +326,29 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
                 cta="Choose Gold"
                 badge={null}
                 busy={busyPlan === "GOLD"}
-                onCta={() => void startCheckout("GOLD")}
+                onCta={() => void requestCheckout("GOLD")}
               />
             </div>
             {checkoutError && <p role="alert" style={{ ...t.small, marginTop: 20, color: C.error }}>{checkoutError}</p>}
+            {consentPendingPlan && !checkoutGuardianConsent && (
+              <div style={{ marginTop: 20 }}>
+                <p style={{ ...t.small, marginBottom: 8, color: C.ink2 }}>
+                  Guardian confirmation is required before purchasing a paid plan.
+                </p>
+                <MinorConfirmation
+                  value={checkoutGuardianConsent}
+                  onChange={(v) => {
+                    setCheckoutGuardianConsent(v);
+                    if (v && consentPendingPlan) {
+                      const plan = consentPendingPlan;
+                      setConsentPendingPlan(null);
+                      void startCheckout(plan);
+                    }
+                  }}
+                  minor={isMinor}
+                />
+              </div>
+            )}
             <p style={{ ...t.small, marginTop: 20, color: C.ink3 }}>
               You will only be charged when you choose a paid plan. Free stays free.
             </p>
@@ -339,9 +369,6 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
             </div>
           </section>
           <section style={{ marginTop: 32 }}>
-            {paidEntitled && (
-              <MinorConfirmation value={checkoutGuardianConsent} onChange={setCheckoutGuardianConsent} minor={isMinor} />
-            )}
             <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
               <button type="button" onClick={() => router.push("/creator/workspace")} style={primary}>
                 Open workspace
@@ -351,11 +378,30 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
                   Upgrade
                 </button>
               ) : (
-                <button type="button" onClick={() => void startCheckout("GOLD")} style={ghost} disabled={busyPlan !== null}>
+                <button type="button" onClick={() => void requestCheckout("GOLD")} style={ghost} disabled={busyPlan !== null}>
                   {busyPlan === "GOLD" ? "Starting…" : "Switch to Gold"}
                 </button>
               )}
             </div>
+            {consentPendingPlan && !checkoutGuardianConsent && (
+              <div style={{ marginTop: 20 }}>
+                <p style={{ ...t.small, marginBottom: 8, color: C.ink2 }}>
+                  Guardian confirmation is required before upgrading to a paid plan.
+                </p>
+                <MinorConfirmation
+                  value={checkoutGuardianConsent}
+                  onChange={(v) => {
+                    setCheckoutGuardianConsent(v);
+                    if (v && consentPendingPlan) {
+                      const plan = consentPendingPlan;
+                      setConsentPendingPlan(null);
+                      void startCheckout(plan);
+                    }
+                  }}
+                  minor={isMinor}
+                />
+              </div>
+            )}
           </section>
         </>
       )}

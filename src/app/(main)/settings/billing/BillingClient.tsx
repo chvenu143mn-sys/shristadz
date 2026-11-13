@@ -150,6 +150,7 @@ export default function BillingClient(props: BillingClientProps) {
   const [purchaseState, setPurchaseState] = useState<PurchaseState>({ kind: "idle" });
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [guardianConsent, setGuardianConsent] = useState(false);
+  const [consentPendingCard, setConsentPendingCard] = useState<PlanId | null>(null);
   const [planChangePlan, setPlanChangePlan] = useState<PlanId | null>(null);
   const [pendingPlanChange, setPendingPlanChange] = useState<{
     toPlan: string;
@@ -183,6 +184,13 @@ export default function BillingClient(props: BillingClientProps) {
     : null;
 
   const handleCheckout = (targetPlanId: PlanId) => {
+    // Minors must confirm guardian consent before a paid checkout starts. The
+    // prompt stays hidden until they actually try to buy, so the plan page
+    // never shows a stray consent line; once ticked, checkout proceeds.
+    if (props.isMinor && !guardianConsent) {
+      setConsentPendingCard(targetPlanId);
+      return;
+    }
     setPurchaseState({ kind: "checkout_starting", plan: targetPlanId });
     setCheckoutError(null);
     void startCheckout(targetPlanId);
@@ -524,7 +532,23 @@ export default function BillingClient(props: BillingClientProps) {
           props.approved &&
           (props.intent !== "creator" || props.isCreator) && (
           <>
-            <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} minor={props.isMinor} />
+            {consentPendingCard && !guardianConsent && (
+              <div className="st-planNote" style={{ marginTop: 16 }}>
+                <p>Guardian confirmation is required before purchasing a paid plan.</p>
+                <MinorConfirmation
+                  value={guardianConsent}
+                  onChange={(v) => {
+                    setGuardianConsent(v);
+                    if (v && consentPendingCard) {
+                      const plan = consentPendingCard;
+                      setConsentPendingCard(null);
+                      handleCheckout(plan);
+                    }
+                  }}
+                  minor={props.isMinor}
+                />
+              </div>
+            )}
             <PlanGrid
               plans={props.plans}
               purchasable={props.purchasable}

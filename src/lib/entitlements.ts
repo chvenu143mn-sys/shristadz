@@ -76,8 +76,15 @@ export function currentPeriod(now: Date = new Date()): string {
   return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/** UsageCounter row for the current month; a missing row means zero used. */
-async function videoUploadUsage(userId: string, limit: number): Promise<{ used: number; limit: number; remaining: number }> {
+/**
+ * Raw used-count for the current month.
+ *
+ * Split out from getRemainingVideoQuota because the counter row does NOT
+ * depend on the plan - only the LIMIT does. That makes the read eligible to
+ * run in parallel with the plan lookup instead of queueing behind it, which
+ * takes one round trip off the serial path of every authenticated page render.
+ */
+export async function readVideoUploadUsage(userId: string): Promise<number> {
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("UsageCounter")
@@ -88,8 +95,12 @@ async function videoUploadUsage(userId: string, limit: number): Promise<{ used: 
     .maybeSingle();
 
   if (error) throw error;
+  return typeof data?.used === "number" ? data.used : 0;
+}
 
-  const used = typeof data?.used === "number" ? data.used : 0;
+/** UsageCounter row for the current month; a missing row means zero used. */
+async function videoUploadUsage(userId: string, limit: number): Promise<{ used: number; limit: number; remaining: number }> {
+  const used = await readVideoUploadUsage(userId);
   return { used, limit, remaining: Math.max(0, limit - used) };
 }
 

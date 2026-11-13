@@ -1,40 +1,75 @@
-"use client";
-
 import { useEffect } from "react";
 
 /**
- * Cold-start warmer.
- *
- * On Vercel Hobby every serverless function goes cold after idle, so the very
- * first interaction after a fresh visit can pay a multi-second cold boot.
  * After first paint, fire low-priority requests to the most-used API
  * functions so the user's first taps land on warm instances. Fire-and-forget,
  * never blocks rendering, and is entirely best-effort.
+ *
+ * WHY THE LIST IS SMALLER THAN IT COULD BE:
+ *
+ * Vercel builds ONE serverless function PER ROUTE, so each endpoint below is
+ * its own lambda with its own scale-to-zero timer. BUT the page itself
+ * already fetches the boot-critical endpoints (/api/feed, /api/content,
+ * /api/version, /api/me) — warming duplicates of those only adds parallel
+ * requests to the critical path on slow connections. The list below is
+ * therefore the non-overlapping secondary surfaces only: the tabs the user
+ * reaches AFTER the feed (discover, trending, products, suggestions, deals,
+ * saved, alerts, notifications).
+ *
+ * WHY IT REPEATS:
+ *
+ * A one-shot warm only protects the first few minutes of a session. The
+ * re-warm interval is shorter than the scale-to-zero window, so an open tab
+ * keeps the lambdas it is about to use warm. It is skipped entirely while the
+ * tab is hidden or offline, so a backgrounded tab costs nothing.
  */
+const WARM_URLS = [
+  // Discovery + commerce surfaces (all non-overlapping with page boot)
+  "/api/categories",
+  "/api/suggestions",
+  "/api/trending",
+  "/api/products",
+  // Authenticated surfaces
+  "/api/notifications?limit=1",
+  "/api/saved?limit=1",
+  "/api/alerts",
+  "/api/deals?limit=1",
+];
+
+/** Re-warm interval. Kept under the scale-to-zero window so an open tab
+ *  never sees a cold lambda. */
+const REWARM_INTERVAL_MS = 15 * 60_000;
+
 export function ColdStartWarm() {
   useEffect(() => {
+    let cancelled = false;
+
     const run = () => {
-      // Route owners: /api/version (version API), /api/content (content
-      // lookup, `src/app/api/content`), /api/feed (feed data, `src/app/api/feed`).
-      const warm = [
-        "/api/version",
-        "/api/content?keys=site.name",
-        "/api/feed?limit=1",
-      ];
-      for (const url of warm) {
+      if (cancelled) return;
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      for (const url of WARM_URLS) {
         fetch(url, { cache: "no-store", credentials: "same-origin" }).catch(() => {});
       }
     };
 
-    const idle = (window as { requestIdleCallback?: (cb: () => void) => number })
-      .requestIdleCallback;
-    if (idle) {
-      const id = idle(run);
-      return () => (window as { cancelIdleCallback?: (id: number) => void })
-        .cancelIdleCallback?.(id);
-    }
-    const t = setTimeout(run, 2500);
-    return () => clearTimeout(t);
+    const schedule = () => {
+      const idle = (window as { requestIdleCallback?: (cb: () => void) => number })
+        .requestIdleCallback;
+      if (idle) {
+        idle(run);
+      } else {
+        setTimeout(run, 2500);
+      }
+    };
+
+    const interval = setInterval(schedule, REWARM_INTERVAL_MS);
+    schedule();
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, []);
 
   return null;

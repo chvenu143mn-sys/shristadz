@@ -53,6 +53,10 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/mfa-session", () => ({ readVerifiedMfaSession: h.readVerifiedMfaSession }));
 vi.mock("@/lib/entitlements", () => ({
   getRemainingVideoQuota: vi.fn(async () => ({ used: 0, limit: 4, remaining: 4 })),
+  // The usage-counter read is issued in parallel with the flow RPC and the
+  // LIMIT is applied afterwards, so the mock exposes the raw used-count.
+  readVideoUploadUsage: vi.fn(async () => 0),
+  entitlementsFor: vi.fn(() => ({ videoLimit: 4 })),
   hasCreatorCapability: vi.fn(async () => false),
   subscriptionFromPlanRow: vi.fn((plan: unknown, status: unknown) => ({
     plan: plan ?? "FREE",

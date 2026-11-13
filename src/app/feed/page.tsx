@@ -6,7 +6,6 @@ import { transformApiVideo, type RawVideo } from "@/features/feed/mappers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { requestHasSession } from "@/lib/cookies";
 import { getFlowState } from "@/lib/flow/server";
 import { resolveFeedTab } from "@/lib/navigation";
 import "@/features/feednext/feednext.css";
@@ -86,8 +85,14 @@ export default async function FeedPage({
     );
   }
 
-  const hasSession = await requestHasSession();
   const flow = await getFlowState();
+
+  // The flow gate already verified the session (verifyAuthUser) and resolved
+  // the user id. Re-reading it here with a second createClient()+getUser()
+  // cost an extra GoTrue round trip on every feed render for zero new
+  // information - the flow state IS the authoritative answer.
+  const hasSession = flow.status !== "UNAUTHENTICATED";
+  const flowUserId = flow.userId;
 
   const feedParams = new URLSearchParams();
   if (tab === "following") feedParams.set("tab", "following");
@@ -96,20 +101,10 @@ export default async function FeedPage({
   // not performed twice per cold request (session + feed).
   let viewerForFeed: { id: string } | null = null;
   if (tab === "following" || hasSession) {
-    try {
-      const supabase = await createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (tab === "following" && !user) {
-        redirect(`/login?redirect=${encodeURIComponent("/feed?tab=following")}`);
-      }
-      viewerForFeed = user ? { id: user.id } : null;
-    } catch {
-      // Session lookup must never crash the feed render; loadFeed already
-      // tolerates a null viewer (anonymous fallback).
-      viewerForFeed = null;
+    if (tab === "following" && !flowUserId) {
+      redirect(`/login?redirect=${encodeURIComponent("/feed?tab=following")}`);
     }
+    viewerForFeed = flowUserId ? { id: flowUserId } : null;
   }
 
   const fallback = { videos: [], viewerId: null, nextCursor: undefined };
@@ -118,8 +113,18 @@ export default async function FeedPage({
     return fallback;
   })) ?? fallback;
 
+  const firstVideo = videos[0] as RawVideo | undefined;
+
   return (
     <>
+      {/* LCP preload: the first video's thumbnail is the largest visible
+          element on the feed. React 19 hoists <link rel="preload"> into
+          <head>, so the browser starts fetching it at high priority while the
+          JS bundles are still downloading - it no longer waits for the feed
+          to hydrate and paint. */}
+      {firstVideo?.thumbnailUrl && (
+        <link rel="preload" as="image" href={firstVideo.thumbnailUrl} fetchPriority="high" />
+      )}
       <section className="fn-sr" aria-labelledby="feed-heading">
         <h1 id="feed-heading">Getnayi - Video Product Discovery</h1>
         <p className="sr-only">

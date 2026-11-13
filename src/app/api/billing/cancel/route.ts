@@ -116,6 +116,7 @@ export async function POST(request: Request) {
             Authorization: `Basic ${auth}`,
             "X-Razorpay-Idempotency-Key": idempotencyKey,
           },
+          signal: AbortSignal.timeout(8_000),
         }
       );
 

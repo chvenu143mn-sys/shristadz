@@ -4,8 +4,21 @@ import type { FeedVideo } from "@/types/feed";
 import type { FeedInteractions } from "../../interactions";
 import type { SheetState } from "../types";
 import { AuthSheet } from "../../components/AuthSheet";
-import { CommentsSheet } from "../../components/CommentsSheet";
-import { ProductSheet } from "../../components/ProductSheet";
+import dynamic from "next/dynamic";
+
+/**
+ * Comments and product sheets are only mounted after an explicit tap, so
+ * their modules are split off the initial feed bundle and fetched on first
+ * open instead of at boot (both render video players/carousels on open).
+ */
+const CommentsSheet = dynamic(() =>
+  import("../../components/CommentsSheet").then((m) => ({ default: m.CommentsSheet })),
+  { ssr: false }
+);
+const ProductSheet = dynamic(() =>
+  import("../../components/ProductSheet").then((m) => ({ default: m.ProductSheet })),
+  { ssr: false }
+);
 
 type FeedSheetsProps = {
   sheet: SheetState;

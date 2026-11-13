@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import type { FullAnalytics } from "@/lib/analytics/payload";
 import { colors as C } from "@/design-system";
@@ -29,6 +30,7 @@ function fmtWatch(sec: number): string {
 
 export function AllVideos({ data }: { data: FullAnalytics }) {
   const [metric, setMetric] = useState<MetricKey>("views");
+  const router = useRouter();
 
   const rows = useMemo(() => {
     const val = (v: (typeof data.top)[number]): number =>
@@ -79,7 +81,7 @@ export function AllVideos({ data }: { data: FullAnalytics }) {
               <tr
                 key={v.videoId}
                 className="cursor-pointer border-b border-line/50 last:border-0 hover:bg-surface-2"
-                onClick={() => (window.location.href = `/settings/media/${v.videoId}/analytics`)}
+                onClick={() => router.push(`/settings/media/${v.videoId}/analytics`)}
               >
                 <td className="px-5 py-3">
                   <span className="font-semibold text-ink">{v.title || "Untitled video"}</span>

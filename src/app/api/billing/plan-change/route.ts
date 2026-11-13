@@ -178,6 +178,7 @@ const resolved = resolveRazorpayPlan(toPlanId, currentCycle);
           body: JSON.stringify({
             plan_id: targetRazorpayPlanId,
           }),
+          signal: AbortSignal.timeout(8_000),
         }
       );
 

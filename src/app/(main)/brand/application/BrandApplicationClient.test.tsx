@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { pushMock, replaceMock, trackEventMock } = vi.hoisted(() => ({
@@ -8,7 +8,7 @@ const { pushMock, replaceMock, trackEventMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock, replace: replaceMock, back: vi.fn() }),
+  useRouter: () => ({ push: pushMock, replace: replaceMock, back: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock("@/hooks/useBack", () => ({ useBack: () => vi.fn() }));
@@ -314,6 +314,43 @@ describe("BrandApplicationClient approved holding", () => {
     expect(offRouteLinks).toEqual([]);
     expect(screen.queryByRole("button", { name: "Start application" })).toBeNull();
     expect(screen.queryByLabelText("Brand name")).toBeNull();
+  });
+
+  it("sends the category SLUG (not display name) when saving the brand profile", async () => {
+    const profileFetch = vi.fn(
+      async (url: unknown, init?: RequestInit): Promise<FetchReply> => {
+        if (String(url) === "/api/brand/profile" && init?.method === "POST") {
+          return { ok: true, status: 200, json: async () => ({ ok: true }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ categories: [] }) };
+      }
+    );
+    vi.stubGlobal("fetch", profileFetch as unknown as typeof fetch);
+
+    render(
+      <BrandApplicationClient
+        {...approvedProps}
+        categories={[
+          { id: "c1", slug: "home", name: "Home & Decor" },
+          { id: "c2", slug: "tech", name: "Tech & Gadgets" },
+        ]}
+      />
+    );
+    await flush();
+
+    fireEvent.change(screen.getByLabelText(/brand name/i), { target: { value: "Zara Home" } });
+    fireEvent.change(screen.getByLabelText(/category/i), { target: { value: "home" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save brand profile" }));
+
+    await waitFor(() => {
+      const post = profileFetch.mock.calls.find(
+        ([u, init]) => String(u) === "/api/brand/profile" && init?.method === "POST"
+      );
+      expect(post).toBeDefined();
+      const body = post?.[1]?.body as FormData | undefined;
+      expect(body?.get("category")).toBe("home");
+      expect(body?.get("brandName")).toBe("Zara Home");
+    });
   });
 
   it("links to the creator workspace only while the converted creator keeps capability", () => {

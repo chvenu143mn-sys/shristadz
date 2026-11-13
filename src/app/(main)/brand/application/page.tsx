@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { brandState, getAccountPaths } from "@/lib/account-paths";
 import { hasCreatorCapability } from "@/lib/entitlements";
+import { isMinorAccount } from "@/lib/minor-guard";
 import { colors as C, radius as R } from "@/design-system";
 import { BrandApplicationClient, type BrandApplicationView } from "./BrandApplicationClient";
 
@@ -43,6 +44,8 @@ export default async function BrandApplicationPage({
   }
 
   const creatorCapability = view === "approved" ? await hasCreatorCapability(user.id, paths.role) : false;
+
+  const isMinor = await isMinorAccount(supabase, user.id);
 
   const { data: categoriesData, error: categoriesError } = await supabase.from("Category").select("id, slug, name").order("name");
   const categories: Category[] = categoriesError ? [] : (Array.isArray(categoriesData) ? categoriesData : []);
@@ -94,6 +97,7 @@ export default async function BrandApplicationPage({
         application={application}
         email={user.email}
         categories={categories}
+        isMinor={isMinor}
         initial={{
           brandRow,
           creatorCapability,

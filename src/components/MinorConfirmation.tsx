@@ -15,12 +15,19 @@ import { ConsentContext } from "@/providers/consent-context";
 export function MinorConfirmation({
   value,
   onChange,
+  minor,
 }: {
   value: boolean;
   onChange: (v: boolean) => void;
+  /**
+   * Server-computed under-18 flag. When provided, it is authoritative and
+   * overrides the async consent-context read, so the checkbox renders even if
+   * the /api/me fetch has not resolved (or a provider race left isMinor false).
+   */
+  minor?: boolean;
 }) {
   const ctx = useContext(ConsentContext);
-  const isMinor = ctx?.isMinor ?? false;
+  const isMinor = minor ?? ctx?.isMinor ?? false;
   if (!isMinor) return null;
 
   return (

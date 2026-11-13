@@ -19,6 +19,8 @@ import {
   canSeeBilling,
 } from "@/lib/account-paths";
 import { INTRO_OFFERS, STANDARD_PRICE_PAISE, toPlanOffer, type PlanOffer } from "@/lib/plan-presentation";
+import { createClient } from "@/lib/supabase/server";
+import { isMinorAccount } from "@/lib/minor-guard";
 import BillingClient from "./BillingClient";
 import CreatorJourney from "@/features/settings/CreatorJourney";
 
@@ -163,6 +165,11 @@ export default async function BillingPage({
     brandApplication: paths.brandApplication,
   });
 
+  // Server-computed under-18 flag. The creator/checkout forms gate on it and
+  // need the guardian checkbox to render deterministically — independent of
+  // the async /api/me consent-provider read.
+  const isMinor = await isMinorAccount(await createClient(), user!.id);
+
   // The checklist shown first to an unapproved visitor: their real application
   // state for each path, straight from the account contract.
   const application = {
@@ -185,6 +192,7 @@ export default async function BillingPage({
         approved={approved}
         creatorPath={application.creator}
         isCreator={isCreator}
+        isMinor={isMinor}
         prefill={{ name: user!.name ?? null, email: user!.email }}
       />
     );
@@ -199,6 +207,7 @@ export default async function BillingPage({
       purchasable={purchasable}
       introHints={introHints}
       prefill={{ name: user!.name ?? null, email: user!.email }}
+      isMinor={isMinor}
       config={{
         eyebrow: config.eyebrow,
         headline: config.headline,

@@ -45,6 +45,7 @@ export function CreatorApplication({
   onCheckout,
   plans,
   approved,
+  isMinor,
 }: {
   subscriptionPlan: string;
   subscriptionStatus: string;
@@ -58,6 +59,8 @@ export function CreatorApplication({
    * same page promises "you are never charged before then".
    */
   approved: boolean;
+  /** Server-computed under-18 flag; renders the guardian confirmation checkbox. */
+  isMinor?: boolean;
 }) {
   const { toast } = useToast();
   type Phase = "plan" | "form" | "submitted" | "review";
@@ -582,7 +585,7 @@ export function CreatorApplication({
         </div>
 
         <div className="au-onboardingFooter">
-          <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} />
+          <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} minor={isMinor} />
           <button
             type="button"
             onClick={handleApply}

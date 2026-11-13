@@ -45,6 +45,8 @@ export interface BillingClientProps {
   };
   intent: "creator" | null;
   isCreator: boolean;
+  /** Server-computed under-18 flag; renders the guardian confirmation checkbox. */
+  isMinor?: boolean;
   /**
    * Whether this account is an approved creator or brand. Server-computed by
    * `canSeeBilling`, the same predicate the settings nav uses to decide whether
@@ -348,7 +350,7 @@ export default function BillingClient(props: BillingClientProps) {
 
       <div className="st-shell st-price">
         <PurchaseStateBanner purchaseState={purchaseState} effectiveCycle={effectiveCycle} />
-        <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} />
+        <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} minor={props.isMinor} />
 
         {/* A live pending row makes /api/billing/checkout answer 409. Say so
             here, before the customer clicks Buy and meets an unexplained
@@ -574,6 +576,7 @@ export default function BillingClient(props: BillingClientProps) {
             onCheckout={handleCheckout}
             plans={props.plans}
             approved={props.approved}
+            isMinor={props.isMinor}
           />
         )}
 

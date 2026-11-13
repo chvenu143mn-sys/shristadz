@@ -26,6 +26,8 @@ interface CreatorJourneyProps {
   approved: boolean;
   creatorPath: CreatorPathRow;
   isCreator: boolean;
+  /** Server-computed under-18 flag; renders the guardian confirmation checkbox. */
+  isMinor?: boolean;
   prefill: { name: string | null; email: string };
 }
 
@@ -103,7 +105,7 @@ function StepPill({ label, active, done }: { label: string; active?: boolean; do
 export default function CreatorJourney(props: CreatorJourneyProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const { subscription, quota, plans, prefill } = props;
+  const { subscription, quota, plans, prefill, isMinor } = props;
 
   const paidEntitled = subscription.status === "ACTIVE" && subscription.plan !== "FREE";
   const freeEntry = props.approved && !paidEntitled;
@@ -223,7 +225,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
         })}
       </div>
 
-      <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} />
+      <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} minor={isMinor} />
 
       {phase === "none" && (
         applyFormOpen ? (
@@ -231,6 +233,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
             mode="create"
             onDone={() => { setApplyFormOpen(false); router.refresh(); }}
             onCancel={() => setApplyFormOpen(false)}
+            guardianConsent={guardianConsent}
           />
         ) : (
           <Landing onApply={() => setApplyFormOpen(true)} />
@@ -262,6 +265,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
               mode="resubmit"
               onDone={() => { setApplyFormOpen(false); router.refresh(); }}
               onCancel={() => setApplyFormOpen(false)}
+              guardianConsent={guardianConsent}
             />
           ) : (
             <>
@@ -435,7 +439,7 @@ interface CategoryOpt {
   name: string;
 }
 
-function ApplicationForm({ mode, onDone, onCancel }: { mode: "create" | "resubmit"; onDone: () => void; onCancel: () => void }) {
+function ApplicationForm({ mode, onDone, onCancel, guardianConsent }: { mode: "create" | "resubmit"; onDone: () => void; onCancel: () => void; guardianConsent: boolean }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<CategoryOpt[]>([]);
@@ -521,7 +525,10 @@ function ApplicationForm({ mode, onDone, onCancel }: { mode: "create" | "resubmi
       const res = await fetch("/api/creator/application", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(check.value),
+        body: JSON.stringify({
+          ...check.value,
+          ...(guardianConsent ? { guardianConsent: true } : {}),
+        }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {

@@ -39,6 +39,8 @@ type BrandApplicationClientProps = {
   application: BrandApplicationRecord | null;
   email: string;
   categories?: Category[];
+  /** Server-computed under-18 flag; renders the guardian confirmation checkbox. */
+  isMinor?: boolean;
   initial?: {
     brandRow?: BrandPathRow | null;
     creatorCapability?: boolean;
@@ -111,6 +113,7 @@ export function BrandApplicationClient({
   application,
   email,
   categories = [],
+  isMinor,
   initial,
 }: BrandApplicationClientProps) {
   const router = useRouter();
@@ -283,6 +286,15 @@ export function BrandApplicationClient({
     form.category && !effectiveCategories.includes(form.category)
       ? [form.category, ...effectiveCategories]
       : effectiveCategories;
+
+  // The profile API resolves categories by SLUG (GET /api/brand/profile →
+  // getCategoryBySlug), so the profile select must send slugs, not display
+  // names. The application form keeps sending names — submit_brand_application
+  // stores the free-text category.
+  const profileCategoryOptions =
+    categories.length > 0
+      ? categories.map((c) => ({ value: c.slug, label: c.name }))
+      : categoriesList.map((name) => ({ value: name, label: name }));
 
   const summary = submitted ?? application;
   const brandRow = initial?.brandRow ?? null;
@@ -484,7 +496,7 @@ export function BrandApplicationClient({
                 </div>
 
                 <div className="au-field">
-                  <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} />
+                  <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} minor={isMinor} />
                 </div>
                 <button type="submit" disabled={busy} className="au-btn au-btn--primary">
                   {busy ? "Submitting..." : "Submit application"}
@@ -580,9 +592,9 @@ export function BrandApplicationClient({
                           onChange={(event) => updateProfile("category", event.target.value)}
                         >
                           <option value="">Choose a category</option>
-                          {effectiveCategories.map((category) => (
-                            <option key={category} value={category}>
-                              {category}
+                          {profileCategoryOptions.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
                             </option>
                           ))}
                         </select>

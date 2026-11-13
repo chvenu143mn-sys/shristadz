@@ -113,6 +113,7 @@ export async function isPendingSubscriptionUnpayable(subscriptionId: string): Pr
     const res = await fetch(`https://api.razorpay.com/v1/subscriptions/${subscriptionId}`, {
       headers: { Authorization: `Basic ${auth}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) return false;
     const body = (await res.json()) as { status?: unknown };
@@ -149,6 +150,7 @@ export async function cancelSubscriptionAtCycleEnd(
       // period end would charge for something they no longer hold.
       body: JSON.stringify({ cancel_at_cycle_end: !opts.immediate }),
       cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
     });
     return res.ok;
   } catch {

@@ -545,7 +545,7 @@ export default function AccountControlClient({
             </p>
             {error && <p className="st-errorText">{error}</p>}
             <div className="st-actionsRow">
-              <button type="button" onClick={() => { setBusy(false); window.location.href = "/feed"; }} className="st-btn st-btn--secondary">
+              <button type="button" onClick={() => { setBusy(false); router.push("/feed"); }} className="st-btn st-btn--secondary">
                 {t["settings.account_pending_continue"]}
               </button>
               <button type="button" onClick={onCancelDeletion} disabled={busy} className="st-btn">

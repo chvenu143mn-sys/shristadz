@@ -147,6 +147,7 @@ async function createRazorpaySubscription(
       "X-Razorpay-Idempotency-Key": idempotencyKey,
     },
     body: JSON.stringify(subscriptionPayload),
+    signal: AbortSignal.timeout(8_000),
   });
 
   if (!response.ok) {

@@ -350,7 +350,6 @@ export default function BillingClient(props: BillingClientProps) {
 
       <div className="st-shell st-price">
         <PurchaseStateBanner purchaseState={purchaseState} effectiveCycle={effectiveCycle} />
-        <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} minor={props.isMinor} />
 
         {/* A live pending row makes /api/billing/checkout answer 409. Say so
             here, before the customer clicks Buy and meets an unexplained
@@ -525,6 +524,7 @@ export default function BillingClient(props: BillingClientProps) {
           props.approved &&
           (props.intent !== "creator" || props.isCreator) && (
           <>
+            <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} minor={props.isMinor} />
             <PlanGrid
               plans={props.plans}
               purchasable={props.purchasable}

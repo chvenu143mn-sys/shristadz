@@ -123,7 +123,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [busyPlan, setBusyPlan] = useState<PlanId | null>(null);
   const [applyFormOpen, setApplyFormOpen] = useState(false);
-  const [guardianConsent, setGuardianConsent] = useState(false);
+  const [checkoutGuardianConsent, setCheckoutGuardianConsent] = useState(false);
 
   async function startCheckout(targetPlanId: PlanId) {
     setBusyPlan(targetPlanId);
@@ -132,7 +132,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId: targetPlanId, cycle: "monthly", ...(guardianConsent ? { guardianConsent: true } : {}) }),
+        body: JSON.stringify({ planId: targetPlanId, cycle: "monthly", ...(checkoutGuardianConsent ? { guardianConsent: true } : {}) }),
       });
       const body = await res.json();
       if (!res.ok) {
@@ -225,15 +225,13 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
         })}
       </div>
 
-      <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} minor={isMinor} />
-
       {phase === "none" && (
         applyFormOpen ? (
           <ApplicationForm
             mode="create"
             onDone={() => { setApplyFormOpen(false); router.refresh(); }}
             onCancel={() => setApplyFormOpen(false)}
-            guardianConsent={guardianConsent}
+            isMinor={isMinor}
           />
         ) : (
           <Landing onApply={() => setApplyFormOpen(true)} />
@@ -265,7 +263,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
               mode="resubmit"
               onDone={() => { setApplyFormOpen(false); router.refresh(); }}
               onCancel={() => setApplyFormOpen(false)}
-              guardianConsent={guardianConsent}
+              isMinor={isMinor}
             />
           ) : (
             <>
@@ -287,6 +285,7 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
             <p style={{ ...t.body, maxWidth: 640 }}>Start free, upgrade when you are ready. You can switch or cancel at any time.</p>
           </section>
           <section style={{ marginTop: 36 }}>
+            <MinorConfirmation value={checkoutGuardianConsent} onChange={setCheckoutGuardianConsent} minor={isMinor} />
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 28 }}>
               <TierCard
                 name={free?.nameOverride ?? "Free"}
@@ -340,6 +339,9 @@ export default function CreatorJourney(props: CreatorJourneyProps) {
             </div>
           </section>
           <section style={{ marginTop: 32 }}>
+            {paidEntitled && (
+              <MinorConfirmation value={checkoutGuardianConsent} onChange={setCheckoutGuardianConsent} minor={isMinor} />
+            )}
             <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
               <button type="button" onClick={() => router.push("/creator/workspace")} style={primary}>
                 Open workspace
@@ -439,9 +441,10 @@ interface CategoryOpt {
   name: string;
 }
 
-function ApplicationForm({ mode, onDone, onCancel, guardianConsent }: { mode: "create" | "resubmit"; onDone: () => void; onCancel: () => void; guardianConsent: boolean }) {
+function ApplicationForm({ mode, onDone, onCancel, isMinor }: { mode: "create" | "resubmit"; onDone: () => void; onCancel: () => void; isMinor?: boolean }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [guardianConsent, setGuardianConsent] = useState(false);
   const [categories, setCategories] = useState<CategoryOpt[]>([]);
 
   const [displayName, setDisplayName] = useState("");
@@ -651,6 +654,8 @@ function ApplicationForm({ mode, onDone, onCancel, guardianConsent }: { mode: "c
       </div>
 
       {error && <p role="alert" style={{ ...t.small, marginTop: 20, color: C.error }}>{error}</p>}
+
+      <MinorConfirmation value={guardianConsent} onChange={setGuardianConsent} minor={isMinor} />
 
       <div style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap" }}>
         <button type="button" onClick={() => void submit()} disabled={submitting} style={primary}>

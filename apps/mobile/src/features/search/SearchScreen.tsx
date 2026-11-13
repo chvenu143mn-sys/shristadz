@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, type ApiFetchOptions } from '../../lib/api';
 import { colors, radius, spacing, typography } from '../../lib/tokens';
 import Avatar from '../../components/Avatar';
 import VideoThumbnail from '../../components/VideoThumbnail';
@@ -76,22 +76,41 @@ export default function SearchScreen({ onBack, onVideoPress, onCreatorPress }: P
   const [loading, setLoading] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<TextInput>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const seqRef = useRef(0);
+
+  // Minimum query length: typing "a" or "b" is noise and only burns a cold
+  // function + DB scan. Keep the previous results visible instead.
+  const MIN_QUERY_LENGTH = 2;
 
   const doSearch = useCallback(async (q: string, type: TabType) => {
-    if (!q.trim()) {
+    const trimmed = q.trim();
+    if (trimmed.length < MIN_QUERY_LENGTH) {
       setResults([]);
+      setLoading(false);
       return;
     }
+    // Abort the previous in-flight request so a slow older response can never
+    // overwrite the results of a newer keystroke.
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++seqRef.current;
+
     setLoading(true);
     try {
-      const params = new URLSearchParams({ q: q.trim(), type, limit: '20' });
-      const data = await apiFetch<SearchResponse>(`/api/search?${params.toString()}`);
+      const params = new URLSearchParams({ q: trimmed, type, limit: '20' });
+      const data = await apiFetch<SearchResponse>(`/api/search?${params.toString()}`, {
+        signal: controller.signal as unknown as NonNullable<Parameters<typeof fetch>[1]>["signal"],
+      });
+      if (seq !== seqRef.current) return;
       setResults(data.results ?? []);
     } catch (err) {
+      if (controller.signal.aborted || seq !== seqRef.current) return;
       console.error('SearchScreen error:', err);
       setResults([]);
     } finally {
-      setLoading(false);
+      if (seq === seqRef.current) setLoading(false);
     }
   }, []);
 
@@ -102,6 +121,7 @@ export default function SearchScreen({ onBack, onVideoPress, onCreatorPress }: P
     }, 400);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      abortRef.current?.abort();
     };
   }, [query, tab, doSearch]);
 

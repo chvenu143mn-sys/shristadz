@@ -18,6 +18,9 @@ import { colors } from "@/design-system";
 
 const SEARCH_LIMIT = 16;
 const DEBOUNCE_MS = 300;
+// Queries shorter than this are not worth a round trip; typing "a" or "b"
+// is almost always noise and just burns a cold function + DB scan.
+const MIN_QUERY_LENGTH = 2;
 const RECENT_STORAGE_KEY = "getnayi:search-history";
 const MAX_RECENT = 8;
 
@@ -140,7 +143,7 @@ function useRecentSearches(): {
   return { queries, add, remove, clear };
 }
 
-function fetchSearch(query: string, tab: TabId, page: number): Promise<SearchResponse | { error: string }> {
+function fetchSearch(query: string, tab: TabId, page: number, signal?: AbortSignal): Promise<SearchResponse | { error: string }> {
   const cacheKey = `${query}:${tab}:${page}`;
   const existing = inFlight.get(cacheKey);
   if (existing) return existing;
@@ -152,7 +155,7 @@ function fetchSearch(query: string, tab: TabId, page: number): Promise<SearchRes
     page: String(page),
   });
   const promise = fetch(`/api/search?${params}`, {
-    signal: AbortSignal.timeout(10_000),
+    signal: AbortSignal.any([AbortSignal.timeout(10_000), ...(signal ? [signal] : [])]),
   })
     .then(async (r) => {
       if (!r.ok) {
@@ -164,7 +167,10 @@ function fetchSearch(query: string, tab: TabId, page: number): Promise<SearchRes
       }
       return (r.json() as Promise<SearchResponse>) ?? { error: "Unexpected response" };
     })
-    .catch((err) => ({ error: err instanceof Error ? err.message : String(err) }));
+    .catch((err) => {
+      if (err?.name === "AbortError") throw err;
+      return { error: err instanceof Error ? err.message : String(err) };
+    });
 
   inFlight.set(cacheKey, promise);
   promise.finally(() => inFlight.delete(cacheKey));
@@ -451,8 +457,16 @@ export function SearchNext() {
 
   // Fetch results
   useEffect(() => {
+    // Sequence + abort guard: when the query/tab/page changes mid-flight, the
+    // previous response must never win. Without this, a slow earlier search
+    // could overwrite the results of a newer one (visible as "results for the
+    // wrong query" while typing).
+    let cancelled = false;
+    const controller = new AbortController();
+
     const doFetch = async () => {
-      if (!debouncedQuery.trim()) {
+      const trimmed = debouncedQuery.trim();
+      if (trimmed.length < MIN_QUERY_LENGTH) {
         setResults({ all: [], videos: [], products: [], hashtags: [], creators: [], brands: [] });
         setLoading(false);
         setError(null);
@@ -463,7 +477,8 @@ export function SearchNext() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetchSearch(debouncedQuery, tab, page);
+        const res = await fetchSearch(trimmed, tab, page, controller.signal);
+        if (cancelled) return;
         if ("error" in res) {
           setError(res.error || "Search failed");
         } else {
@@ -495,14 +510,21 @@ export function SearchNext() {
           setHasNext(res.hasNext ?? false);
         }
       } catch (err) {
+        if (cancelled) return;
         setError(err instanceof Error ? err.message : String(err));
       } finally {
-        setLoading(false);
-        inFlightRef.current = false;
+        if (!cancelled) {
+          setLoading(false);
+          inFlightRef.current = false;
+        }
       }
     };
 
     void doFetch();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [debouncedQuery, tab, page]);
 
   // Infinite scroll via IntersectionObserver on the sentinel

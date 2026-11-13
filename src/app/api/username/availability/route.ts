@@ -2,6 +2,15 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { ipKey, rateLimit, rateLimitedResponse, SEARCH } from "@/lib/rate-limit";
 import { isReservedUsername, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH, USERNAME_PATTERN } from "@/lib/validate";
+import { redis, redisGetFast } from "@/lib/redis";
+
+// Username availability is check continuously while typing. A short shared
+// TTL absorbs both the DB round trip and repeated identical queries within a
+// typing burst. 60s keeps the window small enough that a fresh registration
+// never lingers stale longer than a single form interaction; the authoritative
+// re-check still happens at submit time (the RPC is re-run on the server).
+const AVAIL_CACHE_TTL_SECONDS = 60;
+const AVAIL_KEY_PREFIX = "username:avail:";
 
 export async function GET(request: Request) {
   const [minute] = await Promise.all([
@@ -32,6 +41,22 @@ export async function GET(request: Request) {
 
   if (isReservedUsername(username)) {
     return NextResponse.json({ available: false, reason: "That username is reserved." });
+  }
+
+  // Shared cache first: an answer within the TTL skips the DB read entirely.
+  const cacheKey = `${AVAIL_KEY_PREFIX}${username}`;
+  const cached = await redisGetFast(cacheKey);
+  if (cached !== null) {
+    try {
+      const parsed = JSON.parse(cached) as { available: boolean; reason?: string };
+      return NextResponse.json({
+        available: parsed.available,
+        username,
+        ...(parsed.reason ? { reason: parsed.reason } : {}),
+      });
+    } catch {
+      // Poisoned entry costs one DB read; the fresh answer replaces it.
+    }
   }
 
   try {
@@ -70,11 +95,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ available: false, reason: "Unable to check username." });
     }
 
-    if (available === false) {
-      return NextResponse.json({ available: false, reason: "Username already taken" });
-    }
-
-    return NextResponse.json({ available: true, username });
+    const body =
+      available === false
+        ? { available: false, username, reason: "Username already taken" }
+        : { available: true, username };
+    void redis.set(cacheKey, JSON.stringify(body), AVAIL_CACHE_TTL_SECONDS);
+    return NextResponse.json(body);
   } catch (e) {
     console.error("[username] unexpected error:", e);
     return NextResponse.json({ available: false, reason: "Check timed out. Try again." });

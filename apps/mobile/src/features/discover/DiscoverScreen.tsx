@@ -15,6 +15,7 @@ import { apiFetch } from "../../lib/api";
 import { colors, radius, spacing, typography } from "../../lib/tokens";
 import { EmptyState } from "../../components/EmptyState";
 import { Skeleton } from "../../components/Skeleton";
+import SearchScreen from "../search/SearchScreen";
 
 const { width: W } = Dimensions.get("window");
 const CELL = (W - spacing.lg * 2 - spacing.sm) / 2;
@@ -64,6 +65,7 @@ export function DiscoverScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [paging, setPaging] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const cursorRef = useRef<string | undefined>(undefined);
   const busyRef = useRef(false);
   // Guards against an older response overwriting a newer one (the user can tap
@@ -150,12 +152,31 @@ export function DiscoverScreen() {
     );
   }
 
+  // Full-screen search overlay: tapping the search bar opens the real search
+  // experience (previously the bar was decorative).
+  if (searchOpen) {
+    return (
+      <SearchScreen
+        onBack={() => setSearchOpen(false)}
+        onVideoPress={(id) => {
+          setSearchOpen(false);
+        }}
+      />
+    );
+  }
+
   return (
     <View style={styles.root}>
-      {/* Search bar */}
-      <View style={styles.searchBar}>
+      {/* Search bar — opens the search screen */}
+      <TouchableOpacity
+        style={styles.searchBar}
+        activeOpacity={0.75}
+        onPress={() => setSearchOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Search videos, creators, products"
+      >
         <Text style={styles.searchPlaceholder}>🔍  Search videos, creators, products</Text>
-      </View>
+      </TouchableOpacity>
 
       {/* Categories */}
       <ScrollView

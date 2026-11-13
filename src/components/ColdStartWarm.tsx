@@ -36,6 +36,12 @@ const WARM_URLS = [
   "/api/saved?limit=1",
   "/api/alerts",
   "/api/deals?limit=1",
+  // Interactive checks: username availability + search are hit on every
+  // keystroke, so a cold lambda there is immediately visible to the user.
+  // The username probe fails validation fast (still boots the lambda); the
+  // search probe exercises the real query path.
+  "/api/username/availability?username=__warm__",
+  "/api/search?q=warm&type=videos&limit=1",
 ];
 
 /** Re-warm interval. Kept under the scale-to-zero window so an open tab

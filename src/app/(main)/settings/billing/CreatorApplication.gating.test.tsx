@@ -11,7 +11,7 @@
  *    unapproved visitor (BUG-001), and runs checkout in place for one the gate
  *    admits - never `router.push`-ing off `?intent=creator`                  (D5)
  */
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { pushSpy, refreshSpy, fetchSpy } = vi.hoisted(() => ({
@@ -256,5 +256,43 @@ describe("creator application gating", () => {
       expect(document.querySelector(".st-cmp")).not.toBeNull();
     });
     expect(screen.queryByTestId("become-creator")).not.toBeInTheDocument();
+  });
+});
+
+describe("creator application guardian consent", () => {
+  it("shows the guardian checkbox to a minor and sends guardianConsent on submit", async () => {
+    renderBilling({ isMinor: true });
+
+    // Open the application form from the plan phase.
+    await waitFor(() => {
+      expect(screen.getByTestId("become-creator")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId("become-creator").querySelector('[data-plan="FREE"]') as HTMLElement);
+
+    const checkbox = await screen.findByRole("checkbox");
+    expect(screen.getByText(/parent or guardian/i)).toBeInTheDocument();
+
+    fireEvent.click(checkbox);
+    fireEvent.change(screen.getByPlaceholderText("Display name"), { target: { value: "Test Creator" } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit application" }));
+
+    await waitFor(() => {
+      const post = fetchSpy.mock.calls.find(
+        ([url, init]) => String(url) === "/api/creator/application" && init?.method === "POST"
+      );
+      expect(post).toBeDefined();
+      const body = JSON.parse(String(post?.[1]?.body));
+      expect(body.guardianConsent).toBe(true);
+    });
+  });
+
+  it("never renders the guardian checkbox for an adult even on the creator form", async () => {
+    renderBilling();
+    await waitFor(() => {
+      expect(screen.getByTestId("become-creator")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId("become-creator").querySelector('[data-plan="FREE"]') as HTMLElement);
+    await screen.findByPlaceholderText("Display name");
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 });

@@ -1,6 +1,11 @@
 import { getCurrentUser } from "@/lib/session";
 import { redirect } from "next/navigation";
-import { getSubscription, getRemainingVideoQuota, entitlementsFor } from "@/lib/entitlements";
+import {
+  getRemainingVideoQuota,
+  entitlementsFor,
+  subscriptionFromPlanRow,
+} from "@/lib/entitlements";
+import { getFlowState } from "@/lib/flow/server";
 import { WorkspaceAnalytics } from "../WorkspaceAnalytics";
 import { colors as C, radius as R } from "@/design-system";
 
@@ -12,9 +17,12 @@ export default async function WorkspaceAnalyticsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const subscription = await getSubscription(user.id);
-  const quota = await getRemainingVideoQuota(user.id, subscription);
+  // Reuse the plan + quota the flow gate already resolved instead of reading
+  // the same two rows a second time (see the note in ./page.tsx).
+  const flow = await getFlowState();
+  const subscription = subscriptionFromPlanRow(flow.plan, flow.planStatus);
   const entitlements = entitlementsFor(subscription);
+  const quota = flow.quota ?? (await getRemainingVideoQuota(user.id, subscription));
 
   if (!entitlements.analytics && !preview) {
     return (

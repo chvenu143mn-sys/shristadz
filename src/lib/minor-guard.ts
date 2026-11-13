@@ -32,4 +32,4 @@ export async function isMinorAccount(
 }
 
 export const GUARDIAN_CONFIRMATION_CODE = "GUARDIAN_CONFIRMATION_REQUIRED";
-export const GUARDIAN_CONFIRMATION_MESSAGE = "A parent or guardian needs to confirm this first.";
+export const GUARDIAN_CONFIRMATION_MESSAGE = "Guardian confirmation is required before you can continue.";

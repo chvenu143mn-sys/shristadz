@@ -47,7 +47,8 @@ export function MinorConfirmation({
         style={{ marginTop: 2 }}
       />
       <span style={{ fontSize: 13, color: "var(--sh-ink2)", lineHeight: 1.45 }}>
-        Under 18? A parent or guardian can confirm this here.
+        I confirm that my parent or guardian has reviewed Getnayi&apos;s Terms
+        and Privacy Policy and consents to my use of the app.
       </span>
     </label>
   );

@@ -21,6 +21,7 @@ import {
 import { INTRO_OFFERS, STANDARD_PRICE_PAISE, toPlanOffer, type PlanOffer } from "@/lib/plan-presentation";
 import { createClient } from "@/lib/supabase/server";
 import { isMinorAccount } from "@/lib/minor-guard";
+import { getBrandFeaturesEnabled } from "@/lib/brand-features";
 import BillingClient from "./BillingClient";
 import CreatorJourney from "@/features/settings/CreatorJourney";
 
@@ -168,7 +169,9 @@ export default async function BillingPage({
   // Server-computed under-18 flag. The creator/checkout forms gate on it and
   // need the guardian checkbox to render deterministically — independent of
   // the async /api/me consent-provider read.
-  const isMinor = await isMinorAccount(await createClient(), user!.id);
+  const supabase = await createClient();
+  const isMinor = await isMinorAccount(supabase, user!.id);
+  const brandEnabled = await getBrandFeaturesEnabled(supabase);
 
   // The checklist shown first to an unapproved visitor: their real application
   // state for each path, straight from the account contract.
@@ -208,6 +211,7 @@ export default async function BillingPage({
       introHints={introHints}
       prefill={{ name: user!.name ?? null, email: user!.email }}
       isMinor={isMinor}
+      brandHidden={!brandEnabled}
       config={{
         eyebrow: config.eyebrow,
         headline: config.headline,

@@ -69,6 +69,11 @@ type Props = {
    * are simply never offered a plan they could not activate.
    */
   canSeeBilling: boolean;
+  /**
+   * Brand surfaces are globally disabled (AppSetting brand_features_enabled).
+   * When true the Brand account row is hidden entirely.
+   */
+  brandHidden?: boolean;
 };
 
 export function SettingsClient({
@@ -77,6 +82,7 @@ export function SettingsClient({
   quota,
   accountSection,
   canSeeBilling,
+  brandHidden,
 }: Props) {
   const router = useRouter();
   const goBack = useBack();
@@ -137,13 +143,17 @@ export function SettingsClient({
               : accountSection.creator.label,
           href: accountSection.creator.href,
         },
-        {
-          id: "account-brand",
-          icon: <Briefcase size={20} />,
-          label: t["settings.row_brand"],
-          value: accountSection.brand.label,
-          href: accountSection.brand.href,
-        },
+        ...(!brandHidden
+          ? [
+              {
+                id: "account-brand",
+                icon: <Briefcase size={20} />,
+                label: t["settings.row_brand"],
+                value: accountSection.brand.label,
+                href: accountSection.brand.href,
+              },
+            ]
+          : []),
       ]
     : [];
 

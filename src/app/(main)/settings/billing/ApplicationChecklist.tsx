@@ -31,10 +31,13 @@ export function ApplicationChecklist({
   creator,
   brand,
   intent,
+  brandHidden,
 }: {
   creator: CreatorPathRow;
   brand: BrandPathRow;
   intent: "creator" | null;
+  /** Brand surfaces globally disabled — hide the brand CTA. */
+  brandHidden?: boolean;
 }) {
   const { entries: t } = useContent({
     "billing.app_title": "Getting started",
@@ -136,9 +139,11 @@ export function ApplicationChecklist({
           >
             {t["billing.app_cta_creator"]} <ArrowRight size={16} aria-hidden />
           </Link>
-          <Link className="st-appCheckBtn" href="/brand/application">
-            {t["billing.app_cta_brand"]} <ArrowRight size={16} aria-hidden />
-          </Link>
+          {!brandHidden && (
+            <Link className="st-appCheckBtn" href="/brand/application">
+              {t["billing.app_cta_brand"]} <ArrowRight size={16} aria-hidden />
+            </Link>
+          )}
         </div>
       )}
     </section>

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRemainingVideoQuota, hasCreatorCapability } from "@/lib/entitlements";
 import { getFlowState } from "@/lib/flow/server";
 import { getAccountPaths, brandState, creatorPathState, canSeeBilling } from "@/lib/account-paths";
+import { getBrandFeaturesEnabled } from "@/lib/brand-features";
 import { beginRenderTiming, reportRenderTiming } from "@/lib/server-timing-render";
 import { SettingsClient } from "./SettingsClient";
 import { colors as C } from "@/design-system";
@@ -40,9 +41,10 @@ export default async function SettingsPage() {
   // calls were reading the same two rows twice. Only a degraded entitlement
   // read leaves it unresolved, and then we pay for the authoritative read
   // rather than render a made-up number.
-  const [quota, capability] = await Promise.all([
+  const [quota, capability, brandEnabled] = await Promise.all([
     flow.quota ?? getRemainingVideoQuota(user.id),
     hasCreatorCapability(user.id, paths.role),
+    getBrandFeaturesEnabled(supabase),
   ]);
   timing?.mark("page_reads_all_done", "quota + capability resolved");
 
@@ -84,6 +86,7 @@ export default async function SettingsPage() {
         quota={quota}
         accountSection={accountSection}
         canSeeBilling={seeBilling}
+        brandHidden={!brandEnabled}
       />
     </div>
   );

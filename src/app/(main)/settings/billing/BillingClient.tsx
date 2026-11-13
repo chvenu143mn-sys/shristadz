@@ -47,6 +47,8 @@ export interface BillingClientProps {
   isCreator: boolean;
   /** Server-computed under-18 flag; renders the guardian confirmation checkbox. */
   isMinor?: boolean;
+  /** Brand surfaces globally disabled — hide the brand application CTA. */
+  brandHidden?: boolean;
   /**
    * Whether this account is an approved creator or brand. Server-computed by
    * `canSeeBilling`, the same predicate the settings nav uses to decide whether
@@ -488,6 +490,7 @@ export default function BillingClient(props: BillingClientProps) {
             creator={props.application.creator}
             brand={props.application.brand}
             intent={props.intent}
+            brandHidden={props.brandHidden}
           />
         )}
 

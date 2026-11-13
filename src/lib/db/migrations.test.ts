@@ -88,8 +88,15 @@ describe("state machine hardening migration (202611130002)", () => {
   });
 
   it("tightens elite grant state check without REVOKED", () => {
-    expect(sql).toMatch(/EliteGrant_state_check/);
-    expect(sql).not.toMatch(/EliteGrant_state_check[\s\S]*?REVOKED[\s\S]*?;/);
+    // Postgres folds unquoted identifiers to lowercase, so the constraint that
+    // 202610170001 declared as `EliteGrant_state_check` is stored and dropped
+    // as `elitegrant_state_check`. Match case-insensitively against the text.
+    expect(sql).toMatch(/elitegrant_state_check/i);
+    // Scope to the add-constraint statement itself: later statements in this
+    // migration (device-registration sweep) legitimately mention 'revoked'.
+    const eliteCheck = sql.match(/add constraint "elitegrant_state_check" check\s*\(([\s\S]*?)\);/i)?.[1] ?? "";
+    expect(eliteCheck).not.toMatch(/REVOKED/i);
+    expect(eliteCheck).toMatch(/'(REQUESTED|OFFERED|ACTIVE|DECLINED|REJECTED|EXPIRED)'/);
   });
 
   it("expires lapsed elite offers inside reconcile_subscriptions", () => {

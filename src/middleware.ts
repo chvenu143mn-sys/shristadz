@@ -21,6 +21,7 @@ import { SESSION_MARKER_COOKIE } from "@/lib/flow/client-role";
 import { X_PATHNAME_HEADER } from "@/lib/constants";
 import { edgeTiming, sanitizeTimingHeaders } from "@/lib/server-timing";
 import { buildCsp } from "@/lib/csp";
+import { redis, redisGetFast } from "@/lib/redis";
 
 // Security + routing chain for the main app.
 // Next 15 resolves src/middleware.ts ONLY (src/proxy.ts is the Next 16
@@ -49,6 +50,15 @@ const PROXY = { limit: 300, windowMs: 60_000 } as const;
 const MAINTENANCE_CACHE_MS = 30_000;
 const MAINTENANCE_FAIL_CACHE_MS = 300_000; // GF-20: circuit breaker  -  after 2 consecutive failures, stop taxing every request
 
+// Shared (cross-instance) cache key. The module-level cache below lives in
+// ONE Vercel instance's memory, so on a cold or low-traffic instance every
+// page request paid a Supabase round trip to read a flag that another
+// instance had already read. Redis is shared by every instance, so the same
+// lookup costs one fast REST GET (hard-capped at 250ms) instead of a database
+// read on the critical path.
+const MAINTENANCE_REDIS_KEY = "maintenance-mode:v1";
+const MAINTENANCE_REDIS_TTL_SECONDS = 30;
+
 let maintenanceCache: { enabled: boolean; at: number; failStreak: number } | null = null;
 
 async function maintenanceEnabled(): Promise<boolean> {
@@ -67,6 +77,21 @@ async function maintenanceEnabled(): Promise<boolean> {
       return maintenanceCache.enabled;
     }
   }
+
+  // Shared cache first. A miss is cheap (one capped Redis GET); a hit means
+  // NO database read at all on this request.
+  const shared = await redisGetFast(MAINTENANCE_REDIS_KEY);
+  if (shared) {
+    try {
+      const parsed = JSON.parse(shared) as { enabled?: unknown };
+      const enabled = parsed.enabled === true;
+      maintenanceCache = { enabled, at: Date.now(), failStreak: 0 };
+      return enabled;
+    } catch {
+      console.error("[mw] maintenance shared cache parse failed");
+    }
+  }
+
   try {
     const res = await fetch(`${url}/rest/v1/AppSetting?key=eq.maintenance_mode&select=value`, {
       headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
@@ -81,6 +106,7 @@ async function maintenanceEnabled(): Promise<boolean> {
     const rows = (await res.json()) as Array<{ value?: unknown }>;
     const enabled = rows.some((r) => r.value === true || r.value === "true");
     maintenanceCache = { enabled, at: Date.now(), failStreak: 0 };
+    void redis.set(MAINTENANCE_REDIS_KEY, JSON.stringify({ enabled }), MAINTENANCE_REDIS_TTL_SECONDS);
     return enabled;
   } catch {
     const failStreak = (maintenanceCache?.failStreak ?? 0) + 1;

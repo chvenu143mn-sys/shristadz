@@ -7,8 +7,10 @@ import { isContentKey } from "@/lib/content";
 const MAX_KEYS = 120;
 
 // Published content is viewer-independent (get_published_content), so a short
-// shared cache takes every page's content lookup off the function path.
-const CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 300 });
+// shared cache takes every page's content lookup off the function path. The
+// SWR window is long because this is static copy: the CDN can serve the stale
+// copy while an origin hit refreshes it in the background.
+const CACHE = sharedCacheHeaders({ ttlSeconds: 60, swrSeconds: 86400 });
 
 export async function GET(request: NextRequest) {
   try {

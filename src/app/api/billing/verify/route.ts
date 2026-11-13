@@ -113,6 +113,7 @@ export async function POST(request: Request) {
     const res = await fetch(`https://api.razorpay.com/v1/subscriptions/${subscriptionId}`, {
       headers: { Authorization: `Basic ${auth}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) {
       return NextResponse.json(

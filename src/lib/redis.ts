@@ -123,6 +123,32 @@ export class RedisREST {
 
 export const redis = new RedisREST();
 
+/**
+ * Redis GET with a hard deadline.
+ *
+ * The shared-cache lookups in the request path (maintenance mode, rate-limit
+ * policy) must never be able to add more than a few hundred milliseconds to a
+ * request. `redis.get` alone waits out the full 2s REST timeout when the
+ * store is unreachable, which would turn an outage into a 2s tax on every
+ * request - worse than the miss it was meant to avoid.
+ */
+export async function redisGetFast(key: string, ms = 250): Promise<string | null> {
+  if (!redis.isEnabled()) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      redis.get(key),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), ms);
+      }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 const inflight = new Map<string, Promise<unknown>>();
 
 export async function cachedJson<T>(

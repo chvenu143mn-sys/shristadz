@@ -4,7 +4,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { rememberAuthUser, rememberFlowProfile, verifyAuthUser } from "@/lib/supabase/auth-user-cache";
-import { getRemainingVideoQuota, hasCreatorCapability, subscriptionFromPlanRow } from "@/lib/entitlements";
+import { hasCreatorCapability, readVideoUploadUsage, subscriptionFromPlanRow, entitlementsFor } from "@/lib/entitlements";
 import { readVerifiedMfaSession } from "@/lib/mfa-session";
 import { beginRenderTiming } from "@/lib/server-timing-render";
 import {
@@ -186,6 +186,18 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
 
   if (!authUserId) return { ...INITIAL_FLOW_STATE, status: "UNAUTHENTICATED" };
 
+  // ---- 1b. Usage counter (issued early, overlapped) -------------------------
+  //
+  // The UsageCounter row does NOT depend on the plan - only the LIMIT does.
+  // So the read can start as soon as the user id is known and run IN PARALLEL
+  // with the flow RPC below, instead of queueing behind it. That removes one
+  // round trip from the serial path of every authenticated page render.
+  const usageP = settled(
+    readVideoUploadUsage(authUserId),
+    ENTITLEMENT_TIMEOUT_MS,
+    "usage counter"
+  );
+
   // ---- 2. Authoritative flow row ------------------------------------------
   // A failed RPC read is NOT a sign-out. If the user has a valid session but
   // the DB is unreachable (network blip, cold RPC), returning AUTH_ERROR here
@@ -271,13 +283,11 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   const plan = subscription.plan;
   const planStatus = subscription.status;
   let quota: FlowState["quota"] = null;
-  const quotaOutcome = await settled(
-    getRemainingVideoQuota(authUserId, subscription),
-    ENTITLEMENT_TIMEOUT_MS,
-    "entitlements"
-  );
+  const quotaOutcome = await usageP;
   if (quotaOutcome.ok) {
-    quota = quotaOutcome.result;
+    const limit = entitlementsFor(subscription).videoLimit;
+    const used = quotaOutcome.result;
+    quota = { used, limit, remaining: Math.max(0, limit - used) };
   } else {
     // Quota is informational for routing; a failure here must not block the
     // user or fake an entitlement change.
@@ -324,6 +334,31 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
   // was funneled to billing on every single route.
   const isAdminAccount = row!.isAdmin === true || role === "ADMIN";
 
+  // ---- 2a. Creator capability ------------------------------------------------
+  //
+  // Resolved ONCE per request and published on the state as
+  // `hasCreatorCapability`.
+  //
+  // It used to be read only inside the non-onboarding branch at the end of
+  // this function, so a route that gates on capability (the creator workspace
+  // layout) had to issue the SAME service-role query a second time - a
+  // duplicated round trip on the critical path of every studio page. It is
+  // resolved HERE, before the MFA branch, so the MFA early-return can report
+  // it too.
+  //
+  // The role short-circuit makes this free for CREATOR/ADMIN/USER (zero
+  // queries) and costs one extra query for BRAND.
+  let hasCapability = false;
+  try {
+    hasCapability = await hasCreatorCapability(authUserId, role);
+  } catch (err) {
+    // Same degrade contract as the flow/MFA/entitlement reads above: a failed
+    // service-role read is never a routing decision, and must not 500 every
+    // protected page. Assume no capability so the user lands on the plain app.
+    console.error("[flow] capability read failed:", err instanceof Error ? err.message : String(err));
+  }
+  timing?.mark("flow_capability_resolved", "creator capability resolved");
+
   // ---- 2b. Second factor -----------------------------------------------------
   // A password-verified session is not a signed-in session when a second factor
   // is active: the user must also hold the short-lived verified-MFA cookie. This
@@ -364,6 +399,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
         creatorSetupComplete: false,
         // A pending MFA challenge is not an uploadable session yet.
         canUpload: false,
+        hasCreatorCapability: hasCapability,
       };
     }
   }
@@ -388,15 +424,6 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     // re-read  -  so non-BRAND roles cost zero queries and BRAND costs one
     // (PERF-008). The fire-and-forget variant above this point also used to
     // burn a query for users who never reach this branch.
-    let hasCapability = false;
-    try {
-      hasCapability = await hasCreatorCapability(authUserId, role);
-    } catch (err) {
-      // Same degrade contract as the flow/MFA/entitlement reads above: a failed
-      // service-role read is never a routing decision, and must not 500 every
-      // protected page. Assume no capability so the user lands on the plain app.
-      console.error("[flow] capability read failed:", err instanceof Error ? err.message : String(err));
-    }
     // Set BEFORE the status ladder below. Admins resolve to ONBOARDING_COMPLETE
     // (they skip the creator journey) yet still pass hasCreatorCapability, and
     // they must keep the upload affordance; conversely a free-plan creator
@@ -425,6 +452,7 @@ export const getFlowState = cache(async function getFlowState(): Promise<FlowSta
     quota,
     creatorSetupComplete,
     canUpload,
+    hasCreatorCapability: hasCapability,
   };
 });
 

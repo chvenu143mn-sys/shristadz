@@ -15,7 +15,7 @@ import { SideNav } from "@/components/navigation/BottomNav";
 import type { FeedIntent } from "../interactions";
 import type { SheetState } from "./types";
 import { ShareSheet } from "@/components/ShareSheet";
-import { ReportSheet } from "@/components/ReportSheet";
+import dynamic from "next/dynamic";
 import { videoShareUrl } from "@/lib/share";
 import { buildShareContext } from "@/lib/shareCopy";
 import { formatPrice } from "@/utils/format";
@@ -34,6 +34,16 @@ type FeedContentProps = {
   /** Canonical creator capability (flow state). Gates the upload affordance. */
   canUpload: boolean;
 };
+
+/**
+ * ReportSheet is only ever opened by an explicit user action (long-press /
+ * overflow menu), so its module is split off the initial feed bundle and
+ * fetched on first open instead of at boot.
+ */
+const ReportSheet = dynamic(() =>
+  import("@/components/ReportSheet").then((m) => ({ default: m.ReportSheet })),
+  { ssr: false }
+);
 
 function FeedContent({
   initialVideos,

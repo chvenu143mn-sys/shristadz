@@ -230,27 +230,43 @@ self.addEventListener("fetch", (event) => {
  *   and previously left users stuck on a broken shell until a hard refresh.
  * - If the network fails, show the cached /offline page (safe, static shell).
  * - A stale-HTML cache self-heal runs on activation for older installs.
+ * - NAV TIMEOUT: a cold/stuck serverless function can hold the navigation
+ *   fetch open for many seconds while the PWA/TWA shows a blank shell. The
+ *   fetch races a hard deadline; losing the race serves the cached /offline
+ *   shell so the user is never left staring at a frozen screen. The cache is
+ *   not written from this path, so the "never replay stale HTML" rule is
+ *   unchanged.
  */
+const NAV_FETCH_TIMEOUT_MS = 4000;
+
 async function navigationHandler(event) {
   const request = event.request;
   try {
     const preload = event.preloadResponse ? await event.preloadResponse : undefined;
-    const response = preload || (await fetch(request));
-    return response;
+    let response = preload;
+    if (!response) {
+      response = await Promise.race([
+        fetch(request),
+        new Promise((resolve) => {
+          setTimeout(() => resolve(null), NAV_FETCH_TIMEOUT_MS);
+        }),
+      ]);
+    }
+    if (response) return response;
   } catch {
     // Network failed. Never replay cached route HTML — it may reference
     // chunks that no longer exist on the server. Offline page only.
-    try {
-      const offline = await caches.match("/offline");
-      if (offline) return offline;
-    } catch {
-      // No offline page is cached yet — fall through to the network response instead of throwing out of respondWith.
-    }
-    return new Response("Offline \u2014 connect to continue browsing Getnayi.", {
-      status: 503,
-      headers: { "Content-Type": "text/html" },
-    });
   }
+  try {
+    const offline = await caches.match("/offline");
+    if (offline) return offline;
+  } catch {
+    // No offline page is cached yet — fall through to the plain response instead of throwing out of respondWith.
+  }
+  return new Response("Offline \u2014 connect to continue browsing Getnayi.", {
+    status: 503,
+    headers: { "Content-Type": "text/html" },
+  });
 }
 
 async function cacheFirst(request, cacheName) {

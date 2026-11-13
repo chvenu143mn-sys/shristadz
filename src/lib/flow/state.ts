@@ -55,6 +55,16 @@ export type FlowState = {
    * than linking to a route that redirects.
    */
   canUpload: boolean;
+  /**
+   * Creator capability for THIS viewer, independent of the journey status.
+   *
+   * `canUpload` is the journey-gated affordance (an onboarding-incomplete
+   * account has no upload button even if it holds capability). This field is
+   * the raw capability predicate, so a route that only needs "may this person
+   * reach the creator surface?" reads it instead of paying for a second
+   * service-role capability query on top of the one the flow gate already made.
+   */
+  hasCreatorCapability: boolean;
   /** Human-readable reason, only set for AUTH_ERROR. */
   error?: string;
 };
@@ -73,6 +83,7 @@ export const INITIAL_FLOW_STATE: FlowState = {
   quota: null,
   creatorSetupComplete: false,
   canUpload: false,
+  hasCreatorCapability: false,
 };
 
 /**

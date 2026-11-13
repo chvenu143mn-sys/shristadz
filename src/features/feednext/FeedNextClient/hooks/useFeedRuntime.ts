@@ -131,6 +131,15 @@ export function useFeedRuntime({
   const initialLoadRef = useRef(false);
   useEffect(() => {
     if (!isLoading || initialLoadRef.current) return;
+    // The server already rendered this tab's videos (initialVideos from
+    // loadFeed in feed/page.tsx), so there is nothing to fetch yet - the SSR
+    // rows ARE the fresh, personalized ones. Refetching here would repeat the
+    // entire /api/feed round trip on every first paint for zero new data (the
+    // old code did exactly that for every authenticated visitor).
+    if (mergedVideos.length > 0) {
+      initialLoadRef.current = true;
+      return;
+    }
     if (userId) {
       initialLoadRef.current = true;
       loadInitialFeed();

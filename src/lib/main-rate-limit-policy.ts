@@ -17,10 +17,22 @@
 
 import type { RateLimitEnforcement } from "./rate-limit";
 import { effectiveMethod, findDefinition, type RateLimitScope } from "./rate-limit-registry";
+import { redis, redisGetFast } from "./redis";
 
 const CACHE_TTL_MS = 30_000;
 const FAILURE_CACHE_TTL_MS = 5_000;
 const FETCH_TIMEOUT_MS = 2_000;
+
+/**
+ * Shared (cross-instance) cache key prefix. The module-level Map below is
+ * per VERCEL INSTANCE, so on a cold or low-traffic instance every API request
+ * paid a Supabase round trip to resolve a policy that another instance had
+ * already resolved. Redis is shared by every instance, so the same lookup
+ * costs one fast REST GET instead of a database read on the critical path.
+ */
+const REDIS_KEY_PREFIX = "main-rate-limit-policy:";
+const REDIS_TTL_SECONDS = 30;
+
 
 export type MainPolicyRow = {
   route_key: string;
@@ -150,6 +162,23 @@ export async function resolveMainPolicy(
     return dev;
   }
 
+  // Shared cache BEFORE the database read (see REDIS_KEY_PREFIX).
+  const redisKey = `${REDIS_KEY_PREFIX}${routeKey}:${upper}`;
+  const shared = await redisGetFast(redisKey);
+  if (shared) {
+    try {
+      const parsed = JSON.parse(shared) as { policy?: unknown; source?: unknown };
+      const policy = (parsed.policy ?? null) as RateLimitEnforcement | null;
+      const source = parsed.source === "db" || parsed.source === "default" ? parsed.source : "db";
+      cache.set(key, { policy, source, expiresAt: Date.now() + CACHE_TTL_MS });
+      return policy;
+    } catch {
+      // A poisoned shared entry is a silent cache-miss forever - fall through
+      // to the database read so the request still gets a policy.
+      console.error("[main-rate-limit] shared policy parse failed:", routeKey, upper);
+    }
+  }
+
   let rows: MainPolicyRow[];
   try {
     rows = await fetchRows(routeKey);
@@ -177,6 +206,9 @@ export async function resolveMainPolicy(
     source: fromDb ? "db" : "default",
     expiresAt: Date.now() + CACHE_TTL_MS,
   });
+  // Publish to the shared cache so the NEXT instance to serve this route
+  // answers from Redis instead of the database.
+  void redis.set(redisKey, JSON.stringify({ policy, source: fromDb ? "db" : "default" }), REDIS_TTL_SECONDS);
   return policy;
 }
 

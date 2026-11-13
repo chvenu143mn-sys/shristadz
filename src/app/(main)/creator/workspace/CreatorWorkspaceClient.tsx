@@ -366,7 +366,7 @@ export default function CreatorWorkspaceClient({
 
           {activeTab === "analytics" &&
             (entitlements.analytics || analyticsPreview ? (
-              <WorkspaceAnalytics quota={quota} subscription={subscription} allVideos={analyticsPreview} />
+              <WorkspaceAnalytics quota={quota} subscription={subscription} allVideos={entitlements.analytics || analyticsPreview} />
             ) : (
               <div className="wk-panel wk-state" role="status">
                 <BarChart3 size={28} className="wk-stateIcon" aria-hidden />

@@ -18,18 +18,37 @@ export const getContentEntries = cache(async function getContentEntries(keys: st
   const valid = keys.filter(isContentKey);
   if (valid.length === 0) return {};
   const supabase = await createClient();
-  const { data, error } = await (supabase.rpc as any)("get_published_content", { p_keys: valid });
-  if (error) {
-    console.error("[content] read failed:", error.message);
+  // The server-side read must never hang or throw: a Supabase network blip
+  // would otherwise propagate out of this function (unhandled fetch rejection)
+  // and fail the whole page render. Bound it with a deadline and fall back to
+  // an empty map, as the callers' fallbacks expect.
+  const CONTENT_READ_TIMEOUT_MS = 3000;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      (supabase.rpc as any)("get_published_content", { p_keys: valid }),
+      new Promise<{ data: null; error: Error }>((resolve) => {
+        timer = setTimeout(() => resolve({ data: null, error: new Error("content read timed out") }), CONTENT_READ_TIMEOUT_MS);
+      }),
+    ]);
+    if (result.error) {
+      console.error("[content] read failed:", result.error.message);
+      return {};
+    }
+    const map = (result.data ?? {}) as Record<string, string>;
+    const out: Record<string, string> = {};
+    for (const key of valid) {
+      const value = map[key];
+      if (typeof value === "string" && value.length > 0) out[key] = value;
+    }
+    return out;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[content] read failed:", message);
     return {};
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  const map = (data ?? {}) as Record<string, string>;
-  const out: Record<string, string> = {};
-  for (const key of valid) {
-    const value = map[key];
-    if (typeof value === "string" && value.length > 0) out[key] = value;
-  }
-  return out;
 });
 
 /**

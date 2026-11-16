@@ -26,7 +26,9 @@ export async function GET(request: NextRequest) {
     .select("role")
     .eq("id", user.id)
     .maybeSingle();
-  if (profileErr || !profile || profile.role !== "BRAND") {
+  // The RPC guard accepts the brand owner OR an ADMIN; align the route with
+  // the RPC so an admin viewing a brand's dashboard is not 403'd at the API.
+  if (profileErr || !profile || (profile.role !== "BRAND" && profile.role !== "ADMIN")) {
     return NextResponse.json({ error: "Brand access required" }, { status: 403 });
   }
 

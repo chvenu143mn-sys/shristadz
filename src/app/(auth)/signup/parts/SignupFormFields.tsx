@@ -397,13 +397,32 @@ export function SignupFormFields({
             <Link href="/legal/terms" onClick={(e) => e.stopPropagation()}>
               {t["auth.terms_service"]}
             </Link>
-            {t["auth.terms_and"]}
-            <Link href="/privacy" onClick={(e) => e.stopPropagation()}>
-              {t["auth.terms_privacy"]}
+            {t["auth.terms_sep"]}
+            <Link href="/legal/guidelines" onClick={(e) => e.stopPropagation()}>
+              {t["auth.terms_community"]}
+            </Link>
+            {t["auth.terms_sep"]}
+            <Link href="/legal/content-copyright-policy" onClick={(e) => e.stopPropagation()}>
+              {t["auth.terms_copyright"]}
             </Link>
           </span>
         </label>
         {errors.terms && <p className="au-fieldError" role="alert">{errors.terms}</p>}
+        <p className="au-termsNotice">
+          {t["auth.terms_notice_prefix"]}
+          <Link href="/privacy" onClick={(e) => e.stopPropagation()}>
+            {t["auth.terms_privacy"]}
+          </Link>
+          {t["auth.terms_notice_mid"]}
+          <Link href="/legal/cookies" onClick={(e) => e.stopPropagation()}>
+            {t["auth.terms_cookie"]}
+          </Link>
+          {t["auth.terms_notice_and"]}
+          <Link href="/legal/grievance-policy" onClick={(e) => e.stopPropagation()}>
+            {t["auth.terms_grievance"]}
+          </Link>
+          {t["auth.terms_notice_suffix"]}
+        </p>
       </div>
 
       {errors.form && <p className="au-error" role="alert">{errors.form}</p>}

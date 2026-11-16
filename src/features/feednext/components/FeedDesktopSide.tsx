@@ -26,9 +26,11 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
   const primary = products.length > 0 ? products[Math.min(page, products.length - 1)] : undefined;
 
   // The right rail shows only the active slide's products; paging to the next
-  // product is its own impression. Once per product per session.
+  // product is its own impression. Once per product per session. The rail is
+  // container-driven (viewport >= 952px with the 232px sidebar), so this gate
+  // matches the rendered rail rather than the desktop breakpoint.
   useEffect(() => {
-    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+    if (!window.matchMedia("(min-width: 952px)").matches) return;
     if (!video || !primary) return;
     try {
       const key = `getnayi:pi:${video.id}:${primary.id}`;
@@ -43,7 +45,7 @@ export function FeedDesktopSide({ video, onOpenProduct }: FeedDesktopSideProps) 
   }, [video, primary, page]);
 
   useEffect(() => {
-    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+    if (!window.matchMedia("(min-width: 952px)").matches) return;
     setFreshClicks(null);
     if (!primary) return;
     let alive = true;

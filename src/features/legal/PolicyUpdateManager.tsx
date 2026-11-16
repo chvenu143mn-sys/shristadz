@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/lib/ui/Button";
 import { useLegalStatus, type StatusPayload } from "@/providers/consent-provider";
-import { partitionLegalDocs, shouldShowPreferences } from "./consent-gate";
+import { shouldShowPreferences } from "./consent-gate";
 import type {
   LegalPendingRequirement,
   LegalPendingNotification,
@@ -122,18 +122,16 @@ export function PolicyUpdateManager() {
 
   if (loading || closed || !current) return null;
 
-  // Never stack this dialog on top of the consent dialog. When the consent
-  // dialog is due (blocking first-time acceptances, or undecided tracking on
-  // a configured analytics key) it owns the screen — update notices wait.
-  const docs = legalStatus?.status?.documents ?? [];
-  const { blockingContracts: blockingDocs } = partitionLegalDocs(docs);
+  // Never stack this dialog on top of the consent dialog. The tracking-only
+  // consent dialog is due only when tracking is undecided on an analytics key;
+  // policy updates (reacceptance/notices) are this manager's job, so it owns
+  // the screen whenever it has something to show.
   const consentShowing = shouldShowPreferences({
     armed: true,
     dismissed: false,
     pathname: pathname ?? "",
     analyticsEnabled: Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY),
     trackingDecided: true,
-    blockingCount: blockingDocs.length,
     policyUpdatePending: Boolean(legalStatus?.status?.hasBlockingReacceptance),
     stateResolved: legalStatus !== undefined,
   });

@@ -75,8 +75,8 @@ Full tables in `RESPONSIVE.md`.
 |---|---|---|---|---|---|---|
 | SideNav hidden <768 / 232 px ≥768 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bottom nav visible <768 / hidden ≥768 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `.fn-dock` live <1024 / hidden ≥1024 | ✓ | — | ✓ | ✓ | ✓ | ✓ |
-| `.fn-dt-right` hidden <1024 / 340 px ≥1024 | ✓ | — | ✓ | ✓ | ✓ | ✓ |
+| `.fn-dock` live <952vw (rail absent) / hidden when rail present | ✓ | — | ✓ | ✓ | ✓ | ✓ |
+| `.fn-dt-right` hidden when feed row <720px content / ≤340 when rail present | ✓ | — | ✓ | ✓ | ✓ | ✓ |
 | Horizontal overflow | 0 | 0 | 0 | 0 | 0 | 0 |
 | Content measure | — | — | 480 | — | **960 / 720** | — |
 | Grid columns ≤ 4 | 2 | — | 3 | — | **4** | — |

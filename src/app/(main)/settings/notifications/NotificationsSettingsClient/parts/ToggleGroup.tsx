@@ -10,7 +10,6 @@ export type NotificationPreferences = {
   platform_updates: boolean;
   security_alerts: boolean;
   legal_updates_push: boolean;
-  marketing_email: boolean;
 } | null;
 
 function Toggle({

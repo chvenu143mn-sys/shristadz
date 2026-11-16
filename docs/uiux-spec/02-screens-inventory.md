@@ -8,6 +8,26 @@
 > **Source of truth:** every statement is grounded in the actual route/component files, cited inline
 > (`path:aspect`). Route globs were enumerated from `src/app/**/page.tsx` on 2026-10-20.
 
+> **Reconciliation (2026-11-14, EGM consolidated review):** this inventory is
+> **frozen as of 2026-10-20** and is a *reference record*, not a guarantee the
+> tree is identical today. Verified corrections:
+> - The codebase now contains **74 `page.tsx` files** (not 66) → 72 real
+>   screens + 2 error boundaries = 74 surfaces. Screens executed after the
+>   enumeration date and therefore absent below: `/legal/grievance-policy`,
+>   `/auth/profile-setup`, `/brand/manage`, `/brand/dashboard`,
+>   `/brand/deals/[id]/analytics`, `/creator/workspace/videos`,
+>   `/creator/workspace/analytics`, `/settings/legal/history`.
+> - `landing_view` / `getnayi:ab-variant` **do not function** — removed
+>   2026-10-28 (AGENTS.md; they never reached `interaction_events`). Do not
+>   re-add a producer.
+> - Citation fixes: B8 → `src/features/hashtag/`; E5 → `ProfileNext/`;
+>   E6 → `creator/[id]/CreatorClient.tsx`; E7 → `brand/[id]/BrandClient.tsx`;
+>   B3 → `SearchNext.tsx`. Some rows still carry `?`/`*` placeholders — they
+>   are honest gaps, not resolves.
+> - This file depends on `AGENTS.md` (responsive law, SP1 capability rule,
+>   TODO-001/010/012/021); read it alongside. No standalone-rebuild promise
+>   is made for rows that explicitly say "verify file" (E9/E10/F8).
+
 ---
 
 ## 0. Reading conventions
@@ -17,7 +37,7 @@
 | Device class | System |
 |---|---|
 | **Mobile <768px** | Immersive. SideNav hidden; `BottomNav` (`sh-nav`) fixed bottom; content column `.sh-main` capped **520px** centered (`src/features/shell/shell.css:51`); feed runs full-bleed with in-video ProductDock. |
-| **Tablet 768–1023px** | SAME system as desktop. `sh-root` gains `padding-left: var(--sh-navcol, 232px)` and SideNav is fixed (`shell.css:52-54,122-125`); `.chrome-bottom` hides (`shell.css:38`), so `PersistentChrome` measures nav height 0. Feed = SideNav + 440px video stage + in-video ProductDock; the desktop product rail (`.fn-dt-right`) does NOT fit at tablet widths and is **hidden at 768–1023** — products stay in the dock until desktop. |
+| **Tablet 768–1023px** | SAME system as desktop. `sh-root` gains `padding-left: var(--sh-navcol, 232px)` and SideNav is fixed (`shell.css:52-54,122-125`); `.chrome-bottom` hides (`shell.css:38`), so `PersistentChrome` measures nav height 0. Feed = SideNav + 440px video stage; the desktop product rail (`.fn-dt-right`) is **container-driven** (M17) — it renders when the feed row has ≥720px content (viewport ≥952px), otherwise products return to the in-video ProductDock. |
 | **Desktop ≥1024px** | Same SideNav system, plus: two content width caps by page family — **960px** (discover/search/trending/category/product/static/upload) and **720px** (profile/settings/activity/alerts/saved/brand/creator ops). Feed = 440px stage + right product panel ≤340px (`.fn-dt-right`; `fn-dock` hidden as products move to the rail). `/video/[id]` stage capped `max-width: calc((100dvh - 48px) * 9 / 16)`, 16px-rounded frame, centered in the content column. Grids max **4 columns**. Viewport-fixed chrome (sheets, toasts, composers) offsets `left: 232px` to clear the sidebar (`AGENTS.md → Responsive composition`). |
 
 > Breakpoints are exactly **768** (tablet) and **1024** (desktop) everywhere. No other page-level
@@ -123,11 +143,11 @@ Files: `src/app/page.tsx`, `src/app/feed/page.tsx` (`/feed` sits **outside** `(m
    - `ActionRail` (right edge on mobile? — shipped exactly like TikTok: vertical rail) — Like ♥ `#FE2C55`, Comment, Save, Share, Report …each with count badges.
    - `ProductDock` (`fn-dock`, bottom carousel, 88px reserved): horizontally scrolling mini product cards + dot indicators; tap → `ProductSheet`, card CTA "View" → `/product/[id]`.
    - `EndCard` when feed run ends (state cards, no illustration).
-4. `FeedDesktopSide` right product panel (`fn-dt-right`) — **desktop only**, products for current video with prices + "View product"; max 340px wide.
+4. `FeedDesktopSide` right product panel (`fn-dt-right`) — **container-driven** (M17): renders when the feed row has ≥720px content (viewport ≥952px), products for current video with prices + "View product"; max 340px wide.
 
 **Device deltas**
 - `[M]`: fullscreen stage, dock reserved 88px, BottomNav 63px, snap scrolling, hates rubber-band in chrome.
-- `[T]`: SideNav appears (232px), stage = **440px** wide, dock still on, no right rail (`fn-dt-right` hidden at tablet), no bottom nav.
+- `[T]`: SideNav appears (232px), stage = **440px** wide, dock on below 952px viewport; `.fn-dt-right` rail appears when the feed row fits it (viewport ≥952px, M17), no bottom nav.
 - `[D]`: stage **440px**, `fn-dock` hidden via CSS, products promoted to `fn-dt-right` rail; `deriveFeedGeometry` releases dock/nav reservations; keyboard shortcuts j / k (next/prev), m (mute), l (like), space (play-pause).
 
 **Slots:** per video: id, playback HLS URL, poster, caption, hashtags, likes/comments/saves counts, isLiked/isSaved, follow state, creator {handle, avatar, id}, products[{id,title,price,image}]. Feed endpoint: `GET /api/feed` (windowed, cursor).
@@ -495,7 +515,7 @@ Counting rule (recap §1): `page.tsx` files = 66; **`/` + `/feed` = one screen**
 | BottomNav `sh-nav` | **shown** (63px + safe area) | hidden (`chrome-bottom display:none`, `shell.css:38`) | hidden |
 | PersistentChrome height capture | BottomNav height | 0 | 0 |
 | Content column `.sh-main` | 520px centered | `sh-root` padded-left 232px; content free | same + width caps (960/720 family) |
-| Feed stage | full-bleed + `fn-dock` | 440px stage + `fn-dock` (no rail) | 440px stage + `fn-dt-right` rail ≤340px |
+| Feed stage | full-bleed + `fn-dock` | 440px stage + `fn-dock` below 952px viewport; `fn-dt-right` rail when content ≥720px (M17) | 440px stage + `fn-dt-right` rail ≤340px |
 | Sheets (`ui-sheet-panel`) | bottom, drag-dismiss | left-offset 232px, no drag | left-offset 232px, no drag |
 | Toasts `ui-toast-wrap` | above BottomNav | left-offset 232px | left-offset 232px |
 | Composer `vp-cm-composer-wrap` | plain | left-offset 232px | left-offset 232px |

@@ -1,7 +1,20 @@
 # Analytics Redesign — Design Spec (Creator + New Brand Dashboard)
 
-> Date: 2026-11-09 · Status: Proposed (awaiting review)
+> Date: 2026-11-09 · Status: **implemented** (code verified 2026-11-14; kept as design record)
 > Companion preview: `docs/design-preview/analytics-v1.html` (approved v1 look)
+
+> Reconciliation (2026-11-14, EGM consolidated review): this spec's §11 expansion
+> has shipped as separate artifacts — `202611091002_creator_insights.sql`,
+> `202611091003_brand_deal_stats.sql`, and the per-video/per-deal surface. The
+> §11 surfaces supersede §2's "unchanged" list. Brand dashboard delivery uses
+> `brand_dashboard_stats` (ownership resolved via `ProductLink.dealId → Deal`,
+> not the non-existent `ProductLink.brandId/createdBy`), with `p_since` clamped
+> to ≤366 days inside the RPC and the route permitting BRAND or ADMIN (RPC
+> guard parity). The preview env flag is the promotion mechanism (query-param
+> + `NEXT_PUBLIC_ANALYTICS_PREVIEW`, consolidated to the env flag). Open
+> decisions resolved: brand range set d7/d30/d90; `product_open` confirmed in
+> the `202610140001` allowlist. Where this document conflicts with the code,
+> the code wins (AGENTS.md drift law).
 
 ## 1. Goal
 

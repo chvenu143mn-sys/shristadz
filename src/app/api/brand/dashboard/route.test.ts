@@ -74,6 +74,13 @@ describe("GET /api/brand/dashboard", () => {
     expect(mocks.state.rpcCalls).toHaveLength(0);
   });
 
+  it("allows ADMIN (RPC guard parity)", async () => {
+    mocks.state.role = "ADMIN";
+    const res = await call();
+    expect(res.status).toBe(200);
+    expect(mocks.state.rpcCalls).toHaveLength(1);
+  });
+
   it("rejects unknown ranges with 400", async () => {
     const res = await call("?range=d999");
     expect(res.status).toBe(400);

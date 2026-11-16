@@ -62,20 +62,27 @@ describe("recordSignupAcceptances", () => {
   });
 
   it("exposes exactly the documents the signup checkbox names", () => {
-    expect(SIGNUP_ACCEPTANCE_SLUGS).toEqual(["terms-of-service", "privacy-policy"]);
+    expect(SIGNUP_ACCEPTANCE_SLUGS).toEqual([
+      "terms-of-service",
+      "community-guidelines",
+      "content-copyright-policy",
+      "privacy-policy",
+    ]);
   });
 
-  it("accepts the Terms contract and acknowledges the Privacy notice, with SIGNUP/CHECKBOX metadata", async () => {
+  it("accepts the required contracts and acknowledges the Privacy notice, with SIGNUP/CHECKBOX metadata", async () => {
     await recordSignupAcceptances();
     const acceptCalls = fetchMock.mock.calls.filter((c) => String(c[0]).includes("/api/legal/accept"));
     const noticeCalls = fetchMock.mock.calls.filter((c) => String(c[0]).includes("/api/legal/notice"));
-    expect(acceptCalls).toHaveLength(1);
+    expect(acceptCalls).toHaveLength(2);
     expect(noticeCalls).toHaveLength(1);
-    const acceptBody = JSON.parse(String((acceptCalls[0]![1] as RequestInit).body)) as Record<string, string>;
+    const acceptBodies = acceptCalls.map(
+      (c) => JSON.parse(String((c[1] as RequestInit).body)) as Record<string, string>
+    );
+    expect(acceptBodies.map((b) => b.documentId).sort()).toEqual(["d-guides", "d-terms"]);
     const noticeBody = JSON.parse(String((noticeCalls[0]![1] as RequestInit).body)) as Record<string, string>;
-    expect(acceptBody.documentId).toBe("d-terms");
     expect(noticeBody.documentId).toBe("d-privacy");
-    for (const body of [acceptBody, noticeBody]) {
+    for (const body of [...acceptBodies, noticeBody]) {
       expect(body.source).toBe("SIGNUP");
       expect(body.acceptanceMethod).toBe("CHECKBOX");
       expect(typeof body.versionId).toBe("string");
@@ -113,6 +120,6 @@ describe("recordSignupAcceptances", () => {
       })
     );
     await expect(recordSignupAcceptances()).resolves.toBeUndefined();
-    expect(seen).toHaveLength(2);
+    expect(seen).toHaveLength(3);
   });
 });

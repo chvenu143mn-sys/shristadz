@@ -163,6 +163,12 @@ describe("POST /api/billing/verify  -  subscription id format (F11)", () => {
 
 describe("POST /api/billing/verify (subscriptions v2)", () => {
   it("activates when the signature matches and the subscription is confirmed", async () => {
+    mocks.sub = {
+      id: "sub_abc",
+      status: "active",
+      plan_id: "plan_SILVER_M",
+      notes: { getnayi_user_id: "u1" },
+    };
     const res = await post({
       razorpay_payment_id: "pay_1",
       razorpay_subscription_id: "sub_abc",
@@ -170,7 +176,7 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
     });
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json).toEqual({ ok: true, activated: true, subscriptionStatus: "authenticated" });
+    expect(json).toEqual({ ok: true, activated: true, subscriptionStatus: "active" });
     expect(mocks.applied).toHaveLength(1);
     expect(mocks.applied[0]).toMatchObject({
       userId: "u1",
@@ -179,6 +185,28 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
       providerRef: "sub_abc",
     });
     expect(mocks.pendingUpdates).toHaveLength(1);
+  });
+
+  it("does not activate while the UPI mandate is pending (authenticated)", async () => {
+    // A subscription in `authenticated` has approved the mandate but the first
+    // charge is not yet captured. Granting ACTIVE here would hand the customer
+    // a paid tier for free if the charge later fails — activation is the
+    // webhook's job once the charge lands.
+    const res = await post({
+      razorpay_payment_id: "pay_1",
+      razorpay_subscription_id: "sub_abc",
+      razorpay_signature: sign("pay_1", "sub_abc"),
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json).toEqual({
+      ok: true,
+      activated: false,
+      subscriptionStatus: "authenticated",
+      message: "Payment confirmed but activation is pending",
+    });
+    expect(mocks.applied).toHaveLength(0);
+    expect(mocks.pendingUpdates).toHaveLength(0);
   });
 
   it("rejects a bad signature with 401 and never touches the database", async () => {
@@ -268,6 +296,12 @@ describe("POST /api/billing/verify (subscriptions v2)", () => {
   });
 
   it("cancels the previous active subscription at cycle end when switching plans", async () => {
+    mocks.sub = {
+      id: "sub_abc",
+      status: "active",
+      plan_id: "plan_SILVER_M",
+      notes: { getnayi_user_id: "u1" },
+    };
     mocks.dbStatus = {
       pendingSubscriptionId: "sub_abc",
       planStatus: "ACTIVE",
@@ -332,6 +366,12 @@ describe("POST /api/billing/verify (creator approval gate)", () => {
   });
 
   it("activates normally for an account the gate admits", async () => {
+    mocks.sub = {
+      id: "sub_abc",
+      status: "active",
+      plan_id: "plan_SILVER_M",
+      notes: { getnayi_user_id: "u1" },
+    };
     const res = await post({
       razorpay_payment_id: "pay_1",
       razorpay_subscription_id: "sub_abc",

@@ -2,6 +2,43 @@
 
 Standalone Next.js 16 App Router app for Getnayi staff. One repo, two Vercel projects: the main app serves getnayi.com, `apps/admin` serves **admin.getnayi.com** (local: `cd apps/admin && npm run dev` → :3001). It shares the main site's Supabase project/auth but uses its **own session layer** — every read/write on the panel goes through a service-role server client (`apps/admin/src/lib/supabase/admin.ts`, `server-only`); admin pages are `"use client"` screens that call the app's own REST routes (`apps/admin/src/app/api/**`), while auth/MFA flows are React server actions (`apps/admin/src/lib/supabase/actions.ts`). Schema is the shared `supabase/migrations/` Postgres (camelCase tables like `Report`, `Video`, `CmsPage`) plus admin-only tables `admin_audit_log` / security events.
 
+> **Reconciliation (2026-11-14, EGM consolidated review):** this reference is a
+> snapshot, not a complete inventory. Verified corrections:
+> - Counts: the codebase has **53 panel `page.tsx` + root redirect** (≈54)
+>   and **80 `/api` route files**, not 48 screens / 60 routes. The sidebar has
+>   **6 groups / 48 items** (labels: Overview+Retention; Content & Discovery;
+>   Messaging; System & Security; …), not 7/34.
+> - Screens documented but **not present** in code: `/cms` (CMS lives at
+>   `/content`), `/feature-flags`, `/api-keys`, `/backup`, `/support`.
+>   Screens present but absent from this doc: `/campaigns`, `/content`,
+>   `/ops/*` (admins/feed/incidents/monitor/payments/privacy/subscriptions),
+>   `/legal/enforcement`, `/notifications/{overview,devices,queue}`,
+>   `/security/rate-limits`.
+> - API map: `/api/cms`, `/api/cms/[id]`, `/api/feature-flags` do not exist
+>   (real: `/api/cms/pages[/id]`, `/api/cms/media[/id]`); unmapped live routes
+>   include `/api/campaigns*`, `/api/content*`, `/api/ops/*`,
+>   `/api/admin-rate-limits`, `/api/me/change-password`,
+>   `/api/notifications/{overview,devices,queue}`,
+>   `/api/settings/brand-features`, `/api/deal-categories/[id]/slots/[slotId]/release`.
+> - Deal Slots: the launcher reads `/api/deal-categories/[id]` and the Sheet
+>   opens; Release is wired (`POST …/slots/[slotId]/release`). Both the table
+>   and drift note 2 are partly stale.
+> - Legal create-sheet toggles ARE functional (bound state sent in POST);
+>   maintenance windows ARE persisted via `/api/maintenance` — drift note 3 is
+>   wrong on both.
+> - `useAdminList`/`useAdminAction` do **not** exist; `requireAdmin()` bounces
+>   to `/login?next=/dashboard&error=unauthorized`; the gate token is
+>   single-use only when `kvConfigured()` (Upstash); login-OTP fallback
+>   triggers on Turnstile verify failure.
+> - Helpers/terms this doc relies on but that live elsewhere: `logAdminAction`
+>   (`src/lib/audit.ts`), `requireAdminWithRateLimit` (`src/lib/session.ts`),
+>   `createAdminClient` (`src/lib/supabase/admin.ts`).
+> - **Live census 2026-11-14:** `Deal` / `DealSlot` are empty (2 `DealCategory`
+>   rows only) — the deals admin UI is live but has never managed a real deal;
+>   `notification_campaigns` is also empty (0 rows), so the campaign console has
+>   never processed a live campaign. The console pages are correct; there is
+>   simply no production data in them yet.
+
 ## Access & session model (code: `src/proxy.ts`, `src/lib/routes.ts`, `src/lib/supabase/actions.ts`)
 
 Ordered checks the app enforces before any panel page renders:

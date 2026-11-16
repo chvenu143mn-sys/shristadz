@@ -27,7 +27,6 @@ const base = {
   pathname: "/feed",
   analyticsEnabled: true,
   trackingDecided: false,
-  blockingCount: 0,
   policyUpdatePending: false,
   stateResolved: true,
 };
@@ -177,10 +176,9 @@ describe("shouldShowPreferences", () => {
     expect(shouldShowPreferences({ ...base, trackingDecided: true })).toBe(false);
   });
 
-  it("shows for blocking documents even without the analytics key or undecided tracking", () => {
-    expect(
-      shouldShowPreferences({ ...base, analyticsEnabled: false, trackingDecided: true, blockingCount: 2 })
-    ).toBe(true);
+  it("never shows for pending legal documents — policy acceptance lives at signup/checkout", () => {
+    expect(shouldShowPreferences({ ...base, trackingDecided: true })).toBe(false);
+    expect(shouldShowPreferences({ ...base, analyticsEnabled: false, trackingDecided: true })).toBe(false);
   });
 
   it("hides while a blocking policy update is pending", () => {
@@ -188,9 +186,7 @@ describe("shouldShowPreferences", () => {
   });
 
   it("never shows when there is nothing to decide", () => {
-    expect(
-      shouldShowPreferences({ ...base, analyticsEnabled: false, trackingDecided: false, blockingCount: 0 })
-    ).toBe(false);
+    expect(shouldShowPreferences({ ...base, analyticsEnabled: false, trackingDecided: false })).toBe(false);
   });
 
   it("stays hidden while the first server status sync has not finished", () => {

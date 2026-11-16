@@ -1,7 +1,31 @@
 # Part 03 — Main App: Complete Interaction Tree
 
-> **Version:** 2026-10-20 · **Scope:** every interactive element in the **main app** (`src/app/` — excluding `apps/admin/`, see Part 04), screen by screen, recursively: chrome, sheets, dialogs, menus, inline toggles, empty-state CTAs, keyboard, gestures, and every confirm dialog.
+> **Version:** 2026-10-20 (re-verified 2026-11-14) · **Scope:** every interactive element in the **main app** (`src/app/` — excluding `apps/admin/`, see Part 04), screen by screen, recursively: chrome, sheets, dialogs, menus, inline toggles, empty-state CTAs, keyboard, gestures, and every confirm dialog.
 > Written so another agent can implement every click from this file alone. Doc-vs-code mismatches are flagged at the end under **Doc drift notes** (code wins).
+
+> **Reconciliation (2026-11-14, EGM consolidated review):** code is the source
+> of truth. Verified corrections to statements in this file:
+> - `StuckUserDetector` was **absent** at review time (the idle-stuck overlay
+>   did not exist) — built on 2026-11-14 to this row's spec:
+>   `src/components/pwa/StuckUserDetector.tsx` (idle 90s, excludes feed/playback
+>   surfaces, `stuck:reload` report, mailto feedback, Esc/X dismiss), mounted
+>   via `PwaDeferred` in the root layout. The row below is now accurate.
+> - `Saved` is **not** a SideNav item or BottomNav tab: `NAV_ITEMS`
+>   (`src/lib/navigation.ts`) is Home/Discover/Deals/Activity/Profile; Saved
+>   renders once as the SideNav foot link. Drift note #5's "renders twice"
+>   is itself wrong.
+> - `POST /api/me/email` does not exist — the endpoint is `POST /api/auth/change-email`;
+>   `CreatorWorkspaceClient.tsx` does not exist (workspace client lives in
+>   `StudioShell/StudioOverview/VideosTab/AllVideos.tsx`); `HIDE_ON` lives in
+>   `src/lib/navigation.ts`, not `PersistentChrome.tsx`.
+> - The "Following" anonymous gate is a **server redirect** to
+>   `/login?redirect=/feed?tab=following` (the AuthSheet variant is not used);
+>   the Saved duplication row in §1.1 is a single footer link.
+> - "View analytics" on own profile resolves to the analytics hub; the
+>   per-video route (`/settings/media/[id]/analytics`) is the video-context
+>   target and is Pro-gated — treat the gate note as authoritative.
+> - Rows marked `⚠`/"code truth" are **deferrals**, not implemented specs;
+>   treat this file as an annotated index, not a standalone build source.
 
 ---
 
@@ -143,7 +167,7 @@ Active-alias law (`ACTIVE_ALIASES`): `/u/**` and `/creator/**` light the **Profi
 | 1 | Product card swiper `fn-dock` | lower overlay | horizontal swipe/pager | flip between tagged products (≤N cards per video) | same | autocycle exposure → 🔔 *product_impression* |
 | 2 | Shop (per-card ★) | card CTA | round button "Shop" | open product sheet | §2.6 | 🔔 *product_tap* (source dock) |
 | 3 | Coupon pill | card | CouponCopy (§0) | copy code | clipboard | 🔔 *coupon_copy* |
-| 4 | Desktop product panel `.fn-dt-right` | ≥1024px only | panel beside 440px stage | product carousel: main ★ button opens store, "View product" button opens product page, "View all N products" expands/rests | ⤴ store / → `/product/[id]` | 🔔 *store_click* from panel; dock hidden by CSS on desktop; tablet returns products to the dock |
+| 4 | Desktop product panel `.fn-dt-right` | container-driven (M17): renders when feed row has ≥720px content (viewport ≥952px) | panel beside 440px stage | product carousel: main ★ button opens store, "View product" button opens product page, "View all N products" expands/rests | ⤴ store / → `/product/[id]` | 🔔 *store_click* from panel; dock hidden by CSS when rail present; below 952px viewport products return to the dock |
 
 ### 2.6 ProductSheet (bottom sheet)
 

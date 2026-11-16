@@ -17,7 +17,6 @@ const DEFAULTS = {
   platform_updates: true,
   security_alerts: true,
   legal_updates_push: true,
-  marketing_email: false,
 } as const;
 
 export default async function NotificationsSettingsPage() {

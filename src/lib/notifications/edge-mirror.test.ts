@@ -31,6 +31,7 @@ import {
 import { classifyProviderStatus as appClassify } from "./delivery-states";
 import { classifyProviderStatus as edgeClassify } from "../../../supabase/functions/send-push/delivery-states";
 import { NOTIFICATION_TYPES, getNotificationTypeSpec, normalizeNotificationType } from "./types";
+import { ALLOWED_KEYS } from "../../app/api/push/preferences/route";
 import {
   PREFERENCE_KEYS as edgePrefKeys,
   TYPE_PRIORITY as edgePriorityMap,
@@ -219,5 +220,15 @@ describe("edge mirror: type policy (preferences + priority)", () => {
     // user-visible promise that was broken.
     expect(edgePrefKeys["BROADCAST"]).toBe("platform_updates");
     expect(getNotificationTypeSpec("broadcast").preferenceKey).toBe("platform_updates");
+  });
+
+  it("maps every sender preference key to a real Settings toggle (M12)", () => {
+    // The API's ALLOWED_KEYS is the Settings UI surface. If a type's
+    // preference key is not in it, flipping the Settings toggle has no
+    // effect on that type — the exact silent-drift class that broke
+    // "Platform updates".
+    const allowed = new Set<string>(ALLOWED_KEYS);
+    const unmapped = Object.values(edgePrefKeys).filter((k) => !allowed.has(k));
+    expect(unmapped).toEqual([]);
   });
 });

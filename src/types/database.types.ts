@@ -1763,6 +1763,9 @@ isOneToOne: false
 "claim_referral":
 { Args: { "p_ref_code": string }; Returns: Json
                            },
+"clear_watch_history":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                            },
 "claim_subscription_alert":
 { Args: { "p_body": string,"p_data": Json,"p_kind": string,"p_title": string,"p_user_id": string,"p_window_start": string }; Returns: boolean
                            },

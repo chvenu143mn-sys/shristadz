@@ -1,9 +1,15 @@
 # Implementation Plan — Creator funnel repair (form, gating, cards)
 
 **Date:** 2026-10-16
-**Status:** draft, pending `plan-eng-review`
-**Scope:** the live bug plus the UX the user rejected. **No new subsystem.** The Elite
-request/grant work is a separate plan (`2026-10-16-elite-grant.md`).
+**Status:** **SUPERSEDED — implemented and shipped** (verified 2026-11-14).
+This plan's fixes landed under a different architecture than this document
+describes: `billing/page.tsx` now routes `?intent=creator` to a dedicated
+`CreatorJourney` component (`src/features/settings/CreatorJourney.tsx`), and
+`CreatorApplication`/`BillingClient` carry the `approved`-gated behavior the
+plan proposed. **Do not execute this plan against the current tree** — its
+line anchors and diff targets are stale (see the reconciliation note at the
+end of this file). The Elite request/grant work is a separate plan
+(`2026-10-16-elite-grant.md`).
 
 ---
 
@@ -722,3 +728,29 @@ keeps it under the complexity gate.
    already-paid state, not a hypothetical.
 3. Plan 2 is ~14 files / 1 new table / 4 RPCs and **will** trip the complexity gate at Step 0
    — expect a STOP there rather than a silent pass.
+
+---
+
+## Reconciliation (2026-11-14, EGM consolidated review — SUPERSEDED)
+
+This plan was reviewed against the current tree; its premise (orphaned
+`CreatorApplication`/`billing.css`) is no longer true and the tasks are
+**already implemented** under the `CreatorJourney` architecture. Record of the
+review findings and disposition:
+
+- **B1 / stale plan:** `src/features/settings/CreatorJourney.tsx` is the live
+  funnel (`page.tsx:189-202` routes `?intent=creator` to it); `BillingClient`
+  no longer receives creator intent. `CreatorApplication.tsx` already imports
+  `billing.css`, has `onCheckout`/`approved` props, the owned-plan filter,
+  `data-testid="become-creator"`, `data-plan`, and `.sub-applyCta`; `billing.css`
+  no longer contains `.st-shell.st-price`. **Disposition: superseded/implemented.**
+- **B2 / e2e ground truth:** `tests/e2e/creator-onboarding.spec.ts` targeted
+  selectors that do not exist in CreatorJourney (label-based fields, `<p role="alert">`).
+  The spec was rewritten against the shipped UI.
+- **M1–M8 / N1–N15:** stale line anchors, `validateCreatorDisplayName` →
+  `validateCreatorApplicationFields`, token names (`--color-accent-cta`/`-ink`),
+  redirect 307 (not 302), test-count conflicts, and the missing Alternatives/Risks
+  sections all describe an intermediate design state. The shipped code already
+  implements the better behaviors (approval gate, dedicated journey surface,
+  real tokens, in-place checkout). No code change is required beyond the e2e
+  update above.

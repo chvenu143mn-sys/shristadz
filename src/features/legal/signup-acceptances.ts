@@ -1,6 +1,11 @@
 import { partitionLegalDocs, type LegalStatusDoc } from "./consent-gate";
 
-export const SIGNUP_ACCEPTANCE_SLUGS = ["terms-of-service", "privacy-policy"] as const;
+export const SIGNUP_ACCEPTANCE_SLUGS = [
+  "terms-of-service",
+  "community-guidelines",
+  "content-copyright-policy",
+  "privacy-policy",
+] as const;
 
 export async function recordSignupAcceptances(): Promise<void> {
   try {

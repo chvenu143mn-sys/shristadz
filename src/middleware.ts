@@ -21,7 +21,7 @@ import { SESSION_MARKER_COOKIE } from "@/lib/flow/client-role";
 import { X_PATHNAME_HEADER } from "@/lib/constants";
 import { edgeTiming, sanitizeTimingHeaders } from "@/lib/server-timing";
 import { buildCsp } from "@/lib/csp";
-import { redis, redisGetFast } from "@/lib/redis";
+import { redisGetFast, redisSetFast } from "@/lib/redis";
 
 // Security + routing chain for the main app.
 // Next 15 resolves src/middleware.ts ONLY (src/proxy.ts is the Next 16
@@ -106,7 +106,7 @@ async function maintenanceEnabled(): Promise<boolean> {
     const rows = (await res.json()) as Array<{ value?: unknown }>;
     const enabled = rows.some((r) => r.value === true || r.value === "true");
     maintenanceCache = { enabled, at: Date.now(), failStreak: 0 };
-    void redis.set(MAINTENANCE_REDIS_KEY, JSON.stringify({ enabled }), MAINTENANCE_REDIS_TTL_SECONDS);
+    void redisSetFast(MAINTENANCE_REDIS_KEY, JSON.stringify({ enabled }), MAINTENANCE_REDIS_TTL_SECONDS);
     return enabled;
   } catch {
     const failStreak = (maintenanceCache?.failStreak ?? 0) + 1;

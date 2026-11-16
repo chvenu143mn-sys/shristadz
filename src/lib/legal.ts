@@ -90,7 +90,7 @@ export type LegalDocument = {
   } | null;
 };
 
-export const LEGAL_SOURCES = ["SIGNUP", "ONBOARDING", "POPUP", "SETTINGS", "UPLOAD", "ADMIN", "OTHER"] as const;
+export const LEGAL_SOURCES = ["SIGNUP", "ONBOARDING", "POPUP", "SETTINGS", "UPLOAD", "ADMIN", "CHECKOUT", "OTHER"] as const;
 export const LEGAL_ACCEPTANCE_METHODS = ["CHECKBOX", "BUTTON", "LINK", "API", "OTHER"] as const;
 export const CONSENT_PURPOSES = [
   "PERSONALIZED_RECOMMENDATIONS",
@@ -373,25 +373,6 @@ export async function getServiceLegalRequirements(
 
 export function newRequestId(): string {
   return crypto.randomUUID();
-}
-
-export type NotificationPreferences = {
-  legal_updates_email: boolean;
-  legal_updates_push: boolean;
-  legal_updates_sms: boolean;
-  product_updates_email: boolean;
-  marketing_email: boolean;
-};
-
-export async function setNotificationPreferences(
-  supabase: SupabaseClient,
-  prefs: Partial<NotificationPreferences>
-): Promise<{ ok: boolean; preferences: NotificationPreferences }> {
-  const { data, error } = await supabase.rpc("set_notification_preferences", {
-    p_prefs: prefs,
-  });
-  if (error) throw error;
-  return data as { ok: boolean; preferences: NotificationPreferences };
 }
 
 export async function recordCommercialDisclosure(

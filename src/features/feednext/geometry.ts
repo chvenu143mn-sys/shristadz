@@ -94,6 +94,11 @@ export type FeedGeometryInput = {
   hasProduct: boolean;
   isDesktop: boolean;
   isTablet: boolean;
+  /** Rail is present when the feed container has room (content >= 720px:
+   *  440px stage + 280px min rail). Viewport threshold = 952px with the
+   *  232px sidebar. When true, the side rail renders and the in-video
+   *  dock is suppressed (matches the `@container fn-feed` CSS). */
+  hasRail: boolean;
   /** Real measured height of the persistent bottom nav (incl. safe area).
    *  When present it replaces the 48+safe guess so the dock sits exactly
    *  above the actual nav  -  no hardcoded CSS insets. */
@@ -154,7 +159,7 @@ export function deriveFeedGeometry(input: FeedGeometryInput): FeedGeometry {
   const anchorTop = noBottomNav
     ? Math.max(0, height - bottomInset)
     : navTop;
-  const hasProduct = input.isDesktop ? false : input.hasProduct;
+  const hasProduct = input.hasRail ? false : input.hasProduct;
   const dockHeight = c.dockHeight;
   const dockBottom = hasProduct ? Math.max(0, anchorTop - c.dockGap) : null;
   const dockTop = dockBottom === null ? null : Math.max(0, dockBottom - dockHeight);
@@ -279,6 +284,10 @@ export type FeedStageMeasure = {
   safeBottom: number;
   isDesktop: boolean;
   isTablet: boolean;
+  /** True when the container-driven rail is present: content >= 720px
+   *  (viewport >= 952px with the 232px sidebar). Mirrors the CSS
+   *  `@container fn-feed (min-width: 720px)` rule. */
+  hasRail: boolean;
   viewportWidth: number;
   chromeHeight: number | null;
 };
@@ -335,6 +344,9 @@ export function useFeedStage(): FeedStageMeasure {
     safeBottom: safe.bottom,
     isDesktop: viewport.width >= 1024,
     isTablet: viewport.width >= 768 && viewport.width < 1024,
+    // Rail has room when the feed container (viewport minus 232px sidebar)
+    // holds the 440px stage + 280px min rail = 720px. Viewport >= 952px.
+    hasRail: viewport.width >= 952,
     viewportWidth: viewport.width,
     chromeHeight,
   };

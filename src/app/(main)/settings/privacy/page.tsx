@@ -1,6 +1,7 @@
 ﻿import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
+import { isMinorAccount } from "@/lib/minor-guard";
 import { PrivacySettingsClient, type PrivacySettings } from "./PrivacySettingsClient";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ const DEFAULTS: PrivacySettings = {
   videoVisibility: "everyone",
   showLikedVideos: false,
   allowComments: true,
+  saveWatchHistory: true,
 };
 
 export default async function PrivacySettingsPage() {
@@ -23,13 +25,16 @@ export default async function PrivacySettingsPage() {
     console.error("[settings/privacy] get_my_privacy failed:", error.message);
   }
 
+  const isMinor = await isMinorAccount(supabase, user.id);
+
   const row = (error || !data ? DEFAULTS : data) as Record<string, unknown>;
   const privacy: PrivacySettings = {
     isPrivateAccount: typeof row.isPrivateAccount === "boolean" ? row.isPrivateAccount : DEFAULTS.isPrivateAccount,
     videoVisibility: row.videoVisibility === "followers" || row.videoVisibility === "only_me" ? row.videoVisibility : "everyone",
     showLikedVideos: typeof row.showLikedVideos === "boolean" ? row.showLikedVideos : DEFAULTS.showLikedVideos,
     allowComments: typeof row.allowComments === "boolean" ? row.allowComments : DEFAULTS.allowComments,
+    saveWatchHistory: typeof row.saveWatchHistory === "boolean" ? row.saveWatchHistory : DEFAULTS.saveWatchHistory,
   };
 
-  return <PrivacySettingsClient initial={privacy} />;
+  return <PrivacySettingsClient initial={privacy} isMinor={isMinor} />;
 }

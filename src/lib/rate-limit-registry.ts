@@ -232,6 +232,13 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { POST: userRead(3) },
   },
   {
+    pattern: "/api/billing/requirements",
+    category: "read",
+    auth: "authenticated",
+    notes: "Pending subscription legal requirements (commercial-terms gate).",
+    defaults: { GET: userRead(30) },
+  },
+  {
     pattern: "/api/billing/plan-change",
     category: "sensitive",
     auth: "authenticated",
@@ -654,6 +661,13 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     auth: "authenticated",
     notes: "Privacy settings read/write.",
     defaults: { GET: userRead(60), PATCH: userRead(60) },
+  },
+  {
+    pattern: "/api/me/clear-watch-history",
+    category: "sensitive",
+    auth: "authenticated",
+    notes: "Delete the user's watch history (right to erasure).",
+    defaults: { POST: userHour(5) },
   },
   {
     pattern: "/api/me/verify-password",

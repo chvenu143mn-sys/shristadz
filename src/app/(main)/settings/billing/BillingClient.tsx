@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { ChevronLeft, Clock, CreditCard, Shield, Smartphone, CalendarX } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/lib/ui/Toast";
 import { useBack } from "@/hooks/useBack";
@@ -95,6 +96,15 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
+type CommercialReq = {
+  documentId: string;
+  slug: string;
+  title: string;
+  latestVersionId: string;
+  latestVersion: string;
+  status: string;
+};
+
 export default function BillingClient(props: BillingClientProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -118,6 +128,13 @@ export default function BillingClient(props: BillingClientProps) {
     "billing.dunning_title": "We couldn't take your payment",
     "billing.dunning_text_prefix": "Your plan is paused, not cancelled. Retry the payment or update your mandate and your analytics, priority review and upload allowance come straight back - nothing was deleted. Stuck? Email ",
     "billing.dunning_text_suffix": ".",
+    "billing.commercial_head": "Before you pay",
+    "billing.commercial_sub": "Subscription purchases require accepting these commercial terms. Review each policy and tick the checkbox to proceed to payment.",
+    "billing.commercial_accept_label": "I agree to the policies above (required to complete payment)",
+    "billing.commercial_accept": "Accept policies & continue",
+    "billing.commercial_accepting": "Accepting…",
+    "billing.commercial_accept_failed": "Could not record your acceptance. Try again.",
+    "billing.commercial_required": "Accept the required policies above before continuing to payment.",
     "billing.dunning_retry": "Retry payment",
     "billing.dunning_email": "Email support",
     "billing.monthly": "Monthly",
@@ -158,6 +175,9 @@ export default function BillingClient(props: BillingClientProps) {
     toPlan: string;
     since: string;
   } | null>(null);
+  const [commercialReqs, setCommercialReqs] = useState<CommercialReq[]>([]);
+  const [commercialAccepted, setCommercialAccepted] = useState(false);
+  const [acceptingCommercial, setAcceptingCommercial] = useState(false);
 
   function sellable(cardId: PlanId, c: BillingCycle): boolean {
     if (cardId === "FREE" || cardId === "ELITE") return false;
@@ -186,6 +206,13 @@ export default function BillingClient(props: BillingClientProps) {
     : null;
 
   const handleCheckout = (targetPlanId: PlanId) => {
+    // Required commercial policies (subscription/refund terms) must be
+    // accepted before a paid checkout starts. They are rendered inline above
+    // the plan grid; block the flow until ticked.
+    if (commercialReqs.length > 0 && !commercialAccepted) {
+      setCheckoutError(t["billing.commercial_required"]);
+      return;
+    }
     // Minors must confirm guardian consent before a paid checkout starts. The
     // prompt stays hidden until they actually try to buy, so the plan page
     // never shows a stray consent line; once ticked, checkout proceeds.
@@ -309,6 +336,59 @@ export default function BillingClient(props: BillingClientProps) {
       cancelled = true;
     };
   }, []);
+
+  // Commercial-terms gate: subscription checkout enforces pending required
+  // policies server-side (409). Surface them inline BEFORE the buy button so
+  // the customer can accept them in place instead of hitting a wall after
+  // clicking Buy.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/billing/requirements", { cache: "no-store" });
+        if (!res.ok) return;
+        const body = await res.json().catch(() => null);
+        if (!cancelled) {
+          const reqs = Array.isArray(body?.requirements) ? body.requirements : [];
+          setCommercialReqs(reqs as CommercialReq[]);
+          if (reqs.length === 0) setCommercialAccepted(true);
+        }
+      } catch {
+        // Requirements are a best-effort helper; checkout still enforces.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function acceptCommercial() {
+    if (acceptingCommercial) return;
+    setAcceptingCommercial(true);
+    try {
+      for (const doc of commercialReqs) {
+        const res = await fetch("/api/legal/accept", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            documentId: doc.documentId,
+            versionId: doc.latestVersionId,
+            source: "CHECKOUT",
+            acceptanceMethod: "CHECKBOX",
+          }),
+        });
+        if (!res.ok) throw new Error("accept failed");
+      }
+      setCommercialAccepted(true);
+      const res = await fetch("/api/billing/requirements", { cache: "no-store" });
+      const body = await res.json().catch(() => null);
+      if (Array.isArray(body?.requirements)) setCommercialReqs(body.requirements);
+    } catch {
+      toast(t["billing.commercial_accept_failed"], "error");
+    } finally {
+      setAcceptingCommercial(false);
+    }
+  }
 
   async function handlePlanChange(targetPlanId: PlanId) {
     setPlanChangePlan(targetPlanId);
@@ -492,6 +572,47 @@ export default function BillingClient(props: BillingClientProps) {
             intent={props.intent}
             brandHidden={props.brandHidden}
           />
+        )}
+
+        {/* Commercial-terms acceptance (subscription checkout). Shown only to
+            approved buyers with pending required policies; ticking accepts
+            each document via source=CHECKOUT and records the ledger rows. */}
+        {!purchaseInFlight && props.approved && commercialReqs.length > 0 && (
+          <section className="st-card" style={{ marginTop: 24 }}>
+            <h2 className="st-section-head">{t["billing.commercial_head"]}</h2>
+            <p className="st-help" style={{ padding: "0 0 12px" }}>
+              {t["billing.commercial_sub"]}
+            </p>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+              {commercialReqs.map((doc) => (
+                <li key={doc.documentId}>
+                  <Link href={`/legal/${doc.slug}`} target="_blank" rel="noreferrer" className="st-linkBtn">
+                    {doc.title} · v{doc.latestVersion.replace("v", "")} ↗
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <label className="st-checkboxRow" style={{ marginTop: 16 }}>
+              <input
+                type="checkbox"
+                checked={commercialAccepted}
+                disabled={acceptingCommercial}
+                onChange={(e) => setCommercialAccepted(e.target.checked)}
+              />
+              <span className="st-checkboxText">{t["billing.commercial_accept_label"]}</span>
+            </label>
+            {!commercialAccepted && (
+              <button
+                type="button"
+                onClick={() => void acceptCommercial()}
+                disabled={acceptingCommercial}
+                className="st-btn st-btn--secondary"
+                style={{ width: "100%", marginTop: 12 }}
+              >
+                {acceptingCommercial ? t["billing.commercial_accepting"] : t["billing.commercial_accept"]}
+              </button>
+            )}
+          </section>
         )}
 
         {/* Cycle switcher for non-entitled users browsing upgrades. Approved

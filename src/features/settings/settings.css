@@ -249,6 +249,10 @@
 .st-btn--primary:active{background:var(--st-accent-press)}
 .st-btn--secondary{background:transparent;color:var(--st-ink);border-color:var(--st-line)}
 .st-btn--secondary:hover{background:var(--st-surface-2)}
+
+.st-checkboxRow{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.st-checkboxRow input[type="checkbox"]{width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--st-accent)}
+.st-checkboxText{font-size:13px;line-height:1.5;color:var(--st-ink-2)}
 .st-btn--ghost{background:transparent;color:var(--st-ink-2);border-color:transparent}
 .st-btn--ghost:hover{background:var(--st-surface-2);color:var(--st-ink)}
 .st-btn--destructive{background:var(--st-error);color:var(--color-ink);border-color:transparent}

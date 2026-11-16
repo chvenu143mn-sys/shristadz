@@ -137,6 +137,14 @@ export async function POST(request: Request) {
     );
   }
 
+  // UPI AutoPay can sit in `authenticated` (mandate approved) before the first
+  // charge is captured. Do NOT grant ACTIVE in that state: activation is the
+  // webhook's job once the charge lands (`charged`/`activated`). Activating
+  // before capture hands the customer a paid tier for free if the charge later
+  // fails. We still verify ownership below (cheap, and secure), then report
+  // `activated: false` so the UI shows the "activates once approved" state.
+  const mandatePending = subStatus === "authenticated";
+
   const planId = typeof sub.plan_id === "string" ? sub.plan_id : null;
   const config = planId ? configForPlan(planId) : null;
   if (!config) {
@@ -207,6 +215,21 @@ export async function POST(request: Request) {
         { status: 403 }
       );
     }
+
+    // UPI AutoPay can sit in `authenticated` (mandate approved) before the
+    // first charge is captured. Do NOT grant ACTIVE in that state: the
+    // webhook completes activation once the charge lands. Activating before
+    // capture hands the customer a paid tier for free if the charge later
+    // fails. Ownership and the approval gate are already checked above.
+    if (mandatePending) {
+      return NextResponse.json({
+        ok: true,
+        activated: false,
+        subscriptionStatus: subStatus,
+        message: "Payment confirmed but activation is pending",
+      });
+    }
+
     try {
       await applyPlanEvent({
         userId: user.id,

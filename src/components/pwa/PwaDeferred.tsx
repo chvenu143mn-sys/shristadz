@@ -30,6 +30,10 @@ const PullToRefresh = dynamic(() => import("@/components/pwa/PullToRefresh").the
   ssr: false,
   loading: () => null,
 });
+const StuckUserDetector = dynamic(() => import("@/components/pwa/StuckUserDetector").then((m) => m.StuckUserDetector), {
+  ssr: false,
+  loading: () => null,
+});
 
 export function PwaDeferred() {
   return (
@@ -39,6 +43,7 @@ export function PwaDeferred() {
       <OfflineIndicator />
       <PwaSelfHeal />
       <PullToRefresh />
+      <StuckUserDetector />
     </>
   );
 }

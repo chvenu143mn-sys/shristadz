@@ -506,13 +506,22 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consentBackdrop {
 
 .lg-prefRow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   min-height: 36px;
+  padding: 6px 0;
+}
+
+.lg-prefLabels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .lg-prefLabel { font-size: 13.5px; font-weight: 600; color: var(--lg-ink); }
+.lg-prefDesc { font-size: 12px; line-height: 1.4; color: var(--lg-ink-3); }
 
 .lg-dialogNote { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--lg-ink-3); }
 

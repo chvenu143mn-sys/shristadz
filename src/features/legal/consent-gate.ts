@@ -124,18 +124,20 @@ export function shouldShowPreferences(input: {
   pathname: string;
   analyticsEnabled: boolean;
   trackingDecided: boolean;
-  blockingCount: number;
   policyUpdatePending: boolean;
   /** True once the provider's first /api/legal/status + /api/legal/consent
    * sync pass has finished. Before that, both purposes read "unknown" and
-   * blockingCount is 0-by-absence-of-data  -  showing the dialog there used to
-   * flash it over every page on every fresh boot for already-decided users. */
+   * showing the dialog there used to flash it over every page on every fresh
+   * boot for already-decided users. */
   stateResolved: boolean;
 }): boolean {
   if (!input.armed || input.dismissed || input.policyUpdatePending) return false;
   if (!input.stateResolved) return false;
   if (isHiddenConsentPage(input.pathname)) return false;
-  if (input.blockingCount > 0) return true;
+  // The dialog controls ONLY tracking choices. Legal policy acceptance happens
+  // at signup (Terms/Community/Copyright + statutory notices) and at checkout
+  // (commercial terms); policy updates are handled by PolicyUpdateManager and
+  // the DeclinedContractBanner. Pending documents never force this dialog.
   return input.analyticsEnabled && !input.trackingDecided;
 }
 

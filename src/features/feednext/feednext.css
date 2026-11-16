@@ -35,6 +35,12 @@
   isolation: isolate;
   -webkit-font-smoothing: antialiased;
   text-size-adjust: 100%;
+  /* M17: the product rail is container-driven, not breakpoint-driven. The
+     rail shows whenever the feed row has room for stage (440px) + rail
+     (min 280px) = 720px of content, i.e. viewport >= 952px with the 232px
+     sidebar. That lets large tablets (952–1023px) host the rail too. */
+  container-type: inline-size;
+  container-name: fn-feed;
 }
 
 .fn-root *,
@@ -1678,9 +1684,10 @@
    beneath the opaque nav; overlays anchor above the real nav edge. */
 
 /* ===== Tablet composition (768–1023px) =====
-   Tablet now uses the SAME system as desktop: fixed 232px SideNav + centered
-   440px video stage. The right product rail doesn't fit beside the stage at
-   768px, so products return to the in-video dock (phone pattern) on tablet. */
+   Tablet uses the SAME system as desktop: fixed 232px SideNav + centered
+   440px video stage. The right product rail is CONTAINER-driven (see M17
+   block below): it appears when the feed row has room (content >= 720px,
+   i.e. viewport >= 952px), otherwise products stay in the in-video dock. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .fn-root {
     display: flex;
@@ -1699,44 +1706,15 @@
     border-left: 1px solid var(--fn-line-soft);
     border-right: 1px solid var(--fn-line-soft);
   }
-  /* product rail hidden on tablet: 232 + 440 + 340 > 768px.
-     The in-video dock carries products instead (see geometry). */
-  .fn-dt-right {
-    display: none;
-  }
 }
 
-/* ===== Desktop composition (>=1024px) — UNIVERSAL app layout =====
-   One system across the whole app, feed included:
-   - Left 232px sidebar nav (sh-sidenav, same as every other page)
-   - Content area: centered flex row — 440px video stage + product panel beside
-   - No duplicated nav rails, no absolute overlay hacks */
-/* Product rail: hidden below 1024px (phones + tablet use the in-video dock);
-   visible on desktop via the composition block below. */
-@media (max-width: 1023px) {
-  .fn-dt-right {
-    display: none;
-  }
-}
-
-@media (min-width: 1024px) {
-  .fn-root {
-    display: flex;
-    justify-content: center;
-    align-items: stretch;
-    padding-left: 232px;
-    background: var(--fn-bg);
-  }
-  .fn-root > .fn-stage {
-    position: relative;
-    width: min(440px, calc(100dvh * 9 / 16));
-    max-width: 440px;
-    height: 100%;
-    flex: none;
-    margin: 0;
-    border-left: 1px solid var(--fn-line-soft);
-    border-right: 1px solid var(--fn-line-soft);
-  }
+/* ===== M17: container-driven product rail (collapses by width) =====
+   The rail shows ONLY when the feed row (this container) has >= 720px of
+   content width: 440px stage + 280px min rail. With the 232px sidebar that
+   means viewport >= 952px, so large tablets (952–1023px) host the rail too
+   — no longer a hard 1024px breakpoint. Below that, the rail is hidden and
+   the in-video dock carries products. */
+@container fn-feed (min-width: 720px) {
   .fn-dt-right {
     display: flex;
     flex-direction: column;
@@ -1757,9 +1735,41 @@
   .fn-dt-right .fn-dt-panel::-webkit-scrollbar {
     display: none;
   }
-  /* hide the in-video dock on desktop: product lives in the side panel now */
+  /* hide the in-video dock when the rail is present: products live in the
+     side panel now */
   .fn-dock {
     display: none;
+  }
+}
+
+@container fn-feed (max-width: 719px) {
+  .fn-dt-right {
+    display: none;
+  }
+}
+
+/* ===== Desktop composition (>=1024px) — UNIVERSAL app layout =====
+   One system across the whole app, feed included:
+   - Left 232px sidebar nav (sh-sidenav, same as every other page)
+   - Content area: centered flex row — 440px video stage + product panel beside
+   - No duplicated nav rails, no absolute overlay hacks */
+@media (min-width: 1024px) {
+  .fn-root {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    padding-left: 232px;
+    background: var(--fn-bg);
+  }
+  .fn-root > .fn-stage {
+    position: relative;
+    width: min(440px, calc(100dvh * 9 / 16));
+    max-width: 440px;
+    height: 100%;
+    flex: none;
+    margin: 0;
+    border-left: 1px solid var(--fn-line-soft);
+    border-right: 1px solid var(--fn-line-soft);
   }
 }
 

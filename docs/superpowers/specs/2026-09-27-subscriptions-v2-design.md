@@ -1,7 +1,20 @@
 # Subscriptions v2 — Silver/Gold lineup, in-app checkout, yearly pricing
 
-Date: 2026-09-27 · Status: approved design, awaiting spec review
+Date: 2026-09-27 · Status: **implemented** (code verified 2026-11-14; kept as design record)
 Scope: main app + admin app + Razorpay account + DB migration (hand-authored)
+
+> Reconciliation (2026-11-14, EGM consolidated review): the implementation has
+> moved past this document. Key deltas: the verify route re-checks the creator
+> approval gate (BUG-002), applies only when the webhook hasn't bound the
+> subscription, cancels a prior active plan at cycle end, and — after this
+> review — **no longer grants ACTIVE while the Razorpay subscription is
+> `authenticated` (UPI mandate pending)**: activation is deferred to the
+> webhook until the first charge is captured. Checkout gates the intro offer to
+> monthly cycles only. ELITE is invite-only (checkout 404s; plan-change cannot
+> reach it because the catalog contains no ELITE plan). The Razorpay modal theme
+> uses the `accentCta` token (not banned `#FF6A00`), and CSP allowlists
+> `checkout.razorpay.com` + `lumberjack.razorpay.com`. Where this document
+> conflicts with the code, the code wins (see AGENTS.md drift law).
 
 ## 1. Background & goals
 

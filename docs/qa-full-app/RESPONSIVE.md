@@ -8,7 +8,7 @@ Phase 19/20.
 |---|---|---|
 | 390 × 844 | mobile (iPhone 14/15) | immersive base: bottom nav, in-video ProductDock, `sh-main` ≤ 520 px, no sidebar |
 | 430 × 932 | large mobile | same as above |
-| 768 × 1024 | tablet | **same system as desktop**: `SideNav` (232 px) on every page including `/feed`, bottom nav hidden, feed = SideNav + 440 px stage, `.fn-dt-right` hidden → products return to the in-video dock |
+| 768 × 1024 | tablet | **same system as desktop**: `SideNav` (232 px) on every page including `/feed`, bottom nav hidden, feed = SideNav + 440 px stage; `.fn-dt-right` rail is container-driven (M17) — present when the feed row has ≥720px content, else products return to the in-video dock |
 | 1280 × 800 | small desktop | SideNav + 960 px / 720 px measures, grids ≤ 4 columns |
 | 1440 × 900 | desktop | feed = 440 px stage + `.fn-dt-right` product rail (max 340 px), `fn-dock` hidden |
 
@@ -43,8 +43,8 @@ Every row is a **computed-style measurement**, not a screenshot judgement.
 |---|---|---|---|---|---|---|
 | `.sh-sidenav` hidden <768 / present ≥768 | hidden ✓ | hidden ✓ | **232** ✓ | **232** ✓ | **232** ✓ | **232** ✓ |
 | bottom nav visible <768 / hidden ≥768 | **390** ✓ | **430** ✓ | hidden ✓ | hidden ✓ | hidden ✓ | hidden ✓ |
-| `.fn-dock` visible <1024, hidden ≥1024 | **370** ✓ | — | **418** ✓ | hidden ✓ | hidden ✓ | hidden ✓ |
-| `.fn-dt-right` hidden <1024, ≤340 ≥1024 | hidden ✓ | — | hidden ✓ | **340** ✓ | **340** ✓ | **340** ✓ |
+| `.fn-dock` visible when rail absent / hidden when rail present | **370** ✓ | — | **418** ✓ | hidden ✓ | hidden ✓ | hidden ✓ |
+| `.fn-dt-right` hidden when feed row <720px / ≤340 when rail present | hidden ✓ | — | hidden ✓ | **340** ✓ | **340** ✓ | **340** ✓ |
 | feed stage ≈440 px at desktop | 390 (full-bleed) ✓ | — | **440** ✓ | 432¹ | **440** ✓ | **440** ✓ |
 | horizontal overflow | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ | 0 ✓ |
 
@@ -52,8 +52,11 @@ Every row is a **computed-style measurement**, not a screenshot judgement.
 432 + 340 (+20 gap) rather than 440 + 340. Intended flex shrink at the boundary,
 not a layout break.
 
-**Dock ⇄ rail swap confirmed**: `.fn-dock` is live at 768 (products return to the
-in-video dock because `.fn-dt-right` does not fit) and `display:none` from 1024 up.
+**Dock ⇄ rail swap confirmed (M17)**: `.fn-dock` is live while the feed row has
+<720px of content (e.g. 768–951px viewports with the 232px sidebar — products
+return to the in-video dock because `.fn-dt-right` does not fit) and `display:none`
+from the moment the container query `@container fn-feed (min-width: 720px)`
+matches (viewport ≥952px). The rail is container-driven, not breakpoint-driven.
 
 ### Measures & grids
 

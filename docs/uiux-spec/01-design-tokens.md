@@ -1,7 +1,36 @@
 # Getnayi — Design-Token & Visual-Language Spec (01)
 
-> **Build-ready spec extracted from the shipped codebase** (repo `SHRISTY`, extracted 2026-10-20).
+> **Build-ready spec extracted from the shipped codebase** (repo `SHRISTY`, extracted 2026-10-20, re-verified 2026-11-14).
 > Sources of truth, in order: `src/design-system/{colors,spacing,z,typography}.ts` → generated `src/design-system/tokens.css` → `src/app/globals.css` → feature stylesheets (`src/features/**/*.css`) → `DESIGN.md` / `DESIGN_SYSTEM.md` (historical rationale; where they disagree with code, **code wins** — see Doc drift notes at the end).
+
+> **Reconciliation (2026-11-14, EGM consolidated review):** the code is the
+> source of truth; the following documented values were stale and are corrected
+> here (code verified in `src/design-system/colors.ts` / `z.ts` /
+> `tokens.css`):
+> - **Legacy alpha → solid composites (B1):** the shipped tokens are solid
+>   hex, not rgba: `--color-ink2` = `#B8B8B8` (was `rgba(255,255,255,.70)`),
+>   ink3 = `#A0A0A0` (was .60), ink4 = `#5D5D5D` (was .32),
+>   line = `#292929` (was .10), line-soft = `#1F1F1F` (was .06),
+>   line-strong = `#3C3C3C` (was .18),
+>   accent-soft = `#331A13` (was `rgba(232,73,29,.16)`).
+> - **z-index (B2):** `--z-critical` = **9999** (not 100); `fn-flash` uses
+>   `--z-overlay` (10), not 15; feed topbar uses `--z-header` (30).
+> - **Enforcement scope (M8):** `verify-tokens.mjs` scans **feature
+>   stylesheet custom properties** for new raw literals and checks
+>   `tokens.css` staleness. It does NOT scan inline styles/JS/`<svg>`
+>   attributes — the "never write raw hex/rgba" rule is enforced at the
+>   stylesheet-custom-property level, not everywhere.
+> - **Recipe values are conceptual (M3/M4):** `rgba(…)` literals in recipes
+>   are legacy descriptions; emit tokens/Tailwind classes. The line family
+>   maps to the solid tokens above.
+> - **Known deviations (M9/N8):** `--shadow-card` 0.40 vs on-video `.32`;
+>   `--dur-sheet` 300ms vs animation table 260ms; JS `pop .15` vs CSS
+>   `fn-pop` 280ms; ink3 contrast ~7:1 vs ≈7.5:1 — where code differs, code
+>   wins.
+> - **`/product` width (M10):** master guide groups product under 960px
+>   browse; this Part §9 cites `product.css:30` as 720px narrow. AGENTS.md
+>   agrees with the master guide → **960px** is correct; §9's 720px citation
+>   is stale.
 
 ---
 
@@ -36,17 +65,17 @@ Rule: surfaces are **solid charcoal**, layered by ramp — you "elevate" by movi
 | Token | Value | Contrast | Usage |
 |---|---|---|---|
 | `--color-ink` | `#FFFFFF` | 21:1 | Primary text, active nav/tab/tab-fill, switch knob, badge bg, on-accent label via `--color-accent-ink` |
-| `--color-ink2` | `rgba(255,255,255,0.70)` | ~10:1 | Secondary text: captions, creator sub, inactive nav labels, ghost button text |
-| `--color-ink3` | `rgba(255,255,255,0.60)` | ~7:1 | Tertiary/disabled text: comments meta, store lines, empty-state copy, inactive nav icons |
-| `--color-ink4` | `rgba(255,255,255,0.32)` | ~2.7:1 on black / 2.92:1 on surface2 | **DECORATIVE-ONLY** (pending-state icons, chevrons, off-state marks). NEVER body copy — use ink3 (`colors.ts:10`, `native.css:468`) |
+| `--color-ink2` | `#B8B8B8` | ~10:1 | Secondary text: captions, creator sub, inactive nav labels, ghost button text |
+| `--color-ink3` | `#A0A0A0` | ~7:1 | Tertiary/disabled text: comments meta, store lines, empty-state copy, inactive nav icons |
+| `--color-ink4` | `#5D5D5D` | ~2.7:1 on black / 2.92:1 on surface2 | **DECORATIVE-ONLY** (pending-state icons, chevrons, off-state marks). NEVER body copy — use ink3 (`colors.ts:10`, `native.css:468`) |
 
 ### 1.3 Lines (hairlines & fills)
 
 | Token | Value | Usage |
 |---|---|---|
-| `--color-line` | `rgba(255,255,255,0.10)` | Standard 1px hairline: nav top borders, sidebar border-right, card borders on text surfaces, menu borders |
-| `--color-line-soft` | `rgba(255,255,255,0.06)` | Fainter borders: feed internal field borders, composer input border, stage side borders |
-| `--color-line-strong` | `rgba(255,255,255,0.18)` | Emphasized border: skip-link, coupon/dashed borders, retry button borders |
+| `--color-line` | `#292929` | Standard 1px hairline: nav top borders, sidebar border-right, card borders on text surfaces, menu borders |
+| `--color-line-soft` | `#1F1F1F` | Fainter borders: feed internal field borders, composer input border, stage side borders |
+| `--color-line-strong` | `#3C3C3C` | Emphasized border: skip-link, coupon/dashed borders, retry button borders |
 
 In components, border-color is usually expressed as literal alpha utility `border: 1px solid rgba(255,255,255,.08)` inside token-scoped feature CSS (mirrors `--color-line`; pre-dates the alias gate — treat `.08/.12/.14` layering as the *soft/line/strong* family).
 
@@ -501,12 +530,12 @@ Use rules: logo on dark = `getnayi-mark.svg`/`-on-dark`; on light surfaces = `-o
 | `--color-surface3` | `#1E1F26` | icon bubbles, handles, skeleton stop |
 | `--color-surface-elevated` | `#1F2128` | context menus |
 | `--color-ink` | `#FFFFFF` | primary text, active chrome, switch, badges |
-| `--color-ink2` | `rgba(255,255,255,0.70)` | secondary text |
-| `--color-ink3` | `rgba(255,255,255,0.60)` | tertiary text, disabled |
-| `--color-ink4` | `rgba(255,255,255,0.32)` | decorative marks only |
-| `--color-line` | `rgba(255,255,255,0.10)` | hairlines |
-| `--color-line-soft` | `rgba(255,255,255,0.06)` | soft internal hairlines |
-| `--color-line-strong` | `rgba(255,255,255,0.18)` | emphasized borders/coupon dashes |
+| `--color-ink2` | `#B8B8B8` | secondary text |
+| `--color-ink3` | `#A0A0A0` | tertiary text, disabled |
+| `--color-ink4` | `#5D5D5D` | decorative marks only |
+| `--color-line` | `#292929` | hairlines |
+| `--color-line-soft` | `#1F1F1F` | soft internal hairlines |
+| `--color-line-strong` | `#3C3C3C` | emphasized borders/coupon dashes |
 | `--color-accent` | `#E8491D` | icons/selected/large-text accent |
 | `--color-accent-cta` | `#C93E17` | filled primary CTA bg |
 | `--color-accent-press` | `#B23511` | pressed CTA |

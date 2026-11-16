@@ -8,6 +8,14 @@ export function getRedisRestConfig(): { url: string; token: string } {
 
 const REDIS_TIMEOUT_MS = 2000;
 
+/** Timeout/abort failures from Upstash are expected during an outage; they
+ *  should never spam request logs (the callers already degrade gracefully). */
+function isExpectedRedisUnavailable(err: unknown): boolean {
+  if (!err) return false;
+  const e = err as { name?: string; code?: string };
+  return e.name === "TimeoutError" || e.name === "AbortError" || e.code === "ABORT_ERR";
+}
+
 export class RedisREST {
   private url: string;
   private token: string;
@@ -57,7 +65,9 @@ export class RedisREST {
       if (ttlSeconds) cmd.push("EX", String(ttlSeconds));
       await this.pipeline([cmd]);
     } catch (err) {
-      console.error("[redis] set failed:", key, err);
+      if (!isExpectedRedisUnavailable(err)) {
+        console.error("[redis] set failed:", key, err);
+      }
     }
   }
 
@@ -144,6 +154,36 @@ export async function redisGetFast(key: string, ms = 250): Promise<string | null
     ]);
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/**
+ * Redis SET with a hard deadline.
+ *
+ * Fire-and-forget cache writes (maintenance-mode marker, etc.) must never be
+ * able to hold a 2s REST timeout in the background during an Upstash outage.
+ * Like `redisGetFast`, this races the write against a short deadline so the
+ * request path pays at most `ms` even when the store is unreachable.
+ */
+export async function redisSetFast(
+  key: string,
+  value: string,
+  ttlSeconds?: number,
+  ms = 250
+): Promise<void> {
+  if (!redis.isEnabled()) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      redis.set(key, value, ttlSeconds),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(() => resolve(), ms);
+      }),
+    ]);
+  } catch {
+    // best-effort cache write — never surfaced to the request path
   } finally {
     if (timer) clearTimeout(timer);
   }

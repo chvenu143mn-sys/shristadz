@@ -127,6 +127,20 @@
 .lg-faqQ { margin: 0; font-size: 14px; font-weight: 600; color: var(--lg-ink); }
 .lg-faqA { margin: 0; font-size: 14px; line-height: 1.6; color: var(--lg-ink-2); }
 
+.lg-list {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lg-list li {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--lg-ink-2);
+}
+.lg-list strong { color: var(--lg-ink); }
+
 .lg-accordion {
   border-radius: var(--lg-radius-lg);
   border: 1px solid var(--lg-line);

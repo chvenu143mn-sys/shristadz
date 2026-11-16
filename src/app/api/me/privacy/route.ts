@@ -13,6 +13,7 @@ type PrivacyPayload = {
   showActivityStatus: boolean;
   showLikedVideos: boolean;
   allowComments: boolean;
+  saveWatchHistory: boolean;
 };
 
 function normalizePrivacy(body: Record<string, unknown>): Partial<PrivacyPayload> {
@@ -24,6 +25,7 @@ function normalizePrivacy(body: Record<string, unknown>): Partial<PrivacyPayload
   if (typeof body.showActivityStatus === "boolean") patch.showActivityStatus = body.showActivityStatus;
   if (typeof body.showLikedVideos === "boolean") patch.showLikedVideos = body.showLikedVideos;
   if (typeof body.allowComments === "boolean") patch.allowComments = body.allowComments;
+  if (typeof body.saveWatchHistory === "boolean") patch.saveWatchHistory = body.saveWatchHistory;
   return patch;
 }
 

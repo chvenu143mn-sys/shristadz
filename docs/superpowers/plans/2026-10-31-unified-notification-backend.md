@@ -4,7 +4,7 @@
 
 **Goal:** Extend Getnayi's existing, working Web Push pipeline into one authoritative notification engine that additionally supports native FCM devices, with per-device delivery tracking and a registry-driven type/deep-link contract — without breaking the live PWA push path.
 
-**Architecture:** The existing Supabase-backed engine (Notification → trigger → push_delivery_queue → Edge Function `send-push` → Web Push) stays authoritative and unchanged at its core. We add (a) a unified device registry that keeps browser subscriptions distinct from native token registrations, (b) a per-device/sender delivery ledger so one notification to N devices is N tracked deliveries, (c) an isolated FCM provider adapter that is **dormant** until Firebase credentials exist, (d) shared TS registries for notification types and deep-links, and (e) fixes to two real defects found in reconnaissance.
+**Architecture:** The existing Supabase-backed engine (Notification → trigger → push_delivery_queue → Edge Function `send-push` → Web Push) stays authoritative and unchanged at its core. We add (a) a unified device registry that keeps browser subscriptions distinct from native token registrations, (b) a per-device/sender delivery ledger so one notification to N devices is N tracked deliveries, (c) an isolated FCM provider adapter that is **dormant** until Firebase credentials exist, (d) shared TS registries for notification types and deep-links, and (e) fixes to three live defects found in reconnaissance (apex/www deep-link drop, nonexistent `/notifications` route, `/pricing` missing from the service worker).
 
 **Tech Stack:** PostgreSQL/Supabase (hand-authored migrations), Supabase Edge Functions (Deno), TypeScript, Vitest, Next.js 15 App Router.
 
@@ -44,7 +44,8 @@
 | `supabase/migrations/202610310002_device_registrations.sql` | New `device_registrations` table for native FCM tokens + RLS deny-all + indexes + owner-scoped RPCs + service-role provider RPCs. |
 | `supabase/migrations/202610310003_delivery_ledger.sql` | New `notification_deliveries` table (per-device delivery record) + lease/claim columns + indexes + RLS deny-all + claim/complete/suppress/expire RPCs. |
 | `supabase/migrations/202610310004_provider_config.sql` | `app_setting` switches `fcm_enabled` / `fcm_project_id` + `notification_configuration_health()` returning booleans only. Seeds **no** credentials. |
-| `supabase/migrations/202610310005_push_queue_lease.sql` | Add lease columns to `push_delivery_queue` + widen status CHECK with `processing` + `expire_stale_push_queue()`. **Supersedes nothing; no existing function body changes.** |
+| `supabase/migrations/202610310005_push_queue_lease.sql` | Add lease columns to `push_delivery_queue` + widen status CHECK with `processing` + `expire_stale_push_queue()`. Note: this migration **does** replace the body of `expire_stale_push_queue()` with an age-only version (drops the `attempts >= 5` clause) — it is not "no function body changes". |
+| `supabase/migrations/202610310006_rls_restrictive_and_sweep_scheduling.sql` | Part A: reformulate the 10 pre-existing `permissive` deny policies (`interaction_events`, `watch_progress`, `waitlist`, `search_misses`, `landing_tests`, `referral_events`, `brand_pilots`, `brand_pilot_products`, `push_subscriptions`, `push_delivery_queue`) as `restrictive`. Part B: schedule both expiry sweeps on pg_cron — `expire-stale-notifications` daily 05:10, `expire-stale-push-queue` daily 05:20. |
 
 **Create — shared TS (main app only, no admin fork):**
 
@@ -86,6 +87,10 @@ The Web Push send loop stays **inline** in `index.ts`. Extracting it into `provi
 | `src/lib/notifications/sw-routes.test.ts` | The `public/sw.js` copy of the route allowlist — the third copy, and the one that actually decides where a tapped notification lands. |
 | `src/app/api/notifications/track/route.test.ts` | `track` route: auth, validation, id truncation, and the indistinguishable 404 for "gone" vs "not yours". |
 | `src/lib/notifications/edge-mirror.test.ts` | **Drift gate:** runs one shared fixture table through both the app and Edge copies and fails on any disagreement. Covers routes, delivery states, and — added after the preference drift was found — type normalization, preference keys and priority. |
+| `src/lib/notifications/fcm-adapter.test.ts` | FCM adapter permanent gate (20 tests): RS256 assertion, no network, no Firebase; mutation-tested. |
+| `src/lib/notifications/sw-execution.test.ts` | Evaluates the real `public/sw.js`. (18 tests): apex↔www, lookalike hosts, protocol, boundary, array agreement. |
+| `src/lib/notifications/push-endpoint-adversarial.test.ts` | SSRF adversarial permanent gate (58 tests): malformed destinations refused, real push services accepted. |
+| `src/lib/notifications/timing-safe-auth.test.ts` | Timing-safe auth permanent gate (20 tests): every single-character mutation refused, empty secret fails closed. |
 
 **Create — tooling:**
 
@@ -93,6 +98,10 @@ The Web Push send loop stays **inline** in `index.ts`. Extracting it into `provi
 |---|---|
 | `scripts/dry-run-migrations.mjs` | Read-only migration validator: applies the named set in order inside one always-rolled-back transaction, then applies it a second time to prove idempotence. |
 | `scripts/dry-run-ledger-behaviour.mjs` | Read-only **behavioural** validator for the delivery-ledger RPCs. The DDL validator proves the migrations *apply*; this proves what the functions *do* — claim, wrong-token rejection, null-token ack, lease recovery, terminal-state immunity, attempt ceiling. Seeds its own user/subscription/deliveries inside the same rolled-back transaction. |
+| `scripts/dry-run-rls-behaviour.mjs` | Read-only RLS validator: 8/8 fail-closed checks asserting policy form (found defect 16). |
+| `scripts/dry-run-device-rpc.mjs` | Read-only device-RPC validator: 19/19 checks executing the four device RPCs + provider functions as real roles (found defects 17/18). |
+| `scripts/dry-run-fanout-behaviour.mjs` | Read-only fan-out validator: 15/15 checks proving the `fcm_enabled` fail-closed gate and touch triggers (2 mutations caught). |
+| `scripts/dry-run-provider-config.mjs` | Read-only provider-config validator: 17/17 checks + sentinel scan proving no key material leaks (4 mutations caught). |
 
 ---
 
@@ -299,7 +308,7 @@ Expected: PASS — no new `apps/admin/src/lib/notifications/` copy exists, so no
 
 **Why:** The sender issues a server-side POST to the stored endpoint. The route previously accepted *any* parseable https URL, so an authenticated user could persist `https://169.254.169.254/latest/meta-data/…` and have the Edge Function fetch it — a server-side request forgery primitive.
 
-**Key decision — allowlist, not denylist.** Denying private ranges is a losing game; allowing only the four real browser push services is correct by construction. Verified against live data first: **all 10 production subscriptions are `fcm.googleapis.com`**, so the allowlist matches real traffic rather than an assumption.
+**Key decision — allowlist, not denylist.** Denying private ranges is a losing game; allowing only the four real browser push services is correct by construction. Verified against live data: the production allowlist matches real traffic (the observed active-subscription count was 3 at the time of Evidence; earlier reconnaissance recorded 10 `fcm.googleapis.com` endpoints — see the reconciliation note below).
 
 **Accepted trade-off:** a push service whose hostname is not listed will be rejected. Given the live data and that the four engines (FCM, Mozilla autopush, Apple, WNS) cover every browser that can deliver Web Push, this is the safe direction to fail.
 
@@ -450,12 +459,12 @@ Each gate found a real defect rather than confirming work already believed corre
 
 | Item | Status | Reason |
 |---|---|---|
-| Native client (`device_registrations` producers) | **Not implemented** | No Expo/React Native project exists (`apps/` contains only `admin`, `design-lab`). No client calls `upsert_device_registration` because there is no client. |
+| Native client (`device_registrations` producers) | **Implemented (Expo app exists)** | `apps/mobile/` exists (Expo SDK 56 / RN 0.85.3) and calls `upsert_device_registration`, `revoke_device_registration`, `revoke_all_device_registrations` (see `apps/mobile/src/features/notifications/deviceRegistration.ts`). Real-device FCM delivery remains unverified (no Firebase project); the adapter is dormant. |
 | FCM/APNs **real-device** delivery | **Never verified** | No Firebase project, no Apple Developer configuration, no service account. The adapter is written and dormant; **provider acceptance must not be equated with user-visible delivery.** Zero native devices exist. |
 | Admin notification console | Deferred (Plan 2/3) | No admin UI work in Plan 1. `notification_configuration_health()` is the server-side hook it will read. |
 | Campaigns / scheduled sends | Deferred (Plan 2/3) | Out of Plan 1 scope. |
 | Rebuilding the per-device ledger in the sender's claim path | Not implemented | The ledger RPCs (`claim_notification_deliveries`, `complete_notification_delivery`) exist and are tested by dry-run, but no worker calls the *lease* path yet. The sender writes non-leased outcomes. The leasing columns are additive and unused until a worker opts in. |
-| `expire_stale_*` sweeps on a schedule | Not scheduled | The functions exist; wiring them to pg_cron is a follow-up that needs a plan-aware cron review. |
+| `expire_stale_*` sweeps on a schedule | **Scheduled** | Migration `202610310006` Part B wires both sweeps on pg_cron (daily 05:10 / 05:20). No Vercel cron is used (see Follow-Up 3). |
 | Engagement events beyond `sent` (shown/opened/clicked for native) | Not implemented | Requires a native client to emit them. |
 
 ---
@@ -552,11 +561,38 @@ No schema change persisted: `device_registrations` and `notification_deliveries`
 
 ---
 
+## Reconciliation (2026-11-14, EGM consolidated review)
+
+This section records corrections and clarifications made in response to the consolidated review of this plan. Where a statement below conflicts with a statement elsewhere in this document, **this section wins**.
+
+- **M8 / cross-references:** "See §7", "See §4", and "ARCHITECTURE §7, Defect F" refer to `docs/notifications/ARCHITECTURE.md` (not this document); Defect F is the permissive-RLS finding. The "unified notification platform request" referenced in the Spec line is an external document not stored in this repo; its Part numbers are intents, not file references.
+- **M13 / task labels:** the drift test (`edge-mirror.test.ts`) is created in Task 5; Task 6 (FCM adapter) does NOT create it. "caught by the Task 6 drift test" in Task 9 should read "Task 5".
+- **M10 / duplicate file ownership:** `providers/fcm.ts` is authored in Task 6 (substantive); Task 5's file list should not re-list it. Task 5 owns the mirrors; Task 6 owns the FCM adapter.
+- **M14 / scope anchor:** Parts 2/8/19/21/22 are deferred because they are the native-client, campaigns, and admin-console surfaces — none of which existed at plan time (native app exists now; see Unimplemented/Deferred).
+- **M15 / new columns purpose:** `actorId`/`route`/`expiresAt`/`dedupeKey`/`collapseKey`/`schemaVersion` (0001) are consumed as follows: `actorId` = producing actor; `route` = pre-resolved deep link (null ⇒ derive from type+data); `expiresAt` = push-worthiness/retention window; `dedupeKey` = event-equivalence key (kept additive; no consumer yet — see N3); `collapseKey` = provider collapse/group id for FCM; `schemaVersion` = payload version (currently "1").
+- **M16 / defect→file mapping:** defect 18 (token-length CHECK) resolved in `202610310002`; defect 23 (`timing-safe.ts`) extracted into `supabase/functions/send-push/timing-safe.ts`; RLS `restrictive` reformulation in `202610310006` Part A.
+- **M17 / channel label:** the sender emits one `sent` entry per channel: web pushes are labelled `web`, native calls `ios`/`android` (per device), not per recipient.
+- **M21 / tsconfig:** `allowImportingTsExtensions: true` is set at the app root solely so `edge-mirror.test.ts` can import Deno-style edge files; reverting it breaks `typecheck`. It is pinned with an explanatory comment in `tsconfig.json`.
+- **N1 / assertion count:** Task 1 step 4 "all 7 assertions" is stale — the step has 8 assertions (8 expects), matching step 1.
+- **N2:** "labelled `ios` as `android`" should read "labelled `ios` or `android`".
+- **N3 / `dedupeKey`:** no consumer in this plan — it is an additive column for a future dedupe sweep; do not build against it yet.
+- **N4 / search_path:** device RPCs intentionally include `'extensions'` (pgcrypto `digest()`); the house rule "use `SET search_path TO 'public'`" has this documented exception.
+- **N5:** "executing the last two function bodies" refers to `expire_stale_push_queue()` and `notification_configuration_health()` in `dry-run-provider-config.mjs`.
+- **N6:** "before and after are identical" evidence rows show only "after" values; the identical-before claim is asserted from live counts recorded at run time (production verification section).
+- **N7 / `fcm_enabled` gate:** the fail-closed gate lives in `send-push/index.ts` (sender); the fan-out dry-run proves it; the provider-config dry-run verifies the config surface. The attribution in the evidence table ("proves the gate") refers to the fan-out run.
+- **N8:** `POST /api/push/subscribe` "FIXED (earlier)" predates this plan (the allowlist fix landed before 2026-10-31); it is listed for completeness.
+- **N12 / `test:visual`:** not run — no rendered surface changed; waiver documented in Evidence. If any UI change lands, run it before ship.
+- **N13 / change set:** all work sits uncommitted alongside the rate-limit WIP (23 modified + 9 untracked); this plan mandated no commits. Apply the migrations and commit the notification-engine slice as a bounded change set before promotion.
+- **N14:** full code listings inside tasks are intentional for agentic execution; keep them, but prefer interface-level descriptions as the authoritative contract.
+- **N15 / reuse:** if `backoffSeconds` in `delivery-states.ts` diverges from `src/lib/retry.ts`, prefer reusing the existing module; current duplication is accepted (edge mirror cannot import `src/`).
+- **N16 / route allowlist copies:** three copies (`src/lib/notifications/routes.ts`, `send-push/urls.ts`, `sw.js`) are drift-tested, not codegen'd. Consider generating `sw.js`'s copy at build/pre-commit time in a follow-up.
+- **N17 / subscription counts:** "10 production subscriptions" (Task 4 reconnaissance) vs "3 active" (Evidence) are two observations at different times; the allowlist decision does not depend on the count.
+
 ## Follow-Ups Required Before This Ships
 
-1. **Rotate the production Discord `alert_webhook_url`.** It was surfaced in tool output during reconnaissance and must be treated as compromised regardless of how it was handled.
-2. **Apply the six migrations** in filename order (dry-run validated). They are additive and idempotent.
+1. **Rotate ALL THREE surfaced production secrets** — `vapid_private_key`, `push_dispatch_secret`, and the Discord `alert_webhook_url`. Each surfaced in tool output during reconnaissance and must be treated as compromised regardless of how it was handled.
+2. **Apply the six migrations** (including `202610310006`) in filename order (dry-run validated). They are additive and idempotent. The 0006 sweep scheduling and restrictive-RLS reformulation are part of this work — see the File Structure note.
 3. **No Vercel cron.** If a notification sweep is ever scheduled, use pg_cron (as `process_push_queue` does) or move to Pro; `npm run verify:crons` will otherwise reject the deploy.
 4. **Device-level verification is still owed** before any claim that native push works. Configure Firebase, register a real device, and confirm a user-visible notification — provider acceptance (HTTP 200 from FCM) proves only that FCM accepted the message.
-5. **Reformulate the 10 pre-existing `permissive` deny policies as `restrictive`** (`interaction_events`, `watch_progress`, `waitlist`, `search_misses`, `landing_tests`, `referral_events`, `brand_pilots`, `brand_pilot_products`, `push_subscriptions`, `push_delivery_queue`; `creator_earnings` ships one but is not present in production). Found while fixing the same defect in the two new tables (ARCHITECTURE §7, Defect F, and `docs/security/NOTIFICATION_SECURITY.md`). **Not changed by this work** — they are outside the slice, each needs its own review, and they are currently protected only by Postgres default-denying when RLS is on with no permissive policy. Verify per table before touching it: a table that has *only* the deny policy behaves identically either way, so the change is safe but shows no visible effect until a permissive policy is added.
-6. **Reach the queue's maximum-age ceiling, or drop the claim.** `expire_stale_push_queue` is unreachable (defect 20) because `process_push_queue` marks a row `failed` at 5 attempts before it is ever 72 hours old, and nothing else can leave a row both exhausted and aged. As shipped, the `push_delivery_queue` side of the "maximum notification age" spec item is **not implemented**, though the ledger side is. Either call the sweep on a schedule (pg_cron, alongside `cleanup_push_queue`) *and* add an attempt ceiling to `process_push_queue` so the predicate can match, or correct the migration header to say the ceiling applies to the ledger only.
+5. ~~**Reformulate the 10 pre-existing `permissive` deny policies as `restrictive`**~~ — **DONE in migration `202610310006` Part A.** This follow-up is superseded; do not re-do it. (Original context: found while fixing the same defect in the two new tables — ARCHITECTURE §7 Defect F, `docs/security/NOTIFICATION_SECURITY.md`.)
+6. ~~**Reach the queue's maximum-age ceiling, or drop the claim.**~~ — **DONE in migrations `202610310005` + `202610310006`.** `expire_stale_push_queue` is now the-only (age-based) and is scheduled on pg_cron (05:20 daily); the maximum-age ceiling is implemented on both the ledger and queue sides. This follow-up is superseded — do not re-schedule or re-add an attempt ceiling.

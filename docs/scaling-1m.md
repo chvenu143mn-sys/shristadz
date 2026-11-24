@@ -85,7 +85,7 @@ NEXT_PUBLIC_SUPABASE_READ_REPLICA_URL=https://xxx-replica.supabase.co
 
 Supabase: Pro plan + read replica (1 click), PgBouncer transaction mode, 100 max_connections → 10k via pooler
 
-Bunny: pull zones already `shristyz.b-cdn.net` + `vz-7dd18b9a-902.b-cdn.net` referer-protected — handles 1M video without DB
+Bunny: pull zones already `getnayi-images.b-cdn.net` + `vz-4d93701c-b4b.b-cdn.net` referer-protected — handles 1M video without DB
 
 ## Load test results (PostgREST direct, c50 burst)
 

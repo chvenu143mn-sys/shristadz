@@ -25,7 +25,7 @@ const GUID_POOL = [
 ];
 
 const streamUrl = (guid, suffix = "playlist.m3u8") =>
-  `https://vz-7dd18b9a-902.b-cdn.net/${guid}/${suffix}`;
+  `https://vz-4d93701c-b4b.b-cdn.net/${guid}/${suffix}`;
 
 const SEED_VIDEOS = [
   {

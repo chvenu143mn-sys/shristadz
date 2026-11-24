@@ -4,7 +4,7 @@ describe("optimizedImageUrl", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_BUNNY_STORAGE_CDN_HOSTNAME", "x");
-    vi.stubEnv("NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN", "shristyz.b-cdn.net");
+    vi.stubEnv("NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN", "getnayi-images.b-cdn.net");
   });
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -20,7 +20,7 @@ describe("responsiveSrcSet", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_BUNNY_STORAGE_CDN_HOSTNAME", "x");
-    vi.stubEnv("NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN", "shristyz.b-cdn.net");
+    vi.stubEnv("NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN", "getnayi-images.b-cdn.net");
   });
   afterEach(() => {
     vi.unstubAllEnvs();

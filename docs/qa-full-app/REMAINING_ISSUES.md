@@ -5,29 +5,21 @@ needs. Nothing here was "fixed" by weakening a gate.
 
 ---
 
-## P0 — Bunny.net subscription expired (blocks most of the audit)
+## P0 — Bunny.net subscription expired (historical; retired 2026-11-25)
 
-**Status: UNRESOLVED — REQUIRES USER ACTION (billing)**
+**Status: RESOLVED BY ACCOUNT SWITCH** — the app now uses the Bunny account from `mole`.
 
-All three zones return HTTP 403 `Domain suspended or not configured`:
+The three old zones returned HTTP 403 `Domain suspended or not configured`:
 
-| Zone | Host |
+| Zone | Host (retired) |
 |---|---|
 | Storage (optimizer) | `shristyz.b-cdn.net` (pull zone 6295025) |
 | Storage | `onelasttry.b-cdn.net` (pull zone 6223755) |
 | Stream | `vz-7dd18b9a-902.b-cdn.net` (pull zone 6223762) |
 
-Confirmed by the owner as billing, not configuration. API probes return 401
-(`BUNNY_STORAGE_API_KEY` / `BUNNY_STREAM_API_KEY` rejected), so zone status cannot
-be read programmatically.
+Current: storage `getnayi-images.b-cdn.net` (pull zone 7032840, zone `getnayi-storage` id 2065395); stream library 812262 / `vz-4d93701c-b4b.b-cdn.net`. No old media was migrated — the only remaining references were 3 already-`REMOVED` videos and one avatar whose old CDN was unconfigured.
 
-**Impact**: every avatar and cover image fails (`naturalWidth: 0`), production feed
-media is dead, and **upload / playback / video QA cannot be exercised at all**.
-Referer allowlists were ruled out (browser requests carry the correct referer and
-still 403).
-
-**Next step after renewal**: re-probe the three zones, re-run production feed media
-verification, then run the upload flow end-to-end.
+The old hosts are kept here only as historical evidence; they are not live configuration.
 
 ---
 

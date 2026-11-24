@@ -199,7 +199,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }
           }
           // Bunny Stream + storage CDN origins (media heavy, worth early connect).
-          origins.push("https://shristyz.b-cdn.net", "https://vz-7dd18b9a-902.b-cdn.net");
+          origins.push("https://getnayi-images.b-cdn.net", "https://vz-4d93701c-b4b.b-cdn.net");
           return origins.map((o) => (
             <link key={o} rel="preconnect" href={o} crossOrigin="anonymous" />
           ));

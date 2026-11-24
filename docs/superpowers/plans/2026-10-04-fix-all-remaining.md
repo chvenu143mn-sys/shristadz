@@ -91,7 +91,7 @@ git commit -m "fix: use server post totals instead of client array length"
 - Modify: `src/app/(main)/creator/[id]/CreatorClient.tsx:142`
 - Modify: `src/app/(main)/brand/[id]/BrandClient.tsx:121`
 - Modify: `src/lib/image.ts:44-54`
-- Test: existing `npm run verify:tokens` + manual network check for `shristyz.b-cdn.net` host
+- Test: existing `npm run verify:tokens` + manual network check for `getnayi-images.b-cdn.net` host
 
 **Interfaces:**
 - Consumes: `optimizedImageUrl()` from `src/lib/image.ts`, `OptimizedImage` component.

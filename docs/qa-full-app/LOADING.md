@@ -46,7 +46,7 @@ Warm-path API latencies observed: `/api/search` 0.3–0.9 s, `/api/feed` ~0.7 s,
 ## Network observations — `VERIFIED`
 
 - **Everything media is 403** while the Bunny subscription is expired: every
-  `onelasttry.b-cdn.net` cover, every avatar, `playlist.m3u8`, thumbnails. Product
+  `getnayi-images.b-cdn.net` cover, every avatar, `playlist.m3u8`, thumbnails. Product
   images report `naturalWidth: 0`. This is the P0 in `REMAINING_ISSUES.md` and it
   makes media LCP/impression measurements meaningless right now.
 - No unexpected 4xx/5xx from first-party endpoints during the happy paths.

@@ -92,7 +92,7 @@ Each principle is mapped to its source guide and used later in findings.
 - **Upload**: `POST /api/videos/create-upload` → Bunny `createStreamVideo` → ownership binding RPC `create_upload_session` (server-minted guid bound to user BEFORE upload; publish rejects unbound guids — `src/app/api/videos/create-upload/route.ts:123`) → TUS resumable upload with retry ladder `[0,3,5,10,20,60s]` (`usePublish.ts:65`).
 - **Processing**: Bunny async transcode; webhook `POST /api/webhooks/bunny` with HMAC-SHA256 verify, optional IP allowlist, replay guard via unique fingerprint upsert, and a **playability check** (duration > 0) before declaring success (`src/app/api/webhooks/bunny/route.ts:111-124`).
 - **Delivery**: HLS via Stream pull zone. **Referer protection, NOT token auth** (verified 2026-08-09 per AGENTS.md) — signed tokens are minted (`HS256-` HMAC, 2h playback / 24h images, `src/lib/bunny.ts:118-131`) but inert; kept for uniform format if token auth is ever enabled (`src/lib/bunny.ts:174-178`).
-- **Storage zone**: avatars via `shristyz.b-cdn.net` pull zone with Bunny Optimizer (query-param transforms), gate `NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN` (`src/lib/image.ts`).
+- **Storage zone**: avatars via `getnayi-images.b-cdn.net` pull zone with Bunny Optimizer (query-param transforms), gate `NEXT_PUBLIC_BUNNY_STORAGE_IMAGE_CDN` (`src/lib/image.ts`).
 
 ## 2.6 Social graph
 Users, Follow (unique pair), denormalized follower/following counts trigger-synced; likes/saves/comments per video with per-row triggers; shares counted via `increment share_count` RPC (`202609020001_share_count_rpc`).

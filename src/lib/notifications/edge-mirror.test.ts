@@ -31,7 +31,7 @@ import {
 import { classifyProviderStatus as appClassify } from "./delivery-states";
 import { classifyProviderStatus as edgeClassify } from "../../../supabase/functions/send-push/delivery-states";
 import { NOTIFICATION_TYPES, getNotificationTypeSpec, normalizeNotificationType } from "./types";
-import { ALLOWED_KEYS } from "../../app/api/push/preferences/route";
+import { ALLOWED_KEYS } from "./preference-keys";
 import {
   PREFERENCE_KEYS as edgePrefKeys,
   TYPE_PRIORITY as edgePriorityMap,

@@ -2,23 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, rateLimitedResponse, ipKey } from "@/lib/rate-limit";
 import { noStoreHeaders } from "@/lib/http";
-
-/** Settings toggle keys the preferences API accepts. Mirrored by the
- *  edge-mirror test against PREFERENCE_KEYS so a type can never name a
- *  toggle the Settings UI cannot represent (M12). */
-export const ALLOWED_KEYS = [
-  "likes",
-  "comments",
-  "followers",
-  "mentions",
-  "product_updates",
-  "price_drops",
-  "creator_updates",
-  "brand_opportunities",
-  "platform_updates",
-  "security_alerts",
-  "legal_updates_push",
-] as const;
+import { ALLOWED_KEYS } from "@/lib/notifications/preference-keys";
 
 export async function GET() {
   const supabase = await createClient();

@@ -70,7 +70,7 @@ export async function GET(request: Request) {
   }
 
   // Bunny Stream (lightweight HEAD to pull zone)
-  const bunnyHost = process.env.BUNNY_STREAM_CDN_HOSTNAME || "vz-7dd18b9a-902.b-cdn.net";
+  const bunnyHost = process.env.BUNNY_STREAM_CDN_HOSTNAME || "vz-4d93701c-b4b.b-cdn.net";
   const bunny = await timed(async () => {
     const res = await fetch(`https://${bunnyHost}/`, {
       method: "HEAD",

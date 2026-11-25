@@ -110,16 +110,19 @@ export async function POST(request: Request) {
       );
     }
   } else if (process.env.NODE_ENV === "production") {
-    // MEDIUM-3: without the IP allowlist, webhook authenticity rests on the
-    // HMAC signature alone. Warn once per instance so a missing
-    // BUNNY_WEBHOOK_ALLOWED_IPS in prod is visible in logs.
+    // Fail closed: an empty allowlist in production removes a whole
+    // defence-in-depth layer. The HMAC is still authoritative, but a leaked
+    // read-only signing key must not be sufficient from any host on the net.
     if (!allowlistWarned) {
       allowlistWarned = true;
-      console.warn(
-        "[webhooks/bunny] BUNNY_WEBHOOK_ALLOWED_IPS is empty  -  IP allowlist protection is OFF; " +
-          "accepting signed webhooks from any caller."
+      console.error(
+        "[webhooks/bunny] BUNNY_WEBHOOK_ALLOWED_IPS is empty in production  -  rejecting all webhooks."
       );
     }
+    return NextResponse.json(
+      { error: { code: "NOT_CONFIGURED", message: "Webhook IP allowlist is not configured" } },
+      { status: 503 }
+    );
   }
 
   const version = request.headers.get("x-bunnystream-signature-version");

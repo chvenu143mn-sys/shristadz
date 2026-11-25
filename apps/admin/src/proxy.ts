@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { logSecurityEvent } from "@/lib/security-log";
+import { sameOriginAllowed } from "@/lib/csrf";
 import {
   GATE_COOKIE,
   IDLE_COOKIE,
@@ -163,10 +164,14 @@ export async function proxy(request: NextRequest) {
     const originHeader = request.headers.get("origin");
     const host = request.headers.get("host");
     const allowlist = process.env.CORS_ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
-    const sameOrigin = originHeader && host
-      ? originHeader === `https://${host}` || originHeader === `http://${host}`
-      : !originHeader;
-    if (!sameOrigin && !allowlist.some((o) => originHeader === o)) {
+    const sameOrigin = sameOriginAllowed({
+      origin: originHeader,
+      host,
+      method: request.method,
+      secFetchSite: request.headers.get("sec-fetch-site"),
+      allowlist,
+    });
+    if (!sameOrigin) {
       return withCsp(
         NextResponse.json(
           { error: { code: "FORBIDDEN_ORIGIN", message: "Cross-origin requests are not allowed" } },

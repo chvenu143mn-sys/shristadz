@@ -54,7 +54,7 @@
 }
 .dl-chips::-webkit-scrollbar { display: none; }
 .dl-chip {
-  flex: none; height: 34px; padding: 0 14px;
+  flex: none; height: 40px; padding: 0 14px;
   border-radius: var(--dl-pill); border: 1px solid var(--dl-line);
   background: transparent; color: var(--dl-ink-2);
   font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;

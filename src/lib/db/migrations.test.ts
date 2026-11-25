@@ -113,3 +113,23 @@ describe("state machine hardening migration (202611130002)", () => {
     expect(sql).toMatch(/and "expiresAt" is not null and "expiresAt" <= now()/);
   });
 });
+
+describe("publish_video scheduledAt removal migration (202611250004)", () => {
+  const sql = readFileSync(
+    join(MIGRATIONS_DIR, "202611250004_fix_publish_video_scheduled_at.sql"),
+    "utf8"
+  );
+  const body = sql.slice(sql.indexOf("as $function$"), sql.indexOf("$function$;"));
+
+  it("redefines publish_video with the same call signature kept intact", () => {
+    expect(sql).toMatch(/create or replace function public\.publish_video\s*\(/i);
+    expect(sql).toMatch(/p_hashtags text\[\] default null/i);
+    expect(sql).toMatch(/p_scheduled_at timestamp with time zone default null/i);
+  });
+
+  it("no longer writes the dropped scheduledAt column from the function body", () => {
+    expect(body).toMatch(/insert into public\."Video"/i);
+    expect(body).not.toMatch(/scheduledAt/i);
+    expect(body).not.toMatch(/v_scheduled_at/i);
+  });
+});

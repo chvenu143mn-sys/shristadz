@@ -7,6 +7,7 @@ import { isInSet, VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
 import { moderationPermissionDenied, moderationReason } from "@/lib/permissions";
+import { bunnyPlaybackReady } from "@/lib/bunny-readiness";
 
 export async function GET(request: Request) {
   try {
@@ -119,11 +120,17 @@ export async function PATCH(request: NextRequest) {
     const takedownReason = parsedReason.reason;
     const { data: before } = await admin
       .from("Video")
-      .select('status, "creatorId", title')
+      .select('status, "creatorId", title, "videoUrl"')
       .eq("id", id)
       .maybeSingle();
     if (before && !videoTransitionOk(before.status, nextStatus)) {
       return adminError(request, `Cannot move video from ${before.status} to ${nextStatus}`, 400);
+    }
+    if (nextStatus === "PUBLISHED" && before?.status !== "PUBLISHED") {
+      const readiness = await bunnyPlaybackReady(before?.videoUrl as string | null);
+      if (!readiness.ready) {
+        return adminError(request, `Cannot publish: ${readiness.reason}`, 409);
+      }
     }
     if (before?.creatorId) {
       const { data: creator } = await admin

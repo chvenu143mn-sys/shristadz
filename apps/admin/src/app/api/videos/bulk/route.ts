@@ -6,6 +6,7 @@ import { requireAdminWithRateLimit } from "@/lib/session";
 import { VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { parseBulkRequest } from "@/lib/bulk";
 import { notifyUsers, videoStatusAlert } from "@/lib/notify";
+import { bunnyPlaybackReady } from "@/lib/bunny-readiness";
 
 export async function PATCH(request: NextRequest) {
   try {
@@ -20,7 +21,7 @@ export async function PATCH(request: NextRequest) {
 
     const { data: existing } = await admin
       .from("Video")
-      .select('id, status, "creatorId", title')
+      .select('id, status, "creatorId", title, "videoUrl"')
       .in("id", cleanIds);
 
     // Only rows whose current state permits the transition move; the rest are
@@ -32,6 +33,23 @@ export async function PATCH(request: NextRequest) {
       return adminError(request, `No videos can be moved to ${nextStatus}`, 400);
     }
     const ids = movable.map((v: { id: string }) => v.id);
+
+    if (nextStatus === "PUBLISHED") {
+      const checks = await Promise.all(
+        movable.map(async (v: { id: string; videoUrl: string | null }) => ({
+          id: v.id,
+          readiness: await bunnyPlaybackReady(v.videoUrl),
+        }))
+      );
+      const blocked = checks.filter((c) => !c.readiness.ready);
+      if (blocked.length > 0) {
+        return adminError(
+          request,
+          `${blocked.length} video(s) are not ready to publish: ${blocked[0].readiness.reason}`,
+          409
+        );
+      }
+    }
 
     const { error } = await admin
       .from("Video")

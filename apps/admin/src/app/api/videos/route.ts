@@ -6,6 +6,7 @@ import { requireAdminWithRateLimit } from "@/lib/session";
 import { clampInt, clampLimit, escapeIlike, isInSet, VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
+import { bunnyPlaybackReady } from "@/lib/bunny-readiness";
 
 // Ceiling on how many matching creators a single `q` may OR into the Video
 // predicate. Past this the search degrades to caption-only rather than growing
@@ -123,11 +124,17 @@ export async function PATCH(request: NextRequest) {
     const nextStatus = status.toUpperCase();
     const { data: before } = await admin
       .from("Video")
-      .select('status, "creatorId", title')
+      .select('status, "creatorId", title, "videoUrl"')
       .eq("id", id)
       .maybeSingle();
     if (before && !videoTransitionOk(before.status, nextStatus)) {
       return adminError(request, `Cannot move video from ${before.status} to ${nextStatus}`, 400);
+    }
+    if (nextStatus === "PUBLISHED" && before?.status !== "PUBLISHED") {
+      const readiness = await bunnyPlaybackReady(before?.videoUrl as string | null);
+      if (!readiness.ready) {
+        return adminError(request, `Cannot publish: ${readiness.reason}`, 409);
+      }
     }
     // `.select("id")` so a mistyped/stale id answers 404 instead of a green
     // "updated" toast and an audit row for a write that touched 0 rows.

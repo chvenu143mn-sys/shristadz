@@ -6,6 +6,7 @@ import { requireAdminWithRateLimit } from "@/lib/session";
 import { isInSet, VIDEO_STATUSES, videoTransitionOk } from "@/lib/validate";
 import { notifyUser, videoStatusAlert } from "@/lib/notify";
 import { isPriorityCreator, sortByPriority } from "@/lib/priority";
+import { moderationPermissionDenied, moderationReason } from "@/lib/permissions";
 
 export async function GET(request: Request) {
   try {
@@ -113,7 +114,9 @@ export async function PATCH(request: NextRequest) {
       return adminError(request, "Invalid status", 400);
     }
     const nextStatus = status.toUpperCase();
-    const takedownReason = typeof reason === "string" && reason.trim() ? reason.trim().slice(0, 500) : null;
+    const parsedReason = moderationReason(reason);
+    if (parsedReason.invalid) return adminError(request, "Invalid reason", 400);
+    const takedownReason = parsedReason.reason;
     const { data: before } = await admin
       .from("Video")
       .select('status, "creatorId", title')
@@ -121,6 +124,26 @@ export async function PATCH(request: NextRequest) {
       .maybeSingle();
     if (before && !videoTransitionOk(before.status, nextStatus)) {
       return adminError(request, `Cannot move video from ${before.status} to ${nextStatus}`, 400);
+    }
+    if (before?.creatorId) {
+      const { data: creator } = await admin
+        .from("User")
+        .select("id, role, isAdmin")
+        .eq("id", before.creatorId)
+        .maybeSingle();
+      if (creator) {
+        const denied = moderationPermissionDenied(auth.user, creator);
+        if (denied) {
+          await logAdminAction({
+            action: "moderation.permission_denied",
+            resourceType: "Video",
+            resourceId: id,
+            after: { code: denied.code },
+            request,
+          });
+          return adminError(request, denied.message, 403);
+        }
+      }
     }
     const { data: updated, error } = await admin.from("Video").update({ status: nextStatus }).eq("id", id).select("id");
     if (error) throw error;

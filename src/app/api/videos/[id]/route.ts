@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { deleteStreamVideo, isStreamConfigured, signedStreamUrl } from "@/lib/bunny";
+import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
 import { applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { requireAuth } from "@/lib/session";
@@ -60,14 +61,15 @@ export async function GET(
   // Visibility gate applies to everyone (owner has access to their own settings, not drafts)
   if (!video) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+  const assets = await getBunnySignedAssetUrls(video.videoUrl as string | null);
   return applyHeaders(
     NextResponse.json({
       video: {
         ...video,
-        videoUrl: video.videoUrl ? signedStreamUrl(video.videoUrl as string, 2 * 60 * 60) : video.videoUrl,
-        thumbnailUrl: video.thumbnailUrl
+        videoUrl: assets?.videoUrl ?? (video.videoUrl ? signedStreamUrl(video.videoUrl as string, 2 * 60 * 60) : video.videoUrl),
+        thumbnailUrl: assets?.thumbnailUrl ?? (video.thumbnailUrl
           ? signedStreamUrl(video.thumbnailUrl as string, 24 * 60 * 60)
-          : video.thumbnailUrl,
+          : video.thumbnailUrl),
       },
     }),
     viewerKey === "anon" ? ANON_CACHE : USER_CACHE

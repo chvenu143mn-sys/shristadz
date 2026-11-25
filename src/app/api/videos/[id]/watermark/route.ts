@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { signedStreamUrl } from "@/lib/bunny";
+import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { isValidGuid } from "@/lib/validate";
 
@@ -27,7 +28,8 @@ export async function GET(
   const video = data as Record<string, unknown>;
   const rawUrl = (video.videoUrl as string | null) ?? null;
   const username = ((video.creator as Record<string, unknown> | undefined)?.username as string | undefined) ?? (video.username as string | undefined) ?? "creator";
-  const playbackUrl = rawUrl ? signedStreamUrl(rawUrl, 2 * 60 * 60) : null;
+  const assets = await getBunnySignedAssetUrls(rawUrl);
+  const playbackUrl = assets?.videoUrl ?? (rawUrl ? signedStreamUrl(rawUrl, 2 * 60 * 60) : null);
 
   if (!playbackUrl) return NextResponse.json({ error: "No video" }, { status: 404 });
 

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { clampLimit } from "@/lib/validate";
 import { isStreamConfigured, signedEmbedUrl, signedStreamUrl } from "@/lib/bunny";
+import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
 import { cachedJson } from "@/lib/redis";
 import { withTimeout } from "@/lib/with-timeout";
 import { signFeedCursor, verifyFeedCursor } from "@/lib/feed-cursor";
@@ -164,9 +165,15 @@ export async function loadFeed(
     }
     const feedPayload = data as { videos?: unknown; nextCursor?: string } | null;
     const videos = Array.isArray(feedPayload?.videos) ? feedPayload.videos : [];
+    const playable = await Promise.all(
+      videos.map(async (video: any) => {
+        const assets = await getBunnySignedAssetUrls(video?.videoUrl);
+        return assets ? { ...video, videoUrl: assets.videoUrl, thumbnailUrl: assets.thumbnailUrl } : video;
+      })
+    );
     const rawCursor = feedPayload?.nextCursor ?? undefined;
     const nextCursor = typeof rawCursor === "string" && rawCursor.length > 0 ? signFeedCursor(rawCursor) : undefined;
-    return { videos: formatFeedVideos(videos), nextCursor, viewerId: user?.id ?? null };
+    return { videos: formatFeedVideos(playable), nextCursor, viewerId: user?.id ?? null };
   };
 
   if (isAnonFeed) {

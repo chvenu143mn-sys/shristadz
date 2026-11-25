@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { isValidGuid } from "@/lib/validate";
 import { isStreamConfigured, signedStreamUrl, signedThumbnailUrl } from "@/lib/bunny";
+import { getBunnySignedAssetUrls } from "@/lib/bunny-signed-assets";
 import { videoShareUrl } from "@/lib/share";
 import { apiVideo, type RawVideo } from "@/features/feed/mappers";
 import { VideoPlayerPageClient } from "./VideoPlayerPageClient";
 import { cache } from "react";
 import { colors as C } from "@/design-system";
 
-function signDetailUrls(raw: Record<string, unknown>): Record<string, unknown> {
+async function signDetailUrls(raw: Record<string, unknown>): Promise<Record<string, unknown>> {
   if (!isStreamConfigured()) return raw;
   const videoUrl = typeof raw.videoUrl === "string" ? raw.videoUrl : "";
   let guid: string | null = null;
@@ -18,6 +19,10 @@ function signDetailUrls(raw: Record<string, unknown>): Record<string, unknown> {
     guid = null;
   }
   if (!guid || !isValidGuid(guid)) return raw;
+  const assets = await getBunnySignedAssetUrls(videoUrl);
+  if (assets) {
+    return { ...raw, videoUrl: assets.videoUrl, thumbnailUrl: assets.thumbnailUrl };
+  }
   return {
     ...raw,
     videoUrl: signedStreamUrl(videoUrl, 2 * 60 * 60),
@@ -33,7 +38,7 @@ const loadVideo = cache(async function loadVideo(id: string) {
   if (error) throw error;
   const raw = data as Record<string, unknown> | null | undefined;
   if (!raw) return null;
-  const signed = signDetailUrls(raw) as RawVideo;
+  const signed = (await signDetailUrls(raw)) as RawVideo;
   signed.isLiked = !!(raw.isLiked === true || raw.isLiked === "true");
   signed.isSaved = !!(raw.isSaved === true || raw.isSaved === "true");
   return apiVideo(signed);

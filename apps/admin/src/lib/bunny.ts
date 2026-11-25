@@ -143,6 +143,10 @@ export function signedThumbnailUrl(guid: string): string {
 
 export function signedStreamUrl(url: string, ttlSeconds?: number): string {
   if (!isStreamConfigured()) return url;
+  // Bunny's directory tokens are embedded in the path (`bcdn_token=...`) and
+  // already cover the playlist, segments and thumbnails. Re-signing one with a
+  // query token would invalidate it, so pass it through untouched.
+  if (url.includes("bcdn_token=")) return url;
   const { cdnHost } = streamConfig();
   const base = `https://${cdnHost}`;
   if (!url.startsWith(`${base}/`)) return url;

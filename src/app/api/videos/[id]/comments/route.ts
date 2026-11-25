@@ -6,6 +6,7 @@ import { ipKey, rateLimit, rateLimitedResponse, COMMENTS } from "@/lib/rate-limi
 import { bumpSpamCounter, isCommentCooldown, isShadowBanned, isSpamText, setShadowBanned } from "@/lib/moderation";
 import { apiError, applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, redis } from "@/lib/redis";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 
 const COMMENT_GET = { limit: 120, windowMs: 60_000 } as const;
 
@@ -120,7 +121,8 @@ export async function POST(
     const supabase = await createClient();
     const { id: videoId } = await params;
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    const { text } = await request.json();
+    const body = (await request.json()) as { text?: unknown; turnstileToken?: unknown };
+    const { text } = body;
 
     // Blocked users (either direction) cannot see or post on each other's
     // comment threads.
@@ -154,6 +156,12 @@ export async function POST(
 
     if (typeof text !== "string" || text.trim().length === 0) {
       return NextResponse.json({ error: "Comment text required" }, { status: 400 });
+    }
+    const turnstileToken =
+      request.headers.get("cf-turnstile-response") ??
+      (typeof body.turnstileToken === "string" ? body.turnstileToken : null);
+    if (!(await verifyTurnstileToken(turnstileToken))) {
+      return NextResponse.json({ error: "Human check required" }, { status: 403 });
     }
     const trimmed = text.trim();
     if (trimmed.length > 600) {

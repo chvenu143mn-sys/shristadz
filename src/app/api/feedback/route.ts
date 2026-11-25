@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, FEEDBACK } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 
 function escapeHtml(value: string): string {
   return value.replace(
@@ -29,6 +30,12 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
+  const turnstileToken =
+    request.headers.get("cf-turnstile-response") ??
+    (typeof body.turnstileToken === "string" ? body.turnstileToken : null);
+  if (!(await verifyTurnstileToken(turnstileToken))) {
+    return NextResponse.json({ error: "Human check required" }, { status: 403 });
+  }
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (message.length < MESSAGE_MIN) {
     return NextResponse.json(

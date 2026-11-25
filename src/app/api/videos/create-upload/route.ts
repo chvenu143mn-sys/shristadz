@@ -109,7 +109,7 @@ export async function POST(request: Request) {
 
     const { libraryId, apiKey } = {
       libraryId: process.env.BUNNY_STREAM_LIBRARY_ID!,
-      apiKey: process.env.BUNNY_STREAM_API_KEY!,
+      apiKey: process.env.BUNNY_UPLOAD_API_KEY || process.env.BUNNY_STREAM_API_KEY!,
     };
 
     if (idempotencyKey) {

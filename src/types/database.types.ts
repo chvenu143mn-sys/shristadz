@@ -1698,6 +1698,9 @@ isOneToOne: false
 "acknowledge_legal_update":
 { Args: { "p_notification_id": string }; Returns: Json
                            },
+"apply_bunny_transcode_event":
+{ Args: { "p_broken": boolean,"p_error_message": string | null,"p_fingerprint": string,"p_guid": string,"p_payload": Json,"p_resolved": boolean,"p_rpc_secret": string }; Returns: Json
+                            },
 "add_comment":
 { Args: { "p_text": string,"p_video_id": string }; Returns: Json
                            },

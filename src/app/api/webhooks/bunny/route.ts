@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/client";
 import { getStreamVideo } from "@/lib/bunny";
 import { isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
@@ -85,7 +85,8 @@ function matchesCidr(ip: string, entry: string): boolean {
 
 export async function POST(request: Request) {
   const secret = process.env.BUNNY_STREAM_READ_ONLY_API_KEY;
-  if (!secret) {
+  const rpcSecret = process.env.VIDEO_WEBHOOK_RPC_SECRET;
+  if (!secret || !rpcSecret || rpcSecret.length < 16) {
     return NextResponse.json(
       { error: { code: "NOT_CONFIGURED", message: "Webhooks are not configured" } },
       { status: 503 }
@@ -169,15 +170,13 @@ export async function POST(request: Request) {
   }
 
   try {
-    const supabase = createAdminClient();
+    const supabase = createClient();
 
-    // Replay guard: Bunny may redeliver an event for the same video.
-    // The fingerprint is GUID-stable (not status-dependent) so all status
-    // transitions for the same video are deduped to one row. This prevents
-    // the re-run-of-compensation issue where a redelivered status 3 after
-    // a processed status 4 would create a new row and re-run notification/refund logic.
+    // Replay guard: fingerprint per (guid, status). A GUID-stable fingerprint
+    // silently dropped a later status-5 after a processed status-3, leaving a
+    // broken asset PENDING. The definer RPC dedupes on this fingerprint.
     const fingerprint = createHmac("sha256", secret)
-      .update(`bunny:${guid}`, "utf8")
+      .update(`bunny:${guid}:${status}`, "utf8")
       .digest("hex");
 
     let error_message: string | null =
@@ -213,75 +212,21 @@ export async function POST(request: Request) {
       }
     }
 
-    // Journal insert, not an upsert: the unique index on fingerprint is PARTIAL
-    // (`WHERE fingerprint IS NOT NULL`), and PostgREST emits a bare
-    // `ON CONFLICT (fingerprint) DO NOTHING` for ignoreDuplicates, which cannot
-    // infer a partial index  -  every delivery died on 42P10 here and the
-    // compensation below never ran. A plain insert lets the index itself
-    // report the redelivery.
-    const { data, error } = await supabase
-      .from("webhook_events")
-      .insert({
-        source: "bunny",
-        payload: payload as unknown as NonNullable<Json>,
-        fingerprint,
-        error_message,
-        resolved,
-      })
-      .select("id");
-    // 23505 = unique_violation -> Bunny redelivered an event this guid already
-    // produced. The journal row is the replay guard, so compensation below runs
-    // only for the delivery that actually created the row.
-    const redelivery =
-      error?.code === "23505" || (!error && !(Array.isArray(data) && data.length > 0));
-    if (error && !redelivery) throw error;
-
-    // Compensation for definitively-broken assets: the bytes will never play,
-    // so (a) hide the PENDING row before moderation can approve a dead player,
-    // (b) refund the uploader's monthly slot, (c) tell them to re-upload.
-    // Best-effort only  -  the journal row above is the source of truth and
-    // this must never turn a recorded webhook into a 500.
-    if (assetBroken && !redelivery) {
-      try {
-        const { data: session } = await supabase
-          .from("VideoUpload")
-          .select("userId")
-          .eq("guid", guid)
-          .maybeSingle();
-        const ownerId =
-          session && typeof (session as { userId?: unknown }).userId === "string"
-            ? (session as { userId: string }).userId
-            : null;
-        await supabase
-          .from("Video")
-          .update({ status: "REMOVED" })
-          .eq("status", "PENDING")
-          .like("videoUrl", `%${guid}%`);
-        if (ownerId) {
-          await supabase.rpc("release_video_upload", { p_user_id: ownerId }).then(
-            () => undefined,
-            () => undefined
-          );
-          await supabase
-            .from("Notification")
-            .insert({
-              id: crypto.randomUUID(),
-              userId: ownerId,
-              type: "MODERATION",
-              title: "Video processing failed",
-              body: "Your video could not be processed. Your upload slot was refunded  -  please try uploading again.",
-            })
-            .then(
-              () => undefined,
-              () => undefined
-            );
-        }
-      } catch (compErr) {
-        console.error("[webhooks/bunny] compensation failed", compErr);
-      }
-    }
-
-    return NextResponse.json({ ok: true });
+    // One definer call journals the event and, only on first delivery, runs
+    // compensation (hide the dead PENDING video, refund the slot, notify the
+    // creator). The anon client carries no privileged key: the proof is checked
+    // inside the RPC, which is the only place with elevated write rights.
+    const { data: result, error } = await supabase.rpc("apply_bunny_transcode_event", {
+      p_rpc_secret: rpcSecret,
+      p_guid: guid,
+      p_fingerprint: fingerprint,
+      p_payload: payload as unknown as Json,
+      p_error_message: error_message,
+      p_resolved: resolved,
+      p_broken: assetBroken,
+    });
+    if (error) throw error;
+    return NextResponse.json({ ok: true, result });
   } catch (err) {
     console.error("[webhooks/bunny] log failed", err);
     return NextResponse.json({ error: { code: "INTERNAL", message: "Failed to record event" } }, { status: 500 });

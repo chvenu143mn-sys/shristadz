@@ -5,12 +5,7 @@ import { getStreamVideo } from "@/lib/bunny";
 import { isValidGuid } from "@/lib/validate";
 import { ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import type { Json } from "@/types/database.types";
-
-const ENCODE_DONE = new Set([3, 4]);
-const ENCODE_FAILED = new Set([5]);
-
-/** M6: ceiling on a single video's duration (10 minutes). */
-const MAX_DURATION_SECONDS = 600;
+import { classifyBunnyStatus, MAX_DURATION_SECONDS } from "@/lib/video/validation";
 
 const SIGNATURE_VERSION = "v1";
 const SIGNATURE_ALGORITHM = "hmac-sha256";
@@ -164,7 +159,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: { code: "BAD_PAYLOAD", message: "Invalid video guid" } }, { status: 400 });
   }
 
-  const handled = ENCODE_DONE.has(status) || ENCODE_FAILED.has(status);
+  const statusClass = classifyBunnyStatus(status);
+  const handled = statusClass === "finished" || statusClass === "failed";
   if (!handled) {
     return NextResponse.json({ ok: true });
   }
@@ -180,16 +176,16 @@ export async function POST(request: Request) {
       .digest("hex");
 
     let error_message: string | null =
-      ENCODE_FAILED.has(status) ? `Bunny encode failed with status ${status}` : null;
-    let resolved = ENCODE_DONE.has(status);
+      statusClass === "failed" ? `Bunny encode failed with status ${status}` : null;
+    let resolved = statusClass === "finished";
     // Compensation below runs only for definitively-broken assets. A transient
     // stream-lookup failure must NOT trigger it  -  the asset may be healthy.
-    let assetBroken = ENCODE_FAILED.has(status);
+    let assetBroken = statusClass === "failed";
 
     // 4.2: verify the transcoded asset is actually playable before declaring
     // success  -  a webhook with status 3/4 but a missing/locked asset means
     // the video would be dead on arrival.
-    if (ENCODE_DONE.has(status)) {
+    if (statusClass === "finished") {
       try {
         const info = await getStreamVideo(guid);
         const duration = Number(info?.length ?? 0);

@@ -186,6 +186,15 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { DELETE: userWrite(20) },
   },
 
+
+  /* metrics (token-gated, fail-closed) */
+  {
+    pattern: "/api/metrics",
+    category: "sensitive",
+    auth: "public",
+    notes: "In-process runtime metrics; the route requires OBSERVABILITY_ENABLED and a bearer token.",
+    defaults: { GET: read(30), DELETE: ipWrite(5) },
+  },
   /* auth */
   {
     pattern: "/api/auth/change-email",

@@ -79,7 +79,9 @@ function matchesCidr(ip: string, entry: string): boolean {
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.BUNNY_STREAM_READ_ONLY_API_KEY;
+  // A dedicated HMAC secret can be rotated independently of the read-only API
+  // key. Falls back to the read-only key for existing deployments.
+  const secret = process.env.BUNNY_WEBHOOK_SECRET || process.env.BUNNY_STREAM_READ_ONLY_API_KEY;
   const rpcSecret = process.env.VIDEO_WEBHOOK_RPC_SECRET;
   if (!secret || !rpcSecret || rpcSecret.length < 16) {
     return NextResponse.json(

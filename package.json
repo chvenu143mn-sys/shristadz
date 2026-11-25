@@ -37,7 +37,9 @@
     "verify:rate-limits": "node scripts/rate-limit-coverage.mjs",
     "design:tokens": "node scripts/gen-tokens.mjs",
     "pwa:brand": "node scripts/render-brand.mjs",
-    "sbom": "node scripts/generate-sbom.mjs"
+    "sbom": "node scripts/generate-sbom.mjs",
+    "db:gen-types": "node scripts/gen-types.mjs",
+    "verify:perf-isolation": "node performance/scripts/verify-isolation.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",

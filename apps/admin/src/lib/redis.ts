@@ -3,6 +3,13 @@ type RedisValue = string | null;
 export function getRedisRestConfig(): { url: string; token: string } {
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL ?? "";
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN ?? "";
+  if (
+    process.env.PERF_TEST_MODE === "1" &&
+    url &&
+    !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/i.test(url)
+  ) {
+    throw new Error("[perf] refusing non-loopback Redis in PERF_TEST_MODE");
+  }
   return { url, token };
 }
 

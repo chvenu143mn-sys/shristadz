@@ -157,6 +157,10 @@ function alertMemoryFallback(): void {
 
 export function createRateLimitStore(): RateLimitStore {
   const { url, token } = getRedisRestConfig();
+  if (process.env.PERF_TEST_MODE === "1" && (url || token)) {
+    console.warn("[rate-limit] PERF_TEST_MODE: shared Redis disabled for this test process");
+    return new MemoryStore();
+  }
   if (url && token) {
     if (!backendLogged) {
       backendLogged = true;

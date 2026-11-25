@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# Getnayi performance test configuration (COPY -> .env.test, never commit real values)
+# ---------------------------------------------------------------------------
+
+# --- Target (MUST be an isolated local instance; scripts refuse non-local hosts) ---
+BASE_URL=http://127.0.0.1:3000
+ADMIN_BASE_URL=http://127.0.0.1:3001
+
+# --- Isolated Supabase stack (from `supabase start` output) ---
+SUPABASE_URL=http://127.0.0.1:54321
+SUPABASE_ANON_KEY=<anon key from supabase start>
+SUPABASE_SERVICE_ROLE_KEY=<service_role key from supabase start — test scripts only>
+SUPABASE_DB_URL=<local db connection string from supabase start>
+
+# --- Test identity (synthetic accounts created by scripts/seed-test-data.mjs) ---
+TEST_USER_EMAIL_PREFIX=perf+
+TEST_USER_EMAIL_DOMAIN=example.test
+TEST_USER_PASSWORD=<synthetic password, at least 8 chars>
+
+# --- Media (approved test assets only; never stress production CDN at high intensity) ---
+TEST_VIDEO_ID=<uuid of a synthetic live video in the isolated DB>
+TEST_DEAL_ID=<uuid of a synthetic live deal in the isolated DB>
+BUNNY_TEST_CDN=<optional isolated CDN host; leave empty to skip media load tests>
+
+# --- Load-generator ceilings (hard caps) ---
+MAX_VUS=1000
+MAX_RPS=2000
+MAX_TEST_SECONDS=1800
+
+# --- Abort thresholds ---
+ABORT_ERROR_RATE=0.05
+ABORT_P95_MS=3000
+ABORT_DB_CONNECTIONS_PCT=0.85
+
+# --- Namespace: keeps test cache/rate-limit keys out of production Upstash ---
+CACHE_NAMESPACE=perf:

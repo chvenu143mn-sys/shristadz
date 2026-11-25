@@ -195,7 +195,22 @@ export const MAIN_ROUTE_SPECS: readonly RouteSpec[] = [
     notes: "In-process runtime metrics; the route requires OBSERVABILITY_ENABLED and a bearer token.",
     defaults: { GET: read(30), DELETE: ipWrite(5) },
   },
-  /* auth */
+
+  /* tracked outbound redirects */
+  {
+    pattern: "/api/r/v/[id]",
+    category: "analytics",
+    auth: "public",
+    notes: "Server-resolved product link with HTTPS + marketplace allowlist and session-attributed click.",
+    defaults: { GET: read(60) },
+  },
+  {
+    pattern: "/api/r/d/[id]",
+    category: "analytics",
+    auth: "public",
+    notes: "Server-resolved active deal URL with allowlist and session-attributed click.",
+    defaults: { GET: read(60) },
+  },  /* auth */
   {
     pattern: "/api/auth/change-email",
     category: "sensitive",

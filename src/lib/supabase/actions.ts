@@ -9,6 +9,7 @@ import { logSecurityEvent } from "@/lib/security-log";
 import { isSafeRedirectPath } from "@/lib/redirect";
 import { verifyTurnstileToken, turnstileBlockedReason } from "@/lib/turnstile";
 import { purgeIfDue } from "@/lib/account-purge";
+import { recordDeferredSignupAcceptances } from "@/lib/legal-deferred-acceptance";
 import { firstUnmetRule, friendlyAuthError, isCommonPassword, COMMON_PASSWORD_ERROR } from "@/lib/password-policy";
 import { isBreachedPassword, BREACHED_PASSWORD_ERROR } from "@/lib/password-breach";
 import { ADULT_AGE, MIN_SIGNUP_AGE } from "@/lib/legal-constants";
@@ -142,6 +143,11 @@ async function continueMainSignIn(
   }
 
   void recordLoginDevice(supabase, userId).catch(() => undefined);
+
+  // Email-confirmation signups cannot record acceptances before a session
+  // exists. Retry the server-side, idempotent receipt on first sign-in so the
+  // evidence is durable even if the original client POST was lost.
+  await recordDeferredSignupAcceptances(supabase);
 
   // Second factor: a password-verified session is NOT yet a signed-in session
   // when the account has a factor enabled. Mint the short-lived PENDING ticket
@@ -428,6 +434,7 @@ export async function signUpWithPassword(
     } catch (syncError) {
       console.error("[signUp] sync_my_signup_birth_date failed:", syncError);
     }
+    await recordDeferredSignupAcceptances(supabase);
     revalidatePath("/", "layout");
     return { success: true }; // client will redirect to /feed
   }

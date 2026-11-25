@@ -21,6 +21,8 @@
 type OpenOptions = {
   /** Fire-and-forget beacon; must not block or navigate. */
   onOpen?: () => void;
+  /** Optional same-origin attribution hop, fetched without following the redirect. */
+  trackPath?: string;
 };
 
 function isStandalonePwa(): boolean {
@@ -50,6 +52,11 @@ function isAndroid(): boolean {
 export function openExternalUrl(url: string, opts: OpenOptions = {}): void {
   if (typeof window === "undefined") return;
   opts.onOpen?.();
+  // Attribute the click through the tracked hop without putting it in the
+  // user's navigation path: PWA hand-off below still opens the store directly.
+  if (opts.trackPath) {
+    void fetch(opts.trackPath, { redirect: "manual", credentials: "include" }).catch(() => undefined);
+  }
 
   const target = url;
 

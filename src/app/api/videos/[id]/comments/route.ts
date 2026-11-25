@@ -7,6 +7,7 @@ import { bumpSpamCounter, isCommentCooldown, isShadowBanned, isSpamText, setShad
 import { apiError, applyHeaders, sharedCacheHeaders, noStoreHeaders } from "@/lib/http";
 import { cachedJson, redis } from "@/lib/redis";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const COMMENT_GET = { limit: 120, windowMs: 60_000 } as const;
 
@@ -121,8 +122,15 @@ export async function POST(
     const supabase = await createClient();
     const { id: videoId } = await params;
     if (!isValidGuid(videoId)) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    const body = (await request.json()) as { text?: unknown; turnstileToken?: unknown };
+    const body = (await request.json()) as {
+      text?: unknown;
+      turnstileToken?: unknown;
+      idempotencyKey?: unknown;
+    };
     const { text } = body;
+    const idempotencyKey =
+      request.headers.get("idempotency-key") ??
+      (typeof body.idempotencyKey === "string" ? body.idempotencyKey : null);
 
     // Blocked users (either direction) cannot see or post on each other's
     // comment threads.
@@ -184,6 +192,18 @@ export async function POST(
       }
     }
 
+    if (idempotencyKey) {
+      if (idempotencyKey.length < 16 || idempotencyKey.length > 128) {
+        return NextResponse.json({ error: "Invalid idempotency key" }, { status: 400 });
+      }
+      const admin = createAdminClient();
+      const { data: replay } = await admin.rpc("claim_comment_idempotency", {
+        p_key: idempotencyKey,
+        p_user_id: user.id,
+      });
+      if (replay) return NextResponse.json({ comment: replay });
+    }
+
     const { data, error } = await supabase.rpc("add_comment", {
       p_video_id: videoId,
       p_text: trimmed,
@@ -208,6 +228,17 @@ export async function POST(
 
     const created = data as { comment?: unknown } | null;
     const comment = created?.comment;
+    if (idempotencyKey) {
+      await createAdminClient()
+        .rpc("finalize_comment_idempotency", {
+          p_key: idempotencyKey,
+          p_response: (comment ?? null) as never,
+        })
+        .then(
+          () => undefined,
+          () => undefined
+        );
+    }
     // Bump the per-video comment epoch so every viewer-scoped GET key
     // (video:comments:v1:<viewer>:<videoId>:<cursor>:<limit>) misses and refetches.
     await redis.incr(`video:comments:epoch:v1:${videoId}`);

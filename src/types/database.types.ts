@@ -1701,6 +1701,12 @@ isOneToOne: false
 "apply_bunny_transcode_event":
 { Args: { "p_broken": boolean,"p_error_message": string | null,"p_fingerprint": string,"p_guid": string,"p_payload": Json,"p_resolved": boolean,"p_rpc_secret": string }; Returns: Json
                             },
+"claim_comment_idempotency":
+{ Args: { "p_key": string,"p_user_id": string }; Returns: Json
+                            },
+"finalize_comment_idempotency":
+{ Args: { "p_key": string,"p_response": Json }; Returns: undefined
+                            },
 "add_comment":
 { Args: { "p_text": string,"p_video_id": string }; Returns: Json
                            },

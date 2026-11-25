@@ -113,7 +113,7 @@ export function useComments(videoId: string) {
         const res = await fetch(`/api/videos/${encodeURIComponent(videoId)}/comments`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: trimmed }),
+          body: JSON.stringify({ text: trimmed, idempotencyKey: crypto.randomUUID() }),
         });
         if (res.status === 401) {
           return { ok: false, reason: "unauthorized" };

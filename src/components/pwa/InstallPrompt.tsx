@@ -121,6 +121,19 @@ export function InstallPrompt() {
   };
 
   const install = async () => {
+    const nativeInstall = (navigator as Navigator & { install?: () => Promise<void> }).install;
+    if (typeof nativeInstall === "function") {
+      try {
+        await nativeInstall.call(navigator);
+        markInstalled();
+        setVisible(false);
+        setDeferred(null);
+        fireSheetEvent(PUSH_SHEET_RESOLVED_EVENT);
+        return;
+      } catch {
+        // Not available in this Chromium build — fall through to the prompt.
+      }
+    }
     if (!deferred) {
       dismiss();
       return;

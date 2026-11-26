@@ -1,3 +1,5 @@
+import { getTurnstileToken } from "./ui/turnstile-token";
+
 export type InteractionEvent = {
   type: "view" | "like" | "save" | "share" | "comment" | "follow" | "progress" | "product_open" | "store_click" | "profile_visit" | "product_impression" | "coupon_copy";
   targetId: string;
@@ -68,7 +70,8 @@ export function enqueueEvent(ev: InteractionEvent): void {
 }
 
 function buildBody(events: InteractionEvent[]): string {
-  return JSON.stringify({ events });
+  const turnstileToken = getTurnstileToken();
+  return JSON.stringify(turnstileToken ? { events, turnstileToken } : { events });
 }
 
 async function postBatch(events: InteractionEvent[], useBeacon: boolean): Promise<boolean> {

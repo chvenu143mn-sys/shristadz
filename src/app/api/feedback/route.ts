@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/session";
 import { ipKey, rateLimit, rateLimitedResponse, FEEDBACK } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 function escapeHtml(value: string): string {
   return value.replace(
@@ -30,6 +31,9 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
+  const idempotencyKey =
+    request.headers.get("idempotency-key") ??
+    (typeof body.idempotencyKey === "string" ? body.idempotencyKey : null);
   const turnstileToken =
     request.headers.get("cf-turnstile-response") ??
     (typeof body.turnstileToken === "string" ? body.turnstileToken : null);
@@ -48,6 +52,22 @@ export async function POST(request: NextRequest) {
       { error: `Keep it under ${MESSAGE_MAX} characters.` },
       { status: 400 }
     );
+  }
+
+  if (idempotencyKey) {
+    if (idempotencyKey.length < 16 || idempotencyKey.length > 128) {
+      return NextResponse.json({ error: "Invalid idempotency key" }, { status: 400 });
+    }
+    try {
+      const { data: first } = await createAdminClient().rpc("claim_feedback_request", {
+        p_key: idempotencyKey,
+        p_user_id: user.id,
+      });
+      // A repeated key is a replay: return success without sending again.
+      if (first === false) return NextResponse.json({ ok: true, replay: true });
+    } catch {
+      // Idempotency is best-effort; the email still goes out.
+    }
   }
 
   const who = user.username || user.email || user.id;

@@ -1710,6 +1710,9 @@ isOneToOne: false
 "run_video_retention":
 { Args: Record<PropertyKey, never>; Returns: Json
                             },
+"claim_feedback_request":
+{ Args: { "p_key": string,"p_user_id": string }; Returns: boolean
+                            },
 "add_comment":
 { Args: { "p_text": string,"p_video_id": string }; Returns: Json
                            },

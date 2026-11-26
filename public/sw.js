@@ -184,6 +184,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Auth codes, tokens and attribution ids must never be replayed from a
+  // runtime cache. Bypass caching entirely when one appears in the query.
+  const SENSITIVE_PARAMS = ["code", "token", "next", "sid"];
+  if (SENSITIVE_PARAMS.some((p) => url.searchParams.has(p))) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(navigationHandler(event));
     return;

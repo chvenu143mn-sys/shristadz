@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import type { Json } from "@/types/database.types";
 import { consumeMany, ipKey, rateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import {
@@ -91,7 +92,14 @@ export async function POST(request: NextRequest) {
 
   const parsed = await parsePromise;
   if (!parsed.ok) return NextResponse.json({ ok: false }, { status: 400 });
-  const body: { events?: InteractionEvent[] } = parsed.value;
+  const body: { events?: InteractionEvent[]; turnstileToken?: unknown } = parsed.value;
+  if (
+    !(await verifyTurnstileToken(
+      typeof body.turnstileToken === "string" ? body.turnstileToken : null
+    ))
+  ) {
+    return NextResponse.json({ ok: false, error: "Human check required" }, { status: 403 });
+  }
 
   const rawEvents = Array.isArray(body.events) ? body.events.slice(0, 30) : [];
   if (rawEvents.length === 0) return new NextResponse(null, { status: 204 });

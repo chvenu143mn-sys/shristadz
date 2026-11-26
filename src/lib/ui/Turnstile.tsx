@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { setTurnstileToken } from "./turnstile-token";
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
@@ -50,9 +51,18 @@ export function Turnstile({
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: SITE_KEY!,
         theme: "dark",
-        callback: (token) => onToken(token),
-        "expired-callback": () => onToken(null),
-        "error-callback": () => onToken(null),
+        callback: (token) => {
+          setTurnstileToken(token);
+          onToken(token);
+        },
+        "expired-callback": () => {
+          setTurnstileToken(null);
+          onToken(null);
+        },
+        "error-callback": () => {
+          setTurnstileToken(null);
+          onToken(null);
+        },
       });
     };
 

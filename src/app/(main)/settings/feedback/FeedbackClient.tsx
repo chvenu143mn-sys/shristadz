@@ -47,7 +47,11 @@ export function FeedbackClient() {
       const res = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, turnstileToken: turnstileToken ?? undefined }),
+        body: JSON.stringify({
+          message: text,
+          turnstileToken: turnstileToken ?? undefined,
+          idempotencyKey: crypto.randomUUID(),
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {

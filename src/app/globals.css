@@ -139,3 +139,23 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Coarse pointers: every interactive control gets a thumb-sized hit area.
+   Text links with an expanded ::after hit area keep their visual box. */
+@media (pointer: coarse) {
+  button,
+  select,
+  textarea,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  [role="button"],
+  nav a {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+  .au-link,
+  .dc-seeall,
+  .nt-bell-btn {
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+}

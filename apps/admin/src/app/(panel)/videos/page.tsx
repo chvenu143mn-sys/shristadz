@@ -10,6 +10,7 @@ import { Button } from "@/lib/ui/Button";
 import { Sheet } from "@/lib/ui/Sheet";
 import { Search, Play } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { riskPresentation, riskToneClass } from "@/lib/moderation-display";
 
 const filters = ["all", "published", "flagged", "removed", "pending", "rejected"] as const;
 
@@ -221,11 +222,15 @@ export default function VideosPage() {
       header: "Risk",
       width: 90,
       render: (v) => {
-        const score = v.riskScore ?? 0;
-        const tone = score >= 60 ? "text-error" : score >= 30 ? "text-warning" : "text-ink-2";
+        const risk = riskPresentation(v.riskScore, v.moderationDecision);
+        const tone = riskToneClass(risk.level);
         return (
-          <span className="flex items-center gap-1.5">
-            <span className={cn("font-semibold tabular-nums", tone)}>{score}</span>
+          <span className="flex items-center gap-1.5" title={risk.title}>
+            {risk.scored ? (
+              <span className={cn("font-semibold tabular-nums", tone)}>{risk.score}</span>
+            ) : (
+              <span className={cn("font-medium", tone)}>—</span>
+            )}
             {v.moderationDecision === "AUTO_DUPLICATE" && (
               <span className="rounded-full bg-like/10 px-1.5 py-0.5 text-micro text-error">dup</span>
             )}

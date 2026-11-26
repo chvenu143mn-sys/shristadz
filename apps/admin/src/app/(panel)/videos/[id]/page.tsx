@@ -17,6 +17,7 @@ import { PriorityBadge } from "@/components/admin/PriorityBadge";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Button } from "@/lib/ui/Button";
 import { cn } from "@/utils/cn";
+import { riskPresentation, riskToneClass, UNSCORED_RISK_TITLE } from "@/lib/moderation-display";
 
 const MAIN_SITE =
   process.env.NEXT_PUBLIC_MAIN_SITE_URL?.replace(/\/$/, "") || "https://www.getnayi.com";
@@ -93,12 +94,6 @@ type DetailResponse = {
 };
 
 type Action = "PUBLISHED" | "REJECTED" | "REMOVED";
-
-function riskTone(score: number) {
-  if (score >= 60) return "text-error";
-  if (score >= 30) return "text-warning";
-  return "text-success";
-}
 
 /**
  * What an audit row actually did, for the per-video trail. Bulk judgements now
@@ -351,6 +346,8 @@ export default function VideoDetailPage() {
   const canApprove = video.status !== "PUBLISHED" && video.status !== "REMOVED";
   const canReject = video.status !== "REMOVED" && video.status !== "REJECTED";
   const canRemove = video.status !== "REMOVED";
+  const risk = riskPresentation(video.riskScore, video.moderationDecision);
+  const riskTone = risk.level === "low" ? "text-success" : riskToneClass(risk.level);
 
   return (
     <div>
@@ -534,21 +531,35 @@ export default function VideoDetailPage() {
           <section className="rounded-rmd border border-line bg-surface p-4">
             <div className="flex items-center justify-between">
               <h2 className="text-label font-semibold text-ink">Risk assessment</h2>
-              {video.riskScore >= 50 ? (
+              {risk.level === "high" ? (
                 <ShieldAlert size={16} className="text-error" />
-              ) : (
+              ) : risk.scored ? (
                 <ShieldCheck size={16} className="text-success" />
+              ) : (
+                <TriangleAlert size={16} className="text-ink-3" />
               )}
             </div>
-            <p className={cn("pt-2 text-title font-bold", riskTone(video.riskScore))}>
-              {video.riskScore}
-              <span className="text-label font-normal text-ink-3">/100</span>
+            <p className={cn("pt-2 text-title font-bold", riskTone)}>
+              {risk.scored ? (
+                <>
+                  {risk.score}
+                  <span className="text-label font-normal text-ink-3">/100</span>
+                </>
+              ) : (
+                risk.label
+              )}
             </p>
-            <p className="text-micro text-ink-3">
-              {video.moderationDecision ?? "Not scored"}
-              {video.moderatedAt ? ` · ${formatDates(video.moderatedAt)}` : ""}
+            <p className="text-micro text-ink-3" title={risk.title}>
+              {risk.scored ? (
+                <>
+                  {video.moderationDecision}
+                  {video.moderatedAt ? ` · ${formatDates(video.moderatedAt)}` : ""}
+                </>
+              ) : (
+                UNSCORED_RISK_TITLE
+              )}
             </p>
-            {video.moderationReasons.length > 0 ? (
+            {risk.scored && video.moderationReasons.length > 0 && (
               <ul className="mt-3 space-y-1.5">
                 {video.moderationReasons.map((reasonText, index) => (
                   <li key={`${index}-${reasonText}`} className="flex gap-2 text-micro text-ink-2">
@@ -557,7 +568,8 @@ export default function VideoDetailPage() {
                   </li>
                 ))}
               </ul>
-            ) : (
+            )}
+            {risk.scored && video.moderationReasons.length === 0 && (
               <p className="mt-3 text-micro text-ink-3">
                 No automated signals. The score only orders the queue — a human still approves.
               </p>

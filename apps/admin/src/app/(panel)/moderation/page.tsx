@@ -9,6 +9,7 @@ import { Sheet } from "@/lib/ui/Sheet";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Play, Check, Trash2, Eye, TriangleAlert } from "lucide-react";
 import { cn } from "@/utils/cn";
+import { riskPresentation, riskToneClass } from "@/lib/moderation-display";
 
 const tabs = ["Videos", "Reports"] as const;
 
@@ -27,12 +28,6 @@ type FlaggedVideo = {
   moderationReasons?: string[];
   createdAt?: string | null;
 };
-
-function riskTone(score: number) {
-  if (score >= 60) return "text-error";
-  if (score >= 30) return "text-warning";
-  return "text-ink-2";
-}
 
 type ReportRow = {
   id: string;
@@ -259,7 +254,7 @@ export default function ModerationPage() {
       ) : tab === "Videos" ? (
         <div className="flex flex-col gap-3">
           {flagged.map((v) => {
-            const score = v.riskScore ?? 0;
+            const risk = riskPresentation(v.riskScore, v.moderationDecision);
             const reason = v.flagReason ?? v.moderationReasons?.[0] ?? null;
             return (
               <div
@@ -294,9 +289,21 @@ export default function ModerationPage() {
                   </p>
                   <div className="flex flex-wrap items-center gap-2 pt-2">
                     <StatusBadge status={v.status.toLowerCase()} />
-                    <span className="flex items-center gap-1 rounded-full bg-white/8 px-2 py-0.5 text-micro">
-                      <TriangleAlert size={11} className={riskTone(score)} />
-                      Risk <span className={cn("font-semibold tabular-nums", riskTone(score))}>{score}</span>
+                    <span
+                      className="flex items-center gap-1 rounded-full bg-white/8 px-2 py-0.5 text-micro"
+                      title={risk.title}
+                    >
+                      <TriangleAlert size={11} className={riskToneClass(risk.level)} />
+                      {risk.scored ? (
+                        <>
+                          Risk{" "}
+                          <span className={cn("font-semibold tabular-nums", riskToneClass(risk.level))}>
+                            {risk.score}
+                          </span>
+                        </>
+                      ) : (
+                        <span className={riskToneClass(risk.level)}>{risk.label}</span>
+                      )}
                     </span>
                     {reason && <span className="truncate text-micro text-ink-3">{reason}</span>}
                   </div>

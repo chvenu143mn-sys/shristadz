@@ -223,6 +223,7 @@ export async function PATCH(request: NextRequest) {
       before: { status: before?.status, rejectionReason: before?.rejectionReason ?? null },
       after: { status: nextStatus, rejectionReason: update.rejectionReason ?? before?.rejectionReason ?? null, reason: reason ?? null },
       request,
+      adminId: auth.user.id,
     });
     if (before?.creatorId && before.status !== nextStatus) {
       const alert = videoStatusAlert(nextStatus, before.title);

@@ -15,6 +15,10 @@ import { mapLimit } from "@/lib/concurrency";
 // inside the function budget.
 const READINESS_CONCURRENCY = 8;
 
+// Per-video audit rows: bounded so a 200-video judgement does not open 200
+// concurrent inserts against `admin_audit_log`.
+const AUDIT_CONCURRENCY = 10;
+
 type ExistingVideo = {
   id: string;
   status: string;
@@ -153,19 +157,31 @@ export async function PATCH(request: NextRequest) {
       .filter((a): a is NonNullable<typeof a> => a !== null);
     if (alerts.length > 0) await notifyUsers(alerts);
 
-    await logAdminAction({
-      action: "video.bulk_status_update",
-      resourceType: "Video",
-      resourceId: updatedIds.join(","),
-      after: {
-        status: nextStatus,
-        count: updatedIds.length,
-        skipped: skipped.length,
-        reason,
+    // One audit row per video, not one row with `resourceId: ids.join(",")`.
+    // The per-video trail on /videos/[id] reads `resource_id = <video id>`, so
+    // the joined form made every bulk judgement invisible on exactly the screen
+    // a moderator opens to explain a takedown. `batchId` keeps the rows of a
+    // single click groupable; `adminId` is passed so 200 rows cost 200 inserts
+    // rather than 200 extra auth lookups. `logAdminAction` never throws, so a
+    // failed row cannot un-succeed an update that already committed.
+    const batchId = crypto.randomUUID();
+    await mapLimit(moved, AUDIT_CONCURRENCY, (video) =>
+      logAdminAction({
+        action: "video.bulk_status_update",
+        resourceType: "Video",
+        resourceId: video.id,
+        before: { status: video.status },
+        after: {
+          status: nextStatus,
+          decision,
+          reason,
+          bulk: true,
+          batchId,
+        },
+        request,
         adminId: auth.user.id,
-      },
-      request,
-    });
+      })
+    );
 
     return NextResponse.json({
       ok: true,

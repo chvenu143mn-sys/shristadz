@@ -52,6 +52,7 @@ vi.mock("@/lib/bunny-readiness", () => ({
 }));
 
 import { PATCH } from "./route";
+import { logAdminAction } from "@/lib/audit";
 
 function patchReq(body: unknown): NextRequest {
   return new Request("http://localhost/api/admin/videos/bulk", {
@@ -75,6 +76,7 @@ describe("PATCH /api/videos/bulk — per-item outcomes", () => {
     h.state.results = {};
     readiness.byUrl = {};
     readiness.fallback = { ready: true, reason: undefined };
+    vi.mocked(logAdminAction).mockClear();
   });
 
   it("updates the movable ids and reports the unmovable ones instead of failing the batch", async () => {
@@ -94,6 +96,43 @@ describe("PATCH /api/videos/bulk — per-item outcomes", () => {
 
     const update = h.state.queries.find((q) => q.updated !== undefined);
     expect(update!.inIds).toEqual(["a"]);
+  });
+
+  it("writes one audit row per moved video so the per-video trail is not empty", async () => {
+    h.state.results["Video"] = [
+      { data: [VIDEO("a", "PENDING"), VIDEO("b", "FLAGGED")], error: null },
+      { data: [{ id: "a" }, { id: "b" }], error: null },
+    ];
+
+    const res = await PATCH(patchReq({ ids: ["a", "b"], status: "REMOVED", reason: "  Spam  " }));
+    expect(res.status).toBe(200);
+
+    const calls = vi.mocked(logAdminAction).mock.calls.map(([input]) => input);
+    expect(calls).toHaveLength(2);
+    expect(calls.map((call) => call.resourceId).sort()).toEqual(["a", "b"]);
+
+    for (const call of calls) {
+      expect(call).toMatchObject({
+        action: "video.bulk_status_update",
+        resourceType: "Video",
+        adminId: "admin-1",
+      });
+      expect(call.before).toEqual({ status: expect.any(String) });
+      expect(call.after).toMatchObject({
+        status: "REMOVED",
+        decision: "MANUAL_REMOVED",
+        reason: "Spam",
+        bulk: true,
+      });
+    }
+
+    // Rows from one click must be groupable after the fact.
+    const batchIds = new Set(calls.map((call) => (call.after as { batchId: string }).batchId));
+    expect(batchIds.size).toBe(1);
+
+    // No joined-id row: `resource_id = ids.join(",")` is what hid bulk actions
+    // from /videos/[id].
+    expect(calls.some((call) => call.resourceId?.includes(","))).toBe(false);
   });
 
   it("skips ids that no longer exist rather than reporting a green success", async () => {

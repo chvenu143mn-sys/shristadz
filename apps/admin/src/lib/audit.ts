@@ -11,6 +11,14 @@ export type AdminAuditInput = {
   before?: unknown;
   after?: unknown;
   request?: Request;
+  /**
+   * Caller-supplied admin id. Without it `resolveAdminId()` does a
+   * `auth.getUser()` round-trip per write, which is fine for one mutation and
+   * not fine for a bulk judgement that writes one row per video
+   * (200 videos = 200 auth calls). Routes that already ran
+   * `requireAdminWithRateLimit` pass `auth.user.id` and skip the lookup.
+   */
+  adminId?: string | null;
 };
 
 /**
@@ -55,6 +63,7 @@ export async function logAdminAction({
   before,
   after,
   request,
+  adminId,
 }: AdminAuditInput): Promise<void> {
   // M3: `.view` actions were silently dropped, so read access was invisible.
   // Views are not sensitive like mutations, but they still belong in the
@@ -64,7 +73,7 @@ export async function logAdminAction({
   try {
     const admin = createAdminClient();
     const { error } = await admin.from("admin_audit_log").insert({
-      admin_id: await resolveAdminId(),
+      admin_id: adminId !== undefined ? adminId : await resolveAdminId(),
       action,
       resource_type: resourceType ?? null,
       resource_id: resourceId ? String(resourceId) : null,

@@ -228,6 +228,7 @@ export async function PATCH(request: NextRequest) {
       before: { status: before?.status },
       after: { status: nextStatus, reason: takedownReason },
       request,
+      adminId: auth.user.id,
     });
     if (before?.creatorId && before.status !== nextStatus) {
       const alert = videoStatusAlert(nextStatus, before.title);

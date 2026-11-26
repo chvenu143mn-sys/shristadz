@@ -100,6 +100,21 @@ function riskTone(score: number) {
   return "text-success";
 }
 
+/**
+ * What an audit row actually did, for the per-video trail. Bulk judgements now
+ * write one row per video (`after.bulk`), so without this the list reads
+ * "video.bulk_status_update" fifty times with no indication of the decision or
+ * the reason the creator was given.
+ */
+function auditDetail(after: unknown) {
+  if (!after || typeof after !== "object" || Array.isArray(after)) return null;
+  const record = after as Record<string, unknown>;
+  const status = typeof record.status === "string" ? record.status : null;
+  const reason = typeof record.reason === "string" && record.reason.trim() ? record.reason.trim() : null;
+  if (!status && !reason) return null;
+  return [status, reason ? `Reason: ${reason}` : null].filter(Boolean).join(" · ");
+}
+
 function formatDates(value: string | null) {
   if (!value) return "—";
   const date = new Date(value);
@@ -497,15 +512,19 @@ export default function VideoDetailPage() {
               <p className="text-label text-ink-3">No moderation actions recorded yet.</p>
             ) : (
               <ul className="space-y-2">
-                {audit.map((entry) => (
-                  <li key={entry.id} className="flex items-start justify-between gap-3 text-label">
-                    <div className="min-w-0">
-                      <p className="truncate text-ink">{entry.action}</p>
-                      <p className="text-micro text-ink-3">{entry.admin}</p>
-                    </div>
-                    <span className="shrink-0 text-micro text-ink-3">{formatDates(entry.createdAt)}</span>
-                  </li>
-                ))}
+                {audit.map((entry) => {
+                  const detail = auditDetail(entry.after);
+                  return (
+                    <li key={entry.id} className="flex items-start justify-between gap-3 text-label">
+                      <div className="min-w-0">
+                        <p className="truncate text-ink">{entry.action}</p>
+                        {detail && <p className="text-micro text-ink-2">{detail}</p>}
+                        <p className="text-micro text-ink-3">{entry.admin}</p>
+                      </div>
+                      <span className="shrink-0 text-micro text-ink-3">{formatDates(entry.createdAt)}</span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>

@@ -289,6 +289,11 @@ const router = useRouter();
             {REAL_PURPOSES.map((purpose) => {
               const row = consents.find((c) => c.purpose === purpose);
               const on = row?.status === "GRANTED";
+              // Session replay needs Analytics; without it the toggle is inert,
+              // so show it disabled rather than silently ignoring the click.
+              const blocked =
+                purpose === "OPTIONAL_TRACKING" &&
+                consents.find((c) => c.purpose === "ANALYTICS")?.status !== "GRANTED";
               return (
                 <div key={purpose} className="st-consentRow">
                   <div className="st-consentBody">
@@ -301,7 +306,7 @@ const router = useRouter();
                       role="switch"
                       aria-checked={on}
                       aria-label={t[PURPOSE_META[purpose].labelKey]}
-                      disabled={busy === purpose || isMinor}
+                      disabled={busy === purpose || isMinor || blocked}
                       onClick={() => void update(purpose, !on)}
                       className={on ? "lg-toggle on" : "lg-toggle off"}
                     >

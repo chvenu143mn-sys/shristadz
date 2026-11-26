@@ -111,6 +111,10 @@ export default function CookiesClient({ policyVersion, policyEffective }: Cookie
   };
   const isEnabled = (category: CookieCategory) =>
     category.locked ? true : category.purpose ? isOn(category.purpose) : false;
+  // Session replay needs Analytics; without it the toggle is inert, so show it
+  // disabled rather than silently ignoring the click.
+  const isBlockedByDependency = (category: CookieCategory) =>
+    category.purpose === "OPTIONAL_TRACKING" && !isOn("ANALYTICS");
 
   const { entries: t } = useContent({
     "cookiepolicy.title": "Cookie Policy",
@@ -180,7 +184,7 @@ export default function CookiesClient({ policyVersion, policyEffective }: Cookie
               <Toggle
                 checked={isEnabled(category)}
                 onChange={() => category.purpose && toggle(category.purpose)}
-                disabled={category.locked}
+                disabled={category.locked || isBlockedByDependency(category)}
                 label={`${categoryName(category)} cookies`}
               />
             </div>

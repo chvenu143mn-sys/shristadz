@@ -98,17 +98,14 @@ export function PreferencesDialog() {
   const policyUpdatePending = Boolean(legalStatus?.status?.hasBlockingReacceptance);
 
   // Real decisions (ConsentProvider) drive the switches; unknown = all off.
+  // Replay is derived with its dependency folded in, so a legacy/inconsistent
+  // record (replay granted while analytics declined) is cleared on mount and on
+  // every server-truth merge, not just when the user toggles Analytics.
   useEffect(() => {
-    setAnalytics(states.ANALYTICS === "granted");
-    setReplay(states.OPTIONAL_TRACKING === "granted");
+    const nextAnalytics = states.ANALYTICS === "granted";
+    setAnalytics(nextAnalytics);
+    setReplay(nextAnalytics && states.OPTIONAL_TRACKING === "granted");
   }, [states]);
-
-  // Mount-time auto-clear: if Analytics is off, Replay must be off.
-  // Runs after the server-truth merge resolves (gated on legalStatus).
-  useEffect(() => {
-    if (legalStatus === undefined) return;
-    if (!analytics) setReplay(false);
-  }, [analytics, legalStatus]);
 
   const show = shouldShowPreferences({
     armed,
@@ -345,7 +342,13 @@ export function PreferencesDialog() {
               aria-labelledby="lg-pref-analytics"
               aria-describedby="lg-pref-analytics-desc"
               disabled={saving || isMinor}
-              onClick={() => setAnalytics((v) => !v)}
+              onClick={() => {
+                const next = !analytics;
+                setAnalytics(next);
+                // Replay depends on Analytics: turning Analytics off clears it
+                // immediately so an ineffective grant is never saved.
+                if (!next) setReplay(false);
+              }}
             >
               <span className="lg-toggleKnob">{analytics && <Check size={12} strokeWidth={3} />}</span>
             </button>

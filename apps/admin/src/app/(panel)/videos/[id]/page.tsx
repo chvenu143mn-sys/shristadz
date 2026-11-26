@@ -211,6 +211,8 @@ export default function VideoDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [confirm, setConfirm] = useState<Action | null>(null);
+  const [rescoring, setRescoring] = useState(false);
+  const [rescoreNote, setRescoreNote] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -273,6 +275,60 @@ export default function VideoDetailPage() {
     },
     [id, busy, nextId, router, load]
   );
+
+  /**
+   * Refresh the scorer's columns without touching the row's status.
+   *
+   * Deliberately separate from the approve/reject/remove transitions: this is
+   * not a judgement, and it must stay usable on a video that is already
+   * published (rows created before the scorer existed are otherwise scored
+   * once and never again). An existing human verdict is preserved server-side,
+   * so the note says so instead of pretending the row was re-judged.
+   */
+  const rescore = useCallback(async () => {
+    if (!id || rescoring) return;
+    setRescoring(true);
+    setRescoreNote(null);
+    setActionError(null);
+    try {
+      const res = await fetch("/api/moderation/rescore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setActionError(`Re-score failed (${res.status}): ${body?.error ?? "unknown error"}`);
+        return;
+      }
+      const body = await res.json();
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              video: {
+                ...prev.video,
+                riskScore: body.riskScore ?? prev.video.riskScore,
+                moderationLabels: body.moderationLabels ?? prev.video.moderationLabels,
+                moderationReasons: body.moderationReasons ?? prev.video.moderationReasons,
+                moderationDecision: body.moderationDecision ?? prev.video.moderationDecision,
+                moderatedAt: body.moderatedAt ?? prev.video.moderatedAt,
+                status: body.status ?? prev.video.status,
+              },
+            }
+          : prev
+      );
+      setRescoreNote(
+        body.decisionPreserved
+          ? "Score refreshed. The existing decision was left intact."
+          : "Score refreshed."
+      );
+    } catch {
+      setActionError("Re-score failed. Check your connection and try again.");
+    } finally {
+      setRescoring(false);
+    }
+  }, [id, rescoring]);
 
   // Keyboard review: A approve, R reject, X remove, J next, K previous.
   useEffect(() => {
@@ -562,6 +618,12 @@ export default function VideoDetailPage() {
                 UNSCORED_RISK_TITLE
               )}
             </p>
+            <div className="flex flex-wrap items-center gap-2 pt-3">
+              <Button variant="secondary" size="sm" onClick={() => void rescore()} disabled={rescoring || busy}>
+                {rescoring ? "Re-scoring…" : "Re-score"}
+              </Button>
+              {rescoreNote && <span className="text-micro text-ink-3">{rescoreNote}</span>}
+            </div>
             {risk.scored && video.moderationReasons.length > 0 && (
               <ul className="mt-3 space-y-1.5">
                 {video.moderationReasons.map((reasonText, index) => (

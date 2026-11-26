@@ -1198,6 +1198,13 @@ export const ADMIN_ROUTE_SPECS: readonly RouteSpec[] = [
     defaults: { GET: adminRead(60), PATCH: adminWrite(20) },
   },
   {
+    pattern: "/api/moderation/rescore",
+    category: "write",
+    auth: "admin",
+    notes: "Re-run the deterministic risk scorer for one video (no status change).",
+    defaults: { POST: adminWrite(20) },
+  },
+  {
     pattern: "/api/comments",
     category: "write",
     auth: "admin",

@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Play, Check, Trash2, Eye, TriangleAlert } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { riskPresentation, riskToneClass } from "@/lib/moderation-display";
+import { PAGE_SIZE, pageIndexFor, pushCursor, shouldReturnToHead } from "@/lib/review-page";
 
 const tabs = ["Videos", "Reports"] as const;
 
@@ -65,8 +66,8 @@ export default function ModerationPage() {
   const [removeReason, setRemoveReason] = useState("");
 
   const load = useCallback(() => {
-    const pageIndex = Math.min(page, videoCursors.length) - 1;
-    const params = new URLSearchParams({ limit: "50" });
+    const pageIndex = pageIndexFor(page, videoCursors);
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
     const videoCursor = videoCursors[pageIndex] ?? null;
     const reportCursor = reportCursors[pageIndex] ?? null;
     if (videoCursor) params.set("videoCursor", videoCursor);
@@ -76,21 +77,34 @@ export default function ModerationPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data) {
+          const flaggedRows: FlaggedVideo[] = data.flagged ?? [];
+          const reportRows: ReportRow[] = data.openReports ?? [];
           // Server order is authoritative: the next cursor comes from the last
           // row, so re-sorting here would make Next skip or repeat rows.
-          setFlagged(data.flagged ?? []);
-          setOpenReports(data.openReports ?? []);
+          setFlagged(flaggedRows);
+          setOpenReports(reportRows);
           setTotalFlagged(data.totalFlagged ?? 0);
           setTotalPending(data.totalPending ?? 0);
           setTotalReview(data.totalReview ?? (data.totalFlagged ?? 0) + (data.totalPending ?? 0));
           setTotalReports(data.totalReports ?? 0);
           setVideoNext(data.videoNext ?? null);
           setReportNext(data.reportNext ?? null);
+
+          // Every row at this cursor has been judged, so the slice came back
+          // empty and carries no next cursor -- Next would be dead with rows
+          // still unreviewed behind earlier pages. The head is the only
+          // position a cursor cannot outrun, so fall back to it.
+          const activeRows = tab === "Videos" ? flaggedRows.length : reportRows.length;
+          if (shouldReturnToHead(pageIndex, activeRows)) {
+            setPage(1);
+            setVideoCursors([null]);
+            setReportCursors([null]);
+          }
         }
       })
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
-  }, [page, videoCursors, reportCursors]);
+  }, [page, videoCursors, reportCursors, tab]);
 
   useEffect(() => {
     load();
@@ -269,11 +283,7 @@ export default function ModerationPage() {
                 const cursor = tab === "Videos" ? videoNext : reportNext;
                 if (!cursor) return;
                 const setCursors = tab === "Videos" ? setVideoCursors : setReportCursors;
-                setCursors((prev) => {
-                  const next = prev.slice(0, page);
-                  next[page] = cursor;
-                  return next;
-                });
+                setCursors((prev) => pushCursor(prev, page, cursor));
                 setPage((p) => p + 1);
               }}
             >

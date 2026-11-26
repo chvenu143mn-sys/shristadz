@@ -606,6 +606,6 @@ body:has(.fn-sheet, .ui-sheet-panel) .lg-consent {
    one -- on 320x360 it discards 108px of the viewport. The max() floor lifts
    the dialog to 340px when 70dvh would be smaller, which is a no-op at 568px
    and taller (70dvh >= 398px there) and only kicks in on genuinely short
-   viewports. Chrome is ~236px, so the worst case still leaves ~100px of
-   readable, scrollable body instead of a sliver. */
+   viewports. Fixed chrome is ~146px (head + wrapping action bar), so the
+   worst case leaves ~98px of readable, scrollable body instead of a sliver. */
 .lg-consent.lg-dialog { overflow: hidden; max-height: min(560px, max(70dvh, 340px), calc(100dvh - 24px)); }

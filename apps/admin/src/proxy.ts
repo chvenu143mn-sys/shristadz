@@ -263,6 +263,19 @@ export async function proxy(request: NextRequest) {
     }
   }
 
+  // Optional Supabase Auth AAL step-up. Off by default: SHRISTY's existing
+  // custom TOTP remains the primary factor. When explicitly enabled, a panel
+  // request also needs aal2 from Supabase Auth; /security stays reachable for
+  // enrollment so a not-yet-enrolled admin is never locked out.
+  if (process.env.ADMIN_AAL_ENFORCE === "1") {
+    const { data: aal, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aalError || aal?.currentLevel !== "aal2") {
+      if (!mfaSetupPaths.some((p) => pathname.startsWith(p))) {
+        return withCsp(NextResponse.redirect(new URL("/security", origin)));
+      }
+    }
+  }
+
   // Idle timeout: after ADMIN_IDLE_TIMEOUT_SECONDS without activity, the
   // session is ended (auth + admin cookies cleared) and the admin must sign in
   // again.

@@ -300,19 +300,19 @@ export function PreferencesDialog() {
           &times;
         </button>
       </div>
-      <p className="lg-dialogIntro" id="lg-dialog-intro">
-        {t["consent.dialog.intro_prefix"]}
-        <Link href="/legal/cookies" className="lg-consentLink">
-          {t["consent.dialog.intro_cookie"]}
-        </Link>
-        {t["consent.dialog.intro_mid"]}
-        <Link href="/legal/privacy-policy" className="lg-consentLink">
-          {t["consent.dialog.intro_privacy"]}
-        </Link>
-        {t["consent.dialog.intro_suffix"]}
-      </p>
-
       <div className="lg-dialogBody">
+        <p className="lg-dialogIntro" id="lg-dialog-intro">
+          {t["consent.dialog.intro_prefix"]}
+          <Link href="/legal/cookies" className="lg-consentLink">
+            {t["consent.dialog.intro_cookie"]}
+          </Link>
+          {t["consent.dialog.intro_mid"]}
+          <Link href="/legal/privacy-policy" className="lg-consentLink">
+            {t["consent.dialog.intro_privacy"]}
+          </Link>
+          {t["consent.dialog.intro_suffix"]}
+        </p>
+
         <div className="lg-dialogSection">
           <p className="lg-dialogSectionTitle">What we use</p>
           <ul className="lg-necessary">

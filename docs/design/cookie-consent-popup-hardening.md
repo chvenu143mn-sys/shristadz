@@ -53,7 +53,7 @@ Additionally, the Replay toggle can be saved granted while Analytics is declined
 - **Focus-escape / focus-restore failure on native `<dialog>`.** Risk: native `showModal()` focus management may not land on the intended element or may not restore focus correctly. Mitigation: explicit `tabIndex={-1}` on the title plus `titleRef.current?.focus()` in the open effect; standardized `triggerRef` plus `requestAnimationFrame` restore (matching `Sheet.tsx`), dropping the `previous`-ref path; verified by the Playwright keyboard test.
 - **Backdrop/top-layer CSP or visual violations.** Risk: native `::backdrop` styling may violate the locked canvas or CSP. Mitigation: `::backdrop` uses a neutral black scrim `rgba(0,0,0,0.45)` with `blur(12px)`. Note the divergence from the first draft's `rgba(255,255,255,0.12)` + `blur(20px)`: that frosted value is DESIGN.md's rule for elements sitting *on top of video*, and DESIGN.md also forbids glassmorphism on solid backgrounds. This dialog is a modal over the page canvas, not over video, so a white veil would both misapply the rule and read as glassmorphism on a solid surface. The dark scrim is the correct application; `verify:css` and visual regression cover it.
 - **Hashed user-id privacy in route logging.** Risk: SHA-256 of a low-entropy user id is not a privacy guarantee without a salt. Mitigation: log only purpose/action/hashed-id/latency; exclude consent payloads and any PII beyond the hashed user id; use a salted hash or truncate to limit reversibility.
-- **Two-persistence-path retry duplication.** Risk: retry logic implemented twice with divergent notice/attempt semantics. Mitigation: introduce a shared retry wrapper consumed by both paths (or explicitly accept duplication with an ownership note); document which.
+- **Two-persistence-path retry duplication.** Risk: retry logic implemented twice with divergent notice/attempt semantics. **Decision: duplication accepted, with ownership assigned** (the second option this risk allowed). The two paths are `applyOutcome` (grant / save-choices, `save()`) and `rejectAll` (Only necessary), both in `PreferencesDialog.tsx`. A shared wrapper is the wrong shape here because the *wire* actions genuinely differ: the grant path sends `{purpose, action:"grant"}` and the reject path sends `deny` for an undecided purpose but `withdraw` for an already-granted one, and collapsing them would erase that audit distinction. What must stay identical is the *outcome* contract, and it does: both set `retryOf` to the user's actual intent (`"all"`/`"choices"`/`"reject"`) so Retry replays the same intent rather than degrading an Accept into a withdrawal, both set the same notice codes (`A` guest / `B` server confirmed / `C` server failed), both never revert a local decline to granted, and both are guarded by the same `retrying || saving` in-flight check (`handleRetry`). Ownership: any change to notice semantics or retry limits must be applied to BOTH paths in the same commit; `PreferencesDialog.test.tsx` covers each path separately so a divergence fails a test rather than shipping.
 - **Native `<dialog>` browser support.** Risk: older browsers lack `showModal()`. Mitigation: the codebase already uses native `<dialog>` in `Sheet.tsx` with the same pattern, so support is already assumed. The `onCancel`/`onClick` handlers are added explicitly to avoid default-close desync.
 - **Native `<dialog>` test semantics in jsdom.** Risk: vitest (jsdom) does not implement `showModal()`/`close()` or focus containment. Mitigation: mock `HTMLDialogElement.prototype.showModal`/`close` in unit tests (or move containment/focus assertions to Playwright). The existing suite's backdrop-click and Escape assertions are migrated.
 - **Visual baseline churn.** Risk: backdrop, focus, and scroll changes update Playwright baselines. Mitigation: this is an intentional redesign; follow the `:update` plus per-PNG inspection plus commit-baselines-in-same-commit protocol. Zero *unintended* updates.
@@ -289,6 +289,38 @@ Persistence:
 - **E2E/Integration:** Playwright keyboard (Tab wrap, Shift+Tab wrap, Escape, Enter, focus restore), a11y (axe) at desktop and one mobile viewport (320x568), Replay/Analytics dependency, no-flash for decided users, Retry-on-failure (mocked server failure keeps dialog open with Retry; local decline stays active), mount/state-sync auto-clear test, dependency-enforcement test on CookiesClient and settings page. Declined-state network assertion is local/manual or stubbed (not CI-gated); plus a unit test asserting `applyAnalyticsConsent` does not call `loadPostHog` when `ANALYTICS === "declined"`/`"unknown"`.
 - **CSP Verification:** dev run with CSP header present; zero console violations on open/close/backdrop/Escape/Tab/Accept/Save/Only-necessary.
 - **Manual:** viewport screenshots at committed visual-test viewports, landscape, and 200% zoom (only if a gap is found).
+
+## Verification Results
+
+All items run against the final working tree. Every one passed.
+
+| Item | Command / spec | Result |
+|---|---|---|
+| Build | `npm run build` in `%LOCALAPPDATA%\Temp\opencode\buildcheck` (OneDrive `.next` guidance) | pass, exit 0 |
+| Type check | `npx tsc --noEmit` | pass, 0 errors |
+| Lint | `npm run lint` | 0 errors, 71 warnings (all pre-existing repo-wide) |
+| CSS gate | `npm run verify:css` | 27 stylesheets clean |
+| Illustration gate | `npm run verify:illustrations` | 1181 files clean |
+| Token gate | `npm run verify:tokens` | clean |
+| Unit tests | `npm test` | 185 files / 1622 tests, 37 admin files / 366 tests, 22, 64 — all pass |
+| Visual regression | `npm run test:visual` | 20 passed, 12 skipped, **0 baseline updates** |
+| Viewport acceptance | `tests/e2e/consent-viewport.spec.ts` | 7/7 pass |
+| Keyboard + axe | `tests/e2e/consent-a11y.spec.ts` | 6/6 pass |
+| CSP | `tests/e2e/consent-csp.spec.ts` | 6/6 pass |
+
+**The 12 visual skips are not a coverage gap.** `visual/playwright.visual.config.ts` forces `NEXT_PUBLIC_POSTHOG_KEY: ""` so snapshots stay deterministic and match the CI baselines, which also have no key. The dialog therefore never renders in the visual suite by design; `consent-viewport.spec.ts` is what covers its layout, at the exact viewports Goal 1 names.
+
+### Real defect found by the viewport spec (fixed in the same change)
+
+At 320x360 — the CSS viewport produced by 200% zoom on a 640x720 window — the intro paragraph sat *outside* `.lg-dialogBody`. Because the dialog's height is capped (`max-height: min(560px, 70dvh)`) with only the head and action bar as fixed chrome, the intro consumed the budget the scroll container needed and pushed **"Only necessary" out of the clipped box**: the button was painted outside the dialog's visible area and could not be clicked. Moving the intro inside `.lg-dialogBody` so it scrolls with the body fixed it; the action bar now always has room. A duplicate `.lg-dialogBody` rule was consolidated into the single governed one at the same time. This is exactly the class of bug Goal 1's acceptance criterion exists to catch — it was invisible to every other gate, because it only appears at a short viewport with the dialog open.
+
+### Emulation note: 200% zoom
+
+The zoom case is emulated by halving the CSS viewport (320x360), not by setting CSS `zoom` on the root. Root `zoom` scales `getBoundingClientRect` for `position:fixed` elements in a way that does not match real browser zoom and produced a false failure on the first attempt; real browser zoom at 200% genuinely lays out at the halved viewport size, which is what the test measures.
+
+### Focus-trap assertion note
+
+Chrome parks focus on `<body>` as the transient wrap point between the last and first control inside a modal dialog. The a11y spec therefore asserts the thing that actually matters — focus never lands on a focusable control in the page *behind* the modal — rather than requiring `activeElement` to always be a descendant of the dialog. Likewise the focus-restore test asserts focus is not stranded on a removed element rather than restoring to a trigger, because this dialog auto-opens on mount and has no user trigger to return to.
 
 --------------------------------------------------------------------------------
 

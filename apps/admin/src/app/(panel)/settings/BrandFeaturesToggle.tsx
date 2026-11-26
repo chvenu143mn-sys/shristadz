@@ -8,20 +8,17 @@ export function BrandFeaturesToggle() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch("/api/settings/brand-features", { cache: "no-store" });
-      const json = await res.json().catch(() => null);
-      if (res.ok && json && typeof json.enabled === "boolean") {
-        setEnabled(json.enabled);
-      }
-    } catch {
-      setEnabled(false);
-    }
+  const load = useCallback(() => {
+    fetch("/api/settings/brand-features", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json().catch(() => null) : null))
+      .then((json) => {
+        if (json && typeof json.enabled === "boolean") setEnabled(json.enabled);
+      })
+      .catch(() => setEnabled(false));
   }, []);
 
   useEffect(() => {
-    void load();
+    load();
   }, [load]);
 
   async function toggle(next: boolean) {

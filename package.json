@@ -35,7 +35,6 @@
     "verify:edge-mirrors": "node scripts/sync-edge-mirrors.mjs",
     "test:edge": "vitest run --config tests/edge-runtime/vitest.config.ts",
     "verify:rate-limits": "node scripts/rate-limit-coverage.mjs",
-    "design:tokens": "node scripts/gen-tokens.mjs",
     "pwa:brand": "node scripts/render-brand.mjs",
     "sbom": "node scripts/generate-sbom.mjs",
     "db:gen-types": "node scripts/gen-types.mjs",

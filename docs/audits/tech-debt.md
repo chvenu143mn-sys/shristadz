@@ -246,6 +246,15 @@ Recording these so the next reviewer doesn't re-run the same searches:
 - **Why it matters:** A throwaway surface that shared code branches on is a maintenance trap: `PersistentChrome` and `flow/state.ts` now carry branches that exist only for these two routes, so deleting the routes later requires touching shared chrome and flow tests. Earlier session notes mislabelled the hex as "debt"; that was wrong — the literals are sanctioned. The honest unresolved item is the *wiring*, not the colours.
 - **Fix:** decide the routes' fate. If they are done, delete `src/app/temp-splash/` + `src/app/temp-onboarding/` and remove the `PersistentChrome.tsx:26-27` and `flow/state.ts:265` branches in the same commit; if they stay, keep the `verify:tokens` exemption and note in `AGENTS.md` that two production routes are intentionally sandboxed (currently only the script comment says so).
 
+### [DEBT-027] `b001c985` flipped line endings in four admin files, leaving two of them CRLF against the repo's LF convention
+- **Severity:** info
+- **Status:** accepted - decision recorded 2026-11-26 and deliberately NOT rewritten. The commit is pushed and deployed, three commits sit on top of it, and the same working tree carries unrelated in-flight edits from another session; a force-push would rewrite shared history to fix whitespace. Documented instead.
+- **Location:** `apps/admin/src/app/(panel)/reports/[id]/page.tsx` and `apps/admin/src/app/api/reports/[id]/route.ts` are CRLF in `HEAD` because of `b001c985`; the same commit moved `apps/admin/src/app/api/videos/route.ts` and `apps/admin/src/app/api/videos/bulk/route.ts` the other way (CRLF -> LF, i.e. toward the convention). Separately, `4ba425fd` flipped `apps/admin/src/lib/audit.ts` LF -> CRLF and `a227a9c1` restored it to LF.
+- **What:** measured per file by dumping `git cat-file blob <rev>:<path>` and counting CRLF vs LF. `git diff --stat` alone cannot distinguish a whitespace-only rewrite from a content change: plain numstat read `+409/-362` for `reports/[id]/page.tsx` while `--ignore-space-at-eol` read `+48/-1`.
+- **Why it matters:** cosmetic only - no behaviour, build or gate impact (`verify:lib-fork` normalizes line endings, and the two `database.types.ts` copies remain identical). The cost is review noise: a 10-line change reads as a full-file rewrite, and `git blame` on the two CRLF files attributes every line to `b001c985`.
+- **Why not fixed:** rewriting `b001c985` requires a force-push to `main`, which is already deployed and has three commits on top. A follow-up "normalize" commit would add a 100%-churn diff to history for zero functional gain. Accepted as-is; the repo is 2440 LF vs 146 CRLF files, so no convention is being reversed.
+- **If it recurs:** compare `git diff --shortstat` with `git diff --shortstat --ignore-space-at-eol` before committing any whitespace-touching edit. If the two differ, the file's EOL changed - the `edit` tool in this repo has done exactly that at least once.
+
 ---
 
-**Totals: 26 findings.** high 4 · medium 14 · low 5 · info 3. (DEBT-023 appears after the coverage notes for readability; it is counted in the totals.)
+**Totals: 27 findings.** high 4 · medium 14 · low 5 · info 4. (DEBT-023 appears after the coverage notes for readability; it is counted in the totals.)

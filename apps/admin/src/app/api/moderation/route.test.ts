@@ -12,9 +12,9 @@ const h = vi.hoisted(() => {
   };
   function builder(table: string) {
     const q: any = {};
-    for (const method of ["select", "eq", "in", "order", "or", "limit"]) {
+    for (const method of ["select", "eq", "in", "gte", "order", "or", "limit"]) {
       q[method] = (...args: any[]) => {
-        if (method === "or" || method === "limit") {
+        if (["select", "eq", "in", "gte", "or", "limit"].includes(method)) {
           state.calls.push({ table, method, args });
         }
         return q;
@@ -137,5 +137,56 @@ describe("GET /api/moderation — keyset paging", () => {
     const body = await (await get("?limit=2")).json();
     expect(body.flagged.map((v: any) => v.id)).toEqual([ID_A, ID_B]);
     expect(body.flagged[1].priority).toBe(true);
+  });
+});
+
+describe("GET /api/moderation — filters", () => {
+  beforeEach(() => {
+    h.state.results = {};
+    h.state.calls = [];
+  });
+
+  it("rejects an invalid filter before touching the database", async () => {
+    const res = await get("?minRisk=abc");
+    expect(res.status).toBe(400);
+    expect(h.state.calls).toEqual([]);
+  });
+
+  it("narrows the query instead of filtering the page", async () => {
+    seed([videoRow(ID_A, 90, AT)]);
+    const res = await get("?status=flagged&minRisk=60&duplicates=1");
+    expect(res.status).toBe(200);
+
+    expect(h.state.calls.find((c) => c.method === "in" && c.table === "Video")?.args).toEqual([
+      "status",
+      ["FLAGGED"],
+    ]);
+    expect(h.state.calls.find((c) => c.method === "gte")?.args).toEqual(["riskScore", 60]);
+    expect(
+      h.state.calls.find((c) => c.method === "eq" && c.args[0] === "moderationDecision")?.args
+    ).toEqual(["moderationDecision", "AUTO_DUPLICATE"]);
+  });
+
+  it("counts the filtered set for the pager but keeps the backlog global", async () => {
+    h.state.results["Video"] = [
+      { data: [videoRow(ID_A, 90, AT)], error: null },
+      { count: 7, error: null },
+      { count: 2, error: null },
+      { count: 2, error: null },
+    ];
+    h.state.results["Report"] = [{ data: [], error: null }, { count: 0, error: null }];
+
+    const body = await (await get("?minRisk=60")).json();
+    expect(body.videoFilteredTotal).toBe(2);
+    expect(body.totalReview).toBe(9);
+    expect(body.totalPending).toBe(7);
+  });
+
+  it("skips the filtered count entirely when nothing is narrowed", async () => {
+    seed([videoRow(ID_A, 90, AT)]);
+    const body = await (await get("")).json();
+    expect(body.videoFilteredTotal).toBeNull();
+    // list + pending + flagged, and no fourth count for a filter that is not set.
+    expect(h.state.calls.filter((c) => c.method === "select" && c.table === "Video")).toHaveLength(3);
   });
 });

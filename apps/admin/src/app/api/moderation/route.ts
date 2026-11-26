@@ -18,6 +18,7 @@ import {
   reportAfterFilter,
   videoAfterFilter,
 } from "@/lib/review-cursor";
+import { isVideoFilterActive, parseVideoFilter, videoStatusList } from "@/lib/review-filter";
 
 export async function GET(request: Request) {
   try {
@@ -35,6 +36,10 @@ export async function GET(request: Request) {
     const videoCursor = parsedVideoCursor.value;
     const reportCursor = parsedReportCursor.value;
 
+    const parsedFilter = parseVideoFilter(searchParams);
+    if (!parsedFilter.ok) return adminError(request, parsedFilter.error, 400);
+    const filter = parsedFilter.value;
+
     // ONE review queue: an upload awaiting first review and a flagged upload are
     // the same job for an operator. Splitting them was why PENDING backlogs went
     // unseen on /moderation.
@@ -42,6 +47,11 @@ export async function GET(request: Request) {
     // Keyset paging, not offset: judging a row removes it from the set, so
     // `page=2` would skip a video. `limit + 1` is fetched to learn whether a
     // next page exists without a count of the filtered window.
+    //
+    // Narrowing belongs in the query, not the browser: filtering rows after
+    // paging would page over a set the operator cannot see and reintroduce the
+    // skips the cursor exists to prevent. The cursor predicate is applied on
+    // top of these, so a page boundary stays valid while the set shrinks.
     let videoQuery = admin
       .from("Video")
       .select(`
@@ -49,7 +59,11 @@ export async function GET(request: Request) {
         "riskScore", "moderationDecision", "moderationReasons", "moderatedAt",
         creator:User!Video_creatorId_fkey(id, name, username, image, plan, "planStatus")
       `)
-      .in("status", ["PENDING", "FLAGGED"]);
+      .in("status", videoStatusList(filter));
+    if (filter.minRisk > 0) videoQuery = videoQuery.gte("riskScore", filter.minRisk);
+    if (filter.duplicatesOnly) {
+      videoQuery = videoQuery.eq("moderationDecision", "AUTO_DUPLICATE");
+    }
     if (videoCursor) videoQuery = videoQuery.or(videoAfterFilter(videoCursor));
 
     let reportQuery = admin
@@ -82,11 +96,32 @@ export async function GET(request: Request) {
     const videoHasMore = (videoRows?.length ?? 0) > limit;
     const reportHasMore = (reportRows?.length ?? 0) > limit;
 
+    // The backlog counts stay global -- they are the header's "awaiting
+    // review". The pager, though, has to show the size of the set it is
+    // actually walking, which only differs once a filter narrows it. Counting
+    // an unfiltered queue for a filtered pager would read "50 of 3000" on a
+    // filter matching 60 rows.
+    const countFilteredVideos = async (): Promise<number | null> => {
+      let query = admin
+        .from("Video")
+        .select("id", { count: "exact", head: true })
+        .in("status", videoStatusList(filter));
+      if (filter.minRisk > 0) query = query.gte("riskScore", filter.minRisk);
+      if (filter.duplicatesOnly) query = query.eq("moderationDecision", "AUTO_DUPLICATE");
+      const { count, error } = await query;
+      // A failed count must not read as "0 matches": the pager would claim the
+      // filter is empty while rows are on screen. Fall back to the backlog.
+      return error ? null : count ?? 0;
+    };
+
     const [{ count: pendingTotal }, { count: flaggedTotal }, { count: reportsTotal }] = await Promise.all([
       admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "PENDING"),
       admin.from("Video").select("id", { count: "exact", head: true }).eq("status", "FLAGGED"),
       admin.from("Report").select("id", { count: "exact", head: true }).eq("status", "OPEN"),
     ]);
+    // Deliberately after the backlog counts: one extra round-trip only when a
+    // filter is on, instead of paying for a filtered count on every page load.
+    const videoFilteredTotal = isVideoFilterActive(filter) ? await countFilteredVideos() : null;
 
     // The database already returned the rows in `(riskScore desc, createdAt
     // asc, id asc)` order, and the next cursor is derived from the last row of
@@ -168,6 +203,7 @@ export async function GET(request: Request) {
       totalPending: pendingTotal ?? 0,
       totalReview: (pendingTotal ?? 0) + (flaggedTotal ?? 0),
       totalReports: reportsTotal ?? 0,
+      videoFilteredTotal,
       videoNext,
       reportNext,
       limit,

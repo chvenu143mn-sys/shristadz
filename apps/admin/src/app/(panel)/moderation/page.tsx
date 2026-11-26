@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { PriorityBadge } from "@/components/admin/PriorityBadge";
@@ -11,6 +11,13 @@ import { Play, Check, Trash2, Eye, TriangleAlert } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { riskPresentation, riskToneClass } from "@/lib/moderation-display";
 import { PAGE_SIZE, pageIndexFor, pushCursor, shouldReturnToHead } from "@/lib/review-page";
+import {
+  RISK_BANDS,
+  VIDEO_STATUS_FILTERS,
+  isVideoFilterActive,
+  videoFilterParams,
+  type VideoStatusFilter,
+} from "@/lib/review-filter";
 
 const tabs = ["Videos", "Reports"] as const;
 
@@ -53,6 +60,12 @@ export default function ModerationPage() {
   const [page, setPage] = useState(1);
   const [videoCursors, setVideoCursors] = useState<Array<string | null>>([null]);
   const [reportCursors, setReportCursors] = useState<Array<string | null>>([null]);
+  // Narrowing is server-side: the cursor is a position in the filtered set, so
+  // applying a filter here would page over hidden rows and skip.
+  const [statusFilter, setStatusFilter] = useState<VideoStatusFilter>("all");
+  const [minRisk, setMinRisk] = useState(0);
+  const [duplicatesOnly, setDuplicatesOnly] = useState(false);
+  const [filteredTotal, setFilteredTotal] = useState<number | null>(null);
   const [videoNext, setVideoNext] = useState<string | null>(null);
   const [reportNext, setReportNext] = useState<string | null>(null);
   const [totalFlagged, setTotalFlagged] = useState(0);
@@ -65,9 +78,26 @@ export default function ModerationPage() {
   const [pendingDismiss, setPendingDismiss] = useState<ReportRow | null>(null);
   const [removeReason, setRemoveReason] = useState("");
 
+  const resetToHead = useCallback(() => {
+    setPage(1);
+    setVideoCursors([null]);
+    setReportCursors([null]);
+  }, []);
+
+  // Responses can land out of order (a page of 50 signed thumbnails is much
+  // slower than a short one), and an older page would then overwrite a newer
+  // one under the wrong page label. Only the newest request may write.
+  const requestSeq = useRef(0);
+
   const load = useCallback(() => {
+    const seq = ++requestSeq.current;
     const pageIndex = pageIndexFor(page, videoCursors);
     const params = new URLSearchParams({ limit: String(PAGE_SIZE) });
+    for (const [key, value] of Object.entries(
+      videoFilterParams({ status: statusFilter, minRisk, duplicatesOnly })
+    )) {
+      params.set(key, value);
+    }
     const videoCursor = videoCursors[pageIndex] ?? null;
     const reportCursor = reportCursors[pageIndex] ?? null;
     if (videoCursor) params.set("videoCursor", videoCursor);
@@ -76,6 +106,7 @@ export default function ModerationPage() {
     fetch(`/api/moderation?${params.toString()}`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
+        if (seq !== requestSeq.current) return;
         if (data) {
           const flaggedRows: FlaggedVideo[] = data.flagged ?? [];
           const reportRows: ReportRow[] = data.openReports ?? [];
@@ -87,6 +118,7 @@ export default function ModerationPage() {
           setTotalPending(data.totalPending ?? 0);
           setTotalReview(data.totalReview ?? (data.totalFlagged ?? 0) + (data.totalPending ?? 0));
           setTotalReports(data.totalReports ?? 0);
+          setFilteredTotal(data.videoFilteredTotal ?? null);
           setVideoNext(data.videoNext ?? null);
           setReportNext(data.reportNext ?? null);
 
@@ -95,16 +127,14 @@ export default function ModerationPage() {
           // still unreviewed behind earlier pages. The head is the only
           // position a cursor cannot outrun, so fall back to it.
           const activeRows = tab === "Videos" ? flaggedRows.length : reportRows.length;
-          if (shouldReturnToHead(pageIndex, activeRows)) {
-            setPage(1);
-            setVideoCursors([null]);
-            setReportCursors([null]);
-          }
+          if (shouldReturnToHead(pageIndex, activeRows)) resetToHead();
         }
       })
       .catch((err) => console.error(err))
-      .finally(() => setLoading(false));
-  }, [page, videoCursors, reportCursors, tab]);
+      .finally(() => {
+        if (seq === requestSeq.current) setLoading(false);
+      });
+  }, [page, videoCursors, reportCursors, tab, statusFilter, minRisk, duplicatesOnly, resetToHead]);
 
   useEffect(() => {
     load();
@@ -248,9 +278,7 @@ export default function ModerationPage() {
             onClick={() => {
               if (t === tab) return;
               setTab(t);
-              setPage(1);
-              setVideoCursors([null]);
-              setReportCursors([null]);
+              resetToHead();
             }}
             className={cn(
               "rounded-full border px-4 py-1.5 text-label font-medium transition-colors duration-state ease-calm",
@@ -265,10 +293,63 @@ export default function ModerationPage() {
         ))}
       </div>
 
-      {!loading && (tab === "Videos" ? totalReview > 0 : totalReports > 0) && (
+      {tab === "Videos" && (
+        <div className="flex flex-wrap items-center gap-2 pb-3">
+          {VIDEO_STATUS_FILTERS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => {
+                setStatusFilter(s);
+                resetToHead();
+              }}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-micro font-medium capitalize transition-colors duration-state ease-calm",
+                statusFilter === s ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
+              )}
+            >
+              {s}
+            </button>
+          ))}
+          <label className="flex items-center gap-1.5 text-micro text-ink-3">
+            Risk at least
+            <select
+              value={minRisk}
+              onChange={(e) => {
+                setMinRisk(Number(e.target.value));
+                resetToHead();
+              }}
+              className="h-8 rounded-rsm border border-line bg-surface px-2 text-micro text-ink focus:border-accent focus:outline-none"
+            >
+              {RISK_BANDS.map((band) => (
+                <option key={band} value={band}>
+                  {band === 0 ? "Any" : band}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            aria-pressed={duplicatesOnly}
+            onClick={() => {
+              setDuplicatesOnly((v) => !v);
+              resetToHead();
+            }}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-micro font-medium transition-colors duration-state ease-calm",
+              duplicatesOnly ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2 hover:text-ink"
+            )}
+          >
+            Auto-flagged duplicates
+          </button>
+        </div>
+      )}
+
+      {!loading && (tab === "Videos" ? (filteredTotal ?? totalReview) > 0 : totalReports > 0) && (
         <div className="flex items-center justify-between pb-3">
           <p className="text-micro text-ink-3">
-            Showing {tab === "Videos" ? flagged.length : openReports.length} of {tab === "Videos" ? totalReview : totalReports}
+            Showing {tab === "Videos" ? flagged.length : openReports.length} of{" "}
+            {tab === "Videos" ? (filteredTotal ?? totalReview) : totalReports}
           </p>
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
@@ -368,7 +449,9 @@ export default function ModerationPage() {
           })}
           {flagged.length === 0 && (
             <p className="rounded-rmd border border-line bg-surface py-12 text-center text-label text-ink-3">
-              Queue is clear. Nice work.
+              {isVideoFilterActive({ status: statusFilter, minRisk, duplicatesOnly })
+                ? "No videos match these filters."
+                : "Queue is clear. Nice work."}
             </p>
           )}
         </div>

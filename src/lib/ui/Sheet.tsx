@@ -1,21 +1,27 @@
 "use client";
 
 import * as React from "react";
-import * as SheetPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/utils/cn";
 import { haptics } from "@/lib/haptics";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 
-type SheetProps = React.ComponentPropsWithoutRef<typeof SheetPrimitive.Root> & {
+type SheetProps = {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   showHandle?: boolean;
   title?: string;
+  children?: React.ReactNode;
+  className?: string;
 };
 
 const DISMISS_PX = 96;
 const DISMISS_VELOCITY = 0.5;
 
-const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
-  ({ open, onOpenChange, showHandle = true, children, title = "Sheet", ...props }, ref) => {
+/** Bottom sheet on the browser's native top layer: focus trap, Escape and
+ *  backdrop dismissal come from <dialog>; drag physics and haptics stay ours. */
+const Sheet = React.forwardRef<HTMLDialogElement, SheetProps>(
+  ({ open, onOpenChange, showHandle = true, children, title = "Sheet", className }, ref) => {
+    const dialogRef = React.useRef<HTMLDialogElement | null>(null);
     const [dragY, setDragY] = React.useState(0);
     const dragStartRef = React.useRef<number | null>(null);
     const lastRef = React.useRef<{ y: number; t: number } | null>(null);
@@ -25,37 +31,19 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
     useKeyboardInset();
 
     React.useEffect(() => {
-      if (open) {
+      const node = dialogRef.current;
+      if (!node) return;
+      if (open && !node.open) {
         triggerRef.current = document.activeElement as HTMLElement;
+        node.showModal();
         haptics.sheetOpen();
-      } else if (triggerRef.current) {
+      } else if (!open && node.open) {
+        node.close();
         const t = triggerRef.current;
         triggerRef.current = null;
         requestAnimationFrame(() => t?.focus());
       }
     }, [open]);
-
-    React.useEffect(() => {
-      if (!open) return;
-      const onKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape") {
-          haptics.sheetClose();
-          onOpenChange?.(false);
-        }
-      };
-      window.addEventListener("keydown", onKey);
-      const prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-      return () => {
-        window.removeEventListener("keydown", onKey);
-        document.body.style.overflow = prevOverflow;
-      };
-    }, [open, onOpenChange]);
-
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const close = React.useCallback(() => {
       haptics.sheetClose();
@@ -63,7 +51,7 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
     }, [onOpenChange]);
 
     const onHandlePointerDown = (e: React.PointerEvent) => {
-      if (reducedMotion) return;
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
       dragStartRef.current = e.clientY;
       lastRef.current = { y: e.clientY, t: performance.now() };
       velocityRef.current = 0;
@@ -76,10 +64,7 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
       const raw = e.clientY - dragStartRef.current;
       const now = performance.now();
       const last = lastRef.current;
-      if (last) {
-        const dt = Math.max(1, now - last.t);
-        velocityRef.current = (e.clientY - last.y) / dt;
-      }
+      if (last) velocityRef.current = (e.clientY - last.y) / Math.max(1, now - last.t);
       lastRef.current = { y: e.clientY, t: now };
       setDragY(raw < 0 ? raw * 0.25 : raw);
     };
@@ -96,52 +81,42 @@ const Sheet = React.forwardRef<HTMLDivElement, SheetProps>(
     };
 
     return (
-      <SheetPrimitive.Root open={open} onOpenChange={onOpenChange} {...props}>
-        <SheetPrimitive.Portal>
-          <SheetPrimitive.Overlay
-            className="ui-sheet-overlay ui-sheet-enter"
-            onClick={close}
+      <dialog
+        ref={(node) => {
+          dialogRef.current = node;
+          if (typeof ref === "function") ref(node);
+          else if (ref) ref.current = node;
+        }}
+        aria-label={title}
+        className={cn("ui-sheet-panel", className)}
+        style={{
+          transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
+          paddingBottom: "calc(env(safe-area-inset-bottom) + var(--kb-h, 0px))",
+        }}
+        onCancel={(e) => {
+          e.preventDefault();
+          close();
+        }}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) close();
+        }}
+      >
+        {showHandle && (
+          <div
+            data-handle
+            onPointerDown={onHandlePointerDown}
+            onPointerMove={onHandlePointerMove}
+            onPointerUp={onHandlePointerUp}
+            onPointerCancel={onHandlePointerUp}
+            className="ui-sheet-handle"
+            aria-hidden
           />
-          <SheetPrimitive.Content
-            ref={(node) => {
-              if (typeof ref === "function") ref(node);
-              else if (ref) ref.current = node;
-            }}
-            aria-modal
-            className={cn("ui-sheet-panel no-scrollbar", open ? "ui-sheet-open" : "ui-sheet-closed")}
-            style={{
-              transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
-              paddingBottom: "calc(env(safe-area-inset-bottom) + var(--kb-h, 0px))",
-            }}
-            onOpenAutoFocus={(e) => {
-              const node = e.currentTarget as HTMLElement;
-              const target =
-                node.querySelector<HTMLElement>(
-                  "[data-autofocus], button:not([aria-disabled='true']), input, select, textarea, [tabindex]:not([tabindex='-1'])"
-                ) ?? node;
-              target.focus({ preventScroll: true });
-              e.preventDefault();
-            }}
-          >
-            <SheetPrimitive.Title className="ui-visually-hidden">{title}</SheetPrimitive.Title>
-            {showHandle && (
-              <div
-                data-handle
-                onPointerDown={onHandlePointerDown}
-                onPointerMove={onHandlePointerMove}
-                onPointerUp={onHandlePointerUp}
-                onPointerCancel={onHandlePointerUp}
-                className="ui-sheet-handle"
-                aria-hidden
-              />
-            )}
-            {children}
-          </SheetPrimitive.Content>
-        </SheetPrimitive.Portal>
-      </SheetPrimitive.Root>
+        )}
+        {children}
+      </dialog>
     );
   }
 );
-Sheet.displayName = SheetPrimitive.Root.displayName;
+Sheet.displayName = "Sheet";
 
 export { Sheet };

@@ -22,9 +22,9 @@ describe('Sheet Component', () => {
         <p>Content</p>
       </Sheet>
     );
-    const backdrop = document.querySelector('.ui-sheet-overlay');
-    expect(backdrop).not.toBeNull();
-    fireEvent.click(backdrop!);
+    const dialog = document.querySelector('dialog.ui-sheet-panel');
+    expect(dialog).not.toBeNull();
+    fireEvent.click(dialog!);
     expect(open).toBe(false);
   });
 
@@ -39,10 +39,11 @@ describe('Sheet Component', () => {
     });
   });
 
-  it('backdrop uses ui-sheet-overlay so it covers nav', () => {
+  it('uses the native dialog top layer so it covers nav', () => {
     render(<Sheet open onOpenChange={() => {}}><div>Body</div></Sheet>);
-    const backdrop = document.querySelector('.ui-sheet-overlay');
-    expect(backdrop?.className).toContain('ui-sheet-overlay');
+    const dialog = document.querySelector('dialog.ui-sheet-panel');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.getAttribute('aria-label')).toBe('Sheet');
   });
 
   it('handle uses ui-sheet-handle class', () => {

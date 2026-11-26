@@ -180,6 +180,11 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
   }
 
   const update = async (purpose: string, next: boolean) => {
+    // Replay requires Analytics: block granting Replay without Analytics.
+    if (purpose === "OPTIONAL_TRACKING" && next) {
+      const analyticsRow = consents.find((c) => c.purpose === "ANALYTICS");
+      if (analyticsRow?.status !== "GRANTED") return;
+    }
     setBusy(purpose);
     try {
       const res = await fetch("/api/legal/consent", {
@@ -199,6 +204,18 @@ export default function ConsentClient({ initialConsents }: { initialConsents: Co
       // server decision so the dialog state and SDK gating follow immediately.
       if (purpose === "ANALYTICS" || purpose === "OPTIONAL_TRACKING") {
         syncLocal(purpose as ConsentPurpose, next);
+      }
+      // Replay requires Analytics: withdrawing Analytics also withdraws Replay.
+      if (purpose === "ANALYTICS" && !next) {
+        const replayRow = consents.find((c) => c.purpose === "OPTIONAL_TRACKING");
+        if (replayRow?.status === "GRANTED") {
+          await fetch("/api/legal/consent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ purpose: "OPTIONAL_TRACKING", action: "withdraw" }),
+          });
+          syncLocal("OPTIONAL_TRACKING", false);
+        }
       }
       toast(next ? "Consent granted" : "Consent withdrawn");
       router.refresh();

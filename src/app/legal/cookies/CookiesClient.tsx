@@ -46,12 +46,12 @@ const CATEGORIES: CookieCategory[] = [
   {
     id: "replay",
     name: "Session replay",
-    description: "Recorded sessions that help us fix bugs. Set only after you allow session replay. Session replay is currently disabled app-wide; you will be notified if this changes.",
+    description: "Records anonymized screen interactions (clicks and scrolling) to help us find and fix bugs. Set only after you allow session replay. Requires Analytics.",
     locked: false,
     purpose: "OPTIONAL_TRACKING",
     cookies: [
       { name: "_clsk", purpose: "Clarity session identifier", expiration: "24 hours", provider: "Microsoft Clarity" },
-      { name: "ph_*_posthog (replay)", purpose: "PostHog session recording", expiration: "1 year", provider: "PostHog" },
+      { name: "ph_*_posthog (replay)", purpose: "PostHog session recording (requires Analytics)", expiration: "1 year", provider: "PostHog" },
     ],
   },
   {
@@ -100,7 +100,15 @@ export default function CookiesClient({ policyVersion, policyEffective }: Cookie
   const { states, setPurpose } = useConsent();
 
   const isOn = (purpose: "ANALYTICS" | "OPTIONAL_TRACKING") => states[purpose] === "granted";
-  const toggle = (purpose: "ANALYTICS" | "OPTIONAL_TRACKING") => setPurpose(purpose, !isOn(purpose));
+  const toggle = (purpose: "ANALYTICS" | "OPTIONAL_TRACKING") => {
+    if (purpose === "OPTIONAL_TRACKING" && !isOn("ANALYTICS")) return;
+    const next = !isOn(purpose);
+    setPurpose(purpose, next);
+    // Replay requires Analytics: turning Analytics off also turns Replay off.
+    if (purpose === "ANALYTICS" && !next && isOn("OPTIONAL_TRACKING")) {
+      setPurpose("OPTIONAL_TRACKING", false);
+    }
+  };
   const isEnabled = (category: CookieCategory) =>
     category.locked ? true : category.purpose ? isOn(category.purpose) : false;
 
@@ -113,7 +121,7 @@ export default function CookiesClient({ policyVersion, policyEffective }: Cookie
     "cookiepolicy.category.analytics.name": "Analytics",
     "cookiepolicy.category.analytics.desc": "Usage statistics that show what needs improving. Set only after you allow analytics.",
     "cookiepolicy.category.replay.name": "Session replay",
-    "cookiepolicy.category.replay.desc": "Recorded sessions that help us fix bugs. Set only after you allow session replay. Session replay is currently disabled app-wide; you will be notified if this changes.",
+    "cookiepolicy.category.replay.desc": "Records anonymized screen interactions (clicks and scrolling) to help us find and fix bugs. Set only after you allow session replay. Requires Analytics.",
     "cookiepolicy.category.local.name": "Local storage (consent)",
     "cookiepolicy.category.local.desc": "Stored in your browser only — never sent to a third party.",
     "cookiepolicy.disabled_tag": "Disabled",

@@ -954,18 +954,17 @@ Active-alias law (`ACTIVE_ALIASES`): `/u/**` and `/creator/**` light the **Profi
 
 ### 26.1 Consent & Preferences dialog — `PreferencesDialog`
 
-`Files: src/features/legal/PreferencesDialog.tsx (+ src/features/legal/consent-gate.ts) — hidden on `/login /signup /forgot-password /reset-password /auth/** /onboarding` and its own `/settings/legal/consent`; defers to PolicyUpdateManager while `hasBlockingReacceptance`; × hidden while blocking items pending`
+`Files: src/features/legal/PreferencesDialog.tsx (+ src/features/legal/consent-gate.ts) — hidden on `/login /signup /forgot-password /reset-password /auth/** /onboarding` and its own `/settings/legal/consent`; defers to PolicyUpdateManager while `hasBlockingReacceptance`. Tracking-only, always-dismissible; no policy-acceptance list, no accept-wall.`
 
 | # | Element | where | control | action | destination | confirm/notes |
 |---|---|---|---|---|---|---|
 | 1 | Strictly necessary reasons | top | locked rows ×3 ("Always on") | none | | |
 | 2 | Analytics switch | purpose list | toggle | pending save (or direct grant per.Accept-all path) | | |
-| 3 | Session-replay switch | purpose list | toggle | same | | requires ANALYTICS granted upstream? per gate logic ⚠ |
-| 4 | Policies to accept list ⟨blocking⟩ | mid | checkbox per required doc | accept → `POST /api/legal/accept (source POPUP)` | shared store | |
-| 5 ★ | Accept all | footer | primary button | tick/accept all + grant both purposes in one go | close | |
-| 6 | Save choices ⟨all blocking ticked⟩ | footer | button | persist current switches + checks (POPUP) | close | disabled until blocking satisfied |
-| 7 | Only necessary | footer | secondary | decline optional purposes (withdraw state); accepts blocking only | close | |
-| 8 | Footer links | bottom | "Settings" → `/settings/legal/consent` · "Privacy policy" → `/legal/privacy…` | | |
+| 3 | Session-replay switch | purpose list | toggle | same | | Requires Analytics; disabled when Analytics is off; auto-cleared on Analytics off. |
+| 4 ★ | Accept all | footer | primary button | grant both purposes in one go | close | |
+| 5 | Save choices | footer | button | persist current switches (POPUP) | close | disabled while saving |
+| 6 | Only necessary | footer | tertiary text link | decline optional purposes (withdraw state) | close | Retry on server failure (no attempt limit) |
+| 7 | Footer links | bottom | "Settings" → `/settings/legal/consent` · "Privacy policy" → `/legal/privacy…` | | |
 
 ### 26.2 PWA install prompt — `InstallPrompt` (engagement-gated)
 

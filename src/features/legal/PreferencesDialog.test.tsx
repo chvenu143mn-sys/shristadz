@@ -80,6 +80,15 @@ async function renderDialog() {
   return screen.findByRole("dialog", { name: "Your privacy choices" }, { timeout: 4000 });
 }
 
+/**
+ * Escape on a native <dialog> is not a keydown the component listens for: the
+ * element fires a non-bubbling `cancel` event, and that is what onCancel
+ * handles. Dispatching keydown on document would test nothing.
+ */
+function pressEscape(dialog: HTMLElement) {
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+}
+
 describe("PreferencesDialog (tracking-only)", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
@@ -109,7 +118,7 @@ describe("PreferencesDialog (tracking-only)", () => {
     expect(screen.getByRole("switch", { name: "Session replay" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Accept all" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save choices" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Reject all" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Only necessary" })).toBeTruthy();
     expect(screen.queryByText("Policies to accept")).toBeNull();
     expect(screen.queryByText("Subscription & Refund Policy")).toBeNull();
     expect(screen.queryByText("Please review")).toBeNull();
@@ -150,6 +159,105 @@ describe("PreferencesDialog (tracking-only)", () => {
     expect(replay.state).toBe("declined");
   });
 
+  it("cannot grant Session replay without Analytics, and clears it when Analytics is turned off", async () => {
+    const consentBodies: Array<{ purpose?: string; purposes?: string[]; action: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        { match: (u) => u.includes("/api/legal/status"), handle: () => ({ status: 401, body: {} }) },
+        {
+          match: (u) => u.includes("/api/legal/consent"),
+          handle: (_u, init) => {
+            consentBodies.push(JSON.parse(String(init?.body)));
+            return { status: 200, body: { ok: true } };
+          },
+        },
+      ])
+    );
+
+    await renderDialog();
+    const replay = () => screen.getByRole("switch", { name: "Session replay" }) as HTMLButtonElement;
+
+    // Dependency: a replay grant that Analytics cannot activate is impossible.
+    expect(replay().disabled).toBe(true);
+    fireEvent.click(replay());
+    expect(replay().getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.click(screen.getByRole("switch", { name: "Analytics" }));
+    await waitFor(() => expect(replay().disabled).toBe(false));
+    fireEvent.click(replay());
+    await waitFor(() => expect(replay().getAttribute("aria-checked")).toBe("true"));
+
+    // Turning Analytics off auto-clears the dependent grant before it is saved.
+    fireEvent.click(screen.getByRole("switch", { name: "Analytics" }));
+    await waitFor(() => expect(replay().getAttribute("aria-checked")).toBe("false"));
+    expect(replay().disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save choices" }));
+    await waitFor(() => expect(consentBodies).toHaveLength(1));
+    expect(consentBodies[0].action).toBe("withdraw");
+    expect(consentBodies[0].purposes?.slice().sort()).toEqual(["ANALYTICS", "OPTIONAL_TRACKING"]);
+  });
+
+  it("Retry replays the choice that failed instead of declining it", async () => {
+    let localWriteFails = true;
+    let serverFails = true;
+    const attempts: Array<{ action: string; purposes?: string[] }> = [];
+    const realSetItem = window.localStorage.setItem.bind(window.localStorage);
+    vi.spyOn(window.localStorage, "setItem").mockImplementation((key: string, value: string) => {
+      if (localWriteFails) throw new DOMException("quota", "QuotaExceededError");
+      realSetItem(key, value);
+    });
+    vi.stubGlobal(
+      "fetch",
+      makeFetch([
+        {
+          match: (u) => u.includes("/api/legal/status"),
+          handle: () => ({
+            status: 200,
+            body: {
+              status: {
+                documents: [],
+                pendingRequirements: [],
+                pendingNotifications: [],
+                hasBlockingReacceptance: false,
+                hasDeclinedRequiredContract: false,
+              },
+              acceptances: [],
+            },
+          }),
+        },
+        {
+          match: (u) => u.includes("/api/legal/consent"),
+          handle: (_u, init) => {
+            const body = JSON.parse(String(init?.body));
+            attempts.push(body);
+            return serverFails ? { status: 503, body: {} } : { status: 200, body: { ok: true } };
+          },
+        },
+      ])
+    );
+
+    await renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Accept all" }));
+    await screen.findByRole("button", { name: "Retry" }, { timeout: 7000 });
+
+    // Recovery: the user retries the failed "Accept all" — it must not turn
+    // into "Only necessary" (which would withdraw what they asked to grant).
+    localWriteFails = false;
+    serverFails = false;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
+    );
+    expect(attempts.every((b) => b.action === "grant")).toBe(true);
+    expect(attempts[attempts.length - 1].purposes?.slice().sort()).toEqual([
+      "ANALYTICS",
+      "OPTIONAL_TRACKING",
+    ]);
+  });
+
   it("Accept all grants both purposes (one batched write) and closes", async () => {
     const consentBodies: Array<{ purpose?: string; action: string; purposes?: string[] }> = [];
     vi.stubGlobal(
@@ -177,7 +285,7 @@ describe("PreferencesDialog (tracking-only)", () => {
     expect(consentBodies[0].purposes?.slice().sort()).toEqual(["ANALYTICS", "OPTIONAL_TRACKING"]);
   });
 
-  it("Reject all records explicit DENIED for undecided purposes and closes — never touches documents", async () => {
+  it("Only necessary records explicit DENIED for undecided purposes and closes — never touches documents", async () => {
     const consentBodies: Array<{ purpose: string; action: string }> = [];
     const rejectBodies: unknown[] = [];
     vi.stubGlobal(
@@ -202,7 +310,7 @@ describe("PreferencesDialog (tracking-only)", () => {
     );
 
     await renderDialog();
-    fireEvent.click(screen.getByRole("button", { name: "Reject all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Only necessary" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
     );
@@ -217,7 +325,7 @@ describe("PreferencesDialog (tracking-only)", () => {
     expect(replay.state).toBe("declined");
   });
 
-  it("Reject all with required policies pending still records denials and closes — the dialog is not an accept-wall", async () => {
+  it("Only necessary with required policies pending still records denials and closes — the dialog is not an accept-wall", async () => {
     const consentBodies: Array<{ purpose: string; action: string }> = [];
     vi.stubGlobal(
       "fetch",
@@ -236,7 +344,7 @@ describe("PreferencesDialog (tracking-only)", () => {
     await renderDialog();
     // The pending contract is never surfaced in this dialog.
     expect(screen.queryByText("Policies to accept")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Reject all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Only necessary" }));
 
     await waitFor(() => expect(consentBodies).toHaveLength(2));
     expect(consentBodies.map((b) => b.action).sort()).toEqual(["deny", "deny"]);
@@ -351,6 +459,7 @@ describe("PreferencesDialog (tracking-only)", () => {
       syncLocal: vi.fn(),
       awaitServerPersist: async () => true,
       persistServer: async () => true,
+      trackPersist: () => {},
       legalStatus: {
         status: {
           documents: [blockingDoc],
@@ -389,8 +498,8 @@ describe("PreferencesDialog (tracking-only)", () => {
       ])
     );
 
-    await renderDialog();
-    fireEvent.keyDown(document, { key: "Escape" });
+    const dialog = await renderDialog();
+    pressEscape(dialog);
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
     );
@@ -401,9 +510,9 @@ describe("PreferencesDialog (tracking-only)", () => {
   it("Escape dismisses even when a required policy is pending — no accept-wall here", async () => {
     vi.stubGlobal("fetch", makeFetch([statusRoute([blockingDoc]), consentRoute()]));
 
-    await renderDialog();
+    const dialog = await renderDialog();
     expect(screen.queryByText("Policies to accept")).toBeNull();
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressEscape(dialog);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
@@ -420,9 +529,12 @@ describe("PreferencesDialog (tracking-only)", () => {
     );
 
     await renderDialog();
-    const backdrop = document.querySelector(".lg-consentBackdrop");
-    expect(backdrop).toBeTruthy();
-    fireEvent.click(backdrop as Element);
+    const dialog = document.querySelector("dialog.lg-consent");
+    expect(dialog).toBeTruthy();
+    // Native <dialog> renders its scrim in the top layer (::backdrop), so the
+    // dialog element itself is the click target when the scrim is clicked: a
+    // click whose target is the dialog, not one of its children.
+    fireEvent.click(dialog as Element);
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
     );
@@ -433,7 +545,10 @@ describe("PreferencesDialog (tracking-only)", () => {
     vi.stubGlobal("fetch", makeFetch([statusRoute([blockingDoc]), consentRoute()]));
 
     await renderDialog();
-    expect(document.querySelector(".lg-consentBackdrop")).toBeTruthy();
+    // The scrim is native ::backdrop, so what must always exist is the dialog
+    // element carrying the .lg-consent styles (and therefore the ::backdrop).
+    const dialog = document.querySelector("dialog.lg-consent");
+    expect(dialog).toBeTruthy();
   });
 
   it("focus is restored to the triggering control on dismiss", async () => {
@@ -450,14 +565,15 @@ describe("PreferencesDialog (tracking-only)", () => {
     document.body.appendChild(opener);
     opener.focus();
 
-    await renderDialog();
+    const dialog = await renderDialog();
     expect(document.activeElement).not.toBe(opener);
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressEscape(dialog);
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Your privacy choices" })).toBeNull()
     );
-    expect(document.activeElement).toBe(opener);
+    // Focus restore happens synchronously in the effect teardown.
+    await waitFor(() => expect(document.activeElement).toBe(opener));
     document.body.removeChild(opener);
   });
 

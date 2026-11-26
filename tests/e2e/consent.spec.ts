@@ -285,7 +285,7 @@ test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {
     const banner = page.locator(".lg-consent");
     await expect(banner).toBeVisible({ timeout: 20_000 });
     await expect(banner.getByRole("button", { name: "Accept all" })).toBeVisible();
-    await expect(banner.getByRole("button", { name: "Reject all" })).toBeVisible();
+    await expect(banner.getByRole("button", { name: "Only necessary" })).toBeVisible();
     await expect(banner.getByRole("link", { name: "Privacy policy" })).toHaveAttribute(
       "href",
       "/legal/privacy-policy"
@@ -319,11 +319,11 @@ test.describe("Consent banner (requires NEXT_PUBLIC_POSTHOG_KEY)", () => {
     await expect(page.locator(".lg-consent")).not.toBeVisible();
   });
 
-  test("Reject all persists a decline and hides the banner", async ({ page }) => {
+  test("Only necessary persists a decline and hides the banner", async ({ page }) => {
     await page.goto("/feed", { waitUntil: "domcontentloaded", timeout: 90_000 });
     const banner = page.locator(".lg-consent");
     await expect(banner).toBeVisible({ timeout: 20_000 });
-    await banner.getByRole("button", { name: "Reject all" }).click();
+    await banner.getByRole("button", { name: "Only necessary" }).click();
     await expect(banner).not.toBeVisible({ timeout: 5_000 });
     const declined = await page.evaluate(() => ({
       analytics: localStorage.getItem("getnayi-consent:ANALYTICS"),

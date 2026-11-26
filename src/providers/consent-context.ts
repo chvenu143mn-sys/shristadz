@@ -21,6 +21,8 @@ export type ConsentContextValue = {
   awaitServerPersist: () => Promise<boolean>;
   /** Attempt a server write explicitly and report whether the server confirmed. */
   persistServer: (purpose: ConsentPurpose | ConsentPurpose[], grant: boolean) => Promise<boolean>;
+  /** Register a bespoke server-write promise so awaitServerPersist can observe it. */
+  trackPersist: (promise: Promise<boolean>) => void;
 };
 
 export const ConsentContext = createContext<ConsentContextValue | null>(null);

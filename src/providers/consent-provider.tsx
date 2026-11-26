@@ -4,6 +4,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import {
   CONSENT_PURPOSES,
   getConsentRecord,
+  getConsentState,
   setConsentState,
   snapshotConsent,
   subscribeConsent,
@@ -17,7 +18,7 @@ import type { LegalStatusDoc } from "@/features/legal/consent-gate";
 import { PreferencesDialog } from "@/features/legal/PreferencesDialog";
 import { DeclinedContractBanner } from "@/features/legal/DeclinedContractBanner";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
-import { applyAnalyticsConsent } from "@/services/analytics";
+import { applyAnalyticsConsent, shouldEnableReplay } from "@/services/analytics";
 
 export type StatusPayload = {
   status: {
@@ -110,6 +111,10 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
 
   const schedulePersist = useCallback((purpose: ConsentPurpose | ConsentPurpose[], grant: boolean) => {
     persistPromises.current.push(persist(purpose, grant));
+  }, []);
+
+  const trackPersist = useCallback((promise: Promise<boolean>) => {
+    persistPromises.current.push(promise);
   }, []);
 
   /** Resolve the outcome of all pending server writes. True = server confirmed. */
@@ -276,6 +281,10 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
     (purpose: ConsentPurpose, grant: boolean): boolean => {
       // Minors can never grant tracking.
       if (isMinor && grant) return true;
+      // Defense in depth: Replay cannot be granted without Analytics.
+      if (purpose === "OPTIONAL_TRACKING" && grant) {
+        grant = shouldEnableReplay(getConsentState("ANALYTICS"), "granted");
+      }
       const next: ConsentState = grant ? "granted" : "declined";
       if (snapshotConsent()[purpose] === next) return true;
       const ok = setConsentState(purpose, next, { timestamp: isoNow(), policyVersion });
@@ -303,8 +312,8 @@ export function ConsentProvider({ children }: { children: React.ReactNode }) {
 
 
   const value = useMemo<ConsentContextValue & { legalStatus: StatusPayload | undefined }>(
-    () => ({ states, isMinor, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, legalStatus }),
-    [states, isMinor, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, legalStatus]
+    () => ({ states, isMinor, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, trackPersist, legalStatus }),
+    [states, isMinor, policyVersion, decide, setPurpose, syncLocal, awaitServerPersist, persistServer, trackPersist, legalStatus]
   );
 
   return (
